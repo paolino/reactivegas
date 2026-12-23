@@ -9,6 +9,12 @@ on:
     branches:
       - master
 
+# A new push to a pull request replaces its running checks; a push to master
+# always runs to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Build and check
@@ -24,7 +30,7 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           extra_nix_config: |
-            trusted-public-keys = hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
             substituters = https://cache.iog.io https://cache.nixos.org/
             accept-flake-config = true
 
@@ -84,47 +90,22 @@ jobs:
         run: nix --quiet develop --command just economic-test
 
       # The compiler accepting the Lean proofs is part of the proof trust
-      # boundary: reject declared/running toolchain drift before building.
+      # boundary: the shell developers enter must run the declared toolchain.
+      # The Lean job checks its own shell the same way.
       - name: Check the Lean toolchain contract
         run: nix --quiet develop --command just lean-toolchain-contract
 
-      - name: Build lean specification
-        run: nix --quiet develop --command just lean
-
-      # #71: the design record cites Lean declarations by name; each citation
-      # must resolve against the library built above, a code span naming a
-      # declaration must carry the marker, and the controls show the checker
-      # red for a cold tree, a stale citation and an uncited declaration.
-      - name: Check the design record citations
-        run: nix --quiet develop --command just design-citations
-
-      - name: Check the design record citation controls
-        run: nix --quiet develop --command just design-citations-controls
-
-      # S86: the committed CI path runs corpus verification additively.
-      # `just lean` above stays intact (dependency direction, inversion
-      # coverage ± negative control, trace agreement, `lake build`).
-      - name: Verify corpus emission
-        run: nix --quiet develop --command just lean-corpus-verify
-
-      # #70: the simulator gates (build --check, every gate and its selftest)
-      # replay the Lean built above, on every push.
-      - name: Run the simulator gates
-        run: nix --quiet develop --command just simulator
-
-  # S3 (#66): the theorem-keyed mutant ledger. Its own job so it runs beside
-  # "Build and check". Entering the dev shell alone costs a fresh runner about
-  # 23 minutes, so the run does not fit 60; 120 leaves room for it.
-  lean-mutants:
-    name: Lean mutant ledger
+  # The Lean jobs enter `.#lean`: the same Lean as the default shell, without
+  # the Haskell toolchain, so they do not wait for it to be built.
+  lean:
+    name: Lean model and corpus
     runs-on: ubuntu-latest
-    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
         with:
           extra_nix_config: |
-            trusted-public-keys = hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
             substituters = https://cache.iog.io https://cache.nixos.org/
             accept-flake-config = true
 
@@ -133,13 +114,123 @@ jobs:
           name: paolino
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
-      - name: Check the Lean mutant ledger
+      - name: Check the Lean toolchain contract
+        env:
+          LEAN_DEV_SHELL: ".#lean"
+        run: nix --quiet develop .#lean --command just lean-toolchain-contract
+
+      - name: Build lean specification
+        run: nix --quiet develop .#lean --command just lean
+
+      # #71: the design record cites Lean declarations by name; each citation
+      # must resolve against the library built above, a code span naming a
+      # declaration must carry the marker, and the controls show the checker
+      # red for a cold tree, a stale citation and an uncited declaration.
+      - name: Check the design record citations
+        run: nix --quiet develop .#lean --command just design-citations
+
+      - name: Check the design record citation controls
+        run: nix --quiet develop .#lean --command just design-citations-controls
+
+      # S86: the committed CI path runs corpus verification additively.
+      - name: Verify corpus emission
+        run: nix --quiet develop .#lean --command just lean-corpus-verify
+
+  # #70: the simulator gates (build --check, every gate and its selftest)
+  # replay the Lean model, on every push.
+  simulator:
+    name: Simulator gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            substituters = https://cache.iog.io https://cache.nixos.org/
+            accept-flake-config = true
+
+      - uses: cachix/cachix-action@v15
+        with:
+          name: paolino
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - name: Run the simulator gates
+        run: nix --quiet develop .#lean --command just simulator
+
+  # S3 (#66): the theorem-keyed mutant ledger, in two stages. The shards only
+  # observe what Lean reports for their mutants; `lean-mutants` decides every
+  # rule, and refuses anything but the complete set of shards of this head.
+  lean-mutants-shard:
+    name: Lean mutants (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            substituters = https://cache.iog.io https://cache.nixos.org/
+            accept-flake-config = true
+
+      - uses: cachix/cachix-action@v15
+        with:
+          name: paolino
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - name: Observe the mutants of this shard
         # ubuntu-latest: 4 vCPU, 16 GB. Three single-threaded Lean processes (each
         # peaks near 3.3 GB) leave room for the Nix shell.
         env:
           LEAN_NUM_THREADS: "1"
           LEAN_MUTANTS_JOBS: "3"
-        run: nix --quiet develop --command just lean-mutants
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: nix --quiet develop .#lean --command just lean-mutants-shard "$SHARD" "$SHARDS" "$RUNNER_TEMP/shard"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: lean-mutants-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/shard
+          if-no-files-found: error
+          retention-days: 3
+
+  lean-mutants:
+    name: Lean mutant ledger
+    needs: lean-mutants-shard
+    # Run after a failed shard too, so this check is red and never skipped.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            substituters = https://cache.iog.io https://cache.nixos.org/
+            accept-flake-config = true
+
+      - uses: cachix/cachix-action@v15
+        with:
+          name: paolino
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: lean-mutants-shard-*
+          path: ${{ runner.temp }}/shards
+
+      - name: Check the Lean mutant ledger
+        env:
+          LEAN_NUM_THREADS: "1"
+          LEAN_MUTANTS_JOBS: "3"
+        run: nix --quiet develop .#lean --command just lean-mutants-check "$RUNNER_TEMP/shards"
 
       # R-11: the run leaves the checkout byte-identical to the head
       - name: Check the working tree is unchanged

@@ -3,8 +3,10 @@
 
   nixConfig = {
     extra-substituters = [ "https://cache.iog.io" ];
-    extra-trusted-public-keys =
-      [ "hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ=" ];
+    extra-trusted-public-keys = [
+      "cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA="
+      "hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ="
+    ];
   };
 
   inputs = {
@@ -30,11 +32,27 @@
         flake = project.flake { };
         # The simulator gates (`just simulator`) run node and, on Linux, a
         # headless chromium inside the dev shell.
-        devShells = flake.devShells // {
+        # The attribute set is written out, not merged into the project's: a
+        # merge would evaluate the Haskell project to enter any shell.
+        devShells = {
           default = flake.devShells.default.overrideAttrs (old: {
-            nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.nodejs ]
+            nativeBuildInputs = (old.nativeBuildInputs or [ ])
+              ++ [ pkgs.nodejs ]
               ++ pkgs.lib.optional pkgs.stdenv.isLinux pkgs.chromium;
           });
+          # What the Lean, corpus and simulator checks run, without the
+          # Haskell toolchain. Same packages as the default shell.
+          lean = pkgs.mkShell {
+            packages = [ pkgs.git pkgs.jq pkgs.just pkgs.lean4 pkgs.nodejs ]
+              ++ pkgs.lib.optional pkgs.stdenv.isLinux pkgs.chromium;
+          };
+          docs = pkgs.mkShell {
+            packages = [
+              pkgs.mkdocs
+              mkdocs.packages.${system}.from-nixpkgs
+              mkdocs.packages.${system}.static-i18n
+            ];
+          };
         };
       in {
         packages = flake.packages // {

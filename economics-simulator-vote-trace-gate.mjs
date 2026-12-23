@@ -205,7 +205,7 @@ function runGate(opts) {
   if (!freshRaw) {
     try {
       freshRaw = execFileSync('nix',
-        ['develop', REPO, '-c', 'lake', 'env', 'lean', join(REPO, 'lean', 'KelTraceDriverV1.lean')],
+        ['develop', REPO + '#lean', '-c', 'lake', 'env', 'lean', join(REPO, 'lean', 'KelTraceDriverV1.lean')],
         { cwd: join(REPO, 'lean'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) {
       return { ok: false, reasons: ['il driver Lean committato fallisce: ' +
@@ -303,7 +303,7 @@ function selftest(work) {
   const doc = readFileSync(HTML, 'utf8');
   // one fresh Lean run, reused by every control
   const freshRaw = execFileSync('nix',
-    ['develop', REPO, '-c', 'lake', 'env', 'lean', join(REPO, 'lean', 'KelTraceDriverV1.lean')],
+    ['develop', REPO + '#lean', '-c', 'lake', 'env', 'lean', join(REPO, 'lean', 'KelTraceDriverV1.lean')],
     { cwd: join(REPO, 'lean'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const emb = extractEmbedded(doc);
   const controls = [
