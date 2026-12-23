@@ -25,7 +25,9 @@ umbrella, whose export set is frozen. -/
 lean_lib ReactivegasContract where
   srcDir := "."
   roots := #[`Reactivegas.ContractTests, `Reactivegas.Digest, `Reactivegas.PolicyCheck,
-    `Reactivegas.Mirrors]
+    `Reactivegas.Mirrors, `Reactivegas.FiniteHistory, `Reactivegas.Lifecycle,
+    `Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund,
+    `Reactivegas.CompositionRetention, `Reactivegas.CompositionTests]
 
 lean_lib KelTraceDriverV1 where
   srcDir := "."
