@@ -99,7 +99,7 @@ cat > "$DRIVER" <<'LEAN_EOF'
 
 -- Modules this checker needs that no root reaches, then the evaluated roots.
 import Reactivegas.Mirrors
-import KelGroups.Mirrors
+import GroupContract.Mirrors
 import Reactivegas.CorpusExport
 import Reactivegas.CorpusGate
 import Reactivegas.TraceTests
@@ -470,7 +470,7 @@ run_cmd do
           | some m => toString m
           | none => "<no-mod>"
       | none => "<current-file>"
-    if !(home == "Reactivegas.Mirrors" || home == "KelGroups.Mirrors") then continue
+    if !(home == "Reactivegas.Mirrors" || home == "GroupContract.Mirrors") then continue
     let isBool ← liftTermElabM (try
       forallTelescopeReducing ci.type fun _ cod => do
         let c ← whnf cod

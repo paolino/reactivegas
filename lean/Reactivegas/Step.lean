@@ -1,7 +1,7 @@
 import Reactivegas.State
-import KelGroups.Integration
-import KelGroups.Vote.Types
-import KelGroups.Vote.Fold
+import GroupContract.Integration
+import GroupContract.Vote.Types
+import GroupContract.Vote.Fold
 
 /-!
 # The rejecting step function

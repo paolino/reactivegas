@@ -1,7 +1,7 @@
 import Lean
 import Reactivegas.Predicates
-import KelGroups.Invariants
-import KelGroups.Vote.Invariants
+import GroupContract.Invariants
+import GroupContract.Vote.Invariants
 
 variable {view : KelGroups.GroupView}
 variable {auth : BackdonateAuth}

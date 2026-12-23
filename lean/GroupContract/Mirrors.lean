@@ -1,5 +1,5 @@
-import KelGroups.Invariants
-import KelGroups.Vote.Invariants
+import GroupContract.Invariants
+import GroupContract.Vote.Invariants
 
 /-!
 # Executable Bool mirrors for the KelGroups and vote invariants (S4-B, #66)

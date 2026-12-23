@@ -1,6 +1,6 @@
-import KelGroups.Fold
-import KelGroups.Validate
-import KelGroups.Integration
+import GroupContract.Fold
+import GroupContract.Validate
+import GroupContract.Integration
 
 /-!
 # Vote-machine invariants and counterexamples

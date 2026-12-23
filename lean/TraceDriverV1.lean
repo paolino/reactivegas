@@ -1,7 +1,7 @@
 import Lean
 import Reactivegas.Step
 import Reactivegas.Invariants
-import KelGroups.Integration
+import GroupContract.Integration
 
 /-!
 # Integrated trace producer (production root)

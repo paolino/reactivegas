@@ -1,5 +1,5 @@
-import KelGroups.Vote.State
-import KelGroups.Vote.Event
+import GroupContract.Vote.State
+import GroupContract.Vote.Event
 
 /-!
 # Required vote machine — admissibility

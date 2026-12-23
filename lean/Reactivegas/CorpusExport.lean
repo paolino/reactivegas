@@ -1,5 +1,5 @@
 import Reactivegas.Trace
-import KelGroups.Mirrors
+import GroupContract.Mirrors
 import Reactivegas.VoteCorpus
 import Reactivegas.ReplayContext
 import Reactivegas.PolicyCheck

@@ -1,5 +1,5 @@
 import Reactivegas.Types
-import KelGroups.Vote.State
+import GroupContract.Vote.State
 
 /-!
 # App payload of the machine

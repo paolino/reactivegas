@@ -1,5 +1,5 @@
 import Lean
-import KelGroups.Vote.Types
+import GroupContract.Vote.Types
 
 /-!
 # Policy re-derivation (`reactivegas#75`)

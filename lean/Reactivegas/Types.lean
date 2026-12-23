@@ -1,5 +1,5 @@
-import KelGroups.Types
-import KelGroups.Vote.Types
+import GroupContract.Types
+import GroupContract.Vote.Types
 
 /-!
 # Reactivegas domain types

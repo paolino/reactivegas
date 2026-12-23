@@ -1,4 +1,4 @@
-import KelGroups.State
+import GroupContract.State
 
 namespace KelGroups
 

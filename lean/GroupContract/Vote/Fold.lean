@@ -1,6 +1,6 @@
-import KelGroups.Vote.State
-import KelGroups.Vote.Event
-import KelGroups.Vote.Validate
+import GroupContract.Vote.State
+import GroupContract.Vote.Event
+import GroupContract.Vote.Validate
 
 /-!
 # Required vote machine — the production fold

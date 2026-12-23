@@ -1,4 +1,4 @@
-import KelGroups.Event
+import GroupContract.Event
 
 namespace KelGroups
 

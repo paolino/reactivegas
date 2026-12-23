@@ -295,7 +295,7 @@ def contextBytes (root corpusBytes : String) : IO String := do
   let domain := queries.foldl max 0
   let table := (List.range (domain + 1)).map (fun n =>
     Json.arr #[Lean.toJson n, Lean.toJson (KelGroups.Vote.legacyThreshold n)])
-  let thresholdSource ← sourceRecord root "KelGroups.Vote.legacyThreshold" "lean/KelGroups/Vote/Types.lean"
+  let thresholdSource ← sourceRecord root "KelGroups.Vote.legacyThreshold" "lean/GroupContract/Vote/Types.lean"
   let authSource ← sourceRecord root "Reactivegas.probeAuth" "lean/Reactivegas/Step.lean"
   let digest ← sourceInputDigest root
   let j := Json.mkObj

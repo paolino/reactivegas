@@ -1,4 +1,4 @@
-import KelGroups.Types
+import GroupContract.Types
 
 /-!
 # Required vote machine — vocabulary

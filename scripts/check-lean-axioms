@@ -29,7 +29,9 @@ set -euo pipefail
 # symlinked, aliased) classify identically because only canonical realpaths are
 # compared (elements 1 and 3). The real source-output relation (element 2) is
 # the loader resolution itself: a tracked source counts as built exactly when
-# the environment's module resolves to an artifact inside the canonical root.
+# the environment's module resolves to an artifact inside this package's build
+# output, `lean/.lake/build`. Lake places the pinned dependencies under
+# `lean/.lake/packages`, also inside the repository: their modules are not ours.
 #
 # Allowed axioms: `propext`, `Classical.choice`, `Quot.sound` — exactly
 # `permittedAxioms` already enforced by the mandatory path on every inversion
@@ -45,12 +47,10 @@ set -euo pipefail
 # permitted set (including `sorryAx`); any `PANIC at` on either stream;
 # missing `axiom-gate: ok` marker.
 #
-# Actual `REACTIVEGAS_ROOT` behaviour, stated exactly: a missing variable does
-# NOT fail closed — the driver defaults it to `"."` — while an unresolvable
-# one fails via `canonRoot`. The mandatory wrapper always exports
-# `REACTIVEGAS_ROOT`, so the mandatory path never exercises the default; the
-# unresolvable branch is code-inspected, not control-executed, and nothing here
-# claims otherwise.
+# `REACTIVEGAS_ROOT` names the repository; the driver resolves its build output
+# below it and fails when that directory cannot be resolved. The mandatory
+# wrapper always exports the variable, so the unresolvable branch is
+# code-inspected, not control-executed, and nothing here claims otherwise.
 #
 # Honest limit (`CI-T-SHARED-FILTER`): both T derivations share `thmInfo` and B
 # membership — two views of one inventory, not two independent theorem sources.
@@ -223,10 +223,13 @@ def audit (root : String) (sModules : List String) : Report Unit := do
     fail "ownership authority missing: LEAN_PATH empty or unset"
     return ()
   let env ← getEnv
-  let rootCanon ← match ← canonRoot root with
+  -- Ours is this package's build output and nothing else: Lake puts the pinned
+  -- dependencies under `lean/.lake/packages`, inside the repository as well.
+  let buildRoot := root ++ "/lean/.lake/build"
+  let buildCanon ← match ← canonRoot buildRoot with
     | .ok r => pure r
-    | .error e => fail e; pure (root ++ "/")
-  let proj ← match ← resolveProjectModules env rootCanon with
+    | .error e => fail e; pure (buildRoot ++ "/")
+  let proj ← match ← resolveProjectModules env buildCanon with
     | .ok p => pure p
     | .error e => fail e; pure #[]
   let projNames := (proj.map (·.toString)).toList

@@ -1,6 +1,6 @@
 import Lean
-import KelGroups.Vote.Fold
-import KelGroups.Vote.Validate
+import GroupContract.Vote.Fold
+import GroupContract.Vote.Validate
 
 /-!
 # Required vote machine — trace producer (local schema `kelgroups-vote.trace` v1)

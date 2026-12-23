@@ -1,4 +1,4 @@
-import KelGroups.Vote.Fold
+import GroupContract.Vote.Fold
 
 /-!
 # Required vote machine — invariants over the production fold

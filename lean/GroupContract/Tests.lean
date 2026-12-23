@@ -1,5 +1,5 @@
-import KelGroups.Invariants
-import KelGroups.Validate
+import GroupContract.Invariants
+import GroupContract.Validate
 
 /-!
 # Executed fidelity tests

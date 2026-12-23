@@ -1,6 +1,6 @@
-import KelGroups.Vote.Fold
-import KelGroups.Vote.Validate
-import KelGroups.Vote.Invariants
+import GroupContract.Vote.Fold
+import GroupContract.Vote.Validate
+import GroupContract.Vote.Invariants
 
 /-!
 # Required vote machine — executed witnesses

@@ -1,4 +1,4 @@
-import KelGroups.Validate
+import GroupContract.Validate
 
 /-!
 # The integrated transition boundary

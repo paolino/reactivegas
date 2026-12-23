@@ -1,7 +1,7 @@
 import Reactivegas.Types
-import KelGroups.Fold
-import KelGroups.Invariants
-import KelGroups.Vote.Fold
+import GroupContract.Fold
+import GroupContract.Invariants
+import GroupContract.Vote.Fold
 
 /-!
 # Per-producer composition (issue #54, Slice 2 — NOTE-031 option D)

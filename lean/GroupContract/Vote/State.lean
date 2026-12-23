@@ -1,4 +1,4 @@
-import KelGroups.Vote.Types
+import GroupContract.Vote.Types
 
 /-!
 # Required vote machine — state and the single verdict site
