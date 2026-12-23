@@ -22,6 +22,10 @@
  *                       responsabile is offered the signature for another; the
  *                       only responsabile is offered neither exit nor
  *                       revocation
+ *   S5B-STALL-CURE      a responsabile removed while holding cash leaves the
+ *                       comune below zero: a withdrawal is refused, a
+ *                       donation is taken from the page, the same withdrawal
+ *                       is then accepted
  *   S5B-L7-RENOUNCE     the proposer renounces a question bound to a purchase
  *                       holding pledges: closed negative, a live negative
  *                       authorization, and the deny refunds every pledger
@@ -151,7 +155,7 @@ const OBSERVE = `(() => {
 
 /* --- rows ------------------------------------------------------------------ */
 
-const ROWS = ['S5B-BOUND-SHOWN', 'S5B-LIVE-SHOWN', 'S5B-DIRECT', 'S5B-L7-RENOUNCE',
+const ROWS = ['S5B-BOUND-SHOWN', 'S5B-LIVE-SHOWN', 'S5B-DIRECT', 'S5B-STALL-CURE', 'S5B-L7-RENOUNCE',
   'S5B-L7-DEPART', 'S5B-REACH', 'S5B-FIDELITY'];
 
 function newLedger() {
@@ -438,6 +442,41 @@ async function directJourney(L, b, url) {
     'la storia degli atti sul gruppo non è arrivata in fondo con i controlli della pagina');
 }
 
+/* a negative common fund stops a withdrawal until a donation cures it */
+async function stallJourney(L, b, url) {
+  const s = await freshPage(b, url);
+  const ev = e => b.eval(s, e);
+  const row = 'S5B-STALL-CURE';
+  const state = async () => parse(await ev(`JSON.stringify({ conti: RG.state.conti,
+    last: (() => { const e = document.querySelector('#log .entry'); return e && !e.classList.contains('rej'); })() })`));
+  const bal = (snap, k) => (snap.conti.find(([u]) => u === k) || [null, 0])[1];
+  const offered = async () => parse(await ev(`(async () => { ${HOME} ${C('[data-key="member:carla"]')}
+    const b = document.querySelector('#hat-member [data-task="withdraw"]');
+    const seen = { off: b.classList.contains('off'), text: b.textContent.replace(/\\s+/g, ' ').trim() };
+    ${HOME} return JSON.stringify(seen); })()`));
+  if (!await drive(L, row, 'preparazione', ev,
+    `await __rgAddNamed('Bruno'); await __rgAddNamed('Carla');` + ELECT('bruno', 'anna') +
+    DEPOSIT('bruno', 'carla', 30) +
+    C('#gtasks [data-task="departure"]') + CHIP('bruno') + CHIP('anna'))) return;
+  const under = await state();
+  L.ok(row, bal(under, 'comune') === -30, `il comune dopo l'uscita è ${bal(under, 'comune')}, atteso -30`);
+  const refused = await offered();
+  L.ok(row, refused.off && refused.text.includes('STALL'),
+    `con il comune sotto zero il prelievo è offerto: ${JSON.stringify(refused)}`);
+  if (!await drive(L, row, 'donazione', ev,
+    HOME + C('#gtasks [data-task="donate"]') + CHIP('anna') + 'await __rgAmount(30);')) return;
+  const cured = await state();
+  L.ok(row, cured.last && bal(cured, 'comune') === 0, `dopo la donazione il comune è ${bal(cured, 'comune')}`);
+  const again = await offered();
+  L.ok(row, !again.off, `dopo la donazione il prelievo resta spento: ${again.text}`);
+  if (!await drive(L, row, 'prelievo', ev, C('[data-key="member:carla"]') +
+    C('#hat-member [data-task="withdraw"]') + CHIP('anna') + 'await __rgAmount(10);' + HOME)) return;
+  const paid = await state();
+  L.ok(row, paid.last && bal(paid, 'carla') === 20, `il prelievo non è accettato: conto ${bal(paid, 'carla')}`);
+  L.ok('S5B-REACH', bal(paid, 'carla') === 20,
+    'la storia dello stallo non è arrivata in fondo con i controlli della pagina');
+}
+
 /* --- run ------------------------------------------------------------------- */
 
 async function runRows(html, only) {
@@ -455,6 +494,7 @@ async function runRows(html, only) {
       'depart-referente': () => departJourney(L, b, url, 'bruno', 'S5B-L7-DEPART', 'uscita del referente'),
       grant: () => grantJourney(L, b, url),
       direct: () => directJourney(L, b, url),
+      stall: () => stallJourney(L, b, url),
     };
     for (const [name, run] of Object.entries(journeys)) {
       if (!want(name)) continue;
@@ -528,6 +568,10 @@ const MUTANTS = [
     edit: h => once(h, "signer === args.target ? 'leave' : { remove: { key: args.target } }", '{ remove: { key: args.target } }') },
   { id: 'naming-sends-revocation', journeys: ['direct'], rows: ['S5B-DIRECT'],
     edit: h => once(h, "[tag === 'elect' ? 'grant' : 'revoke']", "['revoke']") },
+  { id: 'donation-control-removed', journeys: ['stall'], rows: ['S5B-STALL-CURE'],
+    edit: h => once(h, "\n      ${taskBtn('donate')}", '') },
+  { id: 'stalled-withdrawal-offered', journeys: ['stall'], rows: ['S5B-STALL-CURE'],
+    edit: h => once(h, "if (['withdraw', 'pledge', 'acceptPledge', 'closePurchase'].includes(tag) && stalled(state))", 'if (false)') },
   { id: 'renounce-control-removed', journeys: ['renounce'], rows: ['S5B-L7-RENOUNCE', 'S5B-REACH'],
     edit: h => once(h, '${castButtonsHtml(qid, q)}${renounceHtml(qid, q)}', '${castButtonsHtml(qid, q)}') },
   { id: 'renounce-offered-to-another', journeys: ['renounce'], rows: ['S5B-L7-RENOUNCE'],

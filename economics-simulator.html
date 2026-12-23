@@ -1073,6 +1073,7 @@ const EV = {
   correctPledge:      { it: 'Correggi impegno',        roles: ['coll', 'accUser', 'author'], amount: true },
   closePurchase:      { it: 'Chiudi acquisto',         roles: ['coll', 'author'] },
   failPurchase:       { it: 'Fallisci acquisto',       roles: ['coll', 'author'] },
+  donate:             { it: 'Donazione al comune',     roles: ['author'], amount: true },
 };
 
 /* @@CORE:events:END@@ */
@@ -3045,6 +3046,8 @@ function taskDis(tag, ctx) {
     }
     case 'transferCassa':
       return adm.some(r => r !== ctx.author) ? null : B('—', 'nessun’altra cassa');
+    case 'donate':
+      return adm.length ? null : B('AUTH', 'nessun responsabile');
     case 'pledge': {
       if (!cols.length) return B('—', 'nessun acquisto aperto');
       if (!admins().length) return B('AUTH', 'nessun responsabile');
@@ -3187,6 +3190,9 @@ function amountSpec(tag, p) {
     }
     case 'transferCassa':
       return { min: 1, max: TOYMAX, val: 50, what: `cassa ${nm(p.from_)} → cassa ${nm(p.author)}` };
+    case 'donate':
+      return { min: 1, max: TOYMAX, val: 50,
+        what: `donazione in cassa ${nm(p.author)} (comune ${eur(comuneBal(state))})` };
     case 'pledge': {
       const b = bal(state.conti, p.user);
       return { min: 1, max: b, val: Math.min(b, 20), what: `impegno di ${nm(p.user)} su «${lbl(p.c)}» (conto ${eur(b)})` };
@@ -3696,6 +3702,7 @@ function renderGroup() {
       ${taskBtn('elect')}
       ${taskBtn('revoke')}
       ${taskBtn('departure')}
+      ${taskBtn('donate')}
     </div></div>`;
   const scene = `<div class="card" id="scene-card">
     <div class="scenescroll"><svg id="scene" role="group" aria-label="scena del gruppo"></svg></div>
@@ -4461,6 +4468,7 @@ function playFx(tag, a, preState, pre) {
       break;
     }
     case 'openPurchase': flashKeys([`pile:${a.c}`]); break;
+    case 'donate': flashKeys([`cassa:${a.author}`]); break;
     case 'grantPermission': floatTx(`pile:${a.c}`, '⇣ L2 ✓ esito esterno', '#5b3e96'); break;
     case 'denyPermission': {
       const col = preCol(a.c);
@@ -4832,7 +4840,7 @@ async function selftest() {
 
   // group view: task-shaped entry points, not the event list
   expect(here() === 'group', 'vista iniziale non è il gruppo');
-  expect(document.querySelectorAll('#gtasks [data-task]').length === 5,
+  expect(document.querySelectorAll('#gtasks [data-task]').length === 6,
     'compiti di gruppo assenti');
 
   {
@@ -5271,8 +5279,8 @@ async function selftest() {
   // no invented vote state or event; machine surface unchanged
   const TAGS = ['openPurchase', 'grantPermission', 'denyPermission', 'deposit',
     'withdraw', 'transferCassa', 'pledge', 'acceptPledge', 'refusePledge',
-    'correctPledge', 'closePurchase', 'failPurchase'];
-  expect(Object.keys(EV).length === 12 && TAGS.every(t => EV[t]),
+    'correctPledge', 'closePurchase', 'failPurchase', 'donate'];
+  expect(Object.keys(EV).length === 13 && TAGS.every(t => EV[t]),
     'vocabolario eventi alterato');
   // Reactivegas.State: conti, casse, collections, votes, and #76's bindings
   // and live — nothing more
@@ -5721,6 +5729,40 @@ async function selftest() {
     'la domanda di chi esce non è chiusa NEGATIVA per la sua uscita');
   expect(lastEntry().innerText.includes('uscita di chi l’ha proposta'),
     'la storia non mostra la chiusura per uscita nello stesso passo');
+
+  // a responsabile removed while holding cash leaves the comune below zero:
+  // withdrawal is refused until a donation cures it
+  await click('#btn-reset');
+  await addNamed('Bruno');
+  await addNamed('Carla');
+  await click('#gtasks [data-task="elect"]');
+  await click('#pop .chip[data-id="bruno"]');
+  await click('#pop .chip[data-id="anna"]');
+  await click('[data-key="member:bruno"]');
+  await click('[data-hat="cassiere"]');
+  await click('#hat-cassiere [data-task="deposit"]');
+  await click('#pop .chip[data-id="carla"]');
+  await amount(30, 500);
+  await click('#crumbs [data-crumb="0"]');
+  await click('#gtasks [data-task="departure"]');
+  await click('#pop .chip[data-id="bruno"]');
+  await click('#pop .chip[data-id="anna"]');
+  expect(comuneBal(state) === -30, 'il comune non ha coperto il contante di chi esce');
+  await click('[data-key="member:carla"]');
+  const stalledBtn = document.querySelector('#hat-member [data-task="withdraw"]');
+  expect(stalledBtn && stalledBtn.classList.contains('off') && stalledBtn.innerText.includes('STALL'),
+    'prelievo offerto con il comune sotto zero');
+  await click('#crumbs [data-crumb="0"]');
+  await click('#gtasks [data-task="donate"]');
+  await click('#pop .chip[data-id="anna"]');
+  await amount(30, 500);
+  expect(comuneBal(state) === 0, 'la donazione non ha rimesso in pari il comune');
+  await click('[data-key="member:carla"]');
+  await click('#hat-member [data-task="withdraw"]');
+  await click('#pop .chip[data-id="anna"]');
+  await amount(10, 30);
+  expect(bal(state.conti, 'carla') === 20, 'prelievo non accettato dopo la donazione');
+  invOk();
 }
 
 if (IS_SELFTEST) {

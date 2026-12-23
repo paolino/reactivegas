@@ -652,6 +652,7 @@ const EV = {
   correctPledge:      { it: 'Correggi impegno',        roles: ['coll', 'accUser', 'author'], amount: true },
   closePurchase:      { it: 'Chiudi acquisto',         roles: ['coll', 'author'] },
   failPurchase:       { it: 'Fallisci acquisto',       roles: ['coll', 'author'] },
+  donate:             { it: 'Donazione al comune',     roles: ['author'], amount: true },
 };
 
 /* @@CORE:events:END@@ */
