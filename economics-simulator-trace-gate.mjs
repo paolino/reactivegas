@@ -35,8 +35,11 @@
  *      same replay;
  *   8b. recognises, the same way, the #118 membership rows (ROWS118: the
  *      founding, an addition, a naming, the removal of a responsabile, a
- *      revocation, and the refusal of a signer who is not a member) and judges
- *      each at its own witness step, as the #76 rows;
+ *      revocation, a member's leave and the sole member's leave; each refusal
+ *      kelgroups' rules make; with the common fund below zero a leave, a
+ *      removal and a loss of admin that settles cash and pledges, the four
+ *      events refused, the donation that cures it and the same four accepted)
+ *      and judges each at its own witness step, as the #76 rows;
  *   9. prints counts, the fresh sha, the row witnesses, and GREEN only after
  *      Lean regeneration equivalence, production-JS replay and every row
  *      succeed.
@@ -55,12 +58,11 @@
  * non-designee ballot accepted), each RED on its row, and one per #76 row
  * (binding dropped, nothing minted, closure not spent, deny reading the
  * positive verdict, unbound grant applied, bind of an open or a closed
- * question accepted), each RED on its row, and one per #118 row (founder not
- * made responsabile, addition not recorded, naming not recorded, a removed or
- * revoked responsabile keeping the role, a non-member admitted to sign), each
- * RED on its row — every #76 and #118 one but the spent-closure rows at its
- * own witness step, judged alone on Lean's recorded input — then
- * production GREEN.
+ * question accepted), each RED on its row, and one per #118 row (each rule of
+ * the roster, of admission, of the consequences and of the stall broken in the
+ * page's transcription), each RED on its row — every #76 and #118 one but the
+ * spent-closure rows at its own witness step, judged alone on Lean's recorded
+ * input — then production GREEN.
  * Temporary artifacts live in a fresh mkdtemp directory; the repo stays clean.
  */
 
@@ -372,6 +374,21 @@ const ROWS76_INTEGRATED = {
 const iTarget = (st, tag) => (st.event && st.event[tag] && st.event[tag].key) || null;
 const iMember = (agg, k) => agg.members.includes(k);
 
+const iNotAdmitted = st => st.result.tag === 'refused' && st.result.error === 'notAdmitted';
+const iSoleAdmin = (agg, k) => agg.members.length > 1 && agg.adminKeys.length === 1 &&
+  agg.adminKeys[0] === k;
+/* a refused membership action of the given kind, signed by a member */
+const iByMember = (st, tag) => !!iTarget(st, tag) && iNotAdmitted(st) && iMember(st.input, st.signer);
+const iByAdmin = (st, tag) => iByMember(st, tag) && iIsResp(st.input, st.signer);
+const iFund = agg => (agg.payload.conti.find(([k]) => k === 'comune') || [null, 0])[1];
+const iAppTag = st => (st.event && st.event.app && Object.keys(st.event.app)[0]) || null;
+const iStalled = tag => st => iAppTag(st) === tag && iAppRefused(st) && iFund(st.input) < 0;
+/* accepted after the fund is cured: the very event this history refused while
+   the fund was below zero */
+const iCured = tag => (st, k, steps) => iAppTag(st) === tag && iApplied(st) &&
+  iFund(st.input) >= 0 && steps.slice(0, k).some(p => iStalled(tag)(p) &&
+    p.signer === st.signer && JSON.stringify(p.event) === JSON.stringify(st.event));
+
 const ROWS118_INTEGRATED = {
   'found': st => st.event === 'genesis' && iApplied(st) &&
     iMember(st.result.aggregate, st.signer) && iIsResp(st.result.aggregate, st.signer),
@@ -388,6 +405,40 @@ const ROWS118_INTEGRATED = {
       iMember(st.result.aggregate, k); },
   'refuse-non-member': st => st.result.tag === 'refused' && st.result.error === 'notAdmitted' &&
     !iMember(st.input, st.signer),
+  'leave': st => st.event === 'leave' && iApplied(st) && st.input.members.length > 1 &&
+    !iMember(st.result.aggregate, st.signer),
+  'leave-empties': st => st.event === 'leave' && iApplied(st) && st.input.members.length === 1 &&
+    st.result.aggregate.members.length === 0,
+  'last-admin-leave': st => st.event === 'leave' && iNotAdmitted(st) &&
+    iSoleAdmin(st.input, st.signer),
+  'last-admin-remove': st => iNotAdmitted(st) && iSoleAdmin(st.input, iTarget(st, 'remove')),
+  'last-admin-revoke': st => iNotAdmitted(st) && iSoleAdmin(st.input, iTarget(st, 'revoke')),
+  'add-non-admin': st => iByMember(st, 'add') && !iIsResp(st.input, st.signer) &&
+    !iMember(st.input, iTarget(st, 'add')),
+  'add-member': st => iByAdmin(st, 'add') && iMember(st.input, iTarget(st, 'add')),
+  'grant-non-member': st => iByAdmin(st, 'grant') && !iMember(st.input, iTarget(st, 'grant')),
+  'grant-admin': st => iByAdmin(st, 'grant') && iIsResp(st.input, iTarget(st, 'grant')),
+  'remove-non-admin': st => iByMember(st, 'remove') && !iIsResp(st.input, st.signer) &&
+    iMember(st.input, iTarget(st, 'remove')),
+  'revoke-non-admin': st => iByAdmin(st, 'revoke') && iMember(st.input, iTarget(st, 'revoke')) &&
+    !iIsResp(st.input, iTarget(st, 'revoke')),
+  'leave-fund-negative': st => st.event === 'leave' && iApplied(st) && iFund(st.input) < 0,
+  'remove-fund-negative': st => !!iTarget(st, 'remove') && iApplied(st) && iFund(st.input) < 0,
+  'revoke-fund-negative': st => { const k = iTarget(st, 'revoke');
+    if (!k || !iApplied(st) || !(iFund(st.input) < 0)) return false;
+    const before = st.input.payload, box = before.casse.find(([u]) => u === k);
+    return !!box && box[1] !== 0 && before.collections.some(c => c.referente === k &&
+      [...c.accepted, ...c.pending].some(p => p.user !== k)); },
+  'stall-withdraw': iStalled('withdraw'),
+  'stall-pledge': iStalled('pledge'),
+  'stall-accept': iStalled('acceptPledge'),
+  'stall-close': iStalled('closePurchase'),
+  'donate-cure': st => iAppTag(st) === 'donate' && iApplied(st) && iFund(st.input) < 0 &&
+    iFund(st.result.aggregate) >= 0,
+  'cured-withdraw': iCured('withdraw'),
+  'cured-pledge': iCured('pledge'),
+  'cured-accept': iCured('acceptPledge'),
+  'cured-close': iCured('closePurchase'),
 };
 
 /* the witness step alone: the page's transition, applied to the input Lean
@@ -665,7 +716,7 @@ function selftest(work) {
   );
   // #118: the page's roster transcription mutated, one rule at a time; each
   // must turn its row RED at its own witness step
-  const at118 = row => new RegExp(`riga #118 ${row} @[A-C]#\\d+ ROSSA: il passo da solo`);
+  const at118 = row => new RegExp(`riga #118 ${row} @[A-F]#\\d+ ROSSA: il passo da solo`);
   controls.push(
     { name: 'il fondatore non diventa responsabile (found)', expect: at118('found'),
       make: mutant("case 'genesis': return { members: [signer], adminKeys: [signer] };",
@@ -684,6 +735,48 @@ function selftest(work) {
         "case 'revoke': return { members: r.members, adminKeys: r.adminKeys };") },
     { name: 'firma di chi non è nel gruppo ammessa (refuse-non-member)', expect: at118('refuse-non-member'),
       make: mutant("if (tag !== 'genesis' && !member(signer)) return 'signerNotMember';", '') },
+  );
+  // one page mutant for each further rule, seen red on each row that rests on it
+  const each = (rows, what, from, to) => rows.map(row =>
+    ({ name: `${what} (${row})`, expect: at118(row), make: mutant(from, to) }));
+  const ADD = "case 'add': return !admin(signer) ? 'signerNotAdmin' : member(x) ? 'alreadyMember' : null;";
+  const GRANT = "case 'grant': return !admin(signer) ? 'signerNotAdmin' : !member(x) ? 'notMember'\n      : admin(x) ? 'alreadyAdmin' : null;";
+  const REMOVE = "case 'remove': return !admin(signer) ? 'signerNotAdmin' : !member(x) ? 'notMember' : null;";
+  const REVOKE = "case 'revoke': return !admin(signer) ? 'signerNotAdmin' : !admin(x) ? 'notAdmin' : null;";
+  const LAST = "if (post.members.length && !post.adminKeys.length) return 'lastAdmin';";
+  const STALLED = 'const stalled = s => comuneBal(s) < 0;';
+  controls.push(
+    ...each(['leave', 'leave-empties'], 'l’uscita non toglie chi esce',
+      "case 'remove': case 'leave':", "case 'leave': return r;\n    case 'remove':"),
+    ...each(['leave-empties'], 'l’ultimo membro rimasto non può uscire',
+      LAST, "if (!post.adminKeys.length) return 'lastAdmin';"),
+    ...each(['last-admin-leave', 'last-admin-remove', 'last-admin-revoke'],
+      'il gruppo resta senza responsabili', LAST, ''),
+    ...each(['add-non-admin'], 'fa entrare chi non è responsabile',
+      ADD, "case 'add': return member(x) ? 'alreadyMember' : null;"),
+    ...each(['add-member'], 'fa entrare chi è già dentro',
+      ADD, "case 'add': return !admin(signer) ? 'signerNotAdmin' : null;"),
+    ...each(['grant-non-member'], 'nomina chi non è nel gruppo',
+      GRANT, "case 'grant': return !admin(signer) ? 'signerNotAdmin' : admin(x) ? 'alreadyAdmin' : null;"),
+    ...each(['grant-admin'], 'nomina chi è già responsabile',
+      GRANT, "case 'grant': return !admin(signer) ? 'signerNotAdmin' : !member(x) ? 'notMember' : null;"),
+    ...each(['remove-non-admin'], 'fa uscire chi non è responsabile',
+      REMOVE, "case 'remove': return !member(x) ? 'notMember' : null;"),
+    ...each(['revoke-non-admin'], 'revoca chi non è responsabile',
+      REVOKE, "case 'revoke': return !admin(signer) ? 'signerNotAdmin' : null;"),
+    ...each(['leave-fund-negative', 'remove-fund-negative'], 'il fondo in rosso trattiene chi esce',
+      'return absorbConto(isAdminView(key, pre) ? windUpAdmin(s, key) : s, key);',
+      'return stalled(s) ? s : absorbConto(isAdminView(key, pre) ? windUpAdmin(s, key) : s, key);'),
+    ...each(['revoke-fund-negative'], 'il fondo in rosso trattiene chi perde il ruolo',
+      'return isAdminView(key, pre) && !isAdminView(key, post) ? windUpAdmin(s, key) : s;',
+      'return isAdminView(key, pre) && !isAdminView(key, post) && !stalled(s) ? windUpAdmin(s, key) : s;'),
+    ...each(['stall-withdraw', 'stall-pledge', 'stall-accept', 'stall-close'],
+      'il fondo in rosso non ferma niente', STALLED, 'const stalled = s => false;'),
+    ...each(['donate-cure'], 'la donazione non arriva al comune',
+      'conti: bump(s.conti, COMUNE_KEY, e.v) } };', 'conti: s.conti } };'),
+    ...each(['cured-withdraw', 'cured-pledge', 'cured-accept', 'cured-close'],
+      'lo stallo non si cura', STALLED,
+      'const stalled = s => comuneBal(s) < 0 || s.conti.some(([k]) => k === COMUNE_KEY);'),
   );
   for (const c of controls) {
     const p = join(work, 'sab.html');

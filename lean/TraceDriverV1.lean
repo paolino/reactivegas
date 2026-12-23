@@ -22,7 +22,10 @@ Each step is seeded with its expected outcome; any other outcome aborts with
 its index, so a broken seed never emits a usable-looking corpus. A refused step
 leaves the aggregate as it was: the next step's input is this step's input.
 Trace A is the membership journey, trace B the closure-derived permissions
-(#76), trace C the closures a departure causes and the refusals (#81).
+(#76), trace C the closures a departure causes and the refusals (#81). Trace D
+is every membership refusal and a member's own leave, trace E the sole
+founder's leave that empties the group, trace F what a negative common fund
+holds back and what it does not.
 -/
 
 open Lean (ToJson toJson Json)
@@ -157,6 +160,8 @@ def runSeeds? (gs : GroupState State) (i : Nat) :
 
 def ok (signer : Key) (ev : Ev) : Seed := (signer, ev, .applied)
 def no (signer : Key) (ev : Ev) : Seed := (signer, ev, .refused)
+/-- An action kelgroups does not admit. -/
+def out (signer : Key) (ev : Ev) : Seed := (signer, ev, .notAdmitted)
 
 /-- `anna` founds the group, then adds and grants each key. -/
 def founding (responsabili : List Key) : List Seed :=
@@ -304,19 +309,84 @@ def traceC : List Seed :=
   ("dora", .app (.cast "qy" .assent), .notAdmitted)
 ]
 
+/-- Trace D: the membership rules that refuse. `anna` is the only admin of
+three members, so kelgroups admits neither her leave nor her removal nor her
+revocation. It refuses an addition or a removal signed by a member who is not
+an admin, the addition of a member, a grant to a key that is not a member or
+already an admin, and the revocation of a member who is not an admin. Then
+`carlo` leaves on their own signature. -/
+def traceD : List Seed :=
+  [ ok "anna" .genesis
+  , ok "anna" (.add "bruno")
+  , ok "anna" (.add "carlo")
+  , out "anna" .leave
+  , out "anna" (.remove "anna")
+  , out "anna" (.revoke "anna")
+  , out "bruno" (.add "dora")
+  , out "anna" (.add "bruno")
+  , out "anna" (.grant "dora")
+  , out "anna" (.grant "anna")
+  , out "bruno" (.remove "carlo")
+  , out "anna" (.revoke "bruno")
+  , ok "carlo" .leave ]
+
+/-- Trace E: the founder alone leaves, and the group is empty. -/
+def traceE : List Seed :=
+  [ ok "anna" .genesis
+  , ok "anna" .leave ]
+
+/-- Trace F: a negative common fund. `anna` holds 200 in the cash box and loses
+admin, so the fund pays for it. Then the fund holds nobody: `carlo` loses admin
+with cash in the box and an open collection holding `dora`'s pledge, `elena`
+leaves and `bruno` removes `dora`. The four refusals that stay are refused, a
+donation cures the fund, and the same four are accepted. -/
+def traceF : List Seed :=
+  founding ["bruno", "carlo"] ++
+  [ ok "anna" (.add "dora")
+  , ok "anna" (.add "elena")
+  , ok "anna" (.app (.deposit "bruno" 100))
+  , ok "anna" (.app (.deposit "carlo" 70))
+  , ok "anna" (.app (.deposit "dora" 30))
+  , ok "bruno" (.app (.openPurchase 1))
+  , ok "carlo" (.app (.pledge "carlo" 1 10))
+  , ok "bruno" (.app (.openPurchase 2))
+  , ok "bruno" (.app (.pledge "bruno" 2 5))
+  , ok "bruno" (.app (.acceptPledge "bruno" 2))
+  , ok "bruno" (.app (.openBound "q:permesso:2" .collective (.permission 2)))
+  , ok "bruno" (.app (.cast "q:permesso:2" .assent))
+  , ok "anna" (.app (.cast "q:permesso:2" .assent))
+  , ok "bruno" (.app (.grantPermission 2))
+  , ok "carlo" (.app (.deposit "elena" 15))
+  , ok "carlo" (.app (.openPurchase 3))
+  , ok "dora" (.app (.pledge "dora" 3 12))
+  , ok "bruno" (.revoke "anna")
+  , no "bruno" (.app (.withdraw "carlo" 1))
+  , no "bruno" (.app (.pledge "bruno" 1 5))
+  , no "bruno" (.app (.acceptPledge "carlo" 1))
+  , no "bruno" (.app (.closePurchase 2))
+  , ok "bruno" (.revoke "carlo")
+  , ok "elena" .leave
+  , ok "bruno" (.remove "dora")
+  , ok "bruno" (.app (.donate 500))
+  , ok "bruno" (.app (.withdraw "carlo" 1))
+  , ok "bruno" (.app (.pledge "bruno" 1 5))
+  , ok "bruno" (.app (.acceptPledge "carlo" 1))
+  , ok "bruno" (.app (.closePurchase 2)) ]
+
+/-- The traces by name, in the order they are emitted. -/
+def traces : List (String × List Seed) :=
+  [ ("A", traceA), ("B", traceB), ("C", traceC), ("D", traceD), ("E", traceE),
+    ("F", traceF) ]
+
 #eval do
-  match runSeeds? Fixtures.empty 0 traceA, runSeeds? Fixtures.empty 0 traceB,
-      runSeeds? Fixtures.empty 0 traceC with
-  | .ok a, .ok b, .ok c =>
-      let env (steps : List Json) :=
-        Json.mkObj [("schema", "reactivegas-integrated.trace"), ("version", (2 : Nat)),
-          ("initial", aggJson Fixtures.empty), ("steps", Json.arr steps.toArray)]
-      IO.println (Json.mkObj [("A", env a), ("B", env b), ("C", env c)]).compress
-  | .error dbg, _, _ =>
-    throw (IO.userError s!"SEED-TRACE-EVENT-REFUSED (traceA): {dbg}")
-  | _, .error dbg, _ =>
-    throw (IO.userError s!"SEED-TRACE-OUTCOME-MISMATCH (traceB): {dbg}")
-  | _, _, .error dbg =>
-    throw (IO.userError s!"SEED-TRACE-OUTCOME-MISMATCH (traceC): {dbg}")
+  let env (steps : List Json) :=
+    Json.mkObj [("schema", "reactivegas-integrated.trace"), ("version", (2 : Nat)),
+      ("initial", aggJson Fixtures.empty), ("steps", Json.arr steps.toArray)]
+  match traces.mapM (m := Except String) (fun (entry : String × List Seed) =>
+      match runSeeds? Fixtures.empty 0 entry.2 with
+      | .ok steps => Except.ok (entry.1, env steps)
+      | .error e => Except.error s!"trace{entry.1}: {e}") with
+  | .ok envelopes => IO.println (Json.mkObj envelopes).compress
+  | .error dbg => throw (IO.userError s!"SEED-TRACE-OUTCOME-MISMATCH: {dbg}")
 
 end TraceDriverV1
