@@ -100,7 +100,7 @@ async function statedHistories() {
    them are the same state for this gate. */
 const stateKey = agg => {
   const a = agg.appFold !== undefined ? agg.appFold : agg.payload;
-  return JSON.stringify([a.collections, a.conti, agg.members.map(([k, m]) => [k, m.roles])]);
+  return JSON.stringify([a.collections, a.conti, agg.members, agg.adminKeys]);
 };
 const payloadOf = agg => agg.appFold !== undefined ? agg.appFold : agg.payload;
 

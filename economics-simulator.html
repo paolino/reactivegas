@@ -3019,6 +3019,9 @@ function taskDis(tag, ctx) {
   ctx = ctx || {};
   const cols = state.collections;
   const mem = members(), adm = admins();
+  // Step.lean refuses these four while the common fund is below zero
+  if (['withdraw', 'pledge', 'acceptPledge', 'closePurchase'].includes(tag) && stalled(state))
+    return B('STALL', 'il comune è in stallo');
   switch (tag) {
     case 'admitMember':
       if (!adm.length) return B('AUTH', 'nessun responsabile');
@@ -3912,7 +3915,7 @@ function renderCollection() {
       `<div class="row" style="cursor:default">${esc(nm(p.user))}
         ${regimeTag('pending')}<span class="amt">${esc(eur(p.amount))}</span>
         <span class="inline-acts">
-          <button type="button" class="mini" data-act="accept" data-u="${p.user}" title=".acceptPledge">accetta</button>
+          <button type="button" class="mini" data-act="accept" data-u="${p.user}" title=".acceptPledge"${stalled(state) ? ' disabled' : ''}>accetta${stalled(state) ? ' <span class="gb">STALL</span>' : ''}</button>
           <button type="button" class="mini no" data-act="refuse" data-u="${p.user}" title=".refusePledge">rifiuta</button>
         </span></div>`).join('')}</div>`
       : '<p class="empty">nessun impegno pendente da decidere</p>'}
@@ -4061,7 +4064,7 @@ function renderPledge() {
     </div>` : ''}
     <div class="sect">decisioni del referente (${esc(nm(col.referente))} ★)</div>
     <div class="tasks">
-      ${pend ? `<button type="button" class="task" data-act="accept" data-u="${pu}" title=".acceptPledge">Accetta</button>
+      ${pend ? `<button type="button" class="task" data-act="accept" data-u="${pu}" title=".acceptPledge"${stalled(state) ? ' disabled' : ''}>Accetta${stalled(state) ? ' <span class="gb">STALL</span>' : ''}</button>
         <button type="button" class="task" data-act="refuse" data-u="${pu}" title=".refusePledge">Rifiuta e rimborsa</button>`
       : `<button type="button" class="task" data-act="correct" data-u="${pu}" title=".correctPledge">Correggi importo</button>`}
     </div>
