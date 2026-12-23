@@ -10,7 +10,7 @@
  *                    corpus's, through applyIntegrated (the code the page runs)
  *   O-ONE-ROOT       exactly one applyIntegrated call per replayed step
  *   O-THRESHOLD-ROUTES  the integrated root takes the threshold on the vote route and
- *                    on the base-hook route: a constant-zero threshold changes both
+ *                    on the membership route: a constant-zero threshold changes both
  *   O-SIDECAR-ONLY   a core whose named threshold throws replays to PASS, and
  *                    the table was queried: no named threshold takes part
  *   O-WITNESS        legacy and zero tables over the same domain disagree at a
@@ -133,11 +133,9 @@ async function runAll(core, source, work) {
   /* the integrated root takes the threshold: the same event under the default and under a
      constant-zero threshold closes a question on the vote route and on the base-hook route */
   const routes = () => {
-    const initial = JSON.parse(corpusBytes.toString('utf8')).initial;
-    const gs0 = { members: initial.members, pendingBase: [], appFold: initial.appFold };
+    const gs0 = core.bootAggregate();
     const open = { app: { openQuestion: { kind: 'collective', questionId: 'q:route' } } };
-    const admit = { direct: { admitMember: { email: 'zoe@route', key: 'zoe',
-      roles: [{ adminRole: { admin: 'publicAdmin' } }] } } };
+    const admit = { add: { key: 'zoe' } };
     const zero = () => 0;
     const closed = det => det.refused ? 'refused:' + det.refused : det.gs.appFold.votes.closed.length;
     const voteDefault = closed(core.applyIntegrated(gs0, 'anna', open));
@@ -278,10 +276,6 @@ async function runAll(core, source, work) {
   await mismatchAt('O-MISMATCH.accepted', 'accepted', () => steps.length - 1, s => { s.accepted = !s.accepted; });
   await mismatchAt('O-MISMATCH.state', 'state', () => Math.floor(steps.length / 2),
     s => { s.state.appFold.conti[0][1] += 1; });
-  await mismatchAt('O-MISMATCH.pending', 'state', () => at(s => s.state.pendingBase.length > 0),
-    s => { s.state.pendingBase[0][1].mutation = { removeMember: { key: 'nobody' } }; });
-  await mismatchAt('O-MISMATCH.pendingProposals', 'state', () => at(s => s.state.pendingBase.length > 0),
-    s => { s.state.pendingProposals = [['depart:nobody', {}]]; });
   await mismatchAt('O-MISMATCH.change', 'change', () => at(s => s.change !== null), s => { s.change = null; });
   await mismatchAt('O-MISMATCH.voteError', 'voteError', () => at(s => s.voteError !== null),
     s => { s.voteError = s.voteError === 'notProposer' ? 'notDesignee' : 'notProposer'; });
@@ -294,8 +288,8 @@ async function runAll(core, source, work) {
       'O-PRE-REPLAY.schema', 'O-PRE-REPLAY.version', 'O-PRE-REPLAY.rule2', 'O-PRE-REPLAY.rule3', 'O-PRE-REPLAY.rule5'],
     'refused before any step, naming the rule');
     grouped('O-ABORT', ['O-CONTROLS.4', 'O-CONTROLS.4b'], 'abort at the point of query, with the checked prefix');
-    grouped('O-MISMATCH', ['O-CONTROLS.2', 'O-MISMATCH.accepted', 'O-MISMATCH.state', 'O-MISMATCH.pending',
-      'O-MISMATCH.pendingProposals', 'O-MISMATCH.change',
+    grouped('O-MISMATCH', ['O-CONTROLS.2', 'O-MISMATCH.accepted', 'O-MISMATCH.state',
+      'O-MISMATCH.change',
       'O-MISMATCH.voteError'], 'mismatch names step and field');
     const tags = ['O-CONTROLS.2', 'O-CONTROLS.3', 'O-CONTROLS.4'].map(id => outcomes[id] && outcomes[id].tag);
     const found = [TAGS.mismatch, TAGS.refusal, TAGS.abort];
@@ -316,6 +310,10 @@ function report(rows, ms) {
 async function selftest(work, source) {
   if (!oracle) { console.error('SELFTEST RED: ' + (oracleError ? oracleError.message : 'modulo assente')); return 1; }
   const mutants = [
+    { name: 'removal keeps the admin role',
+      needle: 'return { members: without(r.members), adminKeys: without(r.adminKeys) };',
+      to: 'return { members: without(r.members), adminKeys: r.adminKeys };',
+      expect: [['O-REPLAY', 'field=state']] },
     { name: 'hook route drops the threshold',
       needle: 'const swept = vtSweep(theta, post, departed);', to: 'const swept = vtSweep(vtTheta, post, departed);',
       expect: [['O-SIDECAR-ONLY', 'NAMED-THRESHOLD-REACHED']] },

@@ -95,27 +95,41 @@ export function tableThreshold(table) {
   return theta;
 }
 
-/* corpus event -> the integrated root's event; the only translation is encoding */
-function coreEvent(e) {
-  if (e.tag === 'direct') return { direct: e.command };
-  if (e.tag === 'approve') return { approve: { proposalId: e.proposalId } };
-  if (e.tag === 'app') return { app: e.event };
-  if (e.tag === 'propose') {
-    const p = e.proposal;
-    if ('departure' in p) return { propose: { proposal: { departure: p.departure.key } } };
-    if ('changeRoles' in p) return { propose: { proposal: p } };
+/* corpus event -> the integrated root's event; the only translation is
+   encoding. The corpus names a person inside an event by the number the chain
+   signs with; which key that number stands for is read from the corpus itself,
+   from the recorded change of the step that admits them. */
+const TARGETED = ['add', 'remove', 'grant', 'revoke'];
+function coreEvent(step, names) {
+  const e = step.event;
+  if (e === 'genesis' || e === 'leave') return e;
+  if (e && typeof e === 'object' && 'app' in e) return { app: e.app };
+  const tag = e && typeof e === 'object' && Object.keys(e)[0];
+  if (TARGETED.includes(tag)) {
+    if (tag === 'add' && step.change && step.change.memberAdded && !names.has(e.add))
+      names.set(e.add, step.change.memberAdded.key);
+    if (names.has(e[tag])) return { [tag]: { key: names.get(e[tag]) } };
   }
   throw new EncodingError('event not readable by the transcription: ' + JSON.stringify(e).slice(0, 120));
 }
 
+/* the roster the recorded changes add up to, newest first: the corpus stores
+   the chain and the change of each step, not the lists. The founder is a
+   responsabile by founding the group. */
+function rosterAfter(roster, step) {
+  const [kind, value] = Object.entries(step.change || {})[0] || [];
+  if (!kind) return roster;
+  const k = value.key, without = l => l.filter(x => x !== k);
+  if (kind === 'memberAdded') return { members: [k, ...roster.members],
+    adminKeys: step.event === 'genesis' ? [k, ...roster.adminKeys] : roster.adminKeys };
+  if (kind === 'memberRemoved') return { members: without(roster.members), adminKeys: without(roster.adminKeys) };
+  if (kind === 'adminGranted') return { members: roster.members, adminKeys: [k, ...roster.adminKeys] };
+  if (kind === 'adminRevoked') return { members: roster.members, adminKeys: without(roster.adminKeys) };
+  throw new EncodingError('change not readable by the transcription: ' + kind);
+}
+
 const sorted = v => JSON.stringify(v, (_, x) => x !== null && typeof x === 'object' && !Array.isArray(x)
   ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
-
-/* the pending base mutations in the corpus's own encoding */
-const pendingOf = pending => pending.map(([id, e]) => [id,
-  { approvals: e.approvals, mutation: 'departure' in e.proposal
-      ? { removeMember: { key: e.proposal.departure } } : e.proposal,
-    proposer: e.proposer }]);
 
 const changeOf = c => (c === null || c === undefined) ? null
   : Object.fromEntries(Object.entries(c).map(([k, v]) => [k, typeof v === 'string' ? { key: v } : v]));
@@ -134,14 +148,15 @@ export function replayCorpus(corpus, theta, core = defaultCore) {
   const mismatch = (step, field, expected, actual) =>
     ({ tag: TAGS.mismatch, step, field, expected, actual });
   const init = corpus.initial;
-  if ((init.pendingBase || []).length || (init.pendingProposals || []).length)
-    return mismatch(-1, 'initial', [], init.pendingBase);
-  let gs = { members: init.members, pendingBase: [], appFold: init.appFold };
+  if ((init.chain || []).length) return mismatch(-1, 'initial', [], init.chain);
+  let gs = { ...core.emptyAggregate(), appFold: init.appFold };
+  const names = new Map();
+  let roster = { members: [], adminKeys: [] };
   for (let i = 0; i < corpus.steps.length; i++) {
     const s = corpus.steps[i];
     const asked = theta.queries ? theta.queries.length : 0;
     let det;
-    try { det = core.applyIntegrated(gs, s.signer, coreEvent(s.event), theta); }
+    try { det = core.applyIntegrated(gs, s.signer, coreEvent(s, names), theta); }
     catch (e) {
       if (e instanceof DomainAbort)
         return { tag: TAGS.abort, n: e.n, domain: e.domain, step: i, checkedPrefix: i };
@@ -151,13 +166,14 @@ export function replayCorpus(corpus, theta, core = defaultCore) {
     if (theta.queries) for (const n of theta.queries.slice(asked)) queries.push({ step: i, n });
     const accepted = !det.refused;
     if (accepted !== s.accepted) return mismatch(i, 'accepted', s.accepted, accepted);
-    const next = accepted ? det.gs : gs;
-    if (core.canonAggregate(next) !== core.canonAggregate(s.state) ||
-        sorted(pendingOf(next.pendingBase)) !== sorted(s.state.pendingBase) ||
-        (s.state.pendingProposals || []).length)
-      return mismatch(i, 'state', core.canonAggregate(s.state), core.canonAggregate(next));
     if (sorted(changeOf(accepted ? det.change : null)) !== sorted(changeOf(s.change)))
       return mismatch(i, 'change', s.change, accepted ? det.change : null);
+    const next = accepted ? det.gs : gs;
+    try { roster = rosterAfter(roster, s); }
+    catch (e) { if (e instanceof EncodingError) return mismatch(i, 'change', s.change, e.message); throw e; }
+    const recorded = { ...roster, appFold: s.state.appFold };
+    if (core.canonAggregate(next) !== core.canonAggregate(recorded))
+      return mismatch(i, 'state', core.canonAggregate(recorded), core.canonAggregate(next));
     const verr = accepted ? null : voteErrorOf(det);
     if (verr !== s.voteError) return mismatch(i, 'voteError', s.voteError, verr);
     gs = next;
