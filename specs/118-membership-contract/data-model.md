@@ -5,7 +5,7 @@
 - **BaseChange**: `memberAdded key`, `memberRemoved key`, `adminGranted key`,
   `adminRevoked key`. A leave is a `memberRemoved` of its signer; a genesis is a
   `memberAdded` of its creator.
-- **Integration**: `name : Sovereign.Ident → Key` with its injectivity,
+- **Integration**: `name : Sovereign.Ident → Key`,
   `decode : Nat → Option AppEvent`, `initial : AppState`, the application fold and the
   total hook.
 - **GroupState**: `chain : List Sovereign.Action`, `appFold : AppState`. Its roster is
@@ -16,6 +16,7 @@
 State invariants: `GroupState.appFold` is the interpretation of `chain`.
 
 **ComuneNotAnIdentity name** is a proposition, not a field: no identity's name is
-`comuneId`. `Integration` does not contain it; theorems that need it take it as a premise.
+`comuneId`. That naming is injective is a proposition too. `Integration` contains neither;
+theorems that need one take it as a premise.
 
 `State`, `AppEvent`, `Collection`, `Pledge` and the vote payload do not change.
