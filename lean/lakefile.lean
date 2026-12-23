@@ -29,5 +29,8 @@ lean_lib ReactivegasContract where
     `Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund,
     `Reactivegas.CompositionRetention, `Reactivegas.CompositionTests, `Reactivegas.VoteWitnesses]
 
+lean_exe corpusExport where
+  root := `Reactivegas.CorpusExport
+
 lean_lib KelTraceDriverV1 where
   srcDir := "."

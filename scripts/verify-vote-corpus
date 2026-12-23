@@ -62,7 +62,8 @@ tree_before=$(snapshot)
 
 # ---- source-input projection (independent of the exporter's own walker) -----
 # Module A.B.C -> lean/A/B/C.lean, discovered from the import lines starting at
-# the exporter module; Init, Lean and Std are toolchain-pinned and excluded.
+# the exporter module; Init, Lean and Std are pinned by the toolchain, KelGroups
+# and KERI by the manifest, and both are excluded.
 projection() {
     local r=$1 m f imp
     local -a todo=(Reactivegas.CorpusExport) out=()
@@ -72,7 +73,7 @@ projection() {
         todo=("${todo[@]:1}")
         [ -n "${seen[$m]:-}" ] && continue
         seen[$m]=1
-        case ${m%%.*} in Init | Lean | Std) continue ;; esac
+        case ${m%%.*} in Init | Lean | Std | KelGroups | KERI) continue ;; esac
         f=lean/${m//.//}.lean
         [ -f "$r/$f" ] || { echo "projection: module $m has no file $f" >&2; return 1; }
         out+=("$f")
@@ -455,8 +456,9 @@ else
 fi
 
 # hermetic <tree> <expected dir>: copy only the projection of <tree> into an empty
-# directory, build there in an empty environment, emit, and compare with the
-# bytes in <expected dir>. Returns 0 when they are identical.
+# directory, with the dependency packages the manifest pins, build there in an
+# empty environment, emit, and compare with the bytes in <expected dir>. Returns
+# 0 when they are identical.
 hermetic() {
     local tree=$1 expected=$2 h p
     h=$(mktemp -d "$tmp/hermetic.XXXXXX")
@@ -464,7 +466,8 @@ hermetic() {
         mkdir -p "$h/$(dirname "$p")"
         cp "$tree/$p" "$h/$p"
     done < <(projection "$tree")
-    mkdir -p "$h/home" "$h/out"
+    mkdir -p "$h/lean/.lake" "$h/home" "$h/out"
+    cp -a "$tree/lean/.lake/packages" "$h/lean/.lake/packages"
     (cd "$h/lean" && env -i PATH="$PATH" HOME="$h/home" LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}" \
         lake build corpusExport >"$h/build.log" 2>&1) || { echo "hermetic: build failed: $(tail -n 3 "$h/build.log" | tr '\n' ' ')" >&2; return 2; }
     (cd "$h/lean" \
@@ -529,15 +532,15 @@ else
 fi
 
 # ---- F. history-validated (#66 S5-C: vote-corpus-validated) ------------------
-# The integrated validator `historyRefusal` (Reactivegas.FiniteHistory) on the
+# The history validator `historyRefusal` (Reactivegas.FiniteHistory) on the
 # committed bytes of vote.json: threshold from the sidecar's table, the
 # always-refuse authorization the sidecar names, then a planted post-state, a
 # flipped `accepted` (both directions) and three non-genesis initial aggregates,
 # each of which must be refused for its own reason. Validation of one supplied
 # history; it decides nothing about reachability.
 history_names="validated-vote-corpus control-planted-post-state control-flipped-accepted-true
-    control-flipped-accepted-false control-non-genesis-pending-proposal
-    control-non-genesis-live control-non-genesis-comune-member"
+    control-flipped-accepted-false control-non-genesis-chain
+    control-non-genesis-live control-non-genesis-fund"
 if (cd "$lean" && lake build Reactivegas.FiniteHistory) >"$tmp/history-build.log" 2>&1; then
     (cd "$lean" && REACTIVEGAS_VOTE_CORPUS="$vote" REACTIVEGAS_VOTE_CONTEXT="$ctx" \
         lake env lean Reactivegas/CorpusHistory.lean) >"$tmp/history.log" 2>&1
