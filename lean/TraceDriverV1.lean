@@ -101,7 +101,7 @@ def aggJson (gs : GroupState State) : Json :=
     (integration (Fixtures.names keys) KelGroups.Vote.legacyThreshold toyAuth) gs
   Json.mkObj
     [ ("members", toJson view.members)
-    , ("admins", toJson view.adminKeys)
+    , ("adminKeys", toJson view.adminKeys)
     , ("payload", toJson gs.appFold) ]
 
 def changeJson : BaseChange → Json
