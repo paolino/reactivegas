@@ -3031,9 +3031,10 @@ function taskDis(tag, ctx) {
       if (!adm.length) return B('AUTH', 'nessun responsabile');
       return mem.some(u => !resp(u)) ? null : B('—', 'tutti già ★');
     case 'revoke':
+      if (!adm.length) return B('AUTH', 'nessun responsabile');
       return adm.length > 1 ? null : B('—', 'è l’unico responsabile');
     case 'departure':
-      return mem.length > 1 ? null : B('—', 'il gruppo non può restare vuoto');
+      return mem.length ? null : B('—', 'il gruppo è vuoto');
     case 'openPurchase':
       if (ctx.author !== undefined && !resp(ctx.author)) return B('AUTH', 'non è responsabile');
       return adm.length ? null : B('AUTH', 'nessun responsabile');
@@ -3155,7 +3156,8 @@ function chipsFor(role) {
       if (tag === 'revoke') return adm.map(person);
       if (tag === 'departure') return mem.map(k => {
         const ch = person(k);
-        if (resp(k) && adm.length === 1) ch.dis = 'unico ★';
+        // the only responsabile stays while there are other members
+        if (resp(k) && adm.length === 1 && mem.length > 1) ch.dis = 'unico ★';
         return ch;
       });
       return [];
@@ -4118,7 +4120,8 @@ function govCardHtml() {
       : '<i>nessuno</i>'} ${pkGlyph(['kg-admission', 'kg-listed-once'])}</div>
     <div class="tiny">Il gruppo non vota su chi ne fa parte. Un responsabile fa entrare, fa uscire,
       nomina e revoca da solo; ognuno può uscire. Le conseguenze sui conti arrivano nello stesso passo,
-      e il fondo in rosso non trattiene nessuno. Resta sempre almeno un responsabile.
+      e il fondo in rosso non trattiene nessuno. Finché ci sono altri membri resta almeno un
+      responsabile; l’ultimo membro rimasto può uscire, e il gruppo resta vuoto.
       ${pkGlyph(['kg-same-step', 'kg-last-admin', 'remove-refund-sum'])}</div>`;
   return `<div class="card" id="govcard">
     <h2>Il gruppo <small>una sola membership</small></h2>
@@ -5729,6 +5732,16 @@ async function selftest() {
     'la domanda di chi esce non è chiusa NEGATIVA per la sua uscita');
   expect(lastEntry().innerText.includes('uscita di chi l’ha proposta'),
     'la storia non mostra la chiusura per uscita nello stesso passo');
+
+  // the sole member may leave: the group is then empty and offers no action
+  await click('#btn-reset');
+  await click('#gtasks [data-task="departure"]');
+  await click('#pop .chip[data-id="anna"]');
+  await click('#pop .chip[data-id="anna"]');
+  expect(members().length === 0 && admins().length === 0, 'l’unico membro non è uscito');
+  expect([...document.querySelectorAll('#gtasks [data-task]')].every(b => b.classList.contains('off')),
+    'un gruppo vuoto offre ancora un’azione');
+  invOk();
 
   // a responsabile removed while holding cash leaves the comune below zero:
   // withdrawal is refused until a donation cures it

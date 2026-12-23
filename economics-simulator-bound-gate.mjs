@@ -561,7 +561,7 @@ const MUTANTS = [
   { id: 'live-verdict-swapped', journeys: ['scenario'], rows: ['S5B-LIVE-SHOWN', 'S5B-FIDELITY'],
     edit: h => once(h, "`autorizzazione viva ${a.verdict === 'positive' ? 'positiva' : 'negativa'}:", "`autorizzazione viva ${a.verdict === 'positive' ? 'negativa' : 'positiva'}:") },
   { id: 'only-responsabile-offered-to-leave', journeys: ['direct'], rows: ['S5B-DIRECT'],
-    edit: h => once(h, "if (resp(k) && adm.length === 1) ch.dis = 'unico ★';", '') },
+    edit: h => once(h, "if (resp(k) && adm.length === 1 && mem.length > 1) ch.dis = 'unico ★';", '') },
   { id: 'signature-offered-to-anyone', journeys: ['direct'], rows: ['S5B-DIRECT'],
     edit: h => once(h, "if (k !== p.target && !resp(k)) ch.dis = 'AUTH';", '') },
   { id: 'leaving-sent-as-removal', journeys: ['direct'], rows: ['S5B-DIRECT'],
