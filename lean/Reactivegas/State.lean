@@ -6,7 +6,7 @@ import GroupContract.Vote.State
 
 Association lists for conti and casse, open collections, and the
 membership-free vote payload (open questions and closures). Membership
-and roles live only in the canonical `GroupView`.
+and roles are not stored here: the rules read them from the chain's view.
 -/
 
 /-- An open purchase: escrow at pledge (L3), closure permission (L2). -/
