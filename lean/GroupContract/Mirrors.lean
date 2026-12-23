@@ -1,3 +1,4 @@
+import GroupContract.Invariants
 import GroupContract.Vote.Invariants
 
 /-!
@@ -19,8 +20,9 @@ Rules honoured throughout:
   duplicate-free premise appears in any statement;
 * no original definition or theorem is touched.
 
-The membership state has no mirrors here: the roster is computed by the pinned
-kelgroups model and the contract stores no pending changes.
+The one membership predicate is that a roster lists nobody twice: the roster is
+computed by the pinned kelgroups model and the contract stores no pending
+changes.
 
 Named exceptions (covered by `scripts/check-lean-mirrors`, not here):
 * `PreservesQuestionSemantics` — definitionally the `= true` equation of
@@ -47,6 +49,15 @@ private theorem assocLookup_some_mem_nodupfree {κ ν : Type} [BEq κ] [LawfulBE
           subst h
           exact List.mem_cons_self
       · exact List.mem_cons_of_mem _ (ih h)
+
+/-- Mirror: neither list of a roster repeats an identity. -/
+def listedOnceB (r : Sovereign.Roster) : Bool :=
+  decide r.members.Nodup && decide r.admins.Nodup
+
+/-- `ListedOnce` correspondence. -/
+theorem listedOnce_corr (r : Sovereign.Roster) :
+    ListedOnce r ↔ listedOnceB r = true := by
+  simp only [ListedOnce, listedOnceB, Bool.and_eq_true, decide_eq_true_eq]
 
 namespace Vote
 

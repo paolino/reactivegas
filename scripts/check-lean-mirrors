@@ -148,28 +148,30 @@ example (view : KelGroups.GroupView) (s s' : State) (a : KelGroups.Key) (c : Col
 example (s : State) : Decidable (stalled s) := inferInstance
 example : decide (stalled State.empty) = false := by decide
 
--- Executable-evaluation assertions for the 17 new mirrors (tiny witnesses).
+-- R0 exception evidence for admission: executable (Decidable instance +
+-- evaluation).
+example : decide (KelGroups.Admits KelGroups.Sovereign.concrete (fun _ => true) []
+    (Reactivegas.Fixtures.genesis 1)) = true := by decide
+
+-- Executable-evaluation assertions for the new mirrors (tiny witnesses).
 -- Each elaborates only if the mirror compiles AND evaluates to the asserted
 -- value: this is EXECUTABLE-DECISION evidence, not a Decidable instance.
 example : conservationB State.empty = true := by decide
-example : solventB { members := [] } State.empty = true := by decide
-example : insolventB { members := [] } State.empty = false := by decide
+example : solventB { members := [], adminKeys := [] } State.empty = true := by decide
+example : insolventB { members := [], adminKeys := [] } State.empty = false := by decide
 example : uniquePledgesB { id := 0, referente := "r", permitted := false, accepted := [], pending := [] } = true := by decide
 example : allUniquePledgesB State.empty = true := by decide
 example : escrowHeldB { id := 0, referente := "r", permitted := false, accepted := [], pending := [] } "u" 0 = false := by decide
 example : governanceEnactsB "u" State.empty = true := by decide
 example : doubleEntryB State.empty State.empty "a" "u" 0 = true := by decide
-example : canCloseGroupB { members := [] } State.empty = true := by decide
-example : KelGroups.pendingWellFormedB 2 { proposal := .removeMember "k", proposer := "p", approvals := ["p"] } = false := by decide
-example : KelGroups.membersCoherentB (KelGroups.emptyState ()) = true := by decide
-example : KelGroups.pendingCoherentB (KelGroups.emptyState ()) = true := by decide
-example : KelGroups.wellFormedB (KelGroups.emptyState ()) = true := by decide
-example : KelGroups.enactsB (KelGroups.emptyState ()) "pid" (KelGroups.emptyState ()) = false := by decide
+example : canCloseGroupB { members := [], adminKeys := [] } State.empty = true := by decide
+example : Reactivegas.moneySoundB State.empty = true := by decide
+example : KelGroups.listedOnceB { members := [1, 1], admins := [] } = false := by decide
 example : KelGroups.Vote.questionCleanB { kind := .collective, proposer := "a", assents := [], dissents := [] } = true := by decide
-example : KelGroups.Vote.sweepReadyB { members := [] } KelGroups.Vote.emptyVoteState = true := by decide
-example : KelGroups.Vote.voteWellFormedB (fun _ => 0) { members := [] } KelGroups.Vote.emptyVoteState = true := by decide
+example : KelGroups.Vote.sweepReadyB { members := [], adminKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
+example : KelGroups.Vote.voteWellFormedB (fun _ => 0) { members := [], adminKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
 
-/-- The 27 claimed correspondence rows: discovered Prop, optional existing or
+/-- The 16 claimed correspondence rows: discovered Prop, optional existing or
 new mirror const, correctness theorem const. -/
 def s4bCorrTable : Array (String × Option String × String) := #[
   ("comune_not_a_member", some "KelGroups.GroupView.isMember", "comune_not_a_member_corr"),
@@ -183,19 +185,8 @@ def s4bCorrTable : Array (String × Option String × String) := #[
   ("governanceEnacts", some "governanceEnactsB", "governanceEnacts_corr"),
   ("doubleEntry", some "doubleEntryB", "doubleEntry_corr"),
   ("canCloseGroup", some "canCloseGroupB", "canCloseGroup_corr"),
-  ("KelGroups.PendingWellFormed", some "KelGroups.pendingWellFormedB", "KelGroups.pendingWellFormed_corr"),
-  ("KelGroups.PendingStrong", some "KelGroups.pendingStrongB", "KelGroups.pendingStrong_corr"),
-  ("KelGroups.StrongCoherent", some "KelGroups.strongCoherentB", "KelGroups.strongCoherent_corr"),
-  ("KelGroups.PendingBaseWellFormed", some "KelGroups.pendingBaseWellFormedB", "KelGroups.pendingBaseWellFormed_corr"),
-  ("KelGroups.PendingBaseStrong", some "KelGroups.pendingBaseStrongB", "KelGroups.pendingBaseStrong_corr"),
-  ("KelGroups.StrongBaseCoherent", some "KelGroups.strongBaseCoherentB", "KelGroups.strongBaseCoherent_corr"),
-  ("KelGroups.BasePendingCoherent", some "KelGroups.basePendingCoherentB", "KelGroups.basePendingCoherent_corr"),
-  ("KelGroups.RawStructural", some "KelGroups.rawStructuralB", "KelGroups.rawStructural_corr"),
-  ("KelGroups.TraceAdmissible", some "KelGroups.traceAdmissibleB", "KelGroups.traceAdmissible_corr"),
-  ("KelGroups.MembersCoherent", some "KelGroups.membersCoherentB", "KelGroups.membersCoherent_corr"),
-  ("KelGroups.PendingCoherent", some "KelGroups.pendingCoherentB", "KelGroups.pendingCoherent_corr"),
-  ("KelGroups.WellFormed", some "KelGroups.wellFormedB", "KelGroups.wellFormed_corr"),
-  ("KelGroups.Enacts", some "KelGroups.enactsB", "KelGroups.enacts_corr"),
+  ("Reactivegas.MoneySound", some "Reactivegas.moneySoundB", "Reactivegas.moneySound_corr"),
+  ("KelGroups.ListedOnce", some "KelGroups.listedOnceB", "KelGroups.listedOnce_corr"),
   ("KelGroups.Vote.QuestionClean", some "KelGroups.Vote.questionCleanB", "KelGroups.Vote.questionClean_corr"),
   ("KelGroups.Vote.SweepReady", some "KelGroups.Vote.sweepReadyB", "KelGroups.Vote.sweepReady_corr"),
   ("KelGroups.Vote.VoteWellFormed", some "KelGroups.Vote.voteWellFormedB", "KelGroups.Vote.voteWellFormed_corr")]
@@ -206,9 +197,14 @@ holds arbitrary-state decision NOT-REQUIRED — not undecidability).
 `Reactivegas.ProductionHistory` is the history premise of the #76 provenance
 theorem (`liveBacked_of_history`): a boot followed by successful production
 calls, with no Bool counterpart here; deciding a finite supplied history is
-#66 S5 / #75 work. Deleting this entry fails the checker (mirror control). -/
+#66 S5 / #75 work. Deleting this entry fails the checker (mirror control).
+`KelGroups.History` is the inductive that history is an instance of, bounded in
+the same way. `Reactivegas.ComuneNotAnIdentity` quantifies every identity and is
+a premise of theorems, never decided by the step. `KelGroups.Admits` carries its
+own `Decidable` instance (evaluation above). -/
 def s4bExceptions : Array String :=
-  #["KelGroups.Vote.PreservesQuestionSemantics", "authorizedStep", "stalled", "Reach",
+  #["KelGroups.Vote.PreservesQuestionSemantics", "authorizedStep", "stalled",
+    "KelGroups.History", "Reactivegas.ComuneNotAnIdentity", "KelGroups.Admits", "Reach",
     "Reactivegas.ProductionHistory"]
 
 /-- Promoted body/consumer obligations (v3.1 Obligation 2): the two P01 helper
@@ -379,7 +375,7 @@ run_cmd do
           covered := covered.push s
           belowCount := belowCount + 1
       | _ => pure ()
-  -- 3. Per-identity reconciliation of the 27 claimed rows.
+  -- 3. Per-identity reconciliation of the claimed rows.
   let mut rowCount := 0
   for (prop, mirrorOpt, thm) in s4bCorrTable do
     if !found.any (fun (_, s) => s == prop) then

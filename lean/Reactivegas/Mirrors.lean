@@ -1,5 +1,6 @@
 import Reactivegas.Predicates
 import Reactivegas.Step
+import Reactivegas.Invariants
 
 /-!
 # Executable Bool mirrors for the law predicates (S4-B, #66)
@@ -59,6 +60,16 @@ def conservationB (s : State) : Bool :=
 /-- P02 correspondence. -/
 theorem conservation_corr (s : State) : conservation s ↔ conservationB s = true := by
   simp only [conservation, conservationB, decide_eq_true_eq]
+
+/-- A key the view calls a member is listed. -/
+theorem view_mem_of_isMember {view : KelGroups.GroupView} {u : KelGroups.Key}
+    (h : KelGroups.GroupView.isMember u view = true) : u ∈ view.members := by
+  simpa [KelGroups.GroupView.isMember] using h
+
+/-- A listed key is a member. -/
+theorem isMember_of_view_mem {view : KelGroups.GroupView} {u : KelGroups.Key}
+    (h : u ∈ view.members) : KelGroups.GroupView.isMember u view = true := by
+  simpa [KelGroups.GroupView.isMember] using h
 
 /-- P01 correspondence: RELATES the existing `isMember` expression (R4).
 No new runtime is introduced. -/
@@ -189,3 +200,42 @@ theorem canCloseGroup_corr (view : KelGroups.GroupView) (s : State) :
     canCloseGroup view s ↔ canCloseGroupB view s = true := by
   simp only [canCloseGroup, canCloseGroupB, Bool.and_eq_true, List.all_eq_true,
     decide_eq_true_eq, keys_mem_coe, canClose_third]
+
+namespace Reactivegas
+
+/-- A key with no entry has a zero balance. -/
+private theorem bal_of_not_mem_keys (u : KelGroups.Key) :
+    ∀ m : List (KelGroups.Key × Int), u ∉ m.map Prod.fst → bal m u = 0
+  | [], _ => rfl
+  | (k, v) :: rest, h => by
+      have hk : ¬k = u := fun e => h (by simp [e])
+      have hrest : u ∉ rest.map Prod.fst := fun m => h (List.mem_cons_of_mem _ m)
+      simp only [bal, if_neg hk]
+      exact bal_of_not_mem_keys u rest hrest
+
+/-- Mirror of `MoneySound`: the account clause is read at the keys the payload
+holds, every other balance being zero. -/
+def moneySoundB (s : State) : Bool :=
+  conservationB s &&
+  ((s.conti.map Prod.fst).all (fun u => u == comuneId || decide (bal s.conti u ≥ 0)) &&
+  s.collections.all (fun col =>
+    (col.accepted ++ col.pending).all (fun p => decide (0 ≤ p.amount))))
+
+/-- `MoneySound` correspondence, exact on arbitrary states. -/
+theorem moneySound_corr (s : State) : MoneySound s ↔ moneySoundB s = true := by
+  simp only [moneySoundB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
+    Bool.or_eq_true, beq_iff_eq]
+  constructor
+  · intro h
+    refine ⟨(conservation_corr s).mp h.conserved, fun u _ => ?_, h.pledges⟩
+    by_cases hu : u = comuneId
+    · exact Or.inl hu
+    · exact Or.inr (h.accounts u hu)
+  · intro ⟨hc, ha, hp⟩
+    refine ⟨(conservation_corr s).mpr hc, fun u hu => ?_, hp⟩
+    by_cases hmem : u ∈ s.conti.map Prod.fst
+    · exact (ha u hmem).resolve_left hu
+    · rw [bal_of_not_mem_keys u s.conti hmem]
+      decide
+
+end Reactivegas
