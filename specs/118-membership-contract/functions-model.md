@@ -18,7 +18,9 @@ implementer's.
 
 Laws owed, by name of the requirement they discharge:
 
-- agreement: when `Sovereign.Admissible C s a` and the group's chain is
+- agreement, both ways: when the signature, KEL tip and group head conditions of
+  `Sovereign.Admissible` hold, `admitAction` succeeds exactly when the action is admissible;
+  and when `Sovereign.Admissible C s a` and the group's chain is
   `s.chain a.gid`, `admitAction` succeeds and its chain is `(s.append a).chain a.gid`;
   and every non-empty chain of a `Sovereign.Reachable` server state is the chain of a
   `ProductionHistory`

@@ -47,6 +47,9 @@ that admits it.
   across membership changes, no account other than the common fund is negative.
 - **money-is-conserved**: cash boxes minus accounts minus escrow is zero in every
   state a production history reaches, across membership changes.
+- **each-member-is-listed-once**: in every admitted chain the roster lists a member, and
+  an admin, once, and so does the view the money rules read. A backdonation pays each
+  listed member one share.
 - **common-fund-is-never-a-member**: no member identity is named with the common
   fund's key. This is one named hypothesis on the naming of identities, a visible
   premise of every theorem that needs it: not an axiom, and not a field of the
