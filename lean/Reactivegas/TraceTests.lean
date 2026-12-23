@@ -1,5 +1,6 @@
 import Lean
 import Reactivegas.Trace
+import Reactivegas.VoteWitnesses
 -- The umbrella is imported so its module data is in this environment and the
 -- import-graph assertion below can read it. It also makes the umbrella
 -- importing this module an import *cycle*, which Lean rejects outright.
@@ -941,6 +942,26 @@ theorem frozen_inventory_faithful :
       [traceInventory.ctors.length, traceInventory.covered.length,
         traceInventory.missing.length] := by decide
 theorem frozen_corpus_faithful : frozenCorpus = seedCorpus := by decide
+
+/-! ## Membership changes and the sweep
+
+The witnesses are production ones; this module restates them under its own
+name. -/
+
+theorem base_change_can_close_without_ballot :
+    Reactivegas.checkV3BaseReachable = true :=
+  Reactivegas.base_change_can_close_without_ballot
+
+theorem base_recompute_reachable_holds :
+    Reactivegas.checkBaseRecomputeReachable = true :=
+  Reactivegas.base_recompute_reachable_holds
+
+theorem sweep_idempotent_witness : Reactivegas.checkSweepIdempotent = true :=
+  Reactivegas.sweep_idempotent_witness
+
+theorem sweep_idempotent_mutant_caught :
+    Reactivegas.checkSweepIdempotentMutant = true :=
+  Reactivegas.sweep_idempotent_mutant_caught
 
 /-! ## Report
 

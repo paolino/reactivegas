@@ -27,7 +27,7 @@ lean_lib ReactivegasContract where
   roots := #[`Reactivegas.ContractTests, `Reactivegas.Digest, `Reactivegas.PolicyCheck,
     `Reactivegas.Mirrors, `Reactivegas.FiniteHistory, `Reactivegas.Lifecycle,
     `Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund,
-    `Reactivegas.CompositionRetention, `Reactivegas.CompositionTests]
+    `Reactivegas.CompositionRetention, `Reactivegas.CompositionTests, `Reactivegas.VoteWitnesses]
 
 lean_lib KelTraceDriverV1 where
   srcDir := "."

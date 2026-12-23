@@ -2013,6 +2013,57 @@ theorem backdonation_pays_each_member_one_share (hname : Function.Injective name
 
 end
 
+/-! ## A membership change closes what it settles -/
+
+/-- Proof-side vocabulary: the vote payload a membership change hands the
+sweep. A member removed or leaving has the questions they proposed closed
+first; every other change hands the payload over as it is. -/
+def departedVotes (change : KelGroups.BaseChange)
+    (votes : KelGroups.Vote.VoteState) : KelGroups.Vote.VoteState :=
+  match change with
+  | .memberRemoved key => KelGroups.Vote.closeProposerQuestions key votes
+  | .memberAdded _ => votes
+  | .adminGranted _ => votes
+  | .adminRevoked _ => votes
+
+/-- The hook's vote half, isolated: whatever the economic cleanup does, the
+payload it returns carries the recomputation under the new view of the payload
+it was given, after the departed member's own questions are closed. -/
+theorem baseHook_votes (threshold : KelGroups.Vote.Threshold)
+    (change : KelGroups.BaseChange) (pre post : KelGroups.GroupView) (s : State) :
+    (baseHook threshold change pre post s).votes
+      = KelGroups.Vote.sweepClosures threshold post (departedVotes change s.votes) := by
+  cases change <;> rfl
+
+/-- **Every membership change the production step admits recomputes the
+votes**: the payload after it is the recomputation of the payload before it
+under the new view, after the departed member's own questions are closed. -/
+theorem base_change_recomputes_votes
+    {name : KelGroups.Sovereign.Ident → KelGroups.Key}
+    {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
+    {C : KelGroups.Sovereign.Assumptions} {hosted : KelGroups.Sovereign.Ident → Bool}
+    {gs next : KelGroups.GroupState State} {action : KelGroups.Sovereign.Action}
+    {change : KelGroups.BaseChange}
+    (hstep : apply name θ auth C hosted gs action = some (next, .changed change)) :
+    next.appFold.votes
+      = KelGroups.Vote.sweepClosures θ
+          (KelGroups.groupView (integration name θ auth) next)
+          (departedVotes change gs.appFold.votes) := by
+  obtain ⟨_, hresult⟩ := KelGroups.admitAction_eq_some.mp hstep
+  unfold KelGroups.interpret at hresult
+  simp only at hresult
+  split at hresult
+  any_goals
+    obtain ⟨hnext, hchange⟩ := Prod.mk.inj hresult
+    cases hchange
+    subst hnext
+    exact baseHook_votes θ _ _ _ _
+  split at hresult
+  · cases (Prod.mk.inj hresult).2
+  · split at hresult
+    · cases (Prod.mk.inj hresult).2
+    · cases (Prod.mk.inj hresult).2
+
 /-! ## What survives the single-group engine about the fund and the votes -/
 
 /-- The fund's key and a sample threshold, so that renaming either is noticed. -/
