@@ -60,7 +60,7 @@ parse_pin() {
 # invokes it (`nix develop -c ... lake --version`); nonzero if unparseable.
 derive_running() {
     local out
-    out=$(nix develop --quiet -c bash -c 'cd lean && lake --version') || out=
+    out=$(nix develop --quiet "${LEAN_DEV_SHELL:-.#default}" -c bash -c 'cd lean && lake --version') || out=
     if [[ $out =~ Lean\ version\ ([0-9]+\.[0-9]+\.[0-9]+) ]]; then
         printf '%s\n' "${BASH_REMATCH[1]}"
         return 0

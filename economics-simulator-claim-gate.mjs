@@ -235,7 +235,7 @@ function elaboratePin(work) {
     try { cpSync(join(REPO, 'lean', '.lake'), join(pinDir, 'lean', '.lake'),
       { recursive: true }); } catch (e) { /* cold cache: lake rebuilds */ }
     pinElabMemo = execFileSync('nix',
-      ['develop', REPO, '-c', 'bash', '-c', 'cd lean && lake build Reactivegas.Composition 2>&1'],
+      ['develop', REPO + '#lean', '-c', 'bash', '-c', 'cd lean && lake build Reactivegas.Composition 2>&1'],
       { cwd: pinDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } finally {
     try { execFileSync('git', ['-C', REPO, 'worktree', 'remove', '--force', pinDir],
@@ -721,7 +721,7 @@ function ensureLeanModules(lakeRepo) {
   if (!DRIVER_IMPORTS.length)
     throw new Error('generated driver import list is empty');
   execFileSync('nix',
-    ['develop', lakeRepo, '-c', 'lake', 'build', ...DRIVER_IMPORTS],
+    ['develop', lakeRepo + '#lean', '-c', 'lake', 'build', ...DRIVER_IMPORTS],
     { cwd: join(lakeRepo, 'lean'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   leanModulesReadyFor = lakeRepo;
 }
@@ -1030,7 +1030,7 @@ function runGate(opts) {
   }
   try {
     out = execFileSync('nix',
-      ['develop', lakeRepo, '-c', 'lake', 'env', 'lean', driverPath],
+      ['develop', lakeRepo + '#lean', '-c', 'lake', 'env', 'lean', driverPath],
       { cwd: join(lakeRepo, 'lean'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
     const all = String(e.stdout || '') + '\n' + String(e.stderr || '');

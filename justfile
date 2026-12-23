@@ -166,6 +166,21 @@ lean-mutants:
     scripts/lean-mutants/run
     scripts/lean-mutants/run --negative-control
 
+# One shard of the ledger run: observe every N-th mutant, starting at K
+# (0-based), into the new directory OUT. Decides nothing.
+lean-mutants-shard k n out:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    scripts/lean-mutants/run --shard "{{ k }}/{{ n }}" "{{ out }}"
+
+# The ledger run on a complete set of shards (DIR/*/): the same checks and
+# negative controls as `lean-mutants`, without repeating the observations
+lean-mutants-check dir:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    scripts/lean-mutants/run --from-shards "{{ dir }}"
+    scripts/lean-mutants/run --negative-control
+
 # Assert the declared Lean pin matches the toolchain that actually runs
 lean-toolchain-contract:
     #!/usr/bin/env bash
@@ -266,8 +281,8 @@ simulator: simulator-history
         echo 'simulator: no economics-simulator-*-gate.mjs discovered' >&2
         exit 1
     fi
-    echo "[simulator] lake build TraceDriverV1 KelTraceDriverV1"
-    (cd lean && lake build TraceDriverV1 KelTraceDriverV1)
+    echo "[simulator] lake build (the library, then TraceDriverV1 KelTraceDriverV1)"
+    (cd lean && lake build && lake build TraceDriverV1 KelTraceDriverV1)
     echo "[simulator] economics-simulator-build.mjs --check"
     node economics-simulator-build.mjs --check
     for gate in "${gates[@]}"; do
