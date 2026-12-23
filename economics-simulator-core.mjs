@@ -879,7 +879,7 @@ const CHECK_RECEIPT = {
   },
   sources: {
     'lean/Reactivegas/Types.lean': '0a2a7e59426abba44dfd66578cb8c34fa728fdce60650fec8c555fb585b94184',
-    'lean/Reactivegas/State.lean': 'b7c55f739ce6fc30945e2649ab818d809f38d9f6f085de0b5d0e6c83b8114df1',
+    'lean/Reactivegas/State.lean': '1a4c8d67bb36b20bc4f48c9aee178864ef0139a2d5080cd341439afbbab6a2d9',
     'lean/Reactivegas/Step.lean': 'a86686e31c676d58ab7916d20bc0fca7d12be9de41162e0917f4a151f20bf1e8',
     'lean/Reactivegas/Predicates.lean': '53d47386a5bff0d1a48bd63e08a5b7c7a99ae32fb0279d1d63fc5e53403491f1',
     'lean/Reactivegas/Invariants.lean': '56ba614c4257683f3b32cd7ea2b5b17fb546247fc4057a2e18b8e1ad31827eaa',
@@ -906,7 +906,7 @@ const CHECK_RECEIPT = {
      receipt hashes; not copied from a guessed branch tip. */
   sourcePins: {
     'lean/Reactivegas/Types.lean': '92ff63a5966bbd61e8c581c638ee3fa66d41e0dd',
-    'lean/Reactivegas/State.lean': '55c492150596aa79346f00777b0a3c16fc305e27',
+    'lean/Reactivegas/State.lean': '350c8d3a1645de5f148ca4b73aed95eb44bae9fe',
     'lean/Reactivegas/Step.lean': 'e652c0a62a1156632dfed4b7411b993673634dd1',
     'lean/Reactivegas/Predicates.lean': '92ff63a5966bbd61e8c581c638ee3fa66d41e0dd',
     'lean/Reactivegas/Invariants.lean': 'a3d135d3206f885cfabe9ddf744206954a88f24d',
