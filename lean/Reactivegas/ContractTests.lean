@@ -197,8 +197,8 @@ def fundNegative : World :=
 #guard outcome fundNegative bob (.remove carol) == some (.changed (.memberRemoved "carol"))
 #guard fund (run fundNegative bob (.remove carol)) == some (-30)
 
-/-- carol becomes admin while the fund is negative, takes 5 into her box, opens
-a collection and bob pledges 3 into it. -/
+/-- carol becomes admin while the fund is negative, takes a donation of 5 into the
+cash box and opens two collections. -/
 def carolBusy : World :=
   runAll fundNegative
     [(bob, .grant carol), (carol, app (.donate 5)), (carol, app (.openPurchase 2)),

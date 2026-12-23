@@ -13,7 +13,7 @@ compiling (R57-02, INV-57-EXHAUSTIVE).
 
 The universal signer rule (R57-04, R-45): every signed event requires the signer
 to be a current responsabile *in the canonical view* (R62-11). The franchise is
-read from `KelGroups.GroupState.members` through that view; this machine has no
+read from the roster through that view; this machine has no
 membership of its own to consult.
 
 S-12 (#81): a `renounce` by a responsabile who is not the question's proposer

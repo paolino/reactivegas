@@ -8,6 +8,10 @@ not read it. This module is how Reactivegas writes its events into that number
 and reads them back. A number no event was written as may read as some event or
 as none: the rules that judge the signer do not depend on it.
 
+The number belongs to the model. It exists so that the reading in the production
+step is total and its round trip proved. It is not a wire format: it binds
+neither the coordinator nor a client.
+
 An event is a list of natural-number fields. The list is packed in base three,
 lowest digit first: the binary digits of a field, then a `2`.
 -/
