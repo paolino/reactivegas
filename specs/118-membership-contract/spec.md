@@ -47,7 +47,14 @@ that admits it.
   across membership changes, no account other than the common fund is negative.
 - **money-is-conserved**: cash boxes minus accounts minus escrow is zero in every
   state a production history reaches, across membership changes.
-- **common-fund-is-never-a-member**: no member identity can be the common fund's key.
+- **common-fund-is-never-a-member**: no member identity is named with the common
+  fund's key. This is one named hypothesis on the naming of identities, a visible
+  premise of every theorem that needs it: not an axiom, and not a field of the
+  integration or of an instance. An executed witness shows what goes wrong when it
+  is false. The design record names where it is discharged, `host` in kelgroups
+  `lib/KelGroups/Kel.hs` at the pinned revision, which refuses an inception whose
+  digest is not its own or whose prefix is not that digest, and says what the
+  coordinator (#67) still has to check.
 - **economic-rules-unchanged**: the money transition and the vote machine give the
   same results as on the base for the same view; `corpus/economic.json` is
   byte-identical to the base.
@@ -72,6 +79,7 @@ mutation of a production definition seen to fail, recorded in the mutant ledger:
 | removal with a negative fund | the same, signed by an admin |
 | loss of admin with a negative fund | collections cancelled, pledges refunded, box charged, fund lower than before, no member negative |
 | stall refusals that stay | withdrawal, pledge, acceptance and closure refused, then accepted after a donation cures the fund |
+| the naming hypothesis | with an identity named as the common fund, a member has a negative account; with the hypothesis no history has one |
 
 ## Not included
 

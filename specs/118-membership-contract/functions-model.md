@@ -12,8 +12,9 @@ implementer's.
   `none` exactly when kelgroups refuses the signer or the membership rule
 - `Reactivegas.economicCleanup (change : BaseChange) (pre post : GroupView) (s : State) : State`
 - `Reactivegas.baseHook (θ : Vote.Threshold) : BaseHook State`
-- `Reactivegas.apply (θ) (auth) (C) (hosted) (gs : GroupState State) (action : Sovereign.Action) : Option (GroupState State × Outcome StepError)`
+- `Reactivegas.apply (name) (θ) (auth) (C) (hosted) (gs : GroupState State) (action : Sovereign.Action) : Option (GroupState State × Outcome StepError)`
 - `Reactivegas.ProductionHistory`: a genesis, then actions `apply` admits
+- `Reactivegas.ComuneNotAnIdentity (name : Sovereign.Ident → Key) : Prop`; the Reactivegas integration takes `name` as an argument
 
 Laws owed, by name of the requirement they discharge:
 

@@ -13,9 +13,9 @@
 - **Outcome** of one admitted action: `changed change`, `applied`, `refused error`,
   `unreadable`.
 
-State invariants: `GroupState.appFold` is the interpretation of `chain`. In the
-Reactivegas instance no identity's name is `comuneId`; this stands for the fact that
-an identity is a digest and the common fund's key is not one, and the design record
-says so.
+State invariants: `GroupState.appFold` is the interpretation of `chain`.
+
+**ComuneNotAnIdentity name** is a proposition, not a field: no identity's name is
+`comuneId`. `Integration` does not contain it; theorems that need it take it as a premise.
 
 `State`, `AppEvent`, `Collection`, `Pledge` and the vote payload do not change.
