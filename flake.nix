@@ -3,11 +3,10 @@
 
   nixConfig = {
     extra-substituters = [ "https://cache.iog.io" ];
-    extra-trusted-public-keys =
-      [
-        "cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA="
-        "hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ="
-      ];
+    extra-trusted-public-keys = [
+      "cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA="
+      "hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ="
+    ];
   };
 
   inputs = {
@@ -37,7 +36,8 @@
         # merge would evaluate the Haskell project to enter any shell.
         devShells = {
           default = flake.devShells.default.overrideAttrs (old: {
-            nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.nodejs ]
+            nativeBuildInputs = (old.nativeBuildInputs or [ ])
+              ++ [ pkgs.nodejs ]
               ++ pkgs.lib.optional pkgs.stdenv.isLinux pkgs.chromium;
           });
           # What the Lean, corpus and simulator checks run, without the
