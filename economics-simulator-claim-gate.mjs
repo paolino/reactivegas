@@ -1034,7 +1034,8 @@ function runGate(opts) {
       { cwd: join(lakeRepo, 'lean'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
     const all = String(e.stdout || '') + '\n' + String(e.stderr || '');
-    const errLines = all.split('\n').filter(l => /error/i.test(l)).slice(0, 4);
+    // Lean's diagnostic lines only: a checked signature may name an error type
+    const errLines = all.split('\n').filter(l => /(^|: )error(\([^)]*\))?:/.test(l)).slice(0, 4);
     return { ok: false, reasons: ['il driver di audit generato fallisce nel lake env: ' +
       (errLines.length ? errLines.join(' | ') : all.slice(-400))] };
   }
