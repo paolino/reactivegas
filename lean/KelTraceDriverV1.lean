@@ -50,9 +50,7 @@ open KelGroups KelGroups.Vote
 
 namespace KelTraceDriverV1
 
-deriving instance Lean.ToJson for Admin
-deriving instance Lean.ToJson for Role
-deriving instance Lean.ToJson for Member
+deriving instance Lean.ToJson for GroupView
 deriving instance Lean.ToJson for Verdict
 deriving instance Lean.ToJson for Ballot
 deriving instance Lean.ToJson for QuestionKind
@@ -72,15 +70,8 @@ structure Seed where
 /-- The canonical franchise of this fold: four responsabili, θ = 2. The
 payload records no membership — the view is handed to every step. -/
 def theView : GroupView :=
-  { members :=
-      [ ("anna", { key := "anna", email := "anna@toy.example",
-                    roles := [.adminRole .publicAdmin] })
-      , ("bruno", { key := "bruno", email := "bruno@toy.example",
-                    roles := [.adminRole .publicAdmin] })
-      , ("elena", { key := "elena", email := "elena@toy.example",
-                    roles := [.adminRole .publicAdmin] })
-      , ("carlo", { key := "carlo", email := "carlo@toy.example",
-                    roles := [.adminRole .publicAdmin] }) ] }
+  { members := ["anna", "bruno", "elena", "carlo"]
+    adminKeys := ["anna", "bruno", "elena", "carlo"] }
 
 /-- The seed journey (see module docstring). -/
 def seeds : List Seed := [
@@ -117,7 +108,7 @@ def stepJson (input : VoteState) (s : Seed) :
     else
       let next := applyVoteEvent θ theView input s.signer s.event
       .ok (Json.mkObj [
-        ("input", toJson input), ("view", toJson theView.members),
+        ("input", toJson input), ("view", toJson theView),
         ("signer", Json.str s.signer),
         ("event", toJson s.event),
         ("result", Json.mkObj [("tag", "applied"), ("state", toJson next),
@@ -127,7 +118,7 @@ def stepJson (input : VoteState) (s : Seed) :
       .error s!"seed inatteso: rifiutato dove era atteso applicato ({s.signer})"
     else
       .ok (Json.mkObj [
-        ("input", toJson input), ("view", toJson theView.members),
+        ("input", toJson input), ("view", toJson theView),
         ("signer", Json.str s.signer),
         ("event", toJson s.event),
         ("result", Json.mkObj [("tag", "refused"), ("error", toJson e)])], input)

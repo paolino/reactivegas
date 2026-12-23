@@ -1,6 +1,4 @@
 import Reactivegas.Types
-import GroupContract.Fold
-import GroupContract.Invariants
 import GroupContract.Vote.Fold
 
 /-!
@@ -10,19 +8,12 @@ Classifies each of the fourteen surviving `Reactivegas.Event` constructors
 by the producer that actually decides it:
 
 * `direct` — the economic machine alone (eleven events);
-* `baseEnacted` — the faithful KelGroups proposal machine enacts it;
-  evidence is bound to the production `applyEventDetailed(...).enactment`
-  result and its threshold theorem. **No surviving constructor is classified
-  here**: T6222 retired the three that were, together with `addUser`.
-  `Route.baseEnacted` remains because the accepted historical theorem
-  quantifies over it;
 * `appDecided` — the required vote machine closes a question and the
   recorded verdict carries it (three events); evidence is bound to a
   production `KelGroups.Vote.ClosureRecord`.
 
-Each event is classified by its actual producer. The two evidence forms
-share no premise: no join, shared identity, or identifier bridge exists
-between the producer channels.
+No economic event is decided by a membership change: membership belongs to
+kelgroups, and its consequences are not economic events.
 
 Status (R-35): enforced: PROVED-IN-MODEL. Everything here is a statement
 about the Lean model, not about the running Haskell machine; the later
@@ -34,15 +25,14 @@ namespace Reactivegas.Composition
 
 /-! ## Route classification (R-31, R-32) -/
 
-/-- Closed three-way classification of the event producers. -/
+/-- Closed classification of the event producers. -/
 inductive Route where
   | direct
-  | baseEnacted
   | appDecided
 deriving DecidableEq, Repr
 
 /-- Total wildcard-free classifier over the fourteen surviving economic event
-constructors. Exact inventory: 11 `direct`, 0 `baseEnacted`, 3 `appDecided`.
+constructors. Exact inventory: 11 `direct`, 3 `appDecided`.
 An added constructor fails to compile here. -/
 def route : Event → Route
   | .openPurchase _ _ => .direct
@@ -84,42 +74,6 @@ theorem voteDerived_iff_not_direct (e : Event) :
     voteDerived e = true ↔ route e ≠ .direct := by
   cases e <;> simp [route, voteDerived]
 
-/-! ## Base-enacted evidence (R-33) -/
-
-/-- The faithful base vocabulary: only `changeRoles` and `removeMember`
-proposals carry base-enacted economic evidence. An added `Proposal`
-constructor fails to compile here, and `introduceMember` — the voted
-admission — is excluded by construction. `KelGroups.Proposal` keeps that
-constructor as historical evidence; the integrated production path does not
-reach it, and its own voted vocabulary `KelGroups.BaseMutation` cannot
-express admission at all (R-36, R62-07). -/
-def baseProposalFaithful : KelGroups.Proposal → Bool
-  | .introduceMember _ _ _ => false
-  | .removeMember _ => true
-  | .changeRoles _ _ => true
-
-/-- Base-enacted evidence: for an event the classifier sends to
-`baseEnacted`, a real production call whose `Enactment` is bound by
-equality to the actual `applyEventDetailed` result, and whose pending
-proposal is inside the faithful vocabulary, the faithful machine's
-threshold theorem holds: the enacted approvals met the majority of the
-pre-state. The economic event and the `GroupEvent` stay separate
-parameters joined by no premise. -/
-theorem baseEnacted_threshold_met {α : Type}
-    (e : Event)
-    (digest : KelGroups.Proposal → KelGroups.ProposalId)
-    (appFoldFn : KelGroups.AppFold α) (gs : KelGroups.GroupState α)
-    (signer : KelGroups.Key) (event : KelGroups.GroupEvent α)
-    (enacted : KelGroups.Enactment α)
-    (hroute : route e = .baseEnacted)
-    (hfaithful : baseProposalFaithful enacted.pending.proposal = true)
-    (h : (KelGroups.applyEventDetailed digest appFoldFn gs signer event).enactment =
-      some enacted) :
-    baseProposalFaithful enacted.pending.proposal = true ∧
-      enacted.pending.approvals.length ≥ KelGroups.majority enacted.preState :=
-  ⟨hfaithful,
-    KelGroups.enact_implies_threshold_met digest appFoldFn gs signer event enacted h⟩
-
 /-! ## App-decided evidence (R-34) -/
 
 /-- App-decided evidence: inspects a production closure record's verdict
@@ -146,23 +100,11 @@ theorem appDecided_verdict_exhaustive (e : Event)
 
 /-! ## Executed provenance witnesses (R-37) -/
 
-/-- Reaches a real production enactment: a base `removeMember` proposal
-through `applyEventDetailed` returns `some`, so the base evidence form is
-reachable through the production function. -/
-def productionEnactmentWitness : Bool :=
-  (KelGroups.applyEventDetailed (fun _ => "pid") (fun value _ => value)
-    (KelGroups.emptyState ()) "signer"
-    (.base (.propose (.removeMember "member")))).enactment.isSome
-
 /-- Reaches a real production closure: `foldVote` over admitted events
 produces one closure record, the app evidence accepts it, and its
 recorded verdict is `positive`. -/
 def productionVerdictWitness : Bool :=
-  let view : KelGroups.GroupView :=
-    { members :=
-        [("admin",
-          { key := "admin", email := "admin@example",
-            roles := [KelGroups.Role.adminRole KelGroups.Admin.publicAdmin] })] }
+  let view : KelGroups.GroupView := { members := ["admin"], adminKeys := ["admin"] }
   let events : List (KelGroups.Key × KelGroups.Vote.VoteEvent) :=
     [("admin", .openQuestion "question" .collective)]
   match (KelGroups.Vote.foldVote KelGroups.Vote.zeroThreshold view events).closed with
@@ -188,11 +130,9 @@ example : route (.failPurchase "1" 2) = .direct := by rfl
 example : voteDerived (.donate "1" 2) = false := by rfl
 example : voteDerived (.backdonate "1" 2) = true := by rfl
 
-#guard productionEnactmentWitness
 #guard productionVerdictWitness
 
 #print axioms voteDerived_iff_not_direct
-#print axioms baseEnacted_threshold_met
 #print axioms appDecided_verdict_exhaustive
 
 end Reactivegas.Composition

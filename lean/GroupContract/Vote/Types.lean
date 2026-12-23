@@ -1,4 +1,4 @@
-import GroupContract.Types
+import GroupContract.View
 
 /-!
 # Required vote machine — vocabulary
@@ -7,10 +7,9 @@ This subtree is `REQUIRED-OF-SUBSTRATE`, not `FAITHFUL`: it specifies what
 `kelgroups#28`/`#30` must become, proved as a model over the production fold.
 No `FAITHFUL` claim is made about it and none may be.
 
-The only shared upstream is `KelGroups.Types` (association lists, `Member`,
-`Role`, `Admin`, `hasAdmin`), so "responsabile" is the same notion in both
-machines by construction. Nothing here imports a faithful-machine transition
-module.
+The only shared upstream is the roster view (`GroupContract.View`), so
+"responsabile" is the same notion here and in the money rules. Nothing here
+reads any other state of the group.
 
 Vocabulary only: no state, no transition, and no policy choice presented as
 *the* policy. The threshold is a parameter everywhere (R-46); the two named

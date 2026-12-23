@@ -57,8 +57,8 @@ def escrowHeld (col : Collection) (u : KelGroups.Key) (v : Int) : Prop :=
 
 /-- **L1 Governance enacts**: after enacting the removal of `u`, no open
 question (collection) is left with `u` as referente. Discharged by the
-sealed base hook — `windUpAdmin` cancels them — and witnessed by
-`Reactivegas.checkAdminDepartureCleanup`. -/
+consequences of the membership change — `windUpAdmin` cancels them — and
+executed by `Reactivegas.ContractTests`. -/
 def governanceEnacts (u : KelGroups.Key) (s' : State) : Prop :=
   ∀ c ∈ s'.collections, c.referente ≠ u
 

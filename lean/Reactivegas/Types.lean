@@ -7,18 +7,17 @@ import GroupContract.Vote.Types
 Abstract identifiers, money, and the event vocabulary of the economic
 machine extracted from the legacy `Eventi/` reactors (issue #45).
 
-Identity is substrate `KelGroups.Key`. Membership and role live only in
-`KelGroups.GroupState.members`; nothing here is a second store.
+Identity is `KelGroups.Key`. Membership and admin live only in the roster
+kelgroups derives from the chain; nothing here is a second store.
 -/
 
 /-- Identifier of an open economic collection (a purchase). -/
 abbrev CollId := Nat
 
-/-- **Reserved comune account key** (issue #48): the common fund lives
-at this `KelGroups.Key` inside `conti` — never as a standalone `State`
-field, and never as membership. The production root `Reactivegas.apply`
-refuses any aggregate that already lists this key as a member; direct
-admission of this key remains S62-B (`validateDirectAdmission`). -/
+/-- **Reserved comune account key** (issue #48): the common fund lives at this
+key inside `conti` — never as a standalone `State` field, and never as a
+member. That no identity is named with it is `Reactivegas.ComuneNotAnIdentity`,
+a premise of the theorems that need it. -/
 abbrev comuneId : KelGroups.Key := "comune"
 
 /-- A single pledge of money by a user inside a collection. Amounts are
@@ -124,22 +123,3 @@ inductive StepError where
   | rejected
 deriving DecidableEq, BEq, Repr
 
-/-- **The Reactivegas base proposal** (R62-07, T6221): a closed sum over
-member departure and role change. There is no admission constructor and no
-conversion from an unrestricted generic proposal, so voted admission is not
-expressible — not refused at runtime, not representable at all.
-
-Seeding `introduceMember` here does not compile: `Reactivegas.proposalMutation`
-and `Reactivegas.proposalDigest` are exhaustive, wildcard-free eliminations
-over this sum, and `KelGroups.BaseMutation`, the vocabulary the first lands in,
-has no admission constructor to map onto.
-
-`departure` rather than `removeMember`: the substrate effect is
-`KelGroups.BaseMutation.removeMember`, and the frozen S62-B scanner reserves
-that spelling in this file for the four retired `Event` constructors it exists
-to keep out. The name is the proposal's own — what the group decides — and the
-mutation it maps to is the substrate's. -/
-inductive Proposal where
-  | departure (key : KelGroups.Key)
-  | changeRoles (key : KelGroups.Key) (roles : List KelGroups.Role)
-deriving DecidableEq, BEq, Repr

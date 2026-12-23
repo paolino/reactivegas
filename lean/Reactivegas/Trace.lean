@@ -306,17 +306,12 @@ not evaluated here.
 /-- Canonical view for the seed corpus: two admins and one ordinary
 member. Membership is not grown by vote-local or economic events. -/
 def seedView : KelGroups.GroupView :=
-  { members :=
-      [ ("1", { key := "1", email := "1@trace",
-                roles := [KelGroups.Role.adminRole KelGroups.Admin.publicAdmin] })
-      , ("2", { key := "2", email := "2@trace",
-                roles := [KelGroups.Role.adminRole KelGroups.Admin.publicAdmin] })
-      , ("3", { key := "3", email := "3@trace", roles := [] }) ] }
+  { members := ["1", "2", "3"], adminKeys := ["1", "2"] }
 
 /-- A mixed-status collection (one accepted pledge, one pending) ending in an
 attested donation. Membership cleanup is not an economic event at all: it is
-the sealed consequence of a base transition, exercised by
-`Reactivegas.checkAdminDepartureCleanup`. -/
+the consequence of a membership action, exercised by
+`Reactivegas.ContractTests`. -/
 private def seedDonationPrefix : List Event :=
   [ .deposit "2" "1" 40
   , .deposit "1" "3" 100

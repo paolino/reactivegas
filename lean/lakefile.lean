@@ -19,28 +19,13 @@ lean_lib Reactivegas where
 lean_lib GroupContract where
   srcDir := "."
 
-lean_exe corpusExport where
-  root := `Reactivegas.CorpusExport
-
-/-- Vote-derived economic effects at the production root: the theorems and
-the executable oracle, and the refusals the root returns. Outside the
-`Reactivegas` umbrella; `lake build` elaborates all of them. -/
-@[default_target]
-lean_lib ReactivegasComposition where
-  srcDir := "."
-  roots := #[`Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund, `Reactivegas.CompositionRetention,
-    `Reactivegas.CompositionTests,
-    `Reactivegas.Refusals.Invariants]
-
 /-- Executed witnesses of the membership contract, outside the `Reactivegas`
 umbrella, whose export set is frozen. -/
 @[default_target]
 lean_lib ReactivegasContract where
   srcDir := "."
-  roots := #[`Reactivegas.ContractTests]
-
-lean_lib TraceDriverV1 where
-  srcDir := "."
+  roots := #[`Reactivegas.ContractTests, `Reactivegas.Digest, `Reactivegas.PolicyCheck,
+    `Reactivegas.Mirrors]
 
 lean_lib KelTraceDriverV1 where
   srcDir := "."

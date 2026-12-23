@@ -5,8 +5,8 @@ import GroupContract.Vote.Types
 
 The vote payload: the open-question set and the append-only closure log. It
 holds **no membership** (R62-01, R62-11). Franchise, authorization, threshold
-and verdict are read from the canonical `GroupView` projected from
-`KelGroups.GroupState.members`, which is the one writable member/role store;
+and verdict are read from the `GroupView` of the roster kelgroups derives from
+the admitted chain, which nothing else stores;
 this machine has no private copy to disagree with it.
 
 There is no clock and no time-like field of any kind here (R-54); that absence
@@ -63,15 +63,15 @@ Read from the canonical view, never stored. There is no franchise snapshot in
 the payload, so a tally can never be evaluated against a stale membership.
 -/
 
-/-- The franchise: the keys of the current responsabili (members holding an
-admin role, `hasAdmin` from the shared substrate). -/
+/-- The franchise: the keys of the current responsabili, the admins of the
+roster. -/
 def franchise (view : GroupView) : List Key := GroupView.admins view
 
 /-- Number of current responsabili; the argument a threshold policy is read
 at. -/
 def franchiseSize (view : GroupView) : Nat := (franchise view).length
 
-/-- A key is a responsabile iff it is a member holding an admin role. -/
+/-- A key is a responsabile iff it is an admin of the roster. -/
 def isResponsabile (key : Key) (view : GroupView) : Bool := GroupView.isAdmin key view
 
 /-! ## The single verdict site (R-46, R-49, R-50, R-64) -/

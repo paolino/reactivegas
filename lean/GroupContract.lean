@@ -1,12 +1,7 @@
-import KelGroups.Sovereign.Theorems
 import GroupContract.Types
-import GroupContract.Event
-import GroupContract.State
-import GroupContract.Fold
-import GroupContract.Validate
+import GroupContract.View
 import GroupContract.Integration
 import GroupContract.Invariants
-import GroupContract.Tests
 import GroupContract.Vote.Types
 import GroupContract.Vote.State
 import GroupContract.Vote.Event
