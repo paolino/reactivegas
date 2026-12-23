@@ -23,7 +23,7 @@ its index, so a broken seed never emits a usable-looking corpus. A refused step
 leaves the aggregate as it was: the next step's input is this step's input.
 Trace A is the membership journey, trace B the closure-derived permissions
 (#76), trace C the closures a departure causes and the refusals (#81). Trace D
-is every membership refusal and a member's own leave, trace E the sole
+is the membership refusals and a member's own leave, trace E the sole
 founder's leave that empties the group, trace F what a negative common fund
 holds back and what it does not.
 -/
@@ -311,10 +311,13 @@ def traceC : List Seed :=
 
 /-- Trace D: the membership rules that refuse. `anna` is the only admin of
 three members, so kelgroups admits neither her leave nor her removal nor her
-revocation. It refuses an addition or a removal signed by a member who is not
-an admin, the addition of a member, a grant to a key that is not a member or
-already an admin, and the revocation of a member who is not an admin. Then
-`carlo` leaves on their own signature. -/
+revocation. It refuses an addition, a removal or a grant signed by a member who
+is not an admin, a second founding, the addition of a member, the removal of a
+key that is not one, a grant to a key that is not a member or already an admin,
+and the revocation of a member who is not an admin. `carlo` leaves on their own
+signature; then, with two admins, a revocation signed by a member who is not one
+is refused. Refusals that turn on signatures, chain links or hosting are not
+here, and a non-member's action is in trace C. -/
 def traceD : List Seed :=
   [ ok "anna" .genesis
   , ok "anna" (.add "bruno")
@@ -328,7 +331,13 @@ def traceD : List Seed :=
   , out "anna" (.grant "anna")
   , out "bruno" (.remove "carlo")
   , out "anna" (.revoke "bruno")
-  , ok "carlo" .leave ]
+  , out "bruno" (.grant "carlo")
+  , out "anna" (.remove "dora")
+  , out "dora" .genesis
+  , ok "carlo" .leave
+  , ok "anna" (.grant "bruno")
+  , ok "anna" (.add "carlo")
+  , out "carlo" (.revoke "bruno") ]
 
 /-- Trace E: the founder alone leaves, and the group is empty. -/
 def traceE : List Seed :=

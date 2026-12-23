@@ -422,6 +422,12 @@ const ROWS118_INTEGRATED = {
     iMember(st.input, iTarget(st, 'remove')),
   'revoke-non-admin': st => iByAdmin(st, 'revoke') && iMember(st.input, iTarget(st, 'revoke')) &&
     !iIsResp(st.input, iTarget(st, 'revoke')),
+  'grant-by-non-admin': st => iByMember(st, 'grant') && !iIsResp(st.input, st.signer) &&
+    iMember(st.input, iTarget(st, 'grant')) && !iIsResp(st.input, iTarget(st, 'grant')),
+  'revoke-by-non-admin': st => iByMember(st, 'revoke') && !iIsResp(st.input, st.signer) &&
+    iIsResp(st.input, iTarget(st, 'revoke')) && st.input.adminKeys.length > 1,
+  'remove-non-member': st => iByAdmin(st, 'remove') && !iMember(st.input, iTarget(st, 'remove')),
+  'found-again': st => st.event === 'genesis' && iNotAdmitted(st) && st.input.members.length > 0,
   'leave-fund-negative': st => st.event === 'leave' && iApplied(st) && iFund(st.input) < 0,
   'remove-fund-negative': st => !!iTarget(st, 'remove') && iApplied(st) && iFund(st.input) < 0,
   'revoke-fund-negative': st => { const k = iTarget(st, 'revoke');
@@ -764,6 +770,15 @@ function selftest(work) {
       REMOVE, "case 'remove': return !member(x) ? 'notMember' : null;"),
     ...each(['revoke-non-admin'], 'revoca chi non è responsabile',
       REVOKE, "case 'revoke': return !admin(signer) ? 'signerNotAdmin' : null;"),
+    ...each(['grant-by-non-admin'], 'nomina chi non è responsabile', GRANT,
+      "case 'grant': return !member(x) ? 'notMember' : admin(x) ? 'alreadyAdmin' : null;"),
+    ...each(['revoke-by-non-admin'], 'revoca fatta da chi non è responsabile',
+      REVOKE, "case 'revoke': return !admin(x) ? 'notAdmin' : null;"),
+    ...each(['remove-non-member'], 'fa uscire chi non è nel gruppo',
+      REMOVE, "case 'remove': return !admin(signer) ? 'signerNotAdmin' : null;"),
+    ...each(['found-again'], 'un gruppo si fonda due volte',
+      "case 'genesis': return r.founded || r.members.length ? 'alreadyFounded' : null;",
+      "case 'genesis': return null;"),
     ...each(['leave-fund-negative', 'remove-fund-negative'], 'il fondo in rosso trattiene chi esce',
       'return absorbConto(isAdminView(key, pre) ? windUpAdmin(s, key) : s, key);',
       'return stalled(s) ? s : absorbConto(isAdminView(key, pre) ? windUpAdmin(s, key) : s, key);'),
