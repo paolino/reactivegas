@@ -3,8 +3,8 @@
  * surface the simulator can route.
  *
  * Every pinned event vocabulary is DISCOVERED at the core pin: each inductive
- * under lean/Reactivegas and lean/KelGroups whose name ends in Event, Command,
- * Proposal or Mutation, with its constructors parsed from the declaration —
+ * under lean/Reactivegas and lean/GroupContract whose name ends in Event,
+ * Command, Proposal, Mutation or Change, with its constructors parsed from the declaration —
  * never a list of names. The claim gate (witnesses per constructor) and the
  * scenario generator (productions per constructor) both import this module, so
  * the extent they judge is the same by construction.
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = dirname(fileURLToPath(import.meta.url));
 
-export const VOCAB_ROOTS = ['lean/Reactivegas', 'lean/KelGroups'];
+export const VOCAB_ROOTS = ['lean/Reactivegas', 'lean/GroupContract'];
 
 export function gitShow(revPath, repo = REPO) {
   return execFileSync('git', ['-C', repo, 'rev-parse', revPath],
@@ -62,7 +62,7 @@ export function assertCitedFilesFresh(pin, files, repo = REPO) {
   }
 }
 
-const VOCAB_RE = /^inductive ([A-Za-z]*(?:Event|Command|Proposal|Mutation))\b[^\n]*\bwhere\b/gm;
+const VOCAB_RE = /^inductive ([A-Za-z]*(?:Event|Command|Proposal|Mutation|Change))\b[^\n]*\bwhere\b/gm;
 
 export function parseVocabularies(file, src) {
   const out = [];
@@ -100,13 +100,4 @@ export function discoverVocabularies(repo = REPO, pin = deriveCorePin(repo, 'HEA
 
 /* Discovered vocabularies the simulator never presents, each with its reason:
    the extent a consumer reports instead of skipping. */
-export const NOT_PRESENTED_VOCABULARIES = {
-  'lean/KelGroups/Event.lean#Proposal':
-    'historical substrate proposal (introduceMember) kept as #54 evidence; Reactivegas.apply takes Reactivegas.Proposal, so it cannot reach the simulator',
-  'lean/KelGroups/Event.lean#BaseEvent':
-    'pre-integration substrate fold vocabulary over KelGroups.Proposal; the production root carries propose/approve inside IntegratedEvent',
-  'lean/KelGroups/Event.lean#GroupEvent':
-    'generic pre-integration group fold event; superseded on the production root by IntegratedEvent',
-  'lean/KelGroups/Event.lean#BaseMutation':
-    'substrate effect computed from Reactivegas.Proposal by proposalMutation; never a signed event',
-};
+export const NOT_PRESENTED_VOCABULARIES = {};
