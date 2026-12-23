@@ -1,27 +1,16 @@
 {
  "name": "giro-governato-completo",
- "description": "Ingresso, elezione proposta e poi approvata a parte dalla fondatrice (proporre non è assentire), permesso via verdetto positivo, impegno, chiusura: ogni evento vote-derived porta la sua evidenza.",
+ "description": "Ingresso, nomina del secondo responsabile, permesso via verdetto positivo, impegno, chiusura: ogni evento vote-derived porta la sua evidenza.",
  "wrap": {
   "schema": "reactivegas-integrated.trace",
-  "version": 1,
+  "version": 2,
   "initial": {
    "members": [
-    [
-     "anna",
-     {
-      "key": "anna",
-      "email": "anna@toy.example",
-      "roles": [
-       {
-        "adminRole": {
-         "admin": "publicAdmin"
-        }
-       }
-      ]
-     }
-    ]
+    "anna"
    ],
-   "pendingBase": [],
+   "adminKeys": [
+    "anna"
+   ],
    "payload": {
     "conti": [],
     "casse": [],
@@ -29,29 +18,20 @@
     "votes": {
      "openQuestions": [],
      "closed": []
-    }
+    },
+    "bindings": [],
+    "live": []
    }
   },
   "steps": [
    {
     "input": {
      "members": [
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "anna"
+     ],
      "payload": {
       "conti": [],
       "casse": [],
@@ -66,54 +46,20 @@
     },
     "signer": "anna",
     "event": {
-     "direct": {
-      "admitMember": {
-       "key": "bruno",
-       "email": "bruno@toy.example",
-       "roles": [
-        {
-         "appRole": {
-          "name": "socio"
-         }
-        }
-       ]
-      }
+     "add": {
+      "key": "bruno"
      }
     },
     "result": {
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "appRole": {
-            "name": "socio"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "anna"
+      ],
       "payload": {
        "conti": [],
        "casse": [],
@@ -131,36 +77,12 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "appRole": {
-           "name": "socio"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "anna"
+     ],
      "payload": {
       "conti": [],
       "casse": [],
@@ -175,189 +97,21 @@
     },
     "signer": "anna",
     "event": {
-     "propose": {
-      "proposal": {
-       "changeRoles": {
-        "key": "bruno",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      }
+     "grant": {
+      "key": "bruno"
      }
     },
     "result": {
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "appRole": {
-            "name": "socio"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
-      ],
-      "pendingBase": [
-       [
-        "roles:bruno",
-        {
-         "approvals": [],
-         "mutation": {
-          "changeRoles": {
-           "key": "bruno",
-           "roles": [
-            {
-             "adminRole": {
-              "admin": "publicAdmin"
-             }
-            }
-           ]
-          }
-         },
-         "proposer": "anna"
-        }
-       ]
-      ],
-      "payload": {
-       "conti": [],
-       "casse": [],
-       "collections": [],
-       "votes": {
-        "openQuestions": [],
-        "closed": []
-       }
-      }
-     }
-    }
-   },
-   {
-    "event": {
-     "approve": {
-      "proposalId": "roles:bruno"
-     }
-    },
-    "input": {
-     "members": [
-      [
        "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "appRole": {
-           "name": "socio"
-          }
-         }
-        ]
-       }
+       "anna"
       ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
-     ],
-     "pendingBase": [
-      [
-       "roles:bruno",
-       {
-        "approvals": [],
-        "mutation": {
-         "changeRoles": {
-          "key": "bruno",
-          "roles": [
-           {
-            "adminRole": {
-             "admin": "publicAdmin"
-            }
-           }
-          ]
-         }
-        },
-        "proposer": "anna"
-       }
-      ]
-     ],
-     "payload": {
-      "conti": [],
-      "casse": [],
-      "collections": [],
-      "votes": {
-       "openQuestions": [],
-       "closed": []
-      }
-     }
-    },
-    "result": {
-     "tag": "applied",
-     "aggregate": {
-      "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+      "adminKeys": [
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
       "payload": {
        "conti": [],
        "casse": [],
@@ -370,42 +124,18 @@
        "live": []
       }
      }
-    },
-    "signer": "anna"
+    }
    },
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [],
       "casse": [],
@@ -431,36 +161,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -488,36 +195,13 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [
        [
@@ -552,36 +236,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -617,36 +278,13 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [
        [
@@ -695,36 +333,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -779,36 +394,13 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [
        [
@@ -871,36 +463,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -960,36 +529,13 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [
        [
@@ -1056,36 +602,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -1135,36 +658,13 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [
        [
@@ -1223,36 +723,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -1307,36 +784,13 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [
        [
@@ -1399,36 +853,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -1483,36 +914,13 @@
    {
     "input": {
      "members": [
-      [
-       "bruno",
-       {
-        "key": "bruno",
-        "email": "bruno@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ],
-      [
-       "anna",
-       {
-        "key": "anna",
-        "email": "anna@toy.example",
-        "roles": [
-         {
-          "adminRole": {
-           "admin": "publicAdmin"
-          }
-         }
-        ]
-       }
-      ]
+      "bruno",
+      "anna"
      ],
-     "pendingBase": [],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
      "payload": {
       "conti": [
        [
@@ -1574,36 +982,13 @@
      "tag": "applied",
      "aggregate": {
       "members": [
-       [
-        "bruno",
-        {
-         "key": "bruno",
-         "email": "bruno@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ],
-       [
-        "anna",
-        {
-         "key": "anna",
-         "email": "anna@toy.example",
-         "roles": [
-          {
-           "adminRole": {
-            "admin": "publicAdmin"
-           }
-          }
-         ]
-        }
-       ]
+       "bruno",
+       "anna"
       ],
-      "pendingBase": [],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [

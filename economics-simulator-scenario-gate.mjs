@@ -4,8 +4,8 @@
  * ONE machine core (economics-simulator-core.mjs), plus the shared-core
  * drift gate for the generated single-file page.
  *
- * A scenario is a frozen `reactivegas.trace` v1 envelope (with its optional
- * vote and base-channel streams and the combined seq) PLUS declarative
+ * A scenario is a frozen `reactivegas-integrated.trace` version 2 envelope
+ * (membership and application events in one stream) PLUS declarative
  * assertions — never a new trace format. Fresh on every run the gate:
  *
  *   1. imports the core MODULE directly (the same file whose slices are
@@ -13,7 +13,7 @@
  *   2. loads every scenario in economics-simulator-scenarios/ — an empty or
  *      all-skipped suite is RED;
  *   3. replays every envelope through the core verifiers: a malformed or
- *      non-v1 envelope, an ignored event (seq/steps mismatch), or a
+ *      envelope of another schema or version, or a
  *      poststate mismatch is RED; a recorded step the production
  *      transition refuses is the sequence's refusal;
  *   4. walks the integrated governance (verifyGovernedIntegrated) and
@@ -92,10 +92,7 @@ const REQUIRED_KINDS = ['no-vote-derived-without-evidence',
 const clone = x => JSON.parse(JSON.stringify(x));
 const balOf = (m, k) => (m.find(([k2]) => k2 === k) || [null, 0])[1];
 const totalOf = m => m.reduce((n, [, v]) => n + v, 0);
-const ADMIN = { adminRole: { admin: 'publicAdmin' } };
-const APP = { appRole: { name: 'socio' } };
-const covMember = (k, admin) => [k, { key: k, email: k + '@toy.example', roles: admin ? [ADMIN] : [APP] }];
-const donationView = () => ({ members: [covMember('anna', true), covMember('bruno', true), covMember('carla', false)] });
+const donationView = () => ({ members: ['anna', 'bruno', 'carla'], adminKeys: ['anna', 'bruno'] });
 const donationBase = () => ({
   conti: [['carla', 100]],
   casse: [['anna', 100]],
@@ -147,7 +144,7 @@ function assertComuneDonation(mod) {
   if ('comune' in mod.emptyState())
     throw new Error('il comune non può essere un campo State: è un conto riservato in conti');
   const view = donationView();
-  const memberKeys = view.members.map(([k]) => k);
+  const memberKeys = view.members;
   const before = donationBase();
   let r;
   try { r = mod.attempt(view, clone(before), { tag: 'donate', author: 'anna', v: 90 }); }
@@ -174,7 +171,7 @@ function assertComuneDonation(mod) {
    backdonate with no such closure must be refused, and with it, it pays. */
 function assertComuneBackdonation(mod) {
   const view = donationView();
-  const memberKeys = view.members.map(([k]) => k);
+  const memberKeys = view.members;
   const run = (gs, signer, ae, what) => {
     let det;
     try { det = mod.applyIntegrated(clone(gs), signer, { app: ae }); }
@@ -182,7 +179,7 @@ function assertComuneBackdonation(mod) {
     if (!det) throw new Error(`backdonate: ${what} returned nothing`);
     return det;
   };
-  const start = { members: view.members, pendingBase: [],
+  const start = { members: view.members, adminKeys: view.adminKeys,
     appFold: { ...mod.emptyState(), ...donationBase() } };
   const funded = run(start, 'anna', { donate: { v: 90 } }, 'donate setup');
   if (funded.refused) throw new Error('backdonate: donate setup refused');
@@ -216,13 +213,13 @@ function assertComuneBackdonation(mod) {
 }
 
 function assertBackdonateGovernanceBoundary(mod) {
-  const empty = { members: [], pendingBase: [],
-    payload: { conti: [], casse: [], collections: [], votes: { openQuestions: [], closed: [] } } };
+  // a founded group, so the refusal is the missing closure, not admission
+  const founded = JSON.parse(core.canonAggregate(core.bootAggregate()));
   try {
     mod.verifyGovernedIntegrated({
-      schema: 'reactivegas-integrated.trace', version: 1, initial: empty,
-      steps: [{ input: empty, signer: 'anna', event: { app: { backdonate: { w: 1 } } },
-        result: { tag: 'applied', aggregate: empty } }],
+      schema: 'reactivegas-integrated.trace', version: 2, initial: founded,
+      steps: [{ input: founded, signer: 'anna', event: { app: { backdonate: { w: 1 } } },
+        result: { tag: 'applied', aggregate: founded } }],
     });
   } catch (e) {
     if (/backdonate|verdetto|governo|rejected|rifiutato/.test(e.message))
@@ -254,8 +251,8 @@ function appEventConstructors() {
 
 function assertCallerIdentity(mod, where) {
   const tags = appEventConstructors();
-  const agg = () => ({ members: [covMember('anna', true), covMember('bruno', true)],
-    pendingBase: [], appFold: mod.emptyState() });
+  const agg = () => ({ members: ['anna', 'bruno'], adminKeys: ['anna', 'bruno'],
+    appFold: mod.emptyState() });
   const bad = [];
   for (const tag of tags) {
     let det;
@@ -275,7 +272,7 @@ function assertCallerIdentity(mod, where) {
   const applied = mod.applyIntegrated(boot, 'anna', { app: { donate: { v: 10 } } });
   const step = ev => ({ input: boot, signer: 'anna', event: { app: { donate: ev } },
     result: { tag: 'applied', aggregate: applied.gs } });
-  const env = ev => ({ schema: 'reactivegas-integrated.trace', version: 1, initial: boot,
+  const env = ev => ({ schema: 'reactivegas-integrated.trace', version: 2, initial: boot,
     steps: [step(ev)] });
   try { mod.verifyIntegratedV1(env({ v: 10 })); }
   catch (e) { throw new Error(`F-01 ${where}: controllo senza autore incorporato non replaya: ${e.message}`); }
@@ -283,7 +280,7 @@ function assertCallerIdentity(mod, where) {
   // conformance corpus (a recorded refusal cannot excuse a smuggled author),
   // and the governance walk the page's restore and import also run
   const refusedEnv = ev => ({ ...env(ev), steps: [{ ...step(ev),
-    result: { tag: 'refused', error: { integrated: { app: { error: 'rejected' } } } } }] });
+    result: { tag: 'refused', error: 'rejected' } }] });
   const paths = [
     ['replay di un passo applicato', () => mod.verifyIntegratedV1(env({ author: 'bruno', v: 10 }))],
     ['replay di un passo rifiutato', () => mod.verifyIntegratedV1(refusedEnv({ author: 'bruno', v: 10 }),
@@ -311,7 +308,7 @@ export function runScenario(sc, mod = core) {
   if (!wrap.schema || !Array.isArray(wrap.steps))
     throw new Error('wrap senza lo stream integrato');
 
-  // envelope verification: malformed/non-v1/poststate mismatch → throw. A
+  // envelope verification: malformed, unknown version or post-state mismatch → throw. A
   // recorded step the production transition refuses is the refusal of the
   // sequence (#76: an unbacked permission is refused by the root itself);
   // the states before it are the replayed prefix.
@@ -437,9 +434,7 @@ function runSuite(opts) {
       const RG = ctx.window.RG;
       if (!RG || typeof RG.attempt !== 'function')
         throw new Error('la pagina non espone il core');
-      const v0 = { members: [
-        ['anna', { key: 'anna', email: 'anna@toy.example', roles: [{ adminRole: { admin: 'publicAdmin' } }] }],
-        ['bruno', { key: 'bruno', email: 'bruno@toy.example', roles: [{ appRole: { name: 'socio' } }] }]] };
+      const v0 = { members: ['anna', 'bruno'], adminKeys: ['anna'] };
       const s0 = core.emptyState();
       const e1 = { tag: 'openPurchase', author: 'anna', c: 7 };
       const viaPage = RG.attempt(v0, RG.attempt(v0, s0, e1).state, { tag: 'deposit', author: 'anna', user: 'bruno', v: 7 });
@@ -509,7 +504,7 @@ function selftest(work, mutantCore, bypassCore, unspentCore) {
       },
     },
     {
-      name: 'envelope non-v1',
+      name: 'envelope di schema sconosciuto',
       expect: /schema sconosciuto/,
       run: () => {
         const d = sabDir('sab-schema');
