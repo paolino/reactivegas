@@ -96,6 +96,43 @@ def chainLength (gs : World) : Option Nat := gs.map fun gs => gs.chain.length
 
 def payloadOf (gs : World) : Option State := gs.map GroupState.appFold
 
+/-! ## The whole result of one step -/
+
+/-- What a scenario observes: the roster, and every name's money whether or not
+it is a member's. -/
+structure Observed where
+  members : List Key
+  admins : List Key
+  /-- The accounts of alice, bob, carol and dora. -/
+  accounts : List Int
+  fund : Int
+  /-- Their cash boxes. -/
+  boxes : List Int
+  /-- The open collections with their pledges. -/
+  collections : List Collection
+deriving DecidableEq, Repr
+
+def everyone : List Key := ["alice", "bob", "carol", "dora"]
+
+def observe (gs : GroupState State) : Observed :=
+  { members := (view gs).members
+    admins := (view gs).adminKeys
+    accounts := everyone.map (bal gs.appFold.conti)
+    fund := comuneBal gs.appFold
+    boxes := everyone.map (bal gs.appFold.casse)
+    collections := gs.appFold.collections }
+
+def seen (gs : World) : Option Observed := gs.map observe
+
+/-- The outcome of one step and everything it left. -/
+def result (gs : World) (signer : Ident) (payload : Payload) :
+    Option (Outcome StepError × Observed) :=
+  (stepAs names gs (act signer payload)).map fun (next, out) => (out, observe next)
+
+/-- No member's account is negative. -/
+def noMemberNegative (gs : World) : Option Bool :=
+  gs.map fun gs => (view gs).members.all fun key => decide (0 ≤ bal gs.appFold.conti key)
+
 /-! ## The groups the scenarios start from -/
 
 /-- alice and bob are admins, carol is a member. -/
@@ -105,47 +142,50 @@ def twoAdmins : World :=
 /-- alice is the sole admin, carol a member. -/
 def oneAdmin : World := runAll founded [(alice, .add carol)]
 
-#guard member twoAdmins "carol" == some true
-#guard admin twoAdmins "bob" == some true
+-- The creator is the first member and an admin.
+#guard seen founded == some ⟨["alice"], ["alice"], [0, 0, 0, 0], 0, [0, 0, 0, 0], []⟩
+#guard seen twoAdmins ==
+  some ⟨["carol", "bob", "alice"], ["bob", "alice"], [0, 0, 0, 0], 0, [0, 0, 0, 0], []⟩
 #guard chainLength twoAdmins == some 4
-#guard admin oneAdmin "alice" == some true && admin oneAdmin "carol" == some false
+#guard seen oneAdmin ==
+  some ⟨["carol", "alice"], ["alice"], [0, 0, 0, 0], 0, [0, 0, 0, 0], []⟩
 
 /-! ## One admin removes a member and the balance moves to the fund -/
 
 /-- carol holds 10 of credit. -/
 def carolCredit : World := runAll twoAdmins [(alice, app (.deposit "carol" 10))]
 
-def carolRemoved : World := run carolCredit alice (.remove carol)
-
-#guard account carolCredit "carol" == some 10 && fund carolCredit == some 0
-#guard outcome carolCredit alice (.remove carol) == some (.changed (.memberRemoved "carol"))
-#guard member carolRemoved "carol" == some false
-#guard account carolRemoved "carol" == some 0
-#guard fund carolRemoved == some 10
+#guard seen carolCredit ==
+  some ⟨["carol", "bob", "alice"], ["bob", "alice"], [0, 0, 10, 0], 0, [10, 0, 0, 0], []⟩
+#guard result carolCredit alice (.remove carol) ==
+  some (.changed (.memberRemoved "carol"),
+    ⟨["bob", "alice"], ["bob", "alice"], [0, 0, 0, 0], 10, [10, 0, 0, 0], []⟩)
+#guard noMemberNegative (run carolCredit alice (.remove carol)) == some true
 
 /-! ## One admin grants, one admin revokes, and the revoked admin is wound up -/
 
-#guard outcome twoAdmins alice (.grant carol) == some (.changed (.adminGranted "carol"))
-#guard admin (run twoAdmins alice (.grant carol)) "carol" == some true
+#guard result twoAdmins alice (.grant carol) ==
+  some (.changed (.adminGranted "carol"),
+    ⟨["carol", "bob", "alice"], ["carol", "bob", "alice"], [0, 0, 0, 0], 0, [0, 0, 0, 0], []⟩)
 
-/-- bob holds 5 in his cash box and has an open collection. -/
+/-- bob holds 5 in the cash box and has an open collection. -/
 def bobBusy : World :=
   runAll twoAdmins [(bob, app (.deposit "carol" 5)), (bob, app (.openPurchase 1))]
 
-def bobRevoked : World := run bobBusy alice (.revoke bob)
-
-#guard cashBox bobBusy "bob" == some 5 && collectionIds bobBusy == some [1]
-#guard outcome bobBusy alice (.revoke bob) == some (.changed (.adminRevoked "bob"))
-#guard admin bobRevoked "bob" == some false && member bobRevoked "bob" == some true
-#guard cashBox bobRevoked "bob" == some 0
-#guard collectionIds bobRevoked == some []
-#guard fund bobRevoked == some (-5)
+#guard seen bobBusy ==
+  some ⟨["carol", "bob", "alice"], ["bob", "alice"], [0, 0, 5, 0], 0, [0, 5, 0, 0],
+    [⟨1, "bob", false, [], []⟩]⟩
+#guard result bobBusy alice (.revoke bob) ==
+  some (.changed (.adminRevoked "bob"),
+    ⟨["carol", "bob", "alice"], ["alice"], [0, 0, 5, 0], -5, [0, 0, 0, 0], []⟩)
+#guard noMemberNegative (run bobBusy alice (.revoke bob)) == some true
 
 /-! ## A member leaves on their own signature -/
 
-#guard outcome carolCredit carol .leave == some (.changed (.memberRemoved "carol"))
-#guard member (run carolCredit carol .leave) "carol" == some false
-#guard fund (run carolCredit carol .leave) == some 10
+#guard result carolCredit carol .leave ==
+  some (.changed (.memberRemoved "carol"),
+    ⟨["bob", "alice"], ["bob", "alice"], [0, 0, 0, 0], 10, [10, 0, 0, 0], []⟩)
+#guard noMemberNegative (run carolCredit carol .leave) == some true
 
 /-! ## The last admin stays while there are other members -/
 
@@ -153,49 +193,95 @@ def bobRevoked : World := run bobBusy alice (.revoke bob)
 #guard (run oneAdmin alice (.remove alice)).isNone
 #guard (run oneAdmin alice (.revoke alice)).isNone
 -- With nobody else left, leaving is admitted: the group is empty.
-#guard member (run founded alice .leave) "alice" == some false
+#guard result founded alice .leave ==
+  some (.changed (.memberRemoved "alice"), ⟨[], [], [0, 0, 0, 0], 0, [0, 0, 0, 0], []⟩)
 
 /-! ## Adding: one admin, a new identity whose log is hosted -/
 
-#guard member (run oneAdmin alice (.add dora)) "dora" == some true
+#guard result oneAdmin alice (.add dora) ==
+  some (.changed (.memberAdded "dora"),
+    ⟨["dora", "carol", "alice"], ["alice"], [0, 0, 0, 0], 0, [0, 0, 0, 0], []⟩)
 #guard (run oneAdmin carol (.add dora)).isNone
 #guard (run oneAdmin alice (.add carol)).isNone
 #guard (run oneAdmin alice (.add stranger)).isNone
+
+/-! ## What else kelgroups refuses -/
+
+-- Only an admin removes, grants or revokes.
+#guard (run twoAdmins carol (.remove bob)).isNone
+#guard (run twoAdmins carol (.grant carol)).isNone
+#guard (run twoAdmins carol (.revoke bob)).isNone
+-- Only a member can be removed or granted; a grant and a revocation must change
+-- something.
+#guard (run twoAdmins alice (.remove dora)).isNone
+#guard (run twoAdmins alice (.grant dora)).isNone
+#guard (run twoAdmins alice (.grant bob)).isNone
+#guard (run twoAdmins alice (.revoke carol)).isNone
+-- A group is founded once.
+#guard (stepAs names founded (genesis bob)).isNone
 
 /-! ## A refused application event stays in the log -/
 
 def overdraw : Payload := app (.withdraw "carol" 1)
 
-#guard outcome oneAdmin alice overdraw == some (.refused .rejected)
-#guard chainLength (run oneAdmin alice overdraw) == (chainLength oneAdmin).map (· + 1)
-#guard payloadOf (run oneAdmin alice overdraw) == payloadOf oneAdmin
+/-- The step is taken with `out` and leaves everything observed as it was. -/
+def leaves (gs : World) (signer : Ident) (payload : Payload) (out : Outcome StepError) :
+    Bool :=
+  result gs signer payload == (seen gs).map (out, ·)
+    && payloadOf (run gs signer payload) == payloadOf gs
+    && chainLength (run gs signer payload) == (chainLength gs).map (· + 1)
+
+#guard leaves oneAdmin alice overdraw (.refused .rejected)
 -- Data no event was written as stays too.
-#guard outcome oneAdmin alice (.app 1) == some .unreadable
-#guard payloadOf (run oneAdmin alice (.app 1)) == payloadOf oneAdmin
+#guard leaves oneAdmin alice (.app 1) .unreadable
 -- What kelgroups refuses enters no log: a stranger's action is not admitted.
 #guard (run oneAdmin dora overdraw).isNone
 
+/-! ## A backdonation pays every member one share -/
+
+/-- The fund holds 30 and the admins have voted a share of 1. -/
+def shareVoted : World :=
+  runAll twoAdmins
+    [(bob, app (.donate 30)),
+     (bob, app (.openBound "share" .collective (.backdonation 1))),
+     (alice, app (.cast "share" .assent))]
+
+/-- The same step with the caller's backdonation veto lifted. -/
+def resultAllowing (gs : World) (signer : Ident) (payload : Payload) :
+    Option (Outcome StepError × Observed) :=
+  (gs.bind fun gs =>
+    Reactivegas.apply names Vote.legacyThreshold (fun _ _ => true) concrete hosted gs
+      (act signer payload)).map fun (next, out) => (out, observe next)
+
+#guard resultAllowing shareVoted alice (app (.backdonate 1)) ==
+  some (.applied,
+    ⟨["carol", "bob", "alice"], ["bob", "alice"], [1, 1, 1, 0], 27, [0, 30, 0, 0], []⟩)
+-- The veto of the other scenarios refuses the same vote.
+#guard leaves shareVoted alice (app (.backdonate 1)) (.refused .rejected)
+
 /-! ## A negative common fund holds nobody -/
 
-/-- alice takes 30 from bob and 10 from carol into her box and then loses
-admin: the fund pays for her box and is at −40. -/
+/-- alice takes 30 from bob and 10 from carol into the cash box and then loses
+admin: the fund pays for that box and is at −40. -/
 def fundNegative : World :=
   runAll twoAdmins
     [(alice, app (.deposit "bob" 30)), (alice, app (.deposit "carol" 10)),
      (bob, .revoke alice)]
 
-#guard fund fundNegative == some (-40)
-#guard account fundNegative "carol" == some 10
+#guard seen fundNegative ==
+  some ⟨["carol", "bob", "alice"], ["bob"], [0, 30, 10, 0], -40, [0, 0, 0, 0], []⟩
 
 -- Departure: the leaver is out and the fund absorbs the balance.
-#guard outcome fundNegative carol .leave == some (.changed (.memberRemoved "carol"))
-#guard member (run fundNegative carol .leave) "carol" == some false
-#guard account (run fundNegative carol .leave) "carol" == some 0
-#guard fund (run fundNegative carol .leave) == some (-30)
+#guard result fundNegative carol .leave ==
+  some (.changed (.memberRemoved "carol"),
+    ⟨["bob", "alice"], ["bob"], [0, 30, 0, 0], -30, [0, 0, 0, 0], []⟩)
+#guard noMemberNegative (run fundNegative carol .leave) == some true
 
 -- Removal: the same, signed by an admin.
-#guard outcome fundNegative bob (.remove carol) == some (.changed (.memberRemoved "carol"))
-#guard fund (run fundNegative bob (.remove carol)) == some (-30)
+#guard result fundNegative bob (.remove carol) ==
+  some (.changed (.memberRemoved "carol"),
+    ⟨["bob", "alice"], ["bob"], [0, 30, 0, 0], -30, [0, 0, 0, 0], []⟩)
+#guard noMemberNegative (run fundNegative bob (.remove carol)) == some true
 
 /-- carol becomes admin while the fund is negative, takes a donation of 5 into the
 cash box and opens two collections. -/
@@ -205,14 +291,13 @@ def carolBusy : World :=
      (carol, app (.openPurchase 3))]
 
 -- Loss of admin: collections cancelled, box charged to the fund, fund lower.
-#guard cashBox carolBusy "carol" == some 5 && fund carolBusy == some (-35)
-#guard collectionIds carolBusy == some [3, 2]
-#guard outcome carolBusy bob (.revoke carol) == some (.changed (.adminRevoked "carol"))
-#guard cashBox (run carolBusy bob (.revoke carol)) "carol" == some 0
-#guard collectionIds (run carolBusy bob (.revoke carol)) == some []
-#guard fund (run carolBusy bob (.revoke carol)) == some (-40)
-#guard account (run carolBusy bob (.revoke carol)) "carol" == some 10
-#guard account (run carolBusy bob (.revoke carol)) "bob" == some 30
+#guard seen carolBusy ==
+  some ⟨["carol", "bob", "alice"], ["carol", "bob"], [0, 30, 10, 0], -35, [0, 0, 5, 0],
+    [⟨3, "carol", false, [], []⟩, ⟨2, "carol", false, [], []⟩]⟩
+#guard result carolBusy bob (.revoke carol) ==
+  some (.changed (.adminRevoked "carol"),
+    ⟨["carol", "bob", "alice"], ["bob"], [0, 30, 10, 0], -40, [0, 0, 0, 0], []⟩)
+#guard noMemberNegative (run carolBusy bob (.revoke carol)) == some true
 
 /-! ## Loss of admin refunds the pledges its collections held -/
 
@@ -224,18 +309,19 @@ def pledgedToCarol : World :=
      (carol, app (.openPurchase 2)), (carol, app (.donate 5)),
      (bob, app (.pledge "bob" 2 12)), (bob, .revoke alice)]
 
-#guard fund pledgedToCarol == some (-25) && account pledgedToCarol "bob" == some 18
-#guard cashBox pledgedToCarol "carol" == some 5
-#guard outcome pledgedToCarol bob (.revoke carol) == some (.changed (.adminRevoked "carol"))
-#guard account (run pledgedToCarol bob (.revoke carol)) "bob" == some 30
-#guard collectionIds (run pledgedToCarol bob (.revoke carol)) == some []
-#guard fund (run pledgedToCarol bob (.revoke carol)) == some (-30)
+#guard seen pledgedToCarol ==
+  some ⟨["carol", "bob", "alice"], ["carol", "bob"], [0, 18, 0, 0], -25, [0, 0, 5, 0],
+    [⟨2, "carol", false, [], [⟨"bob", 12⟩]⟩]⟩
+#guard result pledgedToCarol bob (.revoke carol) ==
+  some (.changed (.adminRevoked "carol"),
+    ⟨["carol", "bob", "alice"], ["bob"], [0, 30, 0, 0], -30, [0, 0, 0, 0], []⟩)
+#guard noMemberNegative (run pledgedToCarol bob (.revoke carol)) == some true
 
 /-! ## The other refusals under a negative fund stay -/
 
 /-- Before the fund turns negative: bob's collection 1 holds a pending pledge
 of carol's, and collection 2 has its closure permission. alice then loses admin
-with 200 in her box. -/
+with 200 in the cash box. -/
 def held : World :=
   runAll twoAdmins
     [(alice, app (.deposit "bob" 100)), (alice, app (.deposit "carol" 100)),
@@ -252,11 +338,10 @@ def acceptance : Payload := app (.acceptPledge "carol" 1)
 def closure : Payload := app (.closePurchase 2)
 
 #guard fund held == some (-200)
-#guard outcome held bob withdrawal == some (.refused .rejected)
-#guard outcome held bob pledging == some (.refused .rejected)
-#guard outcome held bob acceptance == some (.refused .rejected)
-#guard outcome held bob closure == some (.refused .rejected)
-#guard payloadOf (run held bob closure) == payloadOf held
+#guard leaves held bob withdrawal (.refused .rejected)
+#guard leaves held bob pledging (.refused .rejected)
+#guard leaves held bob acceptance (.refused .rejected)
+#guard leaves held bob closure (.refused .rejected)
 
 /-- A donation cures the fund. -/
 def cured : World := runAll held [(bob, app (.donate 500))]
@@ -282,6 +367,14 @@ def fundNamedMember : World :=
     (alice, app (.deposit "bob" 10)), (bob, .revoke alice)].foldl
     (fun gs action => (stepAs namesWithFund gs (act action.1 action.2)).map Prod.fst)
     ((stepAs namesWithFund empty (genesis alice)).map Prod.fst)
+
+-- No member of the group under that naming has a negative account: false. -/
+def fundNamedMembersSolvent : Option Bool :=
+  fundNamedMember.map fun gs =>
+    (groupView (integration namesWithFund Vote.legacyThreshold probeAuth) gs).members.all
+      fun key => decide (0 ≤ bal gs.appFold.conti key)
+
+#guard fundNamedMembersSolvent == some false
 
 #guard (fundNamedMember.map fun gs =>
   GroupView.isMember comuneId

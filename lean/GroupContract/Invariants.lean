@@ -239,4 +239,22 @@ theorem history_view_listed_once (hname : Function.Injective integration.name)
     fun _ _ hne heq => hne (hname heq)
   exact ⟨List.Pairwise.map _ keep hmembers, List.Pairwise.map _ keep hadmins⟩
 
+/-! ## A group with members keeps an admin -/
+
+/-- In every admitted chain, a roster with members has an admin. -/
+theorem history_keeps_an_admin {gs : GroupState AppState}
+    (hhistory : History integration C gs) :
+    (roster gs.chain).members ≠ [] → (roster gs.chain).admins ≠ [] := by
+  induction hhistory with
+  | empty => intro h; exact absurd rfl h
+  | admit _ hosted action h _ =>
+    obtain ⟨hadmits, hresult⟩ := admitAction_eq_some.mp h
+    have hchain := congrArg (fun r => r.1.chain) hresult
+    simp only [interpret_chain] at hchain
+    rw [hchain, roster_append]
+    have hok := hadmits.2
+    unfold membershipOk at hok
+    simp only [Bool.and_eq_true] at hok
+    exact Sovereign.guardOk_spec hok.1
+
 end KelGroups

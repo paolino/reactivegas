@@ -1945,27 +1945,100 @@ private theorem bal_foldl_bump_once (w : Int) (u : KelGroups.Key) :
     · have hmem : u ∈ rest := (List.mem_cons.mp hu).resolve_left h
       rw [ih _ hrest hmem, bal_bump_ne h]
 
-/-- **A backdonation pays each listed member one share**, in every group a
-production history reaches. -/
-theorem backdonation_pays_each_member_one_share (hname : Function.Injective name)
-    (hfund : ComuneNotAnIdentity name) {gs : KelGroups.GroupState State}
-    (h : ProductionHistory name θ auth C gs) {s s' : State} {signer : KelGroups.Key}
-    {w : Int} {allow : BackdonateAuth}
-    (hstep : step (KelGroups.groupView (integration name θ auth) gs) s signer
-      (.backdonate w) allow = some s') :
-    ∀ u ∈ (KelGroups.groupView (integration name θ auth) gs).members,
-      bal s'.conti u = bal s.conti u + w := by
-  intro u hu
-  have hevent : stepEvent (KelGroups.groupView (integration name θ auth) gs) s
-      (.backdonate signer w) allow = some s' := hstep
+/-- The share of one backdonation at the economic core: with the members listed
+once and the fund not among them, each grows by `w` and the fund falls by `w`
+per member. -/
+private theorem step_backdonate_shares {view : KelGroups.GroupView} {s s' : State}
+    {signer : KelGroups.Key} {w : Int} {allow : BackdonateAuth}
+    (hnodup : view.members.Nodup) (hfund : ∀ u ∈ view.members, u ≠ comuneId)
+    (hstep : step view s signer (.backdonate w) allow = some s') :
+    (∀ u ∈ view.members, bal s'.conti u = bal s.conti u + w) ∧
+      comuneBal s' = comuneBal s - (view.members.length : Int) * w := by
+  have hevent : stepEvent view s (.backdonate signer w) allow = some s' := hstep
   obtain ⟨_, hs'⟩ := step_backdonate_inv hevent
   subst hs'
-  have hnodup := (KelGroups.history_view_listed_once (integration := integration name θ auth)
-    hname h).1
-  dsimp only [memberKeys]
-  rw [bal_foldl_bump_once w u _ _ hnodup hu,
-    bal_bump_ne (member_ne_comune (θ := θ) (auth := auth) hfund gs u hu)]
+  dsimp only [memberKeys, comuneBal]
+  refine ⟨fun u hu => ?_, ?_⟩
+  · rw [bal_foldl_bump_once w u _ _ hnodup hu, bal_bump_ne (hfund u hu)]
+  · rw [bal_foldl_bump_absent w comuneId _ _ (fun h => hfund _ h rfl), bal_bump]
+    omega
+
+/-- **A backdonation pays each listed member one share**: when the production
+step applies a backdonation of `w` in a group a production history reaches,
+every member's account grows by exactly `w`, the share the action declared, and
+the common fund falls by `w` for each member. -/
+theorem backdonation_pays_each_member_one_share (hname : Function.Injective name)
+    (hfund : ComuneNotAnIdentity name) {gs next : KelGroups.GroupState State}
+    (h : ProductionHistory name θ auth C gs) {hosted : KelGroups.Sovereign.Ident → Bool}
+    {action : KelGroups.Sovereign.Action} {data : Nat} {w : Int}
+    (hpayload : action.payload = .app data) (hdata : decodeEvent data = some (.backdonate w))
+    (hstep : apply name θ auth C hosted gs action = some (next, .applied)) :
+    (∀ u ∈ (KelGroups.groupView (integration name θ auth) gs).members,
+        bal next.appFold.conti u = bal gs.appFold.conti u + w) ∧
+      comuneBal next.appFold = comuneBal gs.appFold -
+        ((KelGroups.groupView (integration name θ auth) gs).members.length : Int) * w := by
+  have hdecode : (integration name θ auth).decode data = some (.backdonate w) := hdata
+  obtain ⟨_, hresult⟩ := KelGroups.admitAction_eq_some.mp hstep
+  unfold KelGroups.interpret at hresult
+  simp only [hpayload, hdecode] at hresult
+  split at hresult
+  · next state happ =>
+    have hnext : next.appFold = state := by
+      rw [(Prod.mk.inj hresult).1]
+    have happ' : appFold θ auth (name action.signer)
+        (KelGroups.groupView (integration name θ auth) gs)
+        (KelGroups.groupView (integration name θ auth)
+          { gs with chain := gs.chain ++ [action] })
+        gs.appFold (.backdonate w) = .ok state := happ
+    unfold appFold appFoldCore spendThen at happ'
+    simp only at happ'
+    split at happ'
+    · next t heq =>
+      cases happ'
+      split at heq
+      · cases heq
+      · next rest _ =>
+        split at heq
+        · next paid hpaid =>
+          cases heq
+          rw [hnext]
+          have shares := step_backdonate_shares
+            (KelGroups.history_view_listed_once (integration := integration name θ auth)
+              hname h).1
+            (member_ne_comune (θ := θ) (auth := auth) hfund gs) hpaid
+          exact shares
+        · cases heq
+    · cases happ'
+  · cases (Prod.mk.inj hresult).2
 
 end
+
+/-! ## What survives the single-group engine about the fund and the votes -/
+
+/-- The fund's key and a sample threshold, so that renaming either is noticed. -/
+theorem comuneThresholdSanity_holds :
+    comuneId = "comune" ∧ KelGroups.Vote.legacyThreshold 3 = 2 := ⟨rfl, rfl⟩
+
+/-- The legacy majority of responsabili, for up to five of them. -/
+theorem legacyThreshold_table :
+    (List.range 6).map KelGroups.Vote.legacyThreshold = [0, 1, 1, 2, 2, 3] := by decide
+
+/-- On an even franchise the legacy threshold is half, not a strict majority. -/
+theorem legacyThreshold_not_strict_on_even {n : Nat} (_positive : 0 < n)
+    (_even : n % 2 = 0) : 2 * KelGroups.Vote.legacyThreshold n ≤ n := by
+  unfold KelGroups.Vote.legacyThreshold
+  omega
+
+/-- The common fund is a responsabile in no group, when no identity is named
+with its key. -/
+theorem comune_is_never_a_responsabile
+    {name : KelGroups.Sovereign.Ident → KelGroups.Key} {θ : KelGroups.Vote.Threshold}
+    {auth : BackdonateAuth} (hfund : ComuneNotAnIdentity name)
+    (gs : KelGroups.GroupState State) :
+    isResponsabile (KelGroups.groupView (integration name θ auth) gs) comuneId = false := by
+  have hnot : KelGroups.GroupView.isMember comuneId
+      (KelGroups.groupView (integration name θ auth) gs) = false := by
+    simpa [comune_not_a_member] using history_comune_not_a_member (θ := θ) (auth := auth) hfund gs
+  simp [isResponsabile, KelGroups.GroupView.isAdmin, hnot]
 
 end Reactivegas
