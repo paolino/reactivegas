@@ -107,9 +107,8 @@ const HTML = join(REPO, 'economics-simulator.html');
 const sha256 = b => createHash('sha256').update(b).digest('hex');
 
 /* The ACCEPTED composition pin: an immutable commit, never a branch — the
-   master merge base of the simulator branch (2bd9a20, #81 + #92), where
-   every source the receipt pins is pinned too. The embedded receipt
-   must agree, the commit must resolve to exactly this tree, it must be
+   commit of this history that last changed the pinned module. The embedded
+   receipt must agree, the commit must resolve to exactly this tree, it must be
    an ancestor of HEAD (an orphaned pin is RED even if locally
    resolvable), and the pinned module is re-elaborated fresh on every run.
 

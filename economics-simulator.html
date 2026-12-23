@@ -1454,7 +1454,7 @@ function claimRowHtml(id) {
     : (ps === 'enun' ? r.k + ' — enunciato, non dimostrato' : r.k + ' — provato');
   const loc = r.d
     ? `${esc(r.d)} · ${esc(r.f)}:${r.l}${r.g
-        ? ` @ pin ${esc(r.g.slice(0, 10))}… (commit accettato: la base master di questo ramo)` : ''}`
+        ? ` @ pin ${esc(r.g.slice(0, 10))}… (commit accettato, antenato di HEAD)` : ''}`
     : 'NONE — nessuna dichiarazione Lean';
   const href = r.d ? citationPermalink(r) : null;
   const prov = href
@@ -4121,7 +4121,8 @@ function govCardHtml() {
     <div class="tiny">Il gruppo non vota su chi ne fa parte. Un responsabile fa entrare, fa uscire,
       nomina e revoca da solo; ognuno può uscire. Le conseguenze sui conti arrivano nello stesso passo,
       e il fondo in rosso non trattiene nessuno. Finché ci sono altri membri resta almeno un
-      responsabile; l’ultimo membro rimasto può uscire, e il gruppo resta vuoto.
+      responsabile; l’ultimo membro rimasto può uscire, e il gruppo resta vuoto. Il toy dà ogni identità per
+      ospitata: kelgroups rifiuta di far entrare chi non ha un registro, e il toy non lo modella.
       ${pkGlyph(['kg-same-step', 'kg-last-admin', 'remove-refund-sum'])}</div>`;
   return `<div class="card" id="govcard">
     <h2>Il gruppo <small>una sola membership</small></h2>

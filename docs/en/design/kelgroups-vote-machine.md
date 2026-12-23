@@ -208,5 +208,8 @@ key in a tally was once a cast from a responsabile
 
 - **No model of the logs themselves here.** Signatures, the logs and their links
   are kelgroups'; this model takes admitted actions.
+- **Hosting in the simulator.** The simulator page takes every identity as
+  hosted: kelgroups' refusal to add an identity whose log is not hosted is
+  outside what the page models.
 - **An application action's data is a number.** How the economic machine reads
   it belongs to the model (see the state machine page), not to any wire format.
