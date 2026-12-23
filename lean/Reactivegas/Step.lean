@@ -333,10 +333,10 @@ def windUpAdmin (s : State) (key : KelGroups.Key) : State :=
 /-- The money consequences of one membership change. A state comes back for
 every change, whatever the common fund holds.
 
-An added member arrives with no account, no cash box and no collection. A
-member removed or leaving who was an admin is wound up first; then their own
-account moves to the common fund. A granted admin has nothing to settle; a
-revoked one is wound up. -/
+An addition settles nothing: a returning member finds what is held under
+their key. A member removed or leaving who was an admin is wound up first;
+then their own account moves to the common fund. A granted admin has nothing
+to settle; a revoked one is wound up. -/
 def economicCleanup (change : KelGroups.BaseChange)
     (pre post : KelGroups.GroupView) (s : State) : State :=
   match change with

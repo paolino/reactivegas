@@ -904,7 +904,7 @@ has accepted it only the referente corrects it. Every witness runs the root
 transition under test `T`: production, or a mutant of it. Each row is one Bool
 oracle taking `T`; production is accepted by it and the mutants named in the
 rows are rejected by the same function. Every set-up step is itself run through
-`T`, every refusal is the root's `Except.error` with the aggregate unchanged,
+`T`, every refusal is the application's, leaving its state as it was,
 and every expected balance is read off the pre-state the fold produced.
 -/
 

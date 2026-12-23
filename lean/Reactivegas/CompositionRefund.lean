@@ -1,7 +1,7 @@
 import Reactivegas.CompositionRoot
 
 /-!
-# No negative authorization is stranded
+# No negative authorization for a permission is stranded
 
 The closures a proposer's renounce or departure forces are negative closures
 like any other, so they mint a negative authorization when their question was
