@@ -1617,3 +1617,355 @@ deriving instance Lean.ToJson, Lean.FromJson for AppEvent
 deriving instance Lean.ToJson, Lean.FromJson for StepError
 
 end Reactivegas
+
+/-! ## Money over production histories
+
+Membership changes are part of a production history, so what follows holds
+across them: the money is conserved, and no account other than the common
+fund's is ever negative. -/
+
+namespace Reactivegas
+
+/-- What a production history keeps of the money: cash boxes minus accounts
+minus escrow is zero, no account other than the common fund's is negative, and
+no pledge is. -/
+structure MoneySound (s : State) : Prop where
+  conserved : conservation s
+  accounts : ∀ u : KelGroups.Key, u ≠ comuneId → bal s.conti u ≥ 0
+  pledges : ∀ col ∈ s.collections, ∀ p ∈ col.accepted ++ col.pending, 0 ≤ p.amount
+
+theorem moneySound_empty : MoneySound State.empty :=
+  ⟨by simp [conservation, State.empty, sumBal, escrowSum],
+   fun _ _ => by simp [State.empty, bal],
+   fun col hc => by cases hc⟩
+
+/-- The economic core is the event-shaped step with the signer put back into
+the event. -/
+theorem stepEvent_of_step {view : KelGroups.GroupView} {auth : BackdonateAuth}
+    {s s' : State} {signer : KelGroups.Key} {e : AppEvent}
+    (h : step view s signer e auth = some s') :
+    ∃ ev : Event, stepEvent view s ev auth = some s' := by
+  cases e with
+  | openPurchase c => exact ⟨.openPurchase signer c, h⟩
+  | grantPermission c => exact ⟨.grantPermission signer c, h⟩
+  | denyPermission c => exact ⟨.denyPermission signer c, h⟩
+  | deposit u v => exact ⟨.deposit signer u v, h⟩
+  | withdraw u v => exact ⟨.withdraw signer u v, h⟩
+  | transferCassa f v => exact ⟨.transferCassa signer f v, h⟩
+  | donate v => exact ⟨.donate signer v, h⟩
+  | backdonate w => exact ⟨.backdonate signer w, h⟩
+  | pledge u c v => exact ⟨.pledge signer u c v, h⟩
+  | acceptPledge u c => exact ⟨.acceptPledge signer u c, h⟩
+  | refusePledge u c => exact ⟨.refusePledge signer u c, h⟩
+  | correctPledge u c v => exact ⟨.correctPledge signer u c v, h⟩
+  | closePurchase c => exact ⟨.closePurchase signer c, h⟩
+  | failPurchase c => exact ⟨.failPurchase signer c, h⟩
+  | openQuestion _ _ => simp [step] at h
+  | cast _ _ => simp [step] at h
+  | renounce _ => simp [step] at h
+  | openBound _ _ _ => simp [step] at h
+
+theorem moneySound_step {view : KelGroups.GroupView} {auth : BackdonateAuth}
+    {s s' : State} {signer : KelGroups.Key} {e : AppEvent} (hs : MoneySound s)
+    (h : step view s signer e auth = some s') : MoneySound s' := by
+  obtain ⟨ev, hev⟩ := stepEvent_of_step h
+  have credit := credit_pledges_step hs.accounts hs.pledges hev
+  exact ⟨conservation_preserved hs.conserved hev, credit.1, credit.2⟩
+
+theorem moneySound_pruneAuth {s : State} (hs : MoneySound s) : MoneySound (pruneAuth s) :=
+  ⟨hs.conserved, hs.accounts, hs.pledges⟩
+
+theorem moneySound_syncAuth {s : State} (votes : KelGroups.Vote.VoteState)
+    (hs : MoneySound s) : MoneySound (syncAuth s votes) :=
+  ⟨hs.conserved, hs.accounts, hs.pledges⟩
+
+theorem moneySound_voteApply {θ : KelGroups.Vote.Threshold} {view : KelGroups.GroupView}
+    {s s' : State} {signer : KelGroups.Key} {ev : KelGroups.Vote.VoteEvent}
+    (hs : MoneySound s) (h : voteApply θ view s signer ev = .ok s') : MoneySound s' := by
+  unfold voteApply at h
+  split at h
+  · cases h
+  · cases h
+    exact moneySound_syncAuth _ hs
+
+private theorem eq_some_of_ofOption {o : Option State} {s : State}
+    (h : ofOption o = .ok s) : o = some s := by
+  cases o with
+  | none => cases h
+  | some value => cases h; rfl
+
+private theorem moneySound_spendThen {target : EconomicTarget}
+    {verdict : KelGroups.Vote.Verdict} {s s' : State} {effect : State → Option State}
+    (hs : MoneySound s)
+    (heffect : ∀ t t', MoneySound t → effect t = some t' → MoneySound t')
+    (h : spendThen target verdict s effect = .ok s') : MoneySound s' := by
+  have hlive : ∀ live, MoneySound { s with live := live } :=
+    fun _ => ⟨hs.conserved, hs.accounts, hs.pledges⟩
+  unfold spendThen at h
+  split at h
+  · cases h
+  · split at h
+    · next t heq =>
+      cases h
+      exact heffect _ _ (hlive _) heq
+    · cases h
+
+theorem moneySound_denyByClosure {s s' : State} {c : CollId} (hs : MoneySound s)
+    (h : denyByClosure s c = some s') : MoneySound s' := by
+  unfold denyByClosure at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · next col cs hpull =>
+      cases h
+      refine ⟨?_, ?_, ?_⟩
+      · have hc := hs.conserved
+        have hps := pullCollection_sum hpull
+        simp only [conservation] at hc ⊢
+        simp only [escrowOf] at hps
+        rw [refundAll_sum, sumPledges_append]
+        omega
+      · intro u hu
+        have h1 := refundAll_bal_ge (m := s.conti) (w := u)
+          (fun p hp => hs.pledges col (pullCollection_mem hpull) p hp)
+        have h2 := hs.accounts u hu
+        dsimp only
+        omega
+      · intro c0 hc0 p hp
+        exact hs.pledges c0 (pullCollection_sublist hpull c0 hc0) p hp
+
+theorem moneySound_appFold {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
+    {signer : KelGroups.Key} {pre post : KelGroups.GroupView} {s s' : State}
+    {e : AppEvent} (hs : MoneySound s)
+    (h : appFold θ auth signer pre post s e = .ok s') : MoneySound s' := by
+  have core : ∀ t, appFoldCore θ auth signer pre post s e = .ok t → MoneySound t := by
+    intro t ht
+    cases e with
+    | openQuestion _ _ => exact moneySound_voteApply hs ht
+    | cast _ _ => exact moneySound_voteApply hs ht
+    | renounce _ => exact moneySound_voteApply hs ht
+    | openBound qid kind target =>
+      simp only [appFoldCore] at ht
+      split at ht
+      · exact moneySound_voteApply
+          (s := { s with bindings := (qid, target) :: s.bindings })
+          ⟨hs.conserved, hs.accounts, hs.pledges⟩ ht
+      · cases ht
+    | grantPermission c =>
+      exact moneySound_spendThen hs (fun _ _ hu heq => moneySound_step hu heq) ht
+    | backdonate w =>
+      exact moneySound_spendThen hs (fun _ _ hu heq => moneySound_step hu heq) ht
+    | denyPermission c =>
+      simp only [appFoldCore] at ht
+      split at ht
+      · exact moneySound_denyByClosure hs (eq_some_of_ofOption ht)
+      · cases ht
+    | openPurchase _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | deposit _ _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | withdraw _ _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | transferCassa _ _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | donate _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | pledge _ _ _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | acceptPledge _ _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | refusePledge _ _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | correctPledge _ _ _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | closePurchase _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+    | failPurchase _ => exact moneySound_step hs (eq_some_of_ofOption ht)
+  unfold appFold at h
+  split at h
+  · next t heq =>
+    cases h
+    exact moneySound_pruneAuth (core t heq)
+  · cases h
+
+/-! ### The consequences of a membership change keep the money sound -/
+
+theorem moneySound_absorbConto {s : State} (key : KelGroups.Key) (hs : MoneySound s) :
+    MoneySound (absorbConto s key) := by
+  refine ⟨?_, ?_, hs.pledges⟩
+  · have hc := hs.conserved
+    simp only [conservation, absorbConto] at hc ⊢
+    rw [bump_sum, bump_sum]
+    omega
+  · intro u hu
+    show bal (bump (bump s.conti key (-(bal s.conti key))) comuneId (bal s.conti key)) u ≥ 0
+    rw [bal_bump_ne hu]
+    by_cases h : u = key
+    · subst h
+      rw [bal_bump]
+      omega
+    · rw [bal_bump_ne h]
+      exact hs.accounts u hu
+
+theorem moneySound_windUpAdmin {s : State} (key : KelGroups.Key) (hs : MoneySound s) :
+    MoneySound (windUpAdmin s key) := by
+  have hsum := stripCollections_sum key s.collections
+  have hamounts : ∀ p ∈ (stripCollections key s.collections).2, 0 ≤ p.amount := by
+    intro p hp
+    obtain ⟨col, hcol, hp'⟩ := stripCollections_amount_lemma key s.collections p hp
+    exact hs.pledges col hcol p hp'
+  have hrest : ∀ col ∈ (stripCollections key s.collections).1, col ∈ s.collections :=
+    fun _ hcol => stripCollections_sublist key s.collections hcol
+  cases hsplit : stripCollections key s.collections with
+  | mk rest ps =>
+    rw [hsplit] at hsum hamounts hrest
+    simp only at hsum hamounts hrest
+    simp only [windUpAdmin, hsplit]
+    refine ⟨?_, ?_, ?_⟩
+    · have hc := hs.conserved
+      simp only [conservation] at hc ⊢
+      rw [bump_sum, bump_sum, refundAll_sum]
+      omega
+    · intro u hu
+      show bal (bump (refundAll s.conti ps) comuneId (-(bal s.casse key))) u ≥ 0
+      rw [bal_bump_ne hu]
+      have h1 := refundAll_bal_ge (m := s.conti) (w := u) hamounts
+      have h2 := hs.accounts u hu
+      omega
+    · intro col hc p hp
+      exact hs.pledges col (hrest col hc) p hp
+
+theorem moneySound_economicCleanup {s : State} (change : KelGroups.BaseChange)
+    (pre post : KelGroups.GroupView) (hs : MoneySound s) :
+    MoneySound (economicCleanup change pre post s) := by
+  cases change with
+  | memberAdded _ => exact hs
+  | memberRemoved key =>
+    refine moneySound_absorbConto key ?_
+    split
+    · exact moneySound_windUpAdmin key hs
+    · exact hs
+  | adminGranted _ => exact hs
+  | adminRevoked key =>
+    simp only [economicCleanup]
+    split
+    · exact moneySound_windUpAdmin key hs
+    · exact hs
+
+theorem moneySound_baseHook {s : State} (θ : KelGroups.Vote.Threshold)
+    (change : KelGroups.BaseChange) (pre post : KelGroups.GroupView)
+    (hs : MoneySound s) : MoneySound (baseHook θ change pre post s) :=
+  moneySound_pruneAuth (moneySound_syncAuth _ (moneySound_economicCleanup change pre post hs))
+
+/-! ### Over histories -/
+
+section
+
+variable {name : KelGroups.Sovereign.Ident → KelGroups.Key}
+  {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
+  {C : KelGroups.Sovereign.Assumptions}
+
+private theorem moneySound_interpret (gs : KelGroups.GroupState State)
+    (action : KelGroups.Sovereign.Action) (hs : MoneySound gs.appFold) :
+    MoneySound (KelGroups.interpret (integration name θ auth) gs action).1.appFold := by
+  unfold KelGroups.interpret
+  simp only
+  split
+  all_goals try exact moneySound_baseHook _ _ _ _ hs
+  split
+  · exact hs
+  · split
+    · next heq => exact moneySound_appFold hs heq
+    · exact hs
+
+theorem history_moneySound {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name θ auth C gs) : MoneySound gs.appFold := by
+  induction h with
+  | empty => exact moneySound_empty
+  | admit _ _ action h ih =>
+    obtain ⟨_, hresult⟩ := KelGroups.admitAction_eq_some.mp h
+    have hnext := congrArg Prod.fst hresult
+    dsimp only at hnext
+    rw [hnext]
+    exact moneySound_interpret _ action ih
+
+/-- **Money is conserved** in every state a production history reaches. -/
+theorem history_conservation {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name θ auth C gs) : conservation gs.appFold :=
+  (history_moneySound h).conserved
+
+/-- No account other than the common fund's is negative in any state a
+production history reaches, whoever the identities are. -/
+theorem history_accounts_never_negative {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name θ auth C gs) :
+    ∀ u : KelGroups.Key, u ≠ comuneId → bal gs.appFold.conti u ≥ 0 :=
+  (history_moneySound h).accounts
+
+/-- With no identity named as the common fund, the fund is not a member. -/
+theorem member_ne_comune (hfund : ComuneNotAnIdentity name)
+    (gs : KelGroups.GroupState State) :
+    ∀ u ∈ (KelGroups.groupView (integration name θ auth) gs).members, u ≠ comuneId := by
+  intro u hu
+  obtain ⟨identity, _, rfl⟩ := List.mem_map.mp hu
+  exact hfund identity
+
+theorem history_comune_not_a_member (hfund : ComuneNotAnIdentity name)
+    (gs : KelGroups.GroupState State) :
+    comune_not_a_member (KelGroups.groupView (integration name θ auth) gs) := by
+  intro h
+  exact member_ne_comune (θ := θ) (auth := auth) hfund gs comuneId
+    (by simpa [KelGroups.GroupView.isMember] using h) rfl
+
+/-- **Member accounts are never negative**, across membership changes, when no
+identity is named with the common fund's key. -/
+theorem member_accounts_never_negative (hfund : ComuneNotAnIdentity name)
+    {gs : KelGroups.GroupState State} (h : ProductionHistory name θ auth C gs) :
+    solvent (KelGroups.groupView (integration name θ auth) gs) gs.appFold := by
+  refine ⟨fun u hu => ?_, (history_moneySound h).pledges⟩
+  exact history_accounts_never_negative h u
+    (member_ne_comune (θ := θ) (auth := auth) hfund gs u
+      (by simpa [KelGroups.GroupView.isMember] using hu))
+
+private theorem bal_foldl_bump_absent (w : Int) (u : KelGroups.Key) :
+    ∀ (l : List KelGroups.Key) (m : List (KelGroups.Key × Int)), u ∉ l →
+      bal (l.foldl (fun acc v => bump acc v w) m) u = bal m u := by
+  intro l
+  induction l with
+  | nil => intro m _; rfl
+  | cons x rest ih =>
+    intro m hu
+    have hne : u ≠ x := fun h => hu (by subst h; exact List.mem_cons_self)
+    have hrest : u ∉ rest := fun h => hu (List.mem_cons_of_mem _ h)
+    rw [List.foldl_cons, ih _ hrest, bal_bump_ne hne]
+
+private theorem bal_foldl_bump_once (w : Int) (u : KelGroups.Key) :
+    ∀ (l : List KelGroups.Key) (m : List (KelGroups.Key × Int)), l.Nodup → u ∈ l →
+      bal (l.foldl (fun acc v => bump acc v w) m) u = bal m u + w := by
+  intro l
+  induction l with
+  | nil => intro m _ hu; cases hu
+  | cons x rest ih =>
+    intro m hnodup hu
+    obtain ⟨hx, hrest⟩ := List.nodup_cons.mp hnodup
+    rw [List.foldl_cons]
+    by_cases h : u = x
+    · subst h
+      rw [bal_foldl_bump_absent w u rest _ hx, bal_bump]
+    · have hmem : u ∈ rest := (List.mem_cons.mp hu).resolve_left h
+      rw [ih _ hrest hmem, bal_bump_ne h]
+
+/-- **A backdonation pays each listed member one share**, in every group a
+production history reaches. -/
+theorem backdonation_pays_each_member_one_share (hname : Function.Injective name)
+    (hfund : ComuneNotAnIdentity name) {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name θ auth C gs) {s s' : State} {signer : KelGroups.Key}
+    {w : Int} {allow : BackdonateAuth}
+    (hstep : step (KelGroups.groupView (integration name θ auth) gs) s signer
+      (.backdonate w) allow = some s') :
+    ∀ u ∈ (KelGroups.groupView (integration name θ auth) gs).members,
+      bal s'.conti u = bal s.conti u + w := by
+  intro u hu
+  have hevent : stepEvent (KelGroups.groupView (integration name θ auth) gs) s
+      (.backdonate signer w) allow = some s' := hstep
+  obtain ⟨_, hs'⟩ := step_backdonate_inv hevent
+  subst hs'
+  have hnodup := (KelGroups.history_view_listed_once (integration := integration name θ auth)
+    hname h).1
+  dsimp only [memberKeys]
+  rw [bal_foldl_bump_once w u _ _ hnodup hu,
+    bal_bump_ne (member_ne_comune (θ := θ) (auth := auth) hfund gs u hu)]
+
+end
+
+end Reactivegas
