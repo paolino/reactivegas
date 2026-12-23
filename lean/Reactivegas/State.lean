@@ -51,9 +51,9 @@ at the reserved `comuneId` — a reserved non-member account inside
 def comuneBal (s : State) : Int := bal s.conti comuneId
 
 /-- **Stall** (issue #48): the comune conto went negative. While stalled
-the machine refuses `closePurchase`, `withdraw`, `pledge`,
-`acceptPledge` and both departures; `donate` is the sole cure and stays
-reachable, as do `failPurchase` and `refusePledge`. `backdonate` is
+the machine refuses `closePurchase`, `withdraw`, `pledge` and
+`acceptPledge`; `donate` stays reachable, as do `failPurchase` and
+`refusePledge`, and no membership action is held back. `backdonate` is
 refused by its own affordability guard, with no separate stall
 condition. -/
 def stalled (s : State) : Prop := comuneBal s < 0
