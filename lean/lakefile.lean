@@ -32,6 +32,13 @@ lean_lib ReactivegasComposition where
     `Reactivegas.CompositionTests,
     `Reactivegas.Refusals.Invariants]
 
+/-- Executed witnesses of the membership contract, outside the `Reactivegas`
+umbrella, whose export set is frozen. -/
+@[default_target]
+lean_lib ReactivegasContract where
+  srcDir := "."
+  roots := #[`Reactivegas.ContractTests]
+
 lean_lib TraceDriverV1 where
   srcDir := "."
 
