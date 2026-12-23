@@ -33,10 +33,9 @@
  *      closure of the opposite verdict for their collection and one of
  *      their verdict for another target are live) and judges each by the
  *      same replay;
- *   8b. recognises, the same way, the #68 rows (ROWS68: above one admin a
- *      proposal enters pending with no assent, the proposer's own approval is
- *      refused, a non-proposer approval short of the majority stays pending,
- *      an enactment is reached by non-proposer approvals only) and judges
+ *   8b. recognises, the same way, the #118 membership rows (ROWS118: the
+ *      founding, an addition, a naming, the removal of a responsabile, a
+ *      revocation, and the refusal of a signer who is not a member) and judges
  *      each at its own witness step, as the #76 rows;
  *   9. prints counts, the fresh sha, the row witnesses, and GREEN only after
  *      Lean regeneration equivalence, production-JS replay and every row
@@ -56,10 +55,11 @@
  * non-designee ballot accepted), each RED on its row, and one per #76 row
  * (binding dropped, nothing minted, closure not spent, deny reading the
  * positive verdict, unbound grant applied, bind of an open or a closed
- * question accepted), each RED on its row, and one per #68 row (proposer
- * counted at creation, proposer self-approval accepted, threshold counting
- * the proposer, majority not enough to enact), each RED on its row — every
- * #76 and #68 one but the spent-closure rows at its own witness step, judged alone on Lean's recorded input — then
+ * question accepted), each RED on its row, and one per #118 row (founder not
+ * made responsabile, addition not recorded, naming not recorded, a removed or
+ * revoked responsabile keeping the role, a non-member admitted to sign), each
+ * RED on its row — every #76 and #118 one but the spent-closure rows at its
+ * own witness step, judged alone on Lean's recorded input — then
  * production GREEN.
  * Temporary artifacts live in a fresh mkdtemp directory; the repo stays clean.
  */
@@ -145,11 +145,9 @@ function loadProduction(doc) {
 const ijson = x => JSON.stringify(x);
 const iVotes = agg => agg.payload.votes;
 const iOpen = (gs, qid) => (gs.openQuestions.find(([k]) => k === qid) || [])[1] || null;
-const iIsResp = (agg, k) =>
-  agg.members.some(([key, m]) => key === k && m.roles.some(r => 'adminRole' in r));
+const iIsResp = (agg, k) => agg.adminKeys.includes(k);
 const iApp = (st, tag) => (st.event.app && st.event.app[tag]) || null;
-const iAppRefused = st => st.result.tag === 'refused' &&
-  !!(st.result.error && st.result.error.integrated && st.result.error.integrated.app);
+const iAppRefused = st => st.result.tag === 'refused' && st.result.error === 'rejected';
 
 /* the proposer's own renounce, applied through the integrated root */
 function iRenounce(st) {
@@ -368,70 +366,42 @@ const ROWS76_INTEGRATED = {
   },
 };
 
-/* #68 proposer is not an assent, recognised the same way in the fresh Lean
-   corpus by what the base step did, above one admin (the sole founder still
-   approves her own first proposal): a proposal enters pending with no
-   assent, the proposer's own approval is refused (single fault: an admin
-   signer, a pending proposal, no prior assent of the signer), a
-   non-proposer's approval short of the majority leaves the proposal pending
-   (the only step where a fault that enacts too early is observable), and an
-   enactment is reached by approvals none of which is the proposer's. Each
-   is judged at its own witness step, as the #76 rows. */
-const iAdmins = agg => agg.members.filter(([, m]) => m.roles.some(r => 'adminRole' in r)).length;
-const iPending = (agg, pid) => ((agg.pendingBase || []).find(([k]) => k === pid) || [])[1] || null;
-const iDigest = p => 'departure' in p ? 'depart:' + p.departure : 'roles:' + p.changeRoles.key;
+/* #118 membership, recognised the same way in the fresh Lean corpus by what
+   the integrated step did to members and responsabili. Each is judged at its
+   own witness step, as the #76 rows. */
+const iTarget = (st, tag) => (st.event && st.event[tag] && st.event[tag].key) || null;
+const iMember = (agg, k) => agg.members.includes(k);
 
-const ROWS68_INTEGRATED = {
-  'propose-no-assent': st => {
-    const ev = st.event.propose;
-    if (!ev || !iApplied(st) || iAdmins(st.input) < 2) return false;
-    const pend = iPending(st.result.aggregate, iDigest(ev.proposal));
-    return !!pend && pend.proposer === st.signer && pend.approvals.length === 0;
-  },
-  'refuse-proposer-self-approval': st => {
-    const ev = st.event.approve;
-    if (!ev || st.result.tag !== 'refused' || iAdmins(st.input) < 2 || !iIsResp(st.input, st.signer))
-      return false;
-    const pend = iPending(st.input, ev.proposalId);
-    return !!pend && pend.proposer === st.signer && !pend.approvals.includes(st.signer);
-  },
-  'pending-non-proposer': st => {
-    const ev = st.event.approve;
-    if (!ev || !iApplied(st) || st.result.change || iAdmins(st.input) < 2) return false;
-    const pend = iPending(st.result.aggregate, ev.proposalId);
-    return !!pend && pend.approvals.includes(st.signer) && !pend.approvals.includes(pend.proposer);
-  },
-  'enact-non-proposer': st => {
-    const ev = st.event.approve;
-    if (!ev || !iApplied(st) || !st.result.change || iAdmins(st.input) < 2) return false;
-    const pend = iPending(st.input, ev.proposalId);
-    return !!pend && !iPending(st.result.aggregate, ev.proposalId) &&
-      ![...pend.approvals, st.signer].includes(pend.proposer);
-  },
+const ROWS118_INTEGRATED = {
+  'found': st => st.event === 'genesis' && iApplied(st) &&
+    iMember(st.result.aggregate, st.signer) && iIsResp(st.result.aggregate, st.signer),
+  'add': st => { const k = iTarget(st, 'add');
+    return !!k && iApplied(st) && !iMember(st.input, k) && iMember(st.result.aggregate, k) &&
+      !iIsResp(st.result.aggregate, k); },
+  'grant': st => { const k = iTarget(st, 'grant');
+    return !!k && iApplied(st) && !iIsResp(st.input, k) && iIsResp(st.result.aggregate, k); },
+  'remove-responsabile': st => { const k = iTarget(st, 'remove');
+    return !!k && iApplied(st) && iIsResp(st.input, k) && !iMember(st.result.aggregate, k) &&
+      !iIsResp(st.result.aggregate, k); },
+  'revoke': st => { const k = iTarget(st, 'revoke');
+    return !!k && iApplied(st) && iIsResp(st.input, k) && !iIsResp(st.result.aggregate, k) &&
+      iMember(st.result.aggregate, k); },
+  'refuse-non-member': st => st.result.tag === 'refused' && st.result.error === 'notAdmitted' &&
+    !iMember(st.input, st.signer),
 };
 
 /* the witness step alone: the page's transition, applied to the input Lean
    recorded for it, must reach the recorded outcome — refused, or applied
    with exactly the recorded aggregate. A behaviour broken at that step is
    RED there even when an earlier step would already diverge. */
-/* Lean records a pending base entry as { mutation, proposer, approvals },
-   the BaseMutation constructor in its encoder's shape; the page keeps
-   { proposal, proposer, approvals } with the proposal in its event shape.
-   Any other constructor is refused here rather than guessed. */
-function leanPendingAsPage([pid, pp]) {
-  const m = pp.mutation;
-  const proposal = m && 'removeMember' in m ? { departure: m.removeMember.key }
-    : m && 'changeRoles' in m ? { changeRoles: m.changeRoles }
-    : null;
-  if (!proposal) throw new Error('mutazione pendente non riconosciuta: ' + ijson(m));
-  return [pid, { proposal, proposer: pp.proposer, approvals: pp.approvals }];
-}
 function localOutcome(st, RG) {
-  const asGs = agg => ({ ...agg, appFold: agg.payload,
-    pendingBase: (agg.pendingBase || []).map(leanPendingAsPage) });
+  const asGs = agg => ({ ...agg, appFold: agg.payload, founded: agg.members.length > 0 });
   const det = RG.applyIntegrated(JSON.parse(ijson(asGs(st.input))), st.signer, st.event);
-  if (st.result.tag === 'refused')
-    return det.refused ? null : 'applicato dove Lean rifiuta';
+  if (st.result.tag === 'refused') {
+    if (!det.refused) return 'applicato dove Lean rifiuta';
+    return (det.refused === 'notAdmitted') === (st.result.error === 'notAdmitted')
+      ? null : 'rifiutato (' + det.refused + ') dove Lean rifiuta con ' + st.result.error;
+  }
   if (det.refused) return 'rifiutato (' + det.refused + ') dove Lean applica';
   return RG.canonAggregate(det.gs) === RG.canonAggregate(asGs(st.result.aggregate))
     ? null : 'post-aggregato diverso da Lean';
@@ -562,13 +532,13 @@ function runGate(opts) {
   for (const r of rows76)
     if (!r.ok) reasons.push(`riga #76 ${r.row}${r.at ? ' @' + r.at : ''} ROSSA: ${r.why}`);
 
-  const rows68 = judgeRows(ROWS68_INTEGRATED, fresh, prod.RG, { local: true });
-  for (const r of rows68)
-    if (!r.ok) reasons.push(`riga #68 ${r.row}${r.at ? ' @' + r.at : ''} ROSSA: ${r.why}`);
+  const rows118 = judgeRows(ROWS118_INTEGRATED, fresh, prod.RG, { local: true });
+  for (const r of rows118)
+    if (!r.ok) reasons.push(`riga #118 ${r.row}${r.at ? ' @' + r.at : ''} ROSSA: ${r.why}`);
 
-  if (reasons.length) return { ok: false, reasons, rows81, rows76, rows68 };
+  if (reasons.length) return { ok: false, reasons, rows81, rows76, rows118 };
   return { ok: true, envelopes: freshNames.length, embSteps, freshSteps,
-    freshSha, scriptSha: prod.scriptSha, rows81, rows76, rows68 };
+    freshSha, scriptSha: prod.scriptSha, rows81, rows76, rows118 };
 }
 
 /* --- selftest: three negative axes, then production GREEN ------------------ */
@@ -693,24 +663,27 @@ function selftest(work) {
     { name: 'redistribuzione spesa due volte (refuse-backdonate-spent)',
       expect: /riga #76 refuse-backdonate-spent /, make: mutant(SPEND, 'return effect(s);') },
   );
-  // #68: the page's base channel mutated, one behaviour at a time; each
+  // #118: the page's roster transcription mutated, one rule at a time; each
   // must turn its row RED at its own witness step
+  const at118 = row => new RegExp(`riga #118 ${row} @[A-C]#\\d+ ROSSA: il passo da solo`);
   controls.push(
-    { name: 'la proposta entra con l’assenso del proponente (propose-no-assent)',
-      expect: /riga #68 propose-no-assent @[A-C]#\d+ ROSSA: il passo da solo/,
-      make: mutant('{ proposal: p, proposer: signer, approvals: [] }',
-        '{ proposal: p, proposer: signer, approvals: [signer] }') },
-    { name: 'il proponente approva la propria proposta (refuse-proposer-self-approval)',
-      expect: /riga #68 refuse-proposer-self-approval @[A-C]#\d+ ROSSA: il passo da solo/,
-      make: mutant("if (signer === pend.proposer && bgAdminCount(gs) > 1) return 'proposerSelfApproval';", '') },
-    { name: 'la soglia conta il proponente (pending-non-proposer)',
-      expect: /riga #68 pending-non-proposer @[A-C]#\d+ ROSSA: il passo da solo/,
-      make: mutant('if (pend.approvals.length >= bgMajority(gs)) {',
-        'if (pend.approvals.length + 1 >= bgMajority(gs)) {') },
-    { name: 'la maggioranza non basta a deliberare (enact-non-proposer)',
-      expect: /riga #68 enact-non-proposer @[A-C]#\d+ ROSSA: il passo da solo/,
-      make: mutant('if (pend.approvals.length >= bgMajority(gs)) {',
-        'if (pend.approvals.length > bgMajority(gs)) {') },
+    { name: 'il fondatore non diventa responsabile (found)', expect: at118('found'),
+      make: mutant("case 'genesis': return { members: [signer], adminKeys: [signer] };",
+        "case 'genesis': return { members: [signer], adminKeys: [] };") },
+    { name: 'l’ingresso non è registrato (add)', expect: at118('add'),
+      make: mutant("case 'add': return { members: [x, ...r.members], adminKeys: r.adminKeys };",
+        "case 'add': return { members: r.members, adminKeys: r.adminKeys };") },
+    { name: 'la nomina non è registrata (grant)', expect: at118('grant'),
+      make: mutant("case 'grant': return { members: r.members, adminKeys: [x, ...r.adminKeys] };",
+        "case 'grant': return { members: r.members, adminKeys: r.adminKeys };") },
+    { name: 'chi è fatto uscire resta responsabile (remove-responsabile)', expect: at118('remove-responsabile'),
+      make: mutant('return { members: without(r.members), adminKeys: without(r.adminKeys) };',
+        'return { members: without(r.members), adminKeys: r.adminKeys };') },
+    { name: 'la revoca lascia il ruolo (revoke)', expect: at118('revoke'),
+      make: mutant("case 'revoke': return { members: r.members, adminKeys: without(r.adminKeys) };",
+        "case 'revoke': return { members: r.members, adminKeys: r.adminKeys };") },
+    { name: 'firma di chi non è nel gruppo ammessa (refuse-non-member)', expect: at118('refuse-non-member'),
+      make: mutant("if (tag !== 'genesis' && !member(signer)) return 'signerNotMember';", '') },
   );
   for (const c of controls) {
     const p = join(work, 'sab.html');
@@ -749,7 +722,7 @@ function report(r, prefix) {
     `(script eseguito, sha ${r.scriptSha.slice(0, 12)}…); ` +
     `righe #81: ${r.rows81.map(x => x.row + '@' + x.at).join(' ')}; ` +
     `righe #76: ${r.rows76.map(x => x.row + '@' + x.at).join(' ')}; ` +
-    `righe #68: ${r.rows68.map(x => x.row + '@' + x.at).join(' ')}`);
+    `righe #118: ${r.rows118.map(x => x.row + '@' + x.at).join(' ')}`);
 }
 
 /* --- CLI ------------------------------------------------------------------- */
