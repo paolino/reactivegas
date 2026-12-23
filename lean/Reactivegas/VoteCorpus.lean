@@ -197,14 +197,18 @@ a replayer binds whatever its context table says. -/
 def emitVoteCorpus (θ : KelGroups.Vote.Threshold) : List VoteTraceStep :=
   emitVoteSteps θ voteCorpusInitial voteCorpusEvents
 
-/-- Replay stored steps from `gs` under `θ`: the index of the first step whose
-recomputation differs from the stored one, or `none` when all agree. -/
+/-- Replay stored steps from `gs` under `θ`: the index of the first step that
+disagrees with the production step or with the vote machine's refusal, or `none`
+when all agree. -/
 def firstVoteMismatch (θ : KelGroups.Vote.Threshold) :
     Nat → KelGroups.GroupState State → List VoteTraceStep → Option Nat
   | _, _, [] => none
   | i, gs, st :: rest =>
-      let got := snapshotVoteStep θ gs st.signer st.event
-      if got == st then firstVoteMismatch θ (i + 1) got.state rest
+      if corpusJudge voteKeys θ gs
+            (corpusHistoryStep voteKeys st.signer st.event st.accepted st.state st.change)
+          && st.voteError ==
+            (if st.accepted then none else voteErrorOf θ gs st.signer st.event)
+      then firstVoteMismatch θ (i + 1) st.state rest
       else some i
 
 /-! ## Observables

@@ -64,4 +64,34 @@ def corpusStep (keys : List KelGroups.Key) (θ : KelGroups.Vote.Threshold)
   stepResult (Fixtures.names keys) θ probeAuth concrete Fixtures.hosted gs
     (Fixtures.actionOf (identityOf keys signer) event)
 
+/-- A stored corpus step as the finite-history validator reads it: the action the
+signed payload makes, and what was stored for it. Every identity is hosted. -/
+def corpusHistoryStep (keys : List KelGroups.Key) (signer : KelGroups.Key)
+    (event : Payload) (accepted : Bool) (state : KelGroups.GroupState State)
+    (change : Option KelGroups.BaseChange) : HistoryStep :=
+  { action := Fixtures.actionOf (identityOf keys signer) event, hosted := true
+    accepted, state, change }
+
+/-- Whether a stored corpus step says of `Reactivegas.apply` what it does. The
+judge is the validator, which reads the production step itself and not
+`corpusStep`, the function the step was recorded with. -/
+def corpusJudge (keys : List KelGroups.Key) (θ : KelGroups.Vote.Threshold)
+    (prior : KelGroups.GroupState State) (step : HistoryStep) : Bool :=
+  (stepRefusal (Fixtures.names keys) θ probeAuth concrete 0 prior step).isNone
+
+/-! ## The spelling of a payload
+
+A replay decodes what the same instances encoded, so the spelling is stated
+here and not left to the round trip. -/
+
+#guard (Lean.toJson ([.genesis, .leave, .add 1, .remove 2, .grant 3, .revoke 4] :
+    List Payload)).compress ==
+  "[\"genesis\",\"leave\",{\"add\":1},{\"remove\":2},{\"grant\":3},{\"revoke\":4}]"
+
+#guard (Lean.toJson (Fixtures.app (.deposit "bob" 40))).compress ==
+  "{\"app\":{\"deposit\":{\"user\":\"bob\",\"v\":40}}}"
+
+#guard (Lean.toJson (KelGroups.BaseChange.memberRemoved "bob")).compress ==
+  "{\"memberRemoved\":{\"key\":\"bob\"}}"
+
 end Reactivegas

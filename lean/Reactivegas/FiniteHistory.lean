@@ -22,7 +22,8 @@ validator rather than assumed by a theorem:
 An integrated history can change the view, so no bridge from the first to
 `Reach` is claimed.
 
-This module is imported by no module of the corpus exporter's import closure.
+The corpora record their steps with `stepResult`; the validator judges a stored
+step against `Reactivegas.apply` itself.
 -/
 
 namespace Reactivegas
@@ -101,17 +102,40 @@ when it is. -/
 def genesisRefusal (gs : KelGroups.GroupState State) : Option HistoryRefusal :=
   if gs = { chain := [], appFold := State.empty } then none else some .initialNotEmpty
 
+/-- Why a stored step disagrees with what is expected of it; `none` when it
+agrees. -/
+def storedRefusal (i : Nat) (st : HistoryStep) (next : KelGroups.GroupState State)
+    (accepted : Bool) (change : Option KelGroups.BaseChange) : Option HistoryRefusal :=
+  if accepted && !st.accepted then some (.appliedButStoredRefused i)
+  else if !accepted && st.accepted then some (.refusedButStoredAccepted i)
+  else if st.state ≠ next then some (.postStateDiffers i)
+  else if st.change ≠ change then some (.changeDiffers i)
+  else none
+
+/-- Nothing is refused exactly when the three stored values are the expected
+ones. -/
+theorem storedRefusal_none_iff (i : Nat) (st : HistoryStep)
+    (next : KelGroups.GroupState State) (accepted : Bool)
+    (change : Option KelGroups.BaseChange) :
+    storedRefusal i st next accepted change = none ↔
+      st.state = next ∧ st.accepted = accepted ∧ st.change = change := by
+  unfold storedRefusal
+  cases accepted <;> cases st.accepted <;>
+    by_cases h1 : st.state = next <;> by_cases h2 : st.change = change <;> simp [h1, h2]
+
 /-- Validation of one stored step of a supplied history: why it disagrees with
-`Reactivegas.apply` from the stored state before it; `none` when it agrees. -/
+`Reactivegas.apply` from the stored state before it; `none` when it agrees.
+What each outcome of the production step asks to be stored is written here, not
+taken from the function the corpora record with. -/
 def stepRefusal (name : Ident → KelGroups.Key) (θ : KelGroups.Vote.Threshold)
     (auth : BackdonateAuth) (C : Assumptions) (i : Nat)
     (gs : KelGroups.GroupState State) (st : HistoryStep) : Option HistoryRefusal :=
-  let left := stepResult name θ auth C (fun _ => st.hosted) gs st.action
-  if left.2.1 && !st.accepted then some (.appliedButStoredRefused i)
-  else if !left.2.1 && st.accepted then some (.refusedButStoredAccepted i)
-  else if st.state ≠ left.1 then some (.postStateDiffers i)
-  else if st.change ≠ left.2.2 then some (.changeDiffers i)
-  else none
+  match Reactivegas.apply name θ auth C (fun _ => st.hosted) gs st.action with
+  | some (next, .changed change) => storedRefusal i st next true (some change)
+  | some (next, .applied) => storedRefusal i st next true none
+  | some (next, .refused _) => storedRefusal i st next false none
+  | some (next, .unreadable) => storedRefusal i st next false none
+  | none => storedRefusal i st gs false none
 
 /-- Validation of the steps of a supplied history: the first step that disagrees
 with `Reactivegas.apply` when each is recomputed from the state before it. -/
@@ -165,18 +189,31 @@ section
 variable (name : Ident → KelGroups.Key) (θ : KelGroups.Vote.Threshold)
   (auth : BackdonateAuth) (C : Assumptions)
 
-/-- One step the validator does not refuse stores exactly what the production
-step leaves from the stored state before it. -/
+/-- One step the validator does not refuse says of the production step what it
+did: a membership change and an applied event are stored as accepted, a refused
+or unreadable event as refused with the chain it extended, and an action
+kelgroups does not admit as refused with the state kept. -/
 theorem stepRefusal_none_outcome (i : Nat) (gs : KelGroups.GroupState State)
     (st : HistoryStep) (h : stepRefusal name θ auth C i gs st = none) :
-    (st.state, st.accepted, st.change) =
-      stepResult name θ auth C (fun _ => st.hosted) gs st.action := by
+    match Reactivegas.apply name θ auth C (fun _ => st.hosted) gs st.action with
+      | some (next, .changed change) =>
+          st.state = next ∧ st.accepted = true ∧ st.change = some change
+      | some (next, .applied) =>
+          st.state = next ∧ st.accepted = true ∧ st.change = none
+      | some (next, .refused _) =>
+          st.state = next ∧ st.accepted = false ∧ st.change = none
+      | some (next, .unreadable) =>
+          st.state = next ∧ st.accepted = false ∧ st.change = none
+      | none => st.state = gs ∧ st.accepted = false ∧ st.change = none := by
   unfold stepRefusal at h
-  generalize hres : stepResult name θ auth C (fun _ => st.hosted) gs st.action = res at h ⊢
-  obtain ⟨next, accepted, change⟩ := res
-  simp only at h
-  cases ha : accepted <;> cases hs : st.accepted <;>
-    by_cases h1 : st.state = next <;> by_cases h2 : st.change = change <;> simp_all
+  cases happ : Reactivegas.apply name θ auth C (fun _ => st.hosted) gs st.action with
+  | none =>
+    rw [happ] at h
+    exact (storedRefusal_none_iff ..).mp h
+  | some pair =>
+    obtain ⟨next, out⟩ := pair
+    rw [happ] at h
+    cases out <;> exact (storedRefusal_none_iff ..).mp h
 
 /-- A step recorded from the production step itself is not refused. -/
 theorem stepRefusal_of_apply_ok (i : Nat) (gs : KelGroups.GroupState State)
@@ -186,8 +223,12 @@ theorem stepRefusal_of_apply_ok (i : Nat) (gs : KelGroups.GroupState State)
       { action, hosted, accepted := res.2.1, state := res.1, change := res.2.2 } = none := by
   intro res
   unfold stepRefusal
-  simp only [res]
-  cases (stepResult name θ auth C (fun _ => hosted) gs action).2.1 <;> simp
+  simp only [res, stepResult]
+  cases happ : Reactivegas.apply name θ auth C (fun _ => hosted) gs action with
+  | none => exact (storedRefusal_none_iff ..).mpr ⟨rfl, rfl, rfl⟩
+  | some pair =>
+    obtain ⟨next, out⟩ := pair
+    cases out <;> exact (storedRefusal_none_iff ..).mpr ⟨rfl, rfl, rfl⟩
 
 theorem historyRefusal_none (h : History) (hv : historyRefusal name θ auth C h = none) :
     genesisRefusal h.initial = none ∧
@@ -201,20 +242,6 @@ theorem historyRefusal_none (h : History) (hv : historyRefusal name θ auth C h 
 theorem validated_genesis (h : History) (hv : historyRefusal name θ auth C h = none) :
     h.initial = { chain := [], appFold := State.empty } :=
   (genesisRefusal_none_iff h.initial).mp (historyRefusal_none name θ auth C h hv).1
-
-/-- What a step leaves is a production history when what it starts from is. -/
-theorem stepResult_production (hosted : Ident → Bool) (gs : KelGroups.GroupState State)
-    (action : Action) (hp : ProductionHistory name θ auth C gs) :
-    ProductionHistory name θ auth C
-      (stepResult name θ auth C hosted gs action).1 := by
-  unfold stepResult
-  cases happ : Reactivegas.apply name θ auth C hosted gs action with
-  | none => exact hp
-  | some pair =>
-    obtain ⟨next, out⟩ := pair
-    have hnext : ProductionHistory name θ auth C next :=
-      KelGroups.History.admit hp hosted action happ
-    cases out <;> exact hnext
 
 theorem stepsRefusal_production :
     ∀ (steps : List HistoryStep) (i : Nat) (gs : KelGroups.GroupState State),
@@ -232,11 +259,18 @@ theorem stepsRefusal_production :
     | none =>
       rw [hst] at hr
       have hout := stepRefusal_none_outcome name θ auth C i gs st hst
-      have hstate := congrArg Prod.fst hout
-      simp only at hstate
       have hnext : ProductionHistory name θ auth C st.state := by
-        rw [hstate]
-        exact stepResult_production name θ auth C _ gs st.action hp
+        cases happ : Reactivegas.apply name θ auth C (fun _ => st.hosted) gs st.action with
+        | none =>
+          rw [happ] at hout
+          rw [hout.1]
+          exact hp
+        | some pair =>
+          obtain ⟨next, out⟩ := pair
+          rw [happ] at hout
+          have hadmit : ProductionHistory name θ auth C next :=
+            KelGroups.History.admit hp _ _ happ
+          cases out <;> (rw [hout.1]; exact hadmit)
       simp only [List.map_cons, List.mem_cons] at hs
       rcases hs with rfl | hs
       · exact hnext
@@ -261,8 +295,16 @@ theorem stepsRefusal_outcome :
     ∀ (steps : List HistoryStep) (i : Nat) (gs : KelGroups.GroupState State),
       stepsRefusal name θ auth C i gs steps = none →
       ∀ p ∈ stepPairs gs steps,
-        (p.2.state, p.2.accepted, p.2.change) =
-          stepResult name θ auth C (fun _ => p.2.hosted) p.1 p.2.action := by
+        match Reactivegas.apply name θ auth C (fun _ => p.2.hosted) p.1 p.2.action with
+        | some (next, .changed change) =>
+            p.2.state = next ∧ p.2.accepted = true ∧ p.2.change = some change
+        | some (next, .applied) =>
+            p.2.state = next ∧ p.2.accepted = true ∧ p.2.change = none
+        | some (next, .refused _) =>
+            p.2.state = next ∧ p.2.accepted = false ∧ p.2.change = none
+        | some (next, .unreadable) =>
+            p.2.state = next ∧ p.2.accepted = false ∧ p.2.change = none
+        | none => p.2.state = p.1 ∧ p.2.accepted = false ∧ p.2.change = none := by
   intro steps
   induction steps with
   | nil => intro i gs _ p hp; simp [stepPairs] at hp
@@ -278,13 +320,21 @@ theorem stepsRefusal_outcome :
       · exact stepRefusal_none_outcome name θ auth C i gs st hst
       · exact ih (i + 1) st.state hr p hp
 
-/-- In a validated history every step stores what the production step leaves
-from its stored predecessor. -/
+/-- In a validated history every step says of the production step, taken from
+its stored predecessor, what that step did. -/
 theorem validated_step_outcome (h : History)
     (hv : historyRefusal name θ auth C h = none) :
     ∀ p ∈ stepPairs h.initial h.steps,
-      (p.2.state, p.2.accepted, p.2.change) =
-        stepResult name θ auth C (fun _ => p.2.hosted) p.1 p.2.action :=
+      match Reactivegas.apply name θ auth C (fun _ => p.2.hosted) p.1 p.2.action with
+      | some (next, .changed change) =>
+          p.2.state = next ∧ p.2.accepted = true ∧ p.2.change = some change
+      | some (next, .applied) =>
+          p.2.state = next ∧ p.2.accepted = true ∧ p.2.change = none
+      | some (next, .refused _) =>
+          p.2.state = next ∧ p.2.accepted = false ∧ p.2.change = none
+      | some (next, .unreadable) =>
+          p.2.state = next ∧ p.2.accepted = false ∧ p.2.change = none
+      | none => p.2.state = p.1 ∧ p.2.accepted = false ∧ p.2.change = none :=
   stepsRefusal_outcome name θ auth C h.steps 0 h.initial
     (historyRefusal_none name θ auth C h hv).2
 

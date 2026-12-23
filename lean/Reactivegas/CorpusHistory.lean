@@ -29,11 +29,9 @@ does not cover it.
 
 namespace Reactivegas.CorpusHistory
 
-/-- The corpus step the validator reads: the action the signed payload makes,
-and what was stored for it. Every identity is hosted. -/
+/-- The corpus step the validator reads. -/
 def ofVoteStep (st : VoteTraceStep) : HistoryStep :=
-  { action := Fixtures.actionOf (identityOf voteKeys st.signer) st.event, hosted := true
-    accepted := st.accepted, state := st.state, change := st.change }
+  corpusHistoryStep voteKeys st.signer st.event st.accepted st.state st.change
 
 /-- Validate under the sidecar's table. The first size queried outside the
 table's domain is returned beside the verdict. -/

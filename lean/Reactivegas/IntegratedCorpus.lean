@@ -64,11 +64,15 @@ def corpusEvents : List (KelGroups.Key × Payload) := corpusSetup ++ corpusChang
 def emitIntegratedCorpus : List IntegratedTraceStep :=
   emitIntegratedSteps corpusInitial corpusEvents
 
+/-- Each stored step judged against the production step from the stored state
+before it. -/
 def replayFrom (gs : KelGroups.GroupState State) : List IntegratedTraceStep → Bool
   | [] => true
   | st :: rest =>
-      let got := snapshotStep gs st.signer st.event
-      got == st && replayFrom got.state rest
+      corpusJudge integratedKeys KelGroups.Vote.legacyThreshold gs
+          (corpusHistoryStep integratedKeys st.signer st.event st.accepted st.state
+            st.change)
+        && replayFrom st.state rest
 
 /-- Decode with `Lean.fromJson?`, then replay the decoded signed events through
 the production step. -/
@@ -92,11 +96,16 @@ def rosterKeys (gs : KelGroups.GroupState State) : List KelGroups.Key :=
     (integration (Fixtures.names integratedKeys) KelGroups.Vote.legacyThreshold probeAuth)
     gs).members
 
-/-- The changes show what they are there for. -/
+/-- The changes show what they are there for, each with the flag it must carry:
+the setup, the admission, the removal, the demotion and the retirement are
+accepted; the outsider's action and the refused event are not. -/
 def integratedCorpusCoversRequired (steps : List IntegratedTraceStep) : Bool :=
   match steps.drop (corpusSetup.length - 1) with
   | [before, admitted, outsider, refused, removed, demoted, retired] =>
-      admitted.accepted && admitted.change == some (.memberAdded "carol")
+      (steps.take corpusSetup.length).all (·.accepted)
+        && before.accepted
+        && removed.accepted && demoted.accepted && retired.accepted
+        && admitted.accepted && admitted.change == some (.memberAdded "carol")
         && (rosterKeys admitted.state).contains "carol"
         && !outsider.accepted && outsider.state == admitted.state
         && !refused.accepted && refused.state.appFold == outsider.state.appFold
@@ -133,6 +142,11 @@ def corpusAlteredState (steps : List IntegratedTraceStep) : List IntegratedTrace
 def corpusSameLength (steps : List IntegratedTraceStep) : List IntegratedTraceStep :=
   steps.map (fun st => { st with accepted := !st.accepted })
 
+/-- One step's flag turned round. -/
+def corpusFlipOne (i : Nat) (steps : List IntegratedTraceStep) :
+    List IntegratedTraceStep :=
+  steps.mapIdx (fun j st => if j == i then { st with accepted := !st.accepted } else st)
+
 def corpusOmitEvent (steps : List IntegratedTraceStep) : List IntegratedTraceStep :=
   steps.map (fun st => { st with event := Fixtures.app (.donate 0) })
 
@@ -164,6 +178,8 @@ def checkIntegratedCorpus : Bool :=
     && !replayIntegratedCorpus omittedStateCorpusJson
     && !replayIntegratedCorpus (Lean.toJson (corpusCorruptCleanup emitIntegratedCorpus))
     && !integratedCorpusCoversRequired (corpusCorruptCleanup emitIntegratedCorpus)
+    && (List.range corpusEvents.length).all (fun i =>
+      !replayIntegratedCorpus (Lean.toJson (corpusFlipOne i emitIntegratedCorpus)))
     && emitIntegratedCorpus.length == corpusEvents.length
 
 end Reactivegas
