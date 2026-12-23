@@ -150,8 +150,8 @@ function windUpAdmin(s, key) {
 }
 
 /* economicCleanup — exhaustive over KelGroups.BaseChange, total: a state
-   comes back for every change, whatever the common fund holds. An added
-   member arrives with nothing; a member removed or leaving who was an admin
+   comes back for every change, whatever the common fund holds. An addition
+   settles nothing; a member removed or leaving who was an admin
    is wound up first, then their own account moves to the fund; a revoked
    admin is wound up. */
 function economicCleanup(change, pre, post, s) {

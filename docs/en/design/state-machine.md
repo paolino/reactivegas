@@ -102,8 +102,10 @@ of both lists (`lean:escrowOf`), and across all collections `lean:escrowSum`.
   payload `lean:State.empty` has no accounts, no collections, no questions.
 - **Stall.** `lean:stalled` holds when the common fund is negative. While stalled,
   `lean:step` refuses `lean:AppEvent.withdraw`, `lean:AppEvent.pledge`, `lean:AppEvent.acceptPledge` and
-  `lean:AppEvent.closePurchase`, until a donation (`lean:AppEvent.donate`) cures
-  the fund. No membership action is held back: a leave, a removal and a
+  `lean:AppEvent.closePurchase`, for as long as the fund is below zero. A donation
+  (`lean:AppEvent.donate`) raises it, and so can a membership change that moves a
+  positive account or a negative cash box into it. No membership action is held
+  back: a leave, a removal and a
   revocation succeed with a negative fund. `lean:AppEvent.failPurchase`,
   `lean:AppEvent.refusePledge` and `lean:AppEvent.correctPledge` have no stall
   condition. `lean:AppEvent.backdonate` has none of its own; its affordability
@@ -128,8 +130,12 @@ those.
   `lean:Reactivegas.ContractTests.fundNamedMembersSolvent`, evaluated to false
   under a naming that breaks the premise.
 - The naming gives different identities different keys (injectivity). Under it
-  the view lists each member once, and a backdonation pays each listed member
-  one share (`lean:Reactivegas.backdonation_pays_each_member_one_share`, law).
+  the view lists each member once
+  (`lean:KelGroups.history_view_listed_once`, law).
+- Both together: along a production history, an accepted backdonation raises
+  each listed member's account by the share and lowers the fund by the share
+  times the number listed
+  (`lean:Reactivegas.backdonation_pays_each_member_one_share`, law).
 
 **Where they are met.** An identity is the digest of its own inception, 44
 characters; the fund's key is the word comune. In kelgroups at the pinned
@@ -214,8 +220,9 @@ role, `lean:isResponsabile`):
 **Correcting a pledge.** A pledge is signed by the member it belongs to, and
 that member alone corrects a pending one: with a new amount, or with zero to
 withdraw it, which removes the row and returns the money
-(`lean:pending_correction_by_owner`, `lean:pending_withdrawal_removes_row`,
-`lean:pending_withdrawal_leaves_no_row`). After the referente accepts it, only the
+(`lean:pending_correction_by_owner`, `lean:pending_withdrawal_removes_row`); where
+the pending pledges hold one row per member, none of theirs is left
+(`lean:pending_withdrawal_leaves_no_row`). After the referente accepts it, only the
 referente may correct it (`lean:accepted_correction_by_referente`). In both cases the
 new amount is at least zero and the user's balance must cover the difference. A
 correction with no row to correct is refused (`lean:correction_without_row_refused`).
@@ -223,7 +230,8 @@ All of these are laws.
 
 **Authorization as a statement.** `lean:authorizedStep` says what the role check of
 every event is, and `lean:step_authorized` proves that every successful
-`lean:stepEvent` satisfies it (law). The predicate checks the author's role alone:
+`lean:stepEvent` satisfies it (law). The predicate speaks of the author alone (the
+role; for a pledge and a correction, that the author may be the pledging member):
 membership and argument guards are in `lean:step` and its inversion theorems above.
 
 ## Routes and the consequences of a membership change
@@ -245,8 +253,9 @@ in the step that extends the chain, from the views before and after, in
 `lean:KelGroups.BaseChange` constructors, so a new one stops compilation. It
 returns a state for every change, whatever the common fund holds. For each:
 
-- `lean:KelGroups.BaseChange.memberAdded`: nothing; the member arrives with no
-  account, no cash box and no collection.
+- `lean:KelGroups.BaseChange.memberAdded`: nothing is settled, and no account,
+  cash box or collection is created or changed. A key never seen has no entry; a
+  returning member finds what the payload holds for that key.
 - `lean:KelGroups.BaseChange.memberRemoved` (a removal or a leave): when the
   leaver held admin, `lean:Reactivegas.windUpAdmin`; then
   `lean:Reactivegas.absorbConto` moves the leaver's account to the common fund.
@@ -259,7 +268,11 @@ returns a state for every change, whatever the common fund holds. For each:
 they held (`lean:stripCollections` and `lean:refundAll`), and sets the key's cash box to zero
 while debiting the common fund's account by the amount the box held (the common
 fund falls by a positive box and rises by a negative one; it may go further
-below zero). After it no open collection has that key as referente
+below zero). A removal or a leave does not touch the leaver's pledges in
+collections that stay open: they remain in escrow, and a later refund or
+correction credits the key of the absent member, not the common fund.
+After the
+wind-up no open collection has that key as referente
 (`lean:governance_enacts_windUpAdmin`, law). After any membership change, every
 open question is re-evaluated against the franchise the change leaves, so a
 question can close because the electorate changed and no ballot was cast
@@ -268,15 +281,15 @@ question can close because the electorate changed and no ballot was cast
 ## Votes
 
 The vote machine (`lean:KelGroups.Vote.applyVoteEventChecked`) is described on the
-substrate page. The economic machine uses it at one door: `lean:Reactivegas.appFold`
+substrate page. Vote events reach it through one door: `lean:Reactivegas.appFold`
 sends `lean:AppEvent.openQuestion`, `lean:AppEvent.cast`, `lean:AppEvent.renounce` and
 `lean:AppEvent.openBound` to `lean:Reactivegas.voteApply`; bare `lean:step` refuses all four.
 
 **A question opens with zero approvals.** `lean:KelGroups.Vote.effectedState` opens a
 question with empty tallies: the proposer's opening is not an assent.
 
-**Closure effects.** Grant, deny and backdonate take their economic effect only
-from a closed vote.
+**Closure effects.** In the production step, grant, deny and backdonate take their
+economic effect only from a closed vote.
 
 1. `lean:AppEvent.openBound` opens a question and records, before any ballot exists,
    the one thing its closure can authorize (`lean:EconomicTarget`):
@@ -284,7 +297,8 @@ from a closed vote.
    `lean:EconomicTarget.backdonation` fixes the per-member share itself. `lean:Reactivegas.bindable`
    requires a fresh question id (neither open nor ever closed) and, for permission,
    a present collection; for backdonation, a share above zero.
-2. When the vote step closes a bound question, `lean:Reactivegas.syncAuth` mints one
+2. When a bound question closes, by a ballot or by the consequences of a
+   membership change, `lean:Reactivegas.syncAuth` mints one
    `lean:LiveAuth` carrying the record's question id, its verdict and the bound target.
 3. `lean:AppEvent.grantPermission`, `lean:AppEvent.denyPermission` and `lean:AppEvent.backdonate`
    each spend one unspent authorization for their exact target under the verdict
@@ -294,9 +308,10 @@ from a closed vote.
    `lean:Reactivegas.Composition.apply_deny_spends` and
    `lean:Reactivegas.Composition.apply_backdonate_spends` (laws). The backdonation
    veto `lean:BackdonateAuth` is consulted after the spend and can only refuse.
-4. Every unspent authorization of a production history is backed by a closure
-   record its own vote fold appended (`lean:Reactivegas.Composition.liveBacked_of_history`,
-   law), so a planted authorization is not a production history
+4. Every unspent authorization of a production history is backed by a record in
+   the closure log with the same question and verdict
+   (`lean:Reactivegas.Composition.liveBacked_of_history`, law), so a state holding
+   an authorization with no such record is in no production history
    (`lean:Reactivegas.ProductionHistory`). `lean:Reactivegas.pruneAuth` drops bindings and
    authorizations whose collection left, so a reused collection id inherits none
    (`lean:Reactivegas.Composition.authTargetsPresent_of_history`, law).
@@ -305,14 +320,19 @@ from a closed vote.
 group, close the question negatively: the closure cause is
 `lean:KelGroups.Vote.ClosureCause.renounced` or
 `lean:KelGroups.Vote.ClosureCause.proposerDeparted`, the record keeps the question as
-it stood, and the verdict is `lean:KelGroups.Vote.Verdict.negative`. The escrow refunds when the negative authorization
-that closure mints is spent by `lean:AppEvent.denyPermission`: a closed negative bound question mints it
+it stood, and the verdict is `lean:KelGroups.Vote.Verdict.negative`. Where the question was bound to the
+permission of a collection that is still present, the escrow refunds when the
+negative authorization that closure mints is spent by
+`lean:AppEvent.denyPermission`: the closure mints it
 (`lean:Reactivegas.Composition.apply_mints_negative`), nothing but spending it or the
 collection's departure removes it (`lean:Reactivegas.Composition.apply_keeps_negative`),
-spending it refunds every pledge to the member it belongs to
+spending it refunds every pledge to the key that made it
 (`lean:Reactivegas.Composition.spend_refunds`, `lean:Reactivegas.Composition.apply_deny_refunds`),
-and so no negative authorization is stranded
-(`lean:Reactivegas.Composition.noStranding_of_history`), all laws. The two closures
+and so no negative authorization for a permission is stranded
+(`lean:Reactivegas.Composition.noStranding_of_history`), all laws. A negative
+closure of a question bound to a backdonation share also mints an authorization,
+which no event spends and pruning keeps (`lean:Reactivegas.pruneAuth`): it stays
+in the list, authorizes nothing and holds no money. The two closures
 themselves are finite witnesses (`lean:Reactivegas.Lifecycle.l1_holds` to
 `lean:Reactivegas.Lifecycle.l6b_holds`), each paired with a mutant that the same check rejects (the theorems of
 the same module whose names end in caught).
@@ -323,15 +343,16 @@ responsabile who is not its named designee (`lean:KelGroups.Vote.VoteError.notDe
 are refused by `lean:KelGroups.Vote.validateVoteEvent`, in the order not-responsabile,
 question-not-found, then identity. A refused vote event is inert: the state-returning vote step gives back the
 payload it was handed (`lean:KelGroups.Vote.inadmissible_is_noop`, law), the checked
-step returns the error, and the integrated fold leaves the aggregate as it was
+step returns the error, and in the production step the application payload is
+unchanged while the chain grows by the refused event
 (`lean:Reactivegas.Lifecycle.refusal_fold_inert`, finite witness; the refusals
 themselves: `lean:Reactivegas.Lifecycle.r1_holds`, `lean:Reactivegas.Lifecycle.r2_holds`,
 `lean:Reactivegas.Lifecycle.order_holds`).
 
-**No question is dropped.** Every question open before a successful root event
-is, after it, still open or named by a closure record
-(`lean:Reactivegas.Composition.apply_retains_open_questions`, law); the closure log is
-append-only.
+**No question is dropped.** Every question open before an admitted action is,
+after it, still open or named by a closure record
+(`lean:Reactivegas.Composition.apply_retains_open_questions`, law). The vote machine
+writes the closure log only by appending to it.
 
 **Threshold.** The vote threshold is a parameter of the model, never a constant:
 `lean:KelGroups.Vote.Threshold` is a function from the number of responsabili to the
@@ -339,7 +360,7 @@ required count, and `lean:Reactivegas.apply`, `lean:Reactivegas.baseHook`,
 `lean:KelGroups.Vote.verdictOf` and `lean:KelGroups.Vote.sweepClosures` each take one
 explicitly. The model ships two named exhibits, `lean:KelGroups.Vote.legacyThreshold`
 (`(n+1)/2`) and `lean:KelGroups.Vote.zeroThreshold` (constantly zero), and no default.
-A group therefore sets an explicit policy when it is set up. The exported vote
+Every use of the model therefore names its policy. The exported vote
 corpus states the policy it was generated under as a finite table, and a check
 compares that table with the live declaration at every point of its domain
 (`lean:Reactivegas.PolicyCheck.checkPolicyAgainstDeclaration`). Membership is
@@ -370,8 +391,8 @@ Each entry gives the story, then what Lean proves. All of these are laws.
   At the root the flag comes from a closed vote, not from one responsabile's
   signature (see "Votes").
 - **Escrow at pledge** (`lean:pledge_escrow_debit`): the user's balance drops by
-  exactly the amount and the collection holds exactly that much more
-  (`lean:escrowHeld`).
+  exactly the amount and the collection holds a pending pledge of that amount for
+  the user (`lean:escrowHeld`).
 - **Closure spends the referente's cash box** (`lean:close_spends_referente`): the
   referente's cash box falls by the accepted pledges' total. A close needs no
   pending pledge, so that is the collection's whole escrow.
@@ -383,10 +404,12 @@ Each entry gives the story, then what Lean proves. All of these are laws.
   the escrow of open collections being zero.
 - **Solvency** (`lean:solvent_init`, `lean:solvent_preserved`, `lean:reach_solvent`,
   `lean:not_insolvent_of_reach`): no member's account goes below zero along any
-  execution of `lean:Reach` (a fixed view). The common fund may go negative, which is
+  execution of `lean:Reach` (a fixed view in which the fund's key is not a member). The common fund may go negative, which is
   the stall, and is not insolvency (`lean:solvent`, `lean:insolvent`).
-- **One pledge per member per collection** (`lean:pledge_rejected_when_member`,
-  `lean:pledge_preserves_allUnique`, `lean:uniquePledges`).
+- **One pledge per member per collection** (`lean:uniquePledges`): a pledge by a
+  member who already has one in the collection is refused
+  (`lean:pledge_rejected_when_member`), and an accepted pledge keeps the property
+  (`lean:pledge_preserves_allUnique`).
 
 ## Corpora
 
@@ -431,8 +454,8 @@ are finite witnesses, not laws.
 `lean:canCloseGroup` states three conjuncts: every member's account is zero, there is
 no open collection, every cash box is zero. It is a definition whose only other mention is
 its equivalence with a Boolean mirror (`lean:canCloseGroup_corr`). No theorem or event
-consumes it, and the model proves nothing about a group closing. What the model
-states about cash boxes is `lean:conservation`; closing a group is not modelled.
+consumes it, and the model proves nothing about a group closing; closing a group
+is not modelled.
 
 ## Out of scope: the product catalogue
 

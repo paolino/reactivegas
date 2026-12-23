@@ -93,16 +93,18 @@ what the action did (`lean:KelGroups.Outcome`):
   (`lean:KelGroups.membership_action_runs_hook`, law). Their type returns a
   payload, so they have no way to refuse the change.
 - An application action is offered to the application's rules. When they take it
-  the payload changes; when they refuse it, or cannot read its data, the chain
-  still grows and the payload is as it was
+  the payload is replaced by their result, which may equal the old one; when they
+  refuse it, or cannot read its data, the chain still grows and the payload is as
+  it was
   (`lean:KelGroups.refused_application_event`,
   `lean:KelGroups.unreadable_application_event`; laws). It never changes the
   roster (`lean:KelGroups.application_event_keeps_roster`, law).
 
 **What the step does not check.** kelgroups admits an action when its signature
 verifies, it follows the tip of the signer's log and the head of the group chain,
-and the signer and membership rules accept it. The step of this model checks the
-last two. With the other three given, it accepts exactly what kelgroups admits
+and the signer and membership rules accept it. The step of this model checks only
+the signer and membership rules. With the other three given, and with the hosting
+and the group chain of one kelgroups state, it accepts exactly what kelgroups admits
 (`lean:KelGroups.admits_iff_admissible`,
 `lean:KelGroups.admitAction_isSome_iff_admissible`; laws), and every chain
 kelgroups can reach is a history of this model
@@ -125,9 +127,9 @@ The vote payload (`lean:KelGroups.Vote.VoteState`) holds the open questions and 
 append-only closure log of `lean:KelGroups.Vote.ClosureRecord`. It holds no membership:
 the franchise (`lean:KelGroups.Vote.franchise`) is read from the view, so a
 tally can never be evaluated against a stale membership. It has no clock and no
-time-like field. Law, with a hypothesis (`lean:KelGroups.Vote.no_expiry`): when an
-event leaves a question's recorded entry unchanged, the question is still open
-afterwards and its verdict is open.
+time-like field. Law, with a hypothesis (`lean:KelGroups.Vote.no_expiry`): along the
+vote fold under one view, when an event leaves a question's recorded entry
+unchanged, the question is still open afterwards and its verdict is open.
 
 **Events.** The vote vocabulary (`lean:KelGroups.Vote.VoteEvent`) has three events:
 `lean:KelGroups.Vote.VoteEvent.openQuestion`, `lean:KelGroups.Vote.VoteEvent.cast` and
@@ -166,10 +168,11 @@ threshold is zero.
 the supplied view and threshold and closes, in one step, each that has reached a
 verdict, moving it to the closure log with its cause. Closing is removal from the
 open set plus an appended record, as one operation, so no question is erased without
-a record. The sweep is idempotent (`lean:KelGroups.Vote.sweepClosures_idempotent`, law)
-and a question that remains open has verdict open
-(`lean:KelGroups.Vote.open_questions_are_open`, law). Open and closed sets partition the
-question ids and no record is open-verdict (`lean:KelGroups.Vote.questions_partition`, law).
+a record. The sweep is idempotent (`lean:KelGroups.Vote.sweepClosures_idempotent`, law).
+Along the vote fold under one view, a question still open has verdict open
+(`lean:KelGroups.Vote.open_questions_are_open`, law), the open and closed sets
+partition the question ids and no record has an open verdict
+(`lean:KelGroups.Vote.questions_partition`, law).
 Because the verdict reads the current franchise, a question can close after a
 membership change although no ballot was cast; the consequences of a change run
 the sweep on the view after it.
@@ -202,7 +205,9 @@ nothing (`lean:KelGroups.Vote.unfranchised_cast_noop`, law).
 from the empty payload (`lean:KelGroups.Vote.foldVote_wellFormed`, law): tallies are free
 of duplicates and disjoint (`lean:KelGroups.Vote.ballots_nodup_disjoint`, law), and every
 key in a tally was once a cast from a responsabile
-(`lean:KelGroups.Vote.franchise_of_tallies`, law).
+(`lean:KelGroups.Vote.franchise_of_tallies`, law). These laws are about the fold of
+vote events from the empty payload under one view; a membership change is not one
+of its events.
 
 ## Named gaps
 
