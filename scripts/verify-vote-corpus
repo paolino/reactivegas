@@ -24,7 +24,7 @@
 #                          policy-rederived-control
 #   source-inputs-honest   digest-recomputed, projection-committed,
 #                          hermetic-regeneration, added-input-control,
-#                          tree-unchanged
+#                          dependency-input-control, tree-unchanged
 #
 # The writer of the committed files is the exporter executable alone. This
 # script writes only below a temporary directory and never to the tree.
@@ -455,8 +455,23 @@ else
     bad projection-committed "projected paths not reproducible from committed inputs:${dirty:- projection unreadable}"
 fi
 
+# pinned_packages <tree> <dest>: each dependency the manifest of <tree> names, as
+# committed at the pinned revision and nothing else. Cloned from the copy the
+# build already fetched, so no network is needed; the origin is set back to the
+# manifest's address, which is what Lake compares before it would fetch again.
+pinned_packages() {
+    local tree=$1 dest=$2 name url rev
+    mkdir -p "$dest"
+    while read -r name url rev; do
+        git clone -q --no-checkout "$tree/lean/.lake/packages/$name" "$dest/$name" \
+            && git -C "$dest/$name" checkout -q --detach "$rev" \
+            && git -C "$dest/$name" remote set-url origin "$url" \
+            || { echo "pinned_packages: cannot check out $name at $rev" >&2; return 1; }
+    done < <(jq -r '.packages[] | "\(.name) \(.url) \(.rev)"' "$tree/lean/lake-manifest.json")
+}
+
 # hermetic <tree> <expected dir>: copy only the projection of <tree> into an empty
-# directory, with the dependency packages the manifest pins, build there in an
+# directory, check out the dependencies the manifest pins, build there in an
 # empty environment, emit, and compare with the bytes in <expected dir>. Returns
 # 0 when they are identical.
 hermetic() {
@@ -467,7 +482,7 @@ hermetic() {
         cp "$tree/$p" "$h/$p"
     done < <(projection "$tree")
     mkdir -p "$h/lean/.lake" "$h/home" "$h/out"
-    cp -a "$tree/lean/.lake/packages" "$h/lean/.lake/packages"
+    pinned_packages "$tree" "$h/lean/.lake/packages" || return 2
     (cd "$h/lean" && env -i PATH="$PATH" HOME="$h/home" LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-4}" \
         lake build corpusExport >"$h/build.log" 2>&1) || { echo "hermetic: build failed: $(tail -n 3 "$h/build.log" | tr '\n' ' ')" >&2; return 2; }
     (cd "$h/lean" \
@@ -491,45 +506,50 @@ else
     bad hermetic-regeneration "projection-only generation does not reproduce the committed bytes: $(first_line <"$tmp/hermetic.err")"
 fi
 
-# Added-input control: a copy of the tree whose exporter also reads a file
-# outside the projection (the projection's path set is unchanged). Generation
-# from the whole copy and from its projection must then differ, and the same
-# check must reject it.
-ctl=$tmp/added-input
-mkdir -p "$ctl"
-cp -a "$lean" "$ctl/lean"
-rm -rf "$ctl/lean/corpus"
-printf 'an input the projection does not name\n' >"$ctl/lean/extra-input.txt"
-patched=$ctl/lean/Reactivegas/CorpusExport.lean
-sed -i 's@^\(    IO.FS.writeFile votePath \)\(.*\)$@\1(\2 ++ (← (try IO.FS.readFile "extra-input.txt" catch _ => pure "")))@' "$patched" 2>/dev/null
-ctl_stage=patch
-if grep -q 'extra-input.txt' "$patched" 2>/dev/null; then
-    ctl_stage=build
-    if (cd "$ctl/lean" && lake build corpusExport >"$ctl/build.log" 2>&1); then
-        ctl_stage=emit
-        mkdir -p "$ctl/full"
-        if (cd "$ctl/lean" \
-            && ./.lake/build/bin/corpusExport vote emit "$ctl/full/vote.json" >"$ctl/full.log" 2>&1 \
-            && ./.lake/build/bin/corpusExport vote emit-context "$ctl/full/vote.json" "$ctl/full/vote.context.json" "$ctl" \
-                >>"$ctl/full.log" 2>&1) \
-            && grep -q 'an input the projection does not name' "$ctl/full/vote.json"; then
-            ctl_stage=hermetic
+# Added-input controls: a copy of the tree whose exporter also reads a file that
+# generation from committed inputs must not see (the projection's path set is
+# unchanged). Generation from the whole copy and from its projection must then
+# differ, and the same check must reject it. One input lies beside the tree's own
+# sources, one inside a dependency's directory.
+added_input() { # name, input file relative to lean/, what the input is
+    local name=$1 input=$2 what=$3
+    local ctl=$tmp/$name patched stage=patch herm_rc
+    mkdir -p "$ctl"
+    cp -a "$lean" "$ctl/lean"
+    rm -rf "$ctl/lean/corpus"
+    printf 'an input the projection does not name\n' >"$ctl/lean/$input"
+    patched=$ctl/lean/Reactivegas/CorpusExport.lean
+    sed -i "s@^\(    IO.FS.writeFile votePath \)\(.*\)\$@\1(\2 ++ (← (try IO.FS.readFile \"$input\" catch _ => pure \"\")))@" "$patched" 2>/dev/null
+    if grep -qF "\"$input\"" "$patched" 2>/dev/null; then
+        stage=build
+        if (cd "$ctl/lean" && lake build corpusExport >"$ctl/build.log" 2>&1); then
+            stage=emit
+            mkdir -p "$ctl/full"
+            if (cd "$ctl/lean" \
+                && ./.lake/build/bin/corpusExport vote emit "$ctl/full/vote.json" >"$ctl/full.log" 2>&1 \
+                && ./.lake/build/bin/corpusExport vote emit-context "$ctl/full/vote.json" "$ctl/full/vote.context.json" "$ctl" \
+                    >>"$ctl/full.log" 2>&1) \
+                && grep -q 'an input the projection does not name' "$ctl/full/vote.json"; then
+                stage=hermetic
+            fi
         fi
     fi
-fi
-if [ "$ctl_stage" = hermetic ]; then
-    hermetic "$ctl" "$ctl/full" 2>"$tmp/added.err"
+    if [ "$stage" != hermetic ]; then
+        bad "$name-control" "control tree stage '$stage' did not complete: $(first_line <"$ctl/full.log" 2>/dev/null || first_line <"$ctl/build.log" 2>/dev/null)"
+        return
+    fi
+    hermetic "$ctl" "$ctl/full" 2>"$tmp/$name.err"
     herm_rc=$?
     if [ $herm_rc -eq 1 ] && [ "$hermetic_real_ok" = 1 ]; then
-        ok added-input-control "added input outside the projection rejected: hermetic generation (built and run) differs from whole-tree generation; the unmodified tree reproduced its bytes"
+        ok "$name-control" "$what rejected: hermetic generation (built and run) differs from whole-tree generation; the unmodified tree reproduced its bytes"
     elif [ $herm_rc -eq 0 ]; then
-        bad added-input-control "projection-only generation reproduced bytes that depend on an input outside the projection"
+        bad "$name-control" "hermetic generation reproduced bytes that depend on $what"
     else
-        bad added-input-control "hermetic generation of the control tree failed to run (rc=$herm_rc), which is not a rejection of the added input: $(first_line <"$tmp/added.err")"
+        bad "$name-control" "hermetic generation of the control tree failed to run (rc=$herm_rc), which is not a rejection of the added input: $(first_line <"$tmp/$name.err")"
     fi
-else
-    bad added-input-control "control tree stage '$ctl_stage' did not complete: $(first_line <"$ctl/full.log" 2>/dev/null || first_line <"$ctl/build.log" 2>/dev/null)"
-fi
+}
+added_input added-input extra-input.txt "an added input outside the projection"
+added_input dependency-input .lake/packages/kelgroups/extra-input.txt "an uncommitted input inside a dependency's directory"
 
 # ---- F. history-validated (#66 S5-C: vote-corpus-validated) ------------------
 # The history validator `historyRefusal` (Reactivegas.FiniteHistory) on the
