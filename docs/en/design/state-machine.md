@@ -1,13 +1,14 @@
 # The reactivegas state machine
 
 This page describes the Lean model on `master`: the economic machine that
-manages a group's money, its purchases and its votes, and the way it sits on the
-group substrate. It is derived from the Lean sources under
+manages a group's money, its purchases and its votes, and the way it sits on
+kelgroups membership. It is derived from the Lean sources under
 [`lean/`](https://github.com/paolino/reactivegas/tree/master/lean) and rewritten
 when they change. Every statement that names a Lean declaration is a citation,
 and the hosted build resolves each one against the built library (next section).
 
-The substrate (group state, base proposals, the vote machine) has its own page,
+The substrate (membership, the interpretation of an admitted chain, the vote
+machine) has its own page,
 [the group substrate and vote machine](kelgroups-vote-machine.md). This page
 covers what the economic machine adds to it.
 
@@ -21,7 +22,8 @@ root is `lean:Reactivegas.apply`. Cite by name; a line number is never a citatio
 
 **What resolves.** `scripts/design-citations/check` imports every Lean module it
 finds under `lean/` and asks the resulting Lean environment. A name resolves when
-it is a declaration those modules define and an author wrote: private
+it is a declaration an author wrote in those modules, or in a module of the pinned
+kelgroups membership model (the Sovereign modules) that they import: private
 declarations, compiler-internal names, recursors and the eliminators Lean
 derives for every inductive type do not count. Run it with `just design-citations`
 after `just lean`; the hosted build runs it right after the Lean build.
@@ -72,17 +74,14 @@ The economic payload `lean:State` has six fields:
 | `lean:State.bindings` | the target each open bound question will authorize |
 | `lean:State.live` | unspent authorizations (`lean:LiveAuth`) minted by closed bound questions |
 
-**Where membership lives.** The payload holds no membership. The group state
-`lean:KelGroups.GroupState` has one writable membership store, `lean:KelGroups.GroupState.members`.
-The application sees it only through `lean:KelGroups.GroupView`, obtained by
-`lean:KelGroups.groupView`: a read-only projection with no path back to a group
-state. An application fold (`lean:KelGroups.IntegratedAppFold`) and the hook that
-follows a base change (`lean:KelGroups.BaseHook`) take views and return payload or a
-refusal, so neither can return a member list. Law: a successful application
-event leaves the members relation as it was (`lean:KelGroups.app_event_preserves_members`)
-and commits no base change (`lean:KelGroups.app_event_has_no_base_change`). Finite
-witness: `lean:Reactivegas.app_members_preservation_holds`, with a member-writing
-mutant that the same check rejects (`lean:Reactivegas.app_members_preservation_mutant_caught`).
+**Where membership lives.** The payload holds no membership. The members and
+admins of a group are kelgroups' replay of its admitted chain
+(`lean:KelGroups.Sovereign.roster`), and the economic rules read them through
+`lean:KelGroups.GroupView`, a read-only view computed from that roster. An
+application fold (`lean:KelGroups.IntegratedAppFold`) and the consequences of a
+membership change (`lean:KelGroups.BaseHook`) take views and return payload, so
+neither can return a member list. Law: an application event leaves the roster as
+it was (`lean:KelGroups.application_event_keeps_roster`).
 
 A collection `lean:Collection` carries its id, its referente (the responsible key),
 a flag `lean:Collection.permitted` that closure permission was granted, and two pledge
@@ -97,26 +96,52 @@ of both lists (`lean:escrowOf`), and across all collections `lean:escrowSum`.
 - A zero balance for an absent key is what `lean:bal` returns. A deposit of zero
   that is accepted stores an entry at zero: `lean:bump` appends an entry when the
   key is absent. `lean:Reactivegas.absorbConto` is a bump, not an erase, so a departed member's
-  entry survives at zero. Admitting a member creates no entry at all.
+  entry survives at zero. Adding a member creates no entry at all.
 - The common fund is the `lean:State.conti` balance at the reserved key `lean:comuneId`
-  (`lean:comuneBal`). It is never a field of `lean:State` and never a member. The empty
+  (`lean:comuneBal`). It is never a field of `lean:State`. The empty
   payload `lean:State.empty` has no accounts, no collections, no questions.
 - **Stall.** `lean:stalled` holds when the common fund is negative. While stalled,
   `lean:step` refuses `lean:AppEvent.withdraw`, `lean:AppEvent.pledge`, `lean:AppEvent.acceptPledge` and
-  `lean:AppEvent.closePurchase`, and the base hook (`lean:Reactivegas.economicCleanup`) refuses a
-  departure and the loss of admin status. `lean:AppEvent.donate` stays available: it
-  is the cure. `lean:AppEvent.failPurchase`, `lean:AppEvent.refusePledge` and
-  `lean:AppEvent.correctPledge` have no stall condition. `lean:AppEvent.backdonate` has none
-  of its own; its affordability guard refuses it.
+  `lean:AppEvent.closePurchase`, until a donation (`lean:AppEvent.donate`) cures
+  the fund. No membership action is held back: a leave, a removal and a
+  revocation succeed with a negative fund. `lean:AppEvent.failPurchase`,
+  `lean:AppEvent.refusePledge` and `lean:AppEvent.correctPledge` have no stall
+  condition. `lean:AppEvent.backdonate` has none of its own; its affordability
+  guard refuses it.
 
-**Founding a group.** `lean:Reactivegas.boot` builds the founding aggregate and refuses
-it, with `none`, when the reserved key is listed as a member
-(`lean:Reactivegas.productionWellFormed`) or the payload is not a clean origin: no
-closure record, no binding, no unspent authorization (`lean:Reactivegas.cleanOrigin`).
-`lean:Reactivegas.apply` refuses with `lean:Reactivegas.ProductionError.comuneReserved` an aggregate
-that lists the reserved key, and an event whose result would
-(`lean:Reactivegas.apply_comuneReserved_iff`, law). The reserved key therefore cannot
-sign: finite witness `lean:Reactivegas.comune_cannot_authorize`.
+**Founding a group.** There is no founding state written by hand. A group starts
+as the empty chain with the empty payload (`lean:KelGroups.emptyState`), and its
+first action is the founding one, which makes its creator the only member and an
+admin.
+
+## Naming, and the common fund
+
+The economic rules keep accounts under string keys; kelgroups knows members by
+identity. The naming is a parameter of the production step. Two facts about it
+are not proved: they are premises of the theorems that rest on them, and only of
+those.
+
+- `lean:Reactivegas.ComuneNotAnIdentity`: no identity is named with the common
+  fund's key. Under it no member is the fund
+  (`lean:Reactivegas.member_ne_comune`, law). Without it a member can end with a
+  negative account by production steps: finite witness
+  `lean:Reactivegas.ContractTests.fundNamedMembersSolvent`, evaluated to false
+  under a naming that breaks the premise.
+- The naming gives different identities different keys (injectivity). Under it
+  the view lists each member once, and a backdonation pays each listed member
+  one share (`lean:Reactivegas.backdonation_pays_each_member_one_share`, law).
+
+**Where they are met.** An identity is the digest of its own inception, 44
+characters; the fund's key is the word comune. In kelgroups at the pinned
+revision, the function host of `lib/KelGroups/Kel.hs` (lines 133-139) refuses an
+inception whose digest is not its own or whose prefix is not that digest;
+replaying stored logs goes through the same function; and admission takes a
+signer only if hosted, and an added identity only if hosted. What the
+coordinator ([#67](https://github.com/paolino/reactivegas/issues/67)) still has
+to check: that it uses the identity from the admitted chain, unchanged, as the
+account key, never a display name, and that it keeps the fund's key a string no
+digest can equal. Signatures and the links of the logs are kelgroups' checks,
+which the coordinator gets by admitting through kelgroups.
 
 ## Events
 
@@ -142,28 +167,29 @@ signer arrives from the fold) and four vote constructors, `lean:AppEvent.openQue
 | `lean:Event.closePurchase` | `lean:AppEvent.closePurchase` | spend the referente's cash box, dissolve the collection |
 | `lean:Event.failPurchase` | `lean:AppEvent.failPurchase` | refund every pledge, dissolve the collection |
 
-**Retired constructors.** addUser, electResponsabile, removeResponsabile and an
-economic removeMember do not exist in `lean:Event` or `lean:AppEvent`: they are not
-refused, they cannot be written. Membership changes only through the substrate:
-the voted `lean:KelGroups.BaseMutation.removeMember` and `lean:KelGroups.BaseMutation.changeRoles`,
-and the direct `lean:KelGroups.DirectCommand.admitMember`. Those survive and are not
-retired. The application's own proposal vocabulary `lean:Proposal` has two
-constructors, `lean:Proposal.departure` and `lean:Proposal.changeRoles`, and no admission
-constructor; `lean:Reactivegas.proposalMutation` reads it as a substrate mutation, and
-the substrate type `lean:KelGroups.BaseMutation` cannot express admission either.
-The historical `lean:KelGroups.Proposal.introduceMember` survives in the historical
-store only, which the production root does not reach.
+**Membership is not an economic event.** `lean:Event` and `lean:AppEvent` have no
+constructor that adds or removes a member, or grants or revokes a role: those are
+kelgroups actions (see the substrate page), and each is one signature.
+
+**How an event sits in the log.** A kelgroups application action carries a
+number. `lean:Reactivegas.encodeEvent` and `lean:Reactivegas.decodeEvent` read an
+application event from it, and reading back what was written is proved
+(`lean:Reactivegas.decodeEvent_encodeEvent`, law). The number belongs to the
+model: it exists so that the reading inside the production step is total. It is
+not a wire format and binds neither the coordinator nor a client.
 
 ## The transition and who may sign
 
 There are two layers. The economic core `lean:step` takes the view, the state, the
 signer, an application event and a backdonation veto (`lean:BackdonateAuth`), and
 returns the next state or `none`; `lean:stepEvent` gives the same core the 14-event
-shape. The production root `lean:Reactivegas.apply` wraps the substrate transition
-(`lean:KelGroups.applyIntegratedEvent`) around `lean:Reactivegas.integration`; it adds the
-spending of authorizations described under "Votes" and runs the sealed base hook.
-`lean:Reactivegas.apply` refuses an application event whose signer is not a member
-(`lean:KelGroups.ValidationError.notAMember`) before any fold runs.
+shape. The production step `lean:Reactivegas.apply` takes kelgroups' action and
+is the substrate step (`lean:KelGroups.admitAction`) over
+`lean:Reactivegas.integration`: it reads the event, adds the spending of
+authorizations described under "Votes" and runs the consequences of membership
+changes. It returns nothing exactly when kelgroups refuses the signer or the
+membership rule. An application event the money rules refuse stays in the chain
+and leaves the payload as it was.
 
 The guards of `lean:step`, per event (a responsabile is a member holding an admin
 role, `lean:isResponsabile`):
@@ -200,50 +226,43 @@ every event is, and `lean:step_authorized` proves that every successful
 `lean:stepEvent` satisfies it (law). The predicate checks the author's role alone:
 membership and argument guards are in `lean:step` and its inversion theorems above.
 
-## Routes and the sealed base hook
+## Routes and the consequences of a membership change
 
 **Route classifier.** `lean:Reactivegas.Composition.route` classifies each of the 14
 economic events by the producer that decides it: 11 are `lean:Reactivegas.Composition.Route.direct` (the economic machine
-alone), 3 are `lean:Reactivegas.Composition.Route.appDecided` (`lean:Event.grantPermission`,
-`lean:Event.denyPermission`, `lean:Event.backdonate`), and none is
-`lean:Reactivegas.Composition.Route.baseEnacted`. That third constructor stays
-because an accepted historical theorem quantifies over it
-(`lean:Reactivegas.Composition.baseEnacted_threshold_met`); no event routes to it. A
-reader who counts arms must know the middle one is empty. An independent
+alone) and 3 are `lean:Reactivegas.Composition.Route.appDecided` (`lean:Event.grantPermission`,
+`lean:Event.denyPermission`, `lean:Event.backdonate`). An independent
 classifier, `lean:Reactivegas.Composition.voteDerived`, is true on exactly the
-app-decided three (`lean:Reactivegas.Composition.voteDerived_iff_not_direct`, law). The
-faithful base vocabulary (`lean:Reactivegas.Composition.baseProposalFaithful`) admits
-only `lean:KelGroups.Proposal.changeRoles` and `lean:KelGroups.Proposal.removeMember`.
-The root does not consult the classifier: it dispatches on the event
+app-decided three (`lean:Reactivegas.Composition.voteDerived_iff_not_direct`, law).
+The production step does not consult the classifier: it dispatches on the event
 constructor itself. A finite witness evaluates the classifier on the three app-decided
 events and on a donation (`lean:CompositionTests.checkB9_classifier`).
 
-**The sealed hook.** The consequences of a committed base change run inside the
-same transition, from the real pre and post views, in `lean:Reactivegas.baseHook`.
-`lean:KelGroups.commitBaseChange` runs it before any result is returned, and refuses the
-whole transition when it refuses (`lean:KelGroups.base_change_runs_hook`, law). The
-cleanup `lean:Reactivegas.economicCleanup` is exhaustive over the three
-`lean:KelGroups.BaseChange` constructors, so a fourth membership effect stops
-compilation. For each:
+**The consequences.** A membership change runs its money and vote consequences
+in the step that extends the chain, from the views before and after, in
+`lean:Reactivegas.baseHook`. The money part,
+`lean:Reactivegas.economicCleanup`, is exhaustive over the four
+`lean:KelGroups.BaseChange` constructors, so a new one stops compilation. It
+returns a state for every change, whatever the common fund holds. For each:
 
-- `lean:KelGroups.BaseChange.memberAdmitted`: no economic consequence; the member arrives
-  with no account, no cash box and no collection.
-- `lean:KelGroups.BaseChange.memberRemoved`: refused while stalled; otherwise, when the
-  leaver held admin, `lean:Reactivegas.windUpAdmin`, then `lean:Reactivegas.absorbConto`
-  (the leaver's account moves to the common fund). The leaver's own open questions
-  are closed negatively (`lean:KelGroups.Vote.closeProposerQuestions`) before the
-  post-change sweep.
-- `lean:KelGroups.BaseChange.rolesChanged`: refused while stalled when admin status is lost,
-  else `lean:Reactivegas.windUpAdmin` on admin loss and nothing on admin gain.
+- `lean:KelGroups.BaseChange.memberAdded`: nothing; the member arrives with no
+  account, no cash box and no collection.
+- `lean:KelGroups.BaseChange.memberRemoved` (a removal or a leave): when the
+  leaver held admin, `lean:Reactivegas.windUpAdmin`; then
+  `lean:Reactivegas.absorbConto` moves the leaver's account to the common fund.
+  The leaver's own open questions are closed negatively
+  (`lean:KelGroups.Vote.closeProposerQuestions`) before the sweep.
+- `lean:KelGroups.BaseChange.adminGranted`: nothing.
+- `lean:KelGroups.BaseChange.adminRevoked`: `lean:Reactivegas.windUpAdmin`.
 
 `lean:Reactivegas.windUpAdmin` cancels the key's open collections, refunds every pledge
 they held (`lean:stripCollections` and `lean:refundAll`), and sets the key's cash box to zero
 while debiting the common fund's account by the amount the box held (the common
-fund falls by a positive box and rises by a negative one). After it no open
-collection has that key as referente
-(`lean:governance_enacts_windUpAdmin`, law). After any base change, every open
-question is re-evaluated against the post-change franchise, so a question can
-close because the electorate changed and no ballot was cast
+fund falls by a positive box and rises by a negative one; it may go further
+below zero). After it no open collection has that key as referente
+(`lean:governance_enacts_windUpAdmin`, law). After any membership change, every
+open question is re-evaluated against the franchise the change leaves, so a
+question can close because the electorate changed and no ballot was cast
 (`lean:Reactivegas.base_change_recomputes_votes`, law).
 
 ## Votes
@@ -254,13 +273,7 @@ sends `lean:AppEvent.openQuestion`, `lean:AppEvent.cast`, `lean:AppEvent.renounc
 `lean:AppEvent.openBound` to `lean:Reactivegas.voteApply`; bare `lean:step` refuses all four.
 
 **A question opens with zero approvals.** `lean:KelGroups.Vote.effectedState` opens a
-question with empty tallies: the proposer's opening is not an assent. The same
-holds for base proposals: they open with no approval
-(`lean:KelGroups.applyIntegratedEvent` stores an empty approval list) and the
-proposer cannot approve their own proposal while more than one responsabile
-exists (`lean:KelGroups.ValidationError.proposerSelfApproval`,
-`lean:KelGroups.validateBaseApproval`), so under `lean:KelGroups.majority` such a proposal
-needs an approval from someone other than the proposer.
+question with empty tallies: the proposer's opening is not an assent.
 
 **Closure effects.** Grant, deny and backdonate take their economic effect only
 from a closed vote.
@@ -329,13 +342,24 @@ explicitly. The model ships two named exhibits, `lean:KelGroups.Vote.legacyThres
 A group therefore sets an explicit policy when it is set up. The exported vote
 corpus states the policy it was generated under as a finite table, and a check
 compares that table with the live declaration at every point of its domain
-(`lean:Reactivegas.PolicyCheck.checkPolicyAgainstDeclaration`). Base proposals use a
-fixed arithmetic, `lean:KelGroups.majority`, not this parameter.
+(`lean:Reactivegas.PolicyCheck.checkPolicyAgainstDeclaration`). Membership is
+never voted, so no threshold reads on it.
 
 ## Laws
 
-Each entry gives the story, then what Lean proves. All of these are laws over the
-14-event vocabulary and `lean:stepEvent` unless marked otherwise.
+Each entry gives the story, then what Lean proves. All of these are laws.
+
+**Across membership changes** (every state a production history reaches,
+`lean:Reactivegas.ProductionHistory`):
+
+- **Money is conserved** (`lean:Reactivegas.history_conservation`): cash boxes
+  minus accounts minus escrow is zero.
+- **No member account goes negative**
+  (`lean:Reactivegas.member_accounts_never_negative`, under the premise on the
+  naming above; no account other than the common fund is negative even without
+  it, `lean:Reactivegas.history_accounts_never_negative`).
+
+**Over the 14-event vocabulary and** `lean:stepEvent`, under one view:
 
 - **Only entitled actors act** (`lean:step_authorized`): every successful event is signed
   by a responsabile, except a pledge, which is signed by the pledging member
@@ -356,8 +380,7 @@ Each entry gives the story, then what Lean proves. All of these are laws over th
   amount (`lean:doubleEntry`).
 - **Conservation** (`lean:conservation_preserved`): every one of the 14 events
   preserves `lean:conservation`, the sum of cash boxes minus the sum of accounts minus
-  the escrow of open collections being zero. This is a statement about
-  `lean:stepEvent`: it is not proved across the base hook.
+  the escrow of open collections being zero.
 - **Solvency** (`lean:solvent_init`, `lean:solvent_preserved`, `lean:reach_solvent`,
   `lean:not_insolvent_of_reach`): no member's account goes below zero along any
   execution of `lean:Reach` (a fixed view). The common fund may go negative, which is
@@ -374,8 +397,8 @@ files.
 | corpus | what it holds | what checks it |
 | --- | --- | --- |
 | economic | the seed traces of `lean:seedCorpus`: signed economic events through `lean:step` with their refusals | emitted again and compared byte for byte; read back and compared element by element with the live traces; key sets checked |
-| integrated | `lean:Reactivegas.emitIntegratedCorpus`: signed events through `lean:Reactivegas.apply`, with base changes and cleanup | the same, plus the finite witness `lean:Reactivegas.checkIntegratedCorpus`, which replays the corpus and requires nine corrupted variants to fail |
-| vote | `lean:Reactivegas.emitVoteCorpus`: vote events through the production root, with the refusal identity of each refused vote event; a sidecar names the threshold table | the same, plus the sidecar rules, the policy re-derivation, the digest of the source inputs and a coverage check over the constructors of the vote vocabulary (`lean:Reactivegas.voteCorpusCoversDiscovered`) |
+| integrated | `lean:Reactivegas.emitIntegratedCorpus`: signed actions through `lean:Reactivegas.apply`, with membership changes and their consequences | the same, plus the finite witness `lean:Reactivegas.checkIntegratedCorpus`, which replays the corpus and requires nine corrupted variants and every single flipped acceptance to fail |
+| vote | `lean:Reactivegas.emitVoteCorpus`: vote events through the production step, with the refusal identity of each refused vote event; a sidecar names the threshold table | the same, plus the sidecar rules, the policy re-derivation, the digest of the source inputs and a coverage check over the constructors of the vote vocabulary (`lean:Reactivegas.voteCorpusCoversDiscovered`) |
 
 The hosted build re-verifies them in the step that runs `just lean-corpus-verify`:
 re-emission compared with the committed files, their checksums, the live-binding
@@ -383,16 +406,25 @@ check, the key-set checks and [verify-vote-corpus](https://github.com/paolino/re
 about a fixed exhibit, not a law.
 
 **Finite-history validation.** `lean:Reactivegas.historyRefusal` validates one supplied
-history of `lean:Reactivegas.apply` steps: its initial aggregate must be exactly the
-output of `lean:Reactivegas.boot`, and every stored step must be what the root
-recomputes. `lean:Reactivegas.traceRefusal` does the same for a supplied trace of
+history of `lean:Reactivegas.apply` steps: it must start from the empty chain,
+and every stored step must be what the step recomputes. Every aggregate of a
+validated history is a production history
+(`lean:Reactivegas.validated_is_production`, law). `lean:Reactivegas.traceRefusal` does the same for a supplied trace of
 `lean:stepEvent` steps under one view. Each validates one history and decides nothing
-about reachability: no bridge from a validated history to `lean:Reach` is claimed, and
+about reachability: no bridge from a validated trace to `lean:Reach` is claimed, and
 a state without a validated history is not thereby unreachable. The committed vote
 corpus is validated this way inside [verify-vote-corpus](https://github.com/paolino/reactivegas/blob/master/scripts/verify-vote-corpus), under the
 sidecar's threshold table, and planted defects (a changed post-state, a flipped
 acceptance, a non-genesis start) must each be refused for their own reason. The elaboration-time fixtures are `lean:Reactivegas.fhHistory` and its
 neighbours in the library build.
+
+**Executed witnesses of the membership contract.**
+`lean/Reactivegas/ContractTests.lean` runs one scenario per rule of membership
+through `lean:Reactivegas.apply`, from the empty chain: removal, grant and
+revocation, leave, the last-admin guard, addition, a refused application event,
+the three losses under a negative fund, the refusals that stay until a donation
+cures the fund, and the naming premise. They are checked at elaboration time and
+are finite witnesses, not laws.
 
 ## Group closure
 
@@ -441,8 +473,12 @@ absent:
   everything.
 - **A vote threshold default** (see "Threshold").
 - **The product catalogue** (previous section).
-- **A bridge from a validated history to `lean:Reach`** (see "Finite-history
+- **A bridge from a validated trace to `lean:Reach`** (see "Finite-history
   validation").
+- **A membership vote.** By decision: one admin's signature adds, removes,
+  grants or revokes, and a member's own signature leaves.
+- **A coordinator.** The model takes admitted actions and a naming; what the
+  coordinator must check is listed under "Naming, and the common fund".
 
 ## Verifying
 

@@ -1,140 +1,129 @@
 # The group substrate and vote machine
 
-This page describes the group substrate (`lean/KelGroups`) and the vote machine
-inside it, as they are on `master`. The economic machine that sits on top of them
+This page describes what the economic machine sits on: who belongs to a group,
+how a log of admitted actions is read, and the vote machine. The economic machine
 has its own page, [the reactivegas state machine](state-machine.md), which also
 explains the citation convention used here: every code span that starts with the
 prefix lean: names a declaration of the built Lean library and is resolved by the
 hosted build, and a code span naming a declaration without the prefix is refused.
 
-Two machines live in the substrate, and they have different standing.
+The substrate has two sources.
 
-- The **base machine** keeps the group's members and the proposals that change
-  them. Its historical fold (`lean:KelGroups.foldGroup`) is kept for an accepted theorem
-  and has no production responsibility; the production path is the integrated
-  transition (`lean:KelGroups.applyIntegratedEvent`). This page describes the Lean
-  model only and makes no claim about its correspondence with any Haskell
-  implementation.
-- The **vote machine** (`lean:KelGroups.Vote.applyVoteEventChecked`) is, by its own
-  module documentation, required of the substrate rather than a reproduction of
-  existing code. No claim of fidelity is made about it.
+- **Membership is kelgroups'.** The model imports it from the
+  [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
+  revision (`abe36481137aa0635c8415962603a0f1e2163193`, directory
+  `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
+  Lean.
+- **The interpretation of a log and the vote machine are this repository's**,
+  under
+  [`lean/GroupContract`](https://github.com/paolino/reactivegas/tree/master/lean/GroupContract).
 
-Claims say whether they rest on a **law** (a theorem quantified over every state
-and event it names) or a **finite witness** (a definition evaluated to `true` on
-one exhibit, or an elaboration-time check). A witness shows one case.
+This page describes the Lean model only and makes no claim about its
+correspondence with any Haskell implementation. Claims say whether they rest on a
+**law** (a theorem quantified over every state and event it names) or a **finite
+witness** (a definition evaluated to `true` on one exhibit, or an
+elaboration-time check). A witness shows one case.
 
-## Group state and the read-only view
+## Who is a member
 
-`lean:KelGroups.GroupState` has four fields: `lean:KelGroups.GroupState.members` (the one
-writable membership relation, an association list from key to `lean:KelGroups.Member`),
-`lean:KelGroups.GroupState.pendingProposals` (the historical store of
-`lean:KelGroups.PendingProposal`), `lean:KelGroups.GroupState.pendingBase` (the integrated
-store of `lean:KelGroups.PendingBase`) and `lean:KelGroups.GroupState.appFold` (the
-application payload, a type parameter). A member holds roles
-(`lean:KelGroups.Role`); a responsabile is a member holding an admin role
-(`lean:KelGroups.hasAdmin`).
+A member signs their own actions, each in their own log. A group action
+(`lean:KelGroups.Sovereign.Action`) names its signer and its group, links into
+the signer's log and into the group chain, and carries a payload
+(`lean:KelGroups.Sovereign.Payload`). kelgroups decides which actions enter the
+group chain. Who is a member and who is an admin is the replay of that chain
+(`lean:KelGroups.Sovereign.roster`); nothing else stores or decides it. There is
+no membership vote, no proposal and no pending membership store.
 
-`lean:KelGroups.GroupView` is the canonical read-only projection, obtained with
-`lean:KelGroups.groupView`: it holds only the members and has no path back to a
-group state. Everything that observes membership (the application fold, the base
-hook, the vote machine) reads a view, so there is no second copy that could
-disagree. `lean:KelGroups.GroupView.isAdmin` is the one notion of responsabile, and the
-franchise (`lean:KelGroups.GroupView.admins`) is derived from the view on demand, never
-stored.
+An action other than the founding one needs a signer who is a member
+(`lean:KelGroups.Sovereign.Admissible`), and every action passes the core rules
+(`lean:KelGroups.Sovereign.membershipOk`):
 
-## The integrated transition
+| payload | signed by | required | effect on the roster |
+| --- | --- | --- | --- |
+| `lean:KelGroups.Sovereign.Payload.genesis` | the creator | an empty chain, and the group identifier is the digest of the action itself | the creator is the only member and an admin |
+| `lean:KelGroups.Sovereign.Payload.add` | an admin | the identity is not a member and its log is hosted | a member |
+| `lean:KelGroups.Sovereign.Payload.remove` | an admin | the identity is a member | leaves both lists |
+| `lean:KelGroups.Sovereign.Payload.grant` | an admin | a member who is not an admin | an admin |
+| `lean:KelGroups.Sovereign.Payload.revoke` | an admin | an admin | a member without the role |
+| `lean:KelGroups.Sovereign.Payload.leave` | the member who leaves | nothing further | leaves both lists |
+| `lean:KelGroups.Sovereign.Payload.app` | a member | nothing further | none |
 
-`lean:KelGroups.applyIntegratedEvent` is the one transition production uses. Its events
-(`lean:KelGroups.IntegratedEvent`) are four: a direct command
-(`lean:KelGroups.IntegratedEvent.direct`), a base proposal
-(`lean:KelGroups.IntegratedEvent.propose`), an approval (`lean:KelGroups.IntegratedEvent.approve`)
-and an application event (`lean:KelGroups.IntegratedEvent.app`). The base proposal and the
-application event are distinct type parameters, so an application event cannot
-be a proposal and no membership action can arrive as application payload. The
-application supplies a bundle (`lean:KelGroups.Integration`): the reserved key, the
-proposal's identity and its reading as a mutation, the application fold and the
-base hook.
+**Last admin.** No admitted action leaves members without an admin
+(`lean:KelGroups.Sovereign.guardOk`; law over reachable states,
+`lean:KelGroups.Sovereign.admin_guard`). So the last admin cannot leave, be
+removed or be revoked while other members remain. When nobody else is left, the
+last member may leave, and the group is empty.
 
-- **Validation dominates the effect on every route.** An application event from a
-  non-member reaches no fold (`lean:KelGroups.ValidationError.notAMember`). A successful
-  application event replaces the payload and nothing else: the members relation
-  is unchanged (`lean:KelGroups.app_event_preserves_members`) and there is no base change
-  (`lean:KelGroups.app_event_has_no_base_change`). Both are laws.
-- **A base change and its consequences are one transition.** Every successful
-  membership or role effect goes through `lean:KelGroups.commitBaseChange`, which runs
-  the base hook against the exact pre and post views and rejects the whole
-  transition if the hook rejects (`lean:KelGroups.base_change_runs_hook`,
-  `lean:KelGroups.tryEnactBase_runs_hook`; laws). The result
-  (`lean:KelGroups.IntegratedResult`) carries the new aggregate and the base change it
-  committed (`lean:KelGroups.BaseChange`), so a consumer reads what happened rather
-  than inferring it.
-- **Membership grows in one place.** `lean:KelGroups.admitMemberInto` is the only
-  insertion, reachable only from the direct command behind
-  `lean:KelGroups.validateDirectAdmission`. Whenever a key that was absent is present
-  afterwards, the signer was an admin, the key is not the reserved key, and the
-  change is an admission (`lean:KelGroups.membership_growth_is_direct_admission`, law).
-  A non-admin admission is refused and a fold over it leaves the aggregate as it
-  was (`lean:KelGroups.non_admin_admission_is_noop`, law).
-- **Voted proposals cannot admit.** A voted proposal is a
-  `lean:KelGroups.BaseMutation`: `lean:KelGroups.BaseMutation.removeMember` or
-  `lean:KelGroups.BaseMutation.changeRoles`. The pending store is typed by it, so no
-  pending approval, however the aggregate was built, can enact an admission
-  (`lean:KelGroups.enactMutation_preserves_absence`, `lean:KelGroups.tryEnactBase_preserves_absence`;
-  laws). The historical `lean:KelGroups.Proposal` still has
-  `lean:KelGroups.Proposal.introduceMember`; the production path does not reach it.
+Further laws of kelgroups: an action by a non-member of a founded group is
+refused (`lean:KelGroups.Sovereign.nonmember_refused`); a key becomes a member
+only by an addition or by founding
+(`lean:KelGroups.Sovereign.member_gained_only_by_add`); add, remove, grant and
+revoke are admitted only under an admin's signature
+(`lean:KelGroups.Sovereign.admitted_admin_signer`); a leave removes its signer
+and nobody else (`lean:KelGroups.Sovereign.leave_only_signer`).
 
-**A group with no admin admits nobody.** The integrated validators have no
-bootstrap arm: the founding admin arrives through the application's guarded
-initial aggregate (`lean:Reactivegas.boot`), never through a self-admitting first
-event.
+## Reading a chain
 
-## Base proposals and approval
+The application's state is a function of the chain. A state
+(`lean:KelGroups.GroupState`) is the admitted chain
+(`lean:KelGroups.GroupState.chain`) and the application payload it gives
+(`lean:KelGroups.GroupState.appFold`, a type parameter). The roster is not a
+field.
 
-A voted proposal opens with an **empty approval list**: the proposer's opening is
-not an assent (`lean:KelGroups.applyIntegratedEvent`). Approving it needs a responsabile,
-an existing proposal and no earlier approval from the same key; and, while more
-than one responsabile exists, the proposer may not approve their own proposal
-(`lean:KelGroups.validateBaseApproval`, `lean:KelGroups.ValidationError.proposerSelfApproval`).
-A sole responsabile's separate approval passes. The proposal enacts when its
-approvals reach `lean:KelGroups.majority`, which is `lean:KelGroups.adminCount` plus one, halved,
-by natural division. `lean:KelGroups.majority_table` (finite witness) lists its values
-for zero to five responsabili, and `lean:KelGroups.majority_not_strict_on_even` (law) says
-that with an even positive count the majority is no more than half. With zero
-responsabili the majority is zero and a proposal enacts at once.
+Rules that read membership read a view (`lean:KelGroups.GroupView`): the member
+keys and the admin keys, computed from the roster under the application's naming
+of identities (`lean:KelGroups.groupView`, `lean:KelGroups.rosterView`).
+`lean:KelGroups.GroupView.isAdmin` is the one notion of responsabile: listed as
+an admin and a member.
 
-The historical fold shows the same: its proposals open empty and enact only from a
-branch that met the threshold (`lean:KelGroups.enact_implies_threshold_met`, law), a
-membership change has an enactment behind it
-(`lean:KelGroups.members_change_implies_enacted`, law), pending approvals are free of
-duplicates (`lean:KelGroups.approvals_nodup`, law), and member keys equal their
-association-list keys (`lean:KelGroups.member_key_coherent`, law).
+An application supplies a bundle (`lean:KelGroups.Integration`): the naming of
+identities, the reading of an application action's data, the initial payload, its
+own rules (`lean:KelGroups.IntegratedAppFold`) and the consequences of a
+membership change (`lean:KelGroups.BaseHook`).
 
-Validation refusals are `lean:KelGroups.ValidationError`, which has twelve constructors.
-They include `lean:KelGroups.ValidationError.reservedKey`, produced by
-`lean:KelGroups.validateDirectAdmission` before the already-a-member refusal, and
-`lean:KelGroups.ValidationError.proposerSelfApproval`, which is distinct from a duplicate
-approval.
+**One step.** `lean:KelGroups.admitAction` returns nothing when kelgroups'
+signer and membership rules refuse the action (`lean:KelGroups.Admits`), and then
+nothing changes. Otherwise `lean:KelGroups.interpret` extends the chain and says
+what the action did (`lean:KelGroups.Outcome`):
 
-## Executed witnesses of the historical fold
+- A membership action is one change (`lean:KelGroups.BaseChange`): a member added
+  or removed, an admin granted or revoked. A leave is the removal of its signer
+  and the founding action the addition of its creator. The consequences run in
+  the same step, on the views before and after
+  (`lean:KelGroups.membership_action_runs_hook`, law). Their type returns a
+  payload, so they have no way to refuse the change.
+- An application action is offered to the application's rules. When they take it
+  the payload changes; when they refuse it, or cannot read its data, the chain
+  still grows and the payload is as it was
+  (`lean:KelGroups.refused_application_event`,
+  `lean:KelGroups.unreadable_application_event`; laws). It never changes the
+  roster (`lean:KelGroups.application_event_keeps_roster`, law).
 
-Three exhibits run the historical fold (`lean:KelGroups.foldGroup`) and are checked at
-elaboration time. They are finite witnesses, not laws.
+**What the step does not check.** kelgroups admits an action when its signature
+verifies, it follows the tip of the signer's log and the head of the group chain,
+and the signer and membership rules accept it. The step of this model checks the
+last two. With the other three given, it accepts exactly what kelgroups admits
+(`lean:KelGroups.admits_iff_admissible`,
+`lean:KelGroups.admitAction_isSome_iff_admissible`; laws), and every chain
+kelgroups can reach is a history of this model
+(`lean:KelGroups.history_of_reachable`, law).
 
-- `lean:KelGroups.stalePendingWitness`: after validated removals lower the responsabile
-  count, a sibling proposal still pending holds approvals at or above the new
-  majority. Enacting one proposal erases only that proposal.
-- `lean:KelGroups.bootstrapNonMemberWitness`: from an empty group, a proposal to
-  introduce an admin enacts with no approvals, because the majority is zero; the
-  signer, who is not a member, is not inspected in bootstrap mode.
-- `lean:KelGroups.bootstrapPendingWitness`: validated removals can enact the last
-  responsabili while the stale sibling above is still pending, returning the group
-  to bootstrap mode with a proposal pending.
+**Histories.** `lean:KelGroups.History` is what admitted actions reach from the
+empty chain. Along a history the roster lists a member, and an admin, once
+(`lean:KelGroups.history_listed_once`), and keeps an admin while it has members
+(`lean:KelGroups.history_keeps_an_admin`). The view lists each key once provided
+the naming gives different identities different keys
+(`lean:KelGroups.history_view_listed_once`). All three are laws.
 
 ## The vote machine
 
+The vote machine (`lean:KelGroups.Vote.applyVoteEventChecked`) is, by its own
+module documentation, required of the substrate rather than a reproduction of
+existing code. No claim of fidelity is made about it.
+
 The vote payload (`lean:KelGroups.Vote.VoteState`) holds the open questions and an
 append-only closure log of `lean:KelGroups.Vote.ClosureRecord`. It holds no membership:
-the franchise (`lean:KelGroups.Vote.franchise`) is read from the canonical view, so a
+the franchise (`lean:KelGroups.Vote.franchise`) is read from the view, so a
 tally can never be evaluated against a stale membership. It has no clock and no
 time-like field. Law, with a hypothesis (`lean:KelGroups.Vote.no_expiry`): when an
 event leaves a question's recorded entry unchanged, the question is still open
@@ -142,8 +131,8 @@ afterwards and its verdict is open.
 
 **Events.** The vote vocabulary (`lean:KelGroups.Vote.VoteEvent`) has three events:
 `lean:KelGroups.Vote.VoteEvent.openQuestion`, `lean:KelGroups.Vote.VoteEvent.cast` and
-`lean:KelGroups.Vote.VoteEvent.renounce`. There is no membership event in it: members
-change through the base machine only.
+`lean:KelGroups.Vote.VoteEvent.renounce`. There is no membership event in it: votes
+decide economic questions, never who is a member.
 
 **Questions.** A question (`lean:KelGroups.Vote.Question`) records its kind, its
 proposer and two tallies. The kind (`lean:KelGroups.Vote.QuestionKind`) is
@@ -181,9 +170,9 @@ a record. The sweep is idempotent (`lean:KelGroups.Vote.sweepClosures_idempotent
 and a question that remains open has verdict open
 (`lean:KelGroups.Vote.open_questions_are_open`, law). Open and closed sets partition the
 question ids and no record is open-verdict (`lean:KelGroups.Vote.questions_partition`, law).
-Because the verdict reads the current franchise, a question can close after a base
-change although no ballot was cast; the sealed base hook runs the sweep on the
-post-change view.
+Because the verdict reads the current franchise, a question can close after a
+membership change although no ballot was cast; the consequences of a change run
+the sweep on the view after it.
 
 **Closure causes.** `lean:KelGroups.Vote.ClosureCause` has four constructors:
 `lean:KelGroups.Vote.ClosureCause.tally`, `lean:KelGroups.Vote.ClosureCause.franchiseChange`,
@@ -195,11 +184,11 @@ the vote machine itself: a proposer's renounce closes their question negatively
 with cause renounced (`lean:KelGroups.Vote.effectedState`), and
 `lean:KelGroups.Vote.closeProposerQuestions` closes every open question of a departing
 proposer negatively with cause proposerDeparted, in open-set order, before the
-post-change sweep.
+sweep that follows their removal.
 
 **Validation.** `lean:KelGroups.Vote.validateVoteEvent` is the one authorization decision,
 exhaustive over the three events with no wildcard, so a new event cannot acquire a
-default. Every event needs a signer who is a responsabile of the canonical view
+default. Every event needs a signer who is a responsabile of the view
 (`lean:KelGroups.Vote.VoteError.notResponsabile`). A cast or renounce then needs the
 question to exist (`lean:KelGroups.Vote.VoteError.questionNotFound`). A cast on a
 permission question by anyone but the named designee is refused
@@ -217,16 +206,7 @@ key in a tally was once a cast from a responsabile
 
 ## Named gaps
 
-- **No dissent for base proposals.** `lean:KelGroups.BaseEvent` has only propose and
-  approve: there is no rejection, expiry or withdrawal event for a base proposal.
-  Rejection exists in the vote machine (a negative verdict) but not here.
-- **Removing the last admin returns the group to bootstrap mode** in the
-  historical fold (`lean:KelGroups.authMode`); no prevention is modelled, and the
-  integrated transition has no bootstrap arm at all.
-- **Abstract parameters.** The proposal identity is supplied by the application
-  (`lean:Reactivegas.proposalDigest`) and the historical validators take a key-validity
-  predicate and role predicates (`lean:KelGroups.RoleDef`) as arguments; the model does
-  not implement a digest or a key encoding.
-- **Redundant lookup.** The historical role-change validation looks the member up a
-  second time after the caller has already required it; the second branch is
-  unreachable and retained.
+- **No model of the logs themselves here.** Signatures, the logs and their links
+  are kelgroups'; this model takes admitted actions.
+- **An application action's data is a number.** How the economic machine reads
+  it belongs to the model (see the state machine page), not to any wire format.
