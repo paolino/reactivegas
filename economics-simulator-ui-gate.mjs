@@ -174,8 +174,6 @@ const KNOWN_READS = {
   pledgeU:    [1, ['K-5']],
   obj:        [1, ['K-6', 'K-7']],
   task:       [1, ['K-9']],
-  bgapprove:  [1, ['K-10']],
-  bgsigner:   [1, ['K-10']],
   kgcast:     [1, ['K-11']],
   kgsigner:   [2, ['K-11', 'K-16']],
   kgrenounce: [2, ['K-16']],
@@ -207,7 +205,6 @@ const CONTROL_DESC = {
   'K-7': 'data-obj pile -> nav().c (numeric)',
   'K-8': 'data-goto-coll -> nav().c (numeric)',
   'K-9': 'data-task + nav preset -> event author/user/c',
-  'K-10': 'data-bgapprove -> base signer + proposal',
   'K-11': 'data-kgcast -> vote signer + ballot',
   'K-12': 'name input -> event target key',
   'K-13': 'data-cf conto/cassa -> display id (adjacent hardening)',
@@ -316,7 +313,7 @@ async function run() {
     const snap = () => ev(`() => ({
       members: members().slice(), admins: admins().slice(),
       nav: JSON.parse(JSON.stringify(nav())),
-      pendingBase: JSON.parse(JSON.stringify(bg.pendingBase)),
+      approvalControls: document.querySelectorAll('[data-bgapprove]').length,
       colls: state.collections.map(c => ({ id: c.id, t: typeof c.id, referente: c.referente,
         permitted: c.permitted,
         pend: c.pending.map(p => ({ u: p.user, t: typeof p.user })),
@@ -365,17 +362,16 @@ async function run() {
     t(labels['01'] === '01' && labels['zoë'] === 'Zoë',
       `etichette non preservate: ${JSON.stringify(labels)}`);
 
-    /* ---- elect 01 and 07 through real target/author chips ----
-       proposing is not assenting: anna's proposal is enacted by a separate
-       approval — her own while she is the sole admin, 01's afterwards */
-    for (const [who, approver] of [['01', 'anna'], ['07', '01']]) {
+    /* ---- name 01 and 07 through real target/author chips: one action
+       each, the second signed by a digit-shaped key ---- */
+    for (const [who, signer] of [['01', 'anna'], ['07', '01']]) {
       await click('#gtasks [data-task="elect"]');
       await click(`#pop .chip[data-id="${who}"]`);
-      await click('#pop .chip[data-id="anna"]');
-      await click(`[data-bgapprove][data-bgsigner="${approver}"]`);
+      await click(`#pop .chip[data-id="${signer}"]`);
       const m = await snap();
-      t(m.admins.includes(who), `K-3: elezione di ${who} non applicata (${JSON.stringify(m.admins)})`);
-      witness('K-3', `chip bersaglio+autore per elezione ${who}`);
+      t(m.admins.includes(who) && m.approvalControls === 0,
+        `K-3: nomina di ${who} non applicata in un atto solo (${JSON.stringify(m.admins)}, controlli di assenso ${m.approvalControls})`);
+      witness('K-3', `chip bersaglio+autore per nomina ${who}`);
     }
 
     /* ---- K-6: SVG member node -> person view, key exact ---- */
@@ -486,25 +482,15 @@ async function run() {
       'K-1: vista persona potata dopo il click (pruneNav ha scartato la chiave)');
     witness('K-1', 'data-goto-person 01 -> nav().u "01", vista non potata');
 
-    /* ---- K-10: departure proposal + string-signer approval ---- */
+    /* ---- removal in one action, signed by a digit-shaped key ---- */
     await click('[data-crumb="0"]');
     await click('#gtasks [data-task="departure"]');
     await click('#pop .chip[data-id="zoë"]');
-    await click('#pop .chip[data-id="anna"]');
+    await click('#pop .chip[data-id="01"]');
     m = await snap();
-    t(m.pendingBase.length === 1,
-      `K-10: proposta di uscita non registrata (${JSON.stringify(m.pendingBase)})`);
-    const apprBtn = await ev(`() => !!document.querySelector('[data-bgapprove][data-bgsigner="01"]')`);
-    t(apprBtn, 'K-10: pulsante di assenso per 01 assente (soglia? franchise?)');
-    await click('[data-bgapprove][data-bgsigner="01"]');
-    m = await snap();
-    t(m.members.includes('zoë') && m.pendingBase.length === 1,
-      `K-10: un solo assenso ha deliberato l'uscita a tre admin (${JSON.stringify(m.members)})`);
-    await click('[data-bgapprove][data-bgsigner="07"]');
-    m = await snap();
-    t(!m.members.includes('zoë') && m.pendingBase.length === 0,
-      `K-10: assenso di 01 non ha deliberato l'uscita (${JSON.stringify(m.members)})`);
-    witness('K-10', 'data-bgapprove signer 01 stringa (poi 07) -> uscita deliberata');
+    t(!m.members.includes('zoë') && m.approvalControls === 0,
+      `K-3: l'uscita di Zoë firmata da 01 non è applicata in un atto solo (${JSON.stringify(m.members)})`);
+    witness('K-3', 'chip firmatario 01 per uscita -> applicata');
 
     /* ---- K-4 + K-11: vote question + string-signer casts ---- */
     await click('[data-key="pile:1"]');
