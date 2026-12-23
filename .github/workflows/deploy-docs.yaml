@@ -33,7 +33,7 @@ jobs:
           name: paolino
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
       - name: Build docs
-        run: nix --quiet develop --command mkdocs build
+        run: nix --quiet develop .#docs --command mkdocs build
       - name: Copy the tracked simulator and bind the bytes
         run: |
           set -euo pipefail

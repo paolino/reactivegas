@@ -10,6 +10,15 @@ set -euo pipefail
 #                                                            skeleton and renderings from what
 #                                                            Lean reports (never run by CI)
 #
+#   scripts/lean-mutants/run --shard K/N OUT [REPO_ROOT]    observe every N-th mutant, starting at
+#                                                            K (0-based), into the new directory OUT
+#   scripts/lean-mutants/run --from-shards DIR [REPO_ROOT]   normal mode on the observations of a
+#                                                            complete set of shards, DIR/*/
+#
+# A shard only observes. Every rule is decided by --from-shards, which refuses
+# a missing, repeated or foreign shard: all N must come from this head with
+# these inputs, and together hold each catalogue mutant exactly once.
+#
 # Normal mode, on a copy of `lean/` under a temporary directory:
 #   1. builds every tracked Lean module (`lake build`) and runs the compiled
 #      census (Census.lean): theorem extent and exclusion rule, declaration
@@ -39,11 +48,18 @@ set -euo pipefail
 TOOL=lean-mutants
 mode=normal
 allow_dirty=0
+shard='' shard_out='' shards_dir=''
 while [ $# -gt 0 ]; do
     case $1 in
         --negative-control) mode=negative-control ;;
         --write) mode="write" ;;
         --census) mode="census" ;;
+        --shard)
+            [ $# -ge 3 ] || { printf '%s: --shard needs K/N and OUT\n' "$TOOL" >&2; exit 64; }
+            mode=shard; shard=$2; shard_out=$3; shift 2 ;;
+        --from-shards)
+            [ $# -ge 2 ] || { printf '%s: --from-shards needs DIR\n' "$TOOL" >&2; exit 64; }
+            shards_dir=$2; shift ;;
         --allow-dirty) allow_dirty=1 ;;
         -h|--help) sed -n '3,8p' "$0"; exit 0 ;;
         --) shift; break ;;
@@ -429,24 +445,85 @@ census_mode() {
     jq -r '"CENSUS modules=\(.modules | length) discovered=\(.theorems | length) excluded=\([.theorems[] | select(.class == "EXCLUDED")] | length) authored=\([.theorems[] | select(.class == "AUTHORED")] | length) helper=\([.theorems[] | select(.class == "AUTHORED" and (.closure | length) == 0)] | length) vocabularies=\(.vocabularies | length)"' "$census"
 }
 
+# run_stamp : what an observation is bound to, the head and the inputs
+run_stamp() { printf '%s %s\n' "$(git -C "$root" rev-parse HEAD)" "$(inputs_digest)"; }
+
+require_clean_tree() {
+    if [ "$allow_dirty" -eq 0 ] && [ -n "$(git -C "$root" status --porcelain=v1 --untracked-files=all)" ]; then
+        die "TREE-DIRTY-AT-START: commit or stash first (the run must leave the head byte-identical)"
+    fi
+}
+
+# observe_mutants <first> <step> : the catalogue indices first, first+step, ...
+observe_mutants() {
+    local n
+    n=$(jq '.mutants | length' "$catalogue")
+    log "mutants: $n, from index $1 by $2, $JOBS job(s)"
+    mkdir -p "$tmp/obs/m"
+    export -f observe_mutant elab_chain affected_modules die log
+    export here tmp base census catalogue TOOL
+    seq "$1" "$2" $((n - 1)) | xargs -r -P "$JOBS" -I{} bash -c 'observe_mutant "$1"' _ {} \
+        || die "a mutant run failed"
+}
+
+shard_mode() {
+    local k=${shard%%/*} n=${shard#*/} before status=0
+    [[ $shard =~ ^(0|[1-9][0-9]*)/[1-9][0-9]*$ ]] && [ "$k" -lt "$n" ] \
+        || die "--shard $shard is not K/N with 0 <= K < N"
+    [ ! -e "$shard_out" ] || die "$shard_out already exists"
+    before=$(tree_snapshot "$root")
+    require_clean_tree
+    census_stage >"$tmp/census.out" || { cat "$tmp/census.out"; status=1; }
+    observe_mutants "$k" "$n"
+    mkdir -p "$shard_out"
+    cp -r "$tmp/obs/m" "$shard_out/m"
+    printf '%s %s\n' "$shard" "$(run_stamp)" >"$shard_out/stamp"
+    restore_check "$root" "$before" || status=1
+    printf 'LEAN-MUTANTS-SHARD %s observed=%s\n' "$shard" "$(find "$shard_out/m" -name run.json | wc -l)"
+    return "$status"
+}
+
+# collect_shards : the observations of a complete set of shards of this run
+collect_shards() {
+    local d want got k n='' id
+    local -A seen=()
+    want=$(run_stamp)
+    mkdir -p "$tmp/obs/m"
+    for d in "$shards_dir"/*/; do
+        [ -f "$d/stamp" ] || die "SHARD-UNSTAMPED $d"
+        read -r got <"$d/stamp"
+        [ "${got#* }" = "$want" ] || die "SHARD-FOREIGN $d is bound to ${got#* }, this run to $want"
+        got=${got%% *}
+        k=${got%%/*}
+        [ "${n:=${got#*/}}" = "${got#*/}" ] || die "SHARD-SPLIT-DIFFERS $d is $got, others are of $n"
+        [ -z "${seen[$k]:-}" ] || die "SHARD-REPEATED $got"
+        seen[$k]=1
+        while IFS= read -r id; do
+            [ ! -e "$tmp/obs/m/$id" ] || die "SHARD-MUTANT-REPEATED $id"
+            cp -r "$d/m/$id" "$tmp/obs/m/$id"
+        done < <(ls "$d/m")
+    done
+    [ -n "$n" ] || die "SHARD-MISSING no shard in $shards_dir"
+    for ((k = 0; k < n; k++)); do
+        [ -n "${seen[$k]:-}" ] || die "SHARD-MISSING $k/$n"
+    done
+    diff <(jq -r '.mutants[].id' "$catalogue" | sort -u) \
+        <(cd "$tmp/obs/m" && find . -name run.json | sed -E 's|^\./(.*)/run\.json$|\1|' | sort) >"$tmp/shards.diff" \
+        || { cat "$tmp/shards.diff" >&2; die "SHARD-EXTENT the shards do not hold the catalogue"; }
+    log "shards: $n, mutants: $(ls "$tmp/obs/m" | wc -l)"
+}
+
 normal_mode() {
     local before after status=0
     [ -f "$catalogue" ] || die "missing $catalogue"
     [ -f "$ledger" ] || die "missing $ledger"
     before=$(tree_snapshot "$root")
-    if [ "$allow_dirty" -eq 0 ] && [ -n "$(git -C "$root" status --porcelain=v1 --untracked-files=all)" ]; then
-        die "TREE-DIRTY-AT-START: commit or stash first (the run must leave the head byte-identical)"
-    fi
+    require_clean_tree
+    [ -z "$shards_dir" ] || collect_shards
     census_stage || status=1
     log "baseline: ${#modules[@]} modules, $JOBS job(s)"
     observe_baseline
-    local n
-    n=$(jq '.mutants | length' "$catalogue")
-    log "mutants: $n, $JOBS job(s)"
-    export -f observe_mutant elab_chain affected_modules die log
-    export here tmp base census catalogue TOOL
-    seq 0 $((n - 1)) | xargs -P "$JOBS" -I{} bash -c 'observe_mutant "$1"' _ {} \
-        || die "a mutant run failed"
+    [ -n "$shards_dir" ] || observe_mutants 0 1
     build_bundle "$tmp/bundle.json"
     validate "$tmp/bundle.json" "$tmp/result.json" || status=1
     render "$tmp/bundle.json" "$tmp/render"
@@ -462,7 +539,7 @@ normal_mode() {
     for d in "$tmp"/obs/m/*/; do
         [ -f "$d/raw" ] && cp "$d/raw" "$work/raw/$(basename "$d").raw"
     done
-    printf '%s %s\n' "$(git -C "$root" rev-parse HEAD)" "$(inputs_digest)" >"$work/stamp"
+    run_stamp >"$work/stamp"
     restore_check "$root" "$before" || status=1
     summary_line "$tmp/result.json"
     return "$status"
@@ -863,4 +940,5 @@ case $mode in
     negative-control) negative_control_mode ;;
     write) write_mode ;;
     census) census_mode ;;
+    shard) shard_mode ;;
 esac
