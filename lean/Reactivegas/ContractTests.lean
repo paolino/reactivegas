@@ -308,6 +308,10 @@ def unanimity : World :=
 #guard refused (run oneAdmin alice (app (.deposit "carol" 5))) alice
   (app (.withdraw "carol" (-1)))
 #guard refused oneAdmin alice (app (.deposit "carol" (-1)))
+-- An amount of zero moves nothing and is not recorded.
+#guard refused oneAdmin alice (app (.deposit "carol" 0))
+#guard refused (run oneAdmin alice (app (.deposit "carol" 5))) alice
+  (app (.withdraw "carol" 0))
 -- A question bound to money cannot be addressed to one person.
 #guard refused twoAdmins alice
   (app (.openBound "share" (.permission "alice") (.backdonation 1)))

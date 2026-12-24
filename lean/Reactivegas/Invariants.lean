@@ -436,7 +436,7 @@ theorem step_open_inv {s s' : State} {a : KelGroups.Key} {c : CollId}
 theorem step_deposit_inv {s s' : State} {a u : KelGroups.Key} {v : Int}
     (hstep : stepEvent view s (.deposit a u v) auth = some s') :
     (isResponsabile view a && KelGroups.GroupView.isMember u view
-        && a != u && decide (0 ≤ v)) = true ∧
+        && a != u && decide (0 < v)) = true ∧
       s' = { s with
         conti := bump s.conti u v, casse := bump s.casse a v } := by
   simp only [stepEvent, step] at hstep
@@ -449,7 +449,7 @@ theorem step_deposit_inv {s s' : State} {a u : KelGroups.Key} {v : Int}
 theorem step_withdraw_inv {s s' : State} {a u : KelGroups.Key} {v : Int}
     (hstep : stepEvent view s (.withdraw a u v) auth = some s') :
     (isResponsabile view a && KelGroups.GroupView.isMember u view
-        && a != u && decide (0 ≤ v) && decide (bal s.conti u ≥ v)
+        && a != u && decide (0 < v) && decide (bal s.conti u ≥ v)
         && !(decide (stalled s))) = true ∧
       s' = { s with
         conti := bump s.conti u (-v),
@@ -1028,7 +1028,8 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
     · next g =>
       simp only [Option.some.injEq] at hstep
       subst hstep
-      have hv : 0 ≤ v := decide_eq_true_iff.mp (bool_and_right g)
+      have hv : 0 ≤ v :=
+        Int.le_of_lt (decide_eq_true_iff.mp (bool_and_right g))
       refine ⟨fun w hwne => ?_, hamt⟩
       by_cases hc : w = u
       · rw [hc]

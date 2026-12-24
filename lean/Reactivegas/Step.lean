@@ -63,12 +63,12 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
       collections := rest }
   | .deposit u v =>
     if isResponsabile view signer && KelGroups.GroupView.isMember u view
-        && signer != u && decide (0 ≤ v) then
+        && signer != u && decide (0 < v) then
       some { s with conti := bump s.conti u v, casse := bump s.casse signer v }
     else none
   | .withdraw u v =>
     if isResponsabile view signer && KelGroups.GroupView.isMember u view
-        && signer != u && decide (0 ≤ v) && decide (bal s.conti u ≥ v)
+        && signer != u && decide (0 < v) && decide (bal s.conti u ≥ v)
         && !(decide (stalled s)) then
       some { s with
         conti := bump s.conti u (-v), casse := bump s.casse signer (-v) }
