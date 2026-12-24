@@ -51,8 +51,9 @@ nav:
     - Installation: installation.md
     - Usage: usage.md
   - Design:
-    - State machine: design/state-machine.md
-    - Kelgroups vote machine: design/kelgroups-vote-machine.md
+    - How the program works: design/program.md
+    - The money model in Lean: design/state-machine.md
+    - An earlier group model in Lean: design/kelgroups-vote-machine.md
   - Reference:
     - Commands: help.md
     - Releases: releases.md

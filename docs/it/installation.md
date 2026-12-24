@@ -37,9 +37,9 @@ Resta in funzione finché non lo fermi. Apri `http://localhost:8080` sullo stess
 computer e hai la pagina web.
 
 Tutto ciò che il gruppo firma sta nel file indicato con `--data`. Per farne una
-copia di sicurezza basta copiare quel file. Il server non ha chiavi né password:
-non può agire al posto di un membro, e chi possiede il file può leggere il gruppo
-ma non cambiarlo.
+copia di sicurezza basta copiare quel file. Il file non contiene password né chiavi
+private: chi lo possiede può leggere il gruppo ma non firmare al posto di un
+membro.
 
 I membri possono lasciare sul server [una copia chiusa della loro identità](usage.md#la-tua-identita-in-piu-posti).
 Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo, con l'elenco

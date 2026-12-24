@@ -36,6 +36,7 @@ stateDiagram-v2
     no --> voting : an admin asks again
     yes --> paid : the buyer pays
     collecting --> cancelled : the buyer cancels
+    voting --> cancelled : the buyer cancels
     yes --> cancelled : the buyer cancels
     no --> cancelled : an admin closes it
     paid --> [*]
@@ -270,8 +271,9 @@ $ reactivegas --home anna money withdraw carla 10
 
 ### Proposals
 
-Now that there are two admins, a change to members or admins is a proposal that
-the other one approves:
+Now that there are two admins, removing a member, making or unmaking an admin and
+changing the rules are proposals that the other one approves. Adding a member and
+leaving still need nobody else. Here Anna proposes Carla as an admin:
 
 ```console
 $ reactivegas --home anna group make-admin carla
@@ -364,7 +366,9 @@ can come back and be counted. `group show` says until when; coming back later th
 that changes nothing. Votes on purchases do not wait.
 
 If every admin is silent, the members choose a new one. Any member proposes one
-who is active, themselves included (`me`), and the others approve:
+who is active, themselves included, and the others approve. In the page, open that
+person's line under **Members**, press **Propose as the new admin**, and the others
+press **Approve** under **Proposals**. With commands (`me` is yourself):
 
 ```console
 $ reactivegas group choose-admin carla

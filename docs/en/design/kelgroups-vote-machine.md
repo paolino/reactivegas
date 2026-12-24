@@ -1,5 +1,10 @@
 # The group substrate and vote machine
 
+This is a model of an earlier form of the group, kept because the money model is
+built and proved on it. The released program's group is the
+[kelgroups](https://github.com/paolino/kelgroups) library, whose rules differ:
+see [how the program works](program.md).
+
 This page describes the group substrate (`lean/KelGroups`) and the vote machine
 inside it, as they are on `master`. The economic machine that sits on top of them
 has its own page, [the reactivegas state machine](state-machine.md), which also
