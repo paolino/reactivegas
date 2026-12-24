@@ -108,6 +108,7 @@ it =
       , write: "Scrivi l'email"
       , copy: "Copia il testo"
       , otherwise: \address -> "Se il tuo programma di posta non si apre, copia il testo e mandalo a " <> address <> "."
+      , identifier: "Il tuo identificativo. Nell'email è in fondo; se vi parlate in un altro modo, manda loro questo."
       , lookAgain: "Hanno detto sì: guarda di nuovo"
       , also: "Puoi anche "
       , ownServer: "far girare Reactivegas su un tuo server"

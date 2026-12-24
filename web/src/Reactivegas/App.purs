@@ -1220,14 +1220,19 @@ letter st me address = card w.letter.title $
         , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
           else HH.text ""
         ]
-          <>
-            [ row [ button st LookAgain w.letter.lookAgain ]
-            , HH.p [ cls "note" ]
-                [ HH.text w.letter.also
-                , HH.a [ HP.href w.letter.ownServerAt ] [ HH.text w.letter.ownServer ]
-                , HH.text "."
-                ]
-            ]
+    <>
+      [ note w.letter.identifier
+      , HH.code_ [ HH.text me ]
+      , row
+          [ button st (Copy _.done.identifierCopied me) w.group.copyIdentifier
+          , button st LookAgain w.letter.lookAgain
+          ]
+      , HH.p [ cls "note" ]
+          [ HH.text w.letter.also
+          , HH.a [ HP.href w.letter.ownServerAt ] [ HH.text w.letter.ownServer ]
+          , HH.text "."
+          ]
+      ]
   where
   w = st.words
   typed key = String.trim (fromMaybe "" (Object.lookup key st.inputs))

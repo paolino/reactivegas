@@ -115,6 +115,7 @@ type Words =
       , write :: String
       , copy :: String
       , otherwise :: String -> String
+      , identifier :: String
       , lookAgain :: String
       , also :: String
       , ownServer :: String
