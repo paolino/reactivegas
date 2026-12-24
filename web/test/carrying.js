@@ -17,12 +17,15 @@ async (page) => {
     await p.locator(".busy").waitFor({ state: "detached" });
   };
   const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
+  const mine = "Your identity", first = "I already have an identity";
+  // what is needed rarely is folded away
+  const unfold = (p) =>
+    card(p, mine).locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
   const said = (p, text) => p.getByRole("status").getByText(text).waitFor();
   const refused = (p, text) => p.getByRole("alert").getByText(text).waitFor();
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
-  const mine = "Your identity", first = "I already have an identity";
   const open = async (p, where, name, password) => {
     await fill(p, where, "open-name", name);
     await fill(p, where, "open-password", password);
@@ -78,6 +81,7 @@ async (page) => {
   const old = await save();
 
   // replaced on the phone: only with the password of the copy
+  await unfold(phone);
   await press(phone, mine, "Replace my key");
   await refused(phone, "Your key was not replaced");
   await fill(phone, mine, "identity-name", "Anna");
@@ -87,6 +91,7 @@ async (page) => {
   await press(computer, "This group", "Read again");
   await donate(computer);
   await refused(computer, "you replaced them elsewhere");
+  await unfold(computer);
   await open(computer, mine, "Anna", words);
   await said(computer, "Your identity is in this browser");
   await donate(computer);

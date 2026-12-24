@@ -15,7 +15,6 @@ main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
 header { display: flex; align-items: baseline; justify-content: space-between; }
 h1 { font-size: 1.4rem; margin: .5rem 0; }
 h2 { font-size: 1.1rem; margin: 0 0 .5rem; overflow-wrap: anywhere; }
-h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
 p { margin: .35rem 0; overflow-wrap: anywhere; }
 section { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
 .note, .busy { color: var(--soft); font-size: .92rem; }

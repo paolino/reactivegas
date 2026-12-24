@@ -606,15 +606,19 @@ yourIdentity st = card "Your identity"
   , row $
       [ button st LeaveCopy (if st.copied then "Update the copy on the server" else "Leave a copy on the server") ]
         <> if st.copied then [ button st DeleteCopy "Delete the copy on the server" ] else []
-  , HH.h3_ [ HH.text "If you lost a device" ]
-  , note
+  , folded "If you lost a device"
+  [ note
       ( "Replace your key: the lost one signs nothing any more. A file saved before stops working: save a new one."
           <> if st.copied then " The copy on the server gets the new key: write its name and password above first." else ""
       )
-  , row [ button st NewKey "Replace my key" ]
-  , HH.h3_ [ HH.text "If you replaced your key in another browser" ]
-  , HH.div_ (bring st)
+      , row [ button st NewKey "Replace my key" ]
+      ]
+  , folded "If you replaced your key in another browser" (bring st)
   ]
+
+-- | What is needed rarely: only its title shows until it is opened.
+folded :: forall m. String -> Array (Html m) -> Html m
+folded title = HH.details_ <<< Array.cons (HH.summary_ [ HH.text title ])
 
 -- | Opening a file or the copy on the server.
 bring :: forall m. State -> Array (Html m)
