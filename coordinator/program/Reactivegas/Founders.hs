@@ -34,6 +34,7 @@ import KelGroups.Kel.Store (MemberKels, lookupGroup)
 import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (refusal, replay)
+import Reactivegas.Sentences (Own (NotAllowed), ownName, sentenceFor)
 
 newtype Founders = Founders Connection
 
@@ -106,8 +107,8 @@ onlyFounders contact fs@(Founders c) kels = do
     notAllowed =
         refusal
             status403
-            "notAllowed"
-            "On this server a new group is asked for by email. Create it when you are told that you can."
+            NotAllowed
+            (sentenceFor (ownName NotAllowed) "")
     unused Founder{created} = maybe (pure True) (fmap null . lookupGroup kels) created
     -- A creation that the rules refused, or that was interrupted, used nothing
     settle who = do

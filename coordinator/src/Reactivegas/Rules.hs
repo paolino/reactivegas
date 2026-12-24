@@ -11,7 +11,8 @@ module Reactivegas.Rules (
 import Data.Text qualified as T
 import KelGroups.App (AppRefusal (..), AppRules (..))
 import Reactivegas.Json (decodeEvent, refusalName)
-import Reactivegas.Money (Money, applyChange, applyEvent, noMoney, refusalText)
+import Reactivegas.Money (Money, applyChange, applyEvent, noMoney)
+import Reactivegas.Sentences (Own (NotAnEvent), ownName, sentenceFor)
 
 {- | The rules a group server runs: money follows every change to the
 members, and an event the rules refuse is not recorded.
@@ -23,8 +24,8 @@ moneyRules =
         , appChange = applyChange
         , appJudge = \threshold view signer payload s ->
             case decodeEvent payload of
-                Left err -> Left (AppRefusal "notAnEvent" (T.pack err))
+                Left err -> Left (AppRefusal (ownName NotAnEvent) (T.pack err))
                 Right event -> case applyEvent threshold view signer event s of
-                    Left r -> Left (AppRefusal (refusalName r) (refusalText r))
+                    Left r -> Left (AppRefusal (refusalName r) (sentenceFor (refusalName r) (refusalName r)))
                     Right s' -> Right s'
         }

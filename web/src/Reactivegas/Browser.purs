@@ -10,6 +10,7 @@ module Reactivegas.Browser
   , host
   , load
   , save
+  , remove
   , now
   , addressGroup
   , setAddressGroup
@@ -19,8 +20,11 @@ module Reactivegas.Browser
   , nowExactly
   , plain
   , chosenFile
+  , chosenName
   , saveFile
   , sixWords
+  , language
+  , setLanguage
   ) where
 
 import Prelude
@@ -38,6 +42,7 @@ foreign import fetchImpl
 
 foreign import loadImpl :: String -> Effect String
 foreign import save :: String -> String -> Effect Unit
+foreign import remove :: String -> Effect Unit
 
 -- | What is kept under names that begin with this, each with its own.
 foreign import under :: String -> Effect (Array { key :: String, value :: String })
@@ -53,7 +58,11 @@ foreign import now :: Effect Number
 foreign import addressGroup :: Effect String
 foreign import setAddressGroup :: String -> Effect Unit
 foreign import pageAddress :: Effect String
-foreign import copy :: String -> Effect Unit
+foreign import copyImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
+
+-- | The browser's language, such as @it-IT@.
+foreign import language :: Effect String
+foreign import setLanguage :: String -> Effect Unit
 
 -- | The link that opens an email: to whom, about what, and its text.
 foreign import mailto :: String -> String -> String -> String
@@ -70,6 +79,8 @@ foreign import sixWordsImpl :: (Error -> Effect Unit) -> (String -> Effect Unit)
 
 later :: ((Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit) -> Aff String
 later go = makeAff \done -> go (done <<< Left) (done <<< Right) $> nonCanceler
+
+foreign import chosenName :: String -> Effect String
 
 -- | The text of the file chosen in the input of this name, or nothing in it.
 chosenFile :: String -> Aff String
@@ -97,6 +108,12 @@ post url = request "POST" url ""
 -- | Send as a signed-in member; with no session, as anybody.
 postAs :: String -> String -> String -> Aff Answer
 postAs session url = request "POST" url session
+
+-- | Put a text on the clipboard, and say whether it is there.
+copy :: String -> Aff Boolean
+copy text = makeAff \done -> do
+  copyImpl text (done <<< Right)
+  pure nonCanceler
 
 load :: String -> Effect (Maybe String)
 load key = do

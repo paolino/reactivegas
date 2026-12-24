@@ -1,7 +1,8 @@
 -- | What concerns all of one's groups: the sealed list the server keeps of
 -- | them, the first event of each identity, and the replacement of the keys.
 module Reactivegas.Groups
-  ( announced
+  ( Standing(..)
+  , announced
   , moveKeys
   , standing
   , sync
@@ -58,7 +59,10 @@ sync = go 5
         let there = map (_ { server = server }) theirs
         liftEffect (Home.addPlaces there)
         now <- liftEffect Home.read
-        let merged = Home.together there (map Home.place (Home.here server now))
+        -- An identity the server does not have is nobody else's business yet
+        let
+          onIt = Array.filter (not <<< Home.unsent) (Home.here server now)
+          merged = Home.together there (map Home.place onIt)
         -- The list of an older secret is left again for the newest one, which
         -- has none yet: it comes after nothing
         let
@@ -97,19 +101,23 @@ sync = go 5
         map (map (const unit))
           (request (Browser.postAs (maybe "" _.session writer) "/lists" (stringify change)))
 
--- | What one is in a group, in words.
-standing :: Array String -> Entry -> Aff String
+-- | What one is in a group.
+data Standing = Member | NotMember | Unsent | Unknown Trouble
+
+derive instance Eq Standing
+
+standing :: Array String -> Entry -> Aff Standing
 standing secrets entry =
   signIn secrets entry >>= case _ of
     Left t -> pure (told t)
     Right actor -> see actor <#> case _ of
-      Right _ -> "you are a member"
+      Right _ -> Member
       Left t -> told t
   where
   told t
-    | t.error == "notAMember" = "you are not a member"
-    | t.error == wrongKeys.error && Home.unsent entry = "not sent to the server yet"
-    | otherwise = t.detail
+    | t.error == "notAMember" = NotMember
+    | t.error == wrongKeys.error && Home.unsent entry = Unsent
+    | otherwise = Unknown t
 
 -- | Send the first event of an identity, again if it was sent already, and
 -- | note that the server took it.

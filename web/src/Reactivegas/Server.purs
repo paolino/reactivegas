@@ -3,6 +3,7 @@
 module Reactivegas.Server
   ( Actor
   , Loaded
+  , Stopped(..)
   , announce
   , history
   , look
@@ -18,7 +19,7 @@ import Prelude
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
-import Data.Either (Either(..))
+import Data.Either (Either(..), either)
 import Data.Maybe (Maybe(..), maybe)
 import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..))
@@ -30,11 +31,16 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Model (View)
 import Reactivegas.Rules (Trouble, ask)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
+import Reactivegas.Words (Words)
 
 -- | An identity signed in, with the secrets its keys come from.
 type Actor = { entry :: Entry, secrets :: Array String, session :: String }
 
 type Loaded = { group :: String, head :: String, view :: View }
+
+-- | Why nothing was recorded: a refusal, or what the group about to be signed
+-- | on says against it, with that group.
+data Stopped = Refused Trouble | Found (Words -> String) Loaded
 
 wrongKeys :: Trouble
 wrongKeys =
@@ -150,13 +156,17 @@ look actor signed =
 -- | on the new group; a new attempt takes the place of the earlier ones in
 -- | one's history, so one press of a button is recorded once at most.
 -- |
+-- | @against@ says why it must not be signed on a group, and is asked of every
+-- | group it is about to be signed on, the ones read for another attempt too.
+-- |
 -- | The group afterwards, or nothing if the signer reads it no more.
-send :: Array String -> Entry -> Maybe Loaded -> Json -> Aff (Either Trouble (Maybe Loaded))
-send secrets entry loaded payload = go 5 [] loaded
+send :: Array String -> Entry -> Maybe Loaded -> (Loaded -> Maybe (Words -> String)) -> Json -> Aff (Either Stopped (Maybe Loaded))
+send secrets entry loaded against payload = go 5 [] loaded
   where
-  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Trouble (Maybe Loaded))
-  go n tried top =
-    signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
+  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Stopped (Maybe Loaded))
+  go n tried top = case top >>= \l -> map (\why -> Found why l) (against l) of
+    Just stopped -> pure (Left stopped)
+    Nothing -> map (either (Left <<< Refused) identity) $ signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
       now <- liftEffect Browser.now
       ask
         ( "ask" := "sign"
@@ -176,11 +186,11 @@ send secrets entry loaded payload = go 5 [] loaded
             Nothing -> pure (Right "")
           after <- signIn secrets entry >>>= \a -> look a made.signed
           case after, sent of
-            Right { recorded: true, loaded: there }, _ -> pure (Right (Just there))
+            Right { recorded: true, loaded: there }, _ -> pure (Right (Right (Just there)))
             Right { loaded: there }, Left t
               | n > 1 && map _.group top == Just there.group && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
-                  go (n - 1) (Array.cons made.signed tried) (Just there)
-            Left { error: "notAMember" }, _ -> gone made.signed sent
+                  Right <$> go (n - 1) (Array.cons made.signed tried) (Just there)
+            Left { error: "notAMember" }, _ -> map (map Right) (gone made.signed sent)
             _, Left t | t.error /= "noAnswer" -> pure (Left t)
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)

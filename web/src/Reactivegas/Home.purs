@@ -9,6 +9,7 @@ module Reactivegas.Home
   , addSecrets
   , addPlaces
   , entryOf
+  , forget
   , here
   , keep
   , place
@@ -100,6 +101,10 @@ keep entry = do
       Just o -> o.order
       Nothing -> 1 + Array.foldl max 0 (map _.order old)
   Browser.save ("group:" <> entry.identity) (stringify (encodeJson { order, entry }))
+
+-- | Drop an identity that will never come to anything.
+forget :: Entry -> Effect Unit
+forget entry = Browser.remove ("group:" <> entry.identity)
 
 -- | Keep the identities that are not here yet.
 addPlaces :: Array Place -> Effect Unit
