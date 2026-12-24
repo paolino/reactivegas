@@ -9,18 +9,19 @@ people, each with their own keys.
 -}
 module Main (main) where
 
-import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar, threadDelay)
+import Control.Concurrent (forkIO, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, finally, try)
+import Control.Monad (when)
 import Data.Aeson (Value, decode)
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
-import Data.List (isInfixOf)
+import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (Status, status200, status409)
+import Network.HTTP.Types (Status, status200, status409, status503)
 import Network.Socket
 import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
@@ -117,6 +118,12 @@ main = hspec $
             -- Recorded, with an answer nobody can read
             lying w True (status200, "what?") $ \liar -> says liar "anna" deposit "7.00 deposited"
             balance "14.00"
+            -- Recorded, called a conflict, and then the group cannot be read once
+            lyingThen Fails w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            balance "21.00"
+            -- The same, and then everything is shown once as it was before
+            lyingThen Stale w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            balance "28.00"
 
         it "approves its own proposal and no other" $ withServer $ \w -> do
             [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
@@ -202,7 +209,16 @@ serving port folder use = do
 answers signed actions as told, forwarding them or not.
 -}
 lying :: World -> Bool -> (Status, ByteString) -> (World -> IO a) -> IO a
-lying w forward (status, body) use = do
+lying = lyingThen Fresh
+
+-- | How the first reading of a group after an action goes.
+data Reading = Fresh | Fails | Stale
+    deriving stock (Eq)
+
+lyingThen :: Reading -> World -> Bool -> (Status, ByteString) -> (World -> IO a) -> IO a
+lyingThen reading w forward (status, body) use = do
+    readings <- newMVar (1 :: Int)
+    old <- newMVar Map.empty
     manager <- Http.newManager Http.defaultManagerSettings
     let app req respond = do
             sent <- strictRequestBody req
@@ -210,13 +226,25 @@ lying w forward (status, body) use = do
                 onward = do
                     r <- Http.parseRequest (address w <> passed)
                     Http.httpLbs r{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = []} manager
+                answerOf r = responseLBS (Http.responseStatus r) [] (Http.responseBody r)
             if passed == "/actions"
                 then do
                     _ <- if forward then Just <$> onward else pure Nothing
+                    _ <- swapMVar readings 0
                     respond (responseLBS status [] body)
                 else do
-                    r <- onward
-                    respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+                    -- A reading starts with the group and goes on with the
+                    -- members' histories
+                    when ("/groups/" `isPrefixOf` passed) $ modifyMVar_ readings (pure . (+ 1))
+                    n <- readMVar readings
+                    earlier <- Map.lookup passed <$> readMVar old
+                    case (if n == 1 then reading else Fresh, earlier) of
+                        (Fails, _) -> respond (responseLBS status503 [] "")
+                        (Stale, Just r) -> respond (answerOf r)
+                        _ -> do
+                            r <- onward
+                            modifyMVar_ old (pure . Map.insert passed r)
+                            respond (answerOf r)
     testWithApplication (pure app) $ \port -> do
         let there = "http://127.0.0.1:" <> show port
         moved (address w) there *> use w{address = there} <* moved there (address w)

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 #
-# F003 — turn the Nix `.#default` server output into the one provisional
-# release asset for a given tag (D002, R006, R007). The same command runs
-# locally, on pull requests, and in the release workflow, so the bytes CI
-# uploads come from code a developer can run by hand.
+# Turn the program built by coordinator/flake.nix into the one provisional
+# release asset for a given tag. The same command runs locally, on pull
+# requests, and in the release workflow, so the bytes CI uploads come from code
+# a developer can run by hand.
 #
 # Both smokes below are mandatory: the staged one proves the entrypoint works,
 # and the extracted one — compared byte-for-byte against the staged binary —
@@ -25,7 +25,6 @@ tag=$1
 output_directory=$2
 
 platform=linux-x86_64
-smoke_banner='Run the reactivegas server'
 
 die() {
     printf '%s: %s\n' "$RELEASE_TOOL" "$*" >&2
@@ -40,7 +39,7 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(git rev-parse --show-toplevel)
 mkdir -p -- "$output_directory"
 output_directory=$(cd -- "$output_directory" && pwd)
-archive="$output_directory/reactivegas-server-$tag-$platform.tar.gz"
+archive="$output_directory/reactivegas-$tag-$platform.tar.gz"
 
 stage_dir=$(mktemp -d)
 verify_dir=$(mktemp -d)
@@ -56,44 +55,66 @@ verify_dir=$(mktemp -d)
 package_succeeded=0
 trap 'exit_status=$?; rm -rf -- "$stage_dir" "$verify_dir"; { [ "$package_succeeded" = 1 ] && [ "$exit_status" -eq 0 ]; } || rm -f -- "$archive"' EXIT
 
-store_path=$(cd -- "$repo_root" && nix --quiet build .#default --no-link --print-out-paths)
-[ -x "$store_path/bin/server" ] \
-    || die "nix .#default did not provide an executable bin/server: $store_path"
+# The program says which commit it was built from: the one checked out here.
+commit=$(git -C "$repo_root" rev-parse HEAD)
+[ -z "$(git -C "$repo_root" status --porcelain)" ] \
+    || die "the checkout has uncommitted changes; the asset must name its commit"
 
-mkdir -p -- "$stage_dir/bin"
-install -m 0755 -- "$store_path/bin/server" "$stage_dir/bin/server"
+store_path=$(nix --quiet build "git+file://$repo_root?dir=coordinator&rev=$commit#bundle" --no-link --print-out-paths)
+[ -x "$store_path/bin/reactivegas" ] \
+    || die "the bundle did not provide an executable bin/reactivegas: $store_path"
+
+cp -r -- "$store_path" "$stage_dir/reactivegas"
+chmod -R u+w -- "$stage_dir/reactivegas"
+
+# Identity: the version, and the commit being packaged. Nothing is taken from
+# the environment, so that what works here works without this checkout.
+smoke() {
+    local said
+    said=$(env -i "$1/reactivegas/bin/reactivegas" --version) \
+        || die "$2: 'reactivegas --version' failed"
+    case "$said" in
+        reactivegas\ *"(commit $commit)") ;;
+        *) die "$2: 'reactivegas --version' said '$said', not commit $commit" ;;
+    esac
+}
 
 # I004 — provisional status travels with the bytes, not only with the release
 # page, so an asset detached from GitHub still declares what it is.
-cat > "$stage_dir/PROVISIONAL.md" <<NOTICE
-# Provisional reactivegas server bundle
+cat > "$stage_dir/reactivegas/PROVISIONAL.md" <<NOTICE
+# Provisional reactivegas program
 
 - release tag: $tag
 - platform: $platform
-- entrypoint: bin/server
+- commit: $commit
+- entrypoint: bin/reactivegas
 
 This is an **interim milestone artifact**, published as a GitHub *prerelease*.
-It is the current Nix \`.#default\` server build, packaged so the milestone can
-be exercised end to end. It carries no stability, compatibility, or support
+It holds the server, the command line and the web page of a buying group, and
+runs with nothing installed. It carries no stability, compatibility, or support
 guarantee, and it is not a general availability release.
 
-Smoke command: \`bin/server --help\`
+Start with: \`bin/reactivegas --help\`
 NOTICE
 
-"$stage_dir/bin/server" --help | grep -qF "$smoke_banner" \
-    || die "staged smoke failed: 'bin/server --help' did not report '$smoke_banner'"
-staged_digest=$(sha256sum -- "$stage_dir/bin/server" | cut -d' ' -f1)
+digest() {
+    (cd -- "$1" && find reactivegas -type f -print0 | sort -z | xargs -0 sha256sum) \
+        | sha256sum | cut -d' ' -f1
+}
+
+smoke "$stage_dir" staged
+staged_digest=$(digest "$stage_dir")
 
 rm -f -- "$archive"
-tar -czf "$archive" -C "$stage_dir" bin PROVISIONAL.md
+tar -czf "$archive" --sort=name --owner=0 --group=0 --numeric-owner \
+    --mtime="@$(git -C "$repo_root" log -1 --format=%ct)" -C "$stage_dir" reactivegas
 
 tar -xzf "$archive" -C "$verify_dir"
-extracted_digest=$(sha256sum -- "$verify_dir/bin/server" | cut -d' ' -f1)
+extracted_digest=$(digest "$verify_dir")
 [ "$staged_digest" = "$extracted_digest" ] \
-    || die "archive entrypoint $extracted_digest is not the smoked binary $staged_digest"
+    || die "archive contents $extracted_digest are not the smoked ones $staged_digest"
 
-"$verify_dir/bin/server" --help | grep -qF "$smoke_banner" \
-    || die "extracted smoke failed: 'bin/server --help' did not report '$smoke_banner'"
+smoke "$verify_dir" extracted
 
 # Producer side of the tag/asset identity seam (D002, D004, F004). The producer
 # does not carry its own opinion of what identity means: it submits what it just
@@ -108,8 +129,9 @@ extracted_digest=$(sha256sum -- "$verify_dir/bin/server" | cut -d' ' -f1)
 
 archive_digest=$(sha256sum -- "$archive" | cut -d' ' -f1)
 printf 'tag:              %s\n' "$tag"
-printf 'nix .#default:    %s\n' "$store_path"
-printf 'entrypoint sha256: %s  bin/server\n' "$staged_digest"
+printf 'commit:           %s\n' "$commit"
+printf 'bundle:           %s\n' "$store_path"
+printf 'contents sha256:  %s\n' "$staged_digest"
 printf 'archive sha256:   %s\n' "$archive_digest"
 printf 'archive:          %s\n' "$archive"
 

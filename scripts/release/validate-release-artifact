@@ -52,7 +52,7 @@ esac
 
 [ -d "$directory" ] || die "not a directory: $directory"
 directory=$(cd -- "$directory" && pwd)
-expected_name="reactivegas-server-$tag-$platform.tar.gz"
+expected_name="reactivegas-$tag-$platform.tar.gz"
 
 # Every entry, not just archives matching the expected shape: an unrelated
 # extra asset is still an asset the release should not have.
@@ -74,10 +74,10 @@ trap 'rm -rf -- "$extract_dir"' EXIT
 tar -xzf "$archive" -C "$extract_dir" \
     || die "cannot extract the release archive: $expected_name"
 
-[ -x "$extract_dir/bin/server" ] \
-    || die "the archive does not carry an executable bin/server entrypoint"
+[ -x "$extract_dir/reactivegas/bin/reactivegas" ] \
+    || die "the archive does not carry an executable reactivegas/bin/reactivegas"
 
-notice="$extract_dir/PROVISIONAL.md"
+notice="$extract_dir/reactivegas/PROVISIONAL.md"
 [ -f "$notice" ] || die "the archive does not carry PROVISIONAL.md"
 
 # Exactly one declaration record, matched by prefix so that a wrong, duplicate,

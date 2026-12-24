@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   linux-artifact:
-    name: Package the provisional linux server bundle
+    name: Package the provisional linux program
     runs-on: ubuntu-latest
     env:
       TAG: provisional-ci-${{ github.run_id }}
@@ -43,13 +43,23 @@ jobs:
           name: paolino
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
-      # Builds Nix .#default, stages it, smokes `bin/server --help`, and proves
-      # the archived entrypoint is byte-identical to the smoked one.
-      - name: Package and smoke the server bundle
+      # Builds the bundle, checks that it names the commit it was built from, and
+      # proves the archived files are the ones that were checked.
+      - name: Package and smoke the program
         run: scripts/release/package-release-artifact "$TAG" "$RUNNER_TEMP/release"
+
+      # What a stranger has: the archive, and a machine without Nix.
+      - name: Go from election to refund in a bare container
+        run: |
+          mkdir "$RUNNER_TEMP/stranger"
+          tar -xzf "$RUNNER_TEMP/release/reactivegas-$TAG-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/stranger"
+          docker run --rm --network none \
+            -v "$RUNNER_TEMP/stranger/reactivegas:/reactivegas:ro" \
+            -v "$PWD/scripts/release/stranger-journey:/stranger-journey:ro" \
+            debian:stable-slim /stranger-journey /reactivegas/bin/reactivegas
 
       - name: Upload the packaged bundle
         uses: actions/upload-artifact@v6
         with:
-          name: provisional-server-linux-x86_64
-          path: ${{ runner.temp }}/release/reactivegas-server-${{ env.TAG }}-linux-x86_64.tar.gz
+          name: provisional-linux-x86_64
+          path: ${{ runner.temp }}/release/reactivegas-${{ env.TAG }}-linux-x86_64.tar.gz

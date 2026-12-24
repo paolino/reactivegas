@@ -19,7 +19,10 @@ asked here, by one JSON question with one JSON answer. The answer is
 @see@ checks every history from its first event and replays the group and
 its money; with @"signed": <digest>@ it also says, as @recorded@, whether
 that event is part of what it replayed. The other three answer with a
-signed event to be posted and its digest as @signed@.
+signed event to be posted and its digest as @signed@. @sign@ takes the digests
+of earlier attempts as @tried@: if the history holds one, that one is the
+answer, with no event. Otherwise the new event takes its place in the
+history, which can never hold both.
 
 > {"ask": "holds", "identity": .., "history": [<event>], "signed": <digest>}
 
@@ -31,7 +34,7 @@ module Reactivegas.Page (
 ) where
 
 import Data.Aeson (
-    Value,
+    Value (Null),
     eitherDecode,
     encode,
     object,
@@ -156,17 +159,21 @@ parse = withObject "question" $ \o -> do
                         ( withObject "place" $ \p ->
                             (,) <$> p .: "group" <*> p .: "head"
                         )
+            tried <- maybe [] id <$> o .:? "tried"
             payload <- o .: "payload" >>= either fail pure . decodePayload
             pure $ do
                 kel <- history events
-                event <-
-                    maybe wrongKeys Right $
-                        interaction secrets (actionAnchor time place payload) kel
-                pure $
-                    object
-                        [ "event" .= wire event
-                        , "signed" .= digest event
-                        ]
+                case filter (`elem` digests kel) (tried :: [Text]) of
+                    there : _ -> pure (object ["event" .= Null, "signed" .= there])
+                    [] -> do
+                        event <-
+                            maybe wrongKeys Right $
+                                interaction secrets (actionAnchor time place payload) kel
+                        pure $
+                            object
+                                [ "event" .= wire event
+                                , "signed" .= digest event
+                                ]
         "holds" -> do
             who <- o .: "identity"
             events <- o .: "history"

@@ -1,5 +1,5 @@
 # The program as people get it: the web page beside it, the commit it was
-# built from written into it, and an archive that runs on any Linux of this
+# built from written into it, and a folder that runs on any Linux of this
 # architecture with nothing installed.
 {
   pkgs,
@@ -30,14 +30,14 @@ rec {
       '';
 
   # lib/ holds the program, the C library and its loader; bin/reactivegas
-  # starts them from wherever the archive was unpacked.
+  # starts them from wherever the folder is.
   bundle =
     pkgs.runCommand "reactivegas-bundle"
       {
         nativeBuildInputs = [ pkgs.patchelf ];
       }
       ''
-        mkdir -p reactivegas/bin reactivegas/lib $out
+        mkdir -p reactivegas/bin reactivegas/lib
         ldd ${reactivegas}/bin/reactivegas | grep -o '/nix/store/[^ ]*' | sort -u \
           | while read -r l; do cp -L "$l" reactivegas/lib/; done
         chmod u+w reactivegas/lib/*
@@ -51,7 +51,6 @@ rec {
         exec "$here/lib/ld-linux-x86-64.so.2" --library-path "$here/lib" "$here/lib/reactivegas" "$@"
         EOS
         chmod +x reactivegas/bin/reactivegas
-        tar czf $out/reactivegas-linux-x86_64.tar.gz --sort=name --mtime=@1 \
-          --owner=0 --group=0 --numeric-owner --mode=u+w reactivegas
+        mv reactivegas $out
       '';
 }

@@ -9,8 +9,9 @@ module Main (main) where
 import Control.Exception (SomeException, displayException, fromException, try)
 import Data.Foldable (for_)
 import Data.List (isPrefixOf)
+import Data.Version (Version, makeVersion, versionBranch)
 import OptEnvConf (runSettingsParser)
-import Paths_reactivegas_coordinator (version)
+import Paths_reactivegas_coordinator qualified as Package
 import Reactivegas.Help (epilogue, identityLine, suggestion)
 import Reactivegas.Options (Options)
 import Reactivegas.Run (run)
@@ -28,6 +29,10 @@ main = do
             | otherwise -> do
                 hPutStrLn stderr (displayException (e :: SomeException))
                 exitFailure
+
+-- | The release's version: the package carries one more zero after it.
+version :: Version
+version = makeVersion (take 3 (versionBranch Package.version))
 
 parsed :: [String] -> IO Options
 parsed args

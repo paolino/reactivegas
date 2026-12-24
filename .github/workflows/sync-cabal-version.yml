@@ -42,15 +42,17 @@ jobs:
         run: |
           scripts/release/sync-cabal-version \
             .release-please-manifest.json reactivegas.cabal
+          scripts/release/sync-cabal-version \
+            .release-please-manifest.json coordinator/reactivegas-coordinator.cabal
 
       - name: Commit the synchronized version
         run: |
-          if git diff --quiet -- reactivegas.cabal; then
+          if git diff --quiet -- reactivegas.cabal coordinator/reactivegas-coordinator.cabal; then
             echo 'cabal version already synchronized; nothing to push'
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- reactivegas.cabal
+          git add -- reactivegas.cabal coordinator/reactivegas-coordinator.cabal
           git commit -m 'chore: sync cabal version with the release manifest'
           git push

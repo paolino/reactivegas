@@ -37,7 +37,7 @@ main = do
                     known `shouldBe` True
                     old <- readFile (file p)
                     withoutIdentity t `shouldBe` old
-                    head (lines t) `shouldSatisfy` ("reactivegas 0" `isPrefixOf`)
+                    concat (take 1 (lines t)) `shouldSatisfy` ("reactivegas 2" `isPrefixOf`)
             it "fits a screen for the whole program" $
                 (length . lines <$> helpOf []) `satisfies` (<= 50)
             it "has an example for every command that does something" $
@@ -51,7 +51,7 @@ main = do
             it "is what --version prints" $ do
                 (code, out, _) <- run ["--version"]
                 code `shouldBe` ExitSuccess
-                out `shouldSatisfy` ("reactivegas 0" `isPrefixOf`)
+                out `shouldSatisfy` ("reactivegas 2" `isPrefixOf`)
                 out `shouldSatisfy` ("(commit " `isInfixOf`)
         describe "a command that is not understood" $ do
             it "ends with status 2 and names the nearest one" $ do
@@ -92,7 +92,12 @@ everyCommand path = do
     pure (path : concat below)
 
 withoutIdentity :: String -> String
-withoutIdentity = unlines . drop 2 . lines
+withoutIdentity = unlines . map release . drop 2 . lines
+  where
+    -- The version changes with every release, the help does not
+    release line
+        | "Output version information:" `isInfixOf` line = "  Output version information"
+        | otherwise = line
 
 file :: [String] -> FilePath
 file p = "test/help/" <> (if null p then "reactivegas" else concatMap dash (unwords p)) <> ".txt"

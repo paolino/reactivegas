@@ -45,6 +45,8 @@ jobs:
         run: |
           scripts/release/check-release-version \
             .release-please-manifest.json reactivegas.cabal
+          scripts/release/check-release-version \
+            .release-please-manifest.json coordinator/reactivegas-coordinator.cabal
 
       - name: Check the release wiring
         run: |

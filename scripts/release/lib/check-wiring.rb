@@ -219,7 +219,7 @@ if File.file?(docs_path)
   want(!docs.include?('grep -F "release tag: $TAG"'),
        "#{docs_path}: the documented stranger fetch must not reconcile the tag " \
        'with a substring grep; requested v1.2.3 matches declared v1.2.3-wrong,  so the documented consumer would accept a neighbouring release (D004, I006)')
-  want(docs.include?('reactivegas-server-'),
+  want(docs.include?('reactivegas-$TAG-linux-x86_64.tar.gz'),
        "#{docs_path}: must document the release asset naming (I004)")
   want(docs.include?('gh release download'),
        "#{docs_path}: must document the stranger fetch of the published asset (R008, I006)")

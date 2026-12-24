@@ -15,6 +15,7 @@ module Reactivegas.Run (
     run,
 ) where
 
+import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, throwIO)
 import Control.Monad (unless, when)
 import Data.Aeson (object, (.=))
@@ -91,7 +92,8 @@ run (Options folder' command) = do
         Name who name -> do
             h <- known folder
             others <- maybe (pure []) (fmap (Group.members . groupRoster . latest) . see h) (group h)
-            i <- resolve h others who
+            -- A whole identifier can be named before its owner is in the group
+            i <- if T.length who == 44 then pure who else resolve h others who
             keep folder $ \h' -> h'{names = Map.insert i name (names h')}
             T.putStrLn (name <> " is " <> i)
         InGroup c -> known folder >>= \h -> inGroup folder h c
@@ -210,52 +212,78 @@ seeInUse h =
 send it. It is done when the histories, read again, hold it: the server's
 answer alone is never reported. If somebody else signed in between, the
 choice is made anew on the new group, a few times.
+
+One command is recorded once at most. A new attempt is signed on a history
+of one's own that does not hold the earlier ones, so it takes their place in
+it: no history can hold both.
 -}
 sign :: Home -> (Seen -> IO Payload) -> IO Seen
 sign h choose = snd <$> signed h choose
 
 -- | The same, with the digest of what was signed.
 signed :: Home -> (Seen -> IO Payload) -> IO (Text, Seen)
-signed h choose = go (5 :: Int)
+signed h choose = go (5 :: Int) []
   where
-    go n = do
+    go n tried = do
         seen <- seeInUse h
         payload <- choose seen
-        (digest, answer) <- send h (time seen) (Just (gid seen, headDigest seen)) payload
+        (digest, answer) <- send h tried (time seen) (Just (gid seen, headDigest seen)) payload
         after <- confirmed h (gid seen) digest answer
         case after of
             Right there -> pure (digest, there)
             Left (Refused name _)
-                | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1)
+                | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1) (digest : tried)
             Left e -> believed (pure (Left e))
 
--- | The group after something was sent, if it is recorded there.
+{- | The group after something was sent, if it is recorded there. A group that
+cannot be read is asked for again, for about a second.
+-}
 confirmed :: Home -> Text -> Text -> Either Problem () -> IO (Either Problem Seen)
 confirmed h gid digest answer = do
-    after <- look h gid
+    after <- patient (4 :: Int)
     case (after, answer) of
         (Right seen, _) | recorded seen digest -> pure (Right seen)
         (Right _, Left e@(Refused _ _)) -> pure (Left e)
-        (Left _, Left e@(Refused _ _)) -> pure (Left e)
+        (Left _, Left e@(Refused _ _)) -> do
+            server <- connect (Home.server h)
+            mine <- fetchHistory server (identity h)
+            case mine of
+                Right kel | not (holdsEvent digest kel) -> pure (Left e)
+                _ -> unknown
         (Right _, _) ->
             stop "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
-        (Left _, _) ->
-            stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
+        (Left _, _) -> unknown
+  where
+    patient n =
+        look h gid >>= \case
+            Left (Unreachable _) | n > 1 -> again n
+            Left (NotBelievable _) | n > 1 -> again n
+            other -> pure other
+    again n = threadDelay 300_000 *> patient (n - 1)
+    unknown =
+        stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
 
--- | Sign a payload and send it; the digest names what was signed.
+{- | Sign a payload and send it; the digest names what was signed. If one of
+the earlier attempts is recorded after all, that one stands and nothing is
+signed.
+-}
 send ::
     Home ->
+    [Text] ->
     Integer ->
     Maybe (Text, Text) ->
     Payload ->
     IO (Text, Either Problem ())
-send h time place payload = do
+send h tried time place payload = do
     server <- connect (Home.server h)
     kel <- believed (fetchHistory server (identity h))
-    event <-
-        maybe (stop "The keys kept here are not the ones in use.") pure $
-            interaction (seeds h) (actionAnchor time place payload) kel
-    (,) (eventDigest (Keri.event event)) <$> submit server event
+    case find (`holdsEvent` kel) tried of
+        Just digest -> pure (digest, Right ())
+        Nothing -> do
+            event <-
+                maybe (stop "The keys kept here are not the ones in use.") pure $
+                    interaction (seeds h) (actionAnchor time place payload) kel
+            (,) (eventDigest (Keri.event event)) <$> submit server event
 
 -- | A name the user gave, or the first letters of an identifier.
 resolve :: Home -> [Text] -> Text -> IO Text
@@ -290,7 +318,7 @@ inGroup folder h = \case
     Create rules -> do
         time <- now
         -- A group is named by the event that creates it
-        (gid, answer) <- send h time Nothing (Genesis (settings rules))
+        (gid, answer) <- send h [] time Nothing (Genesis (settings rules))
         _ <- believed (confirmed h gid gid answer)
         keep folder $ \h' -> h'{group = Just gid}
         T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"

@@ -77,7 +77,12 @@
         default = release.reactivegas;
       };
       checks.${system} = {
-        inherit (project) money member help journey;
+        inherit (project)
+          money
+          member
+          help
+          journey
+          ;
         same-rules = import ./nix/same-rules.nix {
           inherit pkgs rules;
           native = project.rules;

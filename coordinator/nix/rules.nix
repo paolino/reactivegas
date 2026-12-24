@@ -38,6 +38,45 @@ let
     ${source "keri-hs" "0.1.0.0" "^executable" keri-hs}
     ${source "ram" "0.22.0" "^test-suite" ram}
   '';
+
+  # Both builds happen in the same place, so that the second finds what the
+  # first compiled. The version of this package itself does not matter to them.
+  prepare = ''
+    export HOME=$NIX_BUILD_TOP/home CABAL_DIR=$NIX_BUILD_TOP/cabal
+    export CABAL_CONFIG=$CABAL_DIR/config
+    mkdir -p $HOME
+    cp -rL ${available} $NIX_BUILD_TOP/packages
+    chmod -R u+w $NIX_BUILD_TOP/packages
+    sed -i -E 's/^(version: +).*/\12021.0.0.0/' reactivegas-coordinator.cabal
+    sed -e '/^index-state/d' \
+        -e '/^allow-newer/,/^$/d' \
+        -e '/^source-repository-package/,/^$/d' \
+        cabal-wasm.project > cabal-offline.project
+    # Every version is already fixed by the package folder
+    printf '\nallow-newer: all\n' >> cabal-offline.project
+  '';
+  cabal = "wasm32-wasi-cabal --project-file=cabal-offline.project";
+
+  dependencies = pkgs.stdenvNoCC.mkDerivation {
+    name = "reactivegas-rules-wasm-dependencies";
+    # The commands and the interface of the package, without its code
+    src = pkgs.runCommand "rules-wasm-interface" { } ''
+      mkdir -p $out
+      sed -E 's/^(version: +).*/\12021.0.0.0/' \
+        ${../reactivegas-coordinator.cabal} > $out/reactivegas-coordinator.cabal
+      cp ${../cabal-wasm.project} $out/cabal-wasm.project
+    '';
+    nativeBuildInputs = [ toolchain ];
+    buildPhase = ''
+      ${prepare}
+      mkdir -p $CABAL_DIR
+      printf 'shared: True\nrepository pinned\n  url: file+noindex://%s\n' \
+        "$NIX_BUILD_TOP/packages" > $CABAL_DIR/config
+      ${cabal} build --only-dependencies exe:rules
+    '';
+    installPhase = "tar cf $out -C $NIX_BUILD_TOP cabal";
+    dontFixup = true;
+  };
 in
 pkgs.stdenvNoCC.mkDerivation {
   name = "reactivegas-rules-wasm";
@@ -52,25 +91,12 @@ pkgs.stdenvNoCC.mkDerivation {
   };
   nativeBuildInputs = [ toolchain ];
   buildPhase = ''
-    export HOME=$TMPDIR/home CABAL_DIR=$TMPDIR/cabal
-    mkdir -p $HOME $CABAL_DIR
-    cp -rL ${available} packages
-    chmod -R u+w packages
-    printf 'shared: True\nrepository pinned\n  url: file+noindex://%s\n' "$PWD/packages" \
-      > $CABAL_DIR/config
-    export CABAL_CONFIG=$CABAL_DIR/config
-    sed -e '/^index-state/d' \
-        -e '/^allow-newer/,/^$/d' \
-        -e '/^source-repository-package/,/^$/d' \
-        cabal-wasm.project > cabal-offline.project
-    # Every version is already fixed by the package folder
-    printf '\nallow-newer: all\n' >> cabal-offline.project
-    wasm32-wasi-cabal --project-file=cabal-offline.project build exe:rules
+    ${prepare}
+    tar xf ${dependencies} -C $NIX_BUILD_TOP
+    ${cabal} build exe:rules
   '';
   installPhase = ''
     mkdir -p $out
-    wasm-opt -Oz --strip-debug \
-      "$(wasm32-wasi-cabal --project-file=cabal-offline.project list-bin exe:rules)" \
-      -o $out/rules.wasm
+    wasm-opt -Oz --strip-debug "$(${cabal} list-bin exe:rules)" -o $out/rules.wasm
   '';
 }

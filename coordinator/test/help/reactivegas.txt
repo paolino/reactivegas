@@ -6,7 +6,7 @@ Available settings:
   Show this help text
   switch: -h|--help
 
-  Output version information: 0.1.0.0
+  Output version information
   switch: --version
 
   Folder with your keys and settings (default: reactivegas in your data folder)

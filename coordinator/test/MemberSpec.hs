@@ -45,6 +45,16 @@ main = hspec $ do
             let at n = field "ok" (see [(anna, annaEvents), (bruno, brunoEvents)] n) >>= field "time"
             at 5 `shouldBe` Just (Number 2000)
             at 3000 `shouldBe` Just (Number 3000)
+        it "holds one of two attempts at the same action, never both" $ do
+            let first = attempt [] annaEvents
+                retry = attempt [text (ok "signed" first)]
+                second = retry annaEvents
+                shown new = field "ok" (see [(anna, annaEvents <> map (ok "event") new), (bruno, brunoEvents)] 5000)
+            shown [first] `shouldNotBe` Nothing
+            shown [second] `shouldNotBe` Nothing
+            shown [first, second] `shouldBe` Nothing
+            retry (annaEvents <> [ok "event" first])
+                `shouldBe` object ["ok" .= object ["event" .= Null, "signed" .= ok "signed" first]]
         it "says whether a signed event is in it" $ do
             let asked d =
                     field "ok" (seeAbout [("signed", String d)] [(anna, annaEvents), (bruno, brunoEvents)] 3000)
@@ -84,12 +94,19 @@ main = hspec $ do
             object ["t" .= ("add" :: Text), "member" .= bruno]
     addDigest = text (ok "signed" added)
     annaEvents = [ok "event" annaKeys, ok "event" genesis, ok "event" added]
-    signAs history time place payload =
+    signAs = signAgain []
+    -- Two attempts differ by their time, as after a conflict
+    attempt tried history =
+        signAgain tried history (if null tried then 3000 else 3001) (object ["group" .= group, "head" .= addDigest]) $
+            object ["t" .= ("present" :: Text)]
+    signAgain :: [Text] -> [Value] -> Integer -> Value -> Value -> Value
+    signAgain tried history time place payload =
         ask
             [ ("ask", "sign")
+            , ("tried", toJSON tried)
             , ("history", toJSON history)
             , ("secrets", ok "secrets" annaKeys)
-            , ("time", Number time)
+            , ("time", toJSON time)
             , ("place", place)
             , ("payload", payload)
             ]

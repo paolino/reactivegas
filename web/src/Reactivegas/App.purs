@@ -154,12 +154,13 @@ look group signed =
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
 -- | answer alone is never reported. If somebody signed in between, try again
--- | on the new group.
+-- | on the new group; a new attempt takes the place of the earlier ones in
+-- | one's history, so one press of a button is recorded once at most.
 send :: Identity -> Maybe Loaded -> Json -> Aff (Either Trouble Loaded)
-send me loaded payload = go 5 loaded
+send me loaded payload = go 5 [] loaded
   where
-  go :: Int -> Maybe Loaded -> Aff (Either Trouble Loaded)
-  go n place =
+  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Trouble Loaded)
+  go n tried place =
     history me.identity >>>= \events -> do
       now <- liftEffect Browser.now
       ask
@@ -169,18 +170,21 @@ send me loaded payload = go 5 loaded
             ~> "time" := max now (maybe 0.0 _.view.time place)
             ~> "place" := maybe jsonNull (\l -> encodeJson { group: l.group, head: l.head }) place
             ~> "payload" := payload
+            ~> "tried" := tried
             ~> jsonEmptyObject
         )
         >>>= (pure <<< decoded)
-        >>>= \(made :: { event :: Json, signed :: String }) -> do
-          sent <- request (Browser.post "/actions" (stringify made.event))
+        >>>= \(made :: { event :: Maybe Json, signed :: String }) -> do
+          sent <- case made.event of
+            Just event -> request (Browser.post "/actions" (stringify event))
+            Nothing -> pure (Right "")
           -- A group is named by the event that creates it
           after <- look (maybe made.signed _.group place) made.signed
           case after, sent of
             Right { recorded: true, loaded: there }, _ -> pure (Right there)
             Right { loaded: there }, Left t
               | n > 1 && isJust place && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
-                  go (n - 1) (Just there)
+                  go (n - 1) (Array.cons made.signed tried) (Just there)
             _, Left t | t.error /= "noAnswer" -> pure (Left t)
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure $ Left

@@ -140,7 +140,7 @@ self_test() {
         'sync-checkout-head-only|.github/workflows/sync-cabal-version.yml|s/ref_name \}\}/}}/|checkout must resolve the branch on dispatch'
         'docs-no-sync-dispatch|docs/en/releases.md|/gh workflow run "Sync Cabal version" --ref/d|must name the synchronization dispatch'
         'docs-recovery-out-of-order|docs/en/releases.md|/gh workflow run "Sync Cabal version" --ref/{h;d};$G|must be dispatched BEFORE CI'
-        'docs-wildcard-fetch|docs/en/releases.md|s/--pattern "\$ASSET"/--pattern "reactivegas-server-*"/|exact asset name with --pattern'
+        'docs-wildcard-fetch|docs/en/releases.md|s/--pattern "\$ASSET"/--pattern "reactivegas-*"/|exact asset name with --pattern'
         'docs-no-tag-reconciliation|docs/en/releases.md|/scripts\/release\/validate-release-artifact "\$TAG" \./d|reconcile the requested tag through'
         'docs-substring-reconciliation|docs/en/releases.md|$a\grep -F "release tag: \$TAG" extracted/PROVISIONAL.md|must not reconcile the tag'
     )
