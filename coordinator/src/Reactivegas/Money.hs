@@ -39,13 +39,15 @@ module Reactivegas.Money (
     conserved,
     Departure (..),
     departure,
+    Consequence (..),
+    consequences,
 
     -- * Steps
     applyChange,
     applyEvent,
 ) where
 
-import Data.List (find, partition)
+import Data.List (find, foldl', partition)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, mapMaybe)
@@ -479,14 +481,10 @@ Every change can alter who votes, so the open questions are judged again:
 one can close although nobody voted.
 -}
 applyChange :: Happening -> Money -> Money
-applyChange Happening{change, before, after, threshold} s =
+applyChange happening@Happening{change, before, after, threshold} s =
     prune (installVotes swept settled)
   where
-    settled = case change of
-        Removed k -> absorb k (if hasAdmin k before then windUp k s else s)
-        Revoked k
-            | hasAdmin k before && not (hasAdmin k after) -> windUp k s
-        _ -> s
+    settled = foldl' (\money (_, apply) -> apply money) s (consequences happening s)
     departed = case change of
         Removed k -> closeProposerQuestions k (quiet k)
         Revoked k -> quiet k
@@ -495,6 +493,28 @@ applyChange Happening{change, before, after, threshold} s =
         | k `elem` silentAdmins before = withoutBallots k (votes s)
         | otherwise = votes s
     swept = sweepClosures threshold after departed
+
+-- | One thing a change to the members does to the money.
+data Consequence
+    = -- | A purchase of somebody who is no admin any more is cancelled
+      PurchaseDropped Purchase
+    | -- | Their cash box is taken out of the common fund
+      CashWrittenOff Text
+    | -- | The account of somebody who left goes to the common fund
+      AccountClosed Text
+    deriving stock (Eq, Show)
+
+{- | What a change to the members does to the money, one thing at a time and
+in the order 'applyChange' does them.
+-}
+consequences :: Happening -> Money -> [(Consequence, Money -> Money)]
+consequences Happening{change, before, after} s = case change of
+    Removed k ->
+        (if hasAdmin k before then windUp k s else [])
+            <> [(AccountClosed k, absorb k)]
+    Revoked k
+        | hasAdmin k before && not (hasAdmin k after) -> windUp k s
+    _ -> []
 
 withoutBallots :: Text -> VoteState -> VoteState
 withoutBallots k vs = vs{openQuestions = map (fmap without) (openQuestions vs)}
@@ -523,7 +543,7 @@ departure :: GroupView -> Text -> Money -> Departure
 departure view k s
     | hasAdmin k view =
         Departure
-            (balance k (accounts (windUp k s)))
+            (balance k (accounts (foldl' (\money (_, apply) -> apply money) s (windUp k s))))
             (balance k (cashBoxes s))
             [purchaseId c | c <- purchases s, referente c == k]
     | otherwise = Departure (balance k (accounts s)) 0 []
@@ -537,18 +557,33 @@ absorb k s =
   where
     own = balance k (accounts s)
 
-windUp :: Text -> Money -> Money
+-- | What ends the admin status of somebody, one thing at a time.
+windUp :: Text -> Money -> [(Consequence, Money -> Money)]
 windUp k s =
+    [ (PurchaseDropped c, cancel (purchaseId c))
+    | c <- purchases s
+    , referente c == k
+    ]
+        <> [(CashWrittenOff k, takeCash k)]
+
+cancel :: PurchaseId -> Money -> Money
+cancel c s =
     s
-        { accounts =
-            bump commonFundKey (negate cash) (refundAll refunds (accounts s))
-        , cashBoxes = bump k (negate cash) (cashBoxes s)
+        { accounts = refundAll refunds (accounts s)
         , purchases = kept
         }
   where
+    (gone, kept) = partition ((== c) . purchaseId) (purchases s)
+    refunds = concatMap (\p -> accepted p <> pending p) gone
+
+takeCash :: Text -> Money -> Money
+takeCash k s =
+    s
+        { accounts = bump commonFundKey (negate cash) (accounts s)
+        , cashBoxes = bump k (negate cash) (cashBoxes s)
+        }
+  where
     cash = balance k (cashBoxes s)
-    (gone, kept) = partition ((== k) . referente) (purchases s)
-    refunds = concatMap (\c -> accepted c <> pending c) gone
 
 {- | One event signed by a member, or the reason it is refused
 (Lean @appFold@).

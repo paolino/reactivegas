@@ -1,4 +1,25 @@
-module ReadingSpec (spec) where
+module ReadingSpec (
+    spec,
+
+    -- * A world to sign in
+    World,
+    Person,
+    anna,
+    bruno,
+    person,
+    joining,
+    idOf,
+    together,
+    with,
+    later,
+    sees,
+    anchorOf',
+    record,
+    put,
+    signs,
+    cheats,
+    right,
+) where
 
 import Control.Monad (forM_)
 import Data.Aeson (Value)
@@ -76,6 +97,19 @@ idOf = kelPrefix . inception'
 
 seedsOf :: Person -> [Seed]
 seedsOf p = keysFor [secret p] (tag p)
+
+-- | Somebody who asked to join the group of this member.
+joining :: Person -> Purpose
+joining = Join . idOf
+
+-- | The same world with the histories of these people too.
+with :: [Person] -> World -> World
+with people w@World{kels} =
+    w{kels = Map.union kels (Map.fromList [(idOf p, inception' p) | p <- people])}
+
+-- | This many seconds pass with nobody signing.
+later :: Integer -> World -> World
+later seconds w@World{count} = w{count = count + seconds}
 
 right :: (Show e) => Either e a -> a
 right = either (error . show) id
