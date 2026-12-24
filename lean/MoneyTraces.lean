@@ -513,6 +513,7 @@ def directed : List Directed :=
         , (1, .money "dora" (.pledge "dora" 0 15))
         , (1, .money "anna" (.acceptPledge "dora" 0))
         , (1, .money "bruno" (.acceptPledge "dora" 0))
+        , (1, .money "bruno" (.acceptPledge "carla" 0))
         , (1, .money "bruno" (.closePurchase 0)) ] }
   , { shows := "only an admin withdraws, and not their own money"
     , moves :=
