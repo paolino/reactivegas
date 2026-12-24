@@ -1,94 +1,51 @@
 # Installazione
 
-## Prerequisiti
+Un solo programma fa da server, da riga di comando e da pagina web. Gira su Linux
+(x86-64) senza installare altro. Serve a chi tiene il server del gruppo o vuole
+usare la riga di comando; a chi usa la pagina web basta un browser.
 
-- [Nix](https://nixos.org/download.html) con flakes abilitati
-- Un web server con supporto SCGI (nginx, lighttpd, ecc.) per il deployment in produzione
+## Scaricare
 
-## Compilazione da Sorgente
+Prendi l'archivio dell'[ultima versione](https://github.com/paolino/reactivegas/releases),
+aprilo dove vuoi e avvia il programma che contiene:
 
-Clona il repository ed entra nella shell di sviluppo:
-
-```bash
-git clone https://github.com/paolino/reactivegas.git
-cd reactivegas
-nix develop
+```console
+$ tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz
+$ ./reactivegas/bin/reactivegas --version
 ```
 
-Compila il server:
+La cartella `reactivegas` va tenuta intera: il programma trova lì accanto le sue
+librerie e la pagina web. Per verificare che un archivio sia quello della sua
+versione, vedi [Releases](../en/releases.md) (in inglese).
 
-```bash
-cabal build server
+## Avviare un server
+
+```console
+$ reactivegas serve --port 8080 --data gruppo.db
 ```
 
-## Esecuzione del Server
+Tutto ciò che il gruppo firma sta nel file indicato con `--data`. Per farne una
+copia di sicurezza basta copiare quel file. Il server non ha chiavi né password:
+non può agire al posto di un membro, e chi possiede il file può leggere il gruppo
+ma non cambiarlo.
 
-### Uso Base
-
-Avvia il server con una directory dati e password di amministrazione:
-
-```bash
-cabal run server -- /percorso/dati password
-```
-
-### Con Opzioni Personalizzate
-
-```bash
-cabal run server -- \
-    --port 8080 \
-    --sessions 100 \
-    --movements 20 \
-    --memories 30 \
-    /percorso/dati password
-```
-
-### Riferimento Riga di Comando
-
-| Opzione | Breve | Default | Descrizione |
-|---------|-------|---------|-------------|
-| `--port` | `-p` | 5000 | Porta del server SCGI |
-| `--movements` | `-m` | 15 | Max movimenti di gruppo in memoria |
-| `--sessions` | `-s` | 200 | Max sessioni in memoria |
-| `--memories` | `-r` | 20 | Max ricordi per sessione |
-
-**Argomenti posizionali:**
-
-1. `DIRECTORY` - Directory di lavoro contenente i dati del gruppo
-2. `PASSWORD` - Password di amministrazione per l'accesso ai token
-
-## Struttura Directory
-
-La directory di lavoro deve essere organizzata come segue:
-
-```
-dati/
-├── static/           # Asset web statici
-│   └── report.html   # Report generati
-├── *.db              # Database SQLite per dati storici
-└── state/            # File di stato corrente
-```
-
-## Configurazione Web Server
-
-Il server usa il protocollo SCGI. Configura il tuo web server per fare proxy delle richieste:
-
-### Esempio Nginx
+La pagina web è allo stesso indirizzo. Per chi sta fuori dalla tua rete, mettici
+davanti un server web con un certificato (nginx, Caddy, Traefik) che passi tutto
+alla porta:
 
 ```nginx
-location /reactivegas {
-    include scgi_params;
-    scgi_pass 127.0.0.1:5000;
+location / {
+    proxy_pass http://127.0.0.1:8080;
 }
 ```
 
-### Esempio Lighttpd
+È l'orologio del server a datare le azioni: tienilo giusto.
 
-```lighttpd
-server.modules += ("mod_scgi")
-scgi.server = (
-    "/reactivegas" => ((
-        "host" => "127.0.0.1",
-        "port" => 5000
-    ))
-)
+## Costruire dai sorgenti
+
+Con [Nix](https://nixos.org/download.html):
+
+```console
+$ nix build 'github:paolino/reactivegas?dir=coordinator'
+$ ./result/bin/reactivegas --help
 ```

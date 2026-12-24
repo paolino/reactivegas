@@ -98,5 +98,9 @@ pkgs.stdenvNoCC.mkDerivation {
   installPhase = ''
     mkdir -p $out
     wasm-opt -Oz --strip-debug "$(${cabal} list-bin exe:rules)" -o $out/rules.wasm
+    # The modules compiled for the page, to compare with the program's
+    find dist-newstyle $CABAL_DIR/store -name '*.hi' \
+      | grep -oE '/(Reactivegas|KelGroups|Keri)(/[A-Za-z0-9]+)*\.hi$' \
+      | sort -u > $out/modules
   '';
 }

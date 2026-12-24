@@ -97,6 +97,43 @@ jobs:
       - name: Check the Lean toolchain contract
         run: nix --quiet develop --command just lean-toolchain-contract
 
+  # The released program: its tests, the help of every command, three people
+  # going through the real server and command line, and the same rules in the
+  # program and in the web page. Its flake is its own, so that the Lean side
+  # keeps its tool versions.
+  program:
+    name: Program and web page
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk space in the foreground
+        run: |
+          df -h /
+          sudo rm -rf /opt/hostedtoolcache
+          df -h /
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            substituters = https://cache.iog.io https://cache.nixos.org/
+            accept-flake-config = true
+
+      - uses: cachix/cachix-action@v15
+        with:
+          name: paolino
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - name: Test the program
+        run: nix --quiet flake check -L ./coordinator
+
+      - name: Go from election to refund in two browsers
+        run: nix --quiet run ./coordinator#browser-journey
+
+      - name: Build in the development shell
+        run: |
+          cd coordinator
+          nix --quiet develop --command cabal build all --enable-tests
+
   # The Lean jobs enter `.#lean`: the same Lean as the default shell, without
   # the Haskell toolchain, so they do not wait for it to be built.
   lean:

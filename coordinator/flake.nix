@@ -64,6 +64,11 @@
         inherit pkgs rules;
         web = ../web;
       };
+      browser-journey = import ./nix/browser-journey.nix {
+        inherit pkgs;
+        inherit (release) reactivegas;
+        script = ../web/test/journey.js;
+      };
       release = import ./nix/release.nix {
         inherit pkgs page;
         inherit (project) program;
@@ -72,7 +77,7 @@
     in
     {
       packages.${system} = {
-        inherit rules page;
+        inherit rules page browser-journey;
         inherit (release) reactivegas bundle;
         default = release.reactivegas;
       };
@@ -86,6 +91,7 @@
         same-rules = import ./nix/same-rules.nix {
           inherit pkgs rules;
           native = project.rules;
+          inherit (project) libraries;
           toolchain = ghc-wasm-meta.packages.${system}.all_9_12;
         };
       };

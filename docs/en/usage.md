@@ -1,115 +1,106 @@
 # Usage
 
-## Domain Concepts
+A buying group puts money together, pledges it to purchases, and decides by the
+votes of its admins. Every action is signed by the person who does it. The web
+page and the command line do the same things; this page shows the command line.
 
-Reactivegas manages a **Gruppo di Acquisto Solidale** (GAS) - a solidarity purchasing group where members collectively buy goods directly from producers.
+## Who is who
 
-### Roles
+- A **member** has an account with the group.
+- An **admin** is a member who can also hold the group's cash, open purchases
+  and vote.
+- The **buyer** of a purchase is the admin who opened it: they accept the pledges
+  and pay the supplier.
 
-**Responsabili (Administrators)**
+## Start a group
 
-- Peers who manage group activities
-- Smaller in number than total members
-- Each maintains a synchronized copy of the group state
-- Can certify events and recognize members
+Each person creates their own identity. The keys stay on their computer.
 
-**Utenti (Users/Members)**
-
-- Members of the purchasing group
-- Access activities through any administrator
-- Hold credit (*accredito*) with the group
-
-### Economic Model
-
-**Accredito (Credit)**
-
-User's credit balance with the group. Members deposit money which becomes credit they can use for purchases.
-
-**Saldo (Balance)**
-
-Administrator's account balance for tracking group finances.
-
-**Impegno (Commitment)**
-
-An economic commitment or pledge made by a member for a future purchase. Commitments are collected (*raccolta*) before orders are placed with producers.
-
-**Acquisto (Purchase)**
-
-A group purchase order. The lifecycle:
-
-1. Administrator opens a purchase
-2. Members make commitments (*impegni*)
-3. Commitments are collected (*raccolta*)
-4. Order is placed with producer
-5. Purchase is closed and archived
-
-### Events
-
-The system tracks economic events including:
-
-- User registration and management (*anagrafe*)
-- Credit deposits and withdrawals
-- Purchase commitments
-- Order fulfillment
-- Balance adjustments
-
-## Persistence
-
-The system uses a dual persistence model:
-
-**Current State**
-
-- Persisted to files as-is
-- Represents the live state of the group
-
-**Historical Data**
-
-- Persisted via SQLite
-- Archived purchases and completed transactions
-- Used for reporting and auditing
-
-## Development
-
-### Building
-
-```bash
-nix develop
-cabal build all
+```console
+$ reactivegas join --server https://gas.example.org
 ```
 
-### Formatting
+It prints an identifier. Give yours to an admin, who adds you. The first person
+creates the group and chooses its three rules:
 
-```bash
-just format
+```console
+$ reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
+$ reactivegas group add FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF
+$ reactivegas name FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF bruno
 ```
 
-### Linting
+The new member opens the group with the identifier that `group create` printed:
 
-```bash
-just hlint
+```console
+$ reactivegas group use FO_ySEdt7pGQY8r_jKot-BEzwtklGanuS-KpeGCjulb-
+$ reactivegas group show
 ```
 
-### Full CI Check
+## From election to refund
 
-```bash
-just ci
+```console
+$ reactivegas group make-admin bruno       # propose it; the admins approve
+$ reactivegas group approve FKq            # approve a proposal by its first letters
+
+$ reactivegas money deposit bruno 50       # an admin takes Bruno's cash
+
+$ reactivegas purchase open oil            # an admin opens it and is its buyer
+$ reactivegas purchase pledge oil 20       # members pledge from their account
+$ reactivegas purchase accept oil bruno    # the buyer accepts each pledge
+
+$ reactivegas purchase ask oil             # the buyer asks the admins to vote
+$ reactivegas purchase vote oil yes        # each admin votes
+$ reactivegas purchase pay oil             # paid from the buyer's cash
+
+$ reactivegas purchase cancel oil          # or: cancelled, every pledge returned
 ```
 
-### Documentation
+An action the rules do not allow is refused with its reason and is not recorded.
 
-```bash
-just docs-serve   # Serve locally at http://localhost:8000
-just docs-build   # Build static site
+## How decisions are made
+
+- One admin alone can **add** a member. A member can **leave** alone, but the last
+  admin cannot leave while there are other members.
+- **Removing** a member, **making** or **unmaking** an admin and **changing the
+  rules** need the approval of at least half of the admins: two of three or of
+  four, three of five. The person who proposes still has to approve. A removed
+  admin is no longer an admin.
+- An open proposal is judged against the admins the group has at that moment.
+- **Paying for a purchase** needs the part of the admins chosen with `--majority`.
+
+## When somebody disappears
+
+An admin who signs nothing for the time given with `--silence` stops counting in
+votes. They stay an admin and keep their money, and count again as soon as they
+sign anything:
+
+```console
+$ reactivegas group present
 ```
 
-## Module Overview
+A decision about members, admins or rules that passes *only* because somebody is
+silent waits for the time given with `--wait`, so that they can come back and be
+counted. Votes on purchases do not wait.
 
-| Directory | Purpose |
-|-----------|---------|
-| `Core/` | Fundamental types and state management |
-| `Eventi/` | Economic event definitions (purchases, credits, etc.) |
-| `Applicazioni/` | Application logic and persistence |
-| `Server/` | SCGI web server |
-| `UI/` | User interface components |
-| `Lib/` | Utility libraries |
-| `Voci/` | Item/product management |
+If every admin is silent, the members choose a new one:
+
+```console
+$ reactivegas group choose-admin carla
+```
+
+This passes with at least half of the active members after the same wait, and any
+admin's signature in the meantime cancels it.
+
+## Your keys
+
+Your identity is in one file, readable by you alone. Copy it to a safe place:
+nobody can give it back to you. If a device is lost or stolen, use the copy to
+replace the key:
+
+```console
+$ reactivegas new-key
+```
+
+The web page keeps its own keys in the browser. The program does not believe the
+server: it rebuilds the group from everybody's signed actions each time, and
+refuses to show one that does not hold together.

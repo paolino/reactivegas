@@ -56,8 +56,16 @@ let
     };
   };
   parts = project.hsPkgs.reactivegas-coordinator.components;
+  library = package: package.components.library;
 in
 {
+  # What the page and the program must have in common
+  libraries = [
+    (library project.hsPkgs.reactivegas-coordinator)
+    project.hsPkgs.kelgroups.components.sublibs.pure
+    (library project.hsPkgs.keri-hs)
+  ];
+
   inherit (project) shell;
   rules = parts.exes.rules;
   program = parts.exes.reactivegas;
