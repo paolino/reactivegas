@@ -117,8 +117,17 @@ server is gone and whose admins did not move it starts only with
 A request to the server can be of 256 kilobytes at most, which leaves room for a
 group of about a thousand members, and the file of a group that moves in of 64 megabytes: a web server in front must let that through, as
 `client_max_body_size` does above. Each identity has one locked copy
-at most, and the server keeps 1000 for people who never signed anything in a group. How many requests somebody
-can make in a minute is for the web server in front to limit.
+at most. For people who never signed anything in a group the server keeps 1000 copies and 1000 lists of
+groups, and one identity starts at most 50 lists: none of these is ever deleted, since a copy may be
+somebody's only backup, so when the room is full a newcomer is told and can save to a file, and members
+are not touched.
+
+Of the identities that wait to be added the server keeps 200 for each group, and 2000 that name no
+group it has. When that room is full the one that has waited longest gives way to the newcomer, and is
+taken again by their own program, or with the request an admin has. Who was removed from a group can still
+change their key there, 100 times at most, until added again.
+
+How many requests somebody can make in a minute is for the web server in front to limit.
 
 ## Build from source
 

@@ -120,8 +120,17 @@ server non c'è più e che i responsabili non hanno spostato riparte solo con
 Una richiesta al server può essere al massimo di 256 kilobyte, che bastano per un
 gruppo di circa mille membri, e il file di un gruppo che si sposta di 64 megabyte: il server web che sta davanti deve lasciarlo passare, come fa
 `client_max_body_size` qui sopra. Ogni identità ha al massimo
-una copia chiusa, e il server ne tiene 1000 per chi non ha mai firmato nulla in un gruppo. Quante richieste si
-possono fare in un minuto lo limita il server web che sta davanti.
+una copia chiusa. Per chi non ha mai firmato nulla in un gruppo il server tiene 1000 copie e 1000 elenchi
+di gruppi, e una stessa identità ne apre al massimo 50: nessuno di questi viene mai cancellato, perché una
+copia può essere l'unica di qualcuno, quindi quando il posto è pieno chi arriva viene avvisato e può
+salvare su un file, e i membri non ne sono toccati.
+
+Delle identità che aspettano di essere aggiunte il server ne tiene 200 per ogni gruppo, e 2000 che non
+nominano un gruppo che ha. Quando il posto è pieno, quella che aspetta da più tempo lo lascia a chi
+arriva, e viene ripresa dal suo programma, o con la richiesta che ha un responsabile. Chi è stato tolto da
+un gruppo può ancora cambiare lì la sua chiave, al massimo 100 volte, finché non viene aggiunto di nuovo.
+
+Quante richieste si possono fare in un minuto lo limita il server web che sta davanti.
 
 ## Costruire dai sorgenti
 
