@@ -17,7 +17,7 @@ import Data.Maybe (fromMaybe)
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
 import KelGroups.Server (kelApp)
-import Network.Wai.Application.Static (defaultWebAppSettings, ssAddTrailingSlash, staticApp)
+import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Rules (moneyRules)
 import System.Environment (getExecutablePath)
@@ -35,4 +35,4 @@ serve port db web = do
                 hFlush stdout
     bracket (openMemberKels moneyRules clock db) closeMemberKels $ \kels ->
         Warp.runSettings settings $
-            kelApp kels (Just (staticApp (defaultWebAppSettings page){ssAddTrailingSlash = True}))
+            kelApp kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))

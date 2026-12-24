@@ -1,0 +1,38 @@
+:root {
+  --ink: #1f2a24; --soft: #5b6a61; --line: #d5ddd7; --paper: #f6f8f5; --card: #ffffff;
+  --act: #1c6b45; --act-ink: #ffffff; --bad: #9c2b1f; --bad-paper: #fbeae7; --good-paper: #e6f3ea;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #e4ebe6; --soft: #a0aea5; --line: #33403a; --paper: #131815; --card: #1c231f;
+    --act: #6cc596; --act-ink: #0d1a13; --bad: #f0a396; --bad-paper: #3a1f1b; --good-paper: #1b3325;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
+header { display: flex; align-items: baseline; justify-content: space-between; }
+h1 { font-size: 1.4rem; margin: .5rem 0; }
+h2 { font-size: 1.1rem; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+p { margin: .35rem 0; overflow-wrap: anywhere; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
+.note, .busy { color: var(--soft); font-size: .92rem; }
+.big { font-size: 1.8rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0; }
+.trouble, .said { padding: .6rem .8rem; border-radius: .5rem; position: sticky; top: .5rem; z-index: 1; }
+.trouble { background: var(--bad-paper); color: var(--bad); }
+.said { background: var(--good-paper); }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-top: .6rem; }
+label { display: block; margin-top: .6rem; flex: 1 1 12rem; }
+.row label { margin-top: 0; }
+label > span { display: block; font-size: .92rem; color: var(--soft); }
+input, select { width: 100%; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: .4rem; padding: .5rem; min-height: 2.75rem; }
+button { font: inherit; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--act); border-radius: .4rem; background: var(--act); color: var(--act-ink); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+code { display: block; overflow-wrap: anywhere; background: var(--paper); border-radius: .4rem; padding: .5rem; font-size: .85rem; }
+details { border-top: 1px solid var(--line); padding: .5rem 0; }
+summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; min-height: 2rem; }
+summary .who { font-weight: 600; overflow-wrap: anywhere; }
+summary .note { grid-column: 1 / -1; }
+.proposal { border-top: 1px solid var(--line); padding: .5rem 0; }

@@ -25,6 +25,7 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
+import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Model (Identity, Names, Purchase, Target, View, at, called, closing, decided, describe, duration, isAdmin, questionOn, readAmount, settingsText, share, showAmount)
@@ -361,9 +362,8 @@ render st = HH.main_ $
       [ HH.h1_ [ HH.text "Reactivegas" ]
       , if st.busy then HH.span [ cls "busy" ] [ HH.text "working…" ] else HH.text ""
       ]
+  , HH.div_ (maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text t.detail ] ]) st.trouble <> maybe [] (\s -> [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text s ] ]) st.said)
   ]
-    <> maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text t.detail ] ]) st.trouble
-    <> maybe [] (\s -> [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text s ] ]) st.said
     <> case st.me, st.loaded of
       Nothing, _ -> [ welcome st ] <> maybe [] (\l -> groupPage st "" l) st.loaded
       Just me, Just l -> groupPage st me.identity l
@@ -439,13 +439,15 @@ settingsFields st =
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st me l =
-  [ if member then mine else outside ]
-    <> (if v.money.stalled then [ HH.p [ cls "trouble" ] [ HH.text "The common fund is negative: no money goes out until a donation." ] ] else [])
-    <> map purchaseCard v.money.purchases
-    <> (if admin then [ newPurchase ] else [])
-    <> [ membersCard ]
-    <> (if admin then [ cashCard ] else [])
-    <> [ fundCard, decisionsCard, rulesCard, groupCard ]
+  [ HK.div_ $
+      [ Tuple "me" (if member then mine else outside) ]
+        <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
+        <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard p)) v.money.purchases
+        <> (if admin then [ Tuple "open" newPurchase ] else [])
+        <> [ Tuple "members" membersCard ]
+        <> (if admin then [ Tuple "cash" cashCard ] else [])
+        <> [ Tuple "fund" fundCard, Tuple "proposals" decisionsCard, Tuple "rules" rulesCard, Tuple "group" groupCard ]
+  ]
   where
   v = l.view
   name = called st.names
@@ -454,6 +456,9 @@ groupPage st me l =
   alone = v.admins == [ me ] || (admin && v.presentAdmins == [ me ])
   amountButton key label done make =
     row [ field st key "Amount", button st (SignAmount done make key) label ]
+
+  stalled = HH.p [ cls "trouble" ]
+    [ HH.text "The common fund is negative: no money goes out until a donation." ]
 
   outside = card "You are not a member of this group yet"
     [ note "Give this identifier to an admin:", HH.code_ [ HH.text me ] ]
@@ -546,8 +551,17 @@ groupPage st me l =
   typed key = fromMaybe "" (Object.lookup key st.inputs)
 
   membersCard = card "Members" $
-    map
-      ( \i -> HH.details_
+    [ HK.div_ (map (\i -> Tuple i (memberRow i)) v.members) ]
+      <>
+        if admin then
+          [ row
+              [ field st "add" "Identifier of a new member"
+              , button st (Sign "Added." (encodeJson { t: "add", member: String.trim (typed "add") })) "Add"
+              ]
+          ]
+        else []
+
+  memberRow i = HH.details_
           [ HH.summary_
               [ HH.span [ cls "who" ] [ HH.text (name i) ]
               , HH.span_ [ HH.text (showAmount (at i v.money.accounts)) ]
@@ -575,16 +589,6 @@ groupPage st me l =
               row [ button st (propose "elect" i) "Propose as the new admin" ]
             else HH.text ""
           ]
-      )
-      v.members
-      <>
-        if admin then
-          [ row
-              [ field st "add" "Identifier of a new member"
-              , button st (Sign "Added." (encodeJson { t: "add", member: String.trim (typed "add") })) "Add"
-              ]
-          ]
-        else []
 
   propose kind i =
     Sign "Proposed. It needs the approval of the others." (encodeJson { t: "propose", mutation: { t: kind, member: i } })
