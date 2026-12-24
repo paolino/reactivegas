@@ -713,10 +713,6 @@ installed. -/
 local macro "OneAnswer " s:term:max : term =>
   `(∀ t, ((($s).live).filter (fun a => decide (a.target = t))).length ≤ 1)
 
-theorem oneAnswer_of_sublist {s t : State} (hl : t.live.Sublist s.live)
-    (hs : OneAnswer s) : OneAnswer t :=
-  fun target => Nat.le_trans (hl.filter _).length_le (hs target)
-
 theorem oneAnswer_syncAuth {s : State} (votes : KelGroups.Vote.VoteState)
     (hs : OneAnswer s) : OneAnswer (syncAuth s votes) := by
   intro t
@@ -794,7 +790,7 @@ theorem oneAnswer_appFoldCore {auth : BackdonateAuth}
     exact hframe (ofOption_ok h) hs
 
 theorem oneAnswer_prune (s : State) (hs : OneAnswer s) : OneAnswer (pruneAuth s) :=
-  oneAnswer_of_sublist (pruneAuth_live_sublist s) hs
+  fun t => Nat.le_trans ((pruneAuth_live_sublist s).filter _).length_le (hs t)
 
 theorem oneAnswer_told (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
     (C : Assumptions) (skew : Nat) (happenings : List KelGroups.Sovereign.Happening)
