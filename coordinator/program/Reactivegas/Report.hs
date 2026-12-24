@@ -14,6 +14,7 @@ module Reactivegas.Report (
 
 import Data.Text (Text)
 import Data.Text qualified as T
+import KelGroups.Address (addressText)
 import KelGroups.Group (
     Config (..),
     Group (..),
@@ -132,6 +133,7 @@ describe name = \case
     Revoke x -> "end the admin role of " <> name x
     Elect x -> "choose " <> name x <> " as the new admin"
     Configure c -> "change the rules (" <> T.intercalate "; " (rules c) <> ")"
+    MoveTo there -> "move the group to " <> addressText there
 
 -- | A number of seconds in the largest units that fit.
 ago :: Integer -> Text

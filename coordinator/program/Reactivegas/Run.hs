@@ -38,7 +38,7 @@ import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Group (
     Config (Config),
-    Group (..),
+    Group (groupRoster),
     Payload (App, Genesis, Leave, Propose),
     actionAnchor,
     silentMembers,

@@ -514,34 +514,34 @@
     "kelgroups": {
       "flake": false,
       "locked": {
-        "lastModified": 1798123729,
-        "narHash": "sha256-A1tBnIUwLDWN1BZXr6YCk7wDQu9aKvxIhbtiYXINn6M=",
+        "lastModified": 1798127812,
+        "narHash": "sha256-DEA3geZmoE/Z+JDVkaEF0DEzFW0gBOV/G1iIQzdDcvQ=",
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "f8dcca4744a88f9fad444f835d5bc21f4849bc80",
+        "rev": "92ac6b7b0be6858d2b8d7d8a21bd0d498ff52368",
         "type": "github"
       },
       "original": {
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "f8dcca4744a88f9fad444f835d5bc21f4849bc80",
+        "rev": "92ac6b7b0be6858d2b8d7d8a21bd0d498ff52368",
         "type": "github"
       }
     },
     "keri-hs": {
       "flake": false,
       "locked": {
-        "lastModified": 1798096077,
-        "narHash": "sha256-j9aX6e0GfEiJqT5xaklG1DAJJcAlOSHOUGoKrhhO1zI=",
+        "lastModified": 1798126175,
+        "narHash": "sha256-MuNi8R8qA9GPPl/Vz3D5URKhQyJBpLoZmb+KTZmmbdg=",
         "owner": "paolino",
         "repo": "keri-hs",
-        "rev": "fa4721e92c9902ad9f278cd3e53cfbae2ecfab53",
+        "rev": "92352ee75ce7dc933ddce02a833ff12720e3e2ec",
         "type": "github"
       },
       "original": {
         "owner": "paolino",
         "repo": "keri-hs",
-        "rev": "fa4721e92c9902ad9f278cd3e53cfbae2ecfab53",
+        "rev": "92352ee75ce7dc933ddce02a833ff12720e3e2ec",
         "type": "github"
       }
     },
