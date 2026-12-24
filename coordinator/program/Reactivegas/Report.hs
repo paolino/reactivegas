@@ -28,22 +28,25 @@ import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Money
+import Reactivegas.Reading (NotCounted (..), Seen (..))
 
--- | The whole group at a time, with the reader's names for its members.
-report :: (Text -> Text) -> Integer -> Group -> Money -> [Text]
-report name now g m =
+-- | The whole group as seen, with the reader's names for its members.
+report :: (Text -> Text) -> Seen -> [Text]
+report name Seen{latest = g, money = m, time = now, notCounted} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
         , section "Purchases" (map purchase (purchases m))
         , section "Shares of the common fund" shares
         , section "Proposals" (map proposal (proposals g))
+        , section "Recorded and not counted" (map wrong notCounted)
         , section "Rules" (rules (config g))
         ]
   where
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showAmount
+    wrong NotCounted{by, at, why} = name by <> ", " <> ago (max 0 (now - at)) <> " ago: " <> why
     negative
         | stalled m = "  (negative: no money goes out until a donation)"
         | otherwise = ""

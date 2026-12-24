@@ -19,6 +19,7 @@ import Data.Text qualified as T
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Access (defaultLimits, newAccess)
 import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
+import KelGroups.Reading (nothingInClear)
 import KelGroups.Server (kelApp)
 import Network.Wai (pathInfo, requestMethod)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, staticApp)
@@ -26,7 +27,6 @@ import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
 import Reactivegas.Limits (largest, upTo)
-import Reactivegas.Rules (moneyRules)
 import System.Environment (getExecutablePath)
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hFlush, stdout)
@@ -57,7 +57,7 @@ serve port db web contact given = do
                 putStrLn ("Members reach it as " <> T.unpack (T.intercalate ", " names))
                 hFlush stdout
     access <- newAccess defaultLimits (`elem` names) clock
-    bracket (openMemberKels moneyRules clock db) closeMemberKels $ \kels ->
+    bracket (openMemberKels nothingInClear clock db) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
             Warp.runSettings settings . small . copies . asked $

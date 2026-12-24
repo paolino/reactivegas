@@ -35,6 +35,7 @@ library
     Reactivegas.Locked
     Reactivegas.Money
     Reactivegas.Page
+    Reactivegas.Reading
     Reactivegas.Request
     Reactivegas.Rules
 
@@ -62,6 +63,7 @@ test-suite money
   other-modules:
     LeanSpec
     MoneySpec
+    ReadingSpec
 
   build-depends:
     , aeson                    >=2.1  && <2.3

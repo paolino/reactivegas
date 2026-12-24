@@ -6,7 +6,8 @@ License     : BSD-3-Clause
 
 A copy is the signed histories of the members, with no key and none of the
 names people gave to each other. It is never trusted: whoever gives or takes
-one replays it whole, with the group's rules and the money's.
+one replays it whole, with the group's rules. What is locked in it opens for its
+members alone.
 -}
 module Reactivegas.Move (
     Checked (..),
@@ -30,16 +31,15 @@ import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (..), Started (..), decodeCopy, startGroup)
 import KelGroups.Group (Group (place), Hosted (..), Stepped (stepGroup), actionDigest, chainActions, clockSkew, emptyGroup, moveOf, step)
 import KelGroups.Kel.Store (StoreRefusal (..))
+import KelGroups.Reading (nothingInClear)
 import KelGroups.Replay (replayChain)
 import Keri.Event (eventDigest)
 import Keri.Kel (SignedEvent (event))
-import Reactivegas.Money (Money)
-import Reactivegas.Rules (moneyRules)
 
 -- | A copy that holds together, and the group it is.
 data Checked = Checked
     { copy :: Copy
-    , state :: (Group, Money)
+    , state :: Group
     , latest :: Text
     -- ^ The digest of its last action
     , places :: [(Text, Maybe Address)]
@@ -51,7 +51,7 @@ checked :: Integer -> ByteString -> Either Text Checked
 checked now body = do
     copy <- first (const "This is not a copy of a group.") (eitherDecode body >>= decodeCopy)
     started <- first (whyNot . CopyRefused) (startGroup now Nothing Recover nobody copy)
-    state <- first (whyNot . uncurry AppRefusedCopy) (replayChain moneyRules (startedChain started))
+    state <- fst <$> first (whyNot . uncurry AppRefusedCopy) (replayChain nothingInClear (startedChain started))
     let actions = chainActions (startedChain started)
         after = drop 1 (scanl (\g a -> stepGroup (step clockSkew g (moveOf a))) emptyGroup actions)
         places = zip (map actionDigest actions) (map place after)

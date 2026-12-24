@@ -37,22 +37,24 @@ import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Address (Address, addressText)
+import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (copyGroup))
 import KelGroups.Group (
     Config (Config),
     Group (groupRoster),
     Payload (App, Genesis, Leave, Propose),
-    actionAnchor,
     silentMembers,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (MemberKel)
-import KelGroups.Replay (advanceTo)
+import KelGroups.Kel (MemberKel, kelPrefix)
+import KelGroups.Reading (Reader, Unwritten (NoCopyFor, Unread))
+import KelGroups.Reading qualified as Reading (Unwritten (Refused))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
+import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
@@ -84,9 +86,9 @@ import Reactivegas.Options (
     ShareCommand (..),
  )
 import Reactivegas.Options qualified as Options
+import Reactivegas.Reading qualified as Reading
 import Reactivegas.Report (ago, describe, report)
 import Reactivegas.Request
-import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
@@ -230,6 +232,7 @@ told = \case
     Refused "notAMember" _ -> "You are not a member of this group: no admin has added you yet, or you are no longer in it. (notAMember)"
     Refused name detail -> "Refused: " <> detail <> " (" <> name <> ")"
     NotBelievable e -> "What the server shows does not hold together: " <> e
+    CannotRead e -> e
   where
     replaced = "The server does not take the key kept here: it was replaced on another computer or browser. Bring the new one here with identity download, or identity load."
 
@@ -656,6 +659,7 @@ data Seen = Seen
     -- ^ Where it is now, once the admins moved it
     , recorded :: Text -> Bool
     -- ^ Whether an event, by its digest, is in the histories replayed
+    , within :: Reading.Seen
     }
 
 see :: Actor -> IO Seen
@@ -664,13 +668,16 @@ see = believed . look
 look :: Actor -> IO (Either Problem Seen)
 look a = do
     clock <- now
-    fmap (shown clock) <$> fetchGroup (session a) (group (held (me a)))
+    fmap shown <$> fetchGroup (session a) (reader a) clock (group (held (me a)))
   where
-    shown clock (kels, headDigest, moved, state) =
-        let time = max (Group.lastTime (fst state)) clock
-            (latest, money) = advanceTo moneyRules time state
-            recorded digest = any (holdsEvent digest) kels
-         in Seen{latest, money, headDigest, gid = group (held (me a)), time, histories = kels, moved, recorded}
+    shown (kels, headDigest, moved, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) =
+        Seen{latest, money, headDigest, gid = group (held (me a)), time, histories = kels, moved, recorded, within}
+      where
+        recorded digest = any (holdsEvent digest) kels
+
+-- | Who reads: the identity, with every key it has had.
+reader :: Actor -> Reader
+reader a = Reading.readerOf (identity (held (me a))) (keys a)
 
 {- | Sign what the given function chooses on the group as it stands, and
 send it. It is done when the histories, read again, hold it: the server's
@@ -693,7 +700,7 @@ signed a choose = go (5 :: Int) []
     go n tried = do
         seen <- see a
         payload <- choose seen
-        (digest, answer) <- send a tried (time seen) (Just (gid seen, headDigest seen)) payload
+        (digest, answer) <- send a tried (time seen) (Just seen) payload
         confirmed a digest answer >>= \case
             Right there -> pure (digest, there)
             Left (Refused name _)
@@ -739,18 +746,32 @@ send ::
     Actor ->
     [Text] ->
     Integer ->
-    Maybe (Text, Text) ->
+    Maybe Seen ->
     Payload ->
     IO (Text, Either Problem ())
-send a tried time place' payload = do
+send a tried time seen payload = do
     kel <- believed (ownHistory (session a))
     case find (`holdsEvent` kel) tried of
         Just digest -> pure (digest, Right ())
         Nothing -> do
-            event <-
-                maybe wrongKeys pure $
-                    interaction (keys a) (actionAnchor time place' payload) kel
+            fresh <- getRandomBytes 56 >>= maybe (stop "No good random numbers here.") pure . Reading.freshFrom
+            others <- maybe (pure Map.empty) (arriving payload) seen
+            let known' = Map.insert (kelPrefix kel) kel (maybe Map.empty histories seen <> others)
+                here = (\s -> (gid s, within s)) <$> seen
+            anchor <- either (stop . unsigned) pure (Reading.signedAnchor (reader a) known' here fresh time payload)
+            event <- maybe wrongKeys pure (interaction (keys a) anchor kel)
             (,) (eventDigest (Keri.event event)) <$> submit (at a) event
+  where
+    -- The key of who comes in: the group's is locked for them now
+    arriving (Group.Add who) s
+        | who `Map.notMember` histories s =
+            Map.singleton who <$> believed (historyIn (session a) (gid s) who)
+    arriving _ _ = pure Map.empty
+    unsigned = \case
+        Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.Unreadable stopped)))
+        Reading.Unwritten (Reading.Refused AppRefusal{refusalClass, refusalDetail}) -> told (Refused refusalClass refusalDetail)
+        Reading.Unwritten (NoCopyFor who) -> "There is no key to give to " <> T.intercalate ", " who <> "."
+        Reading.OutOfPlace -> "This group is there already."
 
 -- | A name the user gave, or the first letters of an identifier.
 resolve :: Home -> [Text] -> Text -> IO Text
@@ -796,8 +817,10 @@ inGroup folder h = \case
             else do
                 T.putStrLn ("Group " <> gid seen <> "\n")
                 for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
+                for_ (Reading.comesFrom (within seen)) $ \who ->
+                    T.putStrLn ("What you see here comes from " <> called h who <> " alone, until somebody else signs something.\n")
                 mapM_ T.putStrLn $
-                    report (called h) (time seen) (latest seen) (money seen)
+                    report (called h) (within seen)
     List' -> listGroups folder h
     Create rules -> create folder h rules
     Use which -> do
@@ -817,7 +840,7 @@ inGroup folder h = \case
     MakeAdmin who -> propose who Group.Grant
     UnmakeAdmin who -> propose who Group.Revoke
     ChooseAdmin who -> propose who Group.Elect
-    ChangeRules rules -> proposal (const (pure (Group.Configure (settings rules))))
+    ChangeRules rules -> proposal (\seen -> pure (Group.Configure (settings (Group.rulesVersion (Group.config (latest seen))) rules)))
     Options.Approve which -> do
         (_, a) <- current h
         seen <- sign a $ \seen -> do
@@ -841,7 +864,7 @@ inGroup folder h = \case
         (_, a) <- current h
         (_, body) <- wholeGroup a
         writeWhole to body
-        T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file can read the group and start it again on a server; nobody can sign with it.")
+        T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file sees who the members are and when they signed, and can start the group again on a server. Only a member reads the rest, and nobody can sign with it.")
     Move there -> do
         voted <- either stop pure (placeOf there)
         proposal (const (pure (Group.MoveTo voted)))
@@ -903,6 +926,8 @@ inGroup folder h = \case
             , "admins" .= Group.admins (groupRoster (latest seen))
             , "silent" .= silentMembers (latest seen)
             , "money" .= encodeMoney (money seen)
+            , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.why n] | n <- Reading.notCounted (within seen)]
+            , "comesFrom" .= Reading.comesFrom (within seen)
             ]
 
 -- --------------------------------------------------------
@@ -964,7 +989,7 @@ follow folder h to file = do
     served <- either (const (pure Nothing)) (const (Just <$> (actor h m >>= wholeGroup))) here
     let known' = foldl' learn [] (catMaybes [served, given])
         inUse = Locked.server (held m)
-        votedIn = fmap urlOf . Group.place . fst . state . fst
+        votedIn = fmap urlOf . Group.place . state . fst
         -- What was voted after what the server in use has. A vote it has had
         -- does not send away from it.
         news = do
@@ -1049,7 +1074,7 @@ recover file db at = do
     unless ready $ stop ("There is no server file " <> T.pack db <> ".")
     body <- LB.readFile file
     clock <- now
-    Checked{copy, state = (g, _)} <- either stop pure (checked clock body)
+    Checked{copy, state = g} <- either stop pure (checked clock body)
     let gid = copyGroup copy
     to <- connect at
     done <- withFounders db $ \fs -> recovering fs body (startHere to gid body)
@@ -1063,10 +1088,14 @@ recover file db at = do
             T.putStrLn ("Its last action is of " <> ago (max 0 (clock - Group.lastTime g)) <> " ago: what came later is not in this copy.")
             T.putStrLn ("Its members go on here with: reactivegas group follow --server " <> at)
 
-settings :: Rules -> Config
-settings Rules{majority, silence, wait} =
+{- | The settings of a group, with the version its rules of the money have: a
+vote on the others does not change it.
+-}
+settings :: Natural -> Rules -> Config
+settings version Rules{majority, silence, wait} =
     Config
-        { Group.silence = silence
+        { Group.rulesVersion = version
+        , Group.silence = silence
         , Group.wait = wait
         , Group.threshold = case majority of
             MoreThan a b -> Group.MoreThan (fromInteger a) (fromInteger b)
@@ -1121,7 +1150,7 @@ create folder h0 rules = do
     for_ (inceptionOf h m) (believed . announce to i (keysOf h m))
     a <- actor h m
     moment <- now
-    (digest, answer) <- send a [] moment Nothing (Genesis (settings rules))
+    (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
     confirmed a digest answer >>= \case
         Right _ -> pure ()
         Left (Refused "notAllowed" detail) ->

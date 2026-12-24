@@ -21,6 +21,7 @@ module Reactivegas.Identity (
     Seed,
     seedFromBytes,
     newSeed,
+    seedBytes,
     seedText,
     readSeed,
 
@@ -109,6 +110,10 @@ seedFromBytes bytes = do
 seedText :: Seed -> Text
 seedText (Seed KeyPair{secretKey}) =
     TE.decodeUtf8 (convertToBase Base16 (convert secretKey :: ByteString))
+
+-- | The 32 bytes a copy of a group's key is opened with.
+seedBytes :: Seed -> ByteString
+seedBytes (Seed KeyPair{secretKey}) = convert secretKey
 
 readSeed :: Text -> Maybe Seed
 readSeed =

@@ -10,22 +10,27 @@ The page fetches, stores and draws; everything that decides something is
 asked here, by one JSON question with one JSON answer. The answer is
 @{"ok": ..}@ or @{"error": <name>, "detail": <sentence>}@.
 
-> {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n}
+> {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
+>  "identity": .., "secrets": [..], "tag": ..}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
 >  "vouching": {"group": .., "tag": .., "history": [<event>]} | null}
 > {"ask": "replace", "secrets": [..], "tag": .., "history": [<event>]}
 > {"ask": "sign", "history": [<event>], "secrets": [..], "tag": .., "time": n,
->  "place": {"group": .., "head": ..} | null, "payload": <group payload>}
+>  "place": {"group": .., "head": ..} | null, "payload": <group payload>,
+>  "histories": {<id>: [<event>]}, "random": [<64 hex>, <64 hex>]}
 > {"ask": "prove", "secrets": [..], "tag": .., "host": .., "reader": ..,
 >  "challenge": .., "attempt": n}
 
-@see@ checks every history from its first event and replays the group and
-its money; with @"signed": <digest>@ it also says, as @recorded@, whether
+@see@ checks every history from its first event, replays the group and opens
+what its members wrote for the identity that asks. What counts for nothing is
+@notCounted@, and @comesFrom@ is who let them in, until somebody else signs.
+With @"signed": <digest>@ it also says, as @recorded@, whether
 that event is part of what it replayed. @identity@, @request@, @replace@ and
 @sign@ answer with a signed event to be posted and its digest as @signed@.
 @replace@ gives the next rotation towards the newest secret, and no event once
-the identity is there. @sign@ takes the digests of earlier attempts as
+the identity is there. @sign@ locks what concerns the money, on the group as these histories have it;
+to let somebody in they hold theirs too. It takes the digests of earlier attempts as
 @tried@: if the history holds one, that one is the answer, with no event.
 Otherwise the new event takes its place in the history, which can never hold
 both. @prove@ signs a challenge of the server with one of the keys the
@@ -85,13 +90,12 @@ import Data.Maybe (listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
-import KelGroups.App (AppRules)
+import KelGroups.App (AppRefusal (..))
 import KelGroups.Group (
-    Group (config, groupRoster, lastTime, proposals),
+    Group (config, groupRoster, proposals),
     Payload (..),
     Proposal (..),
     Roster (..),
-    actionAnchor,
     decodePayload,
     encodePayload,
     presentAdmins,
@@ -100,12 +104,13 @@ import KelGroups.Group (
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
-import KelGroups.Replay (advanceTo, replayGroup)
+import KelGroups.Reading (Unwritten (..))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Reactivegas.Identity (
     Purpose (..),
+    holdsKey,
     identityFor,
     interaction,
     keysFor,
@@ -116,9 +121,8 @@ import Reactivegas.Identity (
  )
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
-import Reactivegas.Money (Money)
+import Reactivegas.Reading
 import Reactivegas.Request
-import Reactivegas.Rules (moneyRules)
 
 -- | A question that cannot be answered: a name and a sentence.
 data Trouble = Trouble Text Text
@@ -145,16 +149,14 @@ parse = withObject "question" $ \o -> do
             histories <- o .: "histories"
             asked <- o .: "now"
             mine <- o .:? "signed"
+            who <- o .: "identity"
+            keys <- keysOf o
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
-                state <-
-                    first (Trouble "groupNotBelievable" . T.pack . show) $
-                        replayGroup rules kels group headDigest
-                let now = max asked (lastTime (fst state))
+                seen <- seenBy (readerOf who keys) asked kels group headDigest
                 pure $
                     encodeGroup
-                        now
-                        (advanceTo rules now state)
+                        seen
                         ( maybe
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
@@ -243,14 +245,21 @@ parse = withObject "question" $ \o -> do
                         )
             tried <- maybe [] id <$> o .:? "tried"
             payload <- o .: "payload" >>= either fail pure . decodePayload
+            histories <- maybe Map.empty id <$> o .:? "histories"
+            fresh <- o .: "random" >>= traverse bytes >>= maybe (fail "random: two are needed") pure . freshFrom . B.take 56 . B.concat
             pure $ do
                 kel <- history events
                 case filter (`elem` digests kel) (tried :: [Text]) of
                     there : _ -> pure (object ["event" .= Null, "signed" .= there])
                     [] -> do
-                        event <-
-                            maybe wrongKeys Right $
-                                interaction secrets (actionAnchor time place payload) kel
+                        others <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
+                        if holdsKey secrets kel then Right () else wrongKeys
+                        let me = readerOf (kelPrefix kel) secrets
+                            kels = Map.insert (kelPrefix kel) kel others
+                        here <- forM place $ \(group, headDigest) ->
+                            (group,) <$> seenBy me time kels group headDigest
+                        anchor <- first unsigned (signedAnchor me kels here fresh time payload)
+                        event <- maybe wrongKeys Right (interaction secrets anchor kel)
                         pure $
                             object
                                 [ "event" .= wire event
@@ -312,7 +321,14 @@ parse = withObject "question" $ \o -> do
                 asum [openList s sealed | s <- reverse secrets]
         other -> fail ("unknown question " <> show other)
   where
-    rules = moneyRules :: AppRules Money
+    seenBy me now kels group headDigest =
+        first notRead (seeGroup me now kels group headDigest)
+    notRead e = Trouble (case e of NotBelievable _ -> "groupNotBelievable"; _ -> "groupNotReadable") (unreadable e)
+    unsigned = \case
+        Unwritten (Unread stopped) -> Trouble "groupNotReadable" (unreadable (Unreadable stopped))
+        Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
+        Unwritten (NoCopyFor who) -> Trouble "noKeyFor" (T.intercalate ", " who)
+        OutOfPlace -> Trouble "notAQuestion" "the group is there already, or not yet"
     wrongKeys :: Either Trouble a
     wrongKeys =
         Left (Trouble "wrongKeys" "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
@@ -380,11 +396,11 @@ wire =
     either error id . eitherDecode . encodingToLazyByteString . encodeSignedEvent
 
 -- | A group and its money at a time, for pages and scripts.
-encodeGroup :: Integer -> (Group, Money) -> [Pair] -> Value
-encodeGroup now (g, m) more =
+encodeGroup :: Seen -> [Pair] -> Value
+encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} more =
     object $
         more
-            <> [ "time" .= now
+            <> [ "time" .= time
                , "members" .= members (groupRoster g)
                , "admins" .= admins (groupRoster g)
                , "silent" .= silentMembers g
@@ -392,6 +408,8 @@ encodeGroup now (g, m) more =
                , "rules" .= encodePayload (Genesis (config g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
+               , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= why] | NotCounted{by, at, why} <- notCounted]
+               , "comesFrom" .= comesFrom
                ]
   where
     proposal Proposal{proposalId, proposer, mutation, approvals, due} =

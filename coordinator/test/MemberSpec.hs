@@ -212,6 +212,20 @@ main = hspec $ do
                         >>= field "recorded"
             recorded addDigest `shouldBe` Just (Bool True)
             recorded "EsomethingElse" `shouldBe` Just (Bool False)
+        it "has what concerns the money locked, and opens it for its members" $ do
+            let deposit =
+                    signAgain [] annaEvents 3000 (object ["group" .= group, "head" .= addDigest]) $
+                        object ["t" .= ("app" :: Text), "data" .= object ["t" .= ("deposit" :: Text), "member" .= brunoHere, "amount" .= (1234 :: Int)]]
+                shown = field "ok" (see [(annaHere, annaEvents <> [ok "event" deposit]), (brunoHere, brunoEvents)] 5000)
+            written (ok "event" deposit) `shouldNotSatisfy` (\w -> "deposit" `T.isInfixOf` w || "1234" `T.isInfixOf` w)
+            (shown >>= field "money" >>= field "accounts" >>= field (Key.fromText brunoHere)) `shouldBe` Just (Number 1234)
+            (shown >>= field "notCounted") `shouldBe` Just (toJSON ([] :: [Value]))
+        it "is not signed when the rules of the money refuse it, with the reason" $ do
+            let tooMuch =
+                    signAgain [] annaEvents 3000 (object ["group" .= group, "head" .= addDigest]) $
+                        object ["t" .= ("app" :: Text), "data" .= object ["t" .= ("withdraw" :: Text), "member" .= brunoHere, "amount" .= (1 :: Int)]]
+            field "error" tooMuch `shouldNotBe` Nothing
+            field "ok" tooMuch `shouldBe` Nothing
   where
     anna = [secretOf 1]
     bruno = [secretOf 2]
@@ -258,6 +272,8 @@ main = hspec $ do
             , ("time", toJSON time)
             , ("place", place)
             , ("payload", payload)
+            , ("histories", object [Key.fromText i .= es | place /= Null, (i, es) <- [(brunoHere, brunoEvents), (annaHere, events)]])
+            , ("random", toJSON [T.replicate 64 (T.pack (show (time `mod` 10))), T.replicate 64 "a"])
             ]
     see = seeAbout []
     seeAbout more histories now =
@@ -267,6 +283,9 @@ main = hspec $ do
             , ("head", String addDigest)
             , ("histories", object [Key.fromText i .= es | (i, es) <- histories])
             , ("now", Number now)
+            , ("identity", String annaHere)
+            , ("secrets", toJSON (map secretText anna))
+            , ("tag", "aa")
             ]
                 <> more
     rules =

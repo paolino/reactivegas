@@ -21,6 +21,7 @@ module Reactivegas.Client (
     Session,
     signIn,
     ownHistory,
+    historyIn,
     fetchGroup,
     announce,
     submit,
@@ -53,7 +54,7 @@ import KelGroups.Group (Group (place))
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
-import KelGroups.Replay (replayGroup)
+import KelGroups.Reading (Reader)
 import Keri.Event (eventDigest)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -71,8 +72,8 @@ import Network.HTTP.Client (
 import Network.HTTP.Client.TLS (tlsManagerSettings)
 import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity (Seed, signWith)
-import Reactivegas.Money (Money)
-import Reactivegas.Rules (moneyRules)
+import Reactivegas.Reading (Seen (latest), seeGroup, unreadable)
+import Reactivegas.Reading qualified as Reading
 
 data Server = Server
     { manager :: Manager
@@ -91,6 +92,8 @@ data Problem
       Refused Text Text
     | -- | The server's answer does not hold together
       NotBelievable Text
+    | -- | The group is as it should be, and this member cannot read it
+      CannotRead Text
     deriving stock (Eq, Show)
 
 -- | What a refusal carries.
@@ -213,39 +216,49 @@ historyAt Session{server, token} path prefix = do
 ownHistory :: Session -> IO (Either Problem MemberKel)
 ownHistory session@Session{reader} = historyAt session ("/kel/" <> reader) reader
 
+{- | The history of somebody of a group, or of somebody who asks to join it
+and whom an admin is letting in.
+-}
+historyIn :: Session -> Text -> Text -> IO (Either Problem MemberKel)
+historyIn session gid who = historyAt session ("/groups/" <> gid <> "/kel/" <> who) who
+
 data Index = Index Text [Text] (Maybe Text)
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
         Index <$> o .: "head" <*> (o .: "kels" >>= traverse (.: "prefix")) <*> o .:? "movedTo"
 
-{- | A group and its money, rebuilt from the histories of everyone who is or
-was in it, with those histories, the last action, and the address it has moved
+{- | A group and its money, read by one of its members and rebuilt from the
+histories of everyone who is or was in it, with those histories, the last action, and the address it has moved
 to: the one its admins voted, if the server says that it is no longer there.
 -}
 fetchGroup ::
     Session ->
+    Reader ->
+    Integer ->
     Text ->
-    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, (Group, Money)))
-fetchGroup session@Session{server, token} gid = do
+    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Seen))
+fetchGroup session@Session{server, token} me now gid = do
     answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
         Right (Index headDigest prefixes moved) -> do
             fetched <-
                 traverse
-                    (\p -> historyAt session ("/groups/" <> gid <> "/kel/" <> p) p)
+                    (historyIn session gid)
                     prefixes
             pure $ do
                 kels <- sequence fetched
                 let known = Map.fromList [(kelPrefix k, k) | k <- kels]
-                state <-
-                    believe . first show $
-                        replayGroup moneyRules known gid headDigest
-                let voted = place (fst state)
+                seen <- first notRead (seeGroup me now known gid headDigest)
+                let voted = place (latest seen)
                 unless (isNothing moved || moved == fmap addressText voted) $
                     believe (Left "it says that the group has moved where its admins did not vote")
-                pure (known, headDigest, voted <* moved, state)
+                pure (known, headDigest, voted <* moved, seen)
+  where
+    notRead e = case e of
+        Reading.NotBelievable _ -> NotBelievable (unreadable e)
+        _ -> CannotRead (unreadable e)
 
 -- | Whether a history holds an event, by its digest.
 holdsEvent :: Text -> MemberKel -> Bool

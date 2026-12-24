@@ -28,7 +28,7 @@ import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status5
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
-import System.Directory (copyFile, createDirectory)
+import System.Directory (copyFile, createDirectory, listDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -97,6 +97,47 @@ main = hspec $
             refuses w "carla" ["group", "present"] "notAMember"
             says w "carla" ["group", "list"] "you are not a member"
             says w "bruno" ["group", "list"] "you are a member"
+
+        it "keeps from the server what members write" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["money", "deposit", "bruno", "73.19"] "73.19 deposited"
+            says w "anna" ["purchase", "open", "strawberries"] "open for pledges"
+            says w "bruno" ["purchase", "pledge", "strawberries", "41.07"] "41.07 pledged"
+            stored <- readable (folderOf w)
+            -- The file is the right one: it says who the members are
+            carla <- identifier w "carla"
+            stored `shouldSatisfy` (T.pack carla `T.isInfixOf`)
+            for_ ["strawberries", "amount", "deposit", "pledge"] $ \word ->
+                (word, word `T.isInfixOf` stored) `shouldBe` (word, False)
+            -- Bruno is removed and hears nothing more; the others go on alike
+            says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
+            refuses w "bruno" ["group", "show"] "notAMember"
+            one <- output w "anna" ["group", "show", "--json"]
+            two <- output w "carla" ["group", "show", "--json"]
+            money one `shouldBe` money two
+
+        it "tells a newcomer who the accounts come from, until somebody else signs" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            _ <- member w "carla"
+            group <- groupOf w "anna"
+            asked <- request w "carla" group []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            says w "carla" ["group", "show"] "alone, until somebody else signs something"
+            says w "anna" ["group", "present"] "taking part"
+            says w "carla" ["group", "show"] "alone, until somebody else signs something"
+            says w "bruno" ["group", "present"] "taking part"
+            now' <- output w "carla" ["group", "show"]
+            now' `shouldNotSatisfy` ("alone" `isInfixOf`)
+
+        it "lets in who replaced their key after asking" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            _ <- member w "bruno"
+            group <- groupOf w "anna"
+            asked <- request w "bruno" group []
+            says w "bruno" ["new-key"] "replaced"
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            says w "bruno" ["group", "show"] "Members"
 
         it "has an identity for each group, and finds them all with the secret" $ withServer $ \w -> do
             [anna, _] <- start w "anna" ["bruno"]
@@ -681,11 +722,14 @@ main = hspec $
   where
     damaged whole =
         [ ("cut", LB.take (LB.length whole - 1) whole)
-        , ("amount", swapped "7" "8")
+        , ("money", altered)
         , ("other", LB.pack "{}")
         ]
       where
-        swapped a b = LB.fromStrict (T.encodeUtf8 (T.replace ("\"amount\":" <> a) ("\"amount\":" <> b) (T.decodeUtf8 (LB.toStrict whole))))
+        -- One letter of what the last action has locked
+        altered = LB.fromStrict (T.encodeUtf8 (upTo <> letter (T.take 1 rest) <> T.drop 1 rest))
+        (upTo, rest) = T.breakOnEnd "\"locked\":\"" (T.decodeUtf8 (LB.toStrict whole))
+        letter a = if a == "A" then "B" else "A"
     money shown = Map.lookup "money" =<< (decode (LB.pack shown) :: Maybe (Map.Map String Value))
 
 data World = World
@@ -901,6 +945,12 @@ start w founder others = do
         , name /= who
         ]
     pure people
+
+-- | Everything the server keeps, as text.
+readable :: FilePath -> IO T.Text
+readable folder = do
+    files <- filter ("group.db" `isPrefixOf`) <$> listDirectory folder
+    T.concat <$> mapM (fmap T.decodeLatin1 . B.readFile . (folder </>)) files
 
 proposalOf :: World -> String -> IO String
 proposalOf w what = do
