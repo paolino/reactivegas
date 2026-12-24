@@ -434,7 +434,9 @@ settle kept = do
     _ -> do
       let
         names = Object.union st.names kept.names
-      _ <- addKeys [] { identity: kept.identity, secrets: kept.secrets }
+      let me = { identity: kept.identity, secrets: kept.secrets }
+      when (isNothing st.me) (keep "identity" (encodeJson me))
+      _ <- addKeys kept.secrets me
       keep "names" (encodeJson names)
       H.modify_ _ { names = names }
       forget
