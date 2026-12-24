@@ -10,7 +10,7 @@ import Data.Argonaut.Parser (jsonParser)
 import Data.Array as Array
 import Data.Bifunctor (lmap)
 import Data.Either (Either(..), either, hush)
-import Data.Foldable (for_)
+import Data.Foldable (foldM, for_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
@@ -368,8 +368,24 @@ working go = do
   go
   H.modify_ _ { busy = false }
 
-withMe :: forall o m. (Identity -> Handler o m) -> Handler o m
-withMe go = H.gets _.me >>= \me -> for_ me (working <<< go)
+withMe :: forall o m. MonadAff m => (Identity -> Handler o m) -> Handler o m
+withMe go = H.gets _.me >>= \me -> for_ me \mine -> working (addKeys [] mine >>= go)
+
+-- | Add keys to those kept in this browser. Another tab may have kept some in
+-- | the meantime: none is ever written over.
+addKeys :: forall o m. MonadAff m => Array String -> Identity -> H.HalogenM State Action () o m Identity
+addKeys new me = do
+  me' <- liftEffect do
+    kept <- Browser.load "identity"
+    let
+      there = case kept >>= (hush <<< parsed) of
+        Just (i :: Identity) | i.identity == me.identity -> i.secrets
+        _ -> []
+      all = me { secrets = Array.nub (there <> me.secrets <> new) }
+    Browser.save "identity" (stringify (encodeJson all))
+    pure all
+  H.modify_ _ { me = Just me' }
+  pure me'
 
 -- | A lost device holds the key in use and the one after it: the first
 -- | rotation puts in use the one it has, only the second one a new one.
@@ -379,9 +395,7 @@ replaceKey :: forall o m. MonadAff m => Identity -> Maybe Opener -> Handler o m
 replaceKey me by = do
   new <- liftEffect (traverse (const randomHex) [ unit, unit ])
   names <- H.gets _.names
-  let me' = me { secrets = me.secrets <> new }
-  keep "identity" (encodeJson me')
-  H.modify_ _ { me = Just me' }
+  me' <- addKeys new me
   r <- liftAff $ maybe (pure (Right unit)) (\b -> Carry.leaveCopy b { identity: me'.identity, secrets: me'.secrets, names }) by
     >>>= \_ -> foldM (\before next -> pure before >>>= \_ -> rotate me' next) (Right unit) new
   case r of
@@ -426,11 +440,10 @@ settle kept = do
       { error: "anotherIdentity", detail: "This is the identity of somebody else. Use another browser, or another profile of this one." }
     _ -> do
       let
-        me = { identity: kept.identity, secrets: Array.nub (maybe [] _.secrets st.me <> kept.secrets) }
         names = Object.union st.names kept.names
-      keep "identity" (encodeJson me)
+      _ <- addKeys [] { identity: kept.identity, secrets: kept.secrets }
       keep "names" (encodeJson names)
-      H.modify_ _ { me = Just me, names = names }
+      H.modify_ _ { names = names }
       forget
       refresh
       lookForFounding
