@@ -54,7 +54,7 @@ def exclusionRuleText : String :=
 /-- Refusal vocabularies named by the mandate (R-9). Further ones are
 discovered: see `discoveredVocabularies`. -/
 def namedVocabularies : List Name :=
-  [`GuardId, `KelGroups.Vote.VoteError, `KelGroups.ValidationError]
+  [`GuardId, `KelGroups.Vote.VoteError]
 
 def moduleFile (m : Name) : String :=
   (m.components.map (·.toString)).foldl
