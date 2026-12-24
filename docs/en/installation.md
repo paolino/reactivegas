@@ -36,8 +36,15 @@ It runs until you stop it. Open `http://localhost:8080` on the same computer and
 you have the web page.
 
 Everything the group signs is kept in the file given with `--data`. Copy that
-file to make a backup. That file holds no passwords and no private keys: whoever
-has it can read the group but not sign for a member.
+file to make a backup. That file holds no passwords and no private keys, and what
+members write about money is locked in it: whoever has it can read who the members
+and admins are and who signed when, but not the amounts or the purchases, and
+cannot sign for a member.
+
+A file made by a version from before the money was locked is not read: the server
+does not start on it, and says `member KEL store refuses to open`. Start with a new
+file: the group has to start again. The command line does not take an identity
+file kept by that version either, and asks for another folder (`--home`).
 
 Members can leave [a locked copy of their identity](usage.md#your-identity-in-more-than-one-place)
 on the server. The copies are in `group.db.copies`, beside the file of the group, with the
@@ -100,7 +107,8 @@ one group. `founder disallow` takes back a permission that was not used, and
 notice nothing. The permissions are in `group.db.founders`, beside the file of
 the groups: copy it too.
 
-A request to the server can be of 64 kilobytes at most. Each identity has one locked copy
+A request to the server can be of 256 kilobytes at most, which leaves room for a
+group of about a thousand members. Each identity has one locked copy
 at most, and the server keeps 1000 for people who never signed anything in a group. How many requests somebody
 can make in a minute is for the web server in front to limit.
 

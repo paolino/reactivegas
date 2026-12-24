@@ -38,8 +38,15 @@ computer e hai la pagina web.
 
 Tutto ciò che il gruppo firma sta nel file indicato con `--data`. Per farne una
 copia di sicurezza basta copiare quel file. Il file non contiene password né chiavi
-private: chi lo possiede può leggere il gruppo ma non firmare al posto di un
-membro.
+private, e ciò che i membri scrivono sul denaro vi è chiuso: chi lo possiede può
+leggere chi sono i membri e i responsabili e chi ha firmato quando, ma non le cifre
+né gli acquisti, e non può firmare al posto di un membro.
+
+Un file fatto da una versione di prima che il denaro fosse chiuso non viene letto:
+il server non si avvia, e dice `member KEL store refuses to open`. Si parte con un
+file nuovo: il gruppo deve ricominciare. La riga di comando non accetta nemmeno il
+file dell'identità tenuto da quella versione, e chiede un'altra cartella
+(`--home`).
 
 I membri possono lasciare sul server [una copia chiusa della loro identità](usage.md#la-tua-identita-in-piu-posti).
 Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo, con l'elenco
@@ -103,7 +110,8 @@ chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla.
 permessi stanno in `gruppo.db.founders`, accanto al file dei gruppi: copia
 anche quello.
 
-Una richiesta al server può essere al massimo di 64 kilobyte. Ogni identità ha al massimo
+Una richiesta al server può essere al massimo di 256 kilobyte, che bastano per un
+gruppo di circa mille membri. Ogni identità ha al massimo
 una copia chiusa, e il server ne tiene 1000 per chi non ha mai firmato nulla in un gruppo. Quante richieste si
 possono fare in un minuto lo limita il server web che sta davanti.
 

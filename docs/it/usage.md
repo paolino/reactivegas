@@ -85,8 +85,17 @@ detto sì: guarda di nuovo**.
    persona**.
 4. Il nuovo membro preme **Rileggi**.
 
-Un gruppo lo leggono solo i suoi membri. Chi non lo è, o non lo è più, non ne vede
-nulla.
+Un gruppo lo leggono solo i suoi membri. A chi non lo è, o non lo è più, il server
+non dà nulla. Ciò che si scrive sul denaro è chiuso con una chiave, quindi non lo
+legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
+proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
+[chi legge che cosa](design/program.md#who-reads-what)).
+
+Un nuovo membro legge tutto dall'inizio. Finché non firma qualcosa un membro diverso
+da voi due, la pagina dice: "Quello che vedi qui viene solo da Anna, finché qualcun
+altro non firma qualcosa.", e `group show` lo dice in inglese. Tutta la storia te
+l'ha data chi ti ha fatto entrare, e nessun altro l'ha ancora confermata. In un
+gruppo di due la frase resta.
 
 La pagina non si aggiorna da sola: premi **Rileggi** per vedere che cosa hanno
 fatto gli altri. I membri compaiono con le prime lettere del loro identificativo.
@@ -320,6 +329,24 @@ in inglese. Per esempio, un impegno più grande del conto:
 Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
 ```
 
+### Registrato, ma non conta
+
+Può capitare che la pagina abbia una sezione **Registrato, ma non conta**, e
+`group show` la stessa sezione in inglese, "Recorded and not counted". Ogni riga
+dice chi ha firmato un'azione, quanto tempo fa e che cosa non va: non si apre con
+la chiave del gruppo, chi l'ha firmata vedeva altri conti, o non rispetta le regole
+del denaro. Per esempio:
+
+```text
+Recorded and not counted
+  bruno, less than a minute ago: it breaks the rules of the money
+```
+
+Un'azione così non cambia niente, per nessuno, e i conti che vedi sono giusti
+senza. Un programma che funziona come deve non ne firma. Chiedi alla persona
+indicata: ricarica la pagina, o prende l'ultima versione del programma, e ripete
+l'azione se la voleva fare.
+
 ## Come si decide
 
 - Un responsabile da solo può **aggiungere** un membro. Un membro può **andarsene**
@@ -341,6 +368,9 @@ Le regole si cambiano con `group change-rules`, che prende le stesse tre scelte 
 `group create`.
 
 ## Andarsene o essere tolti
+
+Chi se n'è andato o è stato tolto non legge niente di quello che si scrive dopo.
+Quello che era scritto prima lo poteva leggere, e può averlo tenuto.
 
 Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
 dicono quanto passa alla cassa comune e quali acquisti vengono annullati. Se nel

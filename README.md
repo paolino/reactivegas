@@ -5,12 +5,14 @@ acquisto solidale*) straight: what each member has paid in, what is pledged to
 each purchase, which admin holds the cash, and what the group decided. It is for
 the members of such a group and for whoever runs the group's server. The admins
 decide together, by vote. Everyone signs their own actions, so nobody, not even
-the server, can act in another's name.
+the server, can act in another's name. Amounts and purchases are read only by the
+members: the server cannot read them.
 
 Reactivegas tiene i conti di un gruppo d'acquisto solidale (GAS): quanto ha
 versato ogni membro, quanto è impegnato in ogni acquisto, quale responsabile ha
 i contanti e che cosa il gruppo ha deciso. Serve ai membri del gruppo e a chi ne
-tiene il server. I responsabili decidono insieme, con un voto.
+tiene il server. I responsabili decidono insieme, con un voto. Cifre e acquisti li
+leggono solo i membri: il server non li può leggere.
 
 It does not move money: cash is still handed over in person, and Reactivegas
 records who gave what to whom.
