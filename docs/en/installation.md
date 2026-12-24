@@ -145,7 +145,8 @@ second. Keep it that large or larger. Reading the page of a group asks for every
 member's history, and a group of forty members stays well inside it; a small
 limit leaves members with a page that does not load. A member who is asked to
 wait reads: "The server is busy or limits how often it is asked". Members behind
-the same address, as in one house, share the limit.
+the same address, as in one house, share the limit, and a script that signs one
+thing after another is asked to wait.
 
 Every action carries the time of the device that signs it. The server refuses one
 that is in the future or more than five minutes old, so keep the clocks right.

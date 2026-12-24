@@ -147,7 +147,8 @@ poi 10 al secondo. Tienilo almeno così largo. Leggere la pagina di un gruppo
 chiede la storia di ogni membro, e un gruppo di quaranta membri ci sta largamente;
 con un limite stretto la pagina non si carica. Il membro a cui si chiede di
 aspettare legge: «Il server è occupato o limita le richieste». I membri dietro lo
-stesso indirizzo, come in una stessa casa, si dividono il limite.
+stesso indirizzo, come in una stessa casa, si dividono il limite, e a uno script
+che firma una cosa dopo l'altra si chiede di aspettare.
 
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
 futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
