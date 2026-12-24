@@ -66,12 +66,16 @@ report name now g m =
                        ]
     status c
         | permitted c = "ready to be paid"
-        -- a yes stands over an earlier no, and a question asked again over it
-        | Positive `elem` answers = verdict Positive
-        | Just q <- open (ClosePermission (purchaseId c)) = "voting, " <> tally q
+        -- a yes held stays until a question asked again closes, so show both
+        | Positive `elem` answers =
+            verdict Positive
+                <> maybe "" (\q -> ", asked again: voting, " <> tally q) asked
+        | Just q <- asked = "voting, " <> tally q
         | Negative `elem` answers = verdict Negative
         | otherwise = "collecting pledges"
       where
+        asked = open (ClosePermission (purchaseId c))
+        -- at most one: the answer of the last question closed about it
         answers =
             [ authorizationVerdict a
             | a <- authorizations m

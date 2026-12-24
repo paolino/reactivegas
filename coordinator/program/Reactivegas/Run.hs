@@ -26,6 +26,7 @@ import Data.Aeson.Text (encodeToLazyText)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
 import Data.Foldable (for_)
+import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.List (find, nub)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -1187,16 +1188,25 @@ asking a stem target = do
 
 voting :: Actor -> Target -> Bool -> IO ()
 voting a target yes = do
+    asked <- newIORef Nothing
     after <- event' a $ \seen -> case questionOn target seen of
         Nothing -> stop "There is no open vote on this."
-        Just q -> pure (CastBallot q (if yes then Assent else Dissent))
-    T.putStrLn $
-        if maybe False (holds target Positive) after
-            then "You voted, and the vote said yes."
-            else
-                if maybe False (holds target Negative) after
-                    then "You voted, and the vote said no."
-                    else "You voted. The vote is still open."
+        Just q -> do
+            writeIORef asked (Just q)
+            pure (CastBallot q (if yes then Assent else Dissent))
+    voted <- readIORef asked
+    -- what this vote said, not an answer held from an earlier one
+    let said = do
+            q <- voted
+            seen <- after
+            closureVerdict
+                <$> find
+                    ((== q) . closureQuestionId)
+                    (closed (votes (money seen)))
+    T.putStrLn $ case said of
+        Just Positive -> "You voted, and the vote said yes."
+        Just Negative -> "You voted, and the vote said no."
+        _ -> "You voted. The vote is still open."
 
 questionOn :: Target -> Seen -> Maybe Text
 questionOn target seen =

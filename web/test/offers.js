@@ -130,12 +130,13 @@ async (page, loader, sweeping, people, T) => {
   await again(ada);
   same(await button(ada, "rice", T.vote.yes).count(), 2, "questions shown on the purchase");
   same(await button(ada, "rice", T.purchase.ask).count(), 0, "a third question offered");
-  await press(ada, "rice", T.vote.yes, 0);
+  await press(ada, "rice", T.vote.no, 0);
   await again(bo);
-  await press(bo, "rice", T.vote.yes, 0);
   await press(bo, "rice", T.vote.no, 0);
+  // the question closed last is the one that counts: a yes, after that no
+  await press(bo, "rice", T.vote.yes, 0);
   await again(ada);
-  await press(ada, "rice", T.vote.no);
+  await press(ada, "rice", T.vote.yes);
   same(await button(ada, "rice", T.vote.yes).count(), 0, "questions left open");
 
   check(!(await offered(ada, "rice", T.purchase.pay, ...pay)), "pay with a pledge waiting");
