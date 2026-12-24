@@ -30,7 +30,7 @@ async (page, loader, sweeping, T) => {
     contexts.push(context);
     context.setDefaultTimeout(8000);
     const p = await context.newPage();
-    p.on("console", (m) => m.type() === "error" && !/422|409/.test(m.text()) && problems.push(name + ": " + m.text()));
+    p.on("console", (m) => m.type() === "error" && !/422|409|503/.test(m.text()) && problems.push(name + ": " + m.text()));
     p.on("pageerror", (e) => problems.push(name + ": " + e.message));
     await p.goto(url);
     await p.getByRole("button", { name: T.join.button }).click();
@@ -183,13 +183,31 @@ async (page, loader, sweeping, T) => {
   await press(bo, T.group.title, T.group.stay);
   same(await button(bo, T.group.title, T.group.leaveNow).count(), 0, "still asking after staying");
   await press(bo, T.group.title, T.group.leave);
+  const confirm = () => button(bo, T.group.title, T.group.leaveNow);
+  const index = (url) => /^\/groups\/[^/]+$/.test(url.pathname);
+  const actions = (url) => url.pathname === "/actions";
+  const down = (route) => route.fulfill({ status: 503, body: "" });
+  // the server says somebody signed in between, and then the group cannot be
+  // read: nothing is left to confirm on figures that could not be checked
+  await bo.p.route(actions, (route) => route.fulfill({ status: 409, body: JSON.stringify({ error: "prevNotHead", detail: "" }) }));
+  await bo.p.route(index, down);
+  same(await posts(bo, () => confirm().click()), 1, "actions sent when the group cannot be read again");
+  await bo.p.getByRole("alert").waitFor();
+  same(await confirm().count(), 0, "a confirmation left on figures that could not be checked");
+  await bo.p.unroute(actions);
+  await bo.p.unroute(index);
+  await press(bo, T.group.title, T.group.leave);
   // cash is recorded for bo after the warning was read: what was confirmed is
-  // not what would happen, so it is asked again
+  // not what would happen, so it is asked again, with the figures it was checked
+  // against: one reading of the group answers, no later one does
   await again(ada);
   await cash(ada, bo, "5");
-  same(await posts(bo, () => button(bo, T.group.title, T.group.leaveNow).click()), 1, "actions sent when what leaving does had changed");
+  let reads = 0;
+  await bo.p.route(index, (route) => (reads++ ? down(route) : route.continue()));
+  same(await posts(bo, () => confirm().click()), 1, "actions sent when what leaving does had changed");
   await bo.p.getByRole("alert").getByText(T.group.leaveChanged).waitFor();
   await says(bo, T.group.title, T.group.leaving(T.amount(1500)), "the account as it is now");
+  await bo.p.unroute(index);
   await press(bo, T.group.title, T.group.leaveNow);
   await said(bo, T.done.left);
   same(await posts(ada, () => button(ada, "rice", T.purchase.pay).click()), 0, "actions sent with the fund negative");

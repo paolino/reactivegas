@@ -172,6 +172,9 @@ look group signed =
             { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
             pure { loaded: { group, head: index.head, view }, recorded }
 
+-- | Why nothing was recorded, and the group that says so, if one does.
+type Stopped = { why :: Words -> String, at :: Maybe Loaded }
+
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
 -- | answer alone is never reported. If somebody signed in between, try again
@@ -179,13 +182,15 @@ look group signed =
 -- | one's history, so one press of a button is recorded once at most.
 -- | @against@ says why it must not be signed on a group, and is asked of every
 -- | group it is about to be signed on, the ones read for another attempt too.
-send :: Identity -> Maybe Loaded -> (Loaded -> Maybe (Words -> String)) -> Json -> Aff (Either (Words -> String) Loaded)
+-- | A refusal of @against@ comes with the group it was asked of, to be shown
+-- | with it: no other reading has to answer for that.
+send :: Identity -> Maybe Loaded -> (Loaded -> Maybe (Words -> String)) -> Json -> Aff (Either Stopped Loaded)
 send me loaded against payload = go 5 [] loaded
   where
-  go :: Int -> Array String -> Maybe Loaded -> Aff (Either (Words -> String) Loaded)
+  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Stopped Loaded)
   go n tried place = case place >>= against of
-    Just why -> pure (Left why)
-    Nothing -> map (either (Left <<< told) identity) $ history me.identity >>>= \events -> do
+    Just why -> pure (Left { why, at: place })
+    Nothing -> map (either (\t -> Left { why: told t, at: Nothing }) identity) $ history me.identity >>>= \events -> do
       now <- liftEffect Browser.now
       ask
         ( "ask" := "sign"
@@ -226,7 +231,17 @@ send me loaded against payload = go 5 [] loaded
 type Handler o m = H.HalogenM State Action () o m Unit
 
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
-handleAction = case _ of
+handleAction action = act action *> matchCaption
+
+-- | The file named beside the file choice is the one the browser holds: the
+-- | input is replaced, or keeps its file, as the page changes around it.
+matchCaption :: forall o m. MonadAff m => Handler o m
+matchCaption = do
+  name <- liftEffect (Browser.chosenName "open-file")
+  H.modify_ _ { chosen = if name == "" then Nothing else Just name }
+
+act :: forall o m. MonadAff m => Action -> Handler o m
+act = case _ of
   Start -> do
     chosen <- liftEffect (Browser.load "language")
     browsers <- liftEffect Browser.language
@@ -249,9 +264,7 @@ handleAction = case _ of
       (\l -> if departure l.view mine.identity == shown then Nothing else Just _.group.leaveChanged)
       _.done.left
       (encodeJson { t: "leave" })
-  FileChosen -> do
-    name <- liftEffect (Browser.chosenName "open-file")
-    H.modify_ _ { chosen = if name == "" then Nothing else Just name }
+  FileChosen -> pure unit
   Speak code -> do
     liftEffect (Browser.save "language" code)
     speak (speaking code)
@@ -356,7 +369,7 @@ handleAction = case _ of
       Just c -> do
         r <- liftAff $ send me Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
         case r of
-          Left why -> complain why
+          Left stopped -> complain stopped.why
           Right there -> chooseGroup there.group *> H.modify_ _ { loaded = Just there }
   Sign done payload -> sign done payload
   SignAmount done make key -> do
@@ -524,7 +537,7 @@ settle { kept, replaces } = do
       when (isNothing st.me) (keep "identity" (encodeJson me))
       _ <- addKeys kept.secrets me
       keep "names" (encodeJson names)
-      H.modify_ _ { names = names, chosen = Nothing }
+      H.modify_ _ { names = names }
       forget
       refresh
       lookForFounding
@@ -567,7 +580,15 @@ signUnless against done payload = withMe \me -> do
   st <- H.get
   r <- liftAff (send me st.loaded against payload)
   case r of
-    Left why -> complain why *> reload
+    -- the reason and the figures it was found on appear together
+    Left { why, at: Just there } -> do
+      H.modify_ _ { loaded = Just there }
+      complain why
+    -- nothing to confirm is left until the group has been read again
+    Left { why, at: Nothing } -> do
+      H.modify_ _ { leaving = false }
+      reload
+      complain why
     Right there -> H.modify_ _ { loaded = Just there, leaving = false } *> say done
   where
   reload = do

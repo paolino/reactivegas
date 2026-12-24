@@ -31,6 +31,8 @@ input, select, textarea { width: 100%; font: inherit; color: inherit; background
 button, a.button, label.button { font: inherit; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--act); border-radius: .4rem; background: var(--act); color: var(--act-ink); cursor: pointer; }
 a.button, label.button { display: inline-block; text-decoration: none; line-height: 1.7; }
 label.button { flex: 0 0 auto; margin-top: 0; position: relative; }
+/* a long file name wraps inside its card */
+.row > .note { min-width: 0; overflow-wrap: anywhere; }
 label.button:focus-within { outline: 3px solid var(--act); outline-offset: 2px; }
 .unseen { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; }
 a { color: var(--act); }

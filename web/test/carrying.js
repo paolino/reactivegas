@@ -122,6 +122,25 @@ async (page, T) => {
   await said(tablet, T.done.identityHere);
   check((await tablet.locator("code").first().innerText()) === who, "somebody else came out of the file");
 
+  // what the page says is chosen is what the browser holds
+  const agrees = async (p, when) => {
+    await unfold(p);
+    const input = p.locator("input[name=open-file]");
+    const held = await input.evaluate((i) => i.files[0]?.name ?? "");
+    const said = await input.locator("xpath=../../span").innerText();
+    check(said === (held || T.identity.noFile), when + ": the page says " + said + ", the browser holds " + (held || "nothing"));
+  };
+  await agrees(tablet, "after opening a file");
+  // a long name stays on a narrow screen, and is forgotten with its input
+  const narrow = await visit(url);
+  await narrow.setViewportSize({ width: 320, height: 800 });
+  await narrow.locator("input[name=open-file]").setInputFiles({ name: "IdentitaGruppoAcquistoDellaFamigliaRossi.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await narrow.getByText("IdentitaGruppoAcquistoDellaFamigliaRossi.json").waitFor();
+  const wide = await narrow.evaluate(() => document.documentElement.scrollWidth);
+  check(wide <= 320, "a long file name makes the page " + wide + " wide");
+  await press(narrow, T.join.title, T.join.button);
+  await agrees(narrow, "after creating an identity");
+
   // a copy that cannot be read is not written over
   const leave = async (p) => {
     await fill(p, mine, "identity-name", "Anna");
