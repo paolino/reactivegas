@@ -102,6 +102,10 @@ $ reactivegas group approve FKq
   su quattro, tre su cinque. Approvano gli altri: chi ha proposto può approvare solo
   se nessun altro responsabile è attivo. Un responsabile tolto dal gruppo non è più
   responsabile.
+- Con tre o più responsabili, **chi verrebbe tolto o revocato non decide su di sé**:
+  non è contato, e nemmeno la sua approvazione. Con tre responsabili approva l'unico
+  altro; con quattro, tutti e due gli altri; con cinque, due degli altri tre. Con due
+  responsabili, l'altro deve essere d'accordo.
 - Una proposta aperta si giudica sui responsabili che il gruppo ha in quel momento.
 - **Pagare un acquisto** richiede la parte di responsabili scelta con `--majority`.
 
