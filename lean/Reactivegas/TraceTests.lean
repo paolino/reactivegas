@@ -1,5 +1,6 @@
 import Lean
 import Reactivegas.Trace
+import Reactivegas.VoteWitnesses
 -- The umbrella is imported so its module data is in this environment and the
 -- import-graph assertion below can read it. It also makes the umbrella
 -- importing this module an import *cycle*, which Lean rejects outright.
@@ -433,7 +434,7 @@ def seed4 : Trace := seedAt 4
 
 /-- Seed 0 carries a mixed-status collection and ends in an attested
 donation. Membership cleanup is not an economic event: it is the sealed
-consequence of a base transition (`Reactivegas.checkAdminDepartureCleanup`). -/
+consequence of a membership action (`Reactivegas.ContractTests`). -/
 def checkDonationPrefix : Bool :=
   let f := finalStateOf seed0
   hasEvent seed0 (fun e => match e with | .donate _ _ => true | _ => false) &&
@@ -539,7 +540,7 @@ def isDonate (e : Event) : Bool :=
   match e with | .donate _ _ => true | _ => false
 
 /-- Seed 0 still carries mixed pledges on collection 7 at the donate
-step; donate does not consume them. Membership cleanup is S62-B. -/
+step; donate does not consume them. -/
 def checkDonationMixedPreEffect : Bool :=
   match stepWhere seed0 isDonate with
   | some st =>
@@ -885,66 +886,6 @@ def checkErasureOnCorpus : Bool :=
   seedCorpus.all (erasureCheck stepDetailed)
 
 
-/-! ## S62-B — gate-visible names for the production witnesses
-
-The frozen S62-B gate rows scan this file for these names. The checks
-themselves live in `Reactivegas.Invariants`, which `lake build` and `just ci`
-elaborate; this module is imported by nothing, so a check defined *only* here
-would be a source string the build never decides. These are aliases, and the
-theorems below are the kernel results transported from the built module. -/
-
-def checkAdminAdmissionReachable : Bool := Reactivegas.checkAdminAdmissionReachable
-def checkNonAdminAdmissionRefused : Bool := Reactivegas.checkNonAdminAdmissionRefused
-def checkComuneAdmissionRefused : Bool := Reactivegas.checkComuneAdmissionRefused
-def checkDirectAdmissionOnly : Bool := Reactivegas.checkDirectAdmissionOnly
-def checkMemberDepartureCleanup : Bool := Reactivegas.checkMemberDepartureCleanup
-def checkAdminDepartureCleanup : Bool := Reactivegas.checkAdminDepartureCleanup
-def checkRoleChangeReachable : Bool := Reactivegas.checkRoleChangeReachable
-def checkBaseCleanupReachable : Bool := Reactivegas.checkBaseCleanupReachable
-def checkBaseRecomputeReachable : Bool := Reactivegas.checkBaseRecomputeReachable
-def checkV3BaseReachable : Bool := Reactivegas.checkV3BaseReachable
-def checkSweepIdempotent : Bool := Reactivegas.checkSweepIdempotent
-def checkSweepIdempotentMutant : Bool := Reactivegas.checkSweepIdempotentMutant
-
-/-! ## S62-C — gate-visible names (lake-built originals in `Reactivegas.Invariants`) -/
-
-example : KelGroups.IntegratedEvent Proposal AppEvent := Reactivegas.admitCarol
-example : KelGroups.GroupState State := Reactivegas.mixedGroup
-
-def checkIntegratedTheoremWitness : Bool :=
-  Reactivegas.checkIntegratedTheoremWitness
-def checkCanonicalEconomy : Bool := Reactivegas.checkCanonicalEconomy
-def checkExhaustiveInventories : Bool := Reactivegas.checkExhaustiveInventories
-def checkI57Boundary : Bool := Reactivegas.checkI57Boundary
-def checkI57Exhaustive : Bool := Reactivegas.checkI57Exhaustive
-def checkI57Noop : Bool := Reactivegas.checkI57Noop
-def checkI57Auth : Bool := Reactivegas.checkI57Auth
-def checkI57R45 : Bool := Reactivegas.checkI57R45
-def checkI57Partition : Bool := Reactivegas.checkI57Partition
-def checkI57Disjoint : Bool := Reactivegas.checkI57Disjoint
-def checkI57NoStale : Bool := Reactivegas.checkI57NoStale
-def checkI57Franchise : Bool := Reactivegas.checkI57Franchise
-def checkI57PolicyFree : Bool := Reactivegas.checkI57PolicyFree
-def checkI57NoExpiry : Bool := Reactivegas.checkI57NoExpiry
-
-theorem base_departure_applies_cleanup : checkBaseCleanupReachable = true :=
-  Reactivegas.base_departure_applies_cleanup
-
-theorem base_change_can_close_without_ballot : checkV3BaseReachable = true :=
-  Reactivegas.base_change_can_close_without_ballot
-
-theorem direct_admission_only_holds : checkDirectAdmissionOnly = true :=
-  Reactivegas.direct_admission_only_holds
-
-theorem base_recompute_reachable_holds : checkBaseRecomputeReachable = true :=
-  Reactivegas.base_recompute_reachable_holds
-
-theorem sweep_idempotent_witness : checkSweepIdempotent = true :=
-  Reactivegas.sweep_idempotent_witness
-
-theorem sweep_idempotent_mutant_caught : checkSweepIdempotentMutant = true :=
-  Reactivegas.sweep_idempotent_mutant_caught
-
 /-! ## The check table
 
 Every row is discharged by the kernel below. The table is also what the report
@@ -976,16 +917,7 @@ def checks : List (String × Bool) :=
   , ("denyMixedPreEffect", checkDenyMixedPreEffect)
   , ("donationMixedControl", checkDonationMixedControl)
   , ("denyMixedControl", checkDenyMixedControl)
-  , ("importGraph", checkImportGraph)
-  , ("adminAdmissionReachable", checkAdminAdmissionReachable)
-  , ("nonAdminAdmissionRefused", checkNonAdminAdmissionRefused)
-  , ("comuneAdmissionRefused", checkComuneAdmissionRefused)
-  , ("directAdmissionOnly", checkDirectAdmissionOnly)
-  , ("baseCleanupReachable", checkBaseCleanupReachable)
-  , ("baseRecomputeReachable", checkBaseRecomputeReachable)
-  , ("v3BaseReachable", checkV3BaseReachable)
-  , ("sweepIdempotent", checkSweepIdempotent)
-  , ("sweepIdempotentMutant", checkSweepIdempotentMutant) ]
+  , ("importGraph", checkImportGraph) ]
 
 def failing : List String := (checks.filter (fun c => !c.2)).map Prod.fst
 
@@ -1010,6 +942,26 @@ theorem frozen_inventory_faithful :
       [traceInventory.ctors.length, traceInventory.covered.length,
         traceInventory.missing.length] := by decide
 theorem frozen_corpus_faithful : frozenCorpus = seedCorpus := by decide
+
+/-! ## Membership changes and the sweep
+
+The witnesses are production ones; this module restates them under its own
+name. -/
+
+theorem base_change_can_close_without_ballot :
+    Reactivegas.checkV3BaseReachable = true :=
+  Reactivegas.base_change_can_close_without_ballot
+
+theorem base_recompute_reachable_holds :
+    Reactivegas.checkBaseRecomputeReachable = true :=
+  Reactivegas.base_recompute_reachable_holds
+
+theorem sweep_idempotent_witness : Reactivegas.checkSweepIdempotent = true :=
+  Reactivegas.sweep_idempotent_witness
+
+theorem sweep_idempotent_mutant_caught :
+    Reactivegas.checkSweepIdempotentMutant = true :=
+  Reactivegas.sweep_idempotent_mutant_caught
 
 /-! ## Report
 
@@ -1063,35 +1015,5 @@ def missingNames : List String :=
   if !failedNames.isEmpty || !missingNames.isEmpty then
     throw (IO.userError ("failing: " ++ String.intercalate ", " failedNames ++
       " missing: " ++ String.intercalate ", " missingNames))
-
-/-! ## R62-04 — integrated app events preserve canonical membership
-
-The executed counterpart of `app_event_preserves_members`.
-
-`checkAppMembersPreservation` aliases the lake-built production check on
-`Reactivegas.apply`. `checkAppMembersPreservationMutant` aliases the
-member-writing production-transition mutant, not a fixture comparison.
-
-The production fold takes backdonation authorization as an explicit
-argument. These names remain here so the frozen S62-A gate still sees
-`^def checkAppMembersPreservation`.
--/
-
-/-- Gate-visible names: the production checks live in `Reactivegas` so
-`lake build` / full CI elaborates them. The member-writing mutant is
-`Reactivegas.memberWritingApply`, not a fixture comparison. -/
-def checkAppMembersPreservation : Bool :=
-  Reactivegas.checkAppMembersPreservation
-
-def checkAppMembersPreservationMutant : Bool :=
-  Reactivegas.checkAppMembersPreservationMutant
-
-theorem app_members_preservation_holds : checkAppMembersPreservation = true :=
-  Reactivegas.app_members_preservation_holds
-
-theorem app_members_preservation_mutant_caught :
-    checkAppMembersPreservationMutant = true :=
-  Reactivegas.app_members_preservation_mutant_caught
-
 
 end TraceTests

@@ -25,6 +25,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
+import Reactivegas.Past as Past
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry (Kept, Opener)
 import Reactivegas.Carry as Carry
@@ -1378,7 +1379,11 @@ groupPage st reader l =
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard p)) v.money.purchases
         <> (if admin then [ Tuple "open" newPurchase ] else [])
-        <> [ Tuple "members" membersCard ]
+        <>
+          [ Tuple "movements" (Past.movements reading reader v.movements)
+          , Tuple "over" (Past.purchasesOver reading v.over)
+          , Tuple "members" membersCard
+          ]
         <> (if admin then [ Tuple "cash" cashCard ] else [])
         <> [ Tuple "fund" fundCard, Tuple "proposals" decisionsCard ]
         <> (if Array.null v.notCounted then [] else [ Tuple "notCounted" notCountedCard ])
@@ -1397,6 +1402,8 @@ groupPage st reader l =
     row [ field st key w.purchase.amount, button st (SignAmount done make key) label ]
 
   going = departure v me
+
+  reading = { code: w.code, words: w.past, amount: w.amount, name }
 
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
@@ -1605,6 +1612,9 @@ groupPage st reader l =
 
   cash t a = money (encodeJson { t, member: typed "cash-member", amount: a })
 
+  -- the common fund's name among the accounts, as the rules keep it
+  commonFund = "comune"
+
   fundCard = card w.fund.title $
     [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ]
     , note w.fund.whose
@@ -1634,6 +1644,7 @@ groupPage st reader l =
             _ -> []
         )
         v.money.authorizations
+      <> [ Past.fundMovements reading commonFund v.movements ]
 
   shareButton = case readAmount (typed "share") of
     Just a -> button st (AskVote ("share-" <> showAmount a) (share a)) w.purchase.ask

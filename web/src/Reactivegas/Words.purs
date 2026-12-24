@@ -11,12 +11,14 @@ import Prelude
 
 import Data.Maybe (fromMaybe)
 import Foreign.Object as Object
+import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
 
 type Words =
   { code :: String
   , own :: String
   , language :: String
+  , past :: Past.Words
   , working :: String
   , choose :: String
   , amount :: Number -> String

@@ -1,0 +1,161 @@
+-- | What moved the money and the purchases that are over, as the rules work
+-- | them out from the history, and how the page shows them.
+module Reactivegas.Past
+  ( Movement
+  , Over
+  , Line
+  , Reading
+  , movements
+  , fundMovements
+  , purchasesOver
+  ) where
+
+import Prelude
+
+import Data.Array as Array
+import Data.Foldable (sum)
+import Data.Maybe (Maybe(..), fromMaybe)
+import Halogen.HTML as HH
+import Halogen.HTML.Properties as HP
+import Reactivegas.Past.Words (Words)
+
+foreign import dayImpl :: String -> Number -> String
+
+type Line = { account :: String, amount :: Number, after :: Number }
+
+-- | One thing that moved money, with the accounts it moved.
+type Movement =
+  { time :: Number
+  , by :: Maybe String
+  , what :: String
+  , purchase :: Maybe String
+  , why :: Maybe String
+  , who :: Maybe String
+  , lines :: Array Line
+  }
+
+-- | A purchase that is not open any more; no reason when it was paid.
+type Over =
+  { purchase :: String
+  , buyer :: String
+  , time :: Number
+  , by :: Maybe String
+  , why :: Maybe String
+  , shares :: Array { member :: String, amount :: Number }
+  }
+
+-- | How this reader reads: their language, amounts and names as the page
+-- | writes them.
+type Reading =
+  { code :: String
+  , words :: Words
+  , amount :: Number -> String
+  , name :: String -> String
+  }
+
+-- | How many show before the rest is folded away.
+shown :: Int
+shown = 5
+
+cls :: forall r i. String -> HP.IProp (class :: String | r) i
+cls = HP.class_ <<< HH.ClassName
+
+card :: forall w i. String -> Array (HH.HTML w i) -> HH.HTML w i
+card title rows = HH.section_ ([ HH.h2_ [ HH.text title ] ] <> rows)
+
+note :: forall w i. String -> HH.HTML w i
+note text = HH.p [ cls "note" ] [ HH.text text ]
+
+-- | The first ones, and the rest behind their number.
+long :: forall w i. Reading -> Array (HH.HTML w i) -> Array (HH.HTML w i)
+long r rows =
+  [ HH.ul [ cls "past" ] (Array.take shown rows) ]
+    <>
+      if Array.length rows <= shown then []
+      else
+        [ HH.details_
+            [ HH.summary_ [ HH.text (r.words.earlier (Array.length rows - shown)) ]
+            , HH.ul [ cls "past" ] (Array.drop shown rows)
+            ]
+        ]
+
+-- | What moved one account, latest first.
+rowsOf :: forall w i. Reading -> String -> Array Movement -> Array (HH.HTML w i)
+rowsOf r account all = Array.reverse all >>= \m ->
+  Array.filter (\l -> l.account == account) m.lines <#> \l ->
+    HH.li_
+      [ HH.span [ cls "what" ] [ HH.text (happened r m) ]
+      , HH.span [ cls "note" ] [ HH.text (dayImpl r.code m.time) ]
+      , HH.span [ cls "amount" ] [ HH.text ((if l.amount > 0.0 then "+" else "") <> r.amount l.amount) ]
+      , HH.span [ cls "note after" ] [ HH.text (r.words.after (r.amount l.after)) ]
+      ]
+
+happened :: Reading -> Movement -> String
+happened r m = case m.what of
+  "deposit" -> w.deposit by
+  "withdrawal" -> w.withdrawal by
+  "donation" -> w.donation by
+  "share" -> w.shared by
+  "pledge" -> w.pledge purchase
+  "pledgeChanged" -> w.changed purchase by
+  "pledgeRefused" -> w.refused purchase by
+  "cancelled" -> case m.why of
+    Just "vote" -> w.cancelledByVote purchase
+    Just "left" -> w.cancelledLeft purchase
+    Just "notAdmin" -> w.cancelledNotAdmin purchase
+    _ -> w.cancelledBy purchase by
+  "cashTaken" -> (if m.why == Just "left" then w.cashOfGone else w.cashOfNotAdmin) who
+  "accountToFund" -> w.accountOfGone who
+  other -> other
+  where
+  w = r.words
+  by = r.name (fromMaybe "" m.by)
+  purchase = fromMaybe "" m.purchase
+  who = r.name (fromMaybe "" m.who)
+
+-- | The card of the reader's own account.
+movements :: forall w i. Reading -> String -> Array Movement -> HH.HTML w i
+movements r reader all = card r.words.title case rowsOf r reader all of
+  [] -> [ note r.words.nothing ]
+  rows -> long r rows
+
+-- | What moved the common fund, folded: for its card.
+fundMovements :: forall w i. Reading -> String -> Array Movement -> HH.HTML w i
+fundMovements r fund all = HH.details_
+  ( [ HH.summary_ [ HH.text r.words.fundTitle ] ] <> case rowsOf r fund all of
+      [] -> [ note r.words.fundNothing ]
+      rows -> long r rows
+  )
+
+-- | The card of the purchases that are over, latest first.
+purchasesOver :: forall w i. Reading -> Array Over -> HH.HTML w i
+purchasesOver r all = card w.overTitle
+  if Array.null all then [ note w.noneOver ]
+  else long r (map purchase (Array.reverse all))
+  where
+  w = r.words
+  purchase o = HH.li_
+    ( [ HH.strong [ cls "what" ] [ HH.text o.purchase ]
+      , HH.span [ cls "what" ] [ HH.text (ended o) ]
+      ]
+        <> map (\s -> HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ]) o.shares
+    )
+  paidBack o = case o.why of
+    -- a name and an amount: the same in every language
+    Nothing -> \name amount -> name <> ": " <> amount
+    Just _ -> w.returned
+  ended o =
+    let
+      day = dayImpl r.code o.time
+      buyer = r.name o.buyer
+    in
+      case o.why of
+        Nothing -> w.paid buyer (r.amount (sum (map _.amount o.shares))) day
+        Just why -> w.cancelled buyer
+          ( case why of
+              "vote" -> w.byVote
+              "left" -> w.whenLeft buyer
+              "notAdmin" -> w.whenNotAdmin buyer
+              _ -> w.byBuyer (r.name (fromMaybe "" o.by))
+          )
+          day

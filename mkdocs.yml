@@ -53,7 +53,7 @@ nav:
   - Design:
     - How the program works: design/program.md
     - The money model in Lean: design/state-machine.md
-    - An earlier group model in Lean: design/kelgroups-vote-machine.md
+    - The group and votes in Lean: design/kelgroups-vote-machine.md
   - Reference:
     - Commands: help.md
     - Releases: releases.md

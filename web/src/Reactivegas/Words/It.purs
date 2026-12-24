@@ -4,6 +4,7 @@ import Prelude
 
 import Data.String as String
 import Reactivegas.Model (showAmount)
+import Reactivegas.Past.Words as Past
 import Reactivegas.Words (Words)
 
 it :: Words
@@ -13,6 +14,7 @@ it =
   , language: "Lingua"
   , working: "un momento…"
   , choose: "scegli…"
+  , past: Past.it
   , amount: String.replace (String.Pattern ".") (String.Replacement ",") <<< showAmount
   , nobody: "nessuno"
   , day: \n -> counted n "giorno" "giorni"

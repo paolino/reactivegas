@@ -18,6 +18,7 @@
   locked,
   moving,
   waiting,
+  moved,
   newcomer,
   told,
   people,
@@ -38,6 +39,7 @@ let
     const locked = eval(fs.readFileSync("${locked}", "utf8"));
     const moving = eval(fs.readFileSync("${moving}", "utf8"));
     const waiting = eval(fs.readFileSync("${waiting}", "utf8"));
+    const moved = eval(fs.readFileSync("${moved}", "utf8"));
     const newcomer = eval(fs.readFileSync("${newcomer}", "utf8"));
     const told = eval(fs.readFileSync("${told}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
@@ -86,6 +88,7 @@ let
             asking(await visit(onRequest, code), allow, words),
             moving(await visit(open, code), onRequest, allow, people, words),
             waiting(await visit(open, code), flood(code), people, words),
+            moved(await visit(open, code), people, words),
             finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             newcomer(await visit(open, code), onRequest, people, words),

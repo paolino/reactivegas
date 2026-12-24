@@ -15,6 +15,7 @@ module Reactivegas.Options (
     GroupCommand (..),
     MoneyCommand (..),
     PurchaseCommand (..),
+    Whose (..),
     ShareCommand (..),
     Rules (..),
     Majority (..),
@@ -88,6 +89,11 @@ data MoneyCommand
     | Withdraw Text Integer
     | Collect Text Integer
     | Donate Integer
+    | MoneyHistory Whose
+    deriving stock (Show)
+
+-- | Whose movements to show.
+data Whose = Own | Of Text | Fund
     deriving stock (Show)
 
 data PurchaseCommand
@@ -100,6 +106,7 @@ data PurchaseCommand
     | Vote Text Bool
     | Pay Text
     | Cancel Text
+    | PurchaseHistory
     deriving stock (Show)
 
 data ShareCommand
@@ -147,7 +154,7 @@ optionsParser =
                         <*> optional (groupSetting "introduce" "A group of yours whose members should recognise you")
                 , command "group" "Create a group, see it, and decide who is in it" $
                     InGroup <$> groupParser
-                , command "money" "Deposits, withdrawals and donations" $
+                , command "money" "Deposits, withdrawals, donations, and their history" $
                     InMoney <$> moneyParser
                 , command "purchase" "Open a purchase, pledge to it, vote on it, pay it" $
                     InPurchase <$> purchaseParser
@@ -368,6 +375,20 @@ moneyParser =
             Collect <$> member <*> amount
         , command "donate" "Record cash given to the common fund through you (admins)" $
             Donate <$> amount
+        , command "history" "What moved your account, latest first" $
+            MoneyHistory <$> whoseParser
+        ]
+
+whoseParser :: Parser Whose
+whoseParser =
+    choice
+        [ setting
+            [ help "What moved the common fund"
+            , switch Fund
+            , long "fund"
+            ]
+        , Of <$> setting [help "Whose account: a name you gave, or the first letters of an identifier (default: yours)", reader str, argument, metavar "MEMBER"]
+        , pure Own
         ]
 
 purchaseParser :: Parser PurchaseCommand
@@ -402,6 +423,8 @@ purchaseParser =
             Pay <$> purchase
         , command "cancel" "Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)" $
             Cancel <$> purchase
+        , command "history" "The purchases that are over, latest first" $
+            pure PurchaseHistory
         ]
 
 shareParser :: Parser ShareCommand

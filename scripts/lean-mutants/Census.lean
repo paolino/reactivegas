@@ -54,7 +54,7 @@ def exclusionRuleText : String :=
 /-- Refusal vocabularies named by the mandate (R-9). Further ones are
 discovered: see `discoveredVocabularies`. -/
 def namedVocabularies : List Name :=
-  [`GuardId, `KelGroups.Vote.VoteError, `KelGroups.ValidationError]
+  [`GuardId, `KelGroups.Vote.VoteError]
 
 def moduleFile (m : Name) : String :=
   (m.components.map (·.toString)).foldl
@@ -116,13 +116,15 @@ def run : MetaM Unit := do
   let envMods := env.header.moduleNames
   for m in tracked do
     unless envMods.contains m do fail s!"CENSUS-MODULE-GAP {m}: tracked but absent from the environment"
-  let rootCanon := (← IO.FS.realPath root).toString ++ "/"
+  -- only this package's build output is ours; dependency packages live under
+  -- `.lake/packages`, inside the package directory as well
+  let buildCanon := (← IO.FS.realPath (root ++ "/.lake/build")).toString ++ "/"
   let sp ← searchPathRef.get
   for m in envMods do
     match ← sp.findModuleWithExt "olean" m with
     | some p =>
       let r := (← IO.FS.realPath p).toString
-      if rootCanon.isPrefixOf r && !tracked.contains m then
+      if buildCanon.isPrefixOf r && !tracked.contains m then
         fail s!"CENSUS-MODULE-GAP {m}: built in the package but not in the census extent"
     | none => fail s!"CENSUS-MODULE-GAP {m}: no loadable olean"
   let isProject (n : Name) : Bool :=

@@ -16,7 +16,7 @@ Available settings:
 Available commands:
   join       Set up here, and ask to join a group                               
   group      Create a group, see it, and decide who is in it                    
-  money      Deposits, withdrawals and donations                                
+  money      Deposits, withdrawals, donations, and their history                
   purchase   Open a purchase, pledge to it, vote on it, pay it                  
   share      Return part of the common fund to every member                     
   name       Give a member a name that only you see                             

@@ -1,6 +1,6 @@
-import KelGroups.Vote.Fold
-import KelGroups.Vote.Validate
-import KelGroups.Vote.Invariants
+import GroupContract.Vote.Fold
+import GroupContract.Vote.Validate
+import GroupContract.Vote.Invariants
 
 /-!
 # Required vote machine — executed witnesses
@@ -39,20 +39,18 @@ namespace KelGroups.Vote
 
 /-! ## Canonical-view fixtures -/
 
-private def adminMember (key : Key) : Key × Member :=
-  (key, { key, email := key ++ "@vote.test",
-          roles := [Role.adminRole Admin.publicAdmin] })
-
-private def observerMember (key : Key) : Key × Member :=
-  (key, { key, email := key ++ "@vote.test", roles := [] })
-
 /-- Canonical view of the listed keys as public-admin responsabili. -/
 def viewOf (keys : List Key) : GroupView :=
-  { members := keys.map adminMember }
+  { members := keys, adminKeys := keys, presentKeys := keys }
 
 /-- Canonical view mixing admin and non-admin members. -/
 def viewOfMixed (admins observers : List Key) : GroupView :=
-  { members := admins.map adminMember ++ observers.map observerMember }
+  { members := admins ++ observers, adminKeys := admins,
+    presentKeys := admins ++ observers }
+
+/-- Canonical view in which the admins outside `present` have gone silent. -/
+def viewOfPresent (admins present : List Key) : GroupView :=
+  { members := admins, adminKeys := admins, presentKeys := present }
 
 def oneAdminView : GroupView := viewOf ["a"]
 def threeAdminView : GroupView := viewOf ["a", "b", "c"]
@@ -64,7 +62,7 @@ Not claimed production-reachable in S62-A. -/
 def fourAdminAfterALeftView : GroupView := viewOf ["b", "c", "d", "e"]
 
 /-- Post-role-change view for INV-54-FRANCHISE: `a` remains a member
-without an admin role. Not claimed production-reachable in S62-A. -/
+without admin. Not claimed production-reachable in S62-A. -/
 def aLostAdminView : GroupView := viewOfMixed ["b", "c", "d"] ["a"]
 
 /-! ## Trace helpers -/
@@ -265,8 +263,8 @@ def votePointState : VoteState :=
     "stranger" (.cast "q" .assent) ==
     Except.error VoteError.notResponsabile
 
--- A cast by a member without an admin role is rejected with the same
--- franchise error (R-44): the franchise tracks admin roles, not
+-- A cast by a member without admin is rejected with the same
+-- franchise error (R-44): the franchise tracks admins, not
 -- membership. The mixed view is a fixture, not a mid-fold mutation.
 #guard
   validateVoteEvent legacyThreshold (viewOfMixed ["a"] ["b"])
@@ -396,5 +394,24 @@ example : ¬ PreservesQuestionSemantics legacyThreshold threeAdminView
 
 example : PreservesQuestionSemantics legacyThreshold threeAdminView
     r45Before "stranger" (.cast "q" .dissent) "q" := by decide
+
+/-! ## Silent admins -/
+
+/-- A ballot of an admin who is silent is not heard, and it is heard again when
+they come back. -/
+def silentBallot : Question :=
+  { kind := .collective, proposer := "a", assents := ["a", "b"], dissents := [] }
+
+#guard verdictOf legacyThreshold fourAdminView silentBallot == .positive
+#guard verdictOf legacyThreshold (viewOfPresent ["a", "b", "c", "d"] ["a", "c", "d"])
+    silentBallot == .open
+
+/- A silent admin does not count in the franchise either. -/
+#guard verdictOf legacyThreshold (viewOfPresent ["a", "b", "c", "d"] ["a"])
+    silentBallot == .positive
+
+/- With nobody present no question is decided. -/
+#guard verdictOf legacyThreshold (viewOfPresent ["a", "b"] [])
+    silentBallot == .open
 
 end KelGroups.Vote

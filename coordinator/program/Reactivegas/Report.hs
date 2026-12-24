@@ -10,6 +10,8 @@ module Reactivegas.Report (
     report,
     describe,
     ago,
+    accountHistory,
+    purchaseHistory,
 ) where
 
 import Data.Text (Text)
@@ -28,6 +30,8 @@ import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Money
+import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
+import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 
 -- | The whole group as seen, with the reader's names for its members.
@@ -155,3 +159,73 @@ ago s = case [(n, u) | (k, u) <- units, let n = s `div` k, n > 0] of
         | r >= k = plural (r `div` k) u : go (r `mod` k) us
         | otherwise = go r us
     plural n u = T.pack (show n) <> " " <> u <> if n == 1 then "" else "s"
+
+{- | What moved one account, or the common fund, latest first: the day, the
+amount, the account after it, and what happened.
+-}
+accountHistory ::
+    (Text -> Text) ->
+    -- | The day of an instant
+    (Integer -> Text) ->
+    Text ->
+    History ->
+    [Text]
+accountHistory name day k h = case rows of
+    [] -> []
+    _ -> line "day" "amount" "after" "what happened" : rows
+  where
+    rows =
+        [ line (day movedAt) (signed amount) (money balanceAfter) (happened k m)
+        | m@Movement{movedAt, entries} <- reverse (movements h)
+        , Line{account, amount, balanceAfter} <- entries
+        , account == k
+        ]
+    line a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 9 ' ' b <> " " <> T.justifyRight 9 ' ' c <> "  " <> d
+    money = T.pack . showAmount
+    signed v = (if v > 0 then "+" else "") <> money v
+    happened who Movement{cause, movedBy} = case cause of
+        Deposited -> "deposit" <> recorded
+        Withdrawn -> "cash given back" <> recorded
+        Donated -> "donation" <> recorded
+        Shared -> "share of the common fund" <> recorded
+        Pledged p -> "pledge to " <> p
+        PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
+        PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
+        PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
+        CashTaken x lost -> "the group's cash held by " <> name x <> ", who " <> gone lost
+        AccountToFund x
+            | x == who -> "to the common fund, on leaving the group"
+            | otherwise -> "the account of " <> name x <> ", who left the group"
+      where
+        recorded = by' ", recorded by "
+        by' words' = maybe "" ((words' <>) . name) movedBy
+        cancelled = \case
+            ByBuyer -> by' " by "
+            ByVote -> ", the vote said no"
+            BuyerGone lost -> ", its buyer " <> gone lost
+    gone = \case
+        LeftGroup -> "left the group"
+        NotAdminAnyMore -> "is no admin any more"
+
+-- | The purchases that are over, latest first, with what each one paid.
+purchaseHistory :: (Text -> Text) -> (Integer -> Text) -> History -> [Text]
+purchaseHistory name day h = concatMap purchase (reverse (over h))
+  where
+    purchase Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
+        (overPurchase <> ", " <> ended <> " on " <> day overAt)
+            : [ "  " <> name u <> " " <> money v <> returned
+              | Pledge u v <- shares
+              ]
+      where
+        ended = case outcome of
+            Movements.Paid -> "bought by " <> name boughtBy <> ": paid " <> money (sum (map pledgeAmount shares))
+            Cancelled why -> "opened by " <> name boughtBy <> ": " <> cancelled why
+        cancelled = \case
+            ByBuyer -> "cancelled" <> maybe "" ((" by " <>) . name) overBy
+            ByVote -> "cancelled after the vote said no"
+            BuyerGone LeftGroup -> "cancelled when " <> name boughtBy <> " left the group,"
+            BuyerGone NotAdminAnyMore -> "cancelled when " <> name boughtBy <> " stopped being an admin,"
+        returned
+            | outcome == Movements.Paid = ""
+            | otherwise = ", returned"
+    money = T.pack . showAmount

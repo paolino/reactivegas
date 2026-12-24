@@ -130,6 +130,7 @@ line to give them a name that only you see, with **Save**.
 | add to the common fund | under **Common fund**, an amount and **Record a donation** |
 | share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
+| see what moved your money | nothing: **What moved your account** lists it, latest first, and **Purchases that are over** what was bought and what each one paid; for the common fund, **What moved the common fund** under **Common fund** |
 | count again after being silent | **I am here**, under **Your account** |
 | go to another of your groups | **Open**, under **Your groups** |
 | leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
@@ -283,6 +284,19 @@ It lists the members with their accounts and the cash each admin holds, the
 common fund, the open purchases and proposals, and the group's rules. After the
 commands above, Bruno has 30.00 on his account, Carla 70.50, Anna 30.00, and
 Anna holds 130.50 in cash, which is the sum of the three.
+
+### What moved the money
+
+```console
+$ reactivegas --home bruno money history
+$ reactivegas --home bruno purchase history
+```
+
+The first lists what moved Bruno's account, latest first: the day, the amount,
+the account after it and what happened. Add a member's name for theirs, or
+`--fund` for the common fund. The second lists the purchases that were paid or
+cancelled, with what each one paid or got back. All of it is worked out from
+the signed history every member already reads.
 
 ### The common fund
 

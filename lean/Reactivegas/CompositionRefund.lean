@@ -1,69 +1,76 @@
 import Reactivegas.CompositionRoot
 
 /-!
-# No negative authorization is stranded (issue #81, L-7)
+# No negative authorization for a permission is stranded
 
-The V-5 closures (a proposer's renounce, a proposer's departure) are negative
-closures like any other, so they mint a negative authorization when their
-question was bound to a collection's permission, and a responsabile's
-`denyPermission` spends it, refunding every pledge to its owner. This module
-states and proves that for the production root `Reactivegas.apply`, on top of
-the provenance machinery of `Reactivegas.CompositionRoot`; it changes no
-production definition.
+The closures a proposer's renounce or departure forces are negative closures
+like any other, so they mint a negative authorization when their question was
+bound to a collection's permission, and a responsabile's `denyPermission` spends
+it, refunding every pledge to its owner. This module states and proves that for
+the production step `Reactivegas.apply`, on top of the provenance machinery of
+`Reactivegas.CompositionRoot`; it changes no production definition.
 
-Status (R-35): enforced: PROVED-IN-MODEL.
+Status: enforced: PROVED-IN-MODEL.
 -/
 
 namespace Reactivegas.Composition
 
 open Reactivegas
+open KelGroups.Sovereign (Action Assumptions Ident Payload concrete)
 
-/-! ### No stranding (issue #81, L-7)
+/-! ### No stranding
 
 Every negative closure of a question bound to collection `c` mints a negative
-authorization for `c` (`syncAuth`), and nothing but spending it — a
+authorization for `c` (`syncAuth`), and nothing but spending it — an applied
 `denyPermission c` — or the departure of `c` takes it away. Spending it refunds
 every pledge of `c` to its owner. The statements below are about the production
-root; none changes a production definition.
+step; none changes a production definition.
 
 The binding is not kept after the closure, so the statement is about a step and
 its continuation: `closesNegativeBound` names the closing step, `runHolding` the
 steps after it that keep `c` and do not spend. -/
 
-/-- The bindings the vote step sees when the root handles `event` from payload
-`s`: an `openBound` adds its own binding before the vote step runs. -/
-def bindingsAt (s : State) : KelGroups.IntegratedEvent Proposal AppEvent →
+/-- The application event an action carries, if it carries one the rules read. -/
+def eventOf (action : Action) : Option AppEvent :=
+  match action.payload with
+  | .app data => decodeEvent data
+  | _ => none
+
+/-- The bindings the vote step sees when the production step handles `event` from
+payload `s`: an `openBound` adds its own binding before the vote step runs. -/
+def bindingsAt (s : State) : Option AppEvent →
     List (KelGroups.Vote.QuestionId × EconomicTarget)
-  | .app (.openBound q _ target) => (q, target) :: s.bindings
+  | some (.openBound q _ target) => (q, target) :: s.bindings
   | _ => s.bindings
 
-/-- A root step from payload `pre` to payload `post` closed question `qid`
-negatively while it was bound to the permission of collection `c`, and `c` is
-still present afterwards. The question id is new to the closure log. -/
-def closesNegativeBound (pre post : State)
-    (event : KelGroups.IntegratedEvent Proposal AppEvent) (c : CollId)
+/-- A step from payload `pre` to payload `post` closed question `qid` negatively
+while it was bound to the permission of collection `c`, and `c` is still present
+afterwards. The question id is new to the closure log. -/
+def closesNegativeBound (pre post : State) (event : Option AppEvent) (c : CollId)
     (qid : KelGroups.Vote.QuestionId) : Bool :=
   decide (∃ r ∈ post.votes.closed, r.questionId = qid ∧ r.verdict = .negative)
     && decide (∀ p ∈ pre.votes.closed, p.questionId ≠ qid)
     && decide (List.lookup qid (bindingsAt pre event) = some (.permission c))
     && targetPresent post (.permission c)
 
-/-- Replay `steps` through the production root while each succeeds, none is a
-`denyPermission c` (the spend), and collection `c` is still present afterwards;
-`none` at the first step that fails any of the three. -/
-def runHolding (θ : KelGroups.Vote.Threshold) (auth : BackdonateAuth) (c : CollId) :
-    KelGroups.GroupState State →
-      List (KelGroups.Key × KelGroups.IntegratedEvent Proposal AppEvent) →
-        Option (KelGroups.GroupState State)
+/-- Replay actions through the production step while each is admitted, none is
+an applied `denyPermission c` (the spend), and collection `c` is there both when
+the action meets the state and afterwards; `none` at the first step that fails
+any of these. -/
+def runHolding (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
+    (C : Assumptions) (skew : Nat) (c : CollId) :
+    KelGroups.GroupState State → List ((Ident → Bool) × Nat × Action) →
+      Option (KelGroups.GroupState State)
   | gs, [] => some gs
-  | gs, (signer, e) :: rest =>
-      match apply θ auth gs signer e with
-      | .ok r =>
-          if e = .app (.denyPermission c) then none
-          else if targetPresent r.state.appFold (.permission c) then
-            runHolding θ auth c r.state rest
+  | gs, (hosted, now, action) :: rest =>
+      match apply name auth C skew hosted now gs action with
+      | some (next, out) =>
+          if out = .applied ∧ eventOf action = some (.denyPermission c) then none
+          else if targetPresent (met name auth C skew gs action) (.permission c)
+              && targetPresent next.appFold (.permission c) then
+            runHolding name auth C skew c next rest
           else none
-      | .error _ => none
+      | none => none
 
 /-- What one owner is owed back from a collection: the sum of their accepted and
 pending pledges. -/
@@ -124,7 +131,7 @@ theorem voteApply_mints {θ : KelGroups.Vote.Threshold} {view : KelGroups.GroupV
       ∈ s'.live := by
   unfold voteApply at h
   split at h
-  · exact Except.noConfusion h
+  · cases h
   · next votes hvotes =>
     simp only [Except.ok.injEq] at h
     subst h
@@ -135,15 +142,16 @@ theorem voteApply_keeps_live {θ : KelGroups.Vote.Threshold} {view : KelGroups.G
     (h : voteApply θ view s signer ev = .ok s') (ha : a ∈ s.live) : a ∈ s'.live := by
   unfold voteApply at h
   split at h
-  · exact Except.noConfusion h
+  · cases h
   · simp only [Except.ok.injEq] at h
     subst h
     exact List.mem_append_left _ ha
 
 /-- An app event that is not a vote step leaves the vote payload as it was. -/
-theorem appFoldCore_nonvote_votes {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {signer : KelGroups.Key} {pre post : KelGroups.GroupView} {s s' : State}
-    {e : AppEvent} (h : appFoldCore θ auth signer pre post s e = .ok s')
+theorem appFoldCore_nonvote_votes {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s s' : State}
+    {e : AppEvent} (h : appFoldCore auth threshold signer view s e = .ok s')
     (hq : ∀ qid kind, e ≠ .openQuestion qid kind) (hc : ∀ qid b, e ≠ .cast qid b)
     (hr : ∀ qid, e ≠ .renounce qid) (hb : ∀ qid kind t, e ≠ .openBound qid kind t) :
     s'.votes = s.votes := by
@@ -166,7 +174,7 @@ theorem appFoldCore_nonvote_votes {θ : KelGroups.Vote.Threshold} {auth : Backdo
     · obtain ⟨a, rest, col, cs, hpull, _, hs⟩ := denyByClosure_spec (ofOption_ok h)
       subst hs
       rfl
-    · exact Except.noConfusion h
+    · cases h
   | openPurchase _ | deposit _ _ | withdraw _ _ | transferCassa _ _ | donate _
   | pledge _ _ _ | acceptPledge _ _ | refusePledge _ _ | correctPledge _ _ _
   | closePurchase _ | failPurchase _ =>
@@ -174,13 +182,14 @@ theorem appFoldCore_nonvote_votes {θ : KelGroups.Vote.Threshold} {auth : Backdo
     exact (step_auth_frame (ofOption_ok h)).2.1
 
 /-- The app fold mints the authorization of a bound question it closes. -/
-theorem appFoldCore_mints {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {signer : KelGroups.Key} {pre post : KelGroups.GroupView} {s s' : State}
+theorem appFoldCore_mints {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s s' : State}
     {e : AppEvent} {r : KelGroups.Vote.ClosureRecord} {t : EconomicTarget}
-    (h : appFoldCore θ auth signer pre post s e = .ok s')
+    (h : appFoldCore auth threshold signer view s e = .ok s')
     (hr : r ∈ s'.votes.closed)
     (hfresh : ∀ p ∈ s.votes.closed, p.questionId ≠ r.questionId)
-    (hb : List.lookup r.questionId (bindingsAt s (.app e)) = some t) :
+    (hb : List.lookup r.questionId (bindingsAt s (some e)) = some t) :
     ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
       ∈ s'.live := by
   by_cases hv : (∃ qid kind, e = .openQuestion qid kind) ∨ (∃ qid b, e = .cast qid b)
@@ -195,7 +204,7 @@ theorem appFoldCore_mints {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth
     · simp only [appFoldCore] at h
       split at h
       · exact voteApply_mints h hr hfresh hb
-      · exact Except.noConfusion h
+      · cases h
   · simp only [not_or, not_exists] at hv
     obtain ⟨hq, hc, hrn, hbd⟩ := hv
     have hsame := appFoldCore_nonvote_votes h
@@ -204,153 +213,138 @@ theorem appFoldCore_mints {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth
     rw [hsame] at hr
     exact absurd rfl (hfresh r hr)
 
-theorem economicCleanup_bindings {change : KelGroups.BaseChange}
-    {pre post : KelGroups.GroupView} {s s' : State}
-    (h : economicCleanup change pre post s = some s') : s'.bindings = s.bindings := by
-  cases change <;> simp only [economicCleanup] at h
-  case memberAdmitted =>
-    obtain rfl := Option.some.inj h
-    rfl
-  case memberRemoved =>
-    obtain ⟨_, _, h⟩ := option_bind_inv h
-    obtain rfl := Option.some.inj h
-    split <;> rfl
-  case rolesChanged =>
-    split at h
-    · obtain ⟨_, _, h⟩ := option_bind_inv h
-      obtain rfl := Option.some.inj h
-      rfl
-    · obtain rfl := Option.some.inj h
-      rfl
+theorem economicCleanup_bindings (change : KelGroups.BaseChange)
+    (pre post : KelGroups.GroupView) (s : State) :
+    (economicCleanup change pre post s).bindings = s.bindings := by
+  cases change <;> simp only [economicCleanup]
+  case memberRemoved => split <;> rfl
+  case adminRevoked => split <;> rfl
 
-theorem baseHook_mints {θ : KelGroups.Vote.Threshold} {change : KelGroups.BaseChange}
-    {pre post : KelGroups.GroupView} {s s' : State}
+theorem baseHook_mints {change : KelGroups.BaseChange}
+    {pre post : KelGroups.GroupView}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {s : State}
     {r : KelGroups.Vote.ClosureRecord} {t : EconomicTarget}
-    (h : baseHook θ change pre post s = .ok s') (hr : r ∈ s'.votes.closed)
+    (hr : r ∈ (baseHook change pre post threshold s).votes.closed)
     (hfresh : ∀ p ∈ s.votes.closed, p.questionId ≠ r.questionId)
     (hb : List.lookup r.questionId s.bindings = some t)
-    (hp : targetPresent s' t = true) :
+    (hp : targetPresent (baseHook change pre post threshold s) t = true) :
     ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
-      ∈ s'.live := by
-  unfold baseHook at h
-  split at h
-  · exact Except.noConfusion h
-  · next cleaned hclean =>
-    simp only [Except.ok.injEq] at h
-    subst h
-    obtain ⟨_, hv⟩ := economicCleanup_frame hclean
-    have hbd := economicCleanup_bindings hclean
-    exact pruneSync_mints hr (by rw [hv]; exact hfresh) (by rw [hbd]; exact hb) hp
+      ∈ (baseHook change pre post threshold s).live := by
+  obtain ⟨_, hv⟩ := economicCleanup_frame change pre post s
+  have hbd := economicCleanup_bindings change pre post s
+  exact pruneSync_mints hr (by rw [hv]; exact hfresh) (by rw [hbd]; exact hb) hp
 
-theorem baseHook_keeps_live {θ : KelGroups.Vote.Threshold} {change : KelGroups.BaseChange}
-    {pre post : KelGroups.GroupView} {s s' : State} {a : LiveAuth}
-    (h : baseHook θ change pre post s = .ok s') (ha : a ∈ s.live)
-    (hp : targetPresent s' a.target = true) : a ∈ s'.live := by
-  unfold baseHook at h
-  split at h
-  · exact Except.noConfusion h
-  · next cleaned hclean =>
-    simp only [Except.ok.injEq] at h
-    subst h
-    obtain ⟨hl, _⟩ := economicCleanup_frame hclean
-    exact pruneSync_keeps (by rw [hl]; exact ha) hp
+theorem baseHook_keeps_live {change : KelGroups.BaseChange}
+    {pre post : KelGroups.GroupView}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {s : State} {a : LiveAuth}
+    (ha : a ∈ s.live)
+    (hp : targetPresent (baseHook change pre post threshold s) a.target = true) :
+    a ∈ (baseHook change pre post threshold s).live := by
+  obtain ⟨hl, _⟩ := economicCleanup_frame change pre post s
+  exact pruneSync_keeps (by rw [hl]; exact ha) hp
 
-/-- The integrated boundary on an event that is not an app event changes the
-payload only by a committed base change's sealed hook. -/
-theorem applyIntegrated_nonapp_cases {AppState AppEvent BaseProposal AppError : Type}
-    (I : KelGroups.Integration AppState AppEvent BaseProposal AppError)
-    (gs : KelGroups.GroupState AppState) (signer : KelGroups.Key)
-    (event : KelGroups.IntegratedEvent BaseProposal AppEvent)
-    (r : KelGroups.IntegratedResult AppState)
-    (hne : ∀ e, event ≠ .app e)
-    (h : KelGroups.applyIntegratedEvent I gs signer event = .ok r) :
-    r.state.appFold = gs.appFold
-      ∨ (∃ change pre post, I.baseHook change pre post gs.appFold = .ok r.state.appFold) := by
-  cases hc : r.change with
-  | some change =>
-    exact Or.inr ⟨change, _, _,
-      KelGroups.base_change_runs_hook I gs signer event r change h hc⟩
-  | none =>
-    cases event with
-    | app e => exact absurd rfl (hne e)
-    | direct command =>
-      cases command with
-      | admitMember key email roles =>
-        simp only [KelGroups.applyIntegratedEvent] at h
-        split at h
-        · exact Except.noConfusion h
-        · rw [(KelGroups.commitBaseChange_ok h).1] at hc
-          exact Option.noConfusion hc
-    | propose proposal =>
-      simp only [KelGroups.applyIntegratedEvent] at h
-      split at h
-      · exact Except.noConfusion h
-      · exact Or.inl (by rw [tryEnactBase_unchanged h hc])
-    | approve proposalId =>
-      simp only [KelGroups.applyIntegratedEvent] at h
-      split at h
-      · exact Except.noConfusion h
-      · split at h
-        · exact Except.noConfusion h
-        · exact Or.inl (by rw [tryEnactBase_unchanged h hc])
+theorem stripCollections_subset (key : KelGroups.Key) (cols : List Collection) :
+    ∀ col ∈ (stripCollections key cols).1, col ∈ cols := by
+  induction cols with
+  | nil => intro col h; cases h
+  | cons head tail ih =>
+    intro col h
+    simp only [stripCollections] at h
+    split at h
+    · exact List.mem_cons_of_mem _ (ih col h)
+    · rcases List.mem_cons.mp h with rfl | h
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih col h)
 
-theorem apply_nonapp_cases {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {gs : KelGroups.GroupState State} {signer : KelGroups.Key}
-    {event : KelGroups.IntegratedEvent Proposal AppEvent}
-    {res : KelGroups.IntegratedResult State}
-    (hne : ∀ e, event ≠ .app e) (h : apply θ auth gs signer event = .ok res) :
-    res.state.appFold = gs.appFold
-      ∨ (∃ change pre post, baseHook θ change pre post gs.appFold = .ok res.state.appFold) := by
-  unfold apply at h
-  split at h
-  · split at h
-    · next inner hinner =>
-      split at h
-      · simp only [Except.ok.injEq] at h
-        subst h
-        exact applyIntegrated_nonapp_cases _ gs signer event inner hne hinner
-      · exact Except.noConfusion h
-    · exact Except.noConfusion h
-  · exact Except.noConfusion h
+/-- The consequences of a happening never bring a collection back. -/
+theorem baseHook_present {change : KelGroups.BaseChange}
+    {pre post : KelGroups.GroupView}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {s : State} {c : CollId}
+    (h : targetPresent (baseHook change pre post threshold s) (.permission c)
+      = true) :
+    targetPresent s (.permission c) = true := by
+  have hsub : ∀ col ∈ (economicCleanup change pre post s).collections,
+      col ∈ s.collections := by
+    have hwind : ∀ key, ∀ col ∈ (windUpAdmin s key).collections,
+        col ∈ s.collections :=
+      fun key col hc => stripCollections_subset key s.collections col hc
+    intro col hc
+    cases change <;> simp only [economicCleanup] at hc
+    case memberRemoved key =>
+      split at hc
+      · exact hwind key col hc
+      · exact hc
+    case adminRevoked key =>
+      split at hc
+      · exact hwind key col hc
+      · exact hc
+    all_goals exact hc
+  simp only [targetPresent, List.any_eq_true] at h ⊢
+  obtain ⟨col, hc, hid⟩ := h
+  exact ⟨col, hsub col hc, hid⟩
 
-/-- **Minting.** A root step that closes a question negatively while it was bound
-to the permission of collection `c`, with `c` still present, leaves a negative
-authorization for `c` carrying that question's id among the unspent ones. -/
-theorem apply_mints_negative {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {gs : KelGroups.GroupState State} {signer : KelGroups.Key}
-    {event : KelGroups.IntegratedEvent Proposal AppEvent}
-    {res : KelGroups.IntegratedResult State} {c : CollId}
-    {qid : KelGroups.Vote.QuestionId}
-    (happly : apply θ auth gs signer event = .ok res)
-    (h : closesNegativeBound gs.appFold res.state.appFold event c qid = true) :
-    ∃ a ∈ res.state.appFold.live,
+section
+
+variable (name : Ident → KelGroups.Key) (auth : BackdonateAuth) (C : Assumptions)
+  (skew : Nat)
+
+theorem told_present (happenings : List KelGroups.Sovereign.Happening)
+    (s : State) (c : CollId)
+    (h : targetPresent (KelGroups.told (integration name auth C skew)
+      happenings s) (.permission c) = true) :
+    targetPresent s (.permission c) = true := by
+  induction happenings generalizing s with
+  | nil => exact h
+  | cons happening rest ih => exact baseHook_present (ih _ h)
+
+/-- An unspent authorization outlives every happening that leaves its
+collection. -/
+theorem told_keeps_live (happenings : List KelGroups.Sovereign.Happening)
+    (s : State) (c : CollId) (a : LiveAuth) (ht : a.target = .permission c)
+    (ha : a ∈ s.live)
+    (hp : targetPresent (KelGroups.told (integration name auth C skew)
+      happenings s) (.permission c) = true) :
+    a ∈ (KelGroups.told (integration name auth C skew) happenings s).live := by
+  induction happenings generalizing s with
+  | nil => exact ha
+  | cons happening rest ih =>
+    refine ih _ (baseHook_keeps_live ha ?_) hp
+    rw [ht]
+    exact told_present name auth C skew rest _ c hp
+
+/-- **A happening that closes a bound question negatively leaves the
+authorization**, however many happenings follow that keep the collection. -/
+theorem told_mints_negative
+    (before after : List KelGroups.Sovereign.Happening)
+    (happening : KelGroups.Sovereign.Happening) (s : State) (c : CollId)
+    (qid : KelGroups.Vote.QuestionId)
+    (h : closesNegativeBound
+      (KelGroups.told (integration name auth C skew) before s)
+      (KelGroups.tell (integration name auth C skew)
+        (KelGroups.told (integration name auth C skew) before s) happening)
+      none c qid = true)
+    (hp : targetPresent (KelGroups.told (integration name auth C skew)
+      (before ++ happening :: after) s) (.permission c) = true) :
+    ∃ a ∈ (KelGroups.told (integration name auth C skew)
+        (before ++ happening :: after) s).live,
       a.questionId = qid ∧ a.target = .permission c ∧ a.verdict = .negative := by
   simp only [closesNegativeBound, Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨r, hr, hrq, hrv⟩, hfresh⟩, hbind⟩, hpres⟩ := h
   subst hrq
-  have hfresh' : ∀ p ∈ gs.appFold.votes.closed, p.questionId ≠ r.questionId := hfresh
-  by_cases happ : ∃ e, event = .app e
-  · obtain ⟨e, rfl⟩ := happ
-    obtain ⟨s', hcore, hres⟩ := apply_app_ok happly
-    rw [hres] at hr hpres
-    have hmint := appFoldCore_mints hcore hr hfresh' hbind
-    refine ⟨{ questionId := r.questionId, target := .permission c, verdict := r.verdict },
-      ?_, rfl, rfl, hrv⟩
-    rw [hres]
-    rw [targetPresent_pruneAuth] at hpres
-    exact List.mem_filter.mpr ⟨hmint, hpres⟩
-  · have hne : ∀ e, event ≠ .app e := fun e he => happ ⟨e, he⟩
-    rcases apply_nonapp_cases hne happly with heq | ⟨change, pre, post, hhook⟩
-    · rw [heq] at hr
-      exact absurd rfl (hfresh' r hr)
-    · have hb' : List.lookup r.questionId gs.appFold.bindings = some (.permission c) := by
-        cases event with
-        | app e => exact absurd rfl (hne e)
-        | direct _ => exact hbind
-        | propose _ => exact hbind
-        | approve _ => exact hbind
-      have hmint := baseHook_mints hhook hr hfresh' hb' hpres
-      exact ⟨_, hmint, rfl, rfl, hrv⟩
+  have hsplit : KelGroups.told (integration name auth C skew)
+      (before ++ happening :: after) s
+      = KelGroups.told (integration name auth C skew) after
+          (KelGroups.tell (integration name auth C skew)
+            (KelGroups.told (integration name auth C skew) before s) happening)
+      := by
+    simp [KelGroups.told, List.foldl_append]
+  rw [hsplit] at hp ⊢
+  refine ⟨{ questionId := r.questionId, target := .permission c,
+            verdict := r.verdict }, ?_, rfl, rfl, hrv⟩
+  exact told_keeps_live name auth C skew after _ c _ rfl
+    (baseHook_mints hr hfresh hbind hpres) hp
+
+end
 
 /-! #### Persistence until spent -/
 
@@ -363,10 +357,11 @@ theorem mem_rest_of_pullLive {target : EconomicTarget} {verdict : KelGroups.Vote
   · exact absurd h hne
   · exact h
 
-theorem appFoldCore_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {signer : KelGroups.Key} {pre post : KelGroups.GroupView} {s s' : State}
+theorem appFoldCore_keeps_negative {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s s' : State}
     {e : AppEvent} {c : CollId} {a : LiveAuth}
-    (h : appFoldCore θ auth signer pre post s e = .ok s')
+    (h : appFoldCore auth threshold signer view s e = .ok s')
     (ha : a ∈ s.live) (hv : a.verdict = .negative) (ht : a.target = .permission c)
     (hd : e ≠ .denyPermission c) : a ∈ s'.live := by
   cases e with
@@ -383,7 +378,7 @@ theorem appFoldCore_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : Backd
     simp only [appFoldCore] at h
     split at h
     · exact voteApply_keeps_live h ha
-    · exact Except.noConfusion h
+    · cases h
   | grantPermission c' =>
     simp only [appFoldCore] at h
     obtain ⟨hit, rest, hpull, heff⟩ := spendThen_ok h
@@ -417,7 +412,7 @@ theorem appFoldCore_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : Backd
         rw [← heq, ht] at h1
         exact hd (by cases h1; rfl)
       exact mem_rest_of_pullLive hpull ha hne
-    · exact Except.noConfusion h
+    · cases h
   | openPurchase _ | deposit _ _ | withdraw _ _ | transferCassa _ _ | donate _
   | pledge _ _ _ | acceptPledge _ _ | refusePledge _ _ | correctPledge _ _ _
   | closePurchase _ | failPurchase _ =>
@@ -425,92 +420,175 @@ theorem appFoldCore_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : Backd
     rw [(step_auth_frame (ofOption_ok h)).1]
     exact ha
 
-/-- **Persistence.** A negative authorization for collection `c` survives every
-root step that keeps `c` and is not a `denyPermission c`. -/
-theorem apply_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {gs : KelGroups.GroupState State} {signer : KelGroups.Key}
-    {event : KelGroups.IntegratedEvent Proposal AppEvent}
-    {res : KelGroups.IntegratedResult State} {c : CollId} {a : LiveAuth}
-    (happly : apply θ auth gs signer event = .ok res)
-    (ha : a ∈ gs.appFold.live) (hv : a.verdict = .negative)
-    (ht : a.target = .permission c) (hd : event ≠ .app (.denyPermission c))
-    (hpres : targetPresent res.state.appFold (.permission c) = true) :
-    a ∈ res.state.appFold.live := by
-  by_cases happ : ∃ e, event = .app e
-  · obtain ⟨e, rfl⟩ := happ
-    obtain ⟨s', hcore, hres⟩ := apply_app_ok happly
-    rw [hres] at hpres ⊢
-    have hkeep := appFoldCore_keeps_negative hcore ha hv ht
-      (fun hh => hd (by rw [hh]))
-    refine List.mem_filter.mpr ⟨hkeep, ?_⟩
-    rw [targetPresent_pruneAuth] at hpres
-    show targetPresent s' a.target = true
-    rw [ht]
-    exact hpres
-  · have hne : ∀ e, event ≠ .app e := fun e he => happ ⟨e, he⟩
-    rcases apply_nonapp_cases hne happly with heq | ⟨change, pre, post, hhook⟩
-    · rw [heq]
-      exact ha
-    · exact baseHook_keeps_live hhook ha (by rw [ht]; exact hpres)
+section
 
-/-- **The continuation holds.** After a closing step, replaying steps that keep
-`c` and never spend leaves the authorization unspent, `c` present, and the
-aggregate a production history. -/
-theorem runHolding_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {c : CollId} {a : LiveAuth} (hv : a.verdict = .negative)
-    (ht : a.target = .permission c) :
-    ∀ (steps : List (KelGroups.Key × KelGroups.IntegratedEvent Proposal AppEvent))
+variable {name : Ident → KelGroups.Key}
+  {auth : BackdonateAuth} {C : Assumptions} {skew now : Nat}
+  {hosted : Ident → Bool} {gs next : KelGroups.GroupState State}
+  {action : Action} {out : KelGroups.Outcome StepError}
+
+/-- The two things one admitted action can do to the money: apply its event
+between what fell due and what it causes, or only tell what happened. -/
+theorem apply_cases
+    (h : apply name auth C skew hosted now gs action = some (next, out)) :
+    (out = .applied ∧ ∃ e s',
+        eventOf action = some e
+          ∧ appFoldCore auth (brought name auth C skew gs action).threshold
+              (name action.signer)
+              (KelGroups.keyedView name (brought name auth C skew gs action).view)
+              (met name auth C skew gs action) e = .ok s'
+          ∧ next.appFold
+              = afterCaused name auth C skew gs action (pruneAuth s'))
+      ∨ (out ≠ .applied ∧ next.appFold
+          = afterCaused name auth C skew gs action
+              (met name auth C skew gs action)) := by
+  by_cases hout : out = .applied
+  · subst hout
+    refine Or.inl ⟨rfl, ?_⟩
+    have hdata : ∃ data, action.payload = .app data := by
+      obtain ⟨-, hr⟩ := KelGroups.admitAction_eq_some.mp h
+      apply Classical.byContradiction
+      intro hno
+      rw [KelGroups.action_runs_hooks (integration := integration name auth C skew)
+        gs action (fun data hd => hno ⟨data, hd⟩)] at hr
+      simp at hr
+    obtain ⟨data, hdata⟩ := hdata
+    obtain ⟨e, s', hdec, hcore, hres⟩ := apply_app_ok h hdata
+    exact ⟨e, s', by simp [eventOf, hdata, hdec], hcore, hres⟩
+  · refine Or.inr ⟨hout, ?_⟩
+    rcases apply_payload_cases h with heq | ⟨signer, threshold, view, e, applied,
+      hfold, heq⟩
+    · exact heq
+    · obtain ⟨-, hr⟩ := KelGroups.admitAction_eq_some.mp h
+      by_cases hdata : ∃ data, action.payload = .app data
+      · obtain ⟨data, hdata⟩ := hdata
+        unfold KelGroups.interpret at hr
+        dsimp only at hr
+        simp only [hdata] at hr
+        split at hr
+        · simp only [Prod.mk.injEq] at hr
+          rw [hr.1]
+        · split at hr
+          · simp only [Prod.mk.injEq] at hr
+            exact absurd hr.2 hout
+          · simp only [Prod.mk.injEq] at hr
+            rw [hr.1]
+      · rw [KelGroups.action_runs_hooks (integration := integration name auth C skew)
+          gs action (fun data hd => hdata ⟨data, hd⟩)] at hr
+        simp only [Prod.mk.injEq] at hr
+        rw [hr.1]
+        simp [afterCaused, met, brought, KelGroups.told, List.foldl_append]
+
+/-- **Minting.** An applied event that closes a question negatively while it was
+bound to the permission of collection `c`, with `c` still there once what it
+causes has happened, leaves a negative authorization for `c`. -/
+theorem apply_mints_negative {c : CollId} {qid : KelGroups.Vote.QuestionId}
+    {data : Nat} {e : AppEvent} {s' : State}
+    (happly : apply name auth C skew hosted now gs action = some (next, .applied))
+    (hdata : action.payload = .app data) (hdec : decodeEvent data = some e)
+    (hcore : appFoldCore auth (brought name auth C skew gs action).threshold
+      (name action.signer)
+      (KelGroups.keyedView name (brought name auth C skew gs action).view)
+      (met name auth C skew gs action) e = .ok s')
+    (h : closesNegativeBound (met name auth C skew gs action) s' (some e) c qid
+      = true)
+    (hp : targetPresent next.appFold (.permission c) = true) :
+    ∃ a ∈ next.appFold.live,
+      a.questionId = qid ∧ a.target = .permission c ∧ a.verdict = .negative := by
+  simp only [closesNegativeBound, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨r, hr, hrq, hrv⟩, hfresh⟩, hbind⟩, hpres⟩ := h
+  subst hrq
+  obtain ⟨e', s'', hdec', hcore', hres⟩ := apply_app_ok happly hdata
+  obtain rfl : e' = e := Option.some.inj (hdec'.symm.trans hdec)
+  obtain rfl : s'' = s' := Except.ok.inj (hcore'.symm.trans hcore)
+  rw [hres] at hp ⊢
+  have hmint := appFoldCore_mints hcore hr hfresh hbind
+  refine ⟨{ questionId := r.questionId, target := .permission c,
+            verdict := r.verdict }, ?_, rfl, rfl, hrv⟩
+  refine told_keeps_live name auth C skew _ _ c _ rfl ?_ hp
+  exact List.mem_filter.mpr ⟨hmint, hpres⟩
+
+/-- **Persistence.** A negative authorization for collection `c` survives every
+action that keeps `c` and is not an applied `denyPermission c`. -/
+theorem apply_keeps_negative {c : CollId} {a : LiveAuth}
+    (happly : apply name auth C skew hosted now gs action = some (next, out))
+    (ha : a ∈ gs.appFold.live) (hv : a.verdict = .negative)
+    (ht : a.target = .permission c)
+    (hd : ¬(out = .applied ∧ eventOf action = some (.denyPermission c)))
+    (hmet : targetPresent (met name auth C skew gs action) (.permission c) = true)
+    (hpres : targetPresent next.appFold (.permission c) = true) :
+    a ∈ next.appFold.live := by
+  have hpassed := told_keeps_live name auth C skew
+    (brought name auth C skew gs action).passed gs.appFold c a ht ha hmet
+  rcases apply_cases happly with ⟨hout, e, s', hevent, hcore, hres⟩ | ⟨-, heq⟩
+  · rw [hres] at hpres ⊢
+    have hkeep := appFoldCore_keeps_negative hcore hpassed hv ht
+      (fun hh => hd ⟨hout, by rw [hevent, hh]⟩)
+    refine told_keeps_live name auth C skew _ _ c a ht ?_ hpres
+    refine List.mem_filter.mpr ⟨hkeep, ?_⟩
+    have := told_present name auth C skew _ _ c hpres
+    rw [targetPresent_pruneAuth] at this
+    rw [ht]
+    exact this
+  · rw [heq] at hpres ⊢
+    exact told_keeps_live name auth C skew _ _ c a ht hpassed hpres
+
+/-- **The continuation holds.** Replaying actions that keep `c` and never spend
+leaves the authorization unspent, `c` present, and the aggregate a production
+history. -/
+theorem runHolding_keeps_negative {c : CollId} {a : LiveAuth}
+    (hv : a.verdict = .negative) (ht : a.target = .permission c) :
+    ∀ (steps : List ((Ident → Bool) × Nat × Action))
       (gs gsN : KelGroups.GroupState State),
-      ProductionHistory θ auth gs → a ∈ gs.appFold.live →
+      ProductionHistory name auth C skew gs → a ∈ gs.appFold.live →
       targetPresent gs.appFold (.permission c) = true →
-      runHolding θ auth c gs steps = some gsN →
-        ProductionHistory θ auth gsN ∧ a ∈ gsN.appFold.live
+      runHolding name auth C skew c gs steps = some gsN →
+        ProductionHistory name auth C skew gsN ∧ a ∈ gsN.appFold.live
           ∧ targetPresent gsN.appFold (.permission c) = true
   | [], gs, gsN, hist, ha, hp, hrun => by
     simp only [runHolding, Option.some.injEq] at hrun
     subst hrun
     exact ⟨hist, ha, hp⟩
-  | (signer, e) :: rest, gs, gsN, hist, ha, hp, hrun => by
+  | (hosted, now, action) :: rest, gs, gsN, hist, ha, hp, hrun => by
     simp only [runHolding] at hrun
     split at hrun
-    · next r happly =>
+    · next next out happly =>
       split at hrun
-      · exact Option.noConfusion hrun
+      · cases hrun
       · next hne =>
         split at hrun
         · next hpres =>
-          exact runHolding_keeps_negative hv ht rest r.state gsN
-            (.apply hist signer e happly)
-            (apply_keeps_negative happly ha hv ht hne hpres) hpres hrun
-        · exact Option.noConfusion hrun
-    · exact Option.noConfusion hrun
+          rw [Bool.and_eq_true] at hpres
+          exact runHolding_keeps_negative hv ht rest next gsN
+            (.admit hist hosted now action happly)
+            (apply_keeps_negative happly ha hv ht hne hpres.1 hpres.2)
+            hpres.2 hrun
+        · cases hrun
+    · cases hrun
 
-/-- **No stranding (L-7c).** In a production history, a root step that closes a
-question negatively while it was bound to the permission of collection `c`, with
-`c` present, leaves a negative authorization for `c`; every continuation that
-keeps `c` and does not spend it is again a production history in which `c` is
-present and the authorization is unspent. The unspent authorization is what
-`denyPermission c` spends; see `spend_refunds`. -/
-theorem noStranding_of_history {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {gs : KelGroups.GroupState State} (hist : ProductionHistory θ auth gs)
-    {signer : KelGroups.Key} {event : KelGroups.IntegratedEvent Proposal AppEvent}
-    {res : KelGroups.IntegratedResult State} {c : CollId}
-    {qid : KelGroups.Vote.QuestionId}
-    (happly : apply θ auth gs signer event = .ok res)
-    (hcloses : closesNegativeBound gs.appFold res.state.appFold event c qid = true)
-    {steps : List (KelGroups.Key × KelGroups.IntegratedEvent Proposal AppEvent)}
+/-- **No stranding.** In a production history, once a negative authorization
+for the permission of collection `c` is unspent, every continuation that keeps
+`c` and does not spend it is again a production history in which `c` is present
+and the authorization is unspent. The unspent authorization is what
+`denyPermission c` spends; see `spend_refunds`. It is minted by the part of an
+action that closes the bound question: `told_mints_negative` for a happening,
+`apply_mints_negative` for the signer's event. -/
+theorem noStranding_of_history {c : CollId} {a : LiveAuth}
+    {gs : KelGroups.GroupState State}
+    (hist : ProductionHistory name auth C skew gs) (ha : a ∈ gs.appFold.live)
+    (hv : a.verdict = .negative) (ht : a.target = .permission c)
+    (hpres : targetPresent gs.appFold (.permission c) = true)
+    {steps : List ((Ident → Bool) × Nat × Action)}
     {gsN : KelGroups.GroupState State}
-    (hrun : runHolding θ auth c res.state steps = some gsN) :
-    ProductionHistory θ auth gsN ∧ targetPresent gsN.appFold (.permission c) = true
-      ∧ ∃ a ∈ gsN.appFold.live,
-          a.questionId = qid ∧ a.target = .permission c ∧ a.verdict = .negative := by
-  obtain ⟨a, ha, hq, ht, hv⟩ := apply_mints_negative happly hcloses
-  have hpres : targetPresent res.state.appFold (.permission c) = true := by
-    simp only [closesNegativeBound, Bool.and_eq_true] at hcloses
-    exact hcloses.2
-  obtain ⟨hh, ha', hp'⟩ := runHolding_keeps_negative hv ht steps res.state gsN
-    (.apply hist signer event happly) ha hpres hrun
-  exact ⟨hh, hp', a, ha', hq, ht, hv⟩
+    (hrun : runHolding name auth C skew c gs steps = some gsN) :
+    ProductionHistory name auth C skew gsN
+      ∧ targetPresent gsN.appFold (.permission c) = true
+      ∧ a ∈ gsN.appFold.live := by
+  obtain ⟨hh, ha', hp'⟩ :=
+    runHolding_keeps_negative hv ht steps gs gsN hist ha hpres hrun
+  exact ⟨hh, hp', ha'⟩
+
+end
 
 /-- The decidable form of the conclusion of `noStranding_of_history`: the payload
 holds an unspent negative authorization for the permission of collection `c`
@@ -561,24 +639,28 @@ theorem denyByClosure_refunds {s s' : State} {c : CollId}
   simp only [escrowOf]
   omega
 
-/-- A root success on `denyPermission c` refunds exactly, whoever the signer. -/
-theorem apply_deny_refunds {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {gs : KelGroups.GroupState State} {signer : KelGroups.Key} {c : CollId}
-    {r : KelGroups.IntegratedResult State}
-    (h : apply θ auth gs signer (.app (.denyPermission c)) = .ok r) :
-    ∃ col cs, pullCollection c gs.appFold.collections = some (col, cs)
-      ∧ r.state.appFold.collections = cs
-      ∧ ∀ u, bal r.state.appFold.conti u = bal gs.appFold.conti u + pledgedBy col u := by
-  obtain ⟨s', hcore, hr⟩ := apply_app_ok h
+/-- An applied `denyPermission c` refunds exactly, whoever the signer: from the
+state the action meets to the state before what it causes. -/
+theorem apply_deny_refunds {name : Ident → KelGroups.Key}
+    {auth : BackdonateAuth} {C : Assumptions} {skew now : Nat}
+    {hosted : Ident → Bool} {gs next : KelGroups.GroupState State}
+    {action : Action} {data : Nat} {c : CollId}
+    (h : apply name auth C skew hosted now gs action = some (next, .applied))
+    (hdata : action.payload = .app data)
+    (hevent : decodeEvent data = some (.denyPermission c)) :
+    ∃ col applied,
+      pullCollection c (met name auth C skew gs action).collections
+        = some (col, applied.collections)
+      ∧ next.appFold = afterCaused name auth C skew gs action applied
+      ∧ ∀ u, bal applied.conti u
+          = bal (met name auth C skew gs action).conti u + pledgedBy col u := by
+  obtain ⟨e, s', hdec, hcore, hr⟩ := apply_app_ok h hdata
+  obtain rfl : e = .denyPermission c := Option.some.inj (hdec.symm.trans hevent)
   simp only [appFoldCore] at hcore
   split at hcore
   · obtain ⟨col, hcol, hbal, _⟩ := denyByClosure_refunds (ofOption_ok hcore)
-    refine ⟨col, s'.collections, hcol, ?_, ?_⟩
-    · rw [hr]; rfl
-    · intro u
-      rw [hr]
-      exact hbal u
-  · exact Except.noConfusion hcore
+    exact ⟨col, pruneAuth s', hcol, hr, hbal⟩
+  · cases hcore
 
 theorem pullLive_of_mem {target : EconomicTarget} {verdict : KelGroups.Vote.Verdict} :
     ∀ {l : List LiveAuth} {a : LiveAuth}, a ∈ l → a.target = target → a.verdict = verdict →
@@ -636,6 +718,7 @@ theorem spend_refunds {s : State} {c : CollId} {a : LiveAuth}
 
 #print axioms apply_mints_negative
 #print axioms apply_keeps_negative
+#print axioms told_mints_negative
 #print axioms noStranding_of_history
 #print axioms holdsNegativeAuth_iff
 #print axioms spend_refunds

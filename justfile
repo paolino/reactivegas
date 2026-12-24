@@ -97,9 +97,9 @@ lean-corpus-export:
     mkdir -p corpus
     lake build corpusExport
     ./.lake/build/bin/corpusExport corpus/economic.json corpus/integrated.json
-    ./.lake/build/bin/corpusExport vote emit corpus/vote.json
-    ./.lake/build/bin/corpusExport vote emit-context corpus/vote.json corpus/vote.context.json ..
-    sha256sum corpus/economic.json corpus/integrated.json corpus/vote.json corpus/vote.context.json > corpus/corpus.sha256
+    ./.lake/build/bin/corpusExport vote emit corpus/vote.json corpus/vote.more-than-half.json
+    ./.lake/build/bin/corpusExport vote emit-context corpus/vote.json corpus/vote.more-than-half.json corpus/vote.context.json ..
+    sha256sum corpus/economic.json corpus/integrated.json corpus/vote.json corpus/vote.more-than-half.json corpus/vote.context.json > corpus/corpus.sha256
 
 # Re-emit to temp and byte-compare against checked-in files + manifest; fail closed
 lean-corpus-verify:
@@ -124,9 +124,9 @@ lean-corpus-verify:
     jq -e '
       (keys == ["auth","initial","steps"]) and
       ((.steps | length) > 0) and
-      ([.steps[] | keys] | all(. == ["accepted","change","event","signer","state"]))
+      ([.steps[] | keys] | all(. == ["accepted","changes","event","signer","state"]))
     ' corpus/integrated.json > /dev/null
-    # #75: the vote corpus, its replay context, the policy re-derivation, the
+    # #75: the vote corpora, their replay context, the founding rules, the
     # source-input digest and every control (one tagged line per sub-check)
     cd "{{ justfile_directory() }}"
     scripts/verify-vote-corpus
@@ -136,7 +136,7 @@ lean-money-histories-export:
     #!/usr/bin/env bash
     set -euo pipefail
     cd lean
-    lake build Reactivegas.Step
+    lake build Reactivegas.Step KelGroups.Sovereign.Example
     lake env lean MoneyTraces.lean > ../coordinator/test/lean/money.jsonl
 
 # The checked-in money histories are what the model says today
@@ -144,7 +144,7 @@ lean-money-histories-verify:
     #!/usr/bin/env bash
     set -euo pipefail
     cd lean
-    lake build Reactivegas.Step
+    lake build Reactivegas.Step KelGroups.Sovereign.Example
     lake env lean MoneyTraces.lean | cmp - ../coordinator/test/lean/money.jsonl
 
 # Full CI pipeline

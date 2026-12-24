@@ -1,0 +1,108 @@
+-- | What the page says of what moved the money and of the purchases that are
+-- | over. It is part of 'Reactivegas.Words': a language that lacks one of
+-- | these does not compile.
+module Reactivegas.Past.Words
+  ( Words
+  , en
+  , it
+  ) where
+
+import Prelude
+
+type Words =
+  { title :: String
+  , nothing :: String
+  , fundTitle :: String
+  , fundNothing :: String
+  , earlier :: Int -> String
+  , after :: String -> String
+  , deposit :: String -> String
+  , withdrawal :: String -> String
+  , donation :: String -> String
+  , shared :: String -> String
+  , pledge :: String -> String
+  , changed :: String -> String -> String
+  , refused :: String -> String -> String
+  , cancelledBy :: String -> String -> String
+  , cancelledByVote :: String -> String
+  , cancelledLeft :: String -> String
+  , cancelledNotAdmin :: String -> String
+  , cashOfGone :: String -> String
+  , cashOfNotAdmin :: String -> String
+  , accountOfGone :: String -> String
+  , overTitle :: String
+  , noneOver :: String
+  , paid :: String -> String -> String -> String
+  , cancelled :: String -> String -> String -> String
+  , byBuyer :: String -> String
+  , byVote :: String
+  , whenLeft :: String -> String
+  , whenNotAdmin :: String -> String
+  , returned :: String -> String -> String
+  }
+
+en :: Words
+en =
+  { title: "What moved your account"
+  , nothing: "Nothing has moved your account yet."
+  , fundTitle: "What moved the common fund"
+  , fundNothing: "Nothing has moved the common fund yet."
+  , earlier: \n -> "Earlier (" <> show n <> ")"
+  , after: \amount -> "then " <> amount
+  , deposit: \by -> "Cash in, recorded by " <> by
+  , withdrawal: \by -> "Cash given back, recorded by " <> by
+  , donation: \by -> "Donation, recorded by " <> by
+  , shared: \by -> "Share of the common fund, recorded by " <> by
+  , pledge: \purchase -> "Pledge to " <> purchase
+  , changed: \purchase by -> "Pledge to " <> purchase <> " changed by " <> by
+  , refused: \purchase by -> "Pledge to " <> purchase <> " refused by " <> by
+  , cancelledBy: \purchase by -> "Back from " <> purchase <> ", cancelled by " <> by
+  , cancelledByVote: \purchase -> "Back from " <> purchase <> ", cancelled after the vote said no"
+  , cancelledLeft: \purchase -> "Back from " <> purchase <> ", whose buyer left the group"
+  , cancelledNotAdmin: \purchase -> "Back from " <> purchase <> ", whose buyer is no admin any more"
+  , cashOfGone: \who -> "The group's cash held by " <> who <> ", who left the group"
+  , cashOfNotAdmin: \who -> "The group's cash held by " <> who <> ", who is no admin any more"
+  , accountOfGone: \who -> "The account of " <> who <> ", who left the group"
+  , overTitle: "Purchases that are over"
+  , noneOver: "No purchase is over yet."
+  , paid: \buyer total day -> "Bought by " <> buyer <> ", paid " <> total <> " on " <> day
+  , cancelled: \buyer why day -> "Opened by " <> buyer <> ", " <> why <> " on " <> day
+  , byBuyer: \by -> "cancelled by " <> by
+  , byVote: "cancelled after the vote said no"
+  , whenLeft: \buyer -> "cancelled when " <> buyer <> " left the group"
+  , whenNotAdmin: \buyer -> "cancelled when " <> buyer <> " stopped being an admin"
+  , returned: \name amount -> name <> ": " <> amount <> " returned"
+  }
+
+it :: Words
+it =
+  { title: "Cosa ha mosso il tuo conto"
+  , nothing: "Niente ha ancora mosso il tuo conto."
+  , fundTitle: "Cosa ha mosso la cassa comune"
+  , fundNothing: "Niente ha ancora mosso la cassa comune."
+  , earlier: \n -> "Precedenti (" <> show n <> ")"
+  , after: \amount -> "poi " <> amount
+  , deposit: \by -> "Contanti versati, registrati da " <> by
+  , withdrawal: \by -> "Contanti restituiti, registrati da " <> by
+  , donation: \by -> "Donazione, registrata da " <> by
+  , shared: \by -> "Quota della cassa comune, registrata da " <> by
+  , pledge: \purchase -> "Impegno per " <> purchase
+  , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by
+  , refused: \purchase by -> "Impegno per " <> purchase <> " rifiutato da " <> by
+  , cancelledBy: \purchase by -> "Impegno per " <> purchase <> " restituito: acquisto annullato da " <> by
+  , cancelledByVote: \purchase -> "Impegno per " <> purchase <> " restituito: acquisto annullato dopo il no del voto"
+  , cancelledLeft: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava ha lasciato il gruppo"
+  , cancelledNotAdmin: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava non è più responsabile"
+  , cashOfGone: \who -> "I contanti del gruppo tenuti da " <> who <> ", che ha lasciato il gruppo"
+  , cashOfNotAdmin: \who -> "I contanti del gruppo tenuti da " <> who <> ", che non è più responsabile"
+  , accountOfGone: \who -> "Il conto di " <> who <> ", che ha lasciato il gruppo"
+  , overTitle: "Acquisti conclusi"
+  , noneOver: "Nessun acquisto è ancora concluso."
+  , paid: \buyer total day -> "Comprato da " <> buyer <> ", pagato " <> total <> " il " <> day
+  , cancelled: \buyer why day -> "Aperto da " <> buyer <> ", " <> why <> " il " <> day
+  , byBuyer: \by -> "annullato da " <> by
+  , byVote: "annullato dopo il no del voto"
+  , whenLeft: \buyer -> "annullato quando " <> buyer <> " ha lasciato il gruppo"
+  , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
+  , returned: \name amount -> name <> ": " <> amount <> " restituiti"
+  }

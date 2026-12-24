@@ -35,7 +35,9 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
-import Data.Time.Clock.POSIX (getPOSIXTime)
+import Data.Time.Calendar (showGregorian)
+import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
+import Data.Time.LocalTime (ZonedTime (zonedTimeToLocalTime), localDay, utcToLocalZonedTime)
 import KelGroups.Address (Address, addressText)
 import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (copyGroup))
@@ -72,26 +74,30 @@ import Reactivegas.Money (
     Pledge (..),
     Purchase (..),
     Target (..),
+    balance,
+    commonFundKey,
     departure,
  )
 import Reactivegas.Money qualified as Money
 import Reactivegas.Move (Checked (Checked, copy, state), checked, placeOf, urlOf)
 import Reactivegas.Move qualified as Move
+import Reactivegas.Movements qualified as Movements
 import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
     GroupCommand (ChangeRules, ChooseAdmin, Create, DownloadGroup, Follow, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
-    MoneyCommand,
+    MoneyCommand (MoneyHistory),
     Options (Options),
-    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Pay, Refuse, Vote),
+    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Pay, PurchaseHistory, Refuse, Vote),
     Rules (..),
     ShareCommand (..),
+    Whose (Fund, Of, Own),
  )
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (ago, describe, report)
+import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, report)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
@@ -1365,17 +1371,58 @@ euros :: Integer -> Text
 euros = T.pack . showAmount
 
 inMoney :: Home -> Actor -> MoneyCommand -> IO ()
-inMoney h a c = do
+inMoney h a = \case
+    MoneyHistory whose -> moneyHistory h a whose
+    c -> moving h a c
+
+moving :: Home -> Actor -> MoneyCommand -> IO ()
+moving h a c = do
     _ <- event' a $ \seen -> case c of
         Options.Deposit who v -> (`Money.Deposit` v) <$> somebody h seen who
         Options.Withdraw who v -> (`Money.Withdraw` v) <$> somebody h seen who
         Options.Collect who v -> (`TransferCash` v) <$> somebody h seen who
         Options.Donate v -> pure (Money.Donate v)
+        MoneyHistory _ -> stop "Nothing to record."
     T.putStrLn $ case c of
         Options.Deposit who v -> euros v <> " deposited by " <> who <> "."
         Options.Withdraw who v -> euros v <> " given back to " <> who <> "."
         Options.Collect who v -> euros v <> " collected from " <> who <> "."
         Options.Donate v -> euros v <> " added to the common fund."
+        MoneyHistory _ -> ""
+
+moneyHistory :: Home -> Actor -> Whose -> IO ()
+moneyHistory h a whose = do
+    seen <- see a
+    let past = Movements.history (within seen)
+        own = identity (held (me a))
+        -- who is gone can still be asked about
+        ever =
+            nub $
+                Group.members (groupRoster (latest seen))
+                    <> [Movements.account l | m <- Movements.movements past, l <- Movements.entries m, Movements.account l /= commonFundKey]
+    k <- case whose of
+        Own -> pure own
+        Of who -> resolve h ever who
+        Fund -> pure commonFundKey
+    days <- daysOf (map Movements.movedAt (Movements.movements past))
+    let total = euros (balance k (Money.accounts (money seen)))
+        (heading, nothing) = case whose of
+            Fund -> ("The common fund: " <> total, "Nothing has moved the common fund yet.")
+            _
+                | k == own -> ("Your account: " <> total, "Nothing has moved your account yet.")
+                | otherwise -> ("The account of " <> called h k <> ": " <> total, "Nothing has moved the account of " <> called h k <> " yet.")
+    T.putStrLn (heading <> "\n")
+    case accountHistory (called h) days k past of
+        [] -> T.putStrLn nothing
+        rows -> mapM_ T.putStrLn rows
+
+-- | The day of each of these instants, where the person is.
+daysOf :: [Integer] -> IO (Integer -> Text)
+daysOf instants = do
+    known' <- forM (nub instants) $ \t -> do
+        there <- utcToLocalZonedTime (posixSecondsToUTCTime (fromIntegral t))
+        pure (t, T.pack (showGregorian (localDay (zonedTimeToLocalTime there))))
+    pure (\t -> fromMaybe "" (lookup t known'))
 
 inPurchase :: Home -> Actor -> PurchaseCommand -> IO ()
 inPurchase h a = \case
@@ -1413,6 +1460,13 @@ inPurchase h a = \case
                     then DenyPermission p
                     else FailPurchase p
         T.putStrLn (p <> " is cancelled and every pledge returned.")
+    PurchaseHistory -> do
+        seen <- see a
+        let past = Movements.history (within seen)
+        days <- daysOf (map Movements.overAt (Movements.over past))
+        case purchaseHistory (called h) days past of
+            [] -> T.putStrLn "No purchase is over yet."
+            rows -> mapM_ T.putStrLn rows
   where
     own = identity (held (me a))
     did e = () <$ event' a (const (pure e))

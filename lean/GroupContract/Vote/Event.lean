@@ -1,4 +1,4 @@
-import KelGroups.Vote.Types
+import GroupContract.Vote.Types
 
 /-!
 # Required vote machine — event vocabulary
