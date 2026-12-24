@@ -10,7 +10,12 @@
 let
   inherit (pkgs) lib;
   placeholder = "@the-commit-goes-here-when-it-is-packed@";
-  stamp = builtins.substring 0 40 commit;
+  # Forty characters: changes that are not committed are said in the last six
+  stamp =
+    if lib.hasSuffix "-dirty" commit then
+      "${builtins.substring 0 34 commit}-dirty"
+    else
+      builtins.substring 0 40 commit;
   padded = stamp + lib.fixedWidthString (40 - lib.stringLength stamp) " " "";
 in
 rec {
