@@ -6,7 +6,8 @@ import Reactivegas.CorpusCodec
 One history from the empty chain: a group is founded, holds money and an open
 question, and then goes through an admission, a refusal by kelgroups, a refused
 application event, a member's removal, a demotion and a responsabile's
-removal. Every step is `Reactivegas.apply`.
+removal, each of the last three proposed and approved. Every step is
+`Reactivegas.apply`; a refused one records nothing.
 -/
 
 namespace Reactivegas
@@ -18,7 +19,7 @@ structure IntegratedTraceStep where
   event : Payload
   accepted : Bool
   state : KelGroups.GroupState State
-  change : Option KelGroups.BaseChange
+  changes : List KelGroups.BaseChange
 deriving Repr, DecidableEq, BEq, Lean.ToJson, Lean.FromJson
 
 def integratedKeys : List KelGroups.Key :=
@@ -28,8 +29,8 @@ def corpusInitial : KelGroups.GroupState State := Fixtures.empty
 
 def snapshotStep (gs : KelGroups.GroupState State) (signer : KelGroups.Key)
     (event : Payload) : IntegratedTraceStep :=
-  let out := corpusStep integratedKeys KelGroups.Vote.legacyThreshold gs signer event
-  { signer, event, accepted := out.2.1, state := out.1, change := out.2.2 }
+  let out := corpusStep integratedKeys gs signer event
+  { signer, event, accepted := out.2.1, state := out.1, changes := out.2.2 }
 
 def emitIntegratedSteps (gs : KelGroups.GroupState State) :
     List (KelGroups.Key × Payload) → List IntegratedTraceStep
@@ -40,9 +41,11 @@ def emitIntegratedSteps (gs : KelGroups.GroupState State) :
 
 /-- The founding, the money and the open question the later steps act on. -/
 def corpusSetup : List (KelGroups.Key × Payload) :=
-  [ ("alice", .genesis)
-  , ("alice", .add 3), ("alice", .grant 3)
-  , ("alice", .add 4), ("alice", .grant 4)
+  [ ("alice", .genesis Fixtures.config)
+  , ("alice", .add 3), ("alice", .propose (.grant 3))
+  , ("alice", Fixtures.approveNewest)
+  , ("alice", .add 4), ("alice", .propose (.grant 4))
+  , ("dora", Fixtures.approveNewest)
   , ("alice", .add 2)
   , ("dora", Fixtures.app (.deposit "bob" 40))
   , ("dora", Fixtures.app (.openPurchase 1))
@@ -51,13 +54,20 @@ def corpusSetup : List (KelGroups.Key × Payload) :=
   , ("alice", Fixtures.app (.openQuestion "q" .collective))
   , ("alice", Fixtures.app (.cast "q" .assent)) ]
 
+/-- The admin a change is about approves it before the deciding approval: their
+approval counts when two hold the role and need not when three do. -/
 def corpusChanges : List (KelGroups.Key × Payload) :=
   [ ("alice", .add 5)
   , ("bob", .add 6)
   , ("bob", Fixtures.app (.openQuestion "q-bob" .collective))
-  , ("alice", .remove 2)
-  , ("alice", .revoke 4)
-  , ("alice", .remove 3) ]
+  , ("alice", .propose (.remove 2))
+  , ("dora", Fixtures.approveNewest)
+  , ("eve", Fixtures.approveNewest)
+  , ("alice", .propose (.revoke 4))
+  , ("eve", Fixtures.approveNewest)
+  , ("dora", Fixtures.approveNewest)
+  , ("alice", .propose (.remove 3))
+  , ("dora", Fixtures.approveNewest) ]
 
 def corpusEvents : List (KelGroups.Key × Payload) := corpusSetup ++ corpusChanges
 
@@ -69,9 +79,9 @@ before it. -/
 def replayFrom (gs : KelGroups.GroupState State) : List IntegratedTraceStep → Bool
   | [] => true
   | st :: rest =>
-      corpusJudge integratedKeys KelGroups.Vote.legacyThreshold gs
-          (corpusHistoryStep integratedKeys st.signer st.event st.accepted st.state
-            st.change)
+      corpusJudge integratedKeys gs
+          (corpusHistoryStep integratedKeys gs st.signer st.event st.accepted
+            st.state st.changes)
         && replayFrom st.state rest
 
 /-- Decode with `Lean.fromJson?`, then replay the decoded signed events through
@@ -89,35 +99,36 @@ def omittedStateCorpusJson : Lean.Json :=
         [ ("signer", Lean.Json.str st.signer)
         , ("event", Lean.toJson st.event)
         , ("accepted", Lean.Json.bool st.accepted)
-        , ("change", Lean.toJson st.change) ])).toArray
+        , ("changes", Lean.toJson st.changes) ])).toArray
 
 def rosterKeys (gs : KelGroups.GroupState State) : List KelGroups.Key :=
-  (KelGroups.groupView
-    (integration (Fixtures.names integratedKeys) KelGroups.Vote.legacyThreshold probeAuth)
-    gs).members
+  let name := Fixtures.names integratedKeys
+  (Fixtures.group name gs).members.map name
 
 /-- The changes show what they are there for, each with the flag it must carry:
 the setup, the admission, the removal, the demotion and the retirement are
 accepted; the outsider's action and the refused event are not. -/
 def integratedCorpusCoversRequired (steps : List IntegratedTraceStep) : Bool :=
   match steps.drop (corpusSetup.length - 1) with
-  | [before, admitted, outsider, refused, removed, demoted, retired] =>
+  | [before, admitted, outsider, refused, removing, seconded, removed,
+      demoting, consented, demoted, retiring, retired] =>
       (steps.take corpusSetup.length).all (·.accepted)
         && before.accepted
-        && removed.accepted && demoted.accepted && retired.accepted
-        && admitted.accepted && admitted.change == some (.memberAdded "carol")
+        && [removing, seconded, removed, demoting, consented, demoted,
+              retiring, retired].all (·.accepted)
+        && admitted.accepted && admitted.changes == [.memberAdded "carol"]
         && (rosterKeys admitted.state).contains "carol"
         && !outsider.accepted && outsider.state == admitted.state
-        && !refused.accepted && refused.state.appFold == outsider.state.appFold
-        && refused.state.chain.length == outsider.state.chain.length + 1
-        && removed.change == some (.memberRemoved "bob")
+        && !refused.accepted && refused.state == outsider.state
+        && seconded.changes == []
+        && removed.changes == [.memberRemoved "bob"]
         && !(rosterKeys removed.state).contains "bob"
         && bal before.state.appFold.conti "bob" == 20
         && bal removed.state.appFold.conti "bob" == 0
         && comuneBal removed.state.appFold == 20
-        && demoted.change == some (.adminRevoked "eve")
+        && demoted.changes == [.adminRevoked "eve"]
         && demoted.state.appFold.votes.closed.any (fun r => r.questionId == "q")
-        && retired.change == some (.memberRemoved "dora")
+        && retired.changes == [.memberRemoved "dora"]
         && !(rosterKeys retired.state).contains "dora"
         && retired.state.appFold.collections.isEmpty
         && bal retired.state.appFold.casse "dora" == 0
@@ -151,14 +162,14 @@ def corpusOmitEvent (steps : List IntegratedTraceStep) : List IntegratedTraceSte
   steps.map (fun st => { st with event := Fixtures.app (.donate 0) })
 
 def corpusCorruptChange (steps : List IntegratedTraceStep) : List IntegratedTraceStep :=
-  steps.map (fun st => { st with change := none })
+  steps.map (fun st => { st with changes := [] })
 
 def corpusOmitSigner (steps : List IntegratedTraceStep) : List IntegratedTraceStep :=
   steps.map (fun st => { st with signer := "forged" })
 
 def corpusCorruptCleanup (steps : List IntegratedTraceStep) : List IntegratedTraceStep :=
   steps.map (fun st =>
-    if st.change == some (.memberRemoved "bob") then
+    if st.changes == [.memberRemoved "bob"] then
       { st with state := { st.state with appFold :=
           { st.state.appFold with conti := [("bob", 999), (comuneId, 0)] } } }
     else st)
