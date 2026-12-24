@@ -38,7 +38,6 @@ type Words =
   , byVote :: String
   , whenLeft :: String -> String
   , whenNotAdmin :: String -> String
-  , share :: String -> String -> String
   , returned :: String -> String -> String
   }
 
@@ -72,7 +71,6 @@ en =
   , byVote: "cancelled after the vote said no"
   , whenLeft: \buyer -> "cancelled when " <> buyer <> " left the group"
   , whenNotAdmin: \buyer -> "cancelled when " <> buyer <> " stopped being an admin"
-  , share: \name amount -> name <> ": " <> amount
   , returned: \name amount -> name <> ": " <> amount <> " returned"
   }
 
@@ -106,6 +104,5 @@ it =
   , byVote: "annullato dopo il no del voto"
   , whenLeft: \buyer -> "annullato quando " <> buyer <> " ha lasciato il gruppo"
   , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
-  , share: \name amount -> name <> ": " <> amount
   , returned: \name amount -> name <> ": " <> amount <> " resi"
   }

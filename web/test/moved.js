@@ -99,7 +99,7 @@ async (page, people, T) => {
   const me = "me";
   for (const part of ["flour", T.past.byBuyer("anna"), T.past.returned(me)(T.amount(200))])
     check(flour.includes(part), "flour lacks " + part + ": " + flour);
-  for (const part of ["oil", T.past.share(me)(T.amount(2500))])
+  for (const part of ["oil", me + ": " + T.amount(2500)])
     check(oil.includes(part), "oil lacks " + part + ": " + oil);
   await narrow(bruno);
 

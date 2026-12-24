@@ -141,7 +141,8 @@ purchasesOver r all = card w.overTitle
         <> map (\s -> HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ]) o.shares
     )
   paidBack o = case o.why of
-    Nothing -> w.share
+    -- a name and an amount: the same in every language
+    Nothing -> \name amount -> name <> ": " <> amount
     Just _ -> w.returned
   ended o =
     let
