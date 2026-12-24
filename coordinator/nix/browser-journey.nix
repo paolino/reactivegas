@@ -1,9 +1,8 @@
 # Three people in three browser profiles, from election to refund; one person
 # with one identity in several browsers; one who asks for a group on a server
-# that gives them on request; and what the page must be able to finish: against
-# the program
-# as it is released: the one built here, or the one named in
-# REACTIVEGAS.
+# that gives them on request; a group moved from the one server to the other;
+# and what the page must be able to finish: against the program as it is
+# released: the one built here, or the one named in REACTIVEGAS.
 {
   pkgs,
   reactivegas,
@@ -15,6 +14,7 @@
   languages,
   sweep,
   carrying,
+  moving,
   people,
 }:
 let
@@ -30,6 +30,7 @@ let
     const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
     const people = eval(fs.readFileSync("${people}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
+    const moving = eval(fs.readFileSync("${moving}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -58,6 +59,7 @@ let
             journey(await visit(open, code), people, words).then((r) => JSON.stringify(r)),
             carrying(await visit(open, code), words),
             asking(await visit(onRequest, code), allow, words),
+            moving(await visit(open, code), onRequest, allow, people, words),
             finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
           ]);

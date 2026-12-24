@@ -128,7 +128,7 @@ see actor = map _.loaded <$> look actor ""
 look :: Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
 look actor signed =
   get parsed actor ("/groups/" <> actor.entry.group)
-    >>>= \(index :: { head :: String, kels :: Array { prefix :: String } }) -> do
+    >>>= \(index :: { head :: String, kels :: Array { prefix :: String }, movedTo :: Maybe String }) -> do
       histories <- traverse (\k -> map (Tuple k.prefix) <$> memberHistory actor k.prefix) index.kels
       now <- liftEffect Browser.now
       case traverse identity histories of
@@ -142,6 +142,7 @@ look actor signed =
                 ~> "histories" := Object.fromFoldable all
                 ~> "now" := now
                 ~> "signed" := signed
+                ~> "movedTo" := index.movedTo
                 ~> jsonEmptyObject
             )
           pure do

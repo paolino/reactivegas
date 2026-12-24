@@ -45,5 +45,6 @@ change w names proposed = case proposed.mutation of
   Just { t: "grant", member: Just m } -> w.proposals.grant (called names m)
   Just { t: "revoke", member: Just m } -> w.proposals.revoke (called names m)
   Just { t: "elect", member: Just m } -> w.proposals.elect (called names m)
+  Just { t: "move", to: Just address } -> w.proposals.move address
   Just { t: "configure", config: Just c } -> w.proposals.configure (String.joinWith " " (settingsText w c))
   _ -> w.proposals.unknown

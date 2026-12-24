@@ -84,11 +84,13 @@ async (page, url, loader, T) => {
       : [payload];
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save];
+  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it
     T.groups.title, T.groups.joinTitle, T.account.outside,
+    // a group that comes from another server
+    T.moved.startTitle,
   ];
 
   // Press everything; returns how many buttons that sign were found
@@ -107,7 +109,7 @@ async (page, url, loader, T) => {
       await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
       for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
         const name = await input.getAttribute("name");
-        if (!name.startsWith("name-")) await input.fill(name === "add" ? stranger.id : name === "purchase" ? "zz" : "0.01");
+        if (!name.startsWith("name-")) await input.fill(name === "add" ? stranger.id : name === "purchase" ? "zz" : name === "move" ? "gas.example.org" : "0.01");
       }
       if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
     };
@@ -136,9 +138,10 @@ async (page, url, loader, T) => {
         sent.length = 0;
         await w.p.locator("main button").nth(index).click();
         const alert = w.p.getByRole("alert");
-        const confirm = w.p.getByRole("button", { name: T.group.leaveNow, exact: true });
+        const answer = (name) => w.p.getByRole("button", { name, exact: true });
+        const confirm = answer(T.group.leaveNow).or(answer(T.moved.confirm));
         await alert.or(confirm).first().waitFor();
-        // leaving asks first: what is sent is sent by the answer
+        // leaving and moving ask first: what is sent is sent by the answer
         if (await confirm.count()) {
           await confirm.click();
           await alert.waitFor();

@@ -30,6 +30,8 @@ data Own
     | NoSecret
     | NotARequest
     | NotAnIdentifier
+    | NotACopy
+    | NotAnAddress
     | DamagedRequest
     | NotYours
     | WrongTime
@@ -139,6 +141,13 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("wrongServerName", "The server does not answer to this address. Use the one its members use, or ask whoever runs it to add this name.")
         , ("notYourHistory", "The server shows this history only to the person it belongs to.")
         , ("notInThisGroup", "This identifier was never in this group. Check what you copied.")
+        , ("stillServed", "This server has the group already.")
+        , ("badHistory", "This copy does not hold together: the history of a member was changed. Get the file again.")
+        , ("notOfThisGroup", "This copy does not hold together: it has the history of somebody who is not of this group. Get the file again.")
+        , ("diverges", "This copy tells another story than the one this server kept. Get the file from where the group went on.")
+        , ("badLine", "This copy does not hold together: an action is missing, or breaks the rules. Get the file again.")
+        , ("copyAhead", "The last action of this copy is later than the clock here. Set the clock right.")
+        , ("notMovedHere", "The admins did not move this group to this server.")
         ]
     ofOwn = \case
         NoCopy -> "There is no copy for this name and password. Check both."
@@ -147,6 +156,8 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         TooManyLists -> "This server keeps no more lists of groups for people who have not signed anything in a group yet. Sign something in a group of yours first."
         NoSecret -> "There is no secret here yet. Create your identity, or bring it here."
         NotARequest -> "This is not a request to join: copy the whole of it."
+        NotACopy -> "This is not a copy of a group."
+        NotAnAddress -> "This is not the address of a server. Write it as people open it, for example https://gas.example.org"
         NotAnIdentifier -> "An identifier has 44 letters and numbers, as it was written for you: this one is cut or mistyped. Ask for it again."
         DamagedRequest -> "This request is damaged. Ask for it again."
         NotYours -> "This is not signed with the present key of that identity. Bring the newest keys here."

@@ -11,7 +11,10 @@ asked here, by one JSON question with one JSON answer. The answer is
 @{"ok": ..}@ or @{"error": <name>, "detail": <sentence>}@.
 
 > {"ask": "refusals"}
-> {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n}
+> {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
+>  "movedTo": <address> | null}
+> {"ask": "place", "written": ..}
+> {"ask": "copy", "copy": <text>, "holds": <digest>, "now": n}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
 >  "vouching": {"group": .., "tag": .., "history": [<event>]} | null}
@@ -23,7 +26,12 @@ asked here, by one JSON question with one JSON answer. The answer is
 
 @see@ checks every history from its first event and replays the group and
 its money; with @"signed": <digest>@ it also says, as @recorded@, whether
-that event is part of what it replayed. @identity@, @request@, @replace@ and
+that event is part of what it replayed. Its @movedTo@ is where the group is
+opened now, if the server says that it moved and its admins voted that
+address; a server that says anything else is not believed. @place@ reads the
+address of a server as people write it, and @copy@ replays a whole group from
+its copy, says where its admins put it, and whether it has an action.
+@identity@, @request@, @replace@ and
 @sign@ answer with a signed event to be posted and its digest as @signed@.
 @replace@ gives the next rotation towards the newest secret, and no event once
 the identity is there. @sign@ takes the digests of earlier attempts as
@@ -79,14 +87,17 @@ import Data.Bifunctor (first)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy (ByteString)
+import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (asum)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (listToMaybe)
+import Data.Maybe (isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
+import KelGroups.Address (addressText)
 import KelGroups.App (AppRules)
+import KelGroups.Copy (Copy (copyGroup), StartRefusal (..))
 import KelGroups.Group (
     Group (config, groupRoster, lastTime, proposals),
     Payload (..),
@@ -98,6 +109,7 @@ import KelGroups.Group (
     presentAdmins,
     silentMembers,
  )
+import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
@@ -120,7 +132,8 @@ import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, open
 import Reactivegas.Money (Money)
 import Reactivegas.Request
 import Reactivegas.Rules (moneyRules)
-import Reactivegas.Sentences (Own (..), ownName, sentences)
+import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
+import Reactivegas.Whole qualified as Whole
 
 -- | A question that cannot be answered: a name and a sentence.
 data Trouble = Trouble Text Text
@@ -147,12 +160,15 @@ parse = withObject "question" $ \o -> do
             histories <- o .: "histories"
             asked <- o .: "now"
             mine <- o .:? "signed"
+            served <- o .:? "movedTo"
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 state <-
                     first (Trouble (ownName GroupNotBelievable) . T.pack . show) $
                         replayGroup rules kels group headDigest
                 let now = max asked (lastTime (fst state))
+                    voted = Group.place (fst state)
+                unless (isNothing served || served == fmap addressText voted) $ Left moved
                 pure $
                     encodeGroup
                         now
@@ -161,7 +177,28 @@ parse = withObject "question" $ \o -> do
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
                             (mine :: Maybe Text)
+                            <> ["movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)]
                         )
+        "place" -> do
+            written <- o .: "written"
+            pure $ case Whole.placeOf written of
+                Left _ -> Left (refused NotAnAddress)
+                Right there ->
+                    Right $ object ["address" .= addressText there, "url" .= Whole.urlOf there]
+        "copy" -> do
+            body <- o .: "copy"
+            asked <- o .: "now"
+            action <- o .:? "holds"
+            pure $ do
+                whole <- first notWhole (Whole.checked asked (LB.fromStrict (encodeUtf8 body)))
+                let there = Group.place (fst (Whole.state whole))
+                pure $
+                    object
+                        [ "group" .= copyGroup (Whole.copy whole)
+                        , "holds" .= maybe True (`Whole.holds` whole) action
+                        , "address" .= fmap addressText there
+                        , "movedTo" .= fmap Whole.urlOf there
+                        ]
         "identity" -> do
             secrets <- secretsOf o
             tag <- o .: "tag"
@@ -328,6 +365,21 @@ parse = withObject "question" $ \o -> do
     wrongPassword =
         Left (Trouble (ownName WrongPassword) "This does not open: the password is another one, or the content is damaged.")
     named own = first (Trouble (ownName own))
+    refused own = Trouble (ownName own) (sentenceFor (ownName own) "")
+    moved = Trouble (ownName GroupNotBelievable) "the server says that the group has moved where its admins did not vote"
+    -- The names the group server gives the same refusals
+    notWhole = \case
+        Whole.Unreadable -> refused NotACopy
+        Whole.BrokenMoney _ -> because "badLine"
+        Whole.Broken why -> because $ case why of
+            StillServed -> "stillServed"
+            BadHistory _ -> "badHistory"
+            NotOfThisGroup _ -> "notOfThisGroup"
+            Diverges _ -> "diverges"
+            BadLine _ -> "badLine"
+            CopyAhead -> "copyAhead"
+            NotMovedHere _ -> "notMovedHere"
+    because name = Trouble name (sentenceFor name "")
     madeFields event =
         [ "identity" .= eventPrefix (Keri.event event)
         , "event" .= wire event

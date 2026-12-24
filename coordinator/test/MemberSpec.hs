@@ -244,6 +244,49 @@ main = hspec $ do
                         >>= field "recorded"
             recorded addDigest `shouldBe` Just (Bool True)
             recorded "EsomethingElse" `shouldBe` Just (Bool False)
+        it "says where it moved, only when its admins voted that address" $ do
+            let there movedTo head' events =
+                    seeAt head' [("movedTo", movedTo)] [(annaHere, events), (brunoHere, brunoEvents)] 5000
+                moved movedTo = field "ok" (there movedTo approveDigest movedEvents) >>= field "movedTo"
+            moved (String "gas.example.org") `shouldBe` Just (String "https://gas.example.org")
+            -- the server it moved to says nothing: the group is at home there
+            moved Null `shouldBe` Just Null
+            field "error" (there (String "other.example.org") approveDigest movedEvents)
+                `shouldBe` Just "groupNotBelievable"
+            field "error" (there (String "gas.example.org") addDigest annaEvents)
+                `shouldBe` Just "groupNotBelievable"
+    describe "another server, as the web page reads and writes it" $ do
+        it "is written as people write an address, and voted as one" $ do
+            let placed written = pageAnswer [("ask", "place"), ("written", String written)]
+                partOf name written = field "ok" (placed written) >>= field name
+            partOf "address" " HTTPS://Gas.Example.org/ " `shouldBe` Just (String "gas.example.org")
+            partOf "url" "gas.example.org" `shouldBe` Just (String "https://gas.example.org")
+            partOf "url" "http://localhost:8080" `shouldBe` Just (String "http://localhost:8080")
+            forM_ ["", "not a server", "gas.example.org/page"] $ \wrong ->
+                field "error" (placed wrong) `shouldBe` Just (String "notAnAddress")
+        it "takes a whole copy of a group, and says where its admins put it" $ do
+            let read' = checkedCopy 5000 addDigest [annaEvents, brunoEvents]
+                moved = checkedCopy 5000 addDigest [movedEvents, brunoEvents]
+                said name v = field "ok" v >>= field name
+            said "group" read' `shouldBe` Just (String group)
+            said "movedTo" read' `shouldBe` Just Null
+            said "holds" read' `shouldBe` Just (Bool True)
+            said "address" moved `shouldBe` Just (String "gas.example.org")
+            said "movedTo" moved `shouldBe` Just (String "https://gas.example.org")
+            -- an older copy has not what came later
+            said "holds" (checkedCopy 5000 approveDigest [annaEvents, brunoEvents])
+                `shouldBe` Just (Bool False)
+        it "refuses by name what is no copy, or does not hold together" $ do
+            let why now kels = field "error" (checkedCopy now addDigest kels)
+                whole = [annaEvents, brunoEvents]
+            forM_ ["", "hello", "{}"] $ \text' ->
+                field "error" (copyAsked 5000 addDigest text') `shouldBe` Just (String "notACopy")
+            -- an action is missing from the middle of a history
+            why 5000 [take 1 annaEvents <> drop 2 annaEvents, brunoEvents] `shouldBe` Just (String "badHistory")
+            -- somebody who was added has no history in it
+            why 5000 [annaEvents] `shouldBe` Just (String "badLine")
+            why 5000 (whole <> [carlaEvents]) `shouldBe` Just (String "notOfThisGroup")
+            why 1500 whole `shouldBe` Just (String "copyAhead")
   where
     anna = [secretOf 1]
     bruno = [secretOf 2]
@@ -274,6 +317,26 @@ main = hspec $ do
             object ["t" .= ("add" :: Text), "member" .= brunoHere]
     addDigest = text (ok "signed" added)
     annaEvents = [ok "event" founderAsked, ok "event" genesis, ok "event" added]
+    -- Then Anna, the only admin, proposes to move and approves
+    proposed =
+        signAs annaEvents 3000 (object ["group" .= group, "head" .= addDigest]) $
+            object ["t" .= ("propose" :: Text), "mutation" .= object ["t" .= ("move" :: Text), "to" .= ("gas.example.org" :: Text)]]
+    proposedDigest = text (ok "signed" proposed)
+    approved =
+        signAs (annaEvents <> [ok "event" proposed]) 3001 (object ["group" .= group, "head" .= proposedDigest]) $
+            object ["t" .= ("approve" :: Text), "proposal" .= proposedDigest]
+    approveDigest = text (ok "signed" approved)
+    movedEvents = annaEvents <> [ok "event" proposed, ok "event" approved]
+    copyAsked now holding written' =
+        pageAnswer
+            [ ("ask", "copy")
+            , ("copy", String written')
+            , ("holds", String holding)
+            , ("now", Number now)
+            ]
+    checkedCopy now holding kels =
+        copyAsked now holding . written $
+            object ["copy" .= ("kelgroups 1" :: Text), "group" .= group, "kels" .= (kels :: [[Value]])]
     signAs = signAgain []
     -- Two attempts differ by their time, as after a conflict
     attempt tried events =
@@ -292,11 +355,12 @@ main = hspec $ do
             , ("payload", payload)
             ]
     see = seeAbout []
-    seeAbout more histories now =
+    seeAbout = seeAt addDigest
+    seeAt latest more histories now =
         ask $
             [ ("ask", "see")
             , ("group", String group)
-            , ("head", String addDigest)
+            , ("head", String latest)
             , ("histories", object [Key.fromText i .= es | (i, es) <- histories])
             , ("now", Number now)
             ]
