@@ -20,13 +20,13 @@ en =
   , noTime: "less than a minute"
   , join:
       { title: "Take part"
-      , explain: "Create your identity on this server. Its keys stay in this browser: whoever holds them signs as you. Afterwards you can use it in other browsers too."
+      , explain: "Create your identity on this server. Its secret stays in this browser: whoever holds it signs as you. You get a separate identifier in each group, and you can use them all in other browsers too."
       , button: "Create my identity"
       , already: "I already have an identity"
       }
   , identity:
       { title: "Your identity"
-      , whereIt: "It is in this browser, for this address. Clearing the browser's data loses it, and an admin must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
+      , whereIt: "It is in this browser, for this address. Clearing the browser's data loses it, and an admin of each group must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
       , copyThere: "There is a copy on the server."
       , copyNotThere: "There is no copy on the server."
       , copyUnknown: "The server did not say whether there is a copy."
@@ -41,7 +41,7 @@ en =
       , leaveCopy: "Leave a copy on the server"
       , deleteCopy: "Delete the copy on the server"
       , lost: "If you lost a device"
-      , replaceHow: "Replace your key: the lost one signs nothing any more. A file saved before stops working: save a new one."
+      , replaceHow: "Replace your key, in every group: the lost device signs nothing any more. A file saved before stops working: save a new one."
       , replaceCopy: " The copy on the server gets the new key: write its name and password above first."
       , replace: "Replace my key"
       , replaced: "If you replaced your key in another browser"
@@ -55,15 +55,45 @@ en =
       , openFile: "Open the file"
       }
   , entrance:
-      { you: "You"
-      , give: "Give this identifier to an admin, who can add you to a group."
-      , copy: "Copy"
-      , openTitle: "Open a group you were added to"
-      , groupIdentifier: "Group identifier"
+      { groupIdentifier: "Group identifier"
       , open: "Open"
       , startTitle: "Start a new group"
       , firstAdmin: "You will be its first admin. The admins can change these rules later by a vote."
       , create: "Create the group"
+      }
+  , groups:
+      { title: "Your groups"
+      , none: "You are in no group yet."
+      , askTitle: "Ask to join a group"
+      , askExplain: "Write the identifier of the group, as one of its members gives it to you."
+      , ask: "Ask to join"
+      , joinTitle: "Join this group"
+      , joinExplain: "You are not in this group. Ask to join it: the page writes a request that you send to one of its admins."
+      , introduceBy: "A group of yours whose members should recognise you"
+      , introduceNone: "none"
+      , introduceNote: "The admins of the new group who are also in that one see that it is you. To them, the two identifiers are then one person."
+      , member: "you are a member"
+      , notMember: "you are not a member"
+      , unsent: "not sent to the server yet"
+      , name: "A name for this group, only you see it"
+      , yourIdentifier: "Your identifier in this group:"
+      , sendRequest: "If you have just asked to join, send this request to one of its admins, who adds you with it. The group shows here once you are added."
+      , copyRequest: "Copy the request"
+      , notAdded: "No admin has added you, or you are no longer in it. Your identifier in this group:"
+      , notSent: "Your request has not reached the server yet."
+      , sendAgain: "Send it again"
+      }
+  , adding:
+      { who: "Who asks to be added:"
+      , noIntroduction: "No introduction comes with this request: compare the identifier with them before adding."
+      , checked: \name group -> "This is " <> name <> ", as you know them in the group " <> group <> " (checked)."
+      , unchecked: \why -> "The introduction could not be checked: " <> why <> ". Compare the identifier with them before adding."
+      , notInThatGroup: "you are not in the group it comes from"
+      , notOfThisRequest: "it was not made for this request"
+      , notAMemberThere: "who signed it is not a member of that group"
+      , notSignedByThem: "it is not signed with the present key of who it names"
+      , add: "Add them"
+      , notNow: "Not now"
       }
   , letter:
       { title: "Ask for a new group"
@@ -104,8 +134,7 @@ en =
   , account:
       { title: "Your account"
       , stalled: "The common fund is negative: no money goes out until a donation."
-      , outside: "You are not a member of this group yet"
-      , give: "Give this identifier to an admin:"
+      , outside: "You are not a member of this group"
       , youHold: \cash -> "You hold " <> cash <> " of the group's cash."
       , silent: "You have been silent: you do not count in votes until you sign."
       , present: "I am here"
@@ -140,7 +169,7 @@ en =
       }
   , members:
       { title: "Members"
-      , newMember: "Identifier of a new member"
+      , newMember: "Request of a new member, or their identifier"
       , add: "Add"
       , admin: "admin"
       , holds: \cash -> "holds " <> cash
@@ -183,7 +212,7 @@ en =
   , rules: { title: "Rules" }
   , group:
       { title: "This group"
-      , share: "Share this page's address with the members."
+      , share: "Share this page's address with the members, and with who asks to join."
       , copyIdentifier: "Copy the identifier"
       , readAgain: "Read again"
       , another: "Another group"
@@ -214,7 +243,7 @@ en =
       , copyDeleted: "The copy on the server was deleted. Your identity is still in this browser."
       , keyReplaced: "Your key was replaced. The old one signs nothing any more, on any device."
       , identityHere: "Your identity is in this browser."
-      , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it. If you have a newer file or copy, open that too."
+      , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
       , canVote: "The admins can vote now."
       , paid: "Paid from your cash."
       , pledgeAccepted: "Pledge accepted."
@@ -235,6 +264,8 @@ en =
       , approved: "Approved."
       , present: "You are counted again."
       , left: "You left the group."
+      , requestReady: "Send your request to an admin of the group, who can add you with it."
+      , requestCopied: "Request copied."
       }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
@@ -252,6 +283,13 @@ en =
       , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password under Your identity and press again, or delete the copy first. Your key was not replaced."
       , copyWithoutKey: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
       , other: \code -> "This was refused (" <> code <> "). Read the group again, and if it happens again tell whoever runs the server."
+      , groupNeeded: "Write the identifier of the group."
+      , nothingToKeep: "There is nothing to keep yet: create a group, or ask to join one, first."
+      , notSynced: \why -> "The list of your groups on the server could not be brought up to date: another browser of yours may not see all of them. " <> why
+      , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
+      , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."
+      , pressAgain: "Press again when that can be done."
+      , movedTo: \address -> "This group has moved to " <> address
       }
   , refusals:
       { notAGroupAction: "The server did not understand this action. Reload the page and try again."
@@ -334,6 +372,24 @@ en =
       , notKnown: "It is not known whether this was recorded. Read the group again before you repeat it."
       , oldKeys: "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
       , notAFile: "This file is not a locked identity. Choose the file you saved from this page or with the command."
+      , noList: "The server has no list of your groups yet."
+      , tooManyLists: "This server keeps no more lists of groups for people who have not signed anything in a group yet. Sign something in a group of yours first."
+      , noSecret: "There is no secret here yet. Create your identity, or bring it here."
+      , notARequest: "This is not a request to join: copy the whole of it."
+      , notAnIdentifier: "An identifier has 44 letters and numbers, as it was written for you: this one is cut or mistyped. Ask for it again."
+      , damagedRequest: "This request is damaged. Ask for it again."
+      , madeForAnotherGroup: "This request was made for another group. Ask the person to ask again, for this one."
+      , notAFounder: "An identity made to join a group cannot create one. Create a group as a new one."
+      , alreadyThere: "The group was moved to this address already."
+      , movedAway: "This group has moved to another address. Ask an admin for it."
+      , noGroupNamed: "This identity does not say which group it is for. Create it again."
+      , notAsKeriWrites: "The server does not read this identity. Reload the page: it may be older than the server."
+      , tooManyWaiting: "This server holds too many identities that are in no group yet. Try again another day, or ask an admin of the group for its link."
+      , notProven: "The server does not take this key: it was replaced elsewhere. Bring the new one here."
+      , notSignedIn: "The server wants a new sign-in. Read the group again."
+      , wrongServerName: "The server does not answer to this address. Use the one its members use, or ask whoever runs it to add this name."
+      , notYourHistory: "The server shows this history only to the person it belongs to."
+      , notInThisGroup: "This identifier was never in this group. Check what you copied."
       }
   }
   where

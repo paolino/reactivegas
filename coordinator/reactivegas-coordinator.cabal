@@ -35,6 +35,7 @@ library
     Reactivegas.Locked
     Reactivegas.Money
     Reactivegas.Page
+    Reactivegas.Request
     Reactivegas.Rules
     Reactivegas.Sentences
 
@@ -86,6 +87,7 @@ test-suite member
     , bytestring               >=0.11 && <0.13
     , hspec                    >=2.11 && <2.12
     , kelgroups:pure
+    , keri-hs
     , QuickCheck               >=2.14 && <2.17
     , reactivegas-coordinator
     , text                     >=2.0  && <2.2

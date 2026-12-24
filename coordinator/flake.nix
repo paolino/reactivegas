@@ -19,11 +19,11 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/e30907c62cceeca23016bb31246fcd6dda9251ed";
+      url = "github:paolino/kelgroups/92ac6b7b0be6858d2b8d7d8a21bd0d498ff52368";
       flake = false;
     };
     keri-hs = {
-      url = "github:paolino/keri-hs/fa4721e92c9902ad9f278cd3e53cfbae2ecfab53";
+      url = "github:paolino/keri-hs/92352ee75ce7dc933ddce02a833ff12720e3e2ec";
       flake = false;
     };
     ram = {
@@ -73,6 +73,7 @@
         offers = ../web/test/offers.js;
         loader = ../web/src/Reactivegas/Rules.js;
         languages = ../web/test/languages.js;
+        people = ../web/test/people.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
       };

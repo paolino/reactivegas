@@ -13,6 +13,7 @@ undo each other.
 -}
 module Reactivegas.Home (
     Home (..),
+    Mine (..),
     homeFolder,
     readHome,
     createHome,
@@ -20,13 +21,14 @@ module Reactivegas.Home (
 ) where
 
 import Control.Exception (bracket_)
-import Control.Monad (unless)
-import Data.Aeson (eitherDecodeFileStrict, encodeFile, object, (.:), (.:?), (.=))
-import Data.Aeson.Types (Value, parseEither, withObject)
+import Control.Monad (unless, when)
+import Data.Aeson (eitherDecodeFileStrict, encodeFile, object, (.!=), (.:), (.:?), (.=))
+import Data.Aeson.Types (Parser, Value, parseEither, withObject)
 import Data.Map.Strict (Map)
 import Data.Text (Text)
 import GHC.IO.Handle.Lock (LockMode (ExclusiveLock), hLock, hUnlock)
-import Reactivegas.Identity (Seed, readSeed, seedText)
+import Reactivegas.Identity (Secret, readSecret, secretText)
+import Reactivegas.Locked (GroupIdentity (..))
 import System.Directory (
     XdgDirectory (XdgData),
     createDirectoryIfMissing,
@@ -39,14 +41,27 @@ import System.IO (IOMode (AppendMode), withFile)
 import System.Posix.Files (setFileCreationMask, setFileMode)
 
 data Home = Home
-    { server :: Text
-    , identity :: Text
-    , seeds :: [Seed]
+    { address :: Text
+    -- ^ The server given last
+    , secrets :: [Secret]
     -- ^ Oldest first; see "Reactivegas.Identity"
-    , group :: Maybe Text
+    , mine :: [Mine]
+    -- ^ One identity for each group
+    , inUse :: Maybe Text
     -- ^ The group in use
     , names :: Map Text Text
-    -- ^ Identifier to the name this user gave it
+    -- ^ Identifier of a member or of a group to the name this user gave it
+    }
+
+-- | One of the person's identities, and what only this computer knows of it.
+data Mine = Mine
+    { held :: GroupIdentity
+    , request :: Maybe Text
+    -- ^ The request to join, to be shown again
+    , founding :: Bool
+    -- ^ Made to create a group that does not exist yet
+    , unsent :: Bool
+    -- ^ Not known to have reached the server yet
     }
 
 homeFolder :: Maybe FilePath -> IO FilePath
@@ -55,7 +70,7 @@ homeFolder = maybe (getXdgDirectory XdgData "reactivegas") pure
 file :: FilePath -> FilePath
 file folder = folder </> "identity.json"
 
--- | Nothing if there is no identity yet; an error if it cannot be read.
+-- | Nothing if there is nothing yet; an error if it cannot be read.
 readHome :: FilePath -> IO (Maybe (Either String Home))
 readHome folder = do
     present <- doesFileExist (file folder)
@@ -65,15 +80,25 @@ readHome folder = do
   where
     parse :: Value -> Either String Home
     parse = parseEither $ withObject "identity" $ \o -> do
-        server <- o .: "server"
-        identity <- o .: "identity"
+        version <- o .:? "version" .!= (1 :: Int)
+        when (version /= 2) $
+            fail "it is from an older version, whose identities no server takes now; use another --home"
+        address <- o .: "server"
         texts <- o .: "secrets"
-        seeds <- maybe (fail "a damaged secret") pure (traverse readSeed texts)
-        group <- o .:? "group"
+        secrets <- maybe (fail "a damaged secret") pure (traverse readSecret texts)
+        mine <- o .: "identities" >>= traverse one
+        inUse <- o .:? "group"
         names <- o .: "names"
-        pure Home{server, identity, seeds, group, names}
+        pure Home{address, secrets, mine, inUse, names}
+    one :: Value -> Parser Mine
+    one = withObject "identity in a group" $ \o ->
+        Mine
+            <$> (GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag")
+            <*> o .:? "request"
+            <*> o .:? "founding" .!= False
+            <*> o .:? "unsent" .!= False
 
--- | Keep a new identity, unless one appeared meanwhile.
+-- | Keep something new, unless something appeared meanwhile.
 createHome :: FilePath -> Home -> IO Bool
 createHome folder home = alone folder $ do
     there <- doesFileExist (file folder)
@@ -100,14 +125,15 @@ alone folder act = do
         bracket_ (hLock handle ExclusiveLock) (hUnlock handle) act
 
 writeHome :: FilePath -> Home -> IO ()
-writeHome folder Home{server, identity, seeds, group, names} = do
+writeHome folder Home{address, secrets, mine, inUse, names} = do
     old <- setFileCreationMask 0o077
     encodeFile temporary $
         object
-            [ "server" .= server
-            , "identity" .= identity
-            , "secrets" .= map seedText seeds
-            , "group" .= group
+            [ "version" .= (2 :: Int)
+            , "server" .= address
+            , "secrets" .= map secretText secrets
+            , "identities" .= map one mine
+            , "group" .= inUse
             , "names" .= names
             ]
     setFileMode temporary 0o600
@@ -115,3 +141,13 @@ writeHome folder Home{server, identity, seeds, group, names} = do
     renameFile temporary (file folder)
   where
     temporary = file folder <> ".new"
+    one Mine{held = GroupIdentity{server, group, identity, tag}, request, founding, unsent} =
+        object
+            [ "server" .= server
+            , "group" .= group
+            , "identity" .= identity
+            , "tag" .= tag
+            , "request" .= request
+            , "founding" .= founding
+            , "unsent" .= unsent
+            ]

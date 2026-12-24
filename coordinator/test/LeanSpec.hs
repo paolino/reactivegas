@@ -64,7 +64,7 @@ play (World g s) m = do
         first (const ByGroup) $
             Group.groupOk
                 Group.clockSkew
-                (const True)
+                (const (Right ()))
                 (Just (Group.moveTime m))
                 g
                 m

@@ -14,21 +14,22 @@ Available settings:
   env: REACTIVEGAS_HOME DIR
 
 Available commands:
-  join       Create your identity on a group's server                   
+  join       Set up here, and ask to join a group                       
   group      Create a group, see it, and decide who is in it            
   money      Deposits, withdrawals and donations                        
   purchase   Open a purchase, pledge to it, vote on it, pay it          
   share      Return part of the common fund to every member             
   name       Give a member a name that only you see                     
-  whoami     Show your identifier, to be added to a group               
-  new-key    Replace your signing key, for example after losing a device
-  identity   Use your identity on another computer or browser too       
+  whoami     Show your identifier in the group you work in              
+  new-key    Replace your keys in every group, say after losing a device
+  identity   Use your identities on another computer or browser too     
   serve      Run a server, for any number of groups                     
   founder    Choose who can create a group on your server               
 
 Examples:
   reactivegas serve --port 8080 --data group.db
   reactivegas join --server https://gas.example.org
+  reactivegas group list
   reactivegas group --help
 
 Exit status:

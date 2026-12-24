@@ -1,0 +1,10 @@
+Usage: reactivegas group list 
+
+Your groups on the server, and where you are a member
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas group list

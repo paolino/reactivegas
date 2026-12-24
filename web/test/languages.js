@@ -69,11 +69,11 @@ async (page, words, sweeping, loader) => {
   }
   check(cut.length === 0, "cut short: " + cut.join(", "));
   await choose(italian, "it");
-  await italian.locator("input[name=group]").fill("nessuno");
-  await italian.getByRole("button", { name: it.entrance.open, exact: true }).click();
-  await italian.getByRole("alert").getByText(it.refusals.noSuchGroup).waitFor();
+  await italian.locator("input[name=join-group]").fill("nessuno");
+  await italian.getByRole("button", { name: it.groups.ask, exact: true }).click();
+  await italian.getByRole("alert").getByText(it.refusals.notAnIdentifier).waitFor();
   await choose(italian, "en");
-  await italian.getByRole("alert").getByText(en.refusals.noSuchGroup).waitFor();
+  await italian.getByRole("alert").getByText(en.refusals.notAnIdentifier).waitFor();
 
   // every sentence differs from the English one, unless it is the same word
   const alike = ["identity.password"];

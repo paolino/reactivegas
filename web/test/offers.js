@@ -3,15 +3,12 @@
 // button looked at here is also put to the rules the page runs (rules.wasm),
 // without recording anything, so that the two cannot come to disagree unseen.
 // Run with a page of a browser that has opened the server's address.
-async (page, loader, sweeping, T) => {
+async (page, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const contexts = [];
-
-  const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
+  const { card, idle, person, create, ask, join, close } = people(browser, url, T, problems);
   const button = (w, title, name) => card(w, title).getByRole("button", { name, exact: true });
-  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
   const press = async (w, title, name, nth = 0) => {
     await button(w, title, name).nth(nth).click();
     await idle(w);
@@ -25,36 +22,19 @@ async (page, loader, sweeping, T) => {
   const same = (got, want, what) => check(got === want, `${what}: ${got}, not ${want}`);
   const says = async (w, title, text, what) => same(await card(w, title).getByText(text).count(), 1, what);
 
-  const person = async (name) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
-    contexts.push(context);
-    context.setDefaultTimeout(8000);
-    const p = await context.newPage();
-    p.on("console", (m) => m.type() === "error" && !/422|409|503/.test(m.text()) && problems.push(name + ": " + m.text()));
-    p.on("pageerror", (e) => problems.push(name + ": " + e.message));
-    await p.goto(url);
-    await p.getByRole("button", { name: T.join.button }).click();
-    await p.getByText(T.entrance.give).waitFor();
-    const id = await p.locator("code").first().innerText();
-    return { name, p, id };
-  };
-
   const groupOf = async (admin, ...others) => {
-    await admin.p.locator("select[name=majority]").selectOption("moreThanHalf");
-    await admin.p.locator("input[name=silence]").fill("14");
-    await admin.p.locator("input[name=wait]").fill("3");
-    await press(admin, T.entrance.startTitle, T.entrance.create);
-    for (const w of others) {
-      await admin.p.locator("input[name=add]").fill(w.id);
-      await press(admin, T.members.title, T.members.add);
-      await w.p.goto(admin.p.url());
-      await w.p.reload();
-      await idle(w);
-    }
+    await create(admin);
+    await join(admin, ...others);
+  };
+  // Somebody who asks to join the group of this admin, and is not added: a box
+  // for a new member can be filled with them
+  const strangerTo = async (admin) => {
+    const stranger = await person("str");
+    await ask(stranger, admin.p.url());
+    return stranger;
   };
 
   const { signed, sweep } = await sweeping(page, url, loader, T);
-  const json = async (address) => (await fetch(url + address)).json();
   const send = async (w, payload) => {
     const { events, seen } = await signed(w, [payload]);
     check(seen.ok, "refused: " + seen.detail);
@@ -75,7 +55,7 @@ async (page, loader, sweeping, T) => {
   const lastAdmin = T.missing.lastAdmin;
   const posts = async (w, act) => {
     let sent = 0;
-    const count = (request) => request.method() === "POST" && sent++;
+    const count = (request) => request.method() === "POST" && request.url().endsWith("/actions") && sent++;
     w.p.on("request", count);
     await act();
     await idle(w);
@@ -124,12 +104,11 @@ async (page, loader, sweeping, T) => {
   await press(ada, "rice", T.purchase.accept);
   await pledge(ada, "rice", "5");
   // whoever opens the group without being in it is offered nothing
-  const outsider = await person("out"), stranger = (await person("str")).id;
+  const outsider = await person("out"), stranger = await strangerTo(ada);
   await outsider.p.goto(ada.p.url());
   await idle(outsider);
   same(await sweep(outsider, "somebody who is not a member", stranger), 0, "buttons for an outsider");
   const nobody = { p: await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code })).newPage() };
-  contexts.push(nobody.p.context());
   await nobody.p.goto(ada.p.url());
   await idle(nobody);
   same(await sweep(nobody, "somebody with no identity", stranger), 0, "buttons for nobody");
@@ -254,8 +233,9 @@ async (page, loader, sweeping, T) => {
   // somebody who left with a pledge waiting is offered nothing about it
   const fay = await person("fay"), gus = await person("gus");
   await groupOf(fay, gus);
+  const faysStranger = await strangerTo(fay);
   // nobody has anything yet: no cash can be given back
-  check((await sweep(fay, "an admin whose members have nothing", stranger)) > 0, "nothing offered");
+  check((await sweep(fay, "an admin whose members have nothing", faysStranger)) > 0, "nothing offered");
   await says(fay, T.cash.title, T.missing.nothingHeld, "why no cash goes back");
   await cash(fay, gus, "20");
   await open(fay, "rice");
@@ -264,15 +244,16 @@ async (page, loader, sweeping, T) => {
   await press(gus, T.group.title, T.group.leaveNow);
   await gus.p.reload();
   await idle(gus);
-  same(await sweep(gus, "a former member with a pledge waiting", stranger), 0, "buttons for a former member");
+  same(await sweep(gus, "a former member with a pledge waiting", faysStranger), 0, "buttons for a former member");
 
   // the only member has nobody to take cash from or give it to
   const ida = await person("ida");
   await groupOf(ida);
+  const idasStranger = await strangerTo(ida);
   await ida.p.locator("input[name=donate]").fill("5");
   await press(ida, T.fund.title, T.fund.donate);
   await open(ida, "salt");
-  check((await sweep(ida, "the only member", stranger)) > 0, "the only member is offered nothing");
+  check((await sweep(ida, "the only member", idasStranger)) > 0, "the only member is offered nothing");
   await says(ida, T.cash.title, T.missing.nobodyElse, "why no cash is recorded");
 
   // paying is two actions: the group is looked at again before each, also when
@@ -343,6 +324,7 @@ async (page, loader, sweeping, T) => {
   await says(quin, T.group.title, T.group.leavingOwed(T.amount(500)), "what becomes of what the group owes");
 
   check(problems.length === 0, problems.join("\n"));
-  for (const context of contexts) await context.close();
+  await nobody.p.context().close();
+  await close();
   return "what the page offers is what the rules accept";
 };

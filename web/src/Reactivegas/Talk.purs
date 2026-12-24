@@ -3,7 +3,6 @@ module Reactivegas.Talk
   ( andThen
   , (>>>=)
   , decoded
-  , history
   , parsed
   , request
   ) where
@@ -40,9 +39,6 @@ infixl 1 andThen as >>>=
 
 andThen :: forall a b. Aff (Either Trouble a) -> (a -> Aff (Either Trouble b)) -> Aff (Either Trouble b)
 andThen go next = go >>= either (pure <<< Left) next
-
-history :: String -> Aff (Either Trouble (Array Json))
-history prefix = map (_ >>= parsed) (request (Browser.get ("/kel/" <> prefix)))
 
 -- | An answer of the rules.
 decoded :: forall a. DecodeJson a => Json -> Either Trouble a

@@ -25,6 +25,12 @@ of the money rules.
 data Own
     = NoCopy
     | NotAChange
+    | NoList
+    | TooManyLists
+    | NoSecret
+    | NotARequest
+    | NotAnIdentifier
+    | DamagedRequest
     | NotYours
     | WrongTime
     | NameTaken
@@ -76,6 +82,10 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("ownProposal", "You cannot approve your own proposal while others can. Ask another to approve it.")
         , ("adminPresent", "An admin is active: a new one is chosen only when all are silent. Ask that admin.")
         , ("candidateSilent", "This member has been silent. Ask them to run: reactivegas group present, or choose another.")
+        , ("madeForAnotherGroup", "This request was made for another group. Ask the person to ask again, for this one.")
+        , ("notAFounder", "An identity made to join a group cannot create one. Create a group as a new one.")
+        , ("alreadyThere", "The group was moved to this address already.")
+        , ("movedAway", "This group has moved to another address. Ask an admin for it.")
         ]
     identity =
         [ ("unexpectedEventKind", "The server did not accept this signature. Check that your program is as new as the server.")
@@ -91,6 +101,9 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("invalidSignatures", "The signature is not yours, or your key was replaced elsewhere. Bring the newest keys here with: reactivegas identity download")
         , ("alreadyHosted", "This identity is already on the server.")
         , ("unhosted", "This server does not know this identity. Join it with: reactivegas join --server URL")
+        , ("noGroupNamed", "This identity does not say which group it is for. Create it again.")
+        , ("notAsKeriWrites", "The server does not read this identity. Check that your program is as new as the server.")
+        , ("tooManyWaiting", "This server holds too many identities that are in no group yet. Try again another day, or ask an admin of the group for its link.")
         ]
     money =
         [ ("signerNotAdmin", "Only an admin can do this. Ask one.")
@@ -120,10 +133,21 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         [ ("notDecodable", "The server could not read what was sent. Check that your program is as new as the server.")
         , ("badRequest", "The server does not do this. Check the address, and that the server is as new as your program.")
         , ("badQuery", "The server did not understand the question. Check that your program is as new as the server.")
+        , ("notProven", "The server does not take this key: it was replaced elsewhere. Bring the new one here.")
+        , ("notSignedIn", "The server wants a new sign-in. Try again.")
+        , ("wrongServerName", "The server does not answer to this address. Use the one its members use, or ask whoever runs it to add this name.")
+        , ("notYourHistory", "The server shows this history only to the person it belongs to.")
+        , ("notInThisGroup", "This identifier was never in this group. Check what you copied.")
         ]
     ofOwn = \case
         NoCopy -> "There is no copy for this name and password. Check both."
         NotAChange -> "The server could not read the copy sent to it. Check that your program is as new as the server."
+        NoList -> "The server has no list of your groups yet."
+        TooManyLists -> "This server keeps no more lists of groups for people who have not signed anything in a group yet. Sign something in a group of yours first."
+        NoSecret -> "There is no secret here yet. Create your identity, or bring it here."
+        NotARequest -> "This is not a request to join: copy the whole of it."
+        NotAnIdentifier -> "An identifier has 44 letters and numbers, as it was written for you: this one is cut or mistyped. Ask for it again."
+        DamagedRequest -> "This request is damaged. Ask for it again."
         NotYours -> "This is not signed with the present key of that identity. Bring the newest keys here."
         WrongTime -> "The clock here and the clock of the server differ by more than five minutes. Set the clock right."
         NameTaken -> "Choose another name or another password."

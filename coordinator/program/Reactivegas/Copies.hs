@@ -1,3 +1,4 @@
+{-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE NamedFieldPuns #-}
 
 {- |
@@ -29,29 +30,37 @@ module Reactivegas.Copies (
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Exception (bracket)
 import Data.Aeson (eitherDecode, encode, object, (.=))
-import Data.Aeson.Types (parseEither)
+import Data.Aeson.Types (Pair, parseEither)
+import Data.ByteString qualified as BS
 import Data.Either (rights)
-import Data.Maybe (isJust, listToMaybe)
+import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import Database.SQLite.Simple
+import KelGroups.Access (Access, Reader (..), sessionReader)
 import KelGroups.Group (decodeAction)
 import KelGroups.Kel (MemberKel, kelEvents)
 import KelGroups.Kel.Store (MemberKels, lookupMemberKel)
 import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (refusal)
-import Reactivegas.Locked (Change (..), signedChange)
+import Reactivegas.Locked (Change (..), ListChange (..), signedChange, signedListChange)
 import Reactivegas.Sentences (Own (..))
 
--- | Keep copies beside these histories, by this clock, in milliseconds.
-withCopies :: FilePath -> IO Integer -> MemberKels s -> (Middleware -> IO a) -> IO a
-withCopies histories clock kels use =
+{- | Keep copies and lists of groups beside these histories, by this clock, in
+milliseconds. Who writes a list is told by the session, if there is one.
+-}
+withCopies :: FilePath -> IO Integer -> Access -> MemberKels s -> (Middleware -> IO a) -> IO a
+withCopies histories clock access kels use =
     bracket (open (histories <> ".copies")) close $ \c -> do
         execute_ c "PRAGMA busy_timeout = 5000"
         execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT, stranger INTEGER NOT NULL)"
+        execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL)"
         lock <- newMVar ()
-        use (copies c (withMVar lock . const) clock kels)
+        let alone :: forall x. IO x -> IO x
+            alone = withMVar lock . const
+        use (copies c alone clock kels . lists c alone clock access kels)
 
 copies :: Connection -> (forall a. IO a -> IO a) -> IO Integer -> MemberKels s -> Middleware
 copies c alone clock kels app req respond = case (requestMethod req, pathInfo req) of
@@ -76,12 +85,11 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
                     then respond (refusal status403 NotYours "This is not signed with the present key of that identity.")
                     else
                         if abs (changeTime change - now) > skew
-                            then respond (refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes.")
+                            then respond wrongTime
                             else keep (maybe True neverActed kel) change >>= respond
     _ -> app req respond
   where
-    answer = responseLBS status200 [(hContentType, "application/json")] . encode . object
-    skew = 300000
+    answer = answered
 
     {- What was deleted leaves its time, so that an older change sent again
     does not bring it back. -}
@@ -111,3 +119,60 @@ strangers = 1000
 -- | Whether a member signed nothing in a group.
 neverActed :: MemberKel -> Bool
 neverActed = null . rights . map decodeAction . kelEvents
+
+answered :: [Pair] -> Response
+answered = responseLBS status200 [(hContentType, "application/json")] . encode . object
+
+-- | How far a clock may be from the server's, in milliseconds.
+skew :: Integer
+skew = 300000
+
+wrongTime :: Response
+wrongTime = refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes."
+
+{- | A person's list of groups, under a place made from their secret and
+changed only by the key of that place: it is tied to no identity, so that
+nobody can tell from it that two identities are one person's.
+-}
+lists :: Connection -> (forall a. IO a -> IO a) -> IO Integer -> Access -> MemberKels s -> Middleware
+lists c alone clock access kels app req respond = case (requestMethod req, pathInfo req) of
+    ("GET", ["lists", place]) -> do
+        found <- alone $ query c "SELECT list, time FROM lists WHERE place = ?" (Only place)
+        respond $ case found of
+            (list, time) : _ -> answered ["list" .= (list :: Text), "time" .= (time :: Integer)]
+            [] -> refusal status404 NoList "There is no list here."
+    ("POST", ["lists"]) -> do
+        body <- strictRequestBody req
+        case eitherDecode body >>= parseEither signedListChange of
+            Left e -> respond (refusal status400 NotAChange (T.pack e))
+            Right change -> do
+                now <- clock
+                if abs (listTime change - now) > skew
+                    then respond wrongTime
+                    else do
+                        stranger <- not <$> takesPart
+                        keep stranger change >>= respond
+    _ -> app req respond
+  where
+    takesPart = case lookup hAuthorization (requestHeaders req) >>= BS.stripPrefix "Bearer " of
+        Nothing -> pure False
+        Just token ->
+            sessionReader access (TE.decodeUtf8Lenient token) >>= \case
+                Nothing -> pure False
+                Just Reader{readerPrefix} ->
+                    maybe False (not . neverActed) <$> lookupMemberKel kels readerPrefix
+    keep stranger ListChange{listAt, listTime, listAfter, listContent} = alone . withImmediateTransaction c $ do
+        before <- listToMaybe <$> query c "SELECT time FROM lists WHERE place = ?" (Only listAt)
+        others <- maybe 0 fromOnly . listToMaybe <$> query_ c "SELECT count(*) FROM lists WHERE stranger"
+        let time = maybe 0 fromOnly before
+        if
+            | time /= listAfter || listTime <= time ->
+                pure (refusal status409 OlderChange "The list was changed from another device meanwhile. Try again.")
+            | stranger && isNothing before && others >= (strangers :: Int) ->
+                pure (refusal status409 TooManyLists "This server keeps no more lists for people who have not signed anything in a group yet.")
+            | otherwise -> do
+                execute
+                    c
+                    "INSERT OR REPLACE INTO lists (place, time, list, stranger) VALUES (?, ?, ?, ?)"
+                    (listAt, listTime, listContent, stranger)
+                pure (answered ["kept" .= True])

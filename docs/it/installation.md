@@ -42,7 +42,8 @@ private: chi lo possiede può leggere il gruppo ma non firmare al posto di un
 membro.
 
 I membri possono lasciare sul server [una copia chiusa della loro identità](usage.md#la-tua-identita-in-piu-posti).
-Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo: copia anche quello, o
+Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo, con l'elenco
+sigillato dei gruppi di ogni membro: copia anche quello, o
 dopo una perdita quei membri non potranno aprire la loro. Il server non le può leggere, ma
 chi ha il file può provarci delle password: custodiscilo come si custodiscono le chiavi.
 
@@ -56,7 +57,16 @@ la porta sia raggiungibile solo da quel server web:
 ```nginx
 location / {
     proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
 }
+```
+
+Poi di' al server con quale nome lo raggiungono i membri, come sta nell'indirizzo.
+Accetta un accesso solo con un nome che gli è stato dato, e senza può entrare solo
+il computer su cui gira:
+
+```console
+$ reactivegas serve --port 8080 --data gruppo.db --name gas.example.org
 ```
 
 I membri aprono poi l'indirizzo `https://`. Con un semplice `http://` da un altro

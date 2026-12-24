@@ -1,22 +1,20 @@
--- | The page of one group.
+-- | The page: one's groups on this server, and the one in view.
 module Reactivegas.App (app) where
 
 import Prelude
 
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
-import Data.Argonaut.Decode (class DecodeJson, decodeJson, printJsonDecodeError)
+import Data.Argonaut.Decode (class DecodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
-import Data.Argonaut.Parser (jsonParser)
 import Data.Array as Array
-import Data.Bifunctor (lmap)
 import Data.Either (Either(..), either, hush)
-import Data.Foldable (foldM, for_)
+import Data.Foldable (for_, traverse_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
-import Data.Traversable (traverse, traverse_)
+import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..), snd)
-import Effect.Aff (Aff, attempt)
+import Effect.Aff (attempt)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Effect.Exception (message)
@@ -30,22 +28,31 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry (Kept, Opener)
 import Reactivegas.Carry as Carry
+import Reactivegas.Groups (Standing(..))
+import Reactivegas.Groups as Groups
+import Reactivegas.Home (Entry, Home)
+import Reactivegas.Home as Home
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Departure, Identity, Names, Purchase, Target, View, at, called, closing, decided, departure, isAdmin, questionsOn, readAmount, share, showAmount)
+import Reactivegas.Model (Departure, Names, Purchase, Target, at, called, closing, decided, departure, groupCalled, groupKey, isAdmin, questionsOn, readAmount, share, showAmount)
 import Reactivegas.Rules (Trouble, ask, randomHex)
-import Reactivegas.Talk (decoded, history, parsed, request, (>>>=))
+import Reactivegas.Server (Loaded, Stopped(..))
+import Reactivegas.Server as Server
+import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words, refused)
 
-type Loaded = { group :: String, head :: String, view :: View }
-
 type State =
-  { me :: Maybe Identity
+  { server :: String
+  , home :: Home
   , names :: Names
   , group :: Maybe String
   , loaded :: Maybe Loaded
+  -- | The server says this person does not read the group in view
+  , outside :: Boolean
+  , standings :: Object Standing
+  , adding :: Maybe Adding
   -- The language of the page, and what it last has to say, in any language
   , words :: Words
   , trouble :: Maybe (Words -> String)
@@ -63,19 +70,26 @@ type State =
   }
 
 -- | How a group is created on this server: by anybody, or by those who asked
--- | at an address and were allowed.
-type Founding = { contact :: Maybe String, allowed :: Boolean }
+-- | at an address and were allowed; and the identity that would found it.
+type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry }
+
+-- | Somebody who asks to be added, and what their introduction shows.
+type Adding = { identity :: String, shown :: Words -> String, name :: Maybe String }
 
 data Action
   = Start
   | Type String String
-  | Join
+  | CreateIdentity
+  | AskToJoin
   | LookAgain
-  | OpenGroup
+  | OpenGroup String
   | CloseGroup
   | Refresh
   | NameMember String
   | CreateGroup
+  | AskAdd
+  | ConfirmAdd
+  | NotAdd
   | Speak String
   | Leaving Boolean
   | LeaveNow Departure
@@ -96,10 +110,14 @@ data Action
 app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
   { initialState: const
-      { me: Nothing
+      { server: ""
+      , home: { secrets: [], entries: [] }
       , names: Object.empty
       , group: Nothing
       , loaded: Nothing
+      , outside: false
+      , standings: Object.empty
+      , adding: Nothing
       , words: speaking "en"
       , trouble: Nothing
       , leaving: false
@@ -114,115 +132,6 @@ app = H.mkComponent
   , render
   , eval: H.mkEval H.defaultEval { handleAction = handleAction, initialize = Just Start }
   }
-
--- ----------------------------------------------------------
--- Talking to the server and to the rules
--- ----------------------------------------------------------
-
-founding :: String -> Aff (Either Trouble Founding)
-founding identity =
-  map (_ >>= parsed) (request (Browser.get "/new-groups")) >>>= \(how :: { contact :: Maybe String }) ->
-    map (_ >>= parsed) (request (Browser.get ("/new-groups/" <> identity))) >>>= \(may :: { allowed :: Boolean }) ->
-      pure (Right { contact: how.contact, allowed: may.allowed })
-
--- | Send a new identity or a new key. The history must hold it afterwards.
-announce :: String -> { event :: Json, signed :: String } -> Aff (Either Trouble Unit)
-announce identity { event, signed } = do
-  sent <- request (Browser.post "/kel" (stringify event))
-  held <- history identity >>>= \events ->
-    ask ("ask" := "holds" ~> "identity" := identity ~> "history" := events ~> "signed" := signed ~> jsonEmptyObject)
-  pure case sent, held >>= decoded of
-    _, Right ({ recorded: true } :: { recorded :: Boolean }) -> Right unit
-    Left t, _ -> Left t
-    _, Left t -> Left t
-    _, _ -> Left notThere
-
-notThere :: Trouble
-notThere =
-  { error: "notRecorded"
-  , detail: "This is not in the signed history, whatever the server says. Look again before you repeat it."
-  }
-
--- | Read a group and let the rules rebuild it from its signed histories.
-see :: String -> Aff (Either Trouble Loaded)
-see group = map _.loaded <$> look group ""
-
--- | The same, and whether a signed event, by its digest, is part of it.
-look :: String -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
-look group signed =
-  map (_ >>= parsed) (request (Browser.get ("/groups/" <> group)))
-    >>>= \(index :: { head :: String, kels :: Array { prefix :: String } }) -> do
-      histories <- traverse (\k -> map (Tuple k.prefix) <$> history k.prefix) index.kels
-      now <- liftEffect Browser.now
-      case traverse identity histories of
-        Left t -> pure (Left t)
-        Right all -> do
-          r <- ask
-            ( "ask" := "see"
-                ~> "group" := group
-                ~> "head" := index.head
-                ~> "histories" := Object.fromFoldable all
-                ~> "now" := now
-                ~> "signed" := signed
-                ~> jsonEmptyObject
-            )
-          pure do
-            json <- r
-            view <- decoded json
-            { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
-            pure { loaded: { group, head: index.head, view }, recorded }
-
--- | Why nothing was recorded, and the group that says so, if one does.
-type Stopped = { why :: Words -> String, at :: Maybe Loaded }
-
--- | Sign a payload on top of a group (or of nothing, to create one) and
--- | send it. It is done when the histories, read again, hold it: the server's
--- | answer alone is never reported. If somebody signed in between, try again
--- | on the new group; a new attempt takes the place of the earlier ones in
--- | one's history, so one press of a button is recorded once at most.
--- | @against@ says why it must not be signed on a group, and is asked of every
--- | group it is about to be signed on, the ones read for another attempt too.
--- | A refusal of @against@ comes with the group it was asked of, to be shown
--- | with it: no other reading has to answer for that.
-send :: Identity -> Maybe Loaded -> (Loaded -> Maybe (Words -> String)) -> Json -> Aff (Either Stopped Loaded)
-send me loaded against payload = go 5 [] loaded
-  where
-  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Stopped Loaded)
-  go n tried place = case place >>= against of
-    Just why -> pure (Left { why, at: place })
-    Nothing -> map (either (\t -> Left { why: told t, at: Nothing }) identity) $ history me.identity >>>= \events -> do
-      now <- liftEffect Browser.now
-      ask
-        ( "ask" := "sign"
-            ~> "history" := events
-            ~> "secrets" := me.secrets
-            ~> "time" := max now (maybe 0.0 _.view.time place)
-            ~> "place" := maybe jsonNull (\l -> encodeJson { group: l.group, head: l.head }) place
-            ~> "payload" := payload
-            ~> "tried" := tried
-            ~> jsonEmptyObject
-        )
-        >>>= (pure <<< decoded)
-        >>>= \(made :: { event :: Maybe Json, signed :: String }) -> do
-          sent <- case made.event of
-            Just event -> request (Browser.post "/actions" (stringify event))
-            Nothing -> pure (Right "")
-          -- A group is named by the event that creates it
-          after <- look (maybe made.signed _.group place) made.signed
-          case after, sent of
-            Right { recorded: true, loaded: there }, _ -> pure (Right (Right there))
-            Right { loaded: there }, Left t
-              | n > 1 && isJust place && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
-                  Right <$> go (n - 1) (Array.cons made.signed tried) (Just there)
-            _, Left t | t.error /= "noAnswer" -> pure (Left t)
-            Right _, _ -> pure (Left notThere)
-            Left _, _ -> pure $ Left
-              { error: "notKnown"
-              , detail: "It is not known whether this was recorded. Read the group again before you repeat it."
-              }
-
-  told :: Trouble -> Words -> String
-  told t w = refused w t
 
 -- ----------------------------------------------------------
 -- What the buttons do
@@ -246,131 +155,121 @@ act = case _ of
     chosen <- liftEffect (Browser.load "language")
     browsers <- liftEffect Browser.language
     speak (speaking (fromMaybe browsers chosen))
-    me <- stored "identity"
+    server <- liftEffect Browser.origin
     names <- stored "names"
     kept <- liftEffect (Browser.load "group")
     linked <- liftEffect Browser.addressGroup
     let group = if linked == "" then kept else Just linked
-    H.modify_ _ { me = me, names = fromMaybe Object.empty names, group = group }
-    refresh
-    lookForFounding
-    lookForCopy
-  Leaving asked -> H.modify_ _ { leaving = asked }
-  -- Confirmed is what was read: on a group where leaving would do something
-  -- else, it is asked again
-  LeaveNow shown -> do
-    me <- H.gets _.me
-    for_ me \mine -> signUnless
-      (\l -> if departure l.view mine.identity == shown then Nothing else Just _.group.leaveChanged)
-      _.done.left
-      (encodeJson { t: "leave" })
-  FileChosen -> pure unit
+    H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
+    _ <- reload
+    working do
+      synced
+      refresh
+      look
   Speak code -> do
     liftEffect (Browser.save "language" code)
     speak (speaking code)
   Type key value -> H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
-  Join -> working do
-    -- The keys of an attempt that did not reach the server are used again
-    begun <- stored "joining"
-    random <- maybe (liftEffect (traverse (const randomHex) [ unit, unit ])) pure begun
-    keep "joining" (encodeJson random)
-    r <- liftAff $ ask ("ask" := "join" ~> "random" := random ~> jsonEmptyObject)
-    case r >>= decoded of
-      Left t -> failed t
-      Right (made :: { identity :: String, secrets :: Array String, event :: Json, signed :: String }) -> do
-        let me = { identity: made.identity, secrets: made.secrets }
-        sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
-        case sent of
-          Left t -> failed t
-          Right _ -> do
-            keep "identity" (encodeJson me)
-            liftEffect (Browser.save "joining" "")
-            H.modify_ _ { me = Just me }
-            rename me.identity "me"
-            refresh
-            lookForFounding
-            lookForCopy
-  -- A lost device holds the key in use and the one after it: the first
-  -- rotation puts in use the one it has, only the second one a new one.
-  NewKey -> withMe \me -> do
-    copied <- liftAff (map _.copy <$> Carry.copyState me.identity)
-    case copied of
-      Left t -> failed t
-      Right false -> replaceKey me Nothing
-      Right true -> do
-        name <- input "identity-name"
-        password <- input "identity-password"
-        there <- liftAff $ Carry.opener name password >>>= \by -> map (by <$ _) (Carry.thereIs by)
-        case there of
-          Right by -> replaceKey me (Just by)
-          Left { error: "noCopy" } -> complain _.problem.copyNeedsKey
-          Left t -> failed t
+  FileChosen -> pure unit
+  CreateIdentity -> working do
+    secret <- liftEffect randomHex
+    liftEffect (Home.addSecrets [ secret ])
+    _ <- reload
+    synced
+    look
+  AskToJoin -> working askToJoin
+  -- A lost device holds the key in use of each identity and the one after it:
+  -- the first rotation puts in use the one it has, only the second a new one.
+  NewKey -> working newKey
   SuggestPassword -> do
     words <- liftAff (attempt Browser.sixWords)
     case words of
       Left e -> failed { error: "noAnswer", detail: message e }
       Right w -> H.modify_ \s -> s { inputs = Object.insert "suggested" w (Object.insert "identity-again" w (Object.insert "identity-password" w s.inputs)) }
-  SaveFile -> withMe \me -> withPassword \password -> do
+  SaveFile -> working $ withPassword \secret -> do
+    synced
+    home <- reload
     names <- H.gets _.names
-    r <- liftAff (Carry.lock password { identity: me.identity, secrets: me.secrets, names })
-    case r of
+    liftAff (Carry.lock secret (Carry.kept home names)) >>= case _ of
       Left t -> failed t
       Right text -> do
-        liftEffect (Browser.saveFile ("reactivegas-" <> String.take 10 me.identity <> ".json") text)
+        let name = maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries)
+        liftEffect (Browser.saveFile ("reactivegas-" <> name <> ".json") text)
         forget
         say _.done.savedToFile
-  LeaveCopy -> withMe \me -> withPassword \password -> do
+  LeaveCopy -> working $ withPassword \secret -> do
     name <- input "identity-name"
     if String.trim name == "" then complain _.problem.copyName
     else do
+      synced
+      home <- reload
+      server <- H.gets _.server
       names <- H.gets _.names
-      r <- liftAff $ Carry.opener name password >>>= \by ->
-        Carry.leaveCopy by { identity: me.identity, secrets: me.secrets, names }
-      case r of
+      let mine = Home.here server home
+      liftAff (Carry.holder mine) >>= case _ of
         Left t -> failed t
-        Right kept -> do
-          void (addKeys kept.secrets me)
-          H.modify_ _ { copied = Just true }
-          forget
-          say _.done.copyLeft
-  DeleteCopy -> withMe \me -> do
-    r <- liftAff (Carry.deleteCopy me)
+        Right holder -> case maybe (Array.head mine) Just holder of
+          Nothing -> complain _.problem.nothingToKeep
+          Just entry -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by (Carry.kept home names)) >>= case _ of
+            Left t -> failed t
+            Right what -> do
+              take what
+              H.modify_ _ { copied = Just true }
+              forget
+              say _.done.copyLeft
+  DeleteCopy -> working do
+    home <- reload
+    server <- H.gets _.server
+    r <- liftAff $ Carry.holder (Home.here server home) >>>= maybe (pure (Right unit)) (Carry.deleteCopy home.secrets)
     case r of
       Left t -> failed t
       Right _ -> H.modify_ _ { copied = Just false } *> say _.done.copyDeleted
   OpenCopy -> working do
     name <- input "open-name"
-    password <- input "open-password"
-    r <- liftAff (Carry.opener name password >>>= Carry.openCopy)
+    secret <- input "open-password"
+    r <- liftAff (Carry.opener name secret >>>= Carry.openCopy)
     either failed settle r
   OpenFile -> working do
-    password <- input "open-password"
+    secret <- input "open-password"
     text <- liftAff (attempt (Browser.chosenFile "open-file"))
     case text of
       Left e -> failed { error: "notAFile", detail: message e }
       Right "" -> complain _.problem.chooseFile
-      Right t -> liftAff (Carry.unlock password t) >>= either failed settle
-  LookAgain -> working lookForFounding
-  OpenGroup -> do
-    id <- String.trim <$> input "group"
-    when (id /= "") (chooseGroup id *> refresh)
-  CloseGroup -> do
+      Right t -> liftAff (Carry.unlock secret t) >>= either failed settle
+  LookAgain -> working look
+  OpenGroup id -> working do
+    chooseGroup id
+    refresh
+    look
+  CloseGroup -> working do
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
-    H.modify_ _ { group = Nothing, loaded = Nothing, leaving = false }
-    lookForFounding
-  Refresh -> refresh *> lookForCopy
+    H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, adding = Nothing, leaving = false }
+    look
+  Refresh -> working do
+    synced
+    refresh
+    look
   NameMember i -> do
     name <- String.trim <$> input ("name-" <> i)
     when (name /= "") (rename i name)
-  CreateGroup -> withMe \me -> do
-    config <- settings
-    case config of
-      Nothing -> complain _.problem.threeRules
-      Just c -> do
-        r <- liftAff $ send me Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
-        case r of
-          Left stopped -> complain stopped.why
-          Right there -> chooseGroup there.group *> H.modify_ _ { loaded = Just there }
+  CreateGroup -> working createGroup
+  AskAdd -> working askAdd
+  ConfirmAdd -> H.gets _.adding >>= traverse_ \adding -> do
+    sign _.done.added (encodeJson { t: "add", member: adding.identity })
+    after <- H.get
+    when (isNothing after.trouble) do
+      for_ adding.name \name ->
+        unless (Object.member adding.identity after.names) (rename adding.identity name)
+      H.modify_ \s -> s { adding = Nothing, inputs = Object.delete "add" s.inputs }
+  NotAdd -> H.modify_ _ { adding = Nothing }
+  Leaving asked -> H.modify_ _ { leaving = asked }
+  -- Confirmed is what was read: on a group where leaving would do something
+  -- else, it is asked again
+  LeaveNow shown -> inView >>= traverse_ \entry ->
+    signUnless
+      (\l -> if departure l.view entry.identity == shown then Nothing else Just _.group.leaveChanged)
+      _.done.left
+      (encodeJson { t: "leave" })
   Sign done payload -> sign done payload
   SignAmount done make key -> do
     text <- input key
@@ -387,38 +286,41 @@ act = case _ of
         free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
       sign _.done.canVote
         (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
-  Pay p -> withMe \me -> do
+  Pay p -> working do
     -- Two actions: what both need is looked up on the group before the first
     -- is sent, and again on every group either of them is about to be signed on
     st <- H.get
-    for_ st.group \g -> liftAff (see g) >>= case _ of
+    inView >>= traverse_ \entry -> liftAff (Server.signIn st.home.secrets entry >>>= Server.see) >>= case _ of
       Left t -> failed t
       Right l -> do
         H.modify_ _ { loaded = Just l }
-        case payable me _.problem.nothingSent l of
+        case payable entry.identity p _.problem.nothingSent l of
           Just why -> complain why
           Nothing -> do
             unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
-              signUnless (payable me _.problem.nothingSent) (const "")
+              signUnless (payable entry.identity p _.problem.nothingSent) (const "")
                 (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
             after <- H.get
             when (isNothing after.trouble) $
-              signUnless (payable me _.problem.notPaid) _.done.paid
+              signUnless (payable entry.identity p _.problem.notPaid) _.done.paid
                 (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
-    where
-    payable me said l =
-      map (\why w -> said w (why w)) case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
-        Nothing -> Just _.problem.purchaseClosed
-        Just now -> case May.pay l.view me.identity now of
-          Offered -> Nothing
-          Lacking m -> Just \w -> lacking w m
-          NotYours -> Just _.problem.cannotPay
   Copy what text -> do
     done <- liftAff (Browser.copy text)
     if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just what }
     else do
       complain _.problem.cannotCopy
       H.modify_ _ { uncopied = true }
+
+-- | Why this purchase cannot be paid by this person on this group, if it
+-- | cannot.
+payable :: String -> Purchase -> (Words -> String -> String) -> Loaded -> Maybe (Words -> String)
+payable me p told l =
+  map (\why w -> told w (why w)) case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
+    Nothing -> Just _.problem.purchaseClosed
+    Just now -> case May.pay l.view me now of
+      Offered -> Nothing
+      Lacking m -> Just \w -> lacking w m
+      NotYours -> Just _.problem.cannotPay
 
 stored :: forall a o m. DecodeJson a => MonadAff m => String -> H.HalogenM State Action () o m (Maybe a)
 stored key = do
@@ -433,6 +335,10 @@ rename i name = do
   H.modify_ \s -> s { names = Object.insert i name s.names }
   names <- H.gets _.names
   keep "names" (encodeJson names)
+
+-- | A person reads their own identifiers as "me".
+myself :: forall o m. MonadAff m => String -> Handler o m
+myself i = H.gets _.names >>= \names -> unless (Object.member i names) (rename i "me")
 
 input :: forall o m. String -> H.HalogenM State Action () o m String
 input key = fromMaybe "" <<< Object.lookup key <$> H.gets _.inputs
@@ -457,58 +363,354 @@ working go = do
   go
   H.modify_ _ { busy = false }
 
-withMe :: forall o m. MonadAff m => (Identity -> Handler o m) -> Handler o m
-withMe go = H.gets _.me >>= \me -> for_ me \mine -> working (addKeys [] mine >>= go)
+-- | What is kept now: another tab may have added to it.
+reload :: forall o m. MonadAff m => H.HalogenM State Action () o m Home
+reload = do
+  home <- liftEffect Home.read
+  H.modify_ _ { home = home }
+  for_ home.entries (myself <<< _.identity)
+  pure home
 
--- | Add keys to those kept in this browser, and use all of them: another tab
--- | may have added some.
-addKeys :: forall o m. MonadAff m => Array String -> Identity -> H.HalogenM State Action () o m Identity
-addKeys new me = do
-  kept <- liftEffect (traverse_ (Browser.addKey me.identity) new *> Browser.keysOf me.identity)
-  let me' = me { secrets = Array.nub (me.secrets <> kept) }
-  H.modify_ _ { me = Just me' }
-  pure me'
-
--- | A lost device holds the key in use and the one after it: the first
--- | rotation puts in use the one it has, only the second one a new one.
--- | Both are kept, here and in the copy, before they are announced: no
--- | interruption can lose them.
-replaceKey :: forall o m. MonadAff m => Identity -> Maybe Opener -> Handler o m
-replaceKey me by = do
-  new <- liftEffect (traverse (const randomHex) [ unit, unit ])
-  names <- H.gets _.names
-  me' <- addKeys new me
-  r <- liftAff $ maybe (pure (Right unit)) (\b -> map void (Carry.leaveCopy b { identity: me'.identity, secrets: me'.secrets, names })) by
-    >>>= \_ -> foldM (\before next -> pure before >>>= \_ -> rotate me' next) (Right unit) new
+-- | Bring the list of groups up to date. What the person asked for does not
+-- | depend on it, so a failure only says so.
+synced :: forall o m. MonadAff m => Handler o m
+synced = do
+  r <- liftAff Groups.sync
+  _ <- reload
   case r of
-    Left t -> failed t
-    Right _ -> do
-      forget
-      say _.done.keyReplaced
-      -- Another browser may have put another copy in its place meanwhile
-      -- or the first one
-      whole <- liftAff case by of
-        Just b -> Carry.hasBoth b new
-        Nothing -> Carry.copyState me.identity <#> case _ of
-          Right there -> not there.copy
-          Left _ -> false
-      lookForCopy
-      unless whole $ complain _.problem.copyWithoutKey
+    Right _ -> pure unit
+    Left t -> complain \w -> w.problem.notSynced (refused w t)
 
--- | Put in use the next key and commit to the one given.
-rotate :: Identity -> String -> Aff (Either Trouble Unit)
-rotate me next =
-  history me.identity
-    >>>= \events ->
+-- | What is shown around the group in view.
+look :: forall o m. MonadAff m => Handler o m
+look = do
+  lookForFounding
+  lookForCopy
+  lookForStandings
+
+lookForStandings :: forall o m. MonadAff m => Handler o m
+lookForStandings = do
+  home <- reload
+  server <- H.gets _.server
+  standings <- liftAff $ for (Home.here server home) \e -> Tuple e.identity <$> Groups.standing home.secrets e
+  H.modify_ _ { standings = Object.fromFoldable standings }
+
+chooseGroup :: forall o m. MonadAff m => String -> Handler o m
+chooseGroup id = do
+  liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
+  H.modify_ _ { group = Just id, loaded = Nothing, outside = false, adding = Nothing, leaving = false }
+
+-- | The identity of this person in the group in view.
+inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
+inView = do
+  home <- reload
+  st <- H.get
+  pure (st.group >>= \g -> Home.entryOf st.server g home)
+
+refresh :: forall o m. MonadAff m => Handler o m
+refresh = inView >>= case _ of
+  Nothing -> H.modify_ _ { loaded = Nothing, outside = false }
+  Just entry -> do
+    home <- H.gets _.home
+    liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
+      Right l -> H.modify_ _ { loaded = Just l, outside = false }
+      Left t
+        | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
+            H.modify_ _ { loaded = Nothing, outside = true }
+      Left t -> failed t
+
+sign :: forall o m. MonadAff m => (Words -> String) -> Json -> Handler o m
+sign = signUnless (const Nothing)
+
+-- | Sign something in the group in view, unless the group it would be signed
+-- | on says why not.
+signUnless :: forall o m. MonadAff m => (Loaded -> Maybe (Words -> String)) -> (Words -> String) -> Json -> Handler o m
+signUnless against done payload = working $ inView >>= traverse_ \entry -> do
+  st <- H.get
+  liftAff (Server.send st.home.secrets entry st.loaded against payload) >>= case _ of
+    -- the reason and the figures it was found on appear together
+    Left (Found why there) -> do
+      H.modify_ _ { loaded = Just there }
+      complain why
+    -- nothing to confirm is left until the group has been read again
+    Left (Refused t) -> do
+      H.modify_ _ { leaving = false }
+      refresh
+      failed t
+    Right there -> do
+      H.modify_ _ { loaded = there, outside = isNothing there, leaving = false }
+      say done
+
+-- | Ask to join the group in view, or the one written. What did not reach the
+-- | server is finished by asking again.
+askToJoin :: forall o m. MonadAff m => Handler o m
+askToJoin = do
+  st <- H.get
+  gid <- maybe (String.trim <$> input "join-group") pure st.group
+  introduce <- input "introduce"
+  if gid == "" then complain _.problem.groupNeeded
+  else do
+    synced
+    home <- reload
+    made <- case Home.entryOf st.server gid home of
+      Just entry -> pure (Right entry)
+      Nothing -> do
+        tag <- liftEffect randomHex
+        nonce <- liftEffect randomHex
+        r <- liftAff (asking st.server home gid tag nonce introduce)
+        for_ r (liftEffect <<< Home.keep)
+        pure r
+    case made of
+      Left t -> failed t
+      Right entry -> do
+        home' <- reload
+        liftAff (Groups.announced home'.secrets entry) >>= case _ of
+          Left t -> do
+            -- What the server refuses for its group is not kept: nothing
+            -- would ever come of it
+            when (Home.unsent entry && Array.elem t.error [ "noGroupNamed", "movedAway" ]) do
+              liftEffect (Home.forget entry)
+              H.modify_ \s -> s { names = Object.delete entry.identity s.names }
+              H.gets _.names >>= keep "names" <<< encodeJson
+            refresh
+            failed t
+          Right _ -> do
+            H.modify_ \s -> s { inputs = Object.delete "join-group" (Object.delete "introduce" s.inputs) }
+            chooseGroup gid
+            synced
+            refresh
+            look
+            say
+              if isNothing (entry.pending >>= _.request) then const ""
+              else _.done.requestReady
+  where
+  asking server home gid tag nonce introduce =
+    vouching server home introduce >>>= \vouched ->
       ask
-        ( "ask" := "newKey"
-            ~> "history" := events
-            ~> "secrets" := me.secrets
-            ~> "random" := [ next ]
+        ( "ask" := "request"
+            ~> "secrets" := home.secrets
+            ~> "tag" := tag
+            ~> "group" := gid
+            ~> "nonce" := nonce
+            ~> "vouching" := vouched
             ~> jsonEmptyObject
         )
-    >>>= (pure <<< decoded)
-    >>>= \(made :: { event :: Json, signed :: String }) -> announce me.identity made
+        >>>= (pure <<< decoded)
+        >>>= \(r :: { identity :: String, event :: Json, signed :: String, request :: String }) -> pure $ Right
+          { server
+          , group: gid
+          , identity: r.identity
+          , tag
+          , pending: Just { event: stringify r.event, signed: r.signed, request: Just r.request, sent: false }
+          }
+  -- The identity of this person in a group whose members should know them
+  vouching server home there = case Home.entryOf server there home of
+    Nothing -> pure (Right jsonNull)
+    Just theirs ->
+      Server.signIn home.secrets theirs >>>= Server.history >>>= \events ->
+        pure (Right (encodeJson { group: there, tag: theirs.tag, history: events }))
+
+-- | Show who asks to be added, before adding. An identifier alone is added as
+-- | it is.
+askAdd :: forall o m. MonadAff m => Handler o m
+askAdd = do
+  text <- String.trim <$> input "add"
+  H.modify_ _ { adding = Nothing }
+  if isNothing (String.stripPrefix (String.Pattern "reactivegas-request:") text) then do
+    sign _.done.added (encodeJson { t: "add", member: text })
+    after <- H.get
+    when (isNothing after.trouble) $ H.modify_ \s -> s { inputs = Object.delete "add" s.inputs }
+  else do
+    st <- H.get
+    for_ st.group \gid -> do
+      r <- liftAff $ ask ("ask" := "asked" ~> "request" := text ~> "group" := gid ~> jsonEmptyObject)
+        >>>= (pure <<< decoded)
+      case r of
+        Left t -> failed t
+        Right (asked :: { identity :: String, introducedBy :: Maybe { identity :: String, group :: String } }) -> do
+          shown <- case asked.introducedBy of
+            Nothing -> pure { shown: _.adding.noIntroduction, name: Nothing }
+            Just by -> introduced text by
+          H.modify_ _ { adding = Just { identity: asked.identity, shown: shown.shown, name: shown.name } }
+
+-- | What the introduction of a request shows, checked here against the group
+-- | it comes from.
+introduced
+  :: forall o m
+   . MonadAff m
+  => String
+  -> { identity :: String, group :: String }
+  -> H.HalogenM State Action () o m { shown :: Words -> String, name :: Maybe String }
+introduced text by = do
+  st <- H.get
+  case Home.entryOf st.server by.group st.home of
+    Nothing -> pure (unchecked _.adding.notInThatGroup)
+    Just theirs ->
+      liftAff (Server.signIn st.home.secrets theirs >>>= \actor -> map (map (Tuple actor)) (Server.see actor)) >>= case _ of
+        Left _ -> pure (unchecked _.adding.notInThatGroup)
+        Right (Tuple actor there) -> do
+          r <- liftAff $ Server.memberHistory actor by.identity >>>= \events ->
+            ask
+              ( "ask" := "introduced"
+                  ~> "request" := text
+                  ~> "history" := events
+                  ~> "members" := there.view.members
+                  ~> jsonEmptyObject
+              )
+              >>>= (pure <<< decoded)
+          pure case r of
+            Left _ -> unchecked _.adding.notAMemberThere
+            Right (c :: { checked :: Boolean, why :: Maybe String })
+              | c.checked ->
+                  { shown: \w -> w.adding.checked (called st.names by.identity) (groupCalled st.names by.group)
+                  , name: Object.lookup by.identity st.names
+                  }
+              | otherwise -> unchecked case c.why of
+                  Just "notAMemberThere" -> _.adding.notAMemberThere
+                  Just "notSignedByThem" -> _.adding.notSignedByThem
+                  _ -> _.adding.notOfThisRequest
+  where
+  unchecked why = { shown: \w -> w.adding.unchecked (why w), name: Nothing }
+
+-- | Create a group, as the identity made to found it.
+createGroup :: forall o m. MonadAff m => Handler o m
+createGroup = do
+  st <- H.get
+  config <- settings
+  case config, st.founding of
+    Nothing, _ -> complain _.problem.threeRules
+    _, Nothing -> pure unit
+    Just c, Just { founder: first } -> do
+      liftEffect (Home.keep first)
+      home <- reload
+      r <- liftAff $ Groups.announced home.secrets first >>= case _ of
+        Left t -> pure (Left (Refused t))
+        Right _ -> Server.send home.secrets first Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
+      case r of
+        Left (Found why _) -> complain why
+        Left (Refused t) -> failed t
+        Right there -> do
+          liftEffect (Browser.save "founder" "")
+          H.modify_ _ { founding = Nothing }
+          chooseGroup first.group
+          H.modify_ _ { loaded = there }
+          synced
+          look
+
+-- | The identity that would found a group here: the same one until it does,
+-- | since a server that gives permissions gives them to it.
+founder :: forall o m. MonadAff m => H.HalogenM State Action () o m (Either Trouble Entry)
+founder = do
+  home <- reload
+  server <- H.gets _.server
+  stored "founder" >>= case _ of
+    Just entry | entry.server == server -> pure (Right entry)
+    _ -> do
+      tag <- liftEffect randomHex
+      r <- liftAff $
+        ask
+          ( "ask" := "identity"
+              ~> "secrets" := home.secrets
+              ~> "tag" := tag
+              ~> "group" := jsonNull
+              ~> jsonEmptyObject
+          )
+          >>>= (pure <<< decoded)
+      case r of
+        Left t -> pure (Left t)
+        Right (made :: { identity :: String, event :: Json, signed :: String }) -> do
+          let
+            entry =
+              { server
+              , group: made.identity
+              , identity: made.identity
+              , tag
+              , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing, sent: false }
+              }
+          keep "founder" (encodeJson entry)
+          pure (Right entry)
+
+-- | Whether this person can create a group here. Asked only when it is shown.
+lookForFounding :: forall o m. MonadAff m => Handler o m
+lookForFounding = do
+  st <- H.get
+  when (isNothing st.group && not (Array.null st.home.secrets)) $
+    founder >>= case _ of
+      Left t -> failed t
+      Right entry -> do
+        r <- liftAff $ map (_ >>= parsed) (request (Browser.get "/new-groups")) >>>= \(how :: { contact :: Maybe String }) ->
+          map (_ >>= parsed) (request (Browser.get ("/new-groups/" <> entry.identity))) >>>= \(may :: { allowed :: Boolean }) ->
+            pure (Right { contact: how.contact, allowed: may.allowed, founder: entry })
+        either failed (\f -> H.modify_ _ { founding = Just f }) r
+
+-- | Whether there is a copy on the server.
+lookForCopy :: forall o m. MonadAff m => Handler o m
+lookForCopy = do
+  st <- H.get
+  r <- liftAff (Carry.holder (Home.here st.server st.home))
+  H.modify_ _ { copied = map isJust (hush r) }
+
+-- | Take a new secret and put every identity on its keys.
+newKey :: forall o m. MonadAff m => Handler o m
+newKey = do
+  synced
+  home <- reload
+  server <- H.gets _.server
+  let mine = Home.here server home
+  -- A browser whose keys were replaced already changes nothing
+  tried <- liftAff (traverse (Server.signIn home.secrets) mine)
+  let
+    refusedHere = Array.any (either (eq Server.wrongKeys.error <<< _.error) (const false)) tried
+    some = Array.any (either (const false) (const true)) tried
+  if refusedHere && not some then failed Server.wrongKeys
+  else liftAff (Carry.holder mine) >>= case _ of
+    Left t -> failed t
+    Right Nothing -> replaceKeys Nothing
+    Right (Just entry) -> do
+      name <- input "identity-name"
+      secret <- input "identity-password"
+      there <- liftAff $ Carry.opener name secret >>>= \by -> map (by <$ _) (Carry.thereIs by)
+      case there of
+        Right by -> replaceKeys (Just { entry, by })
+        Left { error: "noCopy" } -> complain _.problem.copyNeedsKey
+        Left t -> failed t
+
+-- | The new secret is kept, here and in the copy, before anything is
+-- | announced: no interruption can lose it.
+replaceKeys :: forall o m. MonadAff m => Maybe { entry :: Entry, by :: Opener } -> Handler o m
+replaceKeys copy = do
+  secret <- liftEffect randomHex
+  liftEffect (Home.addSecrets [ secret ])
+  home <- reload
+  names <- H.gets _.names
+  server <- H.gets _.server
+  for_ copy \c -> liftAff (Carry.leaveCopy c.entry c.by (Carry.kept home names))
+  let mine = Home.here server home
+  left <- liftAff $ for mine \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
+  synced
+  let
+    failures =
+      Array.mapMaybe
+        ( \(Tuple e r) -> either
+            (\t -> Just \w -> w.problem.notReplaced (groupCalled names e.group) (refused w t))
+            (const Nothing)
+            r
+        )
+        left
+        <> map (\s w -> w.problem.keepsOld s)
+          (Array.nub (Array.filter (_ /= server) (map _.server home.entries)))
+  forget
+  -- Another browser may have put another copy in its place meanwhile, or the
+  -- first one
+  whole <- liftAff case copy of
+    Just c -> Carry.hasSecret c.by secret
+    Nothing -> map (Array.all (either (const false) (not <<< _.copy))) (traverse (Carry.copyState <<< _.identity) mine)
+  lookForCopy
+  lookForStandings
+  refresh
+  if Array.null failures then say _.done.keyReplaced
+  else complain \w -> String.joinWith " " (map (_ $ w) failures <> [ w.problem.pressAgain ])
+  unless whole $ complain _.problem.copyWithoutKey
 
 -- | The password, if it was typed twice.
 withPassword :: forall o m. (String -> Handler o m) -> Handler o m
@@ -524,78 +726,62 @@ forget :: forall o m. Handler o m
 forget = H.modify_ \s -> s
   { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password" ] }
 
--- | Use here an identity that was opened, beside what this browser has of it.
-settle :: forall o m. MonadAff m => { kept :: Kept, replaces :: Boolean } -> Handler o m
-settle { kept, replaces } = do
-  st <- H.get
-  case st.me of
-    Just me | me.identity /= kept.identity -> complain _.problem.somebodyElse
+-- | Keep here what a file or a copy has.
+take :: forall o m. MonadAff m => Kept -> Handler o m
+take what = do
+  server <- H.gets _.server
+  names <- H.gets _.names
+  liftEffect do
+    Home.addSecrets what.secrets
+    Home.addPlaces (moved server what.identities)
+  let all = Object.union names what.names
+  H.modify_ _ { names = all }
+  keep "names" (encodeJson all)
+  void reload
+
+-- | The groups of a file or a copy: if they are all on one server, that is
+-- | this one's address now.
+moved :: String -> Array Home.Place -> Array Home.Place
+moved server places =
+  if Array.length (Array.nub (map _.server places)) == 1 then map (_ { server = server }) places
+  else places
+
+-- | Use here what was opened, beside what this browser has of it.
+settle :: forall o m. MonadAff m => Kept -> Handler o m
+settle what = do
+  home <- reload
+  server <- H.gets _.server
+  let onIt = Array.filter (\p -> p.server == server) (moved server what.identities)
+  tried <- liftAff $ for onIt \p -> Server.signIn what.secrets
+    { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
+  let
+    refusedHere = Array.any (either (eq Server.wrongKeys.error <<< _.error) (const false)) tried
+    opened = Array.mapMaybe hush tried
+    silent = Array.head (Array.mapMaybe (either Just (const Nothing)) tried)
+    shared = Array.any (_ `Array.elem` home.secrets) what.secrets
+  if not (Array.null home.entries) && not shared then complain _.problem.somebodyElse
+  else if refusedHere && Array.null opened then failed { error: "oldKeys", detail: "" }
+  else case silent of
+    Just t | Array.null opened -> failed t
     _ -> do
-      let
-        names = Object.union st.names kept.names
-      let me = { identity: kept.identity, secrets: kept.secrets }
-      when (isNothing st.me) (keep "identity" (encodeJson me))
-      _ <- addKeys kept.secrets me
-      keep "names" (encodeJson names)
-      H.modify_ _ { names = names }
+      take what
       forget
+      synced
       refresh
-      lookForFounding
-      lookForCopy
-      say if replaces then _.done.identityHere else _.done.identityOld
-
--- | Whether there is a copy on the server.
-lookForCopy :: forall o m. MonadAff m => Handler o m
-lookForCopy = H.gets _.me >>= traverse_ \me ->
-  liftAff (Carry.copyState me.identity) >>= \r -> H.modify_ _ { copied = map _.copy (hush r) }
-
-chooseGroup :: forall o m. MonadAff m => String -> Handler o m
-chooseGroup id = do
-  liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
-  H.modify_ _ { group = Just id, loaded = Nothing }
-
-refresh :: forall o m. MonadAff m => Handler o m
-refresh = do
-  st <- H.get
-  for_ st.group \g -> do
-    H.modify_ _ { busy = true }
-    r <- liftAff (see g)
-    H.modify_ _ { busy = false }
-    case r of
-      Left t -> failed t
-      Right l -> H.modify_ _ { loaded = Just l }
-
--- | Whether this person can create a group here. Asked only when it is shown.
-lookForFounding :: forall o m. MonadAff m => Handler o m
-lookForFounding = do
-  st <- H.get
-  when (isNothing st.loaded) $ for_ st.me \me ->
-    liftAff (founding me.identity) >>= either failed (\f -> H.modify_ _ { founding = Just f })
-
-sign :: forall o m. MonadAff m => (Words -> String) -> Json -> Handler o m
-sign = signUnless (const Nothing)
-
-signUnless :: forall o m. MonadAff m => (Loaded -> Maybe (Words -> String)) -> (Words -> String) -> Json -> Handler o m
-signUnless against done payload = withMe \me -> do
-  st <- H.get
-  r <- liftAff (send me st.loaded against payload)
-  case r of
-    -- the reason and the figures it was found on appear together
-    Left { why, at: Just there } -> do
-      H.modify_ _ { loaded = Just there }
-      complain why
-    -- nothing to confirm is left until the group has been read again
-    Left { why, at: Nothing } -> do
-      H.modify_ _ { leaving = false }
-      reload
-      complain why
-    Right there -> H.modify_ _ { loaded = Just there, leaving = false } *> say done
-  where
-  reload = do
-    st <- H.get
-    for_ st.group \g -> do
-      r <- liftAff (see g)
-      for_ (hush r) \l -> H.modify_ _ { loaded = Just l }
+      look
+      -- Saved while a key was being replaced, it may sign and not replace
+      replaces <- liftAff $ for opened \actor ->
+        Server.history actor >>>= \events ->
+          ask
+            ( "ask" := "replace"
+                ~> "secrets" := what.secrets
+                ~> "tag" := actor.entry.tag
+                ~> "history" := events
+                ~> jsonEmptyObject
+            )
+      say
+        if Array.all (either (const false) (const true)) replaces then _.done.identityHere
+        else _.done.identityOld
 
 -- | The three rules from the form.
 settings :: forall o m. H.HalogenM State Action () o m (Maybe Json)
@@ -647,10 +833,52 @@ render st = HH.main_ $
           <> maybe [] (\t -> if t w == "" then [] else [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text (t w) ] ]) st.said
       )
   ]
-    <> case st.me, st.loaded of
-      Nothing, _ -> [ welcome st, card w.join.already (bring st) ] <> maybe [] (\l -> groupPage st "" l) st.loaded
-      Just me, Just l -> groupPage st me.identity l <> [ yourIdentity st ]
-      Just me, Nothing -> entrance st me <> [ yourIdentity st ]
+    <>
+      if Array.null st.home.secrets then [ welcome st, card w.join.already (bring st) ]
+      else case st.group of
+        Nothing -> entrance st <> [ yourIdentity st ]
+        Just g -> groupView st g <> [ yourIdentity st ]
+  where
+  w = st.words
+
+groupView :: forall m. State -> String -> Array (Html m)
+groupView st g = case Home.entryOf st.server g st.home, st.loaded of
+  Nothing, _ ->
+    [ card w.groups.joinTitle
+        ( [ note w.groups.joinExplain
+          , HH.code_ [ HH.text g ]
+          ]
+            <> introduceField st g
+            <> [ row [ button st AskToJoin w.groups.ask, button st CloseGroup w.groups.title ] ]
+        )
+    ]
+  Just entry, Just l -> groupPage st entry.identity l
+  Just entry, Nothing
+    | st.outside -> [ outsideCard st entry ]
+    | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
+  where
+  w = st.words
+
+outsideCard :: forall m. State -> Entry -> Html m
+outsideCard st entry =
+  if Home.unsent entry then card w.account.outside
+    [ note w.groups.notSent
+    , row [ button st AskToJoin w.groups.sendAgain, button st CloseGroup w.group.another ]
+    ]
+  else case entry.pending >>= _.request of
+    Just asked -> card w.account.outside
+      [ note w.groups.sendRequest
+      , HH.code [ cls "request" ] [ HH.text asked ]
+      , row [ button st (Copy _.done.requestCopied asked) w.groups.copyRequest ]
+      , note w.groups.yourIdentifier
+      , HH.code_ [ HH.text entry.identity ]
+      , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
+      ]
+    Nothing -> card w.account.outside
+      [ note w.groups.notAdded
+      , HH.code_ [ HH.text entry.identity ]
+      , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
+      ]
   where
   w = st.words
 
@@ -702,7 +930,7 @@ row = HH.div [ cls "row" ]
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
   [ note w.join.explain
-  , row [ button st Join w.join.button ]
+  , row [ button st CreateIdentity w.join.button ]
   ]
   where
   w = st.words
@@ -731,7 +959,7 @@ yourIdentity st = card w.identity.title
       [ button st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
         <> if there then [ button st DeleteCopy w.identity.deleteCopy ] else []
   , folded w.identity.lost
-  [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
+      [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
       , row [ button st NewKey w.identity.replace ]
       ]
   , folded w.identity.replaced (bring st)
@@ -765,17 +993,18 @@ bring st =
   where
   w = st.words
 
-entrance :: forall m. State -> Identity -> Array (Html m)
-entrance st me =
-  [ card w.entrance.you
-      [ note w.entrance.give
-      , HH.code_ [ HH.text me.identity ]
-      , row [ button st (Copy _.done.identifierCopied me.identity) w.entrance.copy ]
-      ]
-  , card w.entrance.openTitle
-      [ field st "group" w.entrance.groupIdentifier, row [ button st OpenGroup w.entrance.open ] ]
+entrance :: forall m. State -> Array (Html m)
+entrance st =
+  [ groupsCard st
+  , card w.groups.askTitle
+      ( [ note w.groups.askExplain
+        , field st "join-group" w.entrance.groupIdentifier
+        ]
+          <> introduceField st ""
+          <> [ row [ button st AskToJoin w.groups.ask ] ]
+      )
   ] <> case st.founding of
-    Just { contact: Just address, allowed: false } -> [ letter st me address ]
+    Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
     Just _ ->
       [ card w.entrance.startTitle
           ( [ note w.entrance.firstAdmin ]
@@ -787,9 +1016,56 @@ entrance st me =
   where
   w = st.words
 
+-- | The person's groups on this server.
+groupsCard :: forall m. State -> Html m
+groupsCard st = card w.groups.title
+  if Array.null mine then [ note w.groups.none ]
+  else map
+    ( \e -> row
+        [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
+        , HH.span [ cls "note" ] [ HH.text (maybe "" standing (Object.lookup e.identity st.standings)) ]
+        , button st (OpenGroup e.group) w.entrance.open
+        ]
+    )
+    mine
+  where
+  w = st.words
+  mine = Home.here st.server st.home
+  standing = case _ of
+    Member -> w.groups.member
+    NotMember -> w.groups.notMember
+    Unsent -> w.groups.unsent
+    Unknown t -> refused w t
+
+-- | Whom to be introduced by: one of the other groups one is in.
+introduceField :: forall m. State -> String -> Array (Html m)
+introduceField st asked =
+  if Array.null others then []
+  else
+    [ HH.label_
+        [ HH.span_ [ HH.text w.groups.introduceBy ]
+        , HH.select [ HP.name "introduce", HE.onValueChange (Type "introduce") ]
+            ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.groups.introduceNone ])
+                ( map
+                    ( \e -> HH.option
+                        [ HP.value e.group, HP.selected (Object.lookup "introduce" st.inputs == Just e.group) ]
+                        [ HH.text (groupCalled st.names e.group) ]
+                    )
+                    others
+                )
+            )
+        ]
+    , note w.groups.introduceNote
+    ]
+  where
+  w = st.words
+  others = Array.filter
+    (\e -> e.group /= asked && Object.lookup e.identity st.standings == Just Member)
+    (Home.here st.server st.home)
+
 -- | The email that asks for a new group. It goes from the person's own mail
 -- | program: the server never sees it.
-letter :: forall m. State -> Identity -> String -> Html m
+letter :: forall m. State -> String -> String -> Html m
 letter st me address = card w.letter.title $
   [ note w.letter.explain
   , field st "ask-name" w.letter.name
@@ -810,14 +1086,14 @@ letter st me address = card w.letter.title $
         , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
           else HH.text ""
         ]
-    <>
-      [ row [ button st LookAgain w.letter.lookAgain ]
-      , HH.p [ cls "note" ]
-          [ HH.text w.letter.also
-          , HH.a [ HP.href w.letter.ownServerAt ] [ HH.text w.letter.ownServer ]
-          , HH.text "."
-          ]
-      ]
+          <>
+            [ row [ button st LookAgain w.letter.lookAgain ]
+            , HH.p [ cls "note" ]
+                [ HH.text w.letter.also
+                , HH.a [ HP.href w.letter.ownServerAt ] [ HH.text w.letter.ownServer ]
+                , HH.text "."
+                ]
+            ]
   where
   w = st.words
   typed key = String.trim (fromMaybe "" (Object.lookup key st.inputs))
@@ -831,7 +1107,7 @@ letter st me address = card w.letter.title $
   subject = w.letter.subject (typed "ask-name")
   body = String.joinWith "\n\n"
     ( map (\(Tuple what text) -> what <> ":\n" <> text) told
-        <> [ w.letter.firstAdmin <> ":\n" <> me.identity ]
+        <> [ w.letter.firstAdmin <> ":\n" <> me ]
     )
 
 settingsFields :: forall m. State -> Array (Html m)
@@ -862,13 +1138,13 @@ settingsFields st =
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =
   [ HK.div_ $
-      [ Tuple "me" (if member then mine else outside) ]
+      [ Tuple "me" mine ]
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard p)) v.money.purchases
         <> (if admin then [ Tuple "open" newPurchase ] else [])
         <> [ Tuple "members" membersCard ]
         <> (if admin then [ Tuple "cash" cashCard ] else [])
-        <> [ Tuple "fund" fundCard, Tuple "proposals" decisionsCard, Tuple "rules" rulesCard, Tuple "group" groupCard ]
+        <> [ Tuple "fund" fundCard, Tuple "proposals" decisionsCard, Tuple "rules" rulesCard, Tuple "group" groupCard, Tuple "groups" (groupsCard st) ]
   ]
   where
   v = l.view
@@ -885,9 +1161,6 @@ groupPage st reader l =
 
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
-
-  outside = card w.account.outside
-    [ note w.account.give, HH.code_ [ HH.text reader ] ]
 
   mine = card w.account.title
     [ HH.p [ cls "big" ] [ HH.text (w.amount (at me v.money.accounts)) ]
@@ -913,12 +1186,13 @@ groupPage st reader l =
       questions = questionsOn v target
       event t = money (encodeJson { t, purchase: p.purchase })
       about t u = money (encodeJson { t, member: u, purchase: p.purchase })
-      corrected u v = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: v })
+      corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
     in
       card p.purchase $
         [ note
             ( w.purchase.openedBy (name p.referente) (w.amount total) <> " "
-                <> if p.permitted || outcome == Just "yes" then w.purchase.votedYes
+                <>
+                  if p.permitted || outcome == Just "yes" then w.purchase.votedYes
                   else if not (Array.null questions) then w.purchase.voting
                   else if outcome == Just "no" then w.purchase.votedNo
                   else w.purchase.collecting
@@ -930,7 +1204,7 @@ groupPage st reader l =
                   row
                     [ HH.span_ [ HH.text (name u <> ": " <> w.amount a) ]
                     , field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
-                    , button st (SignAmount _.done.pledgeChanged (\v -> corrected u v) ("accepted-" <> p.purchase <> "-" <> u)) w.purchase.changeThis
+                    , button st (SignAmount _.done.pledgeChanged (corrected u) ("accepted-" <> p.purchase <> "-" <> u)) w.purchase.changeThis
                     ]
                 else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
             )
@@ -988,39 +1262,49 @@ groupPage st reader l =
         if admin then
           [ row
               [ field st "add" w.members.newMember
-              , button st (Sign _.done.added (encodeJson { t: "add", member: String.trim (typed "add") })) w.members.add
+              , button st AskAdd w.members.add
               ]
-          ]
+          ] <> maybe []
+            ( \a ->
+                [ HH.div [ cls "proposal" ]
+                    [ note w.adding.who
+                    , HH.code_ [ HH.text a.identity ]
+                    , HH.p_ [ HH.text (a.shown w) ]
+                    , row [ button st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]
+                    ]
+                ]
+            )
+            st.adding
         else []
 
   memberRow i = HH.details_
-          [ HH.summary_
-              [ HH.span [ cls "who" ] [ HH.text (name i) ]
-              , HH.span_ [ HH.text (w.amount (at i v.money.accounts)) ]
-              , HH.span [ cls "note" ]
-                  [ HH.text
-                      ( String.joinWith ", " $ Array.filter (_ /= "")
-                          [ if isAdmin v i then w.members.admin else ""
-                          , if at i v.money.cashBoxes /= 0.0 then w.members.holds (w.amount (at i v.money.cashBoxes)) else ""
-                          , if Array.elem i v.silent then w.members.silent else ""
-                          ]
-                      )
-                  ]
-              ]
-          , HH.code_ [ HH.text i ]
-          , row [ field st ("name-" <> i) w.members.name, button st (NameMember i) w.members.save ]
-          , if admin && i /= me then HH.div_
-              [ row
-                  [ button st (propose "remove" i) w.members.remove
-                  , if isAdmin v i then button st (propose "revoke" i) w.members.revoke
-                    else button st (propose "grant" i) w.members.grant
-                  ]
-              ]
-            else HH.text ""
-          , if May.elect v me i then
-              row [ button st (propose "elect" i) w.members.elect ]
-            else HH.text ""
-          ]
+    [ HH.summary_
+        [ HH.span [ cls "who" ] [ HH.text (name i) ]
+        , HH.span_ [ HH.text (w.amount (at i v.money.accounts)) ]
+        , HH.span [ cls "note" ]
+            [ HH.text
+                ( String.joinWith ", " $ Array.filter (_ /= "")
+                    [ if isAdmin v i then w.members.admin else ""
+                    , if at i v.money.cashBoxes /= 0.0 then w.members.holds (w.amount (at i v.money.cashBoxes)) else ""
+                    , if Array.elem i v.silent then w.members.silent else ""
+                    ]
+                )
+            ]
+        ]
+    , HH.code_ [ HH.text i ]
+    , row [ field st ("name-" <> i) w.members.name, button st (NameMember i) w.members.save ]
+    , if admin && i /= me then HH.div_
+        [ row
+            [ button st (propose "remove" i) w.members.remove
+            , if isAdmin v i then button st (propose "revoke" i) w.members.revoke
+              else button st (propose "grant" i) w.members.grant
+            ]
+        ]
+      else HH.text ""
+    , if May.elect v me i then
+        row [ button st (propose "elect" i) w.members.elect ]
+      else HH.text ""
+    ]
 
   propose kind i =
     Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
@@ -1059,10 +1343,10 @@ groupPage st reader l =
     [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ] ]
       <>
         ( if admin then
-          [ amountButton "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
-          , row [ field st "share" w.fund.each, shareButton ]
-          ]
-        else []
+            [ amountButton "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
+            , row [ field st "share" w.fund.each, shareButton ]
+            ]
+          else []
         )
       <> Array.concatMap
         ( \q -> case q.target of
@@ -1112,6 +1396,12 @@ groupPage st reader l =
     [ note w.group.share
     , HH.code_ [ HH.text l.group ]
     , row
+        [ field st ("name-" <> groupKey l.group) w.groups.name
+        , button st (NameMember (groupKey l.group)) w.members.save
+        ]
+    , note w.groups.yourIdentifier
+    , HH.code [ cls "mine" ] [ HH.text reader ]
+    , row
         [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier
         , button st Refresh w.group.readAgain
         , button st CloseGroup w.group.another
@@ -1119,16 +1409,16 @@ groupPage st reader l =
     ]
       <> offered (May.leave v me)
         ( if st.leaving then
-          [ note (w.group.leaving (w.amount going.account)) ]
-            <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
-            <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
-            <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
-            <>
-              [ row
-                  [ button st (LeaveNow going) w.group.leaveNow
-                  , button st (Leaving false) w.group.stay
-                  ]
-              ]
+            [ note (w.group.leaving (w.amount going.account)) ]
+              <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
+              <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
+              <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
+              <>
+                [ row
+                    [ button st (LeaveNow going) w.group.leaveNow
+                    , button st (Leaving false) w.group.stay
+                    ]
+                ]
           else [ row [ button st (Leaving true) w.group.leave ] ]
         )
       <> instead w [ May.leave v me ]

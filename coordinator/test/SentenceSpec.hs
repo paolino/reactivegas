@@ -41,8 +41,16 @@ spec = describe "what is said of a refusal" $ do
         let carriers = ["KelRefused", "ApplicationRefused"]
         said [byName c | c <- constructors (Proxy :: Proxy Group.GroupRefusal), c `notElem` carriers]
 
+    -- One of these is sent under the name of the group's refusal it stands for
     it "has a sentence for every refusal of an identity's history" $
-        said (map byName (constructors (Proxy :: Proxy Kel.KelRefusal)))
+        said
+            [ if c == "GroupMovedAway" then "movedAway" else byName c
+            | c <- constructors (Proxy :: Proxy Kel.KelRefusal)
+            ]
+
+    -- The server says these when somebody asks to read
+    it "has a sentence for every refusal of signing in and reading" $
+        said ["notProven", "wrongServerName", "notSignedIn", "notYourHistory", "notInThisGroup"]
 
     it "has a sentence for every refusal of the money rules" $ do
         let votes = [NotResponsabile, QuestionNotFound, NotDesignee, NotProposer]

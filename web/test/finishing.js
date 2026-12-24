@@ -2,14 +2,11 @@
 // offers only what will be accepted. Run with a page of a browser that has
 // opened the server's address.
 // `past` runs the command line as of five minutes ago, in a folder of its own.
-async (page, past, loader, sweeping, T) => {
+async (page, past, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const contexts = [];
-
-  const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
-  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
+  const { card, idle, person, create, ask, join, close } = people(browser, url, T, problems);
   const press = async (w, where, name) => {
     await where.getByRole("button", { name, exact: true }).first().click();
     await idle(w);
@@ -24,35 +21,13 @@ async (page, past, loader, sweeping, T) => {
   };
   const same = (got, want, what) => check(got === want, `${what}: ${got}, not ${want}`);
 
-  const person = async (name) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
-    contexts.push(context);
-    context.setDefaultTimeout(8000);
-    const p = await context.newPage();
-    p.on("console", (m) => m.type() === "error" && !m.text().includes("422") && problems.push(name + ": " + m.text()));
-    p.on("pageerror", (e) => problems.push(name + ": " + e.message));
-    await p.goto(url);
-    await p.getByRole("button", { name: T.join.button }).click();
-    await p.getByText(T.entrance.give).waitFor();
-    const id = await p.locator("code").first().innerText();
-    return { name, p, id };
-  };
-
   const { sweep } = await sweeping(page, url, loader, T);
 
   // A group made in the page: its first admin adds the others, who open it
   const groupOf = async (admin, ...others) => {
-    await admin.p.locator("select[name=majority]").selectOption("moreThanHalf");
-    await admin.p.locator("input[name=silence]").fill("14");
-    await admin.p.locator("input[name=wait]").fill("3");
-    await press(admin, card(admin, T.entrance.startTitle), T.entrance.create);
-    for (const w of others) {
-      await admin.p.locator("input[name=add]").fill(w.id);
-      await press(admin, card(admin, T.members.title), T.members.add);
-      await w.p.goto(admin.p.url());
-      await w.p.reload();
-      await idle(w);
-    }
+    const link = await create(admin);
+    await join(admin, ...others);
+    return link;
   };
 
   // A group whose only admin will have been silent long enough in a minute:
@@ -61,20 +36,25 @@ async (page, past, loader, sweeping, T) => {
   const bea = await person("bea"), ciro = await person("ciro");
   past(gone, "join", "--server", url);
   const made = past(gone, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
-  const silentFrom = Date.now() + 70000;
   const orphans = made.trim().split("\n").pop();
   const dora = await person("dora");
-  for (const w of [bea, ciro, dora]) past(gone, "group", "add", w.id);
+  const orphaned = `${url}/#group=${orphans}`;
+  for (const w of [bea, ciro, dora]) {
+    await ask(w, orphaned);
+    past(gone, "group", "add", w.id);
+  }
   // an admin who will be silent too, and here to see what a silent admin sees,
   // with a purchase of her own and something to do on it
   past(gone, "group", "make-admin", dora.id);
   past(gone, "money", "donate", "5");
   past(gone, "money", "deposit", bea.id, "5");
   past(gone, "purchase", "open", "jam");
+  // counted from the last thing the admin signed: others ask to join between
+  const silentFrom = Date.now() + 70000;
 
   // a share of the common fund, asked, voted and paid: by one admin, then two
   const dina = await person("dina"), elio = await person("elio");
-  await groupOf(dina, elio);
+  const dinas = await groupOf(dina, elio);
   const commonFund = (w) => card(w, T.fund.title);
   await dina.p.locator("input[name=donate]").fill("10");
   await press(dina, commonFund(dina), T.fund.donate);
@@ -131,7 +111,8 @@ async (page, past, loader, sweeping, T) => {
   await look(dora);
   same(await card(dora, T.members.title).locator("button", { hasText: T.members.elect }).count(), 0, "a silent admin offered an election");
   same(await approve(dora).count(), 0, "a silent admin offered an approval");
-  const stranger = (await person("str")).id;
+  const stranger = await person("str");
+  await ask(stranger, orphaned);
   check((await sweep(dora, "a silent admin", stranger)) > 0, "a silent admin is offered nothing");
   await sweep(ciro, "a silent member", stranger);
   await look(dora);
@@ -144,21 +125,23 @@ async (page, past, loader, sweeping, T) => {
 
   // copy says it copied only when it did: the clipboard is there, absent (as
   // on plain http from another computer) or refusing
-  const identifier = (w) => press(w, card(w, T.entrance.you), T.entrance.copy);
+  const copyRequest = (w) => press(w, card(w, T.account.outside), T.groups.copyRequest);
   const fede = await person("fede");
   await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
-  await identifier(fede);
-  await said(fede, T.done.identifierCopied);
-  same(await fede.p.evaluate(() => navigator.clipboard.readText()), fede.id, "the clipboard");
+  const request = await ask(fede, dinas);
+  await copyRequest(fede);
+  await said(fede, T.done.requestCopied);
+  same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
   for (const [how, clipboard] of [
     ["absent", () => Object.defineProperty(navigator, "clipboard", { value: undefined })],
     ["refusing", () => (navigator.clipboard.writeText = () => Promise.reject(new Error("no")))],
   ]) {
     const w = await person(how);
+    await ask(w, dinas);
     await w.p.evaluate(clipboard);
-    await identifier(w);
+    await copyRequest(w);
     await w.p.getByRole("alert").getByText(T.problem.cannotCopy).waitFor({ timeout: 5000 });
-    same(await w.p.getByText(T.done.identifierCopied).count(), 0, "said copied, clipboard " + how);
+    same(await w.p.getByText(T.done.requestCopied).count(), 0, "said copied, clipboard " + how);
   }
 
   // the buyer corrects a pledge already accepted, as with `purchase change --member`
@@ -208,6 +191,6 @@ async (page, past, loader, sweeping, T) => {
   await said(gina, T.done.paid);
 
   check(problems.length === 0, JSON.stringify(problems));
-  for (const c of contexts) await c.close();
+  await close();
   return "a share of the common fund returned by one admin and by two; an election approved by the others; Copy told the truth; an accepted pledge changed by the buyer; a purchase voted again after a no";
 }

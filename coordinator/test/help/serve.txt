@@ -1,4 +1,4 @@
-Usage: reactivegas serve [--port PORT] --data FILE [--web DIR] [--ask-at EMAIL]
+Usage: reactivegas serve [--port PORT] --data FILE [--web DIR] [--ask-at EMAIL] [--name HOST]
 
 Run a server, for any number of groups
 
@@ -23,5 +23,9 @@ Available settings:
   option: --ask-at EMAIL
   env: REACTIVEGAS_ASK_AT EMAIL
 
+  A name members reach this server under, as in its address, with the port if it has one (default: localhost and 127.0.0.1 with the port)
+  option: --name HOST
+
 Examples:
   reactivegas serve --port 8080 --data group.db
+  reactivegas serve --port 8080 --data group.db --name gas.example.org
