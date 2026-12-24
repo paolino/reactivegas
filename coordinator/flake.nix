@@ -67,7 +67,8 @@
       browser-journey = import ./nix/browser-journey.nix {
         inherit pkgs;
         inherit (release) reactivegas;
-        script = ../web/test/journey.js;
+        journey = ../web/test/journey.js;
+        asking = ../web/test/asking.js;
       };
       release = import ./nix/release.nix {
         inherit pkgs page;

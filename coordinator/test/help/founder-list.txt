@@ -1,0 +1,14 @@
+Usage: reactivegas founder list --data FILE
+
+Who was allowed, and who created their group
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The file the server keeps, as given to serve
+  option: --data FILE
+  env: REACTIVEGAS_DATA FILE
+
+Examples:
+  reactivegas founder list --data group.db

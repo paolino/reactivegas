@@ -1,22 +1,33 @@
-# Three people in three browser profiles, from election to refund, against the
-# program as it is released: the one built here, or the one named in
+# Three people in three browser profiles, from election to refund, and one who
+# asks for a group on a server that gives them on request, against the program
+# as it is released: the one built here, or the one named in
 # REACTIVEGAS.
 {
   pkgs,
   reactivegas,
-  script,
+  journey,
+  asking,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
     const fs = require("fs");
+    const { execFileSync } = require("child_process");
     const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
-    const journey = eval(fs.readFileSync("${script}", "utf8"));
+    const journey = eval(fs.readFileSync("${journey}", "utf8"));
+    const asking = eval(fs.readFileSync("${asking}", "utf8"));
+    const [open, onRequest, program, data] = process.argv.slice(2);
+    const allow = (identifier) =>
+      execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
     (async () => {
       const browser = await chromium.launch({ channel: "chromium" });
       try {
-        const page = await browser.newPage();
-        await page.goto(process.argv[2]);
-        console.log(JSON.stringify(await journey(page), null, 2));
+        const visit = async (address) => {
+          const page = await browser.newPage();
+          await page.goto(address);
+          return page;
+        };
+        console.log(JSON.stringify(await journey(await visit(open)), null, 2));
+        console.log(await asking(await visit(onRequest), allow));
       } finally {
         await browser.close();
       }
@@ -37,12 +48,18 @@ pkgs.writeShellApplication {
   text = ''
     export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers-chromium}
     port=''${1:-18099}
+    program=''${REACTIVEGAS:-reactivegas}
     folder=$(mktemp -d)
-    "''${REACTIVEGAS:-reactivegas}" serve --port "$port" --data "$folder/group.db" &
+    "$program" serve --port "$port" --data "$folder/group.db" &
     server=$!
-    trap 'kill "$server"' EXIT
-    curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
-      --output /dev/null "http://127.0.0.1:$port/"
-    timeout 120 node ${run} "http://127.0.0.1:$port/"
+    "$program" serve --port "$((port + 1))" --data "$folder/asked.db" --ask-at ada@example.org &
+    asked=$!
+    trap 'kill "$server" "$asked"' EXIT
+    for at in "$port" "$((port + 1))"; do
+      curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
+        --output /dev/null "http://127.0.0.1:$at/"
+    done
+    timeout 120 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+      "$program" "$folder/asked.db"
   '';
 }

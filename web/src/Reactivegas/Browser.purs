@@ -10,6 +10,7 @@ module Reactivegas.Browser
   , setAddressGroup
   , pageAddress
   , copy
+  , mailto
   ) where
 
 import Prelude
@@ -36,6 +37,9 @@ foreign import addressGroup :: Effect String
 foreign import setAddressGroup :: String -> Effect Unit
 foreign import pageAddress :: Effect String
 foreign import copy :: String -> Effect Unit
+
+-- | The link that opens an email: to whom, about what, and its text.
+foreign import mailto :: String -> String -> String -> String
 
 request :: String -> String -> String -> Aff Answer
 request method url body = makeAff \done -> do

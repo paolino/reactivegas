@@ -179,6 +179,33 @@ main = hspec $
             anna <- member w "anna"
             start w anna []
 
+        it "lets only allowed people create a group, one each" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let public = servingWith ["--ask-at", "ada@example.org"] port folder
+                    create = ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+                    refused w who = refuses w who create "by email"
+                    founder w args = readProcess "reactivegas" (["founder"] <> args <> ["--data", folderOf w </> "group.db"]) ""
+                (anna, group) <- public $ \w -> do
+                    (_, anna) <- member w "anna"
+                    _ <- member w "bruno"
+                    refused w "anna"
+                    founder w ["allow", anna] >>= (`shouldContain` "can create one group")
+                    -- a yes to anna is not one to bruno
+                    refused w "bruno"
+                    group <- last . lines <$> output w "anna" create
+                    refused w "anna"
+                    founder w ["allow", anna] >>= (`shouldContain` "already")
+                    refused w "anna"
+                    pure (anna, group)
+                -- the same after the server starts again
+                public $ \w -> do
+                    refused w "anna"
+                    refused w "bruno"
+                    founder w ["list"] >>= (`shouldBe` (anna <> "  created " <> group <> "\n"))
+                    _ <- output w "anna" ["group", "show"]
+                    pure ()
+
         it "keeps the group when the server starts again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
@@ -206,9 +233,13 @@ withServer use =
 
 -- | A server that answers before the action starts.
 serving :: PortNumber -> FilePath -> (World -> IO a) -> IO a
-serving port folder use = do
+serving = servingWith []
+
+-- | The same, with more settings.
+servingWith :: [String] -> PortNumber -> FilePath -> (World -> IO a) -> IO a
+servingWith more port folder use = do
     let server =
-            (proc "reactivegas" ["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder])
+            (proc "reactivegas" (["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder] <> more))
                 { std_out = CreatePipe
                 }
     withCreateProcess server $ \_ _ _ running -> do

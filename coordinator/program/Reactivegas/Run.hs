@@ -20,6 +20,7 @@ import Control.Exception (Exception, throwIO)
 import Control.Monad (unless, when)
 import Data.Aeson (object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
+import Data.Foldable (for_)
 import Data.List (find)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
@@ -43,6 +44,7 @@ import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel qualified as Keri
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Client
+import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, withFounders)
 import Reactivegas.Home (Home (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Home qualified as Home
 import Reactivegas.Identity (inception, interaction, newSeed, rotation)
@@ -57,6 +59,7 @@ import Reactivegas.Money (
 import Reactivegas.Money qualified as Money
 import Reactivegas.Options (
     Command (..),
+    FounderCommand (..),
     GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, MakeAdmin, Show', UnmakeAdmin, Use),
     Majority (..),
     MoneyCommand,
@@ -69,6 +72,7 @@ import Reactivegas.Options qualified as Options
 import Reactivegas.Report (describe, report)
 import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
+import System.Directory (doesFileExist)
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -85,7 +89,8 @@ run :: Options -> IO ()
 run (Options folder' command) = do
     folder <- homeFolder folder'
     case command of
-        Serve port db web -> serve port db web
+        Serve port db web contact -> serve port db web contact
+        InFounders db c -> inFounders db c
         Join address -> join folder address
         WhoAmI -> known folder >>= T.putStrLn . identity
         NewKey -> known folder >>= changeKey folder
@@ -100,6 +105,25 @@ run (Options folder' command) = do
         InMoney c -> known folder >>= (`inMoney` c)
         InPurchase c -> known folder >>= (`inPurchase` c)
         InShare c -> known folder >>= (`inShare` c)
+
+inFounders :: FilePath -> FounderCommand -> IO ()
+inFounders db c = do
+    there <- doesFileExist db
+    unless there $ stop ("There is no server file " <> T.pack db <> ".")
+    withFounders db $ \fs -> case c of
+        AllowFounder i -> do
+            unless (T.length i == 44) $ stop "An identifier has 44 letters and numbers: ask for the whole of it."
+            new <- allow fs i
+            T.putStrLn $ i <> if new then " can create one group." else " was already allowed."
+        DisallowFounder i -> do
+            gone <- disallow fs i
+            unless gone $ stop (i <> " has no unused permission.")
+            T.putStrLn (i <> " can no longer create a group.")
+        ListFounders ->
+            founders fs >>= \case
+                [] -> T.putStrLn "Nobody was allowed yet."
+                some -> for_ some $ \(Founder i made) ->
+                    T.putStrLn (i <> maybe "  can create a group" ("  created " <>) made)
 
 known :: FilePath -> IO Home
 known folder =

@@ -145,8 +145,10 @@ executable reactivegas
     Paths_reactivegas_coordinator
     Reactivegas.Amount
     Reactivegas.Client
+    Reactivegas.Founders
     Reactivegas.Help
     Reactivegas.Home
+    Reactivegas.Limits
     Reactivegas.Options
     Reactivegas.Report
     Reactivegas.Run
@@ -169,6 +171,7 @@ executable reactivegas
     , keri-hs
     , opt-env-conf             >=0.9  && <1
     , reactivegas-coordinator
+    , sqlite-simple            >=0.4  && <0.5
     , text                     >=2.0  && <2.2
     , time                     >=1.12 && <1.15
     , unix                     >=2.8  && <2.9

@@ -25,3 +25,6 @@ export const setAddressGroup = (group) => () => {
 export const pageAddress = () => location.href;
 
 export const copy = (text) => () => navigator.clipboard?.writeText(text);
+
+export const mailto = (to) => (subject) => (body) =>
+  `mailto:${encodeURIComponent(to).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;
