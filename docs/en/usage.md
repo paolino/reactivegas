@@ -2,8 +2,9 @@
 
 A buying group puts money together, pledges it to purchases, and decides by the
 votes of its admins. Every action is signed by the person who does it. Members of
-one group can use the web page or the command line. They do the same things,
-except that a change of the group's rules is proposed from the command line.
+one group can use the web page or the command line. Two things are started only
+from the command line: a change of the group's rules, and a buyer's correction of
+somebody else's pledge.
 
 ## Who is who
 

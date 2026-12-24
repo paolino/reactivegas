@@ -2,9 +2,9 @@
 
 Un gruppo d'acquisto mette insieme il denaro, lo impegna negli acquisti e decide
 con i voti dei suoi responsabili. Ogni azione è firmata da chi la compie. In un
-gruppo ognuno può usare la pagina web o la riga di comando. Fanno le stesse cose,
-ma un cambio delle regole del gruppo si propone dalla riga di comando. Il
-programma parla inglese.
+gruppo ognuno può usare la pagina web o la riga di comando. Due cose si fanno solo
+dalla riga di comando: proporre un cambio delle regole del gruppo e, per il
+referente, correggere l'impegno di un altro. Il programma parla inglese.
 
 ## Chi è chi
 
