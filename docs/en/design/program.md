@@ -123,7 +123,7 @@ A vote moves no money. When it ends it leaves one permission, for that purchase
 and that answer, and a later action spends it. After a no, that action closes the
 purchase. After a yes, paying takes two recorded actions: any admin uses the yes,
 which marks the purchase ready, and the buyer pays, which moves the cash. The
-page and `purchase pay` send both. If the second is refused, the first stays, and
+page and `reactivegas purchase pay` send both. If the second is refused, the first stays, and
 the next attempt needs no new vote. The same holds for sharing out the common
 fund: the vote fixes the amount for each member, and a second action returns it.
 
