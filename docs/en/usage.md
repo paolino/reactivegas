@@ -37,9 +37,10 @@ given.
 | give the pledges back | **Close it and return the pledges**, after a no |
 | see what the others did | **Read again** |
 
-Your keys are in that browser, for that address. Another browser or another
-profile is another person, and clearing the browser's data loses the identity: an
-admin then has to add your new one.
+Your keys are in that browser, for that address. Clearing the browser's data loses
+the identity, and an admin then has to add your new one. See [your identity in more
+than one place](#your-identity-in-more-than-one-place) to avoid that, and to use the
+page from other browsers.
 
 ## With the command line
 
@@ -140,6 +141,37 @@ $ reactivegas new-key
 
 The lost device signs nothing from then on. Copy the file again: the earlier copy
 no longer works either.
+
+### Your identity in more than one place
+
+The same identity can be used from several computers and browsers. How is your
+choice, and you can change it at any time. In the page everything is under **Your
+identity**; the commands do the same, and open what the page wrote.
+
+| Where | How, in the page | How, with commands | What it risks |
+|---|---|---|---|
+| only here | nothing to do | nothing to do | lost with this browser or computer |
+| in a file | **Save to a file** | `identity save FILE` | whoever has the file can try passwords on it |
+| on the server | **Leave a copy on the server** | `identity upload NAME` | whoever gets the server's data can try passwords on it |
+
+The file and the copy are locked with a password before they leave your computer. The
+server cannot open the copy. But passwords can be tried on both for as long as
+somebody likes, without you knowing. A short password is found. Several random words
+are not, and the page can suggest six. Nobody can recover a password you forget.
+
+Elsewhere, open it under **I already have an identity**, or with:
+
+```console
+$ reactivegas identity load anna.identity --server https://gas.example.org
+$ reactivegas identity download anna --server https://gas.example.org
+```
+
+You go on as the same member, with the names you gave to the others. The group is
+opened by its address, or with `group use`.
+
+When you replace your key, the copy on the server gets the new one too: that is why
+its name and password are asked for. A file does not, and no longer works: save it
+again. Your other browsers must open the copy, or the new file, once more.
 
 The web page keeps its own keys in the browser. The program does not believe the
 server: it rebuilds the group from everybody's signed actions each time, and

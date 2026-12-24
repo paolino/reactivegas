@@ -37,9 +37,10 @@ hanno dato.
 | restituire gli impegni | **Close it and return the pledges**, dopo un no |
 | vedere cosa hanno fatto gli altri | **Read again** |
 
-Le tue chiavi stanno in quel browser, per quell'indirizzo. Un altro browser o un
-altro profilo è un'altra persona, e cancellare i dati del browser fa perdere
-l'identità: un responsabile deve poi aggiungere quella nuova.
+Le tue chiavi stanno in quel browser, per quell'indirizzo. Cancellare i dati del
+browser fa perdere l'identità, e un responsabile deve poi aggiungere quella nuova.
+Per evitarlo, e per usare la pagina da altri browser, vedi [la tua identità in più
+posti](#la-tua-identita-in-piu-posti).
 
 ## Con la riga di comando
 
@@ -142,6 +143,39 @@ $ reactivegas new-key
 
 Da quel momento il dispositivo perso non firma più nulla. Copia di nuovo il file:
 nemmeno la copia di prima funziona più.
+
+### La tua identità in più posti { #la-tua-identita-in-piu-posti }
+
+La stessa identità si può usare da più computer e browser. Il modo lo scegli tu, e
+puoi cambiarlo quando vuoi. Nella pagina è tutto sotto **Your identity**; i comandi
+fanno lo stesso, e aprono quello che ha scritto la pagina.
+
+| Dove | Come, nella pagina | Come, con i comandi | Che cosa rischi |
+|---|---|---|---|
+| solo qui | niente da fare | niente da fare | si perde con questo browser o computer |
+| in un file | **Save to a file** | `identity save FILE` | chi ha il file può provarci delle password |
+| sul server | **Leave a copy on the server** | `identity upload NAME` | chi ottiene i dati del server può provarci delle password |
+
+Il file e la copia vengono chiusi con una password prima di lasciare il tuo computer.
+Il server non può aprire la copia. Però su entrambi si possono provare password
+quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parole a
+caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
+dimentichi.
+
+Altrove, aprila sotto **I already have an identity**, oppure con:
+
+```console
+$ reactivegas identity load anna.identity --server https://gas.example.org
+$ reactivegas identity download anna --server https://gas.example.org
+```
+
+Continui come lo stesso membro, con i nomi che hai dato agli altri. Il gruppo si apre
+con il suo indirizzo, o con `group use`.
+
+Quando sostituisci la chiave, anche la copia sul server riceve quella nuova: per
+questo ti vengono chiesti il suo nome e la sua password. Un file no, e non funziona
+più: salvalo di nuovo. I tuoi altri browser devono aprire ancora una volta la copia, o
+il file nuovo.
 
 La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
 ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di

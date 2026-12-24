@@ -33,5 +33,5 @@ pkgs.runCommand "reactivegas-page"
     echo 'import { main } from "./output/Main/index.js"; main();' > entry.mjs
     mkdir -p $out
     esbuild --bundle entry.mjs --outfile=$out/index.js --format=esm --minify
-    cp ${web}/static/* ${rules}/rules.wasm $out/
+    cp -r ${web}/static/* ${rules}/rules.wasm $out/
   ''
