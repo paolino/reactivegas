@@ -73,6 +73,7 @@
         offers = ../web/test/offers.js;
         loader = ../web/src/Reactivegas/Rules.js;
         languages = ../web/test/languages.js;
+        sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
       };
       release = import ./nix/release.nix {

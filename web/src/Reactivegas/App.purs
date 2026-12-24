@@ -169,12 +169,15 @@ look group signed =
 -- | answer alone is never reported. If somebody signed in between, try again
 -- | on the new group; a new attempt takes the place of the earlier ones in
 -- | one's history, so one press of a button is recorded once at most.
-send :: Identity -> Maybe Loaded -> Json -> Aff (Either Trouble Loaded)
-send me loaded payload = go 5 [] loaded
+-- | @against@ says why it must not be signed on a group, and is asked of every
+-- | group it is about to be signed on, the ones read for another attempt too.
+send :: Identity -> Maybe Loaded -> (Loaded -> Maybe (Words -> String)) -> Json -> Aff (Either (Words -> String) Loaded)
+send me loaded against payload = go 5 [] loaded
   where
-  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Trouble Loaded)
-  go n tried place =
-    history me.identity >>>= \events -> do
+  go :: Int -> Array String -> Maybe Loaded -> Aff (Either (Words -> String) Loaded)
+  go n tried place = case place >>= against of
+    Just why -> pure (Left why)
+    Nothing -> map (either (Left <<< told) identity) $ history me.identity >>>= \events -> do
       now <- liftEffect Browser.now
       ask
         ( "ask" := "sign"
@@ -194,16 +197,19 @@ send me loaded payload = go 5 [] loaded
           -- A group is named by the event that creates it
           after <- look (maybe made.signed _.group place) made.signed
           case after, sent of
-            Right { recorded: true, loaded: there }, _ -> pure (Right there)
+            Right { recorded: true, loaded: there }, _ -> pure (Right (Right there))
             Right { loaded: there }, Left t
               | n > 1 && isJust place && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
-                  go (n - 1) (Array.cons made.signed tried) (Just there)
+                  Right <$> go (n - 1) (Array.cons made.signed tried) (Just there)
             _, Left t | t.error /= "noAnswer" -> pure (Left t)
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure $ Left
               { error: "notKnown"
               , detail: "It is not known whether this was recorded. Read the group again before you repeat it."
               }
+
+  told :: Trouble -> Words -> String
+  told t w = refused w t
 
 -- ----------------------------------------------------------
 -- What the buttons do
@@ -327,9 +333,9 @@ handleAction = case _ of
     case config of
       Nothing -> complain _.problem.threeRules
       Just c -> do
-        r <- liftAff $ send me Nothing (encodeJson { t: "genesis", config: c })
+        r <- liftAff $ send me Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
         case r of
-          Left t -> failed t
+          Left why -> complain why
           Right there -> chooseGroup there.group *> H.modify_ _ { loaded = Just there }
   Sign done payload -> sign done payload
   SignAmount done make key -> do
@@ -348,26 +354,31 @@ handleAction = case _ of
       sign _.done.canVote
         (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
   Pay p -> withMe \me -> do
-    -- Two actions: what both need is looked up on the group as it is now,
-    -- before the first is sent
+    -- Two actions: what both need is looked up on the group before the first
+    -- is sent, and again on every group either of them is about to be signed on
     st <- H.get
     for_ st.group \g -> liftAff (see g) >>= case _ of
       Left t -> failed t
       Right l -> do
         H.modify_ _ { loaded = Just l }
-        case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
-          Nothing -> nothingSent _.problem.purchaseClosed
-          Just now -> case May.pay l.view me.identity now of
-            Offered -> do
-              unless now.permitted $
-                sign (const "") (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
-              after <- H.get
-              when (isNothing after.trouble) $
-                sign _.done.paid (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
-            Lacking m -> nothingSent \w -> lacking w m
-            NotYours -> nothingSent _.problem.cannotPay
+        case payable me _.problem.nothingSent l of
+          Just why -> complain why
+          Nothing -> do
+            unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
+              signUnless (payable me _.problem.nothingSent) (const "")
+                (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
+            after <- H.get
+            when (isNothing after.trouble) $
+              signUnless (payable me _.problem.notPaid) _.done.paid
+                (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
     where
-    nothingSent why = complain \w -> w.problem.nothingSent (why w)
+    payable me said l =
+      map (\why w -> said w (why w)) case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
+        Nothing -> Just _.problem.purchaseClosed
+        Just now -> case May.pay l.view me.identity now of
+          Offered -> Nothing
+          Lacking m -> Just \w -> lacking w m
+          NotYours -> Just _.problem.cannotPay
   Copy what text -> do
     done <- liftAff (Browser.copy text)
     if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just what }
@@ -528,11 +539,14 @@ lookForFounding = do
     liftAff (founding me.identity) >>= either failed (\f -> H.modify_ _ { founding = Just f })
 
 sign :: forall o m. MonadAff m => (Words -> String) -> Json -> Handler o m
-sign done payload = withMe \me -> do
+sign = signUnless (const Nothing)
+
+signUnless :: forall o m. MonadAff m => (Loaded -> Maybe (Words -> String)) -> (Words -> String) -> Json -> Handler o m
+signUnless against done payload = withMe \me -> do
   st <- H.get
-  r <- liftAff (send me st.loaded payload)
+  r <- liftAff (send me st.loaded against payload)
   case r of
-    Left t -> failed t *> reload
+    Left why -> complain why *> reload
     Right there -> H.modify_ _ { loaded = Just there } *> say done
   where
   reload = do
@@ -796,7 +810,7 @@ settingsFields st =
   w = st.words
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
-groupPage st me l =
+groupPage st reader l =
   [ HK.div_ $
       [ Tuple "me" (if member then mine else outside) ]
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
@@ -810,7 +824,9 @@ groupPage st me l =
   v = l.view
   w = st.words
   name = called st.names
-  member = Array.elem me v.members
+  member = Array.elem reader v.members
+  -- Who is no member signs nothing here: every card below is drawn for nobody
+  me = if member then reader else ""
   admin = isAdmin v me
   amountButton key label done make =
     row [ field st key w.purchase.amount, button st (SignAmount done make key) label ]
@@ -819,7 +835,7 @@ groupPage st me l =
     [ HH.text w.account.stalled ]
 
   outside = card w.account.outside
-    [ note w.account.give, HH.code_ [ HH.text me ] ]
+    [ note w.account.give, HH.code_ [ HH.text reader ] ]
 
   mine = card w.account.title
     [ HH.p [ cls "big" ] [ HH.text (w.amount (at me v.money.accounts)) ]
@@ -966,7 +982,9 @@ groupPage st me l =
         ]
     , field st "cash" w.purchase.amount
     , row
-        [ button st (SignAmount _.done.deposited (cash "deposit") "cash") w.cash.deposit
+        [ if May.deposit v me == Offered then
+            button st (SignAmount _.done.deposited (cash "deposit") "cash") w.cash.deposit
+          else HH.text ""
         , if May.giveBack v me == Offered then
             button st (SignAmount _.done.withdrawn (cash "withdraw") "cash") w.cash.withdraw
           else HH.text ""
@@ -980,7 +998,7 @@ groupPage st me l =
           else HH.text ""
         ]
     ]
-      <> instead w [ May.giveBack v me ]
+      <> instead w [ May.deposit v me, May.giveBack v me ]
 
   cash t a = money (encodeJson { t, member: typed "cash-member", amount: a })
 
@@ -1064,6 +1082,8 @@ lacking w = case _ of
   FundShort total -> w.missing.fundShort (w.amount total)
   LastAdmin -> w.missing.lastAdmin
   EmptyAccount -> w.missing.emptyAccount
+  NobodyElse -> w.missing.nobodyElse
+  NothingHeld -> w.missing.nothingHeld
 
 pairs :: Object Number -> Array (Tuple String Number)
 pairs = Object.toUnfoldable

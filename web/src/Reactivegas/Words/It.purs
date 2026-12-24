@@ -198,6 +198,8 @@ it =
       , fundShort: \total -> "La cassa comune ha meno di " <> total <> ", quanto serve per darli a ogni membro."
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
       , emptyAccount: "Il tuo conto è vuoto: dai dei contanti a un responsabile prima di impegnare."
+      , nobodyElse: "Non c'è nessun altro da cui prendere contanti o a cui darli: prima aggiungi un membro."
+      , nothingHeld: "Nessun altro membro ha denaro sul conto: non ci sono contanti da restituire."
       }
   , done:
       { identifierCopied: "Identificativo copiato."
@@ -240,6 +242,7 @@ it =
       , somebodyElse: "Questa è l'identità di un'altra persona. Usa un altro browser, o un altro profilo di questo."
       , cannotCopy: "Qui il browser non può copiare: seleziona il testo e copialo tu."
       , nothingSent: \why -> "Non è stato inviato nulla. " <> why
+      , notPaid: \why -> "Il fornitore non è stato pagato. " <> why
       , purchaseClosed: "Questo acquisto è chiuso."
       , cannotPay: "Ora questo acquisto non si può pagare."
       , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sotto La tua identità e premi di nuovo, oppure prima cancella la copia. La chiave non è stata sostituita."

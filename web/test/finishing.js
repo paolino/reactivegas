@@ -2,7 +2,7 @@
 // offers only what will be accepted. Run with a page of a browser that has
 // opened the server's address.
 // `past` runs the command line as of five minutes ago, in a folder of its own.
-async (page, past, T) => {
+async (page, past, loader, sweeping, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
@@ -38,6 +38,8 @@ async (page, past, T) => {
     return { name, p, id };
   };
 
+  const { sweep } = await sweeping(page, url, loader, T);
+
   // A group made in the page: its first admin adds the others, who open it
   const groupOf = async (admin, ...others) => {
     await admin.p.locator("select[name=majority]").selectOption("moreThanHalf");
@@ -63,8 +65,12 @@ async (page, past, T) => {
   const orphans = made.trim().split("\n").pop();
   const dora = await person("dora");
   for (const w of [bea, ciro, dora]) past(gone, "group", "add", w.id);
-  // an admin who will be silent too, and here to see what a silent admin sees
+  // an admin who will be silent too, and here to see what a silent admin sees,
+  // with a purchase of her own and something to do on it
   past(gone, "group", "make-admin", dora.id);
+  past(gone, "money", "donate", "5");
+  past(gone, "money", "deposit", bea.id, "5");
+  past(gone, "purchase", "open", "jam");
 
   // a share of the common fund, asked, voted and paid: by one admin, then two
   const dina = await person("dina"), elio = await person("elio");
@@ -125,6 +131,11 @@ async (page, past, T) => {
   await look(dora);
   same(await card(dora, T.members.title).locator("button", { hasText: T.members.elect }).count(), 0, "a silent admin offered an election");
   same(await approve(dora).count(), 0, "a silent admin offered an approval");
+  const stranger = (await person("str")).id;
+  check((await sweep(dora, "a silent admin", stranger)) > 0, "a silent admin is offered nothing");
+  await sweep(ciro, "a silent member", stranger);
+  await look(dora);
+  await look(ciro);
   await here(ciro);
   await again(bea);
   same(await approve(bea).count(), 0, "Approve on one's own, with another member there");

@@ -205,6 +205,8 @@ type Words =
       , fundShort :: String -> String
       , lastAdmin :: String
       , emptyAccount :: String
+      , nobodyElse :: String
+      , nothingHeld :: String
       }
   , done ::
       { identifierCopied :: String
@@ -247,6 +249,7 @@ type Words =
       , somebodyElse :: String
       , cannotCopy :: String
       , nothingSent :: String -> String
+      , notPaid :: String -> String
       , purchaseClosed :: String
       , cannotPay :: String
       , copyNeedsKey :: String

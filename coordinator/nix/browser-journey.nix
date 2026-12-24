@@ -13,6 +13,7 @@
   offers,
   loader,
   languages,
+  sweep,
   carrying,
 }:
 let
@@ -25,6 +26,7 @@ let
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
     const offers = eval(fs.readFileSync("${offers}", "utf8"));
     const languages = eval(fs.readFileSync("${languages}", "utf8"));
+    const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
@@ -45,15 +47,15 @@ let
           await page.goto(address);
           return page;
         };
-        // the same journeys in each language, side by side
+        // the journeys share no group: the same ones in each language, side by side
         const inLanguage = async (code) => {
           const words = speaking(code);
           const done = await Promise.all([
             journey(await visit(open, code), words).then((r) => JSON.stringify(r)),
             carrying(await visit(open, code), words),
             asking(await visit(onRequest, code), allow, words),
-            finishing(await visit(open, code), past, words),
-            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), words),
+            finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, words),
+            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, words),
           ]);
           return done.map((line) => code + ": " + line).join("\n");
         };

@@ -1,0 +1,125 @@
+// The rules, asked as the page asks them, and every button of the group page
+// put to them: press it, keep what it would send from being recorded, and ask
+// the rules whether they take it. The buttons are read from the page, so one
+// added later is pressed too. A button offered and refused fails the test.
+async (page, url, loader, T) => {
+  // The page's own loader of rules.wasm, handed to a browser that has the page
+  await page.route(url + "/rules-for-the-test.js", (route) => route.fulfill({ contentType: "text/javascript", body: loader }));
+  const rules = async (question) => JSON.parse(await page.evaluate(async (q) => {
+    const { askImpl } = await import("/rules-for-the-test.js");
+    return new Promise((done, fail) => askImpl(q)((e) => () => fail(e))((a) => () => done(a))());
+  }, JSON.stringify(question)));
+  const json = async (address) => (await fetch(url + address)).json();
+  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
+
+  // Sign payloads as this person, one on top of the other, on the group as it
+  // is now; nothing is sent
+  const signed = async (w, payloads) => {
+    const me = await w.p.evaluate(() => JSON.parse(localStorage.getItem("identity")));
+    const group = new URLSearchParams(new URL(w.p.url()).hash.slice(1)).get("group");
+    const index = await json("/groups/" + group);
+    const histories = {};
+    for (const k of index.kels) histories[k.prefix] = await json("/kel/" + k.prefix);
+    // somebody being added is not in the group yet
+    for (const p of payloads) if (p.t === "add") histories[p.member] = await json("/kel/" + p.member);
+    const events = [];
+    let head = index.head;
+    const now = Math.floor(Date.now() / 1000);
+    for (const payload of payloads) {
+      const made = await rules({
+        ask: "sign", history: histories[me.identity], secrets: me.secrets,
+        time: now, place: { group, head }, tried: [], payload,
+      });
+      if (!made.ok) throw new Error("not signed: " + JSON.stringify(made));
+      events.push(made.ok.event);
+      histories[me.identity] = [...histories[me.identity], made.ok.event];
+      head = made.ok.signed;
+    }
+    return { events, seen: await rules({ ask: "see", group, head, histories, now }) };
+  };
+
+  // What a signed event says is done
+  const payloadIn = (value) => {
+    if (!value || typeof value !== "object") return null;
+    if (value.payload !== undefined) return value.payload;
+    for (const inner of Object.values(value)) {
+      const found = payloadIn(inner);
+      if (found) return found;
+    }
+    return null;
+  };
+  // Paying is two actions: the second is judged after the first
+  const bothSteps = (payload) =>
+    payload.t === "app" && payload.data.t === "grantPermission"
+      ? [payload, { t: "app", data: { t: "closePurchase", purchase: payload.data.purchase } }]
+      : [payload];
+
+  // Buttons that sign nothing, and cards that are not the group's
+  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.entrance.copy, T.members.save];
+  const elsewhere = [T.join.title, T.join.already, T.identity.title];
+
+  // Press everything; returns how many buttons that sign were found
+  const sweep = async (w, standing, stranger) => {
+    const sent = [];
+    const actions = url + "/actions";
+    await w.p.route(actions, (route) => {
+      sent.push(route.request().postData());
+      return route.fulfill({ status: 422, contentType: "application/json", body: '{"error":"swept","detail":"swept"}' });
+    });
+    // The page as this person finds it, every box filled with something legal
+    const arrange = async (member) => {
+      await w.p.reload();
+      await idle(w);
+      await w.p.getByRole("button").first().waitFor();
+      await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+      for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
+        const name = await input.getAttribute("name");
+        if (!name.startsWith("name-")) await input.fill(name === "add" ? stranger : name === "purchase" ? "zz" : "0.01");
+      }
+      if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
+    };
+    const buttons = () => w.p.evaluate(({ local, elsewhere }) => {
+      const seen = {};
+      const all = [...document.querySelectorAll("main button")];
+      return all.flatMap((button, index) => {
+        const card = button.closest("section")?.querySelector("h2, h3")?.textContent ?? "";
+        const label = button.textContent;
+        if (button.disabled || local.includes(label) || elsewhere.includes(card)) return [];
+        const key = card + ", " + label;
+        seen[key] = (seen[key] ?? 0) + 1;
+        return [{ index, key: key + " " + seen[key] }];
+      });
+    }, { local, elsewhere });
+
+    await arrange(null);
+    const members = await w.p.locator("select[name=cash-member] option").evaluateAll((all) => all.map((o) => o.value).filter(Boolean));
+    const accepted = new Set();
+    const refused = new Map();
+    for (const member of members.length ? members : [null]) {
+      await arrange(member);
+      for (const { index, key } of await buttons()) {
+        if (accepted.has(key)) continue;
+        await arrange(member);
+        sent.length = 0;
+        await w.p.locator("main button").nth(index).click();
+        const alert = w.p.getByRole("alert");
+        await alert.waitFor();
+        await idle(w);
+        if (sent.length !== 1) {
+          refused.set(key, "sent " + sent.length + ": " + (await alert.innerText()));
+          continue;
+        }
+        const { seen } = await signed(w, bothSteps(payloadIn(JSON.parse(sent[0]))));
+        if (seen.ok) accepted.add(key);
+        else refused.set(key, seen.detail);
+      }
+    }
+    await w.p.unroute(actions);
+    await w.p.reload();
+    await idle(w);
+    const wrong = [...refused].filter(([key]) => !accepted.has(key));
+    if (wrong.length) throw new Error(standing + " is offered and refused: " + wrong.map(([k, why]) => k + " (" + why + ")").join("; "));
+    return accepted.size;
+  };
+  return { rules, signed, sweep };
+}

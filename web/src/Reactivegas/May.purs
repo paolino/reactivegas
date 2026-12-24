@@ -13,6 +13,7 @@ module Reactivegas.May
   , cancel
   , close
   , askVote
+  , deposit
   , giveBack
   , returnShare
   , leave
@@ -41,6 +42,8 @@ data Missing
   | FundShort Number
   | LastAdmin
   | EmptyAccount
+  | NobodyElse
+  | NothingHeld
 
 derive instance Eq Offer
 derive instance Eq Missing
@@ -96,11 +99,24 @@ askVote v me p =
   where
   target = closing p.purchase
 
+-- | The members an admin can record cash with: all but themselves.
+others :: View -> String -> Array String
+others v me = Array.delete me v.members
+
+-- | Cash taken from a member.
+deposit :: View -> String -> Offer
+deposit v me
+  | not (isAdmin v me) = NotYours
+  | Array.null (others v me) = Lacking NobodyElse
+  | otherwise = Offered
+
 -- | Cash back to a member.
 giveBack :: View -> String -> Offer
 giveBack v me
   | not (isAdmin v me) = NotYours
+  | Array.null (others v me) = Lacking NobodyElse
   | v.money.stalled = Lacking FundNegative
+  | not (Array.any (\u -> at u v.money.accounts > 0.0) (others v me)) = Lacking NothingHeld
   | otherwise = Offered
 
 -- | The same amount to every member, the silent ones too.

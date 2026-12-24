@@ -197,6 +197,8 @@ en =
       , fundShort: \total -> "The common fund holds less than " <> total <> ", which this takes for every member."
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
       , emptyAccount: "Your account is empty: give an admin some cash before you pledge."
+      , nobodyElse: "There is nobody else to take cash from or give it to: add a member first."
+      , nothingHeld: "No other member has money on their account, so there is no cash to give back."
       }
   , done:
       { identifierCopied: "Identifier copied."
@@ -239,6 +241,7 @@ en =
       , somebodyElse: "This is the identity of somebody else. Use another browser, or another profile of this one."
       , cannotCopy: "This browser cannot copy here: select the text and copy it yourself."
       , nothingSent: \why -> "Nothing was sent. " <> why
+      , notPaid: \why -> "The supplier was not paid. " <> why
       , purchaseClosed: "This purchase is closed."
       , cannotPay: "This purchase cannot be paid now."
       , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password under Your identity and press again, or delete the copy first. Your key was not replaced."

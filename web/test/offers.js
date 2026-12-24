@@ -3,7 +3,7 @@
 // button looked at here is also put to the rules the page runs (rules.wasm),
 // without recording anything, so that the two cannot come to disagree unseen.
 // Run with a page of a browser that has opened the server's address.
-async (page, loader, T) => {
+async (page, loader, sweeping, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
@@ -53,38 +53,8 @@ async (page, loader, T) => {
     }
   };
 
-  // The rules, asked as the page asks them: its own loader of rules.wasm,
-  // handed to a browser that has the page
-  await page.route(url + "/rules-for-the-test.js", (route) => route.fulfill({ contentType: "text/javascript", body: loader }));
-  const rules = async (question) => JSON.parse(await page.evaluate(async (q) => {
-    const { askImpl } = await import("/rules-for-the-test.js");
-    return new Promise((done, fail) => askImpl(q)((e) => () => fail(e))((a) => () => done(a))());
-  }, JSON.stringify(question)));
+  const { signed, sweep } = await sweeping(page, url, loader, T);
   const json = async (address) => (await fetch(url + address)).json();
-
-  // Sign payloads as this person, one on top of the other, on the group as it
-  // is now; nothing is sent
-  const signed = async (w, payloads) => {
-    const me = await w.p.evaluate(() => JSON.parse(localStorage.getItem("identity")));
-    const group = new URLSearchParams(new URL(w.p.url()).hash.slice(1)).get("group");
-    const index = await json("/groups/" + group);
-    const histories = {};
-    for (const k of index.kels) histories[k.prefix] = await json("/kel/" + k.prefix);
-    const events = [];
-    let head = index.head;
-    const now = Math.floor(Date.now() / 1000);
-    for (const payload of payloads) {
-      const made = await rules({
-        ask: "sign", history: histories[me.identity], secrets: me.secrets,
-        time: now, place: { group, head }, tried: [], payload,
-      });
-      check(made.ok, "not signed: " + JSON.stringify(made));
-      events.push(made.ok.event);
-      histories[me.identity] = [...histories[me.identity], made.ok.event];
-      head = made.ok.signed;
-    }
-    return { events, seen: await rules({ ask: "see", group, head, histories, now }) };
-  };
   const send = async (w, payload) => {
     const { events, seen } = await signed(w, [payload]);
     check(seen.ok, "refused: " + seen.detail);
@@ -151,6 +121,19 @@ async (page, loader, T) => {
   await again(ada);
   await press(ada, "rice", T.purchase.accept);
   await pledge(ada, "rice", "5");
+  // whoever opens the group without being in it is offered nothing
+  const outsider = await person("out"), stranger = (await person("str")).id;
+  await outsider.p.goto(ada.p.url());
+  await idle(outsider);
+  same(await sweep(outsider, "somebody who is not a member", stranger), 0, "buttons for an outsider");
+  const nobody = { p: await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code })).newPage() };
+  contexts.push(nobody.p.context());
+  await nobody.p.goto(ada.p.url());
+  await idle(nobody);
+  same(await sweep(nobody, "somebody with no identity", stranger), 0, "buttons for nobody");
+  check((await sweep(cy, "a member who is no admin", stranger)) > 0, "a member is offered nothing");
+  check((await sweep(ada, "an admin", stranger)) > 0, "an admin is offered nothing");
+  await again(ada);
 
   // while a pledge waits, the buyer can neither cancel nor pay
   const fail = app({ t: "failPurchase", purchase: "rice" });
@@ -207,6 +190,11 @@ async (page, loader, T) => {
   await again(cy);
   check(!(await offered(cy, "tea", T.purchase.pledge, app({ t: "pledge", member: cy.id, purchase: "tea", amount: 100 }))), "pledge with the fund negative");
   await says(cy, "tea", negative, "why no pledge");
+  await sweep(ada, "an admin with a negative fund", stranger);
+  await sweep(cy, "a member with a negative fund", stranger);
+  same(await sweep(bo, "a former member", stranger), 0, "buttons for a former member");
+  await again(ada);
+  await again(cy);
   await ada.p.locator("input[name=donate]").fill("40");
   await press(ada, T.fund.title, T.fund.donate);
   check(await offered(ada, "rice", T.purchase.pay, ...pay), "pay after a donation");
@@ -228,6 +216,74 @@ async (page, loader, T) => {
   await again(eli);
   check(!(await offered(eli, "salt", T.purchase.pledge, app({ t: "pledge", member: eli.id, purchase: "salt", amount: 1 }))), "pledge from nothing");
   await says(eli, "salt", T.missing.emptyAccount, "why nothing can be pledged");
+
+  // somebody who left with a pledge waiting is offered nothing about it
+  const fay = await person("fay"), gus = await person("gus");
+  await groupOf(fay, gus);
+  // nobody has anything yet: no cash can be given back
+  check((await sweep(fay, "an admin whose members have nothing", stranger)) > 0, "nothing offered");
+  await says(fay, T.cash.title, T.missing.nothingHeld, "why no cash goes back");
+  await cash(fay, gus, "20");
+  await open(fay, "rice");
+  await pledge(gus, "rice", "10");
+  await press(gus, T.group.title, T.group.leave);
+  await gus.p.reload();
+  await idle(gus);
+  same(await sweep(gus, "a former member with a pledge waiting", stranger), 0, "buttons for a former member");
+
+  // the only member has nobody to take cash from or give it to
+  const ida = await person("ida");
+  await groupOf(ida);
+  await ida.p.locator("input[name=donate]").fill("5");
+  await press(ida, T.fund.title, T.fund.donate);
+  await open(ida, "salt");
+  check((await sweep(ida, "the only member", stranger)) > 0, "the only member is offered nothing");
+  await says(ida, T.cash.title, T.missing.nobodyElse, "why no cash is recorded");
+
+  // paying is two actions: the group is looked at again before each, also when
+  // somebody signed in the meantime
+  const pia = await person("pia"), quin = await person("quin"), rob = await person("rob");
+  await groupOf(pia, quin, rob);
+  await cash(pia, quin, "50");
+  await cash(pia, rob, "10");
+  const agreed = async (name) => {
+    await again(pia);
+    await open(pia, name);
+    await pledge(quin, name, "5");
+    await again(pia);
+    await press(pia, name, T.purchase.accept);
+    await press(pia, name, T.purchase.ask);
+    await press(pia, name, T.vote.yes);
+  };
+  // press Pay, and let something else be signed while the given step is on its way
+  const payWhile = async (name, step, meanwhile) => {
+    let sent = 0;
+    await pia.p.route(url + "/actions", async (route) => {
+      sent++;
+      if (sent === step) await meanwhile();
+      await route.continue();
+    });
+    await button(pia, name, T.purchase.pay).click();
+    await pia.p.getByRole("alert").or(pia.p.getByRole("status").getByText(T.done.paid)).waitFor();
+    await idle(pia);
+    await pia.p.unroute(url + "/actions");
+    return sent;
+  };
+  await agreed("rice");
+  await open(pia, "oil");
+  same(await payWhile("rice", 1, () => pledge(rob, "rice", "1")).catch(async (e) => e.message), 1, "actions sent when a pledge arrived before the first");
+  await pia.p.getByRole("alert").getByText(T.problem.nothingSent("")).waitFor();
+  await says(pia, "rice", waiting, "why nothing was sent");
+  await press(pia, "rice", T.purchase.refuse);
+  same(await payWhile("rice", 1, () => pledge(rob, "oil", "1")), 3, "actions sent when another purchase moved");
+  await said(pia, T.done.paid);
+  await agreed("jam");
+  same(await payWhile("jam", 2, () => pledge(rob, "jam", "1")), 2, "actions sent when a pledge arrived between the two");
+  await pia.p.getByRole("alert").getByText(T.problem.notPaid("")).waitFor();
+  await says(pia, "jam", waiting, "why the supplier was not paid");
+  await press(pia, "jam", T.purchase.refuse);
+  await press(pia, "jam", T.purchase.pay);
+  await said(pia, T.done.paid);
 
   check(problems.length === 0, problems.join("\n"));
   for (const context of contexts) await context.close();
