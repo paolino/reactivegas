@@ -1,5 +1,6 @@
-# Three people in three browser profiles, from election to refund, and one who
-# asks for a group on a server that gives them on request, against the program
+# Three people in three browser profiles, from election to refund, one who
+# asks for a group on a server that gives them on request, and what the page
+# must be able to finish, against the program
 # as it is released: the one built here, or the one named in
 # REACTIVEGAS.
 {
@@ -7,6 +8,7 @@
   reactivegas,
   journey,
   asking,
+  finishing,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
@@ -15,6 +17,7 @@ let
     const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
+    const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
     const [open, onRequest, program, data] = process.argv.slice(2);
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
@@ -28,6 +31,7 @@ let
         };
         console.log(JSON.stringify(await journey(await visit(open)), null, 2));
         console.log(await asking(await visit(onRequest), allow));
+        console.log(await finishing(await visit(open)));
       } finally {
         await browser.close();
       }
@@ -59,7 +63,7 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    timeout 120 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+    timeout 240 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db"
   '';
 }

@@ -756,11 +756,12 @@ groupPage st me l =
   fundCard = card "Common fund" $
     [ HH.p [ cls "big" ] [ HH.text (showAmount v.money.commonFund) ] ]
       <>
-        if admin then
+        ( if admin then
           [ amountButton "donate" "Record a donation" "Added to the common fund." \a -> money (encodeJson { t: "donate", amount: a })
           , row [ field st "share" "Return to each member", shareButton ]
           ]
         else []
+        )
       <> Array.concatMap
         ( \q -> case q.target of
             Just { t: "share", amount: Just a } ->

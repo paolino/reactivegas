@@ -1,0 +1,91 @@
+// What the command line can do with the money, the page can finish, and the page
+// offers only what will be accepted. Run with a page of a browser that has
+// opened the server's address.
+async (page) => {
+  const url = new URL(page.url()).origin;
+  const browser = page.context().browser();
+  const problems = [];
+  const contexts = [];
+
+  const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
+  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
+  const press = async (w, where, name) => {
+    await where.getByRole("button", { name, exact: true }).first().click();
+    await idle(w);
+  };
+  const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
+  const again = (w) => press(w, card(w, "This group"), "Read again");
+  const row = (w, id) => card(w, "Members").locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
+  const balance = (w) => card(w, "Your account").locator(".big").innerText();
+  const fund = (w) => card(w, "Common fund").locator(".big").innerText();
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const same = (got, want, what) => check(got === want, `${what}: ${got}, not ${want}`);
+
+  const person = async (name) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    contexts.push(context);
+    context.setDefaultTimeout(8000);
+    const p = await context.newPage();
+    p.on("console", (m) => m.type() === "error" && !m.text().includes("422") && problems.push(name + ": " + m.text()));
+    p.on("pageerror", (e) => problems.push(name + ": " + e.message));
+    await p.goto(url);
+    await p.getByRole("button", { name: "Create my identity" }).click();
+    await p.getByText("Give this identifier").waitFor();
+    const id = await p.locator("code").first().innerText();
+    return { name, p, id };
+  };
+
+  // A group made in the page: its first admin adds the others, who open it
+  const groupOf = async (admin, ...others) => {
+    await admin.p.locator("select[name=majority]").selectOption("moreThanHalf");
+    await admin.p.locator("input[name=silence]").fill("14");
+    await admin.p.locator("input[name=wait]").fill("3");
+    await press(admin, card(admin, "Start a new group"), "Create the group");
+    for (const w of others) {
+      await admin.p.locator("input[name=add]").fill(w.id);
+      await press(admin, card(admin, "Members"), "Add");
+      await w.p.goto(admin.p.url());
+      await w.p.reload();
+      await idle(w);
+    }
+  };
+
+  // a share of the common fund, asked, voted and paid: by one admin, then two
+  const dina = await person("dina"), elio = await person("elio");
+  await groupOf(dina, elio);
+  const commonFund = (w) => card(w, "Common fund");
+  await dina.p.locator("input[name=donate]").fill("10");
+  await press(dina, commonFund(dina), "Record a donation");
+  await dina.p.locator("input[name=share]").fill("2");
+  await press(dina, commonFund(dina), "Ask the admins to vote");
+  await press(dina, commonFund(dina), "Vote yes");
+  await press(dina, commonFund(dina), "Return it now");
+  await said(dina, "Returned to every member.");
+  await again(elio);
+  same(await balance(dina), "2.00", "dina after the first share");
+  same(await balance(elio), "2.00", "elio after the first share");
+  same(await fund(elio), "6.00", "the fund after the first share");
+
+  await again(dina);
+  await row(dina, elio.id).locator("summary").click();
+  await press(dina, row(dina, elio.id), "Propose as admin");
+  await press(dina, card(dina, "Proposals"), "Approve");
+  await dina.p.locator("input[name=share]").fill("3");
+  await press(dina, commonFund(dina), "Ask the admins to vote");
+  await press(dina, commonFund(dina), "Vote yes");
+  check((await commonFund(dina).getByRole("button", { name: "Return it now" }).count()) === 0, "paid on one vote of two admins");
+  await again(elio);
+  await press(elio, commonFund(elio), "Vote yes");
+  await press(elio, commonFund(elio), "Return it now");
+  await said(elio, "Returned to every member.");
+  await again(dina);
+  same(await balance(dina), "5.00", "dina after the second share");
+  same(await balance(elio), "5.00", "elio after the second share");
+  same(await fund(dina), "0.00", "the fund after the second share");
+
+  check(problems.length === 0, JSON.stringify(problems));
+  for (const c of contexts) await c.close();
+  return "a share of the common fund returned by one admin and by two";
+}

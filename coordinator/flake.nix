@@ -69,6 +69,7 @@
         inherit (release) reactivegas;
         journey = ../web/test/journey.js;
         asking = ../web/test/asking.js;
+        finishing = ../web/test/finishing.js;
       };
       release = import ./nix/release.nix {
         inherit pkgs page;
