@@ -42,7 +42,7 @@ import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (largestCopy, refusal, replay, upTo)
 import Reactivegas.Move (whyNot)
-import Reactivegas.Sentences (Own (NotAllowed, NotStarted), ownName, sentenceFor)
+import Reactivegas.Sentences (Own (NotAllowed, NotStarted))
 
 newtype Founders = Founders Connection
 
@@ -162,13 +162,15 @@ onlyFounders contact fs@(Founders c) kels = do
         refusal
             status403
             NotAllowed
-            "On this server a group moves in after asking by email. Send its identifier, and try again when you are told that it can."
+            ("On this server a group moves in after asking by email" <> at <> ". Send its identifier, and try again when you are told that it can.")
     answer = responseLBS status200 [(hContentType, "application/json")] . encode . object
     notAllowed =
         refusal
             status403
             NotAllowed
-            (sentenceFor (ownName NotAllowed) "")
+            ("On this server a new group is asked for by email" <> at <> ". Create it when you are told that you can.")
+    -- The page says it in the language of the reader, and has the address itself
+    at = foldMap (", at " <>) contact
     unused Founder{created} = maybe (pure True) (fmap null . lookupGroup kels) created
     -- A creation that the rules refused, or that was interrupted, used nothing
     settle who = do

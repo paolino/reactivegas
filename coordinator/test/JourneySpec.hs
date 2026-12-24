@@ -635,12 +635,12 @@ main = hspec $
                 port <- freePort
                 let public = servingWith ["--ask-at", "ada@example.org"] port folder
                     creating = ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
-                    refused w who = refuses w who creating "by email"
-                    -- A creation not allowed says which identifier to send
+                    refused w who = refuses w who creating "by email, at ada@example.org."
+                    -- A creation not allowed says whom to ask, and which identifier to send
                     asking w who = do
                         (code, _, err) <- command w who creating
                         code `shouldBe` ExitFailure 1
-                        err `shouldSatisfy` ("by email" `isInfixOf`)
+                        err `shouldSatisfy` ("by email, at ada@example.org." `isInfixOf`)
                         -- the identifier comes just before the refusal's name
                         pure (concat (take 1 (drop 1 (reverse (words err)))))
                     founder w args = readProcess "reactivegas" (["founder"] <> args <> ["--data", folderOf w </> "group.db"]) ""
@@ -879,6 +879,7 @@ main = hspec $
                     _ <- start w "anna" ["bruno"]
                     group <- groupOf w "anna"
                     says w "anna" ["group", "move", address other] "Proposed and approved."
+                    refuses w "bruno" ["group", "follow"] "by email, at friend@example.org."
                     refuses w "bruno" ["group", "follow"] ("The group: " <> group)
                     _ <- readProcess "reactivegas" ["founder", "allow", group, "--data", folder </> "group.db"] ""
                     says w "bruno" ["group", "follow"] "You go on with this group"
