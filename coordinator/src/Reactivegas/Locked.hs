@@ -6,9 +6,11 @@ Description : An identity locked with a password
 Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 
-An identity moves between browsers and computers as a file, or as a copy on
-the server that is opened by a name and a password. Both are locked here,
-on the member's side: whoever keeps them cannot read them.
+A person's secret moves between browsers and computers in a file, or in a copy
+on the server that is opened by a name and a password. Both are locked here,
+on the member's side: whoever keeps them cannot read them. The server also
+keeps the list of the person's groups there, locked with a key that only
+the secret makes, so that whoever has the secret finds every group.
 
 A password can be guessed by whoever has the locked text, as fast as their
 computers go, and nobody notices. Each guess is made slow and large (Argon2id,
@@ -16,6 +18,17 @@ computers go, and nobody notices. Each guess is made slow and large (Argon2id,
 -}
 module Reactivegas.Locked (
     Kept (..),
+    GroupIdentity (..),
+    together,
+    movedTo,
+
+    -- * The list of groups
+    listPlace,
+    sealList,
+    openList,
+    ListChange (..),
+    signListChange,
+    signedListChange,
 
     -- * A file
     lock,
@@ -33,7 +46,7 @@ module Reactivegas.Locked (
     signedChange,
 ) where
 
-import Control.Monad (guard)
+import Control.Monad (guard, unless)
 import Crypto.Cipher.ChaChaPoly1305 qualified as C
 import Crypto.Error (maybeCryptoError)
 import Crypto.Hash (SHA256 (SHA256), hashWith)
@@ -45,34 +58,68 @@ import Data.ByteArray.Encoding (Base (Base16), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
+import Data.List (nub, nubBy)
 import Data.Map.Strict (Map)
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import KelGroups.Kel (MemberKel)
-import Reactivegas.Identity (Seed, readSeed, seedText, signText, signedText)
+import Reactivegas.Identity (Secret, Seed, derived, publicKeyText, readSecret, secretText, seedFromBytes, signText, signWith, signedByKey, signedText)
 
--- | What moves: the identifier, its secrets, and the names given to members.
+{- | The identity a person has in one group: the server of the group, the
+group, the identifier, and the tag its keys come from. A group being founded
+is named already: it is named after its founder.
+-}
+data GroupIdentity = GroupIdentity
+    { server :: Text
+    , group :: Text
+    , identity :: Text
+    , tag :: Text
+    }
+    deriving stock (Eq, Show)
+
+instance ToJSON GroupIdentity where
+    toJSON GroupIdentity{server, group, identity, tag} =
+        object ["server" .= server, "group" .= group, "identity" .= identity, "tag" .= tag]
+
+instance FromJSON GroupIdentity where
+    parseJSON = withObject "identity in a group" $ \o ->
+        GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag"
+
+-- | Both lists, each identity once, in the order they had.
+together :: [GroupIdentity] -> [GroupIdentity] -> [GroupIdentity]
+together one two = nubBy (\a b -> identity a == identity b) (one <> two)
+
+{- | The groups of a file or a copy, opened with the address of a server: if
+they are all on one server, that is its address now.
+-}
+movedTo :: Text -> [GroupIdentity] -> [GroupIdentity]
+movedTo address groups
+    | length (nub (map server groups)) == 1 = [g{server = address} | g <- groups]
+    | otherwise = groups
+
+-- | What moves: the secrets, the groups and the names given to members.
 data Kept = Kept
-    { identity :: Text
-    , secrets :: [Seed]
+    { secrets :: [Secret]
+    , identities :: [GroupIdentity]
     , names :: Map Text Text
     }
     deriving stock (Eq)
 
 instance ToJSON Kept where
-    toJSON Kept{identity, secrets, names} =
+    toJSON Kept{secrets, identities, names} =
         object
-            [ "identity" .= identity
-            , "secrets" .= map seedText secrets
+            [ "secrets" .= map secretText secrets
+            , "identities" .= identities
             , "names" .= names
             ]
 
 instance FromJSON Kept where
     parseJSON = withObject "identity" $ \o ->
         Kept
-            <$> o .: "identity"
-            <*> (o .: "secrets" >>= maybe (fail "not a key") pure . traverse readSeed)
+            <$> (o .: "secrets" >>= maybe (fail "not a secret") pure . traverse readSecret)
+            <*> o .: "identities"
             <*> o .: "names"
 
 -- ----------------------------------------------------------
@@ -89,7 +136,7 @@ lock salt nonce password kept = do
     pure $
         object
             [ "reactivegas" .= ("locked identity" :: Text)
-            , "version" .= (1 :: Int)
+            , "version" .= (2 :: Int)
             , "salt" .= hex salt
             , "sealed" .= sealed
             ]
@@ -105,11 +152,11 @@ unlock password file = do
     parser = withObject "locked identity" $ \o -> do
         kind <- o .: "reactivegas"
         version <- o .: "version"
-        guard (kind == ("locked identity" :: Text) && version == (1 :: Int))
+        guard (kind == ("locked identity" :: Text) && version == (2 :: Int))
         (,) <$> (o .: "salt" >>= unhex) <*> o .: "sealed"
 
 fileLabel :: ByteString -> ByteString
-fileLabel = ("reactivegas locked identity 1\n" <>)
+fileLabel = ("reactivegas locked identity 2\n" <>)
 
 -- ----------------------------------------------------------
 -- A copy on the server
@@ -148,14 +195,85 @@ open :: Opener -> Text -> Maybe Kept
 open Opener{place, key} = decrypt key (copyLabel place)
 
 copyLabel :: Text -> ByteString
-copyLabel = ("reactivegas copy 1\n" <>) . TE.encodeUtf8
+copyLabel = ("reactivegas copy 2\n" <>) . TE.encodeUtf8
+
+-- ----------------------------------------------------------
+-- The list of groups
+-- ----------------------------------------------------------
+
+{- | The key that changes the list of a secret. Its public half is the place
+of the list: only who has the secret knows it, and no identity is tied to it,
+so that nobody can tell from the list that two identities are one person's.
+-}
+listKey :: Secret -> Seed
+listKey secret =
+    fromMaybe (error "32 bytes are a key") $
+        seedFromBytes (derived secret "reactivegas list signing 1")
+
+-- | Where the list of a secret is left. It says nothing of the secret.
+listPlace :: Secret -> Text
+listPlace = publicKeyText . listKey
+
+-- | The list, locked. The 24 bytes are random, and new every time.
+sealList :: ByteString -> Secret -> [GroupIdentity] -> Maybe Text
+sealList nonce secret =
+    encrypt (derived secret "reactivegas list key 1") nonce (listLabel secret)
+
+openList :: Secret -> Text -> Maybe [GroupIdentity]
+openList secret =
+    decrypt (derived secret "reactivegas list key 1") (listLabel secret)
+
+listLabel :: Secret -> ByteString
+listLabel = ("reactivegas list 1\n" <>) . TE.encodeUtf8 . listPlace
+
+-- | A list as it replaces the one before, see 'Change'.
+data ListChange = ListChange
+    { listAt :: Text
+    , listTime :: Integer
+    , listAfter :: Integer
+    , listContent :: Text
+    }
+    deriving stock (Eq, Show)
+
+-- | The change of a secret's list, as it is sent.
+signListChange :: Secret -> Integer -> Integer -> Text -> Value
+signListChange secret time after content =
+    object
+        [ "place" .= listPlace secret
+        , "time" .= time
+        , "after" .= after
+        , "list" .= content
+        , "signature" .= signWith (listKey secret) (listStatement change)
+        ]
+  where
+    change = ListChange (listPlace secret) time after content
+
+-- | A change as it is received: only the key of its place makes one.
+signedListChange :: Value -> Parser ListChange
+signedListChange = withObject "list change" $ \o -> do
+    change <-
+        ListChange
+            <$> o .: "place"
+            <*> o .: "time"
+            <*> o .: "after"
+            <*> o .: "list"
+    signature <- o .: "signature"
+    unless (signedByKey (listAt change) (listStatement change) signature) $
+        fail "not signed by the key of this list"
+    pure change
+
+listStatement :: ListChange -> ByteString
+listStatement ListChange{listAt, listTime, listAfter, listContent} =
+    "reactivegas list change 1\n"
+        <> LB.toStrict (encode (listAt, listTime, listAfter, listContent))
 
 -- ----------------------------------------------------------
 -- Who can change the copy
 -- ----------------------------------------------------------
 
-{- | One member has one copy, and only the key they sign with now can replace
-or delete it. A change without a copy deletes it.
+{- | A copy is held by one of the person's identities on the server, and only
+the key that identity signs with now can replace or delete it. A change
+without a copy deletes it.
 -}
 data Change = Change
     { changeIdentity :: Text
@@ -224,13 +342,13 @@ stretch size password salt =
             }
 
 -- | XChaCha20-Poly1305: the nonce, the text, and the tag.
-encrypt :: ByteString -> ByteString -> ByteString -> Kept -> Maybe Text
+encrypt :: (ToJSON a) => ByteString -> ByteString -> ByteString -> a -> Maybe Text
 encrypt key nonce label kept = do
     start <- begin key nonce label
     let (sealed, end) = C.encrypt (LB.toStrict (encode kept)) start
     pure (hex (nonce <> sealed <> convert (C.finalize end)))
 
-decrypt :: ByteString -> ByteString -> Text -> Maybe Kept
+decrypt :: (FromJSON a) => ByteString -> ByteString -> Text -> Maybe a
 decrypt key label text = do
     bytes <- either (const Nothing) Just (convertFromBase Base16 (TE.encodeUtf8 text))
     let (nonce, rest) = B.splitAt 24 bytes

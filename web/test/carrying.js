@@ -38,12 +38,12 @@ async (page, T) => {
 
   const computer = await visit(url);
   await press(computer, T.join.title, T.join.button);
-  const who = await computer.locator("code").first().innerText();
   await computer.locator("select[name=majority]").selectOption("moreThanHalf");
   await computer.locator("input[name=silence]").fill("14");
   await computer.locator("input[name=wait]").fill("3");
   await press(computer, T.entrance.startTitle, T.entrance.create);
   const group = computer.url();
+  const who = await computer.locator("code.mine").innerText();
 
   // a copy on the server, with the password the page suggests
   await press(computer, mine, T.identity.suggest);
@@ -120,7 +120,8 @@ async (page, T) => {
   await refused(tablet, T.refusals.wrongPassword);
   await file(now, "parola della nonna");
   await said(tablet, T.done.identityHere);
-  check((await tablet.locator("code").first().innerText()) === who, "somebody else came out of the file");
+  await press(tablet, T.groups.title, T.entrance.open);
+  check((await tablet.locator("code.mine").innerText()) === who, "somebody else came out of the file");
 
   // what the page says is chosen is what the browser holds
   const agrees = async (p, when) => {

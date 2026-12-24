@@ -21,13 +21,13 @@ it =
   , noTime: "meno di un minuto"
   , join:
       { title: "Partecipa"
-      , explain: "Crea la tua identità su questo server. Le sue chiavi restano in questo browser: chi le ha firma al tuo posto. Dopo puoi usarla anche in altri browser."
+      , explain: "Crea la tua identità su questo server. Il suo segreto resta in questo browser: chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo, e puoi usarli tutti anche in altri browser."
       , button: "Crea la mia identità"
       , already: "Ho già un'identità"
       }
   , identity:
       { title: "La tua identità"
-      , whereIt: "Sta in questo browser, per questo indirizzo. Cancellando i dati del browser la perdi, e un responsabile deve poi aggiungere quella nuova. Per evitarlo, e per usarla in altri browser, salvala in un file, lasciane una copia sul server, fai entrambe le cose o nessuna."
+      , whereIt: "Sta in questo browser, per questo indirizzo. Cancellando i dati del browser la perdi, e un responsabile di ogni gruppo deve poi aggiungere quella nuova. Per evitarlo, e per usarla in altri browser, salvala in un file, lasciane una copia sul server, fai entrambe le cose o nessuna."
       , copyThere: "C'è una copia sul server."
       , copyNotThere: "Non c'è nessuna copia sul server."
       , copyUnknown: "Il server non ha detto se c'è una copia."
@@ -42,7 +42,7 @@ it =
       , leaveCopy: "Lascia una copia sul server"
       , deleteCopy: "Cancella la copia sul server"
       , lost: "Se hai perso un dispositivo"
-      , replaceHow: "Sostituisci la tua chiave: quella persa non firma più nulla. Un file salvato prima non funziona più: salvane uno nuovo."
+      , replaceHow: "Sostituisci la tua chiave, in ogni gruppo: il dispositivo perso non firma più nulla. Un file salvato prima non funziona più: salvane uno nuovo."
       , replaceCopy: " La copia sul server riceve la chiave nuova: scrivi prima qui sopra il suo nome e la sua password."
       , replace: "Sostituisci la mia chiave"
       , replaced: "Se hai sostituito la chiave in un altro browser"
@@ -56,15 +56,45 @@ it =
       , openFile: "Apri il file"
       }
   , entrance:
-      { you: "Tu"
-      , give: "Dai questo identificativo a un responsabile, che può aggiungerti a un gruppo."
-      , copy: "Copia"
-      , openTitle: "Apri un gruppo in cui ti hanno aggiunto"
-      , groupIdentifier: "Identificativo del gruppo"
+      { groupIdentifier: "Identificativo del gruppo"
       , open: "Apri"
       , startTitle: "Crea un nuovo gruppo"
       , firstAdmin: "Sarai il suo primo responsabile. I responsabili potranno cambiare queste regole con un voto."
       , create: "Crea il gruppo"
+      }
+  , groups:
+      { title: "I tuoi gruppi"
+      , none: "Non sei ancora in nessun gruppo."
+      , askTitle: "Chiedi di entrare in un gruppo"
+      , askExplain: "Scrivi l'identificativo del gruppo, come te lo dà uno dei suoi membri."
+      , ask: "Chiedi di entrare"
+      , joinTitle: "Entra in questo gruppo"
+      , joinExplain: "Non sei in questo gruppo. Chiedi di entrare: la pagina scrive una richiesta da mandare a uno dei suoi responsabili."
+      , introduceBy: "Un tuo gruppo i cui membri devono riconoscerti"
+      , introduceNone: "nessuno"
+      , introduceNote: "I responsabili del nuovo gruppo che sono anche in quello vedono che sei tu. Per loro i due identificativi sono allora una sola persona."
+      , member: "sei un membro"
+      , notMember: "non sei un membro"
+      , unsent: "non ancora inviato al server"
+      , name: "Un nome per questo gruppo, che vedi solo tu"
+      , yourIdentifier: "Il tuo identificativo in questo gruppo:"
+      , sendRequest: "Se hai appena chiesto di entrare, manda questa richiesta a uno dei responsabili, che con essa ti aggiunge. Il gruppo compare qui quando ti hanno aggiunto."
+      , copyRequest: "Copia la richiesta"
+      , notAdded: "Nessun responsabile ti ha aggiunto, o non sei più nel gruppo. Il tuo identificativo in questo gruppo:"
+      , notSent: "La tua richiesta non è ancora arrivata al server."
+      , sendAgain: "Mandala di nuovo"
+      }
+  , adding:
+      { who: "Chi chiede di essere aggiunto:"
+      , noIntroduction: "Con questa richiesta non c'è nessuna presentazione: confronta l'identificativo con la persona prima di aggiungerla."
+      , checked: \name group -> "È " <> name <> ", che conosci nel gruppo " <> group <> " (verificato)."
+      , unchecked: \why -> "Non è stato possibile verificare la presentazione: " <> why <> ". Confronta l'identificativo con la persona prima di aggiungerla."
+      , notInThatGroup: "non sei nel gruppo da cui viene"
+      , notOfThisRequest: "non è stata fatta per questa richiesta"
+      , notAMemberThere: "chi l'ha firmata non è un membro di quel gruppo"
+      , notSignedByThem: "non è firmata con la chiave attuale di chi nomina"
+      , add: "Aggiungi la persona"
+      , notNow: "Non ora"
       }
   , letter:
       { title: "Chiedi un nuovo gruppo"
@@ -105,8 +135,7 @@ it =
   , account:
       { title: "Il tuo conto"
       , stalled: "La cassa comune è sotto zero: nessun denaro esce fino a una donazione."
-      , outside: "Non fai ancora parte di questo gruppo"
-      , give: "Dai questo identificativo a un responsabile:"
+      , outside: "Non sei un membro di questo gruppo"
       , youHold: \cash -> "Tieni " <> cash <> " della cassa del gruppo."
       , silent: "Sei rimasto in silenzio: non conti nei voti finché non firmi qualcosa."
       , present: "Ci sono"
@@ -141,7 +170,7 @@ it =
       }
   , members:
       { title: "Membri"
-      , newMember: "Identificativo di un nuovo membro"
+      , newMember: "Richiesta di un nuovo membro, o il suo identificativo"
       , add: "Aggiungi"
       , admin: "responsabile"
       , holds: \cash -> "tiene " <> cash
@@ -184,7 +213,7 @@ it =
   , rules: { title: "Regole" }
   , group:
       { title: "Questo gruppo"
-      , share: "Condividi con i membri l'indirizzo di questa pagina."
+      , share: "Condividi con i membri l'indirizzo di questa pagina, e con chi chiede di entrare."
       , copyIdentifier: "Copia l'identificativo"
       , readAgain: "Rileggi"
       , another: "Un altro gruppo"
@@ -215,7 +244,7 @@ it =
       , copyDeleted: "La copia sul server è cancellata. La tua identità è ancora in questo browser."
       , keyReplaced: "La tua chiave è sostituita. Quella vecchia non firma più nulla, su nessun dispositivo."
       , identityHere: "La tua identità è in questo browser."
-      , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla. Se hai un file o una copia più recente, apri anche quelli."
+      , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
       , canVote: "Ora i responsabili possono votare."
       , paid: "Pagato dalla tua cassa."
       , pledgeAccepted: "Impegno accettato."
@@ -236,6 +265,8 @@ it =
       , approved: "Approvato."
       , present: "Conti di nuovo."
       , left: "Hai lasciato il gruppo."
+      , requestReady: "Manda la tua richiesta a un responsabile del gruppo, che con essa può aggiungerti."
+      , requestCopied: "Richiesta copiata."
       }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
@@ -253,6 +284,13 @@ it =
       , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sotto La tua identità e premi di nuovo, oppure prima cancella la copia. La chiave non è stata sostituita."
       , copyWithoutKey: "La chiave è sostituita, ma la copia sul server potrebbe non avere quella nuova: un altro dispositivo l'ha cambiata nel frattempo, o il server non ha risposto. Se ne tieni una lì, lasciala di nuovo."
       , other: \code -> "L'azione è stata rifiutata (" <> code <> "). Rileggi il gruppo, e se succede ancora avvisa chi gestisce il server."
+      , groupNeeded: "Scrivi l'identificativo del gruppo."
+      , nothingToKeep: "Non c'è ancora niente da conservare: prima crea un gruppo, o chiedi di entrare in uno."
+      , notSynced: \why -> "Non è stato possibile aggiornare l'elenco dei tuoi gruppi sul server: un altro tuo browser potrebbe non vederli tutti. " <> why
+      , notReplaced: \group why -> "Nel gruppo " <> group <> " non è stato possibile sostituirla: " <> why
+      , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."
+      , pressAgain: "Premi di nuovo quando sarà possibile."
+      , movedTo: \address -> "Questo gruppo si è spostato a " <> address
       }
   , refusals:
       { notAGroupAction: "Il server non ha capito l'azione. Ricarica la pagina e riprova."
@@ -335,6 +373,24 @@ it =
       , notKnown: "Non si sa se è stato registrato. Rileggi il gruppo prima di ripetere."
       , oldKeys: "È di prima che la chiave fosse sostituita, e non funziona più. Apri un file più recente, o la copia sul server."
       , notAFile: "Questo file non è un'identità chiusa. Scegli il file salvato da questa pagina o con il comando."
+      , noList: "Il server non ha ancora l'elenco dei tuoi gruppi."
+      , tooManyLists: "Questo server non conserva altri elenchi di gruppi per chi non ha ancora firmato nulla in un gruppo. Prima firma qualcosa in un tuo gruppo."
+      , noSecret: "Qui non c'è ancora un segreto. Crea la tua identità, o portala qui."
+      , notARequest: "Non è una richiesta di ingresso: copiala tutta."
+      , notAnIdentifier: "Un identificativo ha 44 lettere e numeri, così come te lo hanno scritto: questo è tagliato o sbagliato. Fattelo mandare di nuovo."
+      , damagedRequest: "Questa richiesta è rovinata. Fattela mandare di nuovo."
+      , madeForAnotherGroup: "Questa richiesta è stata fatta per un altro gruppo. Chiedi alla persona di rifarla per questo."
+      , notAFounder: "Un'identità fatta per entrare in un gruppo non può crearne uno. Crea il gruppo come nuovo."
+      , alreadyThere: "Il gruppo è già stato spostato a questo indirizzo."
+      , movedAway: "Questo gruppo si è spostato a un altro indirizzo. Chiedilo a un responsabile."
+      , noGroupNamed: "Questa identità non dice per quale gruppo è. Creala di nuovo."
+      , notAsKeriWrites: "Il server non legge questa identità. Ricarica la pagina: potrebbe essere più vecchia del server."
+      , tooManyWaiting: "Questo server ha troppe identità che non sono ancora in nessun gruppo. Riprova un altro giorno, o chiedi il collegamento del gruppo a un responsabile."
+      , notProven: "Il server non accetta questa chiave: è stata sostituita altrove. Porta qui quella nuova."
+      , notSignedIn: "Il server chiede di accedere di nuovo. Rileggi il gruppo."
+      , wrongServerName: "Il server non risponde a questo indirizzo. Usa quello dei suoi membri, o chiedi a chi lo gestisce di aggiungere questo nome."
+      , notYourHistory: "Il server mostra questa storia solo alla persona a cui appartiene."
+      , notInThisGroup: "Questo identificativo non è mai stato in questo gruppo. Controlla di averlo copiato bene."
       }
   }
   where

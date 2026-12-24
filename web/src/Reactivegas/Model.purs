@@ -13,6 +13,8 @@ module Reactivegas.Model
   , readAmount
   , at
   , called
+  , groupCalled
+  , groupKey
   , sameTarget
   , closing
   , share
@@ -128,6 +130,14 @@ readAmount text = case String.split (String.Pattern ".") (dotted (String.trim te
 
 called :: Names -> String -> String
 called names i = fromMaybe (String.take 10 i) (Object.lookup i names)
+
+-- | A group is named after its founder, so what a person calls it is kept
+-- | apart from what they call that member.
+groupKey :: String -> String
+groupKey = ("group " <> _)
+
+groupCalled :: Names -> String -> String
+groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) names)
 
 sameTarget :: Target -> Target -> Boolean
 sameTarget a b = a.t == b.t && a.purchase == b.purchase && a.amount == b.amount

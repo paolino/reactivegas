@@ -34,9 +34,9 @@ data Options = Options
     deriving stock (Show)
 
 data Command
-    = Serve Int FilePath (Maybe FilePath) (Maybe Text)
+    = Serve Int FilePath (Maybe FilePath) (Maybe Text) [Text]
     | InFounders FilePath FounderCommand
-    | Join Text
+    | Joining Text (Maybe Text) (Maybe Text)
     | WhoAmI
     | NewKey
     | Name Text Text
@@ -65,8 +65,10 @@ data IdentityCommand
 data GroupCommand
     = Create Rules
     | Use Text
+    | NameGroup Text
     | Show' Bool
-    | Add Text
+    | Add Text Bool
+    | List'
     | Remove Text
     | MakeAdmin Text
     | UnmakeAdmin Text
@@ -134,8 +136,11 @@ optionsParser =
                     ]
                 )
             <*> commands
-                [ command "join" "Create your identity on a group's server" $
-                    Join <$> serverSetting
+                [ command "join" "Set up here, and ask to join a group" $
+                    Joining
+                        <$> serverSetting
+                        <*> optional (groupSetting "group" "The group to ask to join; its admins get the request this prints")
+                        <*> optional (groupSetting "introduce" "A group of yours whose members should recognise you")
                 , command "group" "Create a group, see it, and decide who is in it" $
                     InGroup <$> groupParser
                 , command "money" "Deposits, withdrawals and donations" $
@@ -148,11 +153,11 @@ optionsParser =
                     Name
                         <$> text "MEMBER" "The member's identifier, or its first letters"
                         <*> text "NAME" "The name to use from now on"
-                , command "whoami" "Show your identifier, to be added to a group" $
+                , command "whoami" "Show your identifier in the group you work in" $
                     pure WhoAmI
-                , command "new-key" "Replace your signing key, for example after losing a device" $
+                , command "new-key" "Replace your keys in every group, say after losing a device" $
                     pure NewKey
-                , command "identity" "Use your identity on another computer or browser too" $
+                , command "identity" "Use your identities on another computer or browser too" $
                     InIdentity <$> identityParser
                 , command "serve" "Run a server, for any number of groups" serveParser
                 , command "founder" "Choose who can create a group on your server" founderParser
@@ -189,6 +194,15 @@ serveParser =
                 , long "ask-at"
                 , env "REACTIVEGAS_ASK_AT"
                 , metavar "EMAIL"
+                ]
+            )
+        <*> many
+            ( setting
+                [ help "A name members reach this server under, as in its address, with the port if it has one (default: localhost and 127.0.0.1 with the port)"
+                , reader str
+                , option
+                , long "name"
+                , metavar "HOST"
                 ]
             )
 
@@ -235,11 +249,15 @@ identityParser =
     file what = setting [help what, reader str, argument, metavar "FILE"]
     copyName = text "NAME" "The name you open it with, together with the password"
 
+groupSetting :: String -> String -> Parser Text
+groupSetting name description =
+    setting [help description, reader str, option, long name, metavar "GROUP"]
+
 serverSetting :: Parser Text
 serverSetting =
     setting
         [ help "Address of the server, for example https://gas.example.org"
-        , reader str
+        , reader (T.dropWhileEnd (== '/') <$> str)
         , option
         , long "server"
         , env "REACTIVEGAS_SERVER"
@@ -257,11 +275,23 @@ groupParser =
                     , long "json"
                     , value False
                     ]
+        , command "list" "Your groups on the server, and where you are a member" $
+            pure List'
         , command "create" "Start a group with you as its first admin" $
             Create <$> rulesParser
-        , command "use" "Work in a group you were added to" $
-            Use <$> text "GROUP" "The group's identifier"
-        , command "add" "Add a member (any admin)" $ Add <$> member
+        , command "use" "Choose the group you work in, among yours" $
+            Use <$> text "GROUP" "The group's identifier, its name, or its first letters"
+        , command "name" "Give the group you work in a name that only you see" $
+            NameGroup <$> text "NAME" "What you call it"
+        , command "add" "Add a member who sent you a request (any admin)" $
+            Add
+                <$> text "REQUEST" "The request they sent, or their identifier"
+                <*> setting
+                    [ help "Add without asking again"
+                    , switch True
+                    , long "yes"
+                    , value False
+                    ]
         , command "remove" "Propose to remove a member (admins vote)" $
             Remove <$> member
         , command "make-admin" "Propose to make a member an admin (admins vote)" $

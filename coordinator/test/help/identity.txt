@@ -1,6 +1,6 @@
 Usage: reactivegas identity COMMAND
 
-Use your identity on another computer or browser too
+Use your identities on another computer or browser too
 
 Available settings:
   Show this help text

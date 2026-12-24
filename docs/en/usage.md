@@ -58,7 +58,8 @@ Open the server's address in a browser. On the computer that runs
 
 ### Start a group
 
-1. Press **Create my identity**. The page shows your identifier.
+1. Press **Create my identity**. You have one secret, kept in that browser, and you
+   get a separate identifier in each group you are in.
 2. Under **Start a new group**, choose who has to say yes to a purchase, after
    how many days without doing anything an admin stops counting, and how many
    days a decision waits (see [When somebody disappears](#when-somebody-disappears)).
@@ -71,11 +72,15 @@ instead: fill in the form, send the email it writes, and after a yes press
 
 ### Bring people in
 
-1. Each person opens the group's address and presses **Create my identity**.
-2. They send their identifier to an admin.
-3. The admin writes it under **Members**, in **Identifier of a new member**, and
-   presses **Add**.
-4. The new member presses **Read again**, at the bottom of the page.
+1. Each person opens the group's address, presses **Create my identity** and then
+   **Ask to join**.
+2. The page writes a request. They send it to an admin (**Copy the request**).
+3. The admin pastes it under **Members**, in **Request of a new member, or their
+   identifier**, presses **Add**, looks at who it is and presses **Add them**.
+4. The new member presses **Read again**.
+
+Only the members of a group can read it. Whoever is not one, or no longer is, sees
+nothing of it.
 
 The page does not update by itself: press **Read again** to see what the others
 did. Members appear by the first letters of their identifier. Press a member's
@@ -102,14 +107,15 @@ line to give them a name that only you see, with **Save**.
 | share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
 | count again after being silent | **I am here**, under **Your account** |
+| go to another of your groups | **Open**, under **Your groups** |
 | leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`.
 
-Your keys are in that browser, for that address. Clearing the browser's data loses
-the identity, and an admin then has to add your new one. See [your identity in more
-than one place](#your-identity-in-more-than-one-place) to avoid that, and to use the
-page from other browsers.
+Your secret is in that browser, for that address. Clearing the browser's data loses
+it, and an admin of each group then has to add your new identifier. See [your identity
+in more than one place](#your-identity-in-more-than-one-place) to avoid that, and to
+use the page from other browsers.
 
 ## With the command line
 
@@ -128,14 +134,28 @@ and run the rest in another, in an empty folder.
 
 ### Identities and the group
 
+Anna sets up, creates the group and chooses its three rules: how many of the
+admins have to say yes to a purchase, after how long without doing anything an
+admin stops counting, and how long a decision waits when it passes only because
+somebody is silent. Times are in minutes, hours or days (`30m`, `12h`, `14d`),
+and both must be more than five minutes.
+
 ```console
 $ reactivegas --home anna join --server http://localhost:8080
-$ reactivegas --home bruno join --server http://localhost:8080
-$ reactivegas --home carla join --server http://localhost:8080
+$ group=$(reactivegas --home anna group create --majority more-than-1/2 --silence 14d --wait 3d | tail -n 1)
 ```
 
-Each one prints an identifier, and `whoami` prints it again. Here they are kept
-in variables of the shell:
+The last line that `group create` prints is the group's identifier. Who wants to
+join asks with it, and gets a request to send to an admin: it is the last line the
+command prints.
+
+```console
+$ bruno_asks=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
+$ carla_asks=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
+```
+
+Each person has an identifier in this group, and `whoami` prints it. Here they are
+kept in variables of the shell:
 
 ```console
 $ anna=$(reactivegas --home anna whoami)
@@ -143,27 +163,14 @@ $ bruno=$(reactivegas --home bruno whoami)
 $ carla=$(reactivegas --home carla whoami)
 ```
 
-Anna creates the group and chooses its three rules: how many of the admins have
-to say yes to a purchase, after how long without doing anything an admin stops
-counting, and how long a decision waits when it passes only because somebody is
-silent. Times are in minutes, hours or days (`30m`, `12h`, `14d`), and both must
-be more than five minutes.
+Anna adds them: the command shows who asks, and she answers `yes`. Then she gives
+them names that only she sees:
 
 ```console
-$ group=$(reactivegas --home anna group create --majority more-than-1/2 --silence 14d --wait 3d | tail -n 1)
-```
-
-The last line that `group create` prints is the group's identifier: the others
-need it. Anna adds them, gives them names that only she sees, and they open the
-group:
-
-```console
-$ reactivegas --home anna group add $bruno
-$ reactivegas --home anna group add $carla
+$ reactivegas --home anna group add $bruno_asks
+$ reactivegas --home anna group add $carla_asks
 $ reactivegas --home anna name $bruno bruno
 $ reactivegas --home anna name $carla carla
-$ reactivegas --home bruno group use $group
-$ reactivegas --home carla group use $group
 ```
 
 Anna makes Bruno an admin. While she is the only admin, it is done at once:
@@ -279,6 +286,22 @@ written in place of `LETTERS`:
 $ reactivegas --home bruno group approve LETTERS
 ```
 
+## One person, many groups
+
+In each group you have another identifier: two groups cannot tell, from what they
+read, that you are the same person. The server keeps the list of your groups, sealed
+with your secret, so that on another computer or browser they are all there.
+
+To be recognised in a new group by the people of one you are in, say so when you ask
+to join: choose it in the page under **A group of yours whose members should
+recognise you**, or add `--introduce GROUP`. An admin of the new group who is also in
+that one reads *This is Bruno, as you know them*. To them, your two identifiers are
+then one person.
+
+`reactivegas group list` shows your groups, `reactivegas group use` chooses the one
+you work in, and `reactivegas group name` gives it a name only you see. Asking to
+join another group does not change the one you work in.
+
 ## When the answer is no
 
 An action the rules do not allow is refused with its reason and what can be done,
@@ -360,17 +383,19 @@ group.
 
 ## Your keys
 
-Your identity is in one file, `identity.json`, readable by you alone. It is in
+Your secret is in one file, `identity.json`, readable by you alone. It is in
 `~/.local/share/reactivegas`, or in the folder given with `--home`. Copy it to a
 safe place: nobody can give it back to you. If a device is lost or stolen, use
-the copy to replace the key:
+the copy to replace your keys:
 
 ```console
 $ reactivegas new-key
 ```
 
-The lost device signs nothing from then on. Copy the file again: the earlier copy
-no longer works either. In the web page the same is **Replace my key**.
+This replaces your key in every group. If it cannot in one of them, say because its
+server does not answer, it says which: run it again when it can. The lost device
+signs nothing from then on where the key was replaced. Copy the file again: the
+earlier copy no longer works either. In the web page the same is **Replace my key**.
 
 ### Your identity in more than one place
 
@@ -396,22 +421,21 @@ $ reactivegas identity load anna.identity --server https://gas.example.org
 $ reactivegas identity download anna --server https://gas.example.org
 ```
 
-You go on as the same member, with the names you gave to the others. The group is
-opened by its address, or with `group use`.
+You go on as the same member of all your groups, with the names you gave to the
+others: the groups you joined after you saved the file are on the server's list.
 
-When you replace your key, the copy on the server gets the new one too: that is why
-its name and password are asked for. If another device changes the copy in the same
-moment and the new key is not in it, you are told, and leave it again from the device
-where you replaced the key. A file never gets
-the new key, and no longer works: save it again. Your other browsers must open the copy,
-or the new file, once more.
+When you replace your keys, the copy on the server gets the new secret too: that is
+why its name and password are asked for. If another device changes the copy in the
+same moment and the new secret is not in it, you are told, and leave it again from the
+device where you replaced the keys. A file never gets the new secret, and no longer
+works: save it again. Your other browsers must open the copy, or the new file, once
+more.
 
 To stop using the copy, press **Delete the copy on the server** (`identity
 delete-copy`): nobody can open it any more. The browsers and computers where you had
 already opened it, or a file, keep signing as you. To go back to one device only,
-delete the copy and your files, then replace your key on the device you keep: the
+delete the copy and your files, then replace your keys on the device you keep: the
 others sign nothing any more.
 
-The web page keeps its own keys in the browser. The program does not believe the
-server: it rebuilds the group from everybody's signed actions each time, and
-refuses to show one that does not hold together.
+The program does not believe the server: it rebuilds the group from everybody's
+signed actions each time, and refuses to show one that does not hold together.

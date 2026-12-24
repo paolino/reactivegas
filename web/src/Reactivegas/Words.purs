@@ -62,15 +62,46 @@ type Words =
       , openFile :: String
       }
   , entrance ::
-      { you :: String
-      , give :: String
-      , copy :: String
-      , openTitle :: String
-      , groupIdentifier :: String
+      { groupIdentifier :: String
       , open :: String
       , startTitle :: String
       , firstAdmin :: String
       , create :: String
+      }
+  , groups ::
+      { title :: String
+      , none :: String
+      , askTitle :: String
+      , askExplain :: String
+      , ask :: String
+      , joinTitle :: String
+      , joinExplain :: String
+      , introduceBy :: String
+      , introduceNone :: String
+      , introduceNote :: String
+      , member :: String
+      , notMember :: String
+      , unsent :: String
+      , name :: String
+      , yourIdentifier :: String
+      , sendRequest :: String
+      , copyRequest :: String
+      , notAdded :: String
+      , notSent :: String
+      , sendAgain :: String
+      }
+  , adding ::
+      { who :: String
+      , noIntroduction :: String
+      -- the name of who introduces, and of the group
+      , checked :: String -> String -> String
+      , unchecked :: String -> String
+      , notInThatGroup :: String
+      , notOfThisRequest :: String
+      , notAMemberThere :: String
+      , notSignedByThem :: String
+      , add :: String
+      , notNow :: String
       }
   , letter ::
       { title :: String
@@ -113,7 +144,6 @@ type Words =
       { title :: String
       , stalled :: String
       , outside :: String
-      , give :: String
       , youHold :: String -> String
       , silent :: String
       , present :: String
@@ -243,6 +273,8 @@ type Words =
       , approved :: String
       , present :: String
       , left :: String
+      , requestReady :: String
+      , requestCopied :: String
       }
   , problem ::
       { copyName :: String
@@ -260,6 +292,14 @@ type Words =
       , copyNeedsKey :: String
       , copyWithoutKey :: String
       , other :: String -> String
+      , groupNeeded :: String
+      , nothingToKeep :: String
+      , notSynced :: String -> String
+      -- the group, and why
+      , notReplaced :: String -> String -> String
+      , keepsOld :: String -> String
+      , pressAgain :: String
+      , movedTo :: String -> String
       }
   , refusals :: Refusals
   }
@@ -347,10 +387,31 @@ type Refusals =
   , notKnown :: String
   , oldKeys :: String
   , notAFile :: String
+  , noList :: String
+  , tooManyLists :: String
+  , noSecret :: String
+  , notARequest :: String
+  , notAnIdentifier :: String
+  , damagedRequest :: String
+  , madeForAnotherGroup :: String
+  , notAFounder :: String
+  , alreadyThere :: String
+  , movedAway :: String
+  , noGroupNamed :: String
+  , notAsKeriWrites :: String
+  , tooManyWaiting :: String
+  , notProven :: String
+  , wrongServerName :: String
+  , notSignedIn :: String
+  , notYourHistory :: String
+  , notInThisGroup :: String
   }
 
 -- | What the page says of a refusal.
 refused :: Words -> Trouble -> String
-refused words trouble =
-  fromMaybe (words.problem.other trouble.error)
-    (Object.lookup trouble.error (Object.fromHomogeneous words.refusals))
+refused words trouble
+  -- where the group went is part of what is to be done about it
+  | trouble.error == "movedAway" = words.problem.movedTo trouble.detail
+  | otherwise =
+      fromMaybe (words.problem.other trouble.error)
+        (Object.lookup trouble.error (Object.fromHomogeneous words.refusals))

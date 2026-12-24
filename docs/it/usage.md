@@ -62,7 +62,8 @@ Apri nel browser l'indirizzo del server. Sul computer dove gira
 
 ### Creare un gruppo
 
-1. Premi **Crea la mia identità**. La pagina mostra il tuo identificativo.
+1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
+   ogni gruppo di cui fai parte ricevi un identificativo diverso.
 2. Sotto **Crea un nuovo gruppo**, scegli chi deve dire sì a un acquisto, dopo quanti
    giorni senza fare nulla un responsabile smette di contare, e quanti giorni
    aspetta una decisione (vedi [Quando qualcuno sparisce](#quando-qualcuno-sparisce)).
@@ -75,11 +76,17 @@ detto sì: guarda di nuovo**.
 
 ### Far entrare le persone
 
-1. Ognuno apre l'indirizzo del gruppo e preme **Crea la mia identità**.
-2. Manda il proprio identificativo a un responsabile.
-3. Il responsabile lo scrive sotto **Membri**, in **Identificativo di un nuovo membro**, e
-   preme **Aggiungi**.
-4. Il nuovo membro preme **Rileggi**, in fondo alla pagina.
+1. Ognuno apre l'indirizzo del gruppo, preme **Crea la mia identità** e poi **Chiedi
+   di entrare**.
+2. La pagina scrive una richiesta, da mandare a un responsabile (**Copia la
+   richiesta**).
+3. Il responsabile la incolla sotto **Membri**, in **Richiesta di un nuovo membro, o
+   il suo identificativo**, preme **Aggiungi**, guarda chi è e preme **Aggiungi la
+   persona**.
+4. Il nuovo membro preme **Rileggi**.
+
+Un gruppo lo leggono solo i suoi membri. Chi non lo è, o non lo è più, non ne vede
+nulla.
 
 La pagina non si aggiorna da sola: premi **Rileggi** per vedere che cosa hanno
 fatto gli altri. I membri compaiono con le prime lettere del loro identificativo.
@@ -106,14 +113,15 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
 | proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
 | tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
+| passare a un altro dei tuoi gruppi | **Apri**, sotto **I tuoi gruppi** |
 | lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
 
-Le tue chiavi stanno in quel browser, per quell'indirizzo. Cancellare i dati del
-browser fa perdere l'identità, e un responsabile deve poi aggiungere quella nuova.
-Per evitarlo, e per usare la pagina da altri browser, vedi [la tua identità in più
-posti](#la-tua-identita-in-piu-posti).
+Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
+browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il tuo
+identificativo nuovo. Per evitarlo, e per usare la pagina da altri browser, vedi [la
+tua identità in più posti](#la-tua-identita-in-piu-posti).
 
 ## Con la riga di comando
 
@@ -132,14 +140,28 @@ ed esegui il resto in un altro, in una cartella vuota.
 
 ### Le identità e il gruppo
 
+Anna si prepara, crea il gruppo e ne sceglie le tre regole: quanti responsabili
+devono dire sì a un acquisto, dopo quanto tempo senza fare nulla un responsabile
+smette di contare, e quanto aspetta una decisione che passa solo perché qualcuno
+tace. I tempi sono in minuti, ore o giorni (`30m`, `12h`, `14d`), e devono essere
+tutti e due più di cinque minuti.
+
 ```console
 $ reactivegas --home anna join --server http://localhost:8080
-$ reactivegas --home bruno join --server http://localhost:8080
-$ reactivegas --home carla join --server http://localhost:8080
+$ group=$(reactivegas --home anna group create --majority more-than-1/2 --silence 14d --wait 3d | tail -n 1)
 ```
 
-Ognuno stampa un identificativo, che `whoami` stampa di nuovo. Qui li mettiamo in
-variabili della shell:
+L'ultima riga che `group create` stampa è l'identificativo del gruppo. Chi vuole
+entrare lo chiede con quello, e riceve una richiesta da mandare a un responsabile:
+è l'ultima riga che il comando stampa.
+
+```console
+$ bruno_chiede=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
+$ carla_chiede=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
+```
+
+In questo gruppo ognuno ha un identificativo, che `whoami` stampa. Qui li mettiamo
+in variabili della shell:
 
 ```console
 $ anna=$(reactivegas --home anna whoami)
@@ -147,26 +169,14 @@ $ bruno=$(reactivegas --home bruno whoami)
 $ carla=$(reactivegas --home carla whoami)
 ```
 
-Anna crea il gruppo e ne sceglie le tre regole: quanti responsabili devono dire
-sì a un acquisto, dopo quanto tempo senza fare nulla un responsabile smette di
-contare, e quanto aspetta una decisione che passa solo perché qualcuno tace. I
-tempi sono in minuti, ore o giorni (`30m`, `12h`, `14d`), e devono essere tutti e
-due più di cinque minuti.
+Anna li aggiunge: il comando mostra chi chiede, e lei risponde `yes`. Poi dà loro
+nomi che vede solo lei:
 
 ```console
-$ group=$(reactivegas --home anna group create --majority more-than-1/2 --silence 14d --wait 3d | tail -n 1)
-```
-
-L'ultima riga che `group create` stampa è l'identificativo del gruppo: agli altri
-serve. Anna li aggiunge, dà loro nomi che vede solo lei, e loro aprono il gruppo:
-
-```console
-$ reactivegas --home anna group add $bruno
-$ reactivegas --home anna group add $carla
+$ reactivegas --home anna group add $bruno_chiede
+$ reactivegas --home anna group add $carla_chiede
 $ reactivegas --home anna name $bruno bruno
 $ reactivegas --home anna name $carla carla
-$ reactivegas --home bruno group use $group
-$ reactivegas --home carla group use $group
 ```
 
 Anna nomina Bruno responsabile. Finché è l'unica responsabile, è fatto subito:
@@ -284,6 +294,22 @@ quelle, scritte al posto di `LETTERE`:
 $ reactivegas --home bruno group approve LETTERE
 ```
 
+## Una persona, tanti gruppi
+
+In ogni gruppo hai un identificativo diverso: due gruppi non possono capire, da ciò
+che leggono, che sei la stessa persona. Il server tiene l'elenco dei tuoi gruppi,
+sigillato con il tuo segreto, così su un altro computer o browser ci sono tutti.
+
+Per farti riconoscere in un gruppo nuovo da chi sta in uno dei tuoi, dillo quando
+chiedi di entrare: nella pagina sceglilo sotto **Un tuo gruppo i cui membri devono
+riconoscerti**, oppure aggiungi `--introduce GRUPPO`. Un responsabile del gruppo
+nuovo che sta anche in quello legge *È Bruno, che conosci nel gruppo…*. Per lui i
+tuoi due identificativi sono allora una sola persona.
+
+`reactivegas group list` mostra i tuoi gruppi, `reactivegas group use` sceglie quello
+in cui lavori, e `reactivegas group name` gli dà un nome che vedi solo tu. Chiedere
+di entrare in un altro gruppo non cambia quello in cui lavori.
+
 ## Quando la risposta è no
 
 Un'azione che le regole non permettono è rifiutata con il motivo e con che cosa si
@@ -366,18 +392,20 @@ Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla. `new-
 
 ## Le tue chiavi
 
-La tua identità è in un solo file, `identity.json`, leggibile solo da te. Sta in
+Il tuo segreto è in un solo file, `identity.json`, leggibile solo da te. Sta in
 `~/.local/share/reactivegas`, o nella cartella indicata con `--home`. Copialo in un
 posto sicuro: nessuno può restituirtelo. Se perdi un dispositivo o te lo rubano,
-usa la copia per sostituire la chiave:
+usa la copia per sostituire le chiavi:
 
 ```console
 $ reactivegas new-key
 ```
 
-Da quel momento il dispositivo perso non firma più nulla. Copia di nuovo il file:
-nemmeno la copia di prima funziona più. Nella pagina web la stessa cosa è
-**Sostituisci la mia chiave**.
+Il comando sostituisce la tua chiave in ogni gruppo. Se in uno non ci riesce, per
+esempio perché il suo server non risponde, dice quale: ripetilo quando si può. Da
+quel momento il dispositivo perso non firma più nulla dove la chiave è stata
+sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
+pagina web la stessa cosa è **Sostituisci la mia chiave**.
 
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }
 
@@ -404,22 +432,22 @@ $ reactivegas identity load anna.identity --server https://gas.example.org
 $ reactivegas identity download anna --server https://gas.example.org
 ```
 
-Continui come lo stesso membro, con i nomi che hai dato agli altri. Il gruppo si apre
-con il suo indirizzo, o con `group use`.
+Continui come lo stesso membro di tutti i tuoi gruppi, con i nomi che hai dato agli
+altri: i gruppi in cui sei entrato dopo aver salvato il file sono nell'elenco sul
+server.
 
-Quando sostituisci la chiave, anche la copia sul server riceve quella nuova: per
-questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un altro
-dispositivo cambia la copia e la chiave nuova non c'è, te lo diciamo, e la lasci di nuovo
-dal dispositivo dove hai sostituito la chiave.
-Un file non riceve mai la chiave nuova, e non funziona più: salvalo di nuovo. I tuoi altri
-browser devono aprire ancora una volta la copia, o il file nuovo.
+Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
+questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un
+altro dispositivo cambia la copia e il segreto nuovo non c'è, te lo diciamo, e la
+lasci di nuovo dal dispositivo dove hai sostituito le chiavi. Un file non riceve mai
+il segreto nuovo, e non funziona più: salvalo di nuovo. I tuoi altri browser devono
+aprire ancora una volta la copia, o il file nuovo.
 
 Per non usare più la copia, premi **Cancella la copia sul server** (`identity
 delete-copy`): nessuno la può più aprire. I browser e i computer dove l'avevi già aperta,
 o dove hai aperto un file, continuano a firmare come te. Per tornare a un dispositivo
-solo, cancella la copia e i tuoi file, poi sostituisci la chiave sul dispositivo che
+solo, cancella la copia e i tuoi file, poi sostituisci le chiavi sul dispositivo che
 tieni: gli altri non firmano più nulla.
 
-La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
-ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di
-mostrarne uno che non torna.
+Il programma non si fida del server: ricostruisce ogni volta il gruppo dalle azioni
+firmate di tutti, e rifiuta di mostrarne uno che non torna.

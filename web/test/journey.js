@@ -1,31 +1,26 @@
 // Three people, three browser profiles, one group: election, collection,
-// pledge, vote, purchase, refund. Run with a page of a browser that has
-// opened the server's address.
-async (page, T) => {
+// pledge, vote, purchase, refund; then somebody never added and somebody
+// removed, a second group, and a server that refuses. Run with a page of a
+// browser that has opened the server's address.
+async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const person = async (name) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
-    context.setDefaultTimeout(8000);
-    const p = await context.newPage();
-    p.on("console", (m) => m.type() === "error" && !m.text().includes("422") && problems.push(name + ": " + m.text()));
-    p.on("pageerror", (e) => problems.push(name + ": " + e.message));
-    await p.goto(url);
-    await p.getByRole("button", { name: T.join.button }).click();
-    await p.getByText(T.entrance.give).waitFor();
-    // the page knows at once that there is no copy of the new identity
-    await p.getByText(T.identity.copyNotThere).waitFor();
-    const id = await p.locator("code").first().innerText();
-    return { name, p, id };
+  const { card, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
   };
-  const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
-  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
-  const press = async (w, where, name) => {
-    await where.getByRole("button", { name, exact: true }).first().click();
-    await idle(w);
+  // Answer the next such request, and only that one. The interception stays:
+  // taken away while the page's next request is on its way, it can leave that
+  // request unanswered.
+  const once = async (w, pattern, answer) => {
+    let answered = false;
+    await w.p.route(pattern, (route) => {
+      if (answered) return route.fallback();
+      answered = true;
+      return answer(route);
+    });
   };
-  const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
   const refused = async (w, text) => w.p.getByRole("alert").getByText(text).waitFor({ timeout: 5000 });
   // In another language no English is left, identifiers aside
   const noEnglish = async (w) => {
@@ -42,95 +37,103 @@ async (page, T) => {
     const left = shown.match(/(^|\s)(the|you|your|is|are|of|and|members?|group|pledged?|vote|admins?|cash|purchase)(?=[\s.,:]|$)/i);
     if (left) problems.push(w.name + " reads English: " + shown.slice(Math.max(0, left.index - 40), left.index + 40));
   };
-  const again = (w) => press(w, card(w, T.group.title), T.group.readAgain);
+  const again = (w) => press(w, T.group.title, T.group.readAgain);
   // folded away until it is needed
   const replace = async (w) => {
     const part = card(w, T.identity.title).locator("details:not([open]) > summary", { hasText: T.identity.lost });
     if (await part.count()) await part.click();
-    await press(w, card(w, T.identity.title), T.identity.replace);
+    await press(w, T.identity.title, T.identity.replace);
   };
   const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
+  const inRow = async (w, r, name) => {
+    await r.getByRole("button", { name, exact: true }).click();
+    await idle(w);
+  };
+  // How many of the cards only a member sees are shown
+  const reads = async (w) => (await card(w, T.members.title).count()) + (await card(w, T.account.title).count());
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
 
-  await anna.p.locator("select[name=majority]").selectOption("moreThanHalf");
-  await anna.p.locator("input[name=silence]").fill("14");
-  await anna.p.locator("input[name=wait]").fill("3");
-  await press(anna, card(anna, T.entrance.startTitle), T.entrance.create);
-  const link = anna.p.url();
+  const link = await create(anna);
   for (const w of [bruno, carla]) {
-    await anna.p.locator("input[name=add]").fill(w.id);
-    await press(anna, card(anna, T.members.title), T.members.add);
+    const request = await ask(w, link);
+    check((await reads(w)) === 0, w.name + " reads the group before being added");
+    await noEnglish(w);
+    await add(anna, request, T.adding.noIntroduction);
     const r = row(anna, w.id.slice(0, 10));
     await r.locator("summary").click();
     await r.locator("input").fill(w.name);
-    await press(anna, r, T.members.save);
-    await w.p.goto(link);
-    await w.p.reload();
-    await idle(w);
+    await inRow(anna, r, T.members.save);
+    await admitted(w);
   }
+  // somebody who asked and was not added reads nothing
+  const dora = await person("dora");
+  await ask(dora, link);
+  await press(dora, T.account.outside, T.group.readAgain);
+  check((await reads(dora)) === 0, "a stranger reads the group");
+  await noEnglish(dora);
 
   // election: one admin decides alone, then two decide together
-  await press(anna, row(anna, "bruno"), T.members.grant);
-  await press(anna, card(anna, T.proposals.title), T.proposals.approve);
+  await inRow(anna, row(anna, "bruno"), T.members.grant);
+  await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
   await again(bruno);
   const carlaAtBruno = row(bruno, carla.id.slice(0, 10));
   await carlaAtBruno.locator("summary").click();
-  await press(bruno, carlaAtBruno, T.members.grant);
+  await inRow(bruno, carlaAtBruno, T.members.grant);
   await again(anna);
-  await press(anna, card(anna, T.proposals.title), T.proposals.approve);
+  await press(anna, T.proposals.title, T.proposals.approve);
 
   // collection
   for (const [id, amount] of [[bruno.id, "50"], [carla.id, "100,50"]]) {
     await anna.p.locator("select[name=cash-member]").selectOption(id);
     await anna.p.locator("input[name=cash]").fill(amount);
-    await press(anna, card(anna, T.cash.title), T.cash.deposit);
+    await press(anna, T.cash.title, T.cash.deposit);
     await said(anna, T.done.deposited);
   }
 
   // pledge
   await anna.p.locator("input[name=purchase]").fill("oil");
-  await press(anna, card(anna, T.purchase.openTitle), T.purchase.open);
+  await press(anna, T.purchase.openTitle, T.purchase.open);
   await again(bruno);
   await bruno.p.locator("input[name=pledge-oil]").fill("900");
-  await press(bruno, card(bruno, "oil"), T.purchase.pledge);
+  await press(bruno, "oil", T.purchase.pledge);
   await refused(bruno, T.refusals.balanceTooLow);
   await bruno.p.locator("input[name=pledge-oil]").fill("20");
-  await press(bruno, card(bruno, "oil"), T.purchase.pledge);
+  await press(bruno, "oil", T.purchase.pledge);
   await again(carla);
   await carla.p.locator("input[name=pledge-oil]").fill("30");
-  await press(carla, card(carla, "oil"), T.purchase.pledge);
+  await press(carla, "oil", T.purchase.pledge);
   await again(anna);
-  await press(anna, card(anna, "oil"), T.purchase.accept);
-  await press(anna, card(anna, "oil"), T.purchase.accept);
+  await press(anna, "oil", T.purchase.accept);
+  await press(anna, "oil", T.purchase.accept);
 
   // vote and purchase
-  await press(anna, card(anna, "oil"), T.purchase.ask);
+  await press(anna, "oil", T.purchase.ask);
   await again(bruno);
-  await press(bruno, card(bruno, "oil"), T.vote.yes);
+  await press(bruno, "oil", T.vote.yes);
   await again(carla);
-  await press(carla, card(carla, "oil"), T.vote.yes);
+  await press(carla, "oil", T.vote.yes);
   await again(anna);
-  await press(anna, card(anna, "oil"), T.purchase.pay);
+  await press(anna, "oil", T.purchase.pay);
   await said(anna, T.done.paid);
 
   // refund
   await again(bruno);
   await bruno.p.locator("input[name=purchase]").fill("wine");
-  await press(bruno, card(bruno, T.purchase.openTitle), T.purchase.open);
+  await press(bruno, T.purchase.openTitle, T.purchase.open);
   await again(carla);
   await carla.p.locator("input[name=pledge-wine]").fill("10");
-  await press(carla, card(carla, "wine"), T.purchase.pledge);
+  await press(carla, "wine", T.purchase.pledge);
   await again(bruno);
-  await press(bruno, card(bruno, "wine"), T.purchase.accept);
-  await press(bruno, card(bruno, "wine"), T.purchase.ask);
+  await press(bruno, "wine", T.purchase.accept);
+  await press(bruno, "wine", T.purchase.ask);
   for (const w of [anna, carla]) {
     await again(w);
-    await press(w, card(w, "wine"), T.vote.no);
+    await press(w, "wine", T.vote.no);
   }
   await again(bruno);
-  await press(bruno, card(bruno, "wine"), T.purchase.close);
+  await press(bruno, "wine", T.purchase.close);
   // a browser with all that Bruno's had: refused once he replaces his key
   const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState(), locale: T.code })).newPage() };
   lost.p.setDefaultTimeout(8000);
@@ -138,7 +141,7 @@ async (page, T) => {
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
   await lost.p.locator("input[name=donate]").fill("9");
-  await press(lost, card(lost, T.fund.title), T.fund.donate);
+  await press(lost, T.fund.title, T.fund.donate);
   await refused(lost, T.refusals.wrongKeys);
   await lost.p.context().close();
   // two tabs at once: one has read the history, the other replaces the key
@@ -148,12 +151,12 @@ async (page, T) => {
   await idle(slow);
   let read, go;
   const hasRead = new Promise((r) => (read = r)), goOn = new Promise((r) => (go = r));
-  await slow.p.route("**/kel/*", async (route) => {
+  await once(slow, "**/kel/*", async (route) => {
     const response = await route.fetch();
     read();
     await goOn;
     await route.fulfill({ response });
-  }, { times: 1 });
+  });
   await card(slow, T.identity.title).getByText(T.identity.lost).click();
   await card(slow, T.identity.title).getByRole("button", { name: T.identity.replace }).click();
   await hasRead;
@@ -167,7 +170,7 @@ async (page, T) => {
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
   await bruno.p.locator("input[name=donate]").fill("5");
-  await press(bruno, card(bruno, T.fund.title), T.fund.donate);
+  await press(bruno, T.fund.title, T.fund.donate);
   await said(bruno, T.done.donated);
   await again(carla);
 
@@ -175,8 +178,79 @@ async (page, T) => {
   const result = { bruno: await balance(bruno), carla: await balance(carla), anna: await balance(anna), problems };
   const want = { bruno: T.amount(3000), carla: T.amount(7050), anna: T.amount(0) };
   for (const w of [anna, bruno, carla]) await noEnglish(w);
-  if (problems.length) throw new Error(JSON.stringify(problems));
   for (const k of Object.keys(want)) if (result[k] !== want[k]) throw new Error(JSON.stringify(result));
-  for (const w of [anna, bruno, carla]) await w.p.context().close();
+
+  // a second group: bruno asks to join it as the one anna knows in the first
+  const choir = new URLSearchParams(new URL(link).hash.slice(1)).get("group");
+  await anna.p.locator(`input[name="name-group ${choir}"]`).fill("choir");
+  await press(anna, T.group.title, T.members.save);
+  await press(anna, T.group.title, T.group.another);
+  const club = await create(anna);
+  await add(anna, await ask(bruno, club, choir), T.adding.checked("bruno")("choir"));
+  await row(anna, "bruno").waitFor();
+  await admitted(bruno);
+  // a removed member reads it no more
+  await add(anna, await ask(carla, club), T.adding.noIntroduction);
+  const gone = row(anna, carla.id.slice(0, 10));
+  await admitted(carla);
+  await gone.locator("summary").click();
+  await inRow(anna, gone, T.members.remove);
+  await press(anna, T.proposals.title, T.proposals.approve);
+  await said(anna, T.done.approved);
+  await again(carla);
+  await card(carla, T.account.outside).waitFor();
+  check((await reads(carla)) === 0, "a removed member reads the group");
+  await noEnglish(carla);
+  // a new key is in every group
+  await replace(bruno);
+  await said(bruno, T.done.keyReplaced);
+  await card(bruno, T.groups.title).getByText(T.groups.member, { exact: true }).nth(1).waitFor();
+  check((await bruno.p.getByRole("alert").count()) === 0, "replacing the key left something undone");
+  await follow(bruno, link);
+  await bruno.p.locator("input[name=donate]").fill("1");
+  await press(bruno, T.fund.title, T.fund.donate);
+  await said(bruno, T.done.donated);
+
+  const refusal = (status, error, detail) => (route) =>
+    route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error, detail }) });
+  const moved = "https://gas.example.org";
+  const kept = (w) => w.p.evaluate(() => Object.keys(localStorage).filter((name) => name.startsWith("group:")).length);
+  const emma = await person("emma");
+  // what is no group is refused, and nothing is kept of it
+  await emma.p.locator("input[name=join-group]").fill(choir.slice(0, -1));
+  await press(emma, T.groups.askTitle, T.groups.ask);
+  await refused(emma, T.refusals.notAnIdentifier);
+  await noEnglish(emma);
+  check((await kept(emma)) === 0, "something is kept of a request for what is no group");
+  // a server with no room: the request is kept, and sent again later
+  await follow(emma, link);
+  await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
+  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await refused(emma, T.refusals.tooManyWaiting);
+  await noEnglish(emma);
+  check((await kept(emma)) === 1, "a request kept for later is not kept");
+  // the person's list is brought up to date meanwhile, and then the server
+  // refuses it for its group: nothing of it stays, here or in the list
+  await follow(emma, link);
+  await once(emma, "**/kel", refusal(410, "movedAway", moved));
+  await press(emma, T.account.outside, T.groups.sendAgain);
+  await refused(emma, T.problem.movedTo(moved));
+  await card(emma, T.groups.joinTitle).waitFor();
+  check((await kept(emma)) === 0, "a request refused for its group is kept");
+  await follow(emma, link);
+  await card(emma, T.groups.joinTitle).waitFor();
+  check((await kept(emma)) === 0, "a request refused for its group came back from the list");
+  // with room again it is sent, and sent again if it did not arrive
+  await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
+  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await press(emma, T.account.outside, T.groups.sendAgain);
+  await card(emma, T.account.outside).locator("code.request").waitFor();
+  // a group that moved says where it went
+  await anna.p.route("**/groups/*", refusal(410, "movedAway", moved));
+  await press(anna, T.group.title, T.group.readAgain);
+  await refused(anna, T.problem.movedTo(moved));
+
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  await close();
   return result;
 }

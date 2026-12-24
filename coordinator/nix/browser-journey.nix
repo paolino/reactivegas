@@ -15,6 +15,7 @@
   languages,
   sweep,
   carrying,
+  people,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
@@ -27,6 +28,7 @@ let
     const offers = eval(fs.readFileSync("${offers}", "utf8"));
     const languages = eval(fs.readFileSync("${languages}", "utf8"));
     const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
+    const people = eval(fs.readFileSync("${people}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
@@ -53,11 +55,11 @@ let
         const inLanguage = async (code) => {
           const words = speaking(code);
           const done = await Promise.all([
-            journey(await visit(open, code), words).then((r) => JSON.stringify(r)),
+            journey(await visit(open, code), people, words).then((r) => JSON.stringify(r)),
             carrying(await visit(open, code), words),
             asking(await visit(onRequest, code), allow, words),
-            finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, words),
-            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, words),
+            finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
+            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
           ]);
           return done.map((line) => code + ": " + line).join("\n");
         };
