@@ -1,9 +1,10 @@
 # Uso
 
 Un gruppo d'acquisto mette insieme il denaro, lo impegna negli acquisti e decide
-con i voti dei suoi responsabili. Ogni azione è firmata da chi la compie. La
-pagina web e la riga di comando fanno le stesse cose, e in un gruppo ognuno può
-usare quella che preferisce. Il programma parla inglese.
+con i voti dei suoi responsabili. Ogni azione è firmata da chi la compie. In un
+gruppo ognuno può usare la pagina web o la riga di comando. Fanno le stesse cose,
+ma un cambio delle regole del gruppo si propone dalla riga di comando. Il
+programma parla inglese.
 
 ## Chi è chi
 
@@ -28,7 +29,7 @@ hanno dato.
 
 | Per | Premi |
 | --- | --- |
-| nominare un responsabile | **Propose as admin** accanto al nome; gli altri responsabili premono **Approve** sotto **Proposals** |
+| nominare un responsabile | **Propose as admin** accanto al nome, poi **Approve** sotto **Proposals**: gli altri responsabili, o tu se sei l'unico |
 | mettere sul conto i contanti di un membro | **They gave me cash**, sotto **Record cash** |
 | aprire un acquisto | **Open**, sotto **Open a purchase** |
 | partecipare a un acquisto | **Pledge**; il referente risponde con **Accept** |

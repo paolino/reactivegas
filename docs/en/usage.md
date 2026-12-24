@@ -1,9 +1,9 @@
 # Usage
 
 A buying group puts money together, pledges it to purchases, and decides by the
-votes of its admins. Every action is signed by the person who does it. The web
-page and the command line do the same things, and members of one group can use
-either.
+votes of its admins. Every action is signed by the person who does it. Members of
+one group can use the web page or the command line. They do the same things,
+except that a change of the group's rules is proposed from the command line.
 
 ## Who is who
 
@@ -28,7 +28,7 @@ given.
 
 | To | Press |
 | --- | --- |
-| make a member an admin | **Propose as admin** beside their name; other admins **Approve** it under **Proposals** |
+| make a member an admin | **Propose as admin** beside their name, then **Approve** under **Proposals**: the other admins, or you when you are the only one |
 | put a member's cash on their account | **They gave me cash**, under **Record cash** |
 | start a purchase | **Open**, under **Open a purchase** |
 | take part in a purchase | **Pledge**; the buyer answers with **Accept** |
