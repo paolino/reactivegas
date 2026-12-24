@@ -107,6 +107,7 @@ en =
       , write: "Write the email"
       , copy: "Copy the text"
       , otherwise: \address -> "If your mail program does not open, copy the text and send it to " <> address <> "."
+      , identifier: "Your identifier. The email has it at the end; if you talk with them in another way, send them this."
       , lookAgain: "They said yes: look again"
       , also: "You can also "
       , ownServer: "run Reactivegas on your own server"

@@ -72,7 +72,8 @@ Apri nel browser l'indirizzo del server. Sul computer dove gira
 
 Se il server dà un gruppo solo su richiesta, al suo posto trovi **Chiedi un nuovo
 gruppo**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **Hanno
-detto sì: guarda di nuovo**.
+detto sì: guarda di nuovo**. Se hai già parlato con chi gestisce il server, sotto il
+modulo c'è il tuo identificativo: manda quello.
 
 ### Far entrare le persone
 

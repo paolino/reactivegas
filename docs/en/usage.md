@@ -68,7 +68,8 @@ Open the server's address in a browser. On the computer that runs
 
 If the server gives groups only on request, you find **Ask for a new group**
 instead: fill in the form, send the email it writes, and after a yes press
-**They said yes: look again**.
+**They said yes: look again**. If you have already talked with whoever runs the server,
+your identifier is under the form: send them that.
 
 ### Bring people in
 

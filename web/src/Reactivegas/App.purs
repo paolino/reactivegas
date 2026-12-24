@@ -1208,26 +1208,20 @@ letter st me address = card w.letter.title $
   , longField st "ask-place" w.letter.place
   , longField st "ask-why" w.letter.why
   ]
+    <> email
     <>
-      if Array.any (eq "" <<< snd) told then
-        [ note w.letter.fillIn ]
-      else
-        [ row
-            [ HH.a [ cls "button", HP.href (Browser.mailto address subject body) ] [ HH.text w.letter.write ]
-            , button st (Copy _.done.emailCopied body) w.letter.copy
-            ]
-        , note (w.letter.otherwise address)
-        , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
-          else HH.text ""
-        ]
-          <>
-            [ row [ button st LookAgain w.letter.lookAgain ]
-            , HH.p [ cls "note" ]
-                [ HH.text w.letter.also
-                , HH.a [ HP.href w.letter.ownServerAt ] [ HH.text w.letter.ownServer ]
-                , HH.text "."
-                ]
-            ]
+      [ note w.letter.identifier
+      , HH.code_ [ HH.text me ]
+      , row
+          [ button st (Copy _.done.identifierCopied me) w.group.copyIdentifier
+          , button st LookAgain w.letter.lookAgain
+          ]
+      , HH.p [ cls "note" ]
+          [ HH.text w.letter.also
+          , HH.a [ HP.href w.letter.ownServerAt ] [ HH.text w.letter.ownServer ]
+          , HH.text "."
+          ]
+      ]
   where
   w = st.words
   typed key = String.trim (fromMaybe "" (Object.lookup key st.inputs))
@@ -1238,6 +1232,17 @@ letter st me address = card w.letter.title $
     , Tuple w.letter.whereItIs (typed "ask-place")
     , Tuple w.letter.whySwitch (typed "ask-why")
     ]
+  email =
+    if Array.any (eq "" <<< snd) told then [ note w.letter.fillIn ]
+    else
+      [ row
+          [ HH.a [ cls "button", HP.href (Browser.mailto address subject body) ] [ HH.text w.letter.write ]
+          , button st (Copy _.done.emailCopied body) w.letter.copy
+          ]
+      , note (w.letter.otherwise address)
+      , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
+        else HH.text ""
+      ]
   subject = w.letter.subject (typed "ask-name")
   body = String.joinWith "\n\n"
     ( map (\(Tuple what text) -> what <> ":\n" <> text) told
