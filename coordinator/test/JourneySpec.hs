@@ -980,6 +980,30 @@ filled = describe "with a limit that a stranger has filled" $ do
             late <- request w "erin" group []
             says w "anna" ["group", "add", late, "--yes"] "is a member"
 
+    -- The request holds the first event alone: who replaced their key while
+    -- waiting has to send the replacement again
+    it "who replaced their key while waiting, and lost the place, goes on with the new one" $
+        withServer $ \w -> do
+            (carla, early) <- rekeyedAndForgotten w
+            says w "anna" ["group", "add", early, "--yes"] "is a member"
+            eventsOf w carla `shouldReturn` 1
+            (code, _, err) <- command w "carla" ["group", "present"]
+            (code, "older key" `isInfixOf` err) `shouldBe` (ExitSuccess, True)
+            -- the two changes that move to the new key, and what was signed
+            eventsOf w carla `shouldReturn` 4
+            says w "carla" ["group", "present"] "taking part"
+
+    it "who lost the place before being added asks again by using the program" $
+        withServer $ \w -> do
+            (carla, early) <- rekeyedAndForgotten w
+            (_, _, err) <- command w "carla" ["group", "show"]
+            err `shouldSatisfy` ("no admin has added you yet" `isInfixOf`)
+            err `shouldSatisfy` (not . ("another computer" `isInfixOf`))
+            says w "anna" ["group", "add", early, "--yes"] "is a member"
+            (code, _, _) <- command w "carla" ["group", "present"]
+            code `shouldBe` ExitSuccess
+            eventsOf w carla `shouldReturn` 4
+
     it "identities of no group here: the longest waiting gives way, and founding goes on" $
         withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -1109,6 +1133,19 @@ filled = describe "with a limit that a stranger has filled" $ do
             one >>= \case
                 (200, _) | n < 5000 -> go (n + 1)
                 refused -> pure (n, refused)
+    -- Carla asks, replaces their key while waiting, and loses the place to
+    -- strangers
+    rekeyedAndForgotten w = do
+        _ <- start w "anna" ["bruno"]
+        group <- groupOf w "anna"
+        member w "carla"
+        early <- request w "carla" group []
+        carla <- asker early
+        says w "carla" ["new-key"] "replaced"
+        at <- reach (address w)
+        replicateM_ 250 (made (somebody at (Join (T.pack group))))
+        eventsOf w carla `shouldReturn` 0
+        pure (carla, early)
     -- Who sent this request
     asker =
         either (fail . T.unpack) (pure . T.unpack . eventPrefix . Keri.Kel.event . requestEvent)

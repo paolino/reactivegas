@@ -225,13 +225,43 @@ signedIn :: Home -> Mine -> IO (Either Problem Actor)
 signedIn h m = do
     server <- connect (Locked.server (held m))
     let seeds = keysOf h m
-    fmap (\s -> Actor m server s seeds) <$> signIn server (identity (held m)) seeds
+        entered = fmap (\s -> Actor m server s seeds) <$> signIn server (identity (held m)) seeds
+    entered >>= \case
+        -- Who waits to be added can lose the place to another: the first
+        -- event, which the request holds, takes one again
+        Left (Refused "notProven" _)
+            | not (unsent m)
+            , Just asked <- request m >>= either (const Nothing) Just . readRequest -> do
+                offer server (requestEvent asked)
+                entered
+        answer -> pure answer
 
 actor :: Home -> Mine -> IO Actor
 actor h m = signedIn h m >>= believed . pure
 
 current :: Home -> IO (Home, Actor)
-current h = (,) h <$> (chosen h >>= actor h)
+current h = do
+    m <- chosen h
+    a <- actor h m
+    (h,) <$> caughtUp h m a
+
+{- | The server can hold an older key than the one kept here: an admin who
+adds somebody who had lost their place sends their first event alone. The
+replacement is then sent again.
+-}
+caughtUp :: Home -> Mine -> Actor -> IO Actor
+caughtUp h m a =
+    ownHistory (session a) >>= \case
+        Right kel
+            | Just (Just _) <- replacement (secrets h) (tag (held m)) kel ->
+                moveKeys h m >>= \case
+                    Nothing -> do
+                        T.hPutStrLn stderr "The server had an older key of yours in this group: the newer one was sent again."
+                        actor h m
+                    Just why -> do
+                        T.hPutStrLn stderr ("The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why)
+                        pure a
+        _ -> pure a
 
 believed :: IO (Either Problem a) -> IO a
 believed act = act >>= either (stop . told) pure
