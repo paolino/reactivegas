@@ -50,7 +50,7 @@ let
       ];
       shellHook = ''
         if [ -f reactivegas-coordinator.cabal ]; then
-          printf 'packages:\n  ${kelgroups}\n  ${keri-hs}\n' > cabal.project.local
+          printf 'packages:\n  ${kelgroups}\n  ${keri-hs}\n\npackage reactivegas-coordinator\n  tests: True\n' > cabal.project.local
         fi
       '';
     };

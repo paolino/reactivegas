@@ -132,7 +132,7 @@ jobs:
       - name: Build in the development shell
         run: |
           cd coordinator
-          nix --quiet develop --command cabal build all --enable-tests
+          nix --quiet develop --command cabal build all
 
   # The Lean jobs enter `.#lean`: the same Lean as the default shell, without
   # the Haskell toolchain, so they do not wait for it to be built.
