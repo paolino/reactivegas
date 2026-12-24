@@ -115,12 +115,55 @@ async (page) => {
   await said(tablet, "Your identity is in this browser");
   check((await tablet.locator("code").first().innerText()) === who, "somebody else came out of the file");
 
+  // a copy that cannot be read is not written over
+  const leave = async (p) => {
+    await fill(p, mine, "identity-name", "Anna");
+    await fill(p, mine, "identity-password", words);
+    await fill(p, mine, "identity-again", words);
+    await press(p, mine, "Update the copy on the server");
+  };
+  let written = 0;
+  computer.on("request", (r) => (written += r.method() === "POST" && r.url().endsWith("/copies") ? 1 : 0));
+  const reading = /\/copies\/(?!of\/)/;
+  await computer.route(reading, (r) => r.fulfill({ status: 503 }));
+  await leave(computer);
+  await computer.getByRole("alert").waitFor();
+  check(written === 0, "a copy that was not read was written over");
+  await computer.unroute(reading);
+
+  // the phone changes the copy while the computer replaces the key: whoever
+  // opens it afterwards has the new key, and the one after it
+  let beaten = false;
+  await computer.route("**/copies", async (r) => {
+    if (!beaten) {
+      beaten = true;
+      await leave(phone);
+      await said(phone, "A locked copy is on the server");
+    }
+    await r.continue();
+  });
+  await fill(computer, mine, "identity-name", "Anna");
+  await fill(computer, mine, "identity-password", words);
+  await press(computer, mine, "Replace my key");
+  await said(computer, "on any device");
+  check(beaten && (await computer.getByRole("alert").count()) === 0, "the copy lost the new key");
+  const next = await visit(group);
+  await open(next, first, "Anna", words);
+  await said(next, "Your identity is in this browser.");
+  await unfold(next);
+  await fill(next, mine, "identity-name", "Anna");
+  await fill(next, mine, "identity-password", words);
+  await press(next, mine, "Replace my key");
+  await said(next, "on any device");
+  await open(computer, mine, "Anna", words);
+  await said(computer, "Your identity is in this browser.");
+
   // the copy is gone when it is deleted
   await press(computer, mine, "Delete the copy on the server");
   await said(computer, "was deleted");
   const last = await visit(url);
   await open(last, first, "Anna", words);
   await refused(last, "no copy for this name and password");
-  for (const p of [computer, phone, tablet, last]) await p.context().close();
+  for (const p of [computer, phone, tablet, next, last]) await p.context().close();
   return "one identity, by the server and by a file";
 }
