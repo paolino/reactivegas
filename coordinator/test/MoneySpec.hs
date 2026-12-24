@@ -1,13 +1,13 @@
 module MoneySpec (spec) where
 
-import Data.Either (isRight)
+import Data.Either (isLeft, isRight)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text, pack)
 import KelGroups.App (Change (..), Happening (..))
 import KelGroups.GroupView (GroupView, viewOf)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), QuestionKind (..), Threshold, Verdict (..))
-import Reactivegas.Json (decodeEvent, encodeEvent)
+import Reactivegas.Json (decodeEvent, encodeEvent, largestAmount)
 import Reactivegas.Money
 import Test.Hspec hiding (pending)
 import Test.QuickCheck hiding (Positive)
@@ -15,6 +15,10 @@ import Test.QuickCheck hiding (Positive)
 -- | More than half of the admins.
 moreThanHalf :: Threshold
 moreThanHalf n = n `div` 2 + 1
+
+-- | At least half of the admins; nobody at all is enough of none.
+half :: Threshold
+half n = (n + 1) `div` 2
 
 anna, bruno, carla, dora, elio :: Text
 anna = "anna"
@@ -125,18 +129,56 @@ spec = do
             let s = orDie $ run allPresent [(bruno, CastBallot "q" Assent)] asked
                 onlyBruno = withSilent [anna, carla]
             authorizations s `shouldBe` []
-            map authorizationTarget (authorizations (silent onlyBruno s))
-                `shouldBe` [ClosePermission "oil"]
+            map (\a -> (authorizationTarget a, authorizationVerdict a)) (authorizations (silent onlyBruno s))
+                `shouldBe` [(ClosePermission "oil", Positive)]
         it "do not decide with an old vote" $ do
             let s = orDie $ run allPresent [(carla, CastBallot "q" Assent)] asked
             authorizations (silent (withSilent [anna, carla]) s)
                 `shouldBe` []
-        it "leave a question open when nobody is present" $
-            silent (withSilent [anna, bruno, carla]) asked
+        it "decide nothing when nobody is present, even if the rule asks for no votes" $
+            applyChange
+                (Happening (WentSilent [anna, bruno, carla]) allPresent (withSilent [anna, bruno, carla]) half)
+                asked
                 `shouldBe` asked
+        it "do not get an old vote back by losing the role" $ do
+            let quiet = withSilent [anna]
+                demoted = viewOf everyone [bruno, carla] []
+                s =
+                    applyChange (Happening (Revoked anna) quiet demoted moreThanHalf)
+                        . applyChange (Happening (WentSilent [anna]) allPresent quiet moreThanHalf)
+                        . orDie
+                        $ run allPresent [(anna, CastBallot "q" Assent)] asked
+            authorizations (orDie (run demoted [(bruno, CastBallot "q" Assent)] s))
+                `shouldBe` []
         it "can still have their cash collected" $
             run (withSilent [anna]) [(bruno, TransferCash anna 150)] started
                 `shouldSatisfy` isRight
+
+    describe "amounts" $ do
+        it "are never negative" $ do
+            run allPresent [(anna, Withdraw bruno (-5))] noMoney
+                `shouldBe` Left AmountNegative
+            run allPresent [(anna, Deposit bruno (-5))] noMoney
+                `shouldBe` Left AmountNegative
+        it "too large to be read the same everywhere are not events" $ do
+            decodeEvent (encodeEvent (Donate largestAmount)) `shouldSatisfy` isRight
+            decodeEvent (encodeEvent (Donate (largestAmount + 1)))
+                `shouldSatisfy` isLeft
+        it "returned to the members are the ones voted" $ do
+            let voted =
+                    orDie $
+                        run
+                            allPresent
+                            [ (anna, Donate 100)
+                            , (bruno, AskBound "s" (EqualShare 2))
+                            , (anna, CastBallot "s" Assent)
+                            , (carla, CastBallot "s" Assent)
+                            ]
+                            noMoney
+            run allPresent [(bruno, ShareOut 9)] voted
+                `shouldBe` Left NoAuthorization
+            commonFund (orDie (run allPresent [(bruno, ShareOut 2)] voted))
+                `shouldBe` 90
 
     describe "removing an admin" $ do
         let without who = viewOf (filter (/= who) everyone) (filter (/= who) [anna, bruno, carla])

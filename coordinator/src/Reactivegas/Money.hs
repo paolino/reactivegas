@@ -50,7 +50,14 @@ import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, mapMaybe)
 import Data.Text (Text)
 import KelGroups.App (Change (..), Happening (..))
-import KelGroups.GroupView (GroupView, hasAdmin, isAdmin, isMember, members)
+import KelGroups.GroupView
+    ( GroupView
+    , hasAdmin
+    , isAdmin
+    , isMember
+    , members
+    , silentAdmins
+    )
 import KelGroups.Vote.Event (VoteEvent (..))
 import KelGroups.Vote.Fold
     ( applyVoteEventChecked
@@ -59,6 +66,7 @@ import KelGroups.Vote.Fold
     )
 import KelGroups.Vote.State
     ( ClosureRecord (..)
+    , Question (..)
     , VoteState (..)
     , emptyVoteState
     , lookupQuestion
@@ -463,6 +471,9 @@ cancelled, the pledges refunded and their cash box charged to the common
 fund. Someone leaving the group leaves their account to the common fund,
 and the questions they proposed are closed as refused.
 
+A vote that stopped counting because its admin went silent does not come
+back when they lose the role: only their own signature could do that.
+
 Every change can alter who votes, so the open questions are judged again:
 one can close although nobody voted.
 -}
@@ -476,9 +487,22 @@ applyChange Happening{change, before, after, threshold} s =
             | hasAdmin k before && not (hasAdmin k after) -> windUp k s
         _ -> s
     departed = case change of
-        Removed k -> closeProposerQuestions k (votes s)
+        Removed k -> closeProposerQuestions k (quiet k)
+        Revoked k -> quiet k
         _ -> votes s
+    quiet k
+        | k `elem` silentAdmins before = withoutBallots k (votes s)
+        | otherwise = votes s
     swept = sweepClosures threshold after departed
+
+withoutBallots :: Text -> VoteState -> VoteState
+withoutBallots k vs = vs{openQuestions = map (fmap without) (openQuestions vs)}
+  where
+    without q =
+        q
+            { questionAssents = filter (/= k) (questionAssents q)
+            , questionDissents = filter (/= k) (questionDissents q)
+            }
 
 absorb :: Text -> Money -> Money
 absorb k s =

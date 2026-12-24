@@ -7,14 +7,18 @@ Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 
 The application data of a signed group action is one object with the tag
-@t@ and exactly the fields of its event: an unknown tag or an extra field
-is an error, so two readers never see different events in the same bytes.
-Amounts are JSON integers.
+@t@ and exactly the fields of its event; an unknown tag or an extra field
+is an error. A key written twice cannot get this far: signatures are
+checked over the canonical bytes, where every key appears once.
+
+Amounts are JSON integers no larger than 'largestAmount', far below the
+point where a reader using floating-point numbers would round them.
 -}
 module Reactivegas.Json
     ( encodeEvent
     , decodeEvent
     , encodeMoney
+    , largestAmount
     , refusalName
     ) where
 
@@ -103,7 +107,7 @@ parseEvent = withObject "event" $ \o -> do
     let only = exactly o
         purchase = o .: "purchase"
         member = o .: "member"
-        amount = o .: "amount"
+        amount = o .: "amount" >>= bounded
         question = o .: "question"
     case t :: Text of
         "openPurchase" -> only ["purchase"] *> (OpenPurchase <$> purchase)
@@ -160,8 +164,18 @@ parseTarget = withObject "target" $ \o -> do
     case t :: Text of
         "purchase" ->
             exactly o ["purchase"] *> (ClosePermission <$> o .: "purchase")
-        "share" -> exactly o ["amount"] *> (EqualShare <$> o .: "amount")
+        "share" -> exactly o ["amount"]
+                *> (EqualShare <$> (o .: "amount" >>= bounded))
         other -> fail ("unknown target " <> show other)
+
+-- | Ten billion euros, in cents.
+largestAmount :: Integer
+largestAmount = 1_000_000_000_000
+
+bounded :: Integer -> Parser Integer
+bounded v
+    | abs v <= largestAmount = pure v
+    | otherwise = fail "an amount too large"
 
 -- | The object has the tag, these fields and nothing else.
 exactly :: Object -> [Text] -> Parser ()
