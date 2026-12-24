@@ -101,9 +101,9 @@ $ reactivegas group approve FKq
   four, three of five. The others approve: the person who proposed can approve
   only when no other admin is active. A removed admin is no longer an admin.
 - With three or more admins, **the admin who would be removed or unmade has no say**
-  on it: they are not counted, and neither is their approval. Of three admins, the one
-  other approves; of four, both others; of five, two of the three others. With two
-  admins, the other one must agree.
+  on it: their approval does not count, and at least half of the other admins must
+  approve. Of three admins that is one of the two others, of four or five it is two.
+  As always, not the one who proposed it. With two admins, the other one must agree.
 - An open proposal is judged against the admins the group has at that moment.
 - **Paying for a purchase** needs the part of the admins chosen with `--majority`.
 
