@@ -13,7 +13,7 @@ import Data.Argonaut.Core (Json, jsonEmptyObject, stringify)
 import Data.Argonaut.Encode ((:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
-import Data.Maybe (Maybe(..), isJust, maybe)
+import Data.Maybe (Maybe(..), maybe)
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Reactivegas.Browser as Browser
@@ -108,15 +108,20 @@ standing secrets entry =
   where
   told t
     | t.error == "notAMember" = "you are not a member"
+    | t.error == wrongKeys.error && Home.unsent entry = "not sent to the server yet"
     | otherwise = t.detail
 
--- | Send the first event of an identity, again if it was sent already.
+-- | Send the first event of an identity, again if it was sent already, and
+-- | note that the server took it.
 announced :: Array String -> Entry -> Aff (Either Trouble Unit)
 announced secrets entry = case entry.pending of
   Nothing -> pure (Right unit)
-  Just { event, signed } -> case parsed event of
+  Just pending -> case parsed pending.event of
     Left t -> pure (Left t)
-    Right (json :: Json) -> announce secrets entry { event: json, signed }
+    Right (json :: Json) ->
+      announce secrets entry { event: json, signed: pending.signed } >>>= \_ -> do
+        liftEffect (Home.keep entry { pending = Just pending { sent = true } })
+        pure (Right unit)
 
 -- | Put one identity on the keys of the newest secret.
 moveKeys :: Array String -> Entry -> Aff (Either Trouble Unit)
@@ -125,7 +130,7 @@ moveKeys secrets entry = go 3
   go :: Int -> Aff (Either Trouble Unit)
   go tries = signIn secrets entry >>= case _ of
     -- What never reached the server has no key to replace
-    Left t | t.error == wrongKeys.error && (isJust entry.pending || Home.founding entry) -> pure (Right unit)
+    Left t | t.error == wrongKeys.error && Home.unsent entry -> pure (Right unit)
     Left t -> pure (Left t)
     Right actor ->
       history actor >>>= \events ->

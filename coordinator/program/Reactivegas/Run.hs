@@ -218,6 +218,7 @@ told = \case
     Unreachable e -> "The server does not answer. " <> e
     Refused "notProven" _ -> replaced
     Refused "notSignedIn" _ -> replaced
+    Refused "tooManyWaiting" _ -> "This server holds too many identities that are in no group yet. Try again another day, or ask an admin of the group for its link. (tooManyWaiting)"
     Refused "notAMember" _ -> "You are not a member of this group: no admin has added you yet, or you are no longer in it. (notAMember)"
     Refused name detail -> "Refused: " <> detail <> " (" <> name <> ")"
     NotBelievable e -> "What the server shows does not hold together: " <> e
@@ -245,7 +246,7 @@ sync folder server = go (5 :: Int)
             Right (theirs, newestList) -> do
                 let here = [g{Locked.server = server} | g <- theirs]
                     others = [g | g <- here, identity g `notElem` map (identity . held) (mine h)]
-                h' <- keep folder $ \k -> foldl (flip remember) k [Mine g Nothing False | g <- others]
+                h' <- keep folder $ \k -> foldl (flip remember) k [Mine g Nothing False False | g <- others]
                 let onIt = [held m | m <- mine h', Locked.server (held m) == server]
                     merged = together here onIt
                 if maybe (null merged) ((== merged) . fst) newestList
@@ -339,7 +340,7 @@ askToJoin folder server gid introduce = do
         Nothing -> stop "You are in this group already, or founded it."
     to <- connect server
     believed (announce to (identity (held m)) (keysOf h m) (requestEvent asked))
-    _ <- keep folder $ \k -> (remember m k){inUse = Just gid}
+    _ <- keep folder $ \k -> (remember m{unsent = False} k){inUse = Just gid}
     _ <- synced folder server
     T.putStrLn "Send this request to an admin of the group, who adds you with: reactivegas group add REQUEST"
     T.putStrLn (writeRequest asked)
@@ -354,7 +355,7 @@ askToJoin folder server gid introduce = do
         asked <-
             maybe wrongKeys pure (requestToJoin gid (secrets h) tag vouching)
         let held' = GroupIdentity server gid (eventPrefix (Keri.event (requestEvent asked))) tag
-            m = Mine held' (Just (writeRequest asked)) False
+            m = Mine held' (Just (writeRequest asked)) False True
         -- Saved first: an identity the server knows is never lost here
         _ <- keep folder (myself m . remember m)
         pure m
@@ -445,7 +446,7 @@ moveKeys h m = go (3 :: Int)
     go tries =
         signedIn h m >>= \case
             -- What never reached the server has no key to replace
-            Left (Refused "notProven" _) | founding m || isJust (request m) -> pure Nothing
+            Left (Refused "notProven" _) | founding m || unsent m -> pure Nothing
             Left e -> pure (Just (told e))
             Right a ->
                 ownHistory (session a) >>= \case
@@ -544,7 +545,7 @@ settle folder server (Kept theirSecrets theirGroups theirNames) = do
     for_ (listToMaybe [e | null opened, null refused, Left e <- tried]) (stop . told)
     when (not (null refused) && null opened) $
         stop "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
-    let theirs = [Mine g Nothing False | g <- groups]
+    let theirs = [Mine g Nothing False False | g <- groups]
         first = group <$> listToMaybe onIt
     new <- createHome folder (Home server theirSecrets theirs first theirNames)
     unless new $ do
@@ -906,6 +907,7 @@ listGroups folder h0 = do
             signedIn h m >>= \case
                 Left (Refused "notProven" _)
                     | founding m -> pure "not created yet"
+                    | unsent m -> pure "your request has not reached the server: ask again with join --group"
                 Left e -> pure (told e)
                 Right a ->
                     look a >>= \case
@@ -933,13 +935,14 @@ create folder h0 rules = do
             tag <- random
             event <- maybe (stop "There is no secret here.") pure (identityFor Found Nothing (secrets h) tag)
             let i = eventPrefix (Keri.event event)
-            pure (Mine (GroupIdentity server i i tag) Nothing True)
+            pure (Mine (GroupIdentity server i i tag) Nothing True True)
     -- A group not created yet is in use only if there is no other
     _ <- keep folder $ \k -> (myself m (remember m k)){inUse = inUse k <|> Just (group (held m))}
     let i = identity (held m)
     to <- connect server
     -- The inception on the secrets of the time it was made
     for_ (inceptionOf h m) (believed . announce to i (keysOf h m))
+    _ <- keep folder (remember m{unsent = False})
     a <- actor h m
     moment <- now
     (digest, answer) <- send a [] moment Nothing (Genesis (settings rules))
@@ -948,7 +951,7 @@ create folder h0 rules = do
         Left (Refused "notAllowed" detail) ->
             stop (detail <> " Your identifier, to send them: " <> i <> " (notAllowed)")
         Left e -> stop (told e)
-    _ <- keep folder $ \k -> (remember m{founding = False} k){inUse = Just i}
+    _ <- keep folder $ \k -> (remember m{founding = False, unsent = False} k){inUse = Just i}
     _ <- synced folder server
     T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
     T.putStrLn i

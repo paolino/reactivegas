@@ -23,7 +23,7 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status503, statusCode)
+import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status429, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
@@ -188,6 +188,38 @@ main = hspec $
                     says w "anna" ["group", "present"] ""
                 says w "anna" ["group", "use", here] "You are a member"
                 says w "anna" ["group", "present"] ""
+
+        it "says what to do when the server has no room, and sends the request later" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            full w $ \there -> do
+                refuses w "bruno" ["join", "--server", there, "--group", group] "Try again another day"
+                says w "bruno" ["group", "list"] "has not reached the server"
+            asked <- request w "bruno" group []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            says w "bruno" ["group", "list"] "you are a member"
+
+        it "does not call a key replaced in a group where the server refuses it" $ withServer $ \w ->
+            withSystemTempDirectory "reactivegas" $ \elsewhere -> do
+                port <- freePort
+                _ <- start w "bruno" []
+                here <- groupOf w "bruno"
+                member w "anna"
+                asked <- request w "anna" here []
+                says w "bruno" ["group", "add", asked, "--yes"] "is a member"
+                serving port elsewhere $ \v -> do
+                    _ <- output w "anna" ["join", "--server", address v]
+                    _ <- create w{address = address v} "anna"
+                    pure ()
+                createDirectory (folderOf w </> "old")
+                copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "old" </> "identity.json")
+                (partly, _, _) <- command w "anna" ["new-key"]
+                partly `shouldBe` ExitFailure 1
+                serving port elsewhere $ \_ -> do
+                    (code, _, err) <- command w "old" ["new-key"]
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` (("In group " <> take 10 here <> " it could not be replaced") `isInfixOf`)
 
         it "takes only the names it is reached under" $ withServer $ \w -> do
             _ <- start w "anna" []
@@ -624,6 +656,20 @@ unnamed :: World -> (String -> IO a) -> IO a
 unnamed w use = do
     port <- freePort
     through w{spare = port} (const (pure False)) (const (pure ())) (const (pure ())) use
+
+-- | The server behind somebody who answers new identities as a full one does.
+full :: World -> (String -> IO a) -> IO a
+full w use = do
+    manager <- Http.newManager Http.defaultManagerSettings
+    let app req respond
+            | requestMethod req == "POST" && rawPathInfo req == "/kel" =
+                respond (responseLBS status429 [] "{\"error\":\"tooManyWaiting\",\"detail\":\"full\"}")
+            | otherwise = do
+                body <- strictRequestBody req
+                to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+                r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = kept req} manager
+                respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+    standing (spare w) app use
 
 -- | Somebody standing at a port, while the action runs.
 standing :: PortNumber -> Application -> (String -> IO a) -> IO a

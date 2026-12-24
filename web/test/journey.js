@@ -10,7 +10,7 @@ async (page) => {
     context.setDefaultTimeout(8000);
     const p = await context.newPage();
     // refusals the page expects show here too: not signed in, not a member, not there
-    p.on("console", (m) => m.type() === "error" && !/status of (401|403|404|422)/.test(m.text()) && problems.push(name + ": " + m.text()));
+    p.on("console", (m) => m.type() === "error" && !/status of (401|403|404|410|422|429)/.test(m.text()) && problems.push(name + ": " + m.text()));
     p.on("pageerror", (e) => problems.push(name + ": " + e.message));
     await p.goto(url);
     await p.getByRole("button", { name: "Create my identity" }).click();
@@ -227,7 +227,21 @@ async (page) => {
   await bruno.p.locator("input[name=donate]").fill("1");
   await press(bruno, card(bruno, "Common fund"), "Record a donation");
   await said(bruno, "Added to the common fund.");
+  // a server with no room: the request is kept, and sent again later
+  const emma = await person("emma");
+  await follow(emma, link);
+  const refusal = (status, error, detail) => (route) =>
+    route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error, detail }) });
+  await emma.p.route("**/kel", refusal(429, "tooManyWaiting", ""), { times: 1 });
+  await press(emma, card(emma, "Join this group"), "Ask to join");
+  await refused(emma, "Try again another day");
+  await press(emma, card(emma, outsider), "Send it again");
+  await card(emma, outsider).locator("code.request").waitFor();
+  // a group that moved says where it went
+  await anna.p.route("**/groups/*", refusal(410, "movedAway", "https://gas.example.org"));
+  await press(anna, card(anna, "This group"), "Read again");
+  await refused(anna, "This group has moved to https://gas.example.org");
   if (problems.length) throw new Error(JSON.stringify(problems));
-  for (const w of [anna, bruno, carla, dora]) await w.p.context().close();
+  for (const w of [anna, bruno, carla, dora, emma]) await w.p.context().close();
   return result;
 }

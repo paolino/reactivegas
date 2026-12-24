@@ -32,8 +32,16 @@ request go = do
     Left e -> Left { error: "noAnswer", detail: "The server does not answer: " <> message e }
     Right { status: 200, body } -> Right body
     Right { status, body } -> Left case parsed body of
-      Right (t :: Trouble) -> t
+      Right (t :: Trouble) -> plainly t
       Left _ -> { error: "status" <> show status, detail: "The server refused this." }
+
+-- | Refusals whose server sentence is not for the person at the page.
+plainly :: Trouble -> Trouble
+plainly t = case t.error of
+  "tooManyWaiting" -> t
+    { detail = "This server holds too many identities that are in no group yet. Try again another day, or ask an admin of the group for its link." }
+  "movedAway" -> t { detail = "This group has moved to " <> t.detail }
+  _ -> t
 
 infixl 1 andThen as >>>=
 

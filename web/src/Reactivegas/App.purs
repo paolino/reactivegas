@@ -338,7 +338,9 @@ refresh = inView >>= case _ of
     home <- H.gets _.home
     liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
       Right l -> H.modify_ _ { loaded = Just l, outside = false }
-      Left t | t.error == "notAMember" -> H.modify_ _ { loaded = Nothing, outside = true }
+      Left t
+        | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
+            H.modify_ _ { loaded = Nothing, outside = true }
       Left t -> failed t
 
 -- | Sign something in the group in view; whether it was recorded.
@@ -381,7 +383,9 @@ askToJoin = do
       Right entry -> do
         home' <- reload
         liftAff (Groups.announced home'.secrets entry) >>= case _ of
-          Left t -> failed t
+          Left t -> do
+            refresh
+            failed t
           Right _ -> do
             H.modify_ \s -> s { inputs = Object.delete "join-group" (Object.delete "introduce" s.inputs) }
             chooseGroup gid
@@ -409,7 +413,7 @@ askToJoin = do
           , group: gid
           , identity: r.identity
           , tag
-          , pending: Just { event: stringify r.event, signed: r.signed, request: Just r.request }
+          , pending: Just { event: stringify r.event, signed: r.signed, request: Just r.request, sent: false }
           }
   -- The identity of this person in a group whose members should know them
   vouching server home there = case Home.entryOf server there home of
@@ -533,7 +537,7 @@ founder = do
               , group: made.identity
               , identity: made.identity
               , tag
-              , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing }
+              , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing, sent: false }
               }
           keep "founder" (encodeJson entry)
           pure (Right entry)
@@ -772,20 +776,27 @@ groupView st g = case Home.entryOf st.server g st.home, st.loaded of
     | otherwise -> [ card "This group" [ HH.code_ [ HH.text g ], row [ button st Refresh "Read again", button st CloseGroup "Another group" ] ] ]
 
 outsideCard :: forall m. State -> Entry -> Html m
-outsideCard st entry = case entry.pending >>= _.request of
-  Just asked -> card "You are not a member of this group"
-    ( [ note "If you have just asked to join, send this request to one of its admins, who adds you with it. The group shows here once you are added."
-      , HH.code [ cls "request" ] [ HH.text asked ]
-      , row [ button st (Copy "Request" asked) "Copy the request" ]
-      , note "Your identifier in this group:"
+outsideCard st entry =
+  if Home.unsent entry then unsent
+  else case entry.pending >>= _.request of
+    Just asked -> card "You are not a member of this group"
+      ( [ note "If you have just asked to join, send this request to one of its admins, who adds you with it. The group shows here once you are added."
+        , HH.code [ cls "request" ] [ HH.text asked ]
+        , row [ button st (Copy "Request" asked) "Copy the request" ]
+        , note "Your identifier in this group:"
+        , HH.code_ [ HH.text entry.identity ]
+        ]
+          <> [ row [ button st Refresh "Read again", button st CloseGroup "Another group" ] ]
+      )
+    Nothing -> card "You are not a member of this group"
+      [ note "No admin has added you, or you are no longer in it. Your identifier in this group:"
       , HH.code_ [ HH.text entry.identity ]
+      , row [ button st Refresh "Read again", button st CloseGroup "Another group" ]
       ]
-        <> [ row [ button st Refresh "Read again", button st CloseGroup "Another group" ] ]
-    )
-  Nothing -> card "You are not a member of this group"
-    [ note "No admin has added you, or you are no longer in it. Your identifier in this group:"
-    , HH.code_ [ HH.text entry.identity ]
-    , row [ button st Refresh "Read again", button st CloseGroup "Another group" ]
+  where
+  unsent = card "You are not a member of this group"
+    [ note "Your request has not reached the server yet."
+    , row [ button st AskToJoin "Send it again", button st CloseGroup "Another group" ]
     ]
 
 field :: forall m. State -> String -> String -> Html m

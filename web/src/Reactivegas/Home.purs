@@ -9,12 +9,12 @@ module Reactivegas.Home
   , addSecrets
   , addPlaces
   , entryOf
-  , founding
   , here
   , keep
   , place
   , read
   , together
+  , unsent
   ) where
 
 import Prelude
@@ -24,7 +24,7 @@ import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (hush)
 import Data.Int as Int
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Traversable (for_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Effect (Effect)
@@ -34,9 +34,9 @@ import Reactivegas.Talk (parsed)
 -- | The identity a person has in one group, as it moves between devices.
 type Place = { server :: String, group :: String, identity :: String, tag :: String }
 
--- | The first event of an identity, kept to send it again, and the request an
--- | admin needs, if it asked to join.
-type Pending = { event :: String, signed :: String, request :: Maybe String }
+-- | The first event of an identity, kept to send it again, the request an
+-- | admin needs, if it asked to join, and whether the server took the event.
+type Pending = { event :: String, signed :: String, request :: Maybe String, sent :: Boolean }
 
 type Entry =
   { server :: String
@@ -51,9 +51,9 @@ type Home = { secrets :: Array String, entries :: Array Entry }
 place :: Entry -> Place
 place e = { server: e.server, group: e.group, identity: e.identity, tag: e.tag }
 
--- | An identity that founds its group: they have one name.
-founding :: Entry -> Boolean
-founding e = e.group == e.identity
+-- | An identity not known to have reached the server.
+unsent :: Entry -> Boolean
+unsent e = maybe false (not <<< _.sent) e.pending
 
 -- | The entries on one server.
 here :: String -> Home -> Array Entry
