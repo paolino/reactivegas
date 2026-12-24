@@ -5,6 +5,7 @@ module Reactivegas.Server
   , Loaded
   , Stopped(..)
   , announce
+  , answered
   , history
   , look
   , memberHistory
@@ -128,6 +129,10 @@ announce secrets entry { event, signed } = do
     Left t, _ -> Left t
     _, Left t -> Left t
     _, _ -> Left notThere
+
+-- | Whether the server answers this person about their group.
+answered :: Actor -> Aff (Either Trouble Unit)
+answered actor = map (\(_ :: { head :: String }) -> unit) <$> get parsed actor ("/groups/" <> actor.entry.group)
 
 -- | Read a group and let the rules rebuild it from its signed histories.
 see :: Actor -> Aff (Either Trouble Loaded)
