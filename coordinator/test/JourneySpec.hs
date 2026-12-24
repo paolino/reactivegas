@@ -9,19 +9,20 @@ people, each with their own keys.
 -}
 module Main (main) where
 
-import Control.Concurrent (forkIO, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
+import Control.Concurrent (forkIO, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, finally, try)
 import Control.Monad (when)
 import Data.Aeson (Value, decode)
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
+import Data.Foldable (for_)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (Status, status200, status409, status503)
+import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
 import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
@@ -155,6 +156,28 @@ main = hspec $
             says w "anna" ["join", "--server", address w] mine
             says w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] ""
             refuses w "anna" ["join", "--server", address w] "already an identity"
+
+        it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
+            manager <- Http.newManager Http.defaultManagerSettings
+            let answered body = do
+                    req <- Http.parseRequest (address w <> "/kel")
+                    res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body} manager
+                    pure (statusCode (Http.responseStatus res), Http.responseBody res)
+                of' n = LB.replicate n 'x'
+                -- without saying how long it is
+                unsaid b = Http.RequestBodyStreamChunked $ \give -> do
+                    left <- newMVar (LB.toChunks b)
+                    give . modifyMVar left $ \case
+                        [] -> pure ([], "")
+                        c : cs -> pure (cs, c)
+            for_ [Http.RequestBodyLBS, unsaid] $ \send -> do
+                (large, said) <- answered (send (of' 65_537))
+                (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
+                -- at the limit it is read, and is no signed action
+                (read', _) <- answered (send (of' 65_536))
+                read' `shouldBe` 400
+            anna <- member w "anna"
+            start w anna []
 
         it "keeps the group when the server starts again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
