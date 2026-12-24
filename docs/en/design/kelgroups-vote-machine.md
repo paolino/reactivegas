@@ -11,7 +11,7 @@ The substrate has two sources.
 
 - **Membership is kelgroups'.** The model imports it from the
   [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
-  revision (`abe36481137aa0635c8415962603a0f1e2163193`, directory
+  revision (`e30907c62cceeca23016bb31246fcd6dda9251ed`, directory
   `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
   Lean.
 - **The interpretation of a log and the vote machine are this repository's**,
@@ -27,26 +27,58 @@ elaboration-time check). A witness shows one case.
 ## Who is a member
 
 A member signs their own actions, each in their own log. A group action
-(`lean:KelGroups.Sovereign.Action`) names its signer and its group, links into
-the signer's log and into the group chain, and carries a payload
+(`lean:KelGroups.Sovereign.Action`) names its signer, its group and its time,
+links into the signer's log and into the group chain, and carries a payload
 (`lean:KelGroups.Sovereign.Payload`). kelgroups decides which actions enter the
-group chain. Who is a member and who is an admin is the replay of that chain
-(`lean:KelGroups.Sovereign.roster`); nothing else stores or decides it. There is
-no membership vote, no proposal and no pending membership store.
+group chain. Who is a member, who is an admin, who is present and which changes
+are waiting for approval are all the replay of that chain
+(`lean:KelGroups.Sovereign.replay`); nothing else stores or decides it.
 
-An action other than the founding one needs a signer who is a member
-(`lean:KelGroups.Sovereign.Admissible`), and every action passes the core rules
-(`lean:KelGroups.Sovereign.membershipOk`):
+The founding action states the group's settings
+(`lean:KelGroups.Sovereign.Config`): after how long without signing a member
+counts as silent, how long a change approved by those present waits, and the
+vote threshold (`lean:KelGroups.Sovereign.ThresholdRule`).
 
-| payload | signed by | required | effect on the roster |
+An action other than the founding one needs a signer who is a member, and every
+action passes the group rules (`lean:KelGroups.Sovereign.membershipOk`,
+`lean:KelGroups.Sovereign.groupOk`):
+
+| payload | signed by | required | effect |
 | --- | --- | --- | --- |
-| `lean:KelGroups.Sovereign.Payload.genesis` | the creator | an empty chain, and the group identifier is the digest of the action itself | the creator is the only member and an admin |
+| `lean:KelGroups.Sovereign.Payload.genesis` | the creator | an empty chain, valid settings | the creator is the only member and an admin |
 | `lean:KelGroups.Sovereign.Payload.add` | an admin | the identity is not a member and its log is hosted | a member |
-| `lean:KelGroups.Sovereign.Payload.remove` | an admin | the identity is a member | leaves both lists |
-| `lean:KelGroups.Sovereign.Payload.grant` | an admin | a member who is not an admin | an admin |
-| `lean:KelGroups.Sovereign.Payload.revoke` | an admin | an admin | a member without the role |
-| `lean:KelGroups.Sovereign.Payload.leave` | the member who leaves | nothing further | leaves both lists |
-| `lean:KelGroups.Sovereign.Payload.app` | a member | nothing further | none |
+| `lean:KelGroups.Sovereign.Payload.propose` | an admin, or any member for an election | the change makes sense on the group as it stands | an open proposal |
+| `lean:KelGroups.Sovereign.Payload.approve` | someone with a say who has not approved it | the proposal is open | one approval more |
+| `lean:KelGroups.Sovereign.Payload.leave` | the member who leaves | they are not the last admin of a group with other members | leaves both lists |
+| `lean:KelGroups.Sovereign.Payload.present` | a member | nothing further | a sign of presence |
+| `lean:KelGroups.Sovereign.Payload.app` | a member | the application's rules accept it | the application's own data |
+
+**Changes that are approved.** Removing a member, granting and revoking the
+admin role, changing the settings and electing an admin are proposals
+(`lean:KelGroups.Sovereign.Mutation`: `lean:KelGroups.Sovereign.Mutation.remove`,
+`lean:KelGroups.Sovereign.Mutation.grant`, `lean:KelGroups.Sovereign.Mutation.revoke`,
+`lean:KelGroups.Sovereign.Mutation.configure`,
+`lean:KelGroups.Sovereign.Mutation.elect`). Approving is separate from proposing.
+A proposal other than an election takes effect at once when present admins
+approving it make a majority of all admins
+(`lean:KelGroups.Sovereign.passesFull`). When it has only a majority of the
+present admins, it waits for the time the settings state and then takes effect
+if nothing stopped it (`lean:KelGroups.Sovereign.passesPresent`,
+`lean:KelGroups.Sovereign.advance`). A majority is half, rounded up
+(`lean:KelGroups.Sovereign.majority`); the founding threshold is for application
+questions, not for these. The proposer's own approval counts only when nobody
+else could give one.
+
+**No say on oneself.** With three or more admins, the admin a removal or a
+revocation is about has no say on it
+(`lean:KelGroups.Sovereign.Group.withSay`), and such a change never passes
+without another admin's approval
+(`lean:KelGroups.Sovereign.admin_concerned_cannot_decide`, law).
+
+**Silence.** A member who has not signed anything for the time the settings
+state goes silent, and is present again as soon as they sign. A silent admin
+keeps the role but neither votes nor acts. While no admin is present the members
+present can elect one by majority; any admin's signature cancels the election.
 
 **Last admin.** No admitted action leaves members without an admin
 (`lean:KelGroups.Sovereign.guardOk`; law over reachable states,
@@ -57,10 +89,10 @@ last member may leave, and the group is empty.
 Further laws of kelgroups: an action by a non-member of a founded group is
 refused (`lean:KelGroups.Sovereign.nonmember_refused`); a key becomes a member
 only by an addition or by founding
-(`lean:KelGroups.Sovereign.member_gained_only_by_add`); add, remove, grant and
-revoke are admitted only under an admin's signature
+(`lean:KelGroups.Sovereign.member_gained_only_by_add`); an addition and a
+proposal other than an election are admitted only under an admin's signature
 (`lean:KelGroups.Sovereign.admitted_admin_signer`); a leave removes its signer
-and nobody else (`lean:KelGroups.Sovereign.leave_only_signer`).
+from both lists (`lean:KelGroups.Sovereign.leave_removes_signer`).
 
 ## Reading a chain
 
@@ -71,50 +103,48 @@ The application's state is a function of the chain. A state
 field.
 
 Rules that read membership read a view (`lean:KelGroups.GroupView`): the member
-keys and the admin keys, computed from the roster under the application's naming
-of identities (`lean:KelGroups.groupView`, `lean:KelGroups.rosterView`).
-`lean:KelGroups.GroupView.isAdmin` is the one notion of responsabile: listed as
-an admin and a member.
+keys, the admin keys and the keys present, computed from the replayed group under
+the application's naming of identities (`lean:KelGroups.groupView`,
+`lean:KelGroups.keyedView`). `lean:KelGroups.GroupView.isAdmin` is the one notion of
+responsabile: present, listed as an admin and a member.
 
 An application supplies a bundle (`lean:KelGroups.Integration`): the naming of
-identities, the reading of an application action's data, the initial payload, its
-own rules (`lean:KelGroups.IntegratedAppFold`) and the consequences of a
-membership change (`lean:KelGroups.BaseHook`).
+identities, the identifier of a proposal, how far a signed time may lag, the
+reading of an application action's data, the initial payload, its own rules
+(`lean:KelGroups.IntegratedAppFold`) and the consequences of what happens to the
+group (`lean:KelGroups.BaseHook`). Rules and consequences take views and return
+payload, so neither can return a member list.
 
-**One step.** `lean:KelGroups.admitAction` returns nothing when kelgroups'
-signer and membership rules refuse the action (`lean:KelGroups.Admits`), and then
-nothing changes. Otherwise `lean:KelGroups.interpret` extends the chain and says
-what the action did (`lean:KelGroups.Outcome`):
+**One step.** `lean:KelGroups.admitAction` returns nothing when the group rules
+refuse the action (`lean:KelGroups.Admits`), and then nothing changes. The
+application's own rules are part of them (`lean:KelGroups.judge`): data they
+cannot read or do not accept does not enter the chain
+(`lean:KelGroups.refused_event_not_recorded`), and data that was recorded was
+applied (`lean:KelGroups.recorded_event_applied`), both laws. Otherwise
+`lean:KelGroups.interpret` extends the chain and says what the action did
+(`lean:KelGroups.Outcome`).
 
-- A membership action is one change (`lean:KelGroups.BaseChange`): a member added
-  or removed, an admin granted or revoked. A leave is the removal of its signer
-  and the founding action the addition of its creator. The consequences run in
-  the same step, on the views before and after
-  (`lean:KelGroups.membership_action_runs_hook`, law). Their type returns a
-  payload, so they have no way to refuse the change.
-- An application action is offered to the application's rules. When they take it
-  the payload is replaced by their result, which may equal the old one; when they
-  refuse it, or cannot read its data, the chain still grows and the payload is as
-  it was
-  (`lean:KelGroups.refused_application_event`,
-  `lean:KelGroups.unreadable_application_event`; laws). It never changes the
-  roster (`lean:KelGroups.application_event_keeps_roster`, law).
+**What happens to a group.** One action can bring several things, in order
+(`lean:KelGroups.BaseChange`): admins or members going silent and waits ending
+since the last action, the signer coming back, and then the action's own effect
+and the proposals it completes. The application is told each with the views
+before and after it, and can refuse none
+(`lean:KelGroups.action_runs_hooks`, law, for actions that carry no application
+data).
 
 **What the step does not check.** kelgroups admits an action when its signature
 verifies, it follows the tip of the signer's log and the head of the group chain,
-and the signer and membership rules accept it. The step of this model checks only
-the signer and membership rules. With the other three given, and with the hosting
-and the group chain of one kelgroups state, it accepts exactly what kelgroups admits
+and the group rules accept it. The step of this model checks only the group
+rules. With the other three given, it accepts exactly what kelgroups admits
 (`lean:KelGroups.admits_iff_admissible`,
-`lean:KelGroups.admitAction_isSome_iff_admissible`; laws), and every chain
-kelgroups can reach is a history of this model
-(`lean:KelGroups.history_of_reachable`, law).
+`lean:KelGroups.admitAction_of_admissible`; laws), and every chain kelgroups can
+reach is a history of this model (`lean:KelGroups.history_of_reachable`, law).
 
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
-empty chain. Along a history the roster lists a member, and an admin, once
-(`lean:KelGroups.history_listed_once`), and keeps an admin while it has members
-(`lean:KelGroups.history_keeps_an_admin`). The view lists each key once provided
-the naming gives different identities different keys
+empty chain. Along a history the group keeps an admin while it has members
+(`lean:KelGroups.history_keeps_an_admin`), admins are members and approvals come
+from present signers (`lean:KelGroups.history_sound`), and the view lists each
+key once provided the naming gives different identities different keys
 (`lean:KelGroups.history_view_listed_once`). All three are laws.
 
 ## The vote machine
@@ -134,7 +164,8 @@ unchanged, the question is still open afterwards and its verdict is open.
 **Events.** The vote vocabulary (`lean:KelGroups.Vote.VoteEvent`) has three events:
 `lean:KelGroups.Vote.VoteEvent.openQuestion`, `lean:KelGroups.Vote.VoteEvent.cast` and
 `lean:KelGroups.Vote.VoteEvent.renounce`. There is no membership event in it: votes
-decide economic questions, never who is a member.
+decide economic questions, never who is a member. Who is a member is decided by
+the proposals above.
 
 **Questions.** A question (`lean:KelGroups.Vote.Question`) records its kind, its
 proposer and two tallies. The kind (`lean:KelGroups.Vote.QuestionKind`) is

@@ -1,5 +1,7 @@
 import GroupContract.Integration
 import KelGroups.Sovereign.Invariants
+import KelGroups.Sovereign.Majority
+import KelGroups.Sovereign.Theorems
 
 /-!
 # What the contract owes to kelgroups' admission
