@@ -104,7 +104,7 @@ import KelGroups.Group (
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
-import KelGroups.Reading (Unwritten (..))
+import KelGroups.Reading (Stopped (..), Unwritten (..))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -323,9 +323,15 @@ parse = withObject "question" $ \o -> do
   where
     seenBy me now kels group headDigest =
         first notRead (seeGroup me now kels group headDigest)
-    notRead e = Trouble (case e of NotBelievable _ -> "groupNotBelievable"; _ -> "groupNotReadable") (unreadable e)
+    notRead e = Trouble (notReadName e) (unreadable e)
+    notReadName = \case
+        NotBelievable _ -> "groupNotBelievable"
+        InClear -> "groupOfBefore"
+        Unreadable (TooOld _ _) -> "newerRules"
+        Unreadable NoKeyYet -> "noKeyYet"
+        Unreadable (Broken _ _) -> "groupNotBelievable"
     unsigned = \case
-        Unwritten (Unread stopped) -> Trouble "groupNotReadable" (unreadable (Unreadable stopped))
+        Unwritten (Unread stopped) -> notRead (Unreadable stopped)
         Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
         Unwritten (NoCopyFor who) -> Trouble "noKeyFor" (T.intercalate ", " who)
         OutOfPlace -> Trouble "notAQuestion" "the group is there already, or not yet"
