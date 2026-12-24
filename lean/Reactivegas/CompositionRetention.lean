@@ -14,8 +14,9 @@ half for the production step `Reactivegas.apply`. Every question id open in the
 vote payload before an admitted action is, after it, still open or named by a
 closure record. It covers every route that writes the vote payload: the vote
 events, the bound open, the app-decided and economic events (which leave the
-payload as it was), and the consequences of a membership change with the
-proposer-departure closure. It changes no production definition and none of the
+payload as it was), and the consequences of whatever the group rules say
+happened, with the proposer-departure closure and the ballots dropped when a
+silent admin loses the role. It changes no production definition and none of the
 theorems it builds on.
 
 Status: enforced: PROVED-IN-MODEL.
@@ -78,10 +79,10 @@ declaration, not only a helper that the theorem rests on. -/
 production step admits, every question id open in the vote payload before is, in
 the payload after, still open or named by a closure record. -/
 theorem apply_retains_open_questions {name : Ident → KelGroups.Key}
-    {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth} {C : Assumptions}
+    {auth : BackdonateAuth} {C : Assumptions} {skew now : Nat}
     {hosted : Ident → Bool} {gs next : KelGroups.GroupState State} {action : Action}
     {out : KelGroups.Outcome StepError}
-    (h : apply name θ auth C hosted gs action = some (next, out)) :
+    (h : apply name auth C skew hosted now gs action = some (next, out)) :
     ∀ q x, (q, x) ∈ gs.appFold.votes.openQuestions →
       (∃ y, (q, y) ∈ next.appFold.votes.openQuestions)
         ∨ ∃ r ∈ next.appFold.votes.closed, r.questionId = q := by
@@ -125,9 +126,10 @@ theorem apply_retains_open_questions {name : Ident → KelGroups.Key}
           exact ⟨x, mem_assocErase_of_ne qid q x hk _ hq⟩
       · exact refl gs
   -- the sweep closes a decided question with a record under its id
-  have hsweep : ∀ (view : KelGroups.GroupView) (gs : KelGroups.Vote.VoteState),
+  have hsweep : ∀ (θ : KelGroups.Vote.Threshold) (view : KelGroups.GroupView)
+      (gs : KelGroups.Vote.VoteState),
       RetainedStep gs (KelGroups.Vote.sweepClosures θ view gs) := by
-    intro view gs
+    intro θ view gs
     refine ⟨sweepClosures_keeps_closed θ view gs, fun q x hq => ?_⟩
     by_cases hv : KelGroups.Vote.verdictOf θ view x = .open
     · left
@@ -155,11 +157,20 @@ theorem apply_retains_open_questions {name : Ident → KelGroups.Key}
                cause := .proposerDeparted },
         List.mem_append_right _
           (List.mem_map.mpr ⟨(q, x), List.mem_filter.mpr ⟨hq, hb⟩, rfl⟩), rfl⟩
+  -- ballots taken off a question leave it open under its id
+  have hquiet : ∀ (key : KelGroups.Key) (pre : KelGroups.GroupView)
+      (gs : KelGroups.Vote.VoteState), RetainedStep gs (quietVotes key pre gs) := by
+    intro key pre gs
+    unfold quietVotes
+    split
+    · refine ⟨fun _ hr => hr, fun q x hq => Or.inl ?_⟩
+      exact ⟨_, List.mem_map.mpr ⟨(q, x), hq, rfl⟩⟩
+    · exact refl gs
   -- the checked vote step: effect, then sweep
-  have hvote : ∀ (view : KelGroups.GroupView) (s s' : State) (signer : KelGroups.Key)
-      (ev : KelGroups.Vote.VoteEvent),
+  have hvote : ∀ (θ : KelGroups.Vote.Threshold) (view : KelGroups.GroupView)
+      (s s' : State) (signer : KelGroups.Key) (ev : KelGroups.Vote.VoteEvent),
       voteApply θ view s signer ev = .ok s' → RetainedStep s.votes s'.votes := by
-    intro view s s' signer ev hv
+    intro θ view s s' signer ev hv
     unfold voteApply at hv
     split at hv
     · exact Except.noConfusion hv
@@ -171,20 +182,21 @@ theorem apply_retains_open_questions {name : Ident → KelGroups.Key}
       · exact Except.noConfusion hvotes
       · simp only [Except.ok.injEq] at hvotes
         subst hvotes
-        exact trans _ _ _ (heff _ _ _) (hsweep _ _)
+        exact trans _ _ _ (heff _ _ _) (hsweep _ _ _)
   -- the app fold: vote events, the bound open, and the events that leave the payload alone
-  have hcore : ∀ (signer : KelGroups.Key) (pre post : KelGroups.GroupView)
-      (s s' : State) (e : AppEvent),
-      appFoldCore θ auth signer pre post s e = .ok s' → RetainedStep s.votes s'.votes := by
-    intro signer pre post s s' e hc
+  have hcore : ∀ (threshold : KelGroups.Sovereign.ThresholdRule)
+      (signer : KelGroups.Key) (view : KelGroups.GroupView) (s s' : State)
+      (e : AppEvent), appFoldCore auth threshold signer view s e = .ok s' →
+      RetainedStep s.votes s'.votes := by
+    intro threshold signer view s s' e hc
     cases e with
-    | openQuestion qid kind => exact hvote _ _ _ _ _ hc
-    | cast qid ballot => exact hvote _ _ _ _ _ hc
-    | renounce qid => exact hvote _ _ _ _ _ hc
+    | openQuestion qid kind => exact hvote _ _ _ _ _ _ hc
+    | cast qid ballot => exact hvote _ _ _ _ _ _ hc
+    | renounce qid => exact hvote _ _ _ _ _ _ hc
     | openBound qid kind target =>
       simp only [appFoldCore] at hc
       split at hc
-      · have h2 := hvote _ _ _ _ _ hc
+      · have h2 := hvote _ _ _ _ _ _ hc
         exact h2
       · exact Except.noConfusion hc
     | grantPermission c =>
@@ -209,26 +221,40 @@ theorem apply_retains_open_questions {name : Ident → KelGroups.Key}
       exact ofEq _ _ (step_auth_frame (ofOption_ok hc)).2.1
   -- the consequences: a departure closes, the sweep follows, nothing else writes the payload
   have hhook : ∀ (change : KelGroups.BaseChange) (pre post : KelGroups.GroupView)
-      (s : State), RetainedStep s.votes (baseHook θ change pre post s).votes := by
-    intro change pre post s
-    cases change with
-    | memberAdded _ => exact hsweep post _
-    | memberRemoved key => exact trans _ _ _ (hdepart key _) (hsweep post _)
-    | adminGranted _ => exact hsweep post _
-    | adminRevoked _ => exact hsweep post _
-  rcases apply_payload_cases h with heq | ⟨signer, pre, post, e, hfold⟩ |
-    ⟨change, pre, post, hcleanup⟩
+      (threshold : KelGroups.Sovereign.ThresholdRule) (s : State),
+      RetainedStep s.votes (baseHook change pre post threshold s).votes := by
+    intro change pre post threshold s
+    have hdeparted : RetainedStep s.votes (departedVotes change pre s.votes) := by
+      cases change with
+      | memberRemoved key => exact trans _ _ _ (hquiet key pre _) (hdepart key _)
+      | adminRevoked key => exact hquiet key pre _
+      | memberAdded _ => exact refl _
+      | adminGranted _ => exact refl _
+      | wentSilent _ => exact refl _
+      | cameBack _ => exact refl _
+      | configured => exact refl _
+    exact trans _ _ _ hdeparted (hsweep threshold.count post _)
+  have htold : ∀ (happenings : List KelGroups.Sovereign.Happening) (s : State),
+      RetainedStep s.votes (KelGroups.told (integration name auth C skew)
+        happenings s).votes := by
+    intro happenings
+    induction happenings with
+    | nil => exact fun s => refl _
+    | cons happening rest ih =>
+      exact fun s => trans _ _ _ (hhook _ _ _ _ s) (ih _)
+  have hmet := htold (brought name auth C skew gs action).passed gs.appFold
+  rcases apply_payload_cases h with heq | ⟨signer, threshold, view, e, applied,
+    hfold, heq⟩
   · rw [heq]
-    exact (refl _).2
+    exact (trans _ _ _ hmet (htold _ _)).2
   · simp only [appFold] at hfold
     split at hfold
     · next s' hcore' =>
       simp only [Except.ok.injEq] at hfold
-      rw [← hfold]
-      exact (hcore _ _ _ _ _ _ hcore').2
+      rw [heq, ← hfold]
+      exact (trans _ _ _ hmet (trans _ _ _ (hcore _ _ _ _ _ _ hcore')
+        (htold _ (pruneAuth s')))).2
     · exact Except.noConfusion hfold
-  · rw [hcleanup]
-    exact (hhook _ _ _ _).2
 
 /-! ### The antecedent is reachable, on both arms -/
 
@@ -236,13 +262,13 @@ theorem apply_retains_open_questions {name : Ident → KelGroups.Key}
 actions. -/
 def retentionHistory (actions : List (Ident × Payload)) :
     Option (Σ' g, ProductionHistory (Fixtures.names ["alice", "bob"])
-      KelGroups.Vote.legacyThreshold probeAuth concrete g) :=
+      probeAuth concrete Fixtures.skew g) :=
   extendHistory Fixtures.empty KelGroups.History.empty
     (Fixtures.founding 1 [] [2] ++ actions)
 
 /-- What the payload holds after a history: the open ids and the closed ids. -/
 def retentionView (p : Σ' g, ProductionHistory (Fixtures.names ["alice", "bob"])
-      KelGroups.Vote.legacyThreshold probeAuth concrete g) :
+      probeAuth concrete Fixtures.skew g) :
     List KelGroups.Vote.QuestionId × List KelGroups.Vote.QuestionId :=
   (p.1.appFold.votes.openQuestions.map Prod.fst,
     p.1.appFold.votes.closed.map (fun r => r.questionId))
