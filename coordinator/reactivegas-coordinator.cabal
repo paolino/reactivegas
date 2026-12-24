@@ -57,9 +57,14 @@ test-suite money
   type:           exitcode-stdio-1.0
   hs-source-dirs: test
   main-is:        Main.hs
-  other-modules:  MoneySpec
+  other-modules:
+    LeanSpec
+    MoneySpec
+
   build-depends:
+    , aeson                    >=2.1  && <2.3
     , base                     >=4.18 && <5
+    , bytestring               >=0.11 && <0.13
     , containers               >=0.6  && <0.8
     , hspec                    >=2.11 && <2.12
     , kelgroups:pure

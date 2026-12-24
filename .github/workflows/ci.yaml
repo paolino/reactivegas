@@ -175,6 +175,10 @@ jobs:
       - name: Verify corpus emission
         run: nix --quiet develop .#lean --command just lean-corpus-verify
 
+      # The program repeats these histories in its own tests
+      - name: Judge the program's money histories again
+        run: nix --quiet develop .#lean --command just lean-money-histories-verify
+
   # #70: the simulator gates (build --check, every gate and its selftest)
   # replay the Lean model, on every push.
   simulator:

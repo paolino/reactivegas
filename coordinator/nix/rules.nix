@@ -72,7 +72,7 @@ let
       mkdir -p $CABAL_DIR
       printf 'shared: True\nrepository pinned\n  url: file+noindex://%s\n' \
         "$NIX_BUILD_TOP/packages" > $CABAL_DIR/config
-      ${cabal} build --only-dependencies exe:rules
+      ${cabal} build --only-dependencies lib:reactivegas-coordinator
     '';
     installPhase = "tar cf $out -C $NIX_BUILD_TOP cabal";
     dontFixup = true;
