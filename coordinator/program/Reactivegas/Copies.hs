@@ -29,10 +29,12 @@ module Reactivegas.Copies (
 
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Exception (bracket)
+import Control.Monad (unless)
 import Data.Aeson (eitherDecode, encode, object, (.=))
 import Data.Aeson.Types (Pair, parseEither)
 import Data.ByteString qualified as BS
 import Data.Either (rights)
+import Data.Foldable (for_)
 import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -96,14 +98,14 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
     keep stranger Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} = alone . withImmediateTransaction c $ do
         taken <- query c "SELECT identity FROM copies WHERE place = ? AND identity <> ?" (changePlace, changeIdentity)
         before <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT time FROM copies WHERE identity = ?" (Only changeIdentity)
-        others <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM copies WHERE stranger AND copy IS NOT NULL AND identity <> ?" (Only changeIdentity)
+        others <- if stranger && isJust changeCopy then othersThan changeIdentity else pure 0
         case taken :: [Only Text] of
             _ : _ -> pure (refusal status409 NameTaken "Choose another name or another password.")
             []
                 | before /= changeAfter || changeTime <= before ->
                     pure (refusal status409 OlderChange "The copy was changed from another device meanwhile. Try again.")
             []
-                | stranger && isJust changeCopy && others >= strangers ->
+                | others >= strangers ->
                     pure (refusal status409 TooManyCopies "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file.")
             [] -> do
                 execute
@@ -111,6 +113,22 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
                     "INSERT OR REPLACE INTO copies (identity, time, place, copy, stranger) VALUES (?, ?, ?, ?, ?)"
                     (changeIdentity, changeTime, changePlace <$ changeCopy, changeCopy, stranger)
                 pure (answer ["kept" .= isJust changeCopy])
+
+    {- How many other strangers hold a copy. Who has signed something since
+    they left theirs is counted no more; that is looked for only when the
+    room seems full. -}
+    othersThan who = do
+        counted <- count who
+        if counted < strangers
+            then pure counted
+            else do
+                kept <- query c "SELECT identity FROM copies WHERE stranger AND copy IS NOT NULL" ()
+                for_ kept $ \(Only i) -> do
+                    kel <- lookupMemberKel kels i
+                    unless (maybe True neverActed kel) $
+                        execute c "UPDATE copies SET stranger = 0 WHERE identity = ?" (Only (i :: Text))
+                count who
+    count who = maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM copies WHERE stranger AND copy IS NOT NULL AND identity <> ?" (Only (who :: Text))
 
 -- | How many copies a server keeps for people who take part in no group.
 strangers :: Int
