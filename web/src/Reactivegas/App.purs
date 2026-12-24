@@ -14,7 +14,7 @@ import Data.Foldable (for_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
-import Data.Traversable (traverse)
+import Data.Traversable (traverse, traverse_)
 import Data.Tuple (Tuple(..), snd)
 import Effect.Aff (Aff, attempt)
 import Effect.Aff.Class (class MonadAff, liftAff)
@@ -243,25 +243,10 @@ handleAction = case _ of
             rename me.identity "me"
             refresh
             lookForFounding
-  NewKey -> withMe \me -> do
-    random <- liftEffect randomHex
-    r <- liftAff $ history me.identity >>>= \events ->
-      ask
-        ( "ask" := "newKey"
-            ~> "history" := events
-            ~> "secrets" := me.secrets
-            ~> "random" := [ random ]
-            ~> jsonEmptyObject
-        )
-    case r >>= decoded of
-      Left t -> failed t
-      Right (made :: { secrets :: Array String, event :: Json, signed :: String }) -> do
-        -- Kept before it is announced: no interruption can lose it.
-        let me' = me { secrets = made.secrets }
-        keep "identity" (encodeJson me')
-        H.modify_ _ { me = Just me' }
-        sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
-        either failed (const (say "Your key was replaced.")) sent
+  -- A lost device holds the key in use and the one after it: the first
+  -- rotation puts in use the one it has, only the second one a new one.
+  NewKey -> withMe \me -> rotate me >>= traverse_ \me' -> rotate me' >>= traverse_ \_ ->
+    say "Your key was replaced. The old one signs nothing any more, on any device."
   LookAgain -> working lookForFounding
   OpenGroup -> do
     id <- String.trim <$> input "group"
@@ -341,8 +326,37 @@ working go = do
   go
   H.modify_ _ { busy = false }
 
-withMe :: forall o m. (Identity -> Handler o m) -> Handler o m
-withMe go = H.gets _.me >>= \me -> for_ me (working <<< go)
+withMe :: forall o m. MonadAff m => (Identity -> Handler o m) -> Handler o m
+withMe go = H.gets _.me >>= \me -> for_ me \mine -> working (addKeys [] mine >>= go)
+
+-- | Add keys to those kept in this browser, and use all of them: another tab
+-- | may have added some.
+addKeys :: forall o m. MonadAff m => Array String -> Identity -> H.HalogenM State Action () o m Identity
+addKeys new me = do
+  kept <- liftEffect (traverse_ (Browser.addKey me.identity) new *> Browser.keysOf me.identity)
+  let me' = me { secrets = Array.nub (me.secrets <> kept) }
+  H.modify_ _ { me = Just me' }
+  pure me'
+
+-- | Put in use the next key and prepare another; nothing if it failed.
+rotate :: forall o m. MonadAff m => Identity -> H.HalogenM State Action () o m (Maybe Identity)
+rotate me = do
+  random <- liftEffect randomHex
+  r <- liftAff $ history me.identity >>>= \events ->
+    ask
+      ( "ask" := "newKey"
+          ~> "history" := events
+          ~> "secrets" := me.secrets
+          ~> "random" := [ random ]
+          ~> jsonEmptyObject
+      )
+  case r >>= decoded of
+    Left t -> failed t $> Nothing
+    Right (made :: { secrets :: Array String, event :: Json, signed :: String }) -> do
+      -- Kept before it is announced: no interruption can lose it.
+      me' <- addKeys made.secrets me
+      sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
+      either (\t -> failed t $> Nothing) (const (pure (Just me'))) sent
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do

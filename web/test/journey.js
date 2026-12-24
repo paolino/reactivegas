@@ -108,7 +108,40 @@ async (page) => {
   }
   await again(bruno);
   await press(bruno, card(bruno, "wine"), "Close it and return the pledges");
+  // a browser with all that Bruno's had: refused once he replaces his key
+  const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState() })).newPage() };
+  lost.p.setDefaultTimeout(8000);
+  await lost.p.goto(link);
   await press(bruno, card(bruno, "This group"), "Replace my key");
+  await said(bruno, "on any device");
+  await lost.p.locator("input[name=donate]").fill("9");
+  await press(lost, card(lost, "Common fund"), "Record a donation");
+  await refused(lost, "not the ones in use");
+  await lost.p.context().close();
+  // two tabs at once: one has read the history, the other replaces the key
+  // before the first goes on. What the slow one keeps is not written over it.
+  const slow = { name: "slow", p: await bruno.p.context().newPage() };
+  await slow.p.goto(link);
+  await idle(slow);
+  let read, go;
+  const hasRead = new Promise((r) => (read = r)), goOn = new Promise((r) => (go = r));
+  await slow.p.route("**/kel/*", async (route) => {
+    const response = await route.fetch();
+    read();
+    await goOn;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  await card(slow, "This group").getByRole("button", { name: "Replace my key" }).click();
+  await hasRead;
+  await press(bruno, card(bruno, "This group"), "Replace my key");
+  await said(bruno, "on any device");
+  go();
+  await slow.p.getByRole("alert").waitFor();
+  await slow.p.close();
+  await bruno.p.reload();
+  await idle(bruno);
+  await press(bruno, card(bruno, "This group"), "Replace my key");
+  await said(bruno, "on any device");
   await bruno.p.locator("input[name=donate]").fill("5");
   await press(bruno, card(bruno, "Common fund"), "Record a donation");
   await said(bruno, "Added to the common fund.");

@@ -27,6 +27,7 @@ import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
 import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
+import System.Directory (copyFile, createDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -94,6 +95,32 @@ main = hspec $
             says w "bruno" ["group", "approve", proposal] "Approved."
             refuses w "carla" ["group", "present"] ""
 
+        it "decides a removal among the other admins, whatever the one concerned says" $ withServer $ \w -> do
+            [anna, bruno, carla, dora] <- mapM (member w) ["anna", "bruno", "carla", "dora"]
+            start w anna [bruno, carla, dora]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            let promote who = do
+                    says w "anna" ["group", "make-admin", who] "Proposed."
+                    proposal <- proposalOf w ("make " <> who)
+                    says w "bruno" ["group", "approve", proposal] "Approved."
+                removing who = do
+                    says w "anna" ["group", "remove", who] "Proposed."
+                    proposalOf w ("remove " <> who)
+            promote "carla"
+            says w "anna" ["group", "make-admin", "dora"] "Proposed."
+            fourth <- proposalOf w "make dora"
+            mapM_ (\who -> says w who ["group", "approve", fourth] "Approved.") ["bruno", "carla"]
+            -- Four admins: Dora's own approval is not one of the two needed
+            dorasEnd <- removing "dora"
+            mapM_ (\who -> says w who ["group", "approve", dorasEnd] "Approved.") ["dora", "bruno"]
+            says w "dora" ["group", "present"] ""
+            says w "carla" ["group", "approve", dorasEnd] "Approved."
+            refuses w "dora" ["group", "present"] ""
+            -- Three: the one other admin is enough
+            carlasEnd <- removing "carla"
+            says w "bruno" ["group", "approve", carlasEnd] "Approved."
+            refuses w "carla" ["group", "present"] ""
+
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
             start w anna [bruno]
@@ -101,6 +128,17 @@ main = hspec $
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "donate", "2"] "2.00 added"
+
+        it "stops a lost device when its key is replaced" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            createDirectory (folderOf w </> "lost")
+            copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "lost" </> "identity.json")
+            says w "lost" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["new-key"] "replaced"
+            refuses w "lost" ["money", "deposit", "bruno", "1"] "keys kept here are not the ones in use"
+            refuses w "lost" ["new-key"] "keys kept here are not the ones in use"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
 
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]

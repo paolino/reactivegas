@@ -102,6 +102,11 @@ $ reactivegas group approve FKq
   su quattro, tre su cinque. Approvano gli altri: chi ha proposto può approvare solo
   se nessun altro responsabile è attivo. Un responsabile tolto dal gruppo non è più
   responsabile.
+- Con tre o più responsabili, **chi verrebbe tolto o revocato non decide su di sé**:
+  la sua approvazione non conta, e deve approvare almeno metà degli altri
+  responsabili. Con tre responsabili ne basta uno degli altri due, con quattro o
+  cinque ne servono due. Come sempre, non chi ha proposto. Con due responsabili,
+  l'altro deve essere d'accordo.
 - Una proposta aperta si giudica sui responsabili che il gruppo ha in quel momento.
 - **Pagare un acquisto** richiede la parte di responsabili scelta con `--majority`.
 
@@ -139,6 +144,9 @@ copia per sostituire la chiave:
 ```console
 $ reactivegas new-key
 ```
+
+Da quel momento il dispositivo perso non firma più nulla. Copia di nuovo il file:
+nemmeno la copia di prima funziona più.
 
 La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
 ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di
