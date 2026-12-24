@@ -1018,7 +1018,7 @@ groupView st g = case st.untaken, st.loaded of
     ]
   w = st.words
   known = maybe []
-    (\e -> [ note (w.moved.knownAt e.server), row [ thereLink w e ] ])
+    (\e -> [ note (w.moved.knownAt e.server), row [ thereLink w e.server e.group ] ])
     (Array.find (\e -> e.group == g && e.server /= st.server) st.home.entries)
   read =
     case Home.entryOf st.server g st.home, st.loaded of
@@ -1037,9 +1037,12 @@ groupView st g = case st.untaken, st.loaded of
         | st.outside -> [ outsideCard st entry ]
         | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
 
--- | The group as the server an identity is kept for has it.
-thereLink :: forall m. Words -> Entry -> Html m
-thereLink w e = HH.a [ cls "button", HP.href (e.server <> "/#group=" <> e.group) ] [ HH.text w.moved.openThere ]
+-- | The way to the group on another server. The address was kept or received:
+-- | it is a link only if it is a web address.
+thereLink :: forall m. Words -> String -> String -> Html m
+thereLink w address group = case Browser.webOrigin address of
+  "" -> HH.text ""
+  server -> HH.a [ cls "button", HP.href (server <> "/#group=" <> group) ] [ HH.text w.moved.openThere ]
 
 outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
@@ -1255,7 +1258,7 @@ groupsCard st = card w.groups.title
   elsewhereRow e = row
     [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
     , HH.span [ cls "note" ] [ HH.text (w.groups.elsewhere e.server) ]
-    , thereLink w e
+    , thereLink w e.server e.group
     ]
   standing = case _ of
     Member -> w.groups.member
@@ -1412,7 +1415,7 @@ groupPage st reader l =
     [ note (w.moved.gone url)
     , note w.moved.takeIdentity
     , note w.moved.notThereYet
-    , row [ HH.a [ cls "button", HP.href (url <> "/#group=" <> l.group) ] [ HH.text w.moved.openThere ] ]
+    , row [ thereLink w url l.group ]
     , row [ button st DownloadGroup w.moved.download ]
     ]
 

@@ -49,6 +49,10 @@ let
         "--home", folder + "/" + who, ...args]).toString();
     const cli = (who, ...args) =>
       execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
+    // The command line two minutes from now, to read what will have happened
+    const later = (who, ...args) =>
+      execFileSync("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
     // More people ask to join a group than it has places for
@@ -92,7 +96,7 @@ let
             finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             newcomer(await visit(open, code), onRequest, people, words),
-            told(await visit(open, code), onRequest, allow, past, cli, people, words),
+            told(await visit(open, code), onRequest, allow, past, cli, later, people, words),
           ]);
           return done.map((line) => code + ": " + line).join("\n");
         };

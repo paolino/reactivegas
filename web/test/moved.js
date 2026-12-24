@@ -56,8 +56,8 @@ async (page, people, T) => {
   // the only admin's yes decides
   await press(anna, "oil", T.purchase.ask);
   await press(anna, "oil", T.vote.yes);
-  await press(anna, "oil", T.purchase.pay);
-  await said(anna, T.done.paid);
+  await press(anna, "oil", T.purchase.pay(T.amount(2500)));
+  await said(anna, T.done.paid(T.amount(2500)));
   await purchase("flour", "2");
   // the buyer changes what was accepted: the line says who did
   await anna.p.locator(`input[name="accepted-flour-${bruno.id}"]`).fill("3");

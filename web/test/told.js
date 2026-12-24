@@ -2,9 +2,9 @@
 // vote, an admin who stopped counting, a proposal or a purchase that waits,
 // and a group that moved to another server while another stayed. Run with a
 // page of a browser that has opened the first server, the address of the
-// second, what allows a group there, the command line as of a while ago and as
-// of now, and the words of the page. Every place that says too little is gathered.
-async (page, there, allow, past, cli, people, T) => {
+// second, what allows a group there, the command line as of a while ago, as of
+// now and as of later, and the words of the page. Every place that says too little is gathered.
+async (page, there, allow, past, cli, later, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
   const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, close } =
@@ -150,6 +150,12 @@ async (page, there, allow, past, cli, people, T) => {
   await admitted(otto);
   await must("nothing says the vote passed without the silent admin", () =>
     shows(otto, "jam", T.purchase.votedWithout(dino.id.slice(0, 10))));
+  // the command line says it too, in the sentence of the page in English
+  await must("the command line does not say the vote passed without the silent admin", async () => {
+    const shown = later(quiet, "group", "show");
+    const want = "The vote passed without " + dino.id.slice(0, 10) + ", silent for too long to count.";
+    check(shown.includes(want), "it shows: " + shown.replace(/\n/g, " | "));
+  });
 
   // the second group, of oil, moves to another server: the first stays
   const file = async (w, title, name) => {
@@ -241,6 +247,40 @@ async (page, there, allow, past, cli, people, T) => {
   const carlaAgain = await visitor("carla again", `${moved}/#group=${oilId}`);
   await openIdentity(carlaAgain, fresh);
   await must("the newer file does not open the group", () => card(carlaAgain, T.account.title).waitFor(short));
+
+  // An identity file can name any address: only a web one becomes a link
+  const forger = await person("forger");
+  const named = [
+    ["Fscript", "javascript:alert(document.domain)//"],
+    ["Fdata", "data:text/html,<script>alert(1)</script>"],
+    ["Fweb", "https://elsewhere.example"],
+  ];
+  await forger.p.evaluate((named) => named.forEach(([name, server], order) => {
+    const id = name.padEnd(44, "A");
+    localStorage.setItem("group:" + id,
+      JSON.stringify({ order, entry: { server, group: id, identity: id, tag: "0".repeat(32) } }));
+  }), named);
+  const forged = await saveIdentity(forger);
+  const reader = await visitor("reader of a forged file", url);
+  await openIdentity(reader, forged);
+  const links = () => reader.p.locator("a").evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+  const safe = async (where) => {
+    const bad = (await links()).filter((href) => !/^(https?|mailto):/i.test(href));
+    check(bad.length === 0, where + " links to " + bad.join(" and "));
+  };
+  await must("an address of a file that is no web address is a link in the list", async () => {
+    const groups = card(reader, T.groups.title);
+    await groups.locator(`a[href="https://elsewhere.example/#group=${"Fweb".padEnd(44, "A")}"]`).waitFor(short);
+    check((await groups.locator(".who").count()) === 3, "the three groups are not listed");
+    await safe("the list of groups");
+  });
+  for (const [name] of named.slice(0, 2)) {
+    await follow(reader, `${url}#group=${name.padEnd(44, "A")}`);
+    await must("an address of a file that is no web address is a link on the group's page", async () => {
+      await card(reader, T.moved.notHereTitle).waitFor(short);
+      await safe("the page of " + name);
+    });
+  }
 
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));
   if (problems.length) throw new Error(JSON.stringify(problems));
