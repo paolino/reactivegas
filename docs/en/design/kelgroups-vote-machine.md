@@ -1,5 +1,8 @@
 # The group substrate and vote machine
 
+This is a model, not the released program: for what the program does, and where
+it differs from this model, read [how the program works](program.md).
+
 This page describes what the economic machine sits on: who belongs to a group,
 how a log of admitted actions is read, and the vote machine. The economic machine
 has its own page, [the reactivegas state machine](state-machine.md), which also

@@ -20,8 +20,10 @@ quanto a chi, e non sposta denaro.
 ## Come stanno insieme le parti
 
 Ogni persona ha le sue chiavi, nel suo browser o sul suo computer, e firma ciò che
-fa. Il server conserva quelle azioni firmate in un file. Non ha chiavi né
-password, quindi non può agire al posto di nessuno.
+fa. Il server conserva quelle azioni firmate in un file. Non ha password né chiavi
+che possa usare: un membro può lasciarci una copia chiusa della sua, che si apre
+solo con la sua password. Il server dà anche la pagina web, quindi chi usa la pagina
+si fida che sia quella vera.
 
 ```mermaid
 flowchart TB
@@ -54,6 +56,8 @@ mostrata.
 - [Uso](usage.md): da un gruppo vuoto a un acquisto pagato, nella pagina o con i comandi.
 - [Installazione](installation.md): scaricare il programma e avviare un server.
 - [Comandi](help.md): l'aiuto di ogni comando.
+- [How the program works](design/program.md): che cosa viene conservato, chi
+  controlla che cosa e per che cosa ci si deve fidare del server (in inglese).
 - [Releases](releases.md): che cosa contiene una versione e come si fa (in inglese).
 
 ## Dov'è il codice

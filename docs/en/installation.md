@@ -36,8 +36,8 @@ It runs until you stop it. Open `http://localhost:8080` on the same computer and
 you have the web page.
 
 Everything the group signs is kept in the file given with `--data`. Copy that
-file to make a backup. The server holds no keys and no passwords: it cannot act
-for a member, and whoever has the file can read the group but not change it.
+file to make a backup. That file holds no passwords and no private keys: whoever
+has it can read the group but not sign for a member.
 
 Members can leave [a locked copy of their identity](usage.md#your-identity-in-more-than-one-place)
 on the server. The copies are in `group.db.copies`, beside the file of the group: copy
