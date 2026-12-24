@@ -22,6 +22,10 @@
  *                       responsabile is offered the signature for another; the
  *                       only responsabile is offered neither exit nor
  *                       revocation
+ *   S5B-PROPOSAL        what an approval did is read from the proposal list: a
+ *                       proposal that fell without effect is not called open,
+ *                       and one that a departure brings into effect is not
+ *                       told as an approval's doing
  *   S5B-STALL-CURE      a responsabile removed while holding cash leaves the
  *                       comune below zero: a withdrawal is refused, a
  *                       donation is taken from the page, the same withdrawal
@@ -143,6 +147,9 @@ const OBSERVE = `(() => {
       renounce: [...el.querySelectorAll('[data-kgrenounce]')].map(b => b.dataset.kgsigner) })),
     lives: [...document.querySelectorAll('#govcard .liveauth')].map(txt),
     approvalControls: document.querySelectorAll('[data-bgapprove]').length,
+    proposals: RG.bg.proposals.length,
+    toast: (() => { const t = [...document.querySelectorAll('.toast')].pop();
+      return t ? txt(t) : ''; })(),
     revokeOff: (() => { const b = document.querySelector('#gtasks [data-task="revoke"]');
       return !!b && (b.disabled || b.classList.contains('off')); })(),
     govText: document.getElementById('govcard') ? txt(document.getElementById('govcard')) : '',
@@ -159,7 +166,7 @@ const OBSERVE = `(() => {
 
 /* --- rows ------------------------------------------------------------------ */
 
-const ROWS = ['S5B-BOUND-SHOWN', 'S5B-LIVE-SHOWN', 'S5B-DIRECT', 'S5B-STALL-CURE', 'S5B-L7-RENOUNCE',
+const ROWS = ['S5B-BOUND-SHOWN', 'S5B-LIVE-SHOWN', 'S5B-DIRECT', 'S5B-PROPOSAL', 'S5B-STALL-CURE', 'S5B-L7-RENOUNCE',
   'S5B-L7-DEPART', 'S5B-REACH', 'S5B-FIDELITY'];
 
 function newLedger() {
@@ -244,6 +251,17 @@ function checkClosure(L, snap, qid, cause, word, row, where) {
 
 /* spend the negative authorization on c through the page, then judge the
    refund against the balances read before the step */
+/* the purchase's own card says why its question closed, from the record: a
+   negative closure is not a dissent unless a no carried it */
+async function cardClosure(L, ev, row, where, word) {
+  const text = await ev(`(async () => { ${HOME} ${C('[data-key="pile:1"]')}
+    const t = document.getElementById('view').textContent.replace(/\\s+/g, ' ');
+    ${HOME} return t; })()`);
+  const told = (text.split('— CHIUSA NEGATIVA')[1] || '').split('la chiusura ha coniato')[0];
+  L.ok([row, 'S5B-FIDELITY'], told.includes(word) && !told.includes('dissenso'),
+    `${where}: la scheda dell'acquisto spiega la chiusura con «${told.trim().slice(0, 90)}», attesa «${word}»`);
+}
+
 async function denyAndCheck(L, ev, row, where, expectLiveGone) {
   const pre = parse(await ev(OBSERVE));
   const col = pre.collections.find(c => c.id === 1);
@@ -343,6 +361,7 @@ async function renounceJourney(L, b, url) {
     'permission' in closed.live[0].target && closed.live[0].target.permission.c === 1,
     `dopo la rinuncia manca l'autorizzazione negativa per l'acquisto 1: ${JSON.stringify(closed.live)}`);
   checkLive(L, closed, 'dopo la rinuncia', ['S5B-L7-RENOUNCE']);
+  await cardClosure(L, ev, 'S5B-L7-RENOUNCE', 'dopo la rinuncia', 'ha rinunciato');
   await denyAndCheck(L, ev, 'S5B-L7-RENOUNCE', 'diniego dopo la rinuncia', true);
   const end = parse(await ev(OBSERVE));
   L.ok('S5B-REACH', end.closed.some(r => r.cause === 'renounced') && end.collections.length === 0,
@@ -378,6 +397,7 @@ async function departJourney(L, b, url, proposer, row, label) {
     L.ok(row, !refIsProposer, `${label}: l'acquisto è sparito pur con il referente ancora nel gruppo`);
     L.ok(row, after.live.length === 1 && after.live[0].verdict === 'negative',
       `${label}: manca l'autorizzazione negativa per l'acquisto 1: ${JSON.stringify(after.live)}`);
+    await cardClosure(L, ev, row, `${label}: dopo l'uscita`, 'è uscito');
     await denyAndCheck(L, ev, row, `${label}: diniego dopo l'uscita`, true);
   }
   const end = parse(await ev(OBSERVE));
@@ -450,6 +470,55 @@ async function directJourney(L, b, url) {
     'la storia degli atti sul gruppo non è arrivata in fondo con i controlli della pagina');
 }
 
+const DEPART = (target, signer) =>
+  HOME + C('#gtasks [data-task="departure"]') + CHIP(target) + CHIP(signer);
+
+/* the one approval is given after its subject has already left */
+async function fallenJourney(L, b, url) {
+  const s = await freshPage(b, url);
+  const ev = e => b.eval(s, e);
+  const row = 'S5B-PROPOSAL';
+  if (!await drive(L, row, 'proposta su chi poi esce', ev,
+    `await __rgAddNamed('Bruno');` + DEPART('bruno', 'anna') + DEPART('bruno', 'bruno'))) return;
+  const waiting = parse(await ev(OBSERVE));
+  L.ok(row, waiting.proposals === 1 && !waiting.members.includes('bruno'),
+    `la proposta non aspetta dopo l'uscita: ${waiting.proposals} proposte, ${waiting.members}`);
+  if (!await drive(L, row, 'approvazione tardiva', ev, APPROVE('anna'))) return;
+  const after = parse(await ev(OBSERVE));
+  L.ok(row, after.proposals === 0, `la proposta resta in elenco: ${after.proposals}`);
+  for (const [what, text] of [['la storia', after.last && after.last.text], ['il riquadro', after.toast]])
+    L.ok([row, 'S5B-FIDELITY'], !!text && !text.includes('resta aperta') && text.includes('non è più nel gruppo'),
+      `${what} di una proposta caduta dice «${text}»`);
+  L.ok('S5B-REACH', after.proposals === 0, 'la proposta caduta non è stata raggiunta con i controlli della pagina');
+}
+
+/* three responsabili; a departure lowers the number needed and the proposal
+   passes without any approval in that step */
+async function enactedByDepartureJourney(L, b, url) {
+  const s = await freshPage(b, url);
+  const ev = e => b.eval(s, e);
+  const row = 'S5B-PROPOSAL';
+  if (!await drive(L, row, 'tre responsabili e una proposta', ev,
+    `await __rgAddNamed('Bruno'); await __rgAddNamed('Carlo'); await __rgAddNamed('Dora');` +
+    ELECT('bruno', 'anna') + ELECT('carlo', 'anna', 'bruno') + DEPOSIT('anna', 'dora', 19) +
+    DEPART('dora', 'anna') + APPROVE('bruno'))) return;
+  const open = parse(await ev(OBSERVE));
+  L.ok([row, 'S5B-FIDELITY'], open.proposals === 1 && open.members.includes('dora') &&
+    !!open.last && open.last.text.includes('resta aperta'),
+    `con un'approvazione di due la proposta non è detta aperta: ${open.proposals}, «${open.last && open.last.text}»`);
+  L.ok(row, open.govText.includes('chi propone resta nel conto'),
+    'la scheda del gruppo non dice che chi propone resta nel conto dei responsabili');
+  if (!await drive(L, row, 'uscita di un responsabile', ev, DEPART('carlo', 'carlo'))) return;
+  const after = parse(await ev(OBSERVE));
+  const comune = (after.conti.find(([k]) => k === 'comune') || [null, 0])[1];
+  L.ok(row, after.proposals === 0 && !after.members.includes('dora') && comune === 19,
+    `l'uscita di Carlo non ha fatto passare la proposta: ${after.members}, comune ${comune}`);
+  L.ok([row, 'S5B-FIDELITY'], after.govText.includes('anche con un’uscita') &&
+    !after.govText.includes('nel passo dell’approvazione'),
+    'la scheda del gruppo lega gli effetti di una proposta alla sola approvazione');
+  L.ok('S5B-REACH', !after.members.includes('dora'), 'la proposta non è passata con l\'uscita');
+}
+
 /* a negative common fund stops a withdrawal until a donation cures it */
 async function stallJourney(L, b, url) {
   const s = await freshPage(b, url);
@@ -502,6 +571,8 @@ async function runRows(html, only) {
       'depart-referente': () => departJourney(L, b, url, 'bruno', 'S5B-L7-DEPART', 'uscita del referente'),
       grant: () => grantJourney(L, b, url),
       direct: () => directJourney(L, b, url),
+      fallen: () => fallenJourney(L, b, url),
+      'enacted-by-departure': () => enactedByDepartureJourney(L, b, url),
       stall: () => stallJourney(L, b, url),
     };
     for (const [name, run] of Object.entries(journeys)) {
@@ -588,6 +659,12 @@ const MUTANTS = [
     edit: h => once(h, "renounced: 'rinuncia di chi l’ha proposta'", "renounced: 'soglia'") },
   { id: 'departure-cause-not-named', journeys: ['depart-other'], rows: ['S5B-L7-DEPART', 'S5B-FIDELITY'],
     edit: h => once(h, "proposerDeparted: 'uscita di chi l’ha proposta'", "proposerDeparted: 'soglia'") },
+  { id: 'approval-outcome-inferred', journeys: ['fallen'], rows: ['S5B-PROPOSAL', 'S5B-FIDELITY'],
+    edit: h => once(h, "const stillOpen = det.gs.proposals.some(q => q.id === p.id);", 'const stillOpen = !det.changes.length;') },
+  { id: 'effects-tied-to-approval', journeys: ['enacted-by-departure'], rows: ['S5B-PROPOSAL', 'S5B-FIDELITY'],
+    edit: h => once(h, 'anche con un’uscita', 'nel passo dell’approvazione') },
+  { id: 'closure-read-as-dissent', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART', 'S5B-FIDELITY'],
+    edit: h => once(h, '${closedWhy(permQid(col.id))}', 'il dissenso ha raggiunto la soglia') },
   { id: 'deny-refunds-nobody', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART'],
     edit: h => once(h, 'live: pulled[1], conti: refundAll(s.conti, ps), collections: rest', 'live: pulled[1], conti: s.conti, collections: rest') },
   { id: 'authorization-outlives-purchase', journeys: ['depart-referente'], rows: ['S5B-L7-DEPART'],

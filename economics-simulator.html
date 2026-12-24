@@ -1175,25 +1175,25 @@ const CLAIMS = {
   'vote-clean':        { c: 'A gruppo invariato, una posizione per persona: sì e no mai insieme, mai duplicati', k: 'teorema', d: 'KelGroups.Vote.ballots_nodup_disjoint', f: 'lean/GroupContract/Vote/Invariants.lean', l: 948 },
   'vote-nostale':      { c: 'A gruppo invariato, nessuna domanda aperta ha già un verdetto: lo sweep chiude tutto ciò che è deciso, nello stesso passo', k: 'teorema', d: 'KelGroups.Vote.open_questions_are_open', f: 'lean/GroupContract/Vote/Invariants.lean', l: 956 },
   'vote-partition':    { c: 'A gruppo invariato, aperte e chiuse partizionano le domande: nessuna sparisce in silenzio e ogni record chiuso ha un verdetto deciso', k: 'teorema', d: 'KelGroups.Vote.questions_partition', f: 'lean/GroupContract/Vote/Invariants.lean', l: 964 },
-  'vote-noexpiry':     { c: 'Un evento che non cambia una domanda la lascia aperta: non c\'è una scadenza che la chiuda', k: 'teorema', d: 'KelGroups.Vote.no_expiry', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1023 },
+  'vote-noexpiry':     { c: 'A elettorato invariato, un evento che lascia una domanda com’è la lascia aperta: non c’è una scadenza che la chiuda. Un cambio di elettorato può chiuderla senza nuove schede', k: 'teorema', d: 'KelGroups.Vote.no_expiry', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1023 },
   'vote-franchise':    { c: 'A gruppo invariato, ogni voto registrato fu espresso da un responsabile', k: 'teorema', d: 'KelGroups.Vote.franchise_of_tallies', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1284 },
   'vote-policyfree':   { c: 'Il verdetto dipende dalla soglia solo attraverso il suo valore alla dimensione attuale dell’elettorato', k: 'teorema', d: 'KelGroups.Vote.verdictOf_threshold_congr', f: 'lean/GroupContract/Vote/Invariants.lean', l: 389 },
   'vote-verdict':      { c: 'Il verdetto è deciso in un solo punto: sì contro soglia, poi no contro la stessa soglia, altrimenti aperta', k: 'definizione', d: 'KelGroups.Vote.verdictOf', f: 'lean/GroupContract/Vote/State.lean', l: 93 },
-  'vote-threshold-exhibit': { c: 'La soglia scelta dal toy è l’esibizione legacy (n+1)/2 — parametro esplicito, mai un default: con quattro votanti bastano due sì (o due no: il primo lato a soglia chiude)', k: 'definizione', d: 'KelGroups.Vote.legacyThreshold', f: 'lean/GroupContract/Vote/Types.lean', l: 43 },
+  'vote-threshold-exhibit': { c: 'La soglia scelta dal toy è l’esibizione legacy (n+1)/2 — parametro esplicito, mai un default, consultata solo per le domande collettive: con quattro votanti bastano due sì (o due no: il primo lato a soglia chiude). Una domanda di permesso la decide la sola persona designata', k: 'definizione', d: 'KelGroups.Vote.legacyThreshold', f: 'lean/GroupContract/Vote/Types.lean', l: 43 },
   'vote-place':        { c: 'Cambiare voto sposta la posizione; ripetere lo stesso voto non conta mai doppio', k: 'definizione', d: 'KelGroups.Vote.placeBallot', f: 'lean/GroupContract/Vote/Fold.lean', l: 50 },
-  'vote-sweep':        { c: 'Dopo OGNI evento lo sweep rivaluta ogni domanda aperta contro l’elettorato attuale e chiude ciò che è deciso', k: 'definizione', d: 'KelGroups.Vote.sweepClosures', f: 'lean/GroupContract/Vote/Fold.lean', l: 73 },
-  'vote-apply':        { c: 'Un passo del fold è: effetto dell’evento, poi sweep incondizionato', k: 'definizione', d: 'KelGroups.Vote.applyVoteEvent', f: 'lean/GroupContract/Vote/Fold.lean', l: 138 },
+  'vote-sweep':        { c: 'Dopo ogni evento di voto accettato lo sweep rivaluta ogni domanda aperta contro l’elettorato attuale e chiude ciò che è deciso; un evento rifiutato non lo esegue', k: 'definizione', d: 'KelGroups.Vote.sweepClosures', f: 'lean/GroupContract/Vote/Fold.lean', l: 73 },
+  'vote-apply':        { c: 'Un passo del fold è: validazione; se l’evento è accettato, il suo effetto e poi lo sweep; se è rifiutato, lo stato resta com’è, senza sweep', k: 'definizione', d: 'KelGroups.Vote.applyVoteEvent', f: 'lean/GroupContract/Vote/Fold.lean', l: 138 },
   'vote-validate':     { c: 'Ogni rifiuto del voto è un errore distinto della macchina (notResponsabile, questionNotFound, notProposer, notDesignee)', k: 'definizione', d: 'KelGroups.Vote.validateVoteEvent', f: 'lean/GroupContract/Vote/Validate.lean', l: 56 },
   'vote-renounce':     { c: 'Solo chi ha proposto una domanda può rinunciarvi: la domanda si chiude NEGATIVA con causa rinuncia, il record la conserva com’era', k: 'definizione', d: 'KelGroups.Vote.effectedState', f: 'lean/GroupContract/Vote/Fold.lean', l: 88 },
   'vote-proposer-departed': { c: 'Chi esce dal gruppo porta con sé le sue domande aperte: si chiudono NEGATIVE con causa uscita, nello stesso passo dell’uscita, prima della ricomputazione', k: 'definizione', d: 'KelGroups.Vote.closeProposerQuestions', f: 'lean/GroupContract/Vote/Fold.lean', l: 116 },
   'vote-open-empty':   { c: 'Una domanda si apre con conteggi VUOTI: chi propone non è contato come sì (divergenza deliberata dal legacy)', k: 'definizione', d: 'KelGroups.Vote.applyVoteEvent', f: 'lean/GroupContract/Vote/Fold.lean', l: 138 },
   'vote-admit-plain':  { c: 'Ammettere un membro è un evento semplice, mai una domanda e mai un voto (R-66)', k: 'definizione', d: 'KelGroups.Vote.VoteEvent', f: 'lean/GroupContract/Vote/Event.lean', l: 23 },
   'vote-permission-kind': { c: 'Una domanda-permesso ha esattamente un designato e solo il SUO voto la decide', k: 'definizione', d: 'KelGroups.Vote.QuestionKind', f: 'lean/GroupContract/Vote/Types.lean', l: 62 },
-  'vote-closure-cause':{ c: 'Ogni chiusura dichiara la sua causa: soglia raggiunta, o cambio di elettorato che fa passare un conteggio ormai stantio', k: 'definizione', d: 'KelGroups.Vote.closureCause', f: 'lean/GroupContract/Vote/State.lean', l: 118 },
+  'vote-closure-cause':{ c: 'Quando è lo sweep a chiudere, la causa registrata è «cambio di elettorato» se sul lato che decide c’è la scheda di chi non conta più, altrimenti «soglia», anche quando è stata la soglia a scendere. La rinuncia e l’uscita di chi ha proposto chiudono con una causa propria, fuori da questa definizione', k: 'definizione', d: 'KelGroups.Vote.closureCause', f: 'lean/GroupContract/Vote/State.lean', l: 118 },
   'comp-routing':      { c: 'Instradamento TOTALE e senza wildcard dei 14 costruttori accettati: voteDerived e = true ↔ route e ≠ direct — provato al pin accettato della composizione', k: 'teorema', d: 'Reactivegas.Composition.voteDerived_iff_not_direct', f: 'lean/Reactivegas/Composition.lean', l: 73, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
   'comp-app-verdict':  { c: 'Canale app: l’eliminazione del verdetto è ESAUSTIVA — un ClosureRecord permette un evento esattamente quando chiuse positive o negative; open non permette nulla', k: 'teorema', d: 'Reactivegas.Composition.appDecided_verdict_exhaustive', f: 'lean/Reactivegas/Composition.lean', l: 93, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
   'comp-witness':      { c: 'Testimone di raggiungibilità (anti-vacuità) del canale app: usa zeroThreshold, quindi NON è MAI evidenza della forza reale della soglia', k: 'definizione', d: 'Reactivegas.Composition.productionVerdictWitness', f: 'lean/Reactivegas/Composition.lean', l: 106, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
-  'kg-admission':      { c: 'Appartenenza: date le verifiche del server su firma, registro e testa del gruppo, il contratto ammette un’azione esattamente quando la ammette il server di kelgroups. Il toy non modella firme, legami né identità senza registro ospitato', k: 'teorema', d: 'KelGroups.admits_iff_admissible', f: 'lean/GroupContract/Invariants.lean', l: 187 },
+  'kg-admission':      { c: 'Appartenenza: date le verifiche del server su firma, registro e testa del gruppo, con contratto e server che identificano le azioni allo stesso modo e, alla fondazione, con l’identificativo del gruppo uguale a quello dell’azione stessa, il contratto ammette un’azione esattamente quando la ammette il server di kelgroups. Il toy non modella firme, legami né identità senza registro ospitato', k: 'teorema', d: 'KelGroups.admits_iff_admissible', f: 'lean/GroupContract/Invariants.lean', l: 187 },
   'kg-last-admin':     { c: 'Un gruppo con membri ha sempre almeno un responsabile', k: 'teorema', d: 'KelGroups.history_keeps_an_admin', f: 'lean/GroupContract/Invariants.lean', l: 163 },
   'kg-listed-once':    { c: 'Ogni membro compare una volta sola nel gruppo che l’applicazione legge, se i nomi distinguono le identità', k: 'teorema', d: 'KelGroups.history_view_listed_once', f: 'lean/GroupContract/Invariants.lean', l: 171 },
   'kg-same-step':      { c: 'Le conseguenze di un cambio di appartenenza avvengono nello stesso passo e non possono rifiutarlo', k: 'teorema', d: 'KelGroups.action_runs_hooks', f: 'lean/GroupContract/Invariants.lean', l: 68 },
@@ -1205,11 +1205,11 @@ const CLAIMS = {
   'kg-setinsert':      { c: 'L’inserimento di posizione è idempotente per costruzione (substrato condiviso)', k: 'definizione', d: 'KelGroups.setInsert', f: 'lean/GroupContract/Types.lean', l: 14 },
   'kg-majority':       { c: 'Soglia legacy (n+1)/2 dei responsabili: 0,1,1,2,2,3 per 0–5', k: 'teorema', d: 'Reactivegas.legacyThreshold_table', f: 'lean/Reactivegas/Invariants.lean', l: 2063 },
   'kg-tie':            { c: 'Con un numero pari di responsabili la soglia (n+1)/2 non è una maggioranza stretta: 2·soglia ≤ n', k: 'teorema', d: 'Reactivegas.legacyThreshold_not_strict_on_even', f: 'lean/Reactivegas/Invariants.lean', l: 2067 },
-  'join-vote-econ':    { c: "PONTE voto → economia alla radice (#76): se la radice di produzione applica grantPermission c, nello stato di partenza c'era un'autorizzazione viva positiva legata all'acquisto c, e le autorizzazioni vive dopo il passo sono tratte dalle restanti; senza, non lo applica. Il browser ne esegue la trascrizione (riga js-transcription)", k: 'teorema', d: 'Reactivegas.Composition.apply_grant_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 174 },
-  'auth-deny':         { c: "Se la radice applica denyPermission c, nello stato di partenza c'era un'autorizzazione viva negativa legata all'acquisto c, e le autorizzazioni vive dopo il passo sono tratte dalle restanti; senza, non lo applica (#76)", k: 'teorema', d: 'Reactivegas.Composition.apply_deny_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 235 },
-  'auth-backdonate':   { c: "Se la radice applica backdonate w, nello stato di partenza c'era un'autorizzazione viva positiva legata alla quota w stessa, e le autorizzazioni vive dopo il passo sono tratte dalle restanti; senza, non lo applica (#76)", k: 'teorema', d: 'Reactivegas.Composition.apply_backdonate_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 194 },
+  'join-vote-econ':    { c: 'PONTE voto → economia alla radice (#76): se la radice di produzione applica grantPermission c, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva positiva legata all’acquisto c, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza quell’autorizzazione non lo applica. Il browser ne esegue la trascrizione (riga js-transcription)', k: 'teorema', d: 'Reactivegas.Composition.apply_grant_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 174 },
+  'auth-deny':         { c: 'Se la radice applica denyPermission c, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva negativa legata all’acquisto c, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza, non lo applica (#76)', k: 'teorema', d: 'Reactivegas.Composition.apply_deny_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 235 },
+  'auth-backdonate':   { c: 'Se la radice applica backdonate w, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva positiva legata alla quota w stessa, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza, non lo applica (#76)', k: 'teorema', d: 'Reactivegas.Composition.apply_backdonate_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 194 },
   'auth-provenance':   { c: 'In ogni storia di produzione (dalla catena vuota, per azioni ammesse), ogni autorizzazione viva ha fra le chiusure registrate (votes.closed) un record con lo stesso id di domanda e lo stesso verdetto (#76)', k: 'teorema', d: 'Reactivegas.Composition.liveBacked_of_history', f: 'lean/Reactivegas/CompositionRoot.lean', l: 553 },
-  'vote-model-status': { c: 'Lungo il fold, a gruppo invariato, gli stati del modello di voto richiesto (#54, con rinuncia e uscita del proponente #81) sono ben formati: prova senza sorry', k: 'teorema', d: 'KelGroups.Vote.foldVote_wellFormed', f: 'lean/GroupContract/Vote/Invariants.lean', l: 817 },
+  'vote-model-status': { c: 'Lungo il fold, a elettorato invariato e con i soli eventi di voto (apertura, scheda, rinuncia: l’uscita di chi propone non è fra questi), gli stati del modello di voto richiesto (#54) sono ben formati: prova senza sorry', k: 'teorema', d: 'KelGroups.Vote.foldVote_wellFormed', f: 'lean/GroupContract/Vote/Invariants.lean', l: 817 },
   'done-list':         { c: "L'elenco «acquisti completati» è ricostruzione del toy: la macchina non conserva gli acquisti chiusi", k: 'NON PROVATO', d: null, f: null, l: null },
   'toy-cap':           { c: 'Il limite 500 su accrediti e giri è del toy: la macchina Lean non ha limite superiore', k: 'NON PROVATO', d: null, f: null, l: null },
   'names':             { c: 'Nomi ed etichette sono decorazione del toy, fuori dallo stato macchina', k: 'NON PROVATO', d: null, f: null, l: null },
@@ -2447,6 +2447,20 @@ const vtVerdictFor = c => {
   const rec = state.votes.closed.find(r => r.questionId === permQid(c));
   return rec ? rec.verdict : (vtLookup(permQid(c), state.votes.openQuestions) ? 'pending' : null);
 };
+/* why a closed question closed, from its record: a negative outcome is a
+   dissent only when a no carried it */
+const closedWhy = qid => {
+  const r = state.votes.closed.find(x => x.questionId === qid);
+  const yes = r.verdict === 'positive';
+  if (r.cause === 'renounced') return 'chi l’ha proposta ha rinunciato';
+  if (r.cause === 'proposerDeparted') return 'chi l’ha proposta è uscito';
+  if (r.cause === 'franchiseChange')
+    return 'è cambiato chi vota, e le schede già registrate l’hanno chiusa';
+  if (r.cause !== 'tally') return esc(causeTx(r.cause));
+  return vtPermKind(r.question.kind) !== null
+    ? `chi doveva decidere ha detto ${yes ? 'sì' : 'no'}`
+    : `${yes ? 'i sì' : 'i no'} hanno raggiunto la soglia`;
+};
 /* #76: a grant spends a positive, a deny a negative closure of a question
    bound to the collection — ready exactly when one is live */
 const liveFor = (target, verdict) => pullLive(target, verdict, withAuth(state).live);
@@ -2568,6 +2582,21 @@ const CHANGE_FLOW = {
   adminGranted: x => `${x} è responsabile. La sua cassa compare ora, a zero.`,
   adminRevoked: x => `${x} non è più responsabile. I suoi acquisti aperti sono stati chiusi con i rimborsi, nello stesso passo.`,
 };
+/* an approved proposal that is no longer listed and changed nothing: why it
+   fell, read on the resulting roster; null when that is not what happened */
+function fallenWhy(ev, det, group) {
+  if (det.changes.length || membershipTag(ev) !== 'approve') return null;
+  const p = approvedProposal(group, ev);
+  const stillOpen = det.gs.proposals.some(q => q.id === p.id);
+  if (stillOpen) return null;
+  const who = nm(mutationKey(p.mutation));
+  const why = mutationRefusal(det.gs, p.mutation);
+  return 'la proposta è caduta senza effetto: ' + ({
+    notMember: `${who} non è più nel gruppo`,
+    alreadyAdmin: `${who} è già responsabile`,
+    notAdmin: `${who} non è più responsabile`,
+  }[why] || ADMISSION_WHY[why] || 'non è più in elenco');
+}
 function flowBase(signer, ev, det, group) {
   const changed = det.changes.map(c => {
     const kind = Object.keys(c)[0];
@@ -2577,8 +2606,10 @@ function flowBase(signer, ev, det, group) {
   if (!changed.length && membershipTag(ev) === 'propose')
     base = 'La proposta è aperta: aspetta l’approvazione dei responsabili.';
   else if (!changed.length) {
+    const fallen = fallenWhy(ev, det, group);
     const m = approvedProposal(group, ev).mutation;
-    base = mutationTag(m) !== 'grant' && mutationKey(m) === signer && group.adminKeys.length >= 3
+    base = fallen ? `Approvazione registrata, ma ${fallen}.`
+      : mutationTag(m) !== 'grant' && mutationKey(m) === signer && group.adminKeys.length >= 3
       ? 'Approvazione registrata ma non contata: con tre o più responsabili chi è interessato non decide.'
       : 'Approvazione registrata: la proposta resta aperta.';
   }
@@ -2659,7 +2690,7 @@ function runBaseEvent(signer, ev) {
   recordBaseApplied(signer, ev, det, preAgg);
   pushIntegratedStep(preAgg, signer, ev, det.changes);
   teachLearn('benvenuto');
-  return { ok: true, changes: det.changes };
+  return { ok: true, changes: det.changes, fallen: fallenWhy(ev, det, preAgg) };
 }
 
 /* the membership tasks, one signed action each. Entering and leaving happen at
@@ -2762,7 +2793,7 @@ function adoptSession(env, labels) {
     const ev = st.event;
     if (isMembership(ev)) {
       state = postPayload;
-      recordBaseApplied(st.signer, ev, { changes: det.changes,
+      recordBaseApplied(st.signer, ev, { gs: det.gs, changes: det.changes,
         closedNow: postPayload.votes.closed.slice(prePayload.votes.closed.length) }, pre);
     } else {
       const ae = ev.app;
@@ -3624,7 +3655,8 @@ function commitFlow() {
     if (r.ok)
       toast(`<b>✓ fatto</b> <span class="tiny">${r.changes.length
         ? 'il gruppo è cambiato e i conti sono stati aggiornati nello stesso passo'
-        : tag === 'approve' ? 'approvazione registrata: la proposta resta aperta'
+        : tag === 'approve' ? (r.fallen ? `approvazione registrata, ma ${esc(r.fallen)}`
+          : 'approvazione registrata: la proposta resta aperta')
           : 'proposta aperta: aspetta le approvazioni'}</span>`, xy[0], xy[1], 'ext');
     else
       toast(`<b>✗ azione non ammessa</b> <span class="tiny">${esc(ADMISSION_WHY[r.error] || r.error || '')} · niente è cambiato</span>`, xy[0], xy[1]);
@@ -4160,7 +4192,8 @@ function questionHtml(qid, q, titleTx) {
     ${bindingHtml(qid)}
     <div class="tiny qprop">aperta da ${esc(nm(q.proposer))}</div>
     <div class="tiny">${kindTx} · aperta con conteggi vuoti ${pkGlyph(['vote-open-empty'])}
-      · il primo lato a soglia chiude ${pkGlyph(['vote-verdict', 'vote-sweep'])}</div>
+      · in una domanda collettiva il primo lato a soglia chiude; un permesso lo decide la persona
+      designata ${pkGlyph(['vote-verdict', 'vote-sweep'])}</div>
     <div class="tasks" style="margin-top:4px">${castButtonsHtml(qid, q)}${renounceHtml(qid, q)}</div>
   </div>`;
 }
@@ -4189,7 +4222,7 @@ function collGovHtml(col) {
   if (v === 'negative')
     return `<div class="vq"><div class="qh">🗳 «${esc(qid)}» — CHIUSA NEGATIVA
       ${pkGlyph(['vote-verdict', 'vote-partition'])}</div>
-      <div class="tiny">il dissenso ha raggiunto la soglia: la chiusura ha coniato un’autorizzazione
+      <div class="tiny">${closedWhy(permQid(col.id))}: la chiusura ha coniato un’autorizzazione
         viva negativa (Step.lean, syncAuth); il diniego qui sotto si applica solo spendendone una
         ${bridgeBadge('PROVATO NEL MODELLO')}</div></div>`;
   if (v === 'pending') {
@@ -4283,10 +4316,12 @@ function govCardHtml() {
       ? bg.proposals.map(q => `<div class="tiny">✋ ${esc(proposalText(q))}</div>`).join('')
       : '<p class="empty">nessuna proposta aperta</p>'}
     <div class="tiny">Un responsabile fa entrare da solo, e ognuno può uscire. Nominare o revocare un
-      responsabile, o far uscire un altro, è una proposta che passa con la maggioranza dei
-      responsabili: chi propone non conta, a meno che sia l’unico, e con tre o più responsabili
-      non conta chi è interessato da una revoca o da un’uscita. Le conseguenze sui conti arrivano
-      nel passo dell’approvazione che la fa passare, e il fondo in rosso non trattiene nessuno.
+      responsabile, o far uscire un altro, è una proposta che passa con le approvazioni della
+      maggioranza dei responsabili. Chi propone non approva, a meno che sia l’unico responsabile,
+      ma chi propone resta nel conto dei responsabili, salvo che sia anche chi è interessato; con
+      tre o più responsabili chi è interessato da una revoca o da un’uscita non è nel conto.
+      Una proposta può passare in ogni passo che cambia chi conta, anche con un’uscita, e le
+      conseguenze sui conti arrivano in quello stesso passo; il fondo in rosso non trattiene nessuno.
       Finché ci sono altri membri resta almeno un responsabile; l’ultimo membro rimasto può uscire, e il gruppo resta vuoto. Il toy dà ogni identità per
       ospitata: kelgroups rifiuta di far entrare chi non ha un registro, e il toy non lo modella.
       ${pkGlyph(['kg-same-step', 'kg-last-admin', 'remove-refund-sum'])}</div>`;
