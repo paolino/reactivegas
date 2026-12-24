@@ -571,6 +571,19 @@ main = hspec $
             says w "anna" ["group", "follow"] ("on " <> address rescue)
             says w "anna" ["group", "show"] "37.00"
 
+        it "goes straight to the last address in a copy" $ withServer $ \w -> withServer $ \last' -> do
+            let copy = folderOf w </> "copy"
+            _ <- start w "anna" ["bruno"]
+            withServer $ \between -> do
+                says w "anna" ["group", "move", address between] "Proposed and approved."
+                says w "anna" ["group", "follow"] ("on " <> address between)
+                says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
+                says w "anna" ["group", "move", address last'] "Proposed and approved."
+                says w "anna" ["group", "download", copy] "The whole group is in"
+            -- the first server still answers, and knows only of the second
+            says w "bruno" ["group", "follow", "--copy", copy] ("on " <> address last')
+            says w "bruno" ["group", "show"] "30.00"
+
         it "finishes a move that was stopped half way" $ withServer $ \w -> withServer $ \new -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."

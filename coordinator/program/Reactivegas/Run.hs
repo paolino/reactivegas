@@ -19,7 +19,7 @@ module Reactivegas.Run (
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
-import Control.Monad (forM, unless, when)
+import Control.Monad (forM, guard, unless, when)
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
@@ -93,6 +93,7 @@ import System.FilePath (takeDirectory, takeFileName)
 import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, openBinaryTempFile, stderr, stdin)
 import System.IO.Error (isAlreadyExistsError)
 import System.Posix.Files (createLink)
+import System.Posix.IO qualified as Posix
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -926,10 +927,14 @@ writeWhole file body = do
         try (createLink part file) >>= \case
             Right () -> removeFile part
             Left e | isAlreadyExistsError e -> occupied
-            -- Not every disk has links
-            Left _ -> do
-                there <- doesPathExist file
-                if there then occupied else renameFile part file
+            -- Not every disk has links: the name is taken first, by an empty
+            -- file that nobody else can have made
+            Left _ ->
+                try (Posix.openFd file Posix.WriteOnly Posix.defaultFileFlags{Posix.exclusive = True, Posix.creat = Just 0o600}) >>= \case
+                    Right fd -> Posix.closeFd fd *> renameFile part file
+                    Left e
+                        | isAlreadyExistsError e -> occupied
+                        | otherwise -> throwIO e
     occupied = stop (T.pack file <> " is already there.")
 
 -- | The copy of the group as it stands, replayed whole before it is used.
@@ -966,14 +971,19 @@ follow folder h to file = do
     let known' = foldl' learn [] (catMaybes [served, given])
         inUse = Locked.server (held m)
         votedIn = fmap urlOf . Group.place . fst . state . fst
-        -- An older vote does not send away from a server that has the group
-        news = given >>= \g -> if any (Move.holds (latestOf (fst g)) . fst) served then Nothing else votedIn g
+        -- What was voted after what the server in use has. A vote it has had
+        -- does not send away from it.
+        news = do
+            g <- given
+            s <- served
+            guard (Move.holds (latestOf (fst s)) (fst g) && not (Move.holds (latestOf (fst g)) (fst s)))
+            votedIn g
     first' <- case (to, here) of
         (Just url, _) -> pure url
         (_, Left e) -> maybe (stop (told e)) pure (given >>= votedIn)
         (_, Right seen)
-            | Just next <- moved seen -> pure (urlOf next)
             | Just next <- news -> pure next
+            | Just next <- moved seen -> pure (urlOf next)
             | isJust (served >>= votedIn) -> pure inUse
             | otherwise -> stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS"
     let goOn n url known''
