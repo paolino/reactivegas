@@ -73,8 +73,8 @@ import KelGroups.Vote.State (
     lookupQuestion,
  )
 import KelGroups.Vote.Types (
-    ClosureCause (..),
     Ballot,
+    ClosureCause (..),
     QuestionId,
     QuestionKind (Collective),
     Threshold,
