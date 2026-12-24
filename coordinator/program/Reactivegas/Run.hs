@@ -17,7 +17,7 @@ module Reactivegas.Run (
 
 import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, throwIO)
-import Control.Monad (unless, when)
+import Control.Monad (replicateM_, unless, when)
 import Data.Aeson (object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
 import Data.Foldable (for_)
@@ -172,16 +172,24 @@ keep folder change =
         Right _ -> pure ()
         Left e -> stop ("The identity file in " <> T.pack folder <> " cannot be changed: " <> T.pack e)
 
+{- | Replace the key in use and the one after it. A lost device holds both:
+the first rotation puts in use the one it has, only the second one a new one.
+-}
 changeKey :: FilePath -> Home -> IO ()
 changeKey folder h = do
     server <- connect (Home.server h)
-    kel <- believed (fetchHistory server (identity h))
-    fresh <- newSeed
-    event <- maybe (stop "The keys kept here are not the ones in use.") pure $ rotation (seeds h) fresh kel
-    -- Saved before it is announced: no interruption can lose it.
-    keep folder $ \h' -> h'{seeds = seeds h' <> [fresh]}
-    believed (announce server event)
-    T.putStrLn "Your key was replaced. The old one signs nothing any more."
+    replicateM_ 2 (rotate server)
+    T.putStrLn "Your key was replaced. The old one signs nothing any more, on any device."
+  where
+    rotate server = do
+        kel <- believed (fetchHistory server (identity h))
+        fresh <- newSeed
+        -- Read again: the first of the two saved a key
+        saved <- seeds <$> known folder
+        event <- maybe (stop "The keys kept here are not the ones in use.") pure $ rotation saved fresh kel
+        -- Saved before it is announced: no interruption can lose it.
+        keep folder $ \h' -> h'{seeds = seeds h' <> [fresh]}
+        believed (announce server event)
 
 believed :: IO (Either Problem a) -> IO a
 believed act =

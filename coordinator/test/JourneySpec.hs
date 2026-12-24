@@ -28,6 +28,7 @@ import Network.Socket
 import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
 import System.Exit (ExitCode (..))
+import System.Directory (copyFile, createDirectory)
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
 import System.Process
@@ -101,6 +102,17 @@ main = hspec $
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "donate", "2"] "2.00 added"
+
+        it "stops a lost device when its key is replaced" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            createDirectory (folderOf w </> "lost")
+            copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "lost" </> "identity.json")
+            says w "lost" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["new-key"] "replaced"
+            refuses w "lost" ["money", "deposit", "bruno", "1"] "keys kept here are not the ones in use"
+            refuses w "lost" ["new-key"] "keys kept here are not the ones in use"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
 
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
