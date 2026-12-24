@@ -71,6 +71,14 @@ jobs:
       - name: Package the provisional program
         run: scripts/release/package-release-artifact "$TAG" "$RUNNER_TEMP/release"
 
+      # Other workflows may still be running, or red: what is uploaded has passed
+      # here, at this commit, in this archive.
+      - name: Check the released commit
+        run: nix --quiet flake check ./coordinator
+
+      - name: Go from election to refund with the archive
+        run: scripts/release/try-release-artifact "$TAG" "$RUNNER_TEMP/release"
+
       - name: Upload the bundle to the release
         run: |
           gh release upload "$TAG" \

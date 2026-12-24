@@ -1,5 +1,6 @@
 # Three people in three browser profiles, from election to refund, against the
-# program as it is released.
+# program as it is released: the one built here, or the one named in
+# REACTIVEGAS.
 {
   pkgs,
   reactivegas,
@@ -37,7 +38,7 @@ pkgs.writeShellApplication {
     export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers-chromium}
     port=''${1:-18099}
     folder=$(mktemp -d)
-    reactivegas serve --port "$port" --data "$folder/group.db" &
+    "''${REACTIVEGAS:-reactivegas}" serve --port "$port" --data "$folder/group.db" &
     server=$!
     trap 'kill "$server"' EXIT
     curl --silent --retry 50 --retry-connrefused --retry-delay 1 \

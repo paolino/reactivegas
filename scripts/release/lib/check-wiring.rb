@@ -143,6 +143,12 @@ if release
       want(publish_runs.any? { |run| run.include?('--prerelease') },
            "release.yml: job #{publish_name} must assert the release is a prerelease, so " \
            'provisional status does not depend on configuration alone (I004)')
+      upload = publish_runs.index { |run| run.include?('gh release upload') } || 0
+      before = publish_runs[0...upload]
+      want(before.any? { |run| run.include?('flake check ./coordinator') },
+           "release.yml: job #{publish_name} must check the released commit before the upload")
+      want(before.any? { |run| run.include?('scripts/release/try-release-artifact') },
+           "release.yml: job #{publish_name} must try the archive before the upload")
     end
   end
 end

@@ -83,20 +83,24 @@ builds it, and the same command runs locally, on pull requests, and in the
 release workflow:
 
 ```console
-$ scripts/release/package-release-artifact v2021.11.5 /tmp/release
+$ scripts/release/package-release-artifact my-try /tmp/release
 ```
 
-It refuses a checkout with uncommitted changes, runs `bin/reactivegas --version`
+It refuses a checkout with uncommitted changes, and a version tag that is not the
+commit checked out. It runs `bin/reactivegas --version`
 on the staged tree with an empty environment and requires it to name the commit
 being packaged, then extracts the archive it just wrote, checks that its files are
-**byte-identical** to the ones it ran, and runs the extracted program again. On
-pull requests the archive also goes from election to refund in a bare container
-without Nix (`scripts/release/stranger-journey`). Finally it submits
+**byte-identical** to the ones it ran, and runs the extracted program again. Finally it submits
 its own output directory to `scripts/release/validate-release-artifact` — the
 same command a stranger runs on a download — so the producer cannot ship bytes
 the consumer would reject. If that identity check fails the packager deletes the
 archive it built: a run that cannot prove which release it made leaves nothing
 uploadable behind.
+
+On pull requests and before every upload, `scripts/release/try-release-artifact`
+takes that archive from election to refund: by command line in a bare container
+without Nix or network, and by three people in three browsers. The release job also
+runs every check of `coordinator/flake.nix` at the released commit.
 
 ## Fetching the release as a stranger
 

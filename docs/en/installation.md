@@ -38,7 +38,8 @@ location / {
 }
 ```
 
-The server's clock dates the actions, so keep it right.
+Every action carries the time of the device that signs it. The server refuses one
+that is in the future or more than five minutes old, so keep the clocks right.
 
 ## Build from source
 

@@ -39,7 +39,8 @@ location / {
 }
 ```
 
-È l'orologio del server a datare le azioni: tienilo giusto.
+Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
+futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
 
 ## Costruire dai sorgenti
 

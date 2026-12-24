@@ -40,8 +40,7 @@ $ reactivegas group show
 ## Dall'elezione al rimborso
 
 ```console
-$ reactivegas group make-admin bruno       # si propone; i responsabili approvano
-$ reactivegas group approve FKq            # approva una proposta dalle prime lettere
+$ reactivegas group make-admin bruno       # se sei l'unico responsabile, è fatto
 
 $ reactivegas money deposit bruno 50       # un responsabile riceve i contanti di Bruno
 
@@ -59,6 +58,13 @@ $ reactivegas purchase cancel oil          # oppure: annullato, impegni restitui
 Un'azione che le regole non permettono è rifiutata con il motivo e non resta
 registrata.
 
+Quando ci sono altri responsabili, `group make-admin` apre una proposta, che
+`group show` elenca. Un altro responsabile la approva dalle prime lettere:
+
+```console
+$ reactivegas group approve FKq
+```
+
 ## Come si decide
 
 - Un responsabile da solo può **aggiungere** un membro. Un membro può **andarsene**
@@ -73,17 +79,18 @@ registrata.
 
 ## Quando qualcuno sparisce
 
-Un responsabile che non firma nulla per il tempo indicato con `--silence` smette
-di contare nei voti. Resta responsabile, il suo denaro non si tocca, e torna a
-contare appena firma qualcosa:
+Un responsabile che non fa nulla nel gruppo per il tempo indicato con `--silence`
+smette di contare nei voti. Resta responsabile, il suo denaro non si tocca, e torna
+a contare appena fa qualcosa nel gruppo, anche solo questo:
 
 ```console
 $ reactivegas group present
 ```
 
 Una decisione su membri, responsabili o regole che passa *solo* perché qualcuno
-tace aspetta il tempo indicato con `--wait`, così chi tace può tornare ed essere
-contato. I voti sugli acquisti non aspettano.
+tace aspetta il tempo indicato con `--wait` e cinque minuti in più, così chi tace
+può tornare ed essere contato. `group show` dice fino a quando: tornare dopo non
+cambia nulla. I voti sugli acquisti non aspettano.
 
 Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo:
 
@@ -91,8 +98,9 @@ Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo:
 $ reactivegas group choose-admin carla
 ```
 
-Passa con almeno metà dei membri attivi dopo la stessa attesa, e la firma di un
-responsabile qualsiasi nel frattempo la annulla.
+Passa con almeno metà dei membri attivi dopo la stessa attesa. Qualunque cosa un
+responsabile faccia nel gruppo nel frattempo la annulla. `new-key` non basta, perché
+cambia l'identità e non il gruppo.
 
 ## Le tue chiavi
 

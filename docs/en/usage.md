@@ -39,8 +39,7 @@ $ reactivegas group show
 ## From election to refund
 
 ```console
-$ reactivegas group make-admin bruno       # propose it; the admins approve
-$ reactivegas group approve FKq            # approve a proposal by its first letters
+$ reactivegas group make-admin bruno       # while you are the only admin it is done
 
 $ reactivegas money deposit bruno 50       # an admin takes Bruno's cash
 
@@ -57,6 +56,13 @@ $ reactivegas purchase cancel oil          # or: cancelled, every pledge returne
 
 An action the rules do not allow is refused with its reason and is not recorded.
 
+Once there are other admins, `group make-admin` opens a proposal, and
+`group show` lists it. Another admin approves it by its first letters:
+
+```console
+$ reactivegas group approve FKq
+```
+
 ## How decisions are made
 
 - One admin alone can **add** a member. A member can **leave** alone, but the last
@@ -70,17 +76,18 @@ An action the rules do not allow is refused with its reason and is not recorded.
 
 ## When somebody disappears
 
-An admin who signs nothing for the time given with `--silence` stops counting in
-votes. They stay an admin and keep their money, and count again as soon as they
-sign anything:
+An admin who does nothing in the group for the time given with `--silence` stops
+counting in votes. They stay an admin and keep their money, and count again as
+soon as they do anything in the group, if only this:
 
 ```console
 $ reactivegas group present
 ```
 
 A decision about members, admins or rules that passes *only* because somebody is
-silent waits for the time given with `--wait`, so that they can come back and be
-counted. Votes on purchases do not wait.
+silent waits for the time given with `--wait` and five minutes more, so that they
+can come back and be counted. `group show` says until when; coming back later than
+that changes nothing. Votes on purchases do not wait.
 
 If every admin is silent, the members choose a new one:
 
@@ -88,8 +95,9 @@ If every admin is silent, the members choose a new one:
 $ reactivegas group choose-admin carla
 ```
 
-This passes with at least half of the active members after the same wait, and any
-admin's signature in the meantime cancels it.
+This passes with at least half of the active members after the same wait. Anything
+an admin does in the group in the meantime cancels it. `new-key` is not such an
+action, because it changes the identity and not the group.
 
 ## Your keys
 

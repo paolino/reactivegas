@@ -48,15 +48,8 @@ jobs:
       - name: Package and smoke the program
         run: scripts/release/package-release-artifact "$TAG" "$RUNNER_TEMP/release"
 
-      # What a stranger has: the archive, and a machine without Nix.
-      - name: Go from election to refund in a bare container
-        run: |
-          mkdir "$RUNNER_TEMP/stranger"
-          tar -xzf "$RUNNER_TEMP/release/reactivegas-$TAG-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/stranger"
-          docker run --rm --network none \
-            -v "$RUNNER_TEMP/stranger/reactivegas:/reactivegas:ro" \
-            -v "$PWD/scripts/release/stranger-journey:/stranger-journey:ro" \
-            debian:stable-slim /stranger-journey /reactivegas/bin/reactivegas /tmp/people
+      - name: Go from election to refund with the archive
+        run: scripts/release/try-release-artifact "$TAG" "$RUNNER_TEMP/release"
 
       - name: Upload the packaged bundle
         uses: actions/upload-artifact@v6
