@@ -10,7 +10,7 @@ for, or is about to change the code. It says what the released program does. The
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
 | Who applies the rules? | The server when it accepts an action, and every reader again. |
 | What can the server do to me? | Refuse, stop answering, or show the group as it was earlier. It cannot sign for you, as long as the page or command you use does what this page says. |
-| What do I trust it for? | The web page it serves, which handles your keys in your browser, and showing the latest history. |
+| What do I trust it for? | The web page it serves, which handles your keys in your browser, showing the latest history, and showing a group to its members only. |
 
 ## The parts
 
@@ -39,8 +39,8 @@ The server also serves the web page. Whoever runs a server chooses which page it
 serves, and reading the histories back does not show what a page does with your
 keys. The command line is a program you install yourself.
 
-The server keeps each person's signed history: their keys and every action they
-signed, in order. No balance is kept as something to be believed. The group and
+A person has another identity in each group. The server keeps the signed history
+of each identity: its keys and every action it signed, in order. No balance is kept as something to be believed. The group and
 its money are what those actions give when they are replayed from the first one.
 
 The other two stores are not part of the group. A locked copy of an identity can
@@ -57,10 +57,14 @@ records nothing, and the server answers with a name and a detail. For the money
 rules the detail is a sentence saying why; for the group rules it can be only a
 code. The page and the command line may put their own words for a name.
 
+A server gives a group to its members only, so you first sign in: you prove with
+your key that you are one of them.
+
 ```mermaid
 sequenceDiagram
     participant R as You
     participant S as Server
+    R->>S: sign in as a member
     R->>S: what is new?
     S-->>R: signed histories
     Note over R: replay and check
@@ -175,7 +179,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/e30907c62cceeca23016bb31246fcd6dda9251ed/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/92ac6b7b0be6858d2b8d7d8a21bd0d498ff52368/docs/docs/group-rules.md),
 at the version this program is built with.
 
 ## Where the Lean model differs
