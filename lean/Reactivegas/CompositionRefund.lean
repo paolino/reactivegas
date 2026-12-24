@@ -130,7 +130,7 @@ theorem voteApply_mints {θ : KelGroups.Vote.Threshold} {view : KelGroups.GroupV
       ∈ s'.live := by
   unfold voteApply at h
   split at h
-  · exact Except.noConfusion h
+  · cases h
   · next votes hvotes =>
     simp only [Except.ok.injEq] at h
     subst h
@@ -141,7 +141,7 @@ theorem voteApply_keeps_live {θ : KelGroups.Vote.Threshold} {view : KelGroups.G
     (h : voteApply θ view s signer ev = .ok s') (ha : a ∈ s.live) : a ∈ s'.live := by
   unfold voteApply at h
   split at h
-  · exact Except.noConfusion h
+  · cases h
   · simp only [Except.ok.injEq] at h
     subst h
     exact List.mem_append_left _ ha
@@ -172,7 +172,7 @@ theorem appFoldCore_nonvote_votes {θ : KelGroups.Vote.Threshold} {auth : Backdo
     · obtain ⟨a, rest, col, cs, hpull, _, hs⟩ := denyByClosure_spec (ofOption_ok h)
       subst hs
       rfl
-    · exact Except.noConfusion h
+    · cases h
   | openPurchase _ | deposit _ _ | withdraw _ _ | transferCassa _ _ | donate _
   | pledge _ _ _ | acceptPledge _ _ | refusePledge _ _ | correctPledge _ _ _
   | closePurchase _ | failPurchase _ =>
@@ -201,7 +201,7 @@ theorem appFoldCore_mints {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth
     · simp only [appFoldCore] at h
       split at h
       · exact voteApply_mints h hr hfresh hb
-      · exact Except.noConfusion h
+      · cases h
   · simp only [not_or, not_exists] at hv
     obtain ⟨hq, hc, hrn, hbd⟩ := hv
     have hsame := appFoldCore_nonvote_votes h
@@ -350,7 +350,7 @@ theorem appFoldCore_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : Backd
     simp only [appFoldCore] at h
     split at h
     · exact voteApply_keeps_live h ha
-    · exact Except.noConfusion h
+    · cases h
   | grantPermission c' =>
     simp only [appFoldCore] at h
     obtain ⟨hit, rest, hpull, heff⟩ := spendThen_ok h
@@ -384,7 +384,7 @@ theorem appFoldCore_keeps_negative {θ : KelGroups.Vote.Threshold} {auth : Backd
         rw [← heq, ht] at h1
         exact hd (by cases h1; rfl)
       exact mem_rest_of_pullLive hpull ha hne
-    · exact Except.noConfusion h
+    · cases h
   | openPurchase _ | deposit _ _ | withdraw _ _ | transferCassa _ _ | donate _
   | pledge _ _ _ | acceptPledge _ _ | refusePledge _ _ | correctPledge _ _ _
   | closePurchase _ | failPurchase _ =>
@@ -442,15 +442,15 @@ theorem runHolding_keeps_negative {name : Ident → KelGroups.Key}
     split at hrun
     · next next out happly =>
       split at hrun
-      · exact Option.noConfusion hrun
+      · cases hrun
       · next hne =>
         split at hrun
         · next hpres =>
           exact runHolding_keeps_negative hv ht rest next gsN
             (.admit hist hosted action happly)
             (apply_keeps_negative happly ha hv ht hne hpres) hpres hrun
-        · exact Option.noConfusion hrun
-    · exact Option.noConfusion hrun
+        · cases hrun
+    · cases hrun
 
 /-- **No stranding.** In a production history, a step that closes a question
 negatively while it was bound to the permission of collection `c`, with `c`
@@ -549,7 +549,7 @@ theorem apply_deny_refunds {name : Ident → KelGroups.Key}
     · intro u
       rw [hr]
       exact hbal u
-  · exact Except.noConfusion hcore
+  · cases hcore
 
 theorem pullLive_of_mem {target : EconomicTarget} {verdict : KelGroups.Vote.Verdict} :
     ∀ {l : List LiveAuth} {a : LiveAuth}, a ∈ l → a.target = target → a.verdict = verdict →

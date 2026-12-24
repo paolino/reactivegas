@@ -47,7 +47,7 @@ theorem assocLookup_erase_of_none [BEq κ] (key other : κ) :
     obtain ⟨candidate, value⟩ := entry
     simp only [assocLookup] at h
     split at h
-    · exact Option.noConfusion h
+    · cases h
     · next hne =>
       simp only [assocErase]
       split
@@ -67,7 +67,7 @@ theorem assocLookup_adjust_of_none [BEq κ] (key other : κ) (f : ν → ν) :
     obtain ⟨candidate, value⟩ := entry
     simp only [assocLookup] at h
     split at h
-    · exact Option.noConfusion h
+    · cases h
     · next hne =>
       simp only [assocAdjust]
       split

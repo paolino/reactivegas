@@ -193,7 +193,7 @@ theorem not_mem_users_of_splitUser_none {u : KelGroups.Key} {l : List Pledge}
     intro p hp
     rw [splitUser] at h
     split at h
-    · exact Option.noConfusion h
+    · cases h
     · next hq =>
       cases hx : splitUser u t with
       | none =>
@@ -203,14 +203,14 @@ theorem not_mem_users_of_splitUser_none {u : KelGroups.Key} {l : List Pledge}
       | some w =>
         obtain ⟨wv, wr⟩ := w
         rw [hx] at h
-        exact Option.noConfusion h
+        cases h
 
 private theorem splitUser_sum_lemma {u : KelGroups.Key} :
     ∀ (l : List Pledge) (v : Int) (r : List Pledge),
       splitUser u l = some (v, r) → sumPledges l = v + sumPledges r := by
   intro l
   induction l with
-  | nil => intro v r h; exact Option.noConfusion h
+  | nil => intro v r h; cases h
   | cons p t ih =>
     intro v r h
     rw [splitUser] at h
@@ -221,7 +221,7 @@ private theorem splitUser_sum_lemma {u : KelGroups.Key} :
       simp [sumPledges]
     · next hp =>
       cases hx : splitUser u t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨wv, wr⟩ := w
         rw [hx] at h
@@ -241,7 +241,7 @@ private theorem splitUser_sublist_lemma {u : KelGroups.Key} :
       splitUser u l = some (v, r) → ∀ q ∈ r, q ∈ l := by
   intro l
   induction l with
-  | nil => intro v r h q hq; exact Option.noConfusion h
+  | nil => intro v r h q hq; cases h
   | cons p t ih =>
     intro v r h
     rw [splitUser] at h
@@ -253,7 +253,7 @@ private theorem splitUser_sublist_lemma {u : KelGroups.Key} :
       exact List.mem_cons_of_mem _ hq
     · next hp =>
       cases hx : splitUser u t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨wv, wr⟩ := w
         rw [hx] at h
@@ -276,7 +276,7 @@ private theorem pullCollection_id_lemma {c : CollId} :
       pullCollection c cols = some (x, rest) → x.id = c := by
   intro cols
   induction cols with
-  | nil => intro x rest h; exact Option.noConfusion h
+  | nil => intro x rest h; cases h
   | cons z t ih =>
     intro x rest h
     rw [pullCollection] at h
@@ -287,7 +287,7 @@ private theorem pullCollection_id_lemma {c : CollId} :
       exact hz
     · next hz =>
       cases hx : pullCollection c t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨y', rest'⟩ := w
         rw [hx] at h
@@ -304,7 +304,7 @@ private theorem pullCollection_sum_lemma {c : CollId} :
         escrowSum cols = escrowOf x + escrowSum rest := by
   intro cols
   induction cols with
-  | nil => intro x rest h; exact Option.noConfusion h
+  | nil => intro x rest h; cases h
   | cons z t ih =>
     intro x rest h
     rw [pullCollection] at h
@@ -315,7 +315,7 @@ private theorem pullCollection_sum_lemma {c : CollId} :
       exact escrowSum_cons ..
     · next hz =>
       cases hx : pullCollection c t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨y', rest'⟩ := w
         rw [hx] at h
@@ -334,7 +334,7 @@ private theorem pullCollection_sublist_lemma {c : CollId} :
       pullCollection c cols = some (x, rest) → ∀ y ∈ rest, y ∈ cols := by
   intro cols
   induction cols with
-  | nil => intro x rest h y hy; exact Option.noConfusion h
+  | nil => intro x rest h y hy; cases h
   | cons z t ih =>
     intro x rest h
     rw [pullCollection] at h
@@ -346,7 +346,7 @@ private theorem pullCollection_sublist_lemma {c : CollId} :
       exact List.mem_cons_of_mem _ hy
     · next hz =>
       cases hx : pullCollection c t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨y', rest'⟩ := w
         rw [hx] at h

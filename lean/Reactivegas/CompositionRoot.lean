@@ -42,7 +42,7 @@ theorem pullLive_spec {target : EconomicTarget} {verdict : KelGroups.Vote.Verdic
         obtain ⟨rfl, rfl⟩ := h
         obtain ⟨h1, h2, hp⟩ := pullLive_spec hrec
         exact ⟨h1, h2, (hp.cons x).trans (List.Perm.swap hit x rest')⟩
-      · exact Option.noConfusion h
+      · cases h
 
 /-- The economic core never writes the authorization or vote payload. -/
 theorem step_auth_frame {view : KelGroups.GroupView} {s s' : State}
@@ -50,12 +50,12 @@ theorem step_auth_frame {view : KelGroups.GroupView} {s s' : State}
     (h : step view s signer e auth = some s') :
     s'.live = s.live ∧ s'.votes = s.votes ∧ s'.bindings = s.bindings := by
   cases e <;> simp only [step] at h
-  case openQuestion | cast | renounce | openBound => exact Option.noConfusion h
+  case openQuestion | cast | renounce | openBound => cases h
   case openPurchase | deposit | withdraw | transferCassa | donate | backdonate =>
     split at h
     · obtain rfl := Option.some.inj h
       exact ⟨rfl, rfl, rfl⟩
-    · exact Option.noConfusion h
+    · cases h
   case grantPermission | denyPermission | pledge | closePurchase | failPurchase =>
     obtain ⟨⟨_, _⟩, _, h⟩ := option_bind_inv h
     obtain ⟨_, _, h⟩ := option_bind_inv h
@@ -113,7 +113,7 @@ theorem apply_app_ok {data : Nat}
         simp only [Prod.mk.injEq, and_true] at hr
         subst hr
         exact ⟨e, s', hdec, hcore, rfl⟩
-      · exact Except.noConfusion hfold
+      · cases hfold
     · simp at hr
 
 theorem pruneAuth_live_sublist (s : State) : (pruneAuth s).live.Sublist s.live :=
@@ -122,7 +122,7 @@ theorem pruneAuth_live_sublist (s : State) : (pruneAuth s).live.Sublist s.live :
 theorem ofOption_ok {o : Option State} {s : State} (h : ofOption o = .ok s) :
     o = some s := by
   cases o with
-  | none => exact Except.noConfusion h
+  | none => cases h
   | some x =>
     simp only [ofOption, Except.ok.injEq] at h
     rw [h]
@@ -136,14 +136,14 @@ theorem spendThen_ok {target : EconomicTarget} {verdict : KelGroups.Vote.Verdict
       ∧ effect { s with live := rest } = some s' := by
   unfold spendThen at h
   split at h
-  · exact Except.noConfusion h
+  · cases h
   · next a rest hpull =>
     split at h
     · next s'' heff =>
       simp only [Except.ok.injEq] at h
       subst h
       exact ⟨a, rest, hpull, heff⟩
-    · exact Except.noConfusion h
+    · cases h
 
 /-- **Permission, positive.** A root success on `grantPermission c` spent an
 unspent positive authorization bound to collection `c`; what remains unspent
@@ -197,10 +197,10 @@ theorem denyByClosure_spec {s s' : State} {c : CollId}
             collections := cs } := by
   unfold denyByClosure at h
   split at h
-  · exact Option.noConfusion h
+  · cases h
   · next a rest hpull =>
     split at h
-    · exact Option.noConfusion h
+    · cases h
     · next col cs hcol =>
       simp only [Option.some.injEq] at h
       exact ⟨a, rest, col, cs, hpull, hcol, h.symm⟩
@@ -221,7 +221,7 @@ theorem apply_deny_spends {data : Nat} {c : CollId}
     refine ⟨a, rest, hpull, ?_⟩
     rw [hr, hs]
     exact pruneAuth_live_sublist _
-  · exact Except.noConfusion hcore
+  · cases hcore
 
 end
 
@@ -348,7 +348,7 @@ theorem authStep_voteApply {θ : KelGroups.Vote.Threshold} {view : KelGroups.Gro
         ∃ r ∈ (s').votes.closed, r.questionId = a.questionId ∧ r.verdict = a.verdict) := by
   unfold voteApply at h
   split at h
-  · exact Except.noConfusion h
+  · cases h
   · next votes hvotes =>
     simp only [Except.ok.injEq] at h
     subst h
@@ -376,7 +376,7 @@ theorem authStep_appFoldCore {θ : KelGroups.Vote.Threshold} {auth : BackdonateA
     split at h
     · refine authStep_trans ?_ (authStep_voteApply h)
       exact authStep_of_frame rfl (fun _ ha => ha)
-    · exact Except.noConfusion h
+    · cases h
   | grantPermission c =>
     simp only [appFoldCore] at h
     obtain ⟨a, rest, hpull, heff⟩ := spendThen_ok h
@@ -396,7 +396,7 @@ theorem authStep_appFoldCore {θ : KelGroups.Vote.Threshold} {auth : BackdonateA
       subst hs
       exact authStep_of_frame rfl (fun x hx => ((pullLive_spec hpull).2.2.mem_iff.mpr
         (List.mem_cons_of_mem _ hx)))
-    · exact Except.noConfusion h
+    · cases h
   | openPurchase _ | deposit _ _ | withdraw _ _ | transferCassa _ _ | donate _
   | pledge _ _ _ | acceptPledge _ _ | refusePledge _ _ | correctPledge _ _ _
   | closePurchase _ | failPurchase _ =>
@@ -494,7 +494,7 @@ theorem authStep_apply {name : Ident → KelGroups.Key}
       simp only [Except.ok.injEq] at hfold
       rw [← hfold]
       exact authStep_trans (authStep_appFoldCore hcore) (authStep_prune s')
-    · exact Except.noConfusion hfold
+    · cases hfold
   · rw [hhook]
     exact authStep_baseHook θ change pre post gs.appFold
 
@@ -531,7 +531,7 @@ theorem appFold_pruned {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
   · next x _ =>
     simp only [Except.ok.injEq] at h
     exact ⟨x, h.symm⟩
-  · exact Except.noConfusion h
+  · cases h
 
 theorem baseHook_pruned (θ : KelGroups.Vote.Threshold) (change : KelGroups.BaseChange)
     (pre post : KelGroups.GroupView) (s : State) :

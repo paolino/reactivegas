@@ -22,7 +22,7 @@ unreachable from boot (`reach_solvent`, `not_insolvent_of_reach`).
 theorem option_bind_inv {α β : Type} {o : Option α} {f : α → Option β} {b : β}
     (h : o.bind f = some b) : ∃ x, o = some x ∧ f x = some b := by
   cases o with
-  | none => exact Option.noConfusion h
+  | none => cases h
   | some x => exact ⟨x, rfl, h⟩
 
 /-- A passing demand forces its Boolean condition. -/
@@ -30,7 +30,7 @@ theorem demand_eq_true_of_some {b : Bool} (h : demand b = some ()) : b = true :=
   unfold demand at h
   split at h
   · next hb => exact hb
-  · exact Option.noConfusion h
+  · cases h
 
 /-- A failing demand has a non-true condition. -/
 theorem demand_none_of_ne_true {b : Bool} (h : ¬(b = true)) : demand b = none := by
@@ -85,7 +85,7 @@ private theorem pullCollection_mem_lemma {c : CollId} :
       pullCollection c cols = some (x, rest) → x ∈ cols := by
   intro cols
   induction cols with
-  | nil => intro x rest h; exact Option.noConfusion h
+  | nil => intro x rest h; cases h
   | cons z t ih =>
     intro x rest h
     rw [pullCollection] at h
@@ -96,7 +96,7 @@ private theorem pullCollection_mem_lemma {c : CollId} :
       exact List.mem_cons_self ..
     · next hz =>
       cases hx : pullCollection c t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨y', rest'⟩ := w
         rw [hx] at h
@@ -377,7 +377,7 @@ theorem pending_correction_effect {s s' : State} {a u : KelGroups.Key} {c : Coll
           { col with pending := if v' = 0 then pend' else ⟨u, v'⟩ :: pend' } :: rest } := by
   rcases step_correct_cases hstep with ⟨col, rest, v, acc', hpull, hsp, _⟩ | ⟨col, rest, v, pend', hpull, _, hsp, hg, hs'⟩
   · rw [hno col rest hpull] at hsp
-    exact Option.noConfusion hsp
+    cases hsp
   · exact ⟨col, rest, v, pend', hpull, hsp, hg, hs'⟩
 
 theorem step_close_inv {s s' : State} {a : KelGroups.Key} {c : CollId}
@@ -431,7 +431,7 @@ theorem step_open_inv {s s' : State} {a : KelGroups.Key} {c : CollId}
   · next g =>
     simp only [Option.some.injEq] at hstep
     exact ⟨g, hstep.symm⟩
-  · exact Option.noConfusion hstep
+  · cases hstep
 
 theorem step_deposit_inv {s s' : State} {a u : KelGroups.Key} {v : Int}
     (hstep : stepEvent view s (.deposit a u v) auth = some s') :
@@ -444,12 +444,12 @@ theorem step_deposit_inv {s s' : State} {a u : KelGroups.Key} {v : Int}
   · next g =>
     simp only [Option.some.injEq] at hstep
     exact ⟨g, hstep.symm⟩
-  · exact Option.noConfusion hstep
+  · cases hstep
 
 theorem step_withdraw_inv {s s' : State} {a u : KelGroups.Key} {v : Int}
     (hstep : stepEvent view s (.withdraw a u v) auth = some s') :
     (isResponsabile view a && KelGroups.GroupView.isMember u view
-        && a != u && decide (bal s.conti u ≥ v)
+        && a != u && decide (0 ≤ v) && decide (bal s.conti u ≥ v)
         && !(decide (stalled s))) = true ∧
       s' = { s with
         conti := bump s.conti u (-v),
@@ -459,11 +459,11 @@ theorem step_withdraw_inv {s s' : State} {a u : KelGroups.Key} {v : Int}
   · next g =>
     simp only [Option.some.injEq] at hstep
     exact ⟨g, hstep.symm⟩
-  · exact Option.noConfusion hstep
+  · cases hstep
 
 theorem step_transferCassa_inv {s s' : State} {a f : KelGroups.Key} {v : Int}
     (hstep : stepEvent view s (.transferCassa a f v) auth = some s') :
-    (isResponsabile view a && isResponsabile view f
+    (isResponsabile view a && KelGroups.GroupView.hasAdmin f view
         && a != f && v > 0) = true ∧
       s' = { s with
         casse := bump (bump s.casse f (-v)) a v } := by
@@ -472,7 +472,7 @@ theorem step_transferCassa_inv {s s' : State} {a f : KelGroups.Key} {v : Int}
   · next g =>
     simp only [Option.some.injEq] at hstep
     exact ⟨g, hstep.symm⟩
-  · exact Option.noConfusion hstep
+  · cases hstep
 
 theorem step_donate_inv {s s' : State} {a : KelGroups.Key} {v : Int}
     (hstep : stepEvent view s (.donate a v) auth = some s') :
@@ -485,7 +485,7 @@ theorem step_donate_inv {s s' : State} {a : KelGroups.Key} {v : Int}
   · next g =>
     simp only [Option.some.injEq] at hstep
     exact ⟨g, hstep.symm⟩
-  · exact Option.noConfusion hstep
+  · cases hstep
 
 theorem step_backdonate_inv {s s' : State} {a : KelGroups.Key} {w : Int}
     (hstep : stepEvent view s (.backdonate a w) auth = some s') :
@@ -501,7 +501,7 @@ theorem step_backdonate_inv {s s' : State} {a : KelGroups.Key} {w : Int}
   · next g =>
     simp only [Option.some.injEq] at hstep
     exact ⟨g, hstep.symm⟩
-  · exact Option.noConfusion hstep
+  · cases hstep
 
 end Reactivegas
 
@@ -519,7 +519,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
       rw [escrowSum_cons]
       simp only [escrowOf, sumPledges]
       omega
-    · exact Option.noConfusion hstep
+    · cases hstep
   | grantPermission a c =>
     obtain ⟨col, rest, hpull, _, hs'⟩ := step_grant_inv hstep
     subst hs'
@@ -544,7 +544,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
       simp only [conservation] at hcon ⊢
       rw [bump_sum, bump_sum]
       omega
-    · exact Option.noConfusion hstep
+    · cases hstep
   | withdraw a u v =>
     simp only [stepEvent, step] at hstep
     split at hstep
@@ -553,7 +553,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
       simp only [conservation] at hcon ⊢
       rw [bump_sum, bump_sum]
       omega
-    · exact Option.noConfusion hstep
+    · cases hstep
   | transferCassa a f v =>
     simp only [stepEvent, step] at hstep
     split at hstep
@@ -562,7 +562,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
       simp only [conservation] at hcon ⊢
       rw [bump_sum, bump_sum]
       omega
-    · exact Option.noConfusion hstep
+    · cases hstep
   | pledge a u c v =>
     obtain ⟨col, rest, hpull, _, _, hs'⟩ := step_pledge_inv hstep
     subst hs'
@@ -634,7 +634,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
       simp only [conservation] at hcon ⊢
       rw [bump_sum, bump_sum]
       omega
-    · exact Option.noConfusion hstep
+    · cases hstep
   | backdonate a w =>
     simp only [stepEvent, step] at hstep
     split at hstep
@@ -644,7 +644,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
       rw [sumBal_foldl_bump, bump_sum]
       rw [Int.mul_comm w]
       omega
-    · exact Option.noConfusion hstep
+    · cases hstep
 
 /-! ### AUTH -/
 
@@ -657,7 +657,7 @@ theorem step_authorized {s s' : State} {e : Event} (h : stepEvent view s e auth 
     show isResponsabile view a
     split at h
     · next g => exact bool_and_left g
-    · exact Option.noConfusion h
+    · cases h
   | grantPermission a c =>
     obtain ⟨_, _, _, hr, _⟩ := step_grant_inv h
     exact hr
@@ -669,20 +669,21 @@ theorem step_authorized {s s' : State} {e : Event} (h : stepEvent view s e auth 
     show isResponsabile view a
     split at h
     · next g => exact bool_and_left (bool_and_left (bool_and_left g))
-    · exact Option.noConfusion h
+    · cases h
   | withdraw a u v =>
     simp only [stepEvent, step] at h
     show isResponsabile view a
     split at h
-    · next g => exact bool_and_left (bool_and_left (bool_and_left (bool_and_left g)))
-    · exact Option.noConfusion h
+    · next g =>
+        exact bool_and_left (bool_and_left (bool_and_left (bool_and_left (bool_and_left g))))
+    · cases h
   | transferCassa a f v =>
     simp only [stepEvent, step] at h
     show isResponsabile view a
     split at h
     · next g =>
         exact bool_and_left (bool_and_left (bool_and_left g))
-    · exact Option.noConfusion h
+    · cases h
   | pledge a u c v =>
     obtain ⟨_, _, _, hg, _, _⟩ := step_pledge_inv h
     exact (pledge_guard_inv hg).1
@@ -708,13 +709,13 @@ theorem step_authorized {s s' : State} {e : Event} (h : stepEvent view s e auth 
     show isResponsabile view a
     split at h
     · next g => exact bool_and_left g
-    · exact Option.noConfusion h
+    · cases h
   | backdonate a w =>
     simp only [stepEvent, step] at h
     show isResponsabile view a
     split at h
     · next g => exact bool_and_left (bool_and_left (bool_and_left g))
-    · exact Option.noConfusion h
+    · cases h
 
 /-! ### L1 governance enacts -/
 
@@ -793,7 +794,7 @@ theorem deposit_double_entry {s s' : State} {a u : KelGroups.Key} {v : Int}
   · simp only [Option.some.injEq] at h
     subst h
     exact ⟨bal_bump .., bal_bump ..⟩
-  · exact Option.noConfusion h
+  · cases h
 
 /-- Withdrawals are symmetric to deposits. -/
 theorem withdraw_double_entry {s s' : State} {a u : KelGroups.Key} {v : Int}
@@ -803,7 +804,7 @@ theorem withdraw_double_entry {s s' : State} {a u : KelGroups.Key} {v : Int}
   · simp only [Option.some.injEq] at h
     subst h
     exact ⟨bal_bump .., bal_bump ..⟩
-  · exact Option.noConfusion h
+  · cases h
 
 /-! ### L7 solvency: overdrafts are rejected, insolvency unreachable -/
 
@@ -865,7 +866,7 @@ private theorem splitUser_amount_lemma {u : KelGroups.Key} :
       splitUser u l = some (v, r) → ∃ p ∈ l, p.user = u ∧ p.amount = v := by
   intro l
   induction l with
-  | nil => intro v r h; exact Option.noConfusion h
+  | nil => intro v r h; cases h
   | cons p t ih =>
     intro v r h
     rw [splitUser] at h
@@ -876,7 +877,7 @@ private theorem splitUser_amount_lemma {u : KelGroups.Key} :
       exact ⟨p, List.mem_cons_self .., hp, rfl⟩
     · next hp =>
       cases hx : splitUser u t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨wv, wr⟩ := w
         rw [hx] at h
@@ -997,7 +998,7 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
       · subst hc0
         simp at hp
       · exact hamt c0 hc0 p hp
-    · exact Option.noConfusion hstep
+    · cases hstep
   | grantPermission a c =>
     obtain ⟨col, rest, hpull, _, hs'⟩ := step_grant_inv hstep
     subst hs'
@@ -1038,7 +1039,7 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
       · show bal (bump s.conti u v) w ≥ 0
         rw [bal_bump_ne hc]
         exact hcred w hwne
-    · exact Option.noConfusion hstep
+    · cases hstep
   | withdraw a u v =>
     simp only [stepEvent, step] at hstep
     split at hstep
@@ -1056,14 +1057,14 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
       · show bal (bump s.conti u (-v)) w ≥ 0
         rw [bal_bump_ne hc]
         exact hcred w hwne
-    · exact Option.noConfusion hstep
+    · cases hstep
   | transferCassa a f v =>
     simp only [stepEvent, step] at hstep
     split at hstep
     · simp only [Option.some.injEq] at hstep
       subst hstep
       exact ⟨hcred, hamt⟩
-    · exact Option.noConfusion hstep
+    · cases hstep
   | pledge a u c v =>
     obtain ⟨col, rest, hpull, hg, _, hs'⟩ := step_pledge_inv hstep
     obtain ⟨_, _, _, _, hvpos, hfunds⟩ := pledge_guard_inv hg
@@ -1231,7 +1232,7 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
       intro w hwne
       rw [bal_bump_ne hwne]
       exact hcred w hwne
-    · exact Option.noConfusion hstep
+    · cases hstep
   | backdonate a w =>
     simp only [stepEvent, step] at hstep
     split at hstep
@@ -1256,7 +1257,7 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
           = bal s.conti k := bal_bump_ne hkne
       have hcredk := hcred k hkne
       omega
-    · exact Option.noConfusion hstep
+    · cases hstep
 
 /-- The comune account is never a member of any state reachable from
 boot: the guarded boot excludes `comuneId` and every event preserves
@@ -1415,7 +1416,7 @@ private theorem splitUser_removes_user_lemma {u : KelGroups.Key} :
       splitUser u l = some (v, r) → (l.map (·.user)).Nodup → ∀ p ∈ r, p.user ≠ u := by
   intro l
   induction l with
-  | nil => intro v r h; exact Option.noConfusion h
+  | nil => intro v r h; cases h
   | cons q t ih =>
     intro v r h hnd p hp
     have hnd' : (q.user :: t.map (·.user)).Nodup := hnd
@@ -1428,7 +1429,7 @@ private theorem splitUser_removes_user_lemma {u : KelGroups.Key} :
       exact (List.nodup_cons.mp hnd').1 (List.mem_map.mpr ⟨p, hp, hpu.trans hq.symm⟩)
     · next hq =>
       cases hx : splitUser u t with
-      | none => rw [hx] at h; exact Option.noConfusion h
+      | none => rw [hx] at h; cases h
       | some w =>
         obtain ⟨wv, wr⟩ := w
         rw [hx] at h
@@ -1735,11 +1736,12 @@ theorem moneySound_denyByClosure {s s' : State} {c : CollId} (hs : MoneySound s)
       · intro c0 hc0 p hp
         exact hs.pledges c0 (pullCollection_sublist hpull c0 hc0) p hp
 
-theorem moneySound_appFold {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {signer : KelGroups.Key} {pre post : KelGroups.GroupView} {s s' : State}
-    {e : AppEvent} (hs : MoneySound s)
-    (h : appFold θ auth signer pre post s e = .ok s') : MoneySound s' := by
-  have core : ∀ t, appFoldCore θ auth signer pre post s e = .ok t → MoneySound t := by
+theorem moneySound_appFold {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s s' : State} {e : AppEvent} (hs : MoneySound s)
+    (h : appFold auth threshold signer view s e = .ok s') : MoneySound s' := by
+  have core : ∀ t, appFoldCore auth threshold signer view s e = .ok t →
+      MoneySound t := by
     intro t ht
     cases e with
     | openQuestion _ _ => exact moneySound_voteApply hs ht
@@ -1831,6 +1833,9 @@ theorem moneySound_economicCleanup {s : State} (change : KelGroups.BaseChange)
     MoneySound (economicCleanup change pre post s) := by
   cases change with
   | memberAdded _ => exact hs
+  | wentSilent _ => exact hs
+  | cameBack _ => exact hs
+  | configured => exact hs
   | memberRemoved key =>
     refine moneySound_absorbConto key ?_
     split
@@ -1843,9 +1848,10 @@ theorem moneySound_economicCleanup {s : State} (change : KelGroups.BaseChange)
     · exact moneySound_windUpAdmin key hs
     · exact hs
 
-theorem moneySound_baseHook {s : State} (θ : KelGroups.Vote.Threshold)
-    (change : KelGroups.BaseChange) (pre post : KelGroups.GroupView)
-    (hs : MoneySound s) : MoneySound (baseHook θ change pre post s) :=
+theorem moneySound_baseHook {s : State} (change : KelGroups.BaseChange)
+    (pre post : KelGroups.GroupView)
+    (threshold : KelGroups.Sovereign.ThresholdRule) (hs : MoneySound s) :
+    MoneySound (baseHook change pre post threshold s) :=
   moneySound_pruneAuth (moneySound_syncAuth _ (moneySound_economicCleanup change pre post hs))
 
 /-! ### Over histories -/
@@ -1853,27 +1859,38 @@ theorem moneySound_baseHook {s : State} (θ : KelGroups.Vote.Threshold)
 section
 
 variable {name : KelGroups.Sovereign.Ident → KelGroups.Key}
-  {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-  {C : KelGroups.Sovereign.Assumptions}
+  {auth : BackdonateAuth} {C : KelGroups.Sovereign.Assumptions} {skew : Nat}
+
+/-- Being told any run of happenings keeps the money sound. -/
+theorem moneySound_told (happenings : List KelGroups.Sovereign.Happening) :
+    ∀ s : State, MoneySound s →
+      MoneySound (KelGroups.told (integration name auth C skew) happenings s) := by
+  induction happenings with
+  | nil => intro s hs; exact hs
+  | cons h rest ih =>
+    intro s hs
+    exact ih _ (moneySound_baseHook _ _ _ _ hs)
 
 private theorem moneySound_interpret (gs : KelGroups.GroupState State)
     (action : KelGroups.Sovereign.Action) (hs : MoneySound gs.appFold) :
-    MoneySound (KelGroups.interpret (integration name θ auth) gs action).1.appFold := by
+    MoneySound
+      (KelGroups.interpret (integration name auth C skew) gs action).1.appFold := by
   unfold KelGroups.interpret
   simp only
   split
-  all_goals try exact moneySound_baseHook _ _ _ _ hs
-  split
-  · exact hs
   · split
-    · next heq => exact moneySound_appFold hs heq
-    · exact hs
+    · exact moneySound_told _ _ (moneySound_told _ _ hs)
+    · split
+      · next heq =>
+        exact moneySound_told _ _ (moneySound_appFold (moneySound_told _ _ hs) heq)
+      · exact moneySound_told _ _ (moneySound_told _ _ hs)
+  · exact moneySound_told _ _ (moneySound_told _ _ hs)
 
 theorem history_moneySound {gs : KelGroups.GroupState State}
-    (h : ProductionHistory name θ auth C gs) : MoneySound gs.appFold := by
+    (h : ProductionHistory name auth C skew gs) : MoneySound gs.appFold := by
   induction h with
   | empty => exact moneySound_empty
-  | admit _ _ action h ih =>
+  | admit _ _ _ action h ih =>
     obtain ⟨_, hresult⟩ := KelGroups.admitAction_eq_some.mp h
     have hnext := congrArg Prod.fst hresult
     dsimp only at hnext
@@ -1882,40 +1899,42 @@ theorem history_moneySound {gs : KelGroups.GroupState State}
 
 /-- **Money is conserved** in every state a production history reaches. -/
 theorem history_conservation {gs : KelGroups.GroupState State}
-    (h : ProductionHistory name θ auth C gs) : conservation gs.appFold :=
+    (h : ProductionHistory name auth C skew gs) : conservation gs.appFold :=
   (history_moneySound h).conserved
 
 /-- No account other than the common fund's is negative in any state a
 production history reaches, whoever the identities are. -/
 theorem history_accounts_never_negative {gs : KelGroups.GroupState State}
-    (h : ProductionHistory name θ auth C gs) :
+    (h : ProductionHistory name auth C skew gs) :
     ∀ u : KelGroups.Key, u ≠ comuneId → bal gs.appFold.conti u ≥ 0 :=
   (history_moneySound h).accounts
 
-/-- With no identity named as the common fund, the fund is not a member. -/
+/-- With no identity named as the common fund, the fund is not a member of any
+view. -/
 theorem member_ne_comune (hfund : ComuneNotAnIdentity name)
-    (gs : KelGroups.GroupState State) :
-    ∀ u ∈ (KelGroups.groupView (integration name θ auth) gs).members, u ≠ comuneId := by
+    (view : KelGroups.Sovereign.View) :
+    ∀ u ∈ (KelGroups.keyedView name view).members, u ≠ comuneId := by
   intro u hu
   obtain ⟨identity, _, rfl⟩ := List.mem_map.mp hu
   exact hfund identity
 
 theorem history_comune_not_a_member (hfund : ComuneNotAnIdentity name)
-    (gs : KelGroups.GroupState State) :
-    comune_not_a_member (KelGroups.groupView (integration name θ auth) gs) := by
+    (view : KelGroups.Sovereign.View) :
+    comune_not_a_member (KelGroups.keyedView name view) := by
   intro h
-  exact member_ne_comune (θ := θ) (auth := auth) hfund gs comuneId
+  exact member_ne_comune hfund view comuneId
     (by simpa [KelGroups.GroupView.isMember] using h) rfl
 
 /-- **Member accounts are never negative**, across membership changes, when no
 identity is named with the common fund's key. -/
 theorem member_accounts_never_negative (hfund : ComuneNotAnIdentity name)
-    {gs : KelGroups.GroupState State} (h : ProductionHistory name θ auth C gs) :
-    solvent (KelGroups.groupView (integration name θ auth) gs) gs.appFold := by
+    {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name auth C skew gs) :
+    solvent (KelGroups.groupView (integration name auth C skew) gs) gs.appFold := by
   refine ⟨fun u hu => ?_, (history_moneySound h).pledges⟩
   exact history_accounts_never_negative h u
-    (member_ne_comune (θ := θ) (auth := auth) hfund gs u
-      (by simpa [KelGroups.GroupView.isMember] using hu))
+    (member_ne_comune hfund _ u (by
+      simpa [KelGroups.GroupView.isMember] using hu))
 
 private theorem bal_foldl_bump_absent (w : Int) (u : KelGroups.Key) :
     ∀ (l : List KelGroups.Key) (m : List (KelGroups.Key × Int)), u ∉ l →
@@ -1963,33 +1982,42 @@ private theorem step_backdonate_shares {view : KelGroups.GroupView} {s s' : Stat
   · rw [bal_foldl_bump_absent w comuneId _ _ (fun h => hfund _ h rfl), bal_bump]
     omega
 
-/-- **A backdonation pays each listed member one share**: when the production
-step applies a backdonation of `w` in a group a production history reaches,
-every member's account grows by exactly `w`, the share the action declared, and
-the common fund falls by `w` for each member. -/
+/-- **A backdonation pays each member one share.** The action first brings what
+was due; then, in the view its signer acts in, every member's account grows by
+exactly `w`, the share the action declared, and the common fund falls by `w`
+for each member. -/
 theorem backdonation_pays_each_member_one_share (hname : Function.Injective name)
     (hfund : ComuneNotAnIdentity name) {gs next : KelGroups.GroupState State}
-    (h : ProductionHistory name θ auth C gs) {hosted : KelGroups.Sovereign.Ident → Bool}
+    (h : ProductionHistory name auth C skew gs)
+    {hosted : KelGroups.Sovereign.Ident → Bool} {now : Nat}
     {action : KelGroups.Sovereign.Action} {data : Nat} {w : Int}
-    (hpayload : action.payload = .app data) (hdata : decodeEvent data = some (.backdonate w))
-    (hstep : apply name θ auth C hosted gs action = some (next, .applied)) :
-    (∀ u ∈ (KelGroups.groupView (integration name θ auth) gs).members,
-        bal next.appFold.conti u = bal gs.appFold.conti u + w) ∧
-      comuneBal next.appFold = comuneBal gs.appFold -
-        ((KelGroups.groupView (integration name θ auth) gs).members.length : Int) * w := by
-  have hdecode : (integration name θ auth).decode data = some (.backdonate w) := hdata
+    (hpayload : action.payload = .app data)
+    (hdata : decodeEvent data = some (.backdonate w))
+    (hstep : apply name auth C skew hosted now gs action = some (next, .applied)) :
+    let i := integration name auth C skew
+    let s := KelGroups.stepped i gs.chain action
+    let met := KelGroups.told i s.passed gs.appFold
+    let view := KelGroups.keyedView name s.view
+    ∃ paid, next.appFold = KelGroups.told i s.caused paid ∧
+      (∀ u ∈ view.members, bal paid.conti u = bal met.conti u + w) ∧
+      comuneBal paid = comuneBal met - (view.members.length : Int) * w := by
+  intro i s met view
+  have hdecode : i.decode data = some (.backdonate w) := hdata
   obtain ⟨_, hresult⟩ := KelGroups.admitAction_eq_some.mp hstep
+  change _ = KelGroups.interpret i gs action at hresult
   unfold KelGroups.interpret at hresult
   simp only [hpayload, hdecode] at hresult
   split at hresult
   · next state happ =>
-    have hnext : next.appFold = state := by
+    have hnext : next.appFold = KelGroups.told i s.caused state := by
       rw [(Prod.mk.inj hresult).1]
-    have happ' : appFold θ auth (name action.signer)
-        (KelGroups.groupView (integration name θ auth) gs)
-        (KelGroups.groupView (integration name θ auth)
-          { gs with chain := gs.chain ++ [action] })
-        gs.appFold (.backdonate w) = .ok state := happ
+    have happ' : appFold auth s.threshold (name action.signer) view met
+        (.backdonate w) = .ok state := happ
+    have hnodup : view.members.Nodup := by
+      have sound := (KelGroups.Sovereign.later_ready
+        (KelGroups.groupOf i gs.chain) action).sound (KelGroups.history_sound h)
+      exact List.Pairwise.map _ (fun _ _ hne heq => hne (hname heq))
+        sound.members_nodup
     unfold appFold appFoldCore spendThen at happ'
     simp only at happ'
     split at happ'
@@ -1999,70 +2027,30 @@ theorem backdonation_pays_each_member_one_share (hname : Function.Injective name
       · cases heq
       · next rest _ =>
         split at heq
-        · next paid hpaid =>
+        · next result hpaid =>
           cases heq
-          rw [hnext]
-          have shares := step_backdonate_shares
-            (KelGroups.history_view_listed_once (integration := integration name θ auth)
-              hname h).1
-            (member_ne_comune (θ := θ) (auth := auth) hfund gs) hpaid
-          exact shares
+          have shares :=
+            step_backdonate_shares hnodup (member_ne_comune hfund s.view) hpaid
+          exact ⟨_, hnext, shares.1, shares.2⟩
         · cases heq
     · cases happ'
   · cases (Prod.mk.inj hresult).2
 
 end
 
-/-! ## A membership change closes what it settles -/
-
-/-- Proof-side vocabulary: the vote payload a membership change hands the
-sweep. A member removed or leaving has the questions they proposed closed
-first; every other change hands the payload over as it is. -/
-def departedVotes (change : KelGroups.BaseChange)
-    (votes : KelGroups.Vote.VoteState) : KelGroups.Vote.VoteState :=
-  match change with
-  | .memberRemoved key => KelGroups.Vote.closeProposerQuestions key votes
-  | .memberAdded _ => votes
-  | .adminGranted _ => votes
-  | .adminRevoked _ => votes
+/-! ## Every happening judges the open questions again -/
 
 /-- The hook's vote half, isolated: whatever the economic cleanup does, the
-payload it returns carries the recomputation under the new view of the payload
-it was given, after the departed member's own questions are closed. -/
-theorem baseHook_votes (threshold : KelGroups.Vote.Threshold)
-    (change : KelGroups.BaseChange) (pre post : KelGroups.GroupView) (s : State) :
-    (baseHook threshold change pre post s).votes
-      = KelGroups.Vote.sweepClosures threshold post (departedVotes change s.votes) := by
+payload it returns carries the recomputation under the new view and the
+threshold now in force, after the departed member's own questions and the
+silent ballots of a lost role are dropped. -/
+theorem baseHook_votes (change : KelGroups.BaseChange)
+    (pre post : KelGroups.GroupView)
+    (threshold : KelGroups.Sovereign.ThresholdRule) (s : State) :
+    (baseHook change pre post threshold s).votes
+      = KelGroups.Vote.sweepClosures threshold.count post
+          (departedVotes change pre s.votes) := by
   cases change <;> rfl
-
-/-- **Every membership change the production step admits recomputes the
-votes**: the payload after it is the recomputation of the payload before it
-under the new view, after the departed member's own questions are closed. -/
-theorem base_change_recomputes_votes
-    {name : KelGroups.Sovereign.Ident → KelGroups.Key}
-    {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {C : KelGroups.Sovereign.Assumptions} {hosted : KelGroups.Sovereign.Ident → Bool}
-    {gs next : KelGroups.GroupState State} {action : KelGroups.Sovereign.Action}
-    {change : KelGroups.BaseChange}
-    (hstep : apply name θ auth C hosted gs action = some (next, .changed change)) :
-    next.appFold.votes
-      = KelGroups.Vote.sweepClosures θ
-          (KelGroups.groupView (integration name θ auth) next)
-          (departedVotes change gs.appFold.votes) := by
-  obtain ⟨_, hresult⟩ := KelGroups.admitAction_eq_some.mp hstep
-  unfold KelGroups.interpret at hresult
-  simp only at hresult
-  split at hresult
-  any_goals
-    obtain ⟨hnext, hchange⟩ := Prod.mk.inj hresult
-    cases hchange
-    subst hnext
-    exact baseHook_votes θ _ _ _ _
-  split at hresult
-  · cases (Prod.mk.inj hresult).2
-  · split at hresult
-    · cases (Prod.mk.inj hresult).2
-    · cases (Prod.mk.inj hresult).2
 
 /-! ## What survives the single-group engine about the fund and the votes -/
 
@@ -2083,13 +2071,13 @@ theorem legacyThreshold_not_strict_on_even {n : Nat} (_positive : 0 < n)
 /-- The common fund is a responsabile in no group, when no identity is named
 with its key. -/
 theorem comune_is_never_a_responsabile
-    {name : KelGroups.Sovereign.Ident → KelGroups.Key} {θ : KelGroups.Vote.Threshold}
-    {auth : BackdonateAuth} (hfund : ComuneNotAnIdentity name)
-    (gs : KelGroups.GroupState State) :
-    isResponsabile (KelGroups.groupView (integration name θ auth) gs) comuneId = false := by
+    {name : KelGroups.Sovereign.Ident → KelGroups.Key}
+    (hfund : ComuneNotAnIdentity name) (view : KelGroups.Sovereign.View) :
+    isResponsabile (KelGroups.keyedView name view) comuneId = false := by
   have hnot : KelGroups.GroupView.isMember comuneId
-      (KelGroups.groupView (integration name θ auth) gs) = false := by
-    simpa [comune_not_a_member] using history_comune_not_a_member (θ := θ) (auth := auth) hfund gs
-  simp [isResponsabile, KelGroups.GroupView.isAdmin, hnot]
+      (KelGroups.keyedView name view) = false := by
+    simpa [comune_not_a_member] using history_comune_not_a_member hfund view
+  simp [isResponsabile, KelGroups.GroupView.isAdmin, KelGroups.GroupView.hasAdmin,
+    hnot]
 
 end Reactivegas

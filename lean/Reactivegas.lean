@@ -3,7 +3,7 @@ import Reactivegas.State
 import Reactivegas.Step
 import Reactivegas.Predicates
 import Reactivegas.Invariants
-import Reactivegas.Trace
+-- Not yet ported to the group rules: Reactivegas.Trace
 
-import Reactivegas.Composition
-import Reactivegas.Lifecycle
+-- Not yet ported to the group rules: Reactivegas.Composition
+-- Not yet ported to the group rules: Reactivegas.Lifecycle

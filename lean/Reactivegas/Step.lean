@@ -27,7 +27,7 @@ def demand (b : Bool) : Option Unit := if b then some () else none
 def findCollection (s : State) (c : CollId) : Option Collection :=
   s.collections.find? (fun x => x.id == c)
 
-/-- Is `u` a current responsabile in the canonical view? -/
+/-- Is `u` a present admin in the canonical view? Silent admins do not act. -/
 def isResponsabile (view : KelGroups.GroupView) (u : KelGroups.Key) : Bool :=
   KelGroups.GroupView.isAdmin u view
 
@@ -68,13 +68,14 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
     else none
   | .withdraw u v =>
     if isResponsabile view signer && KelGroups.GroupView.isMember u view
-        && signer != u && decide (bal s.conti u ≥ v)
+        && signer != u && decide (0 ≤ v) && decide (bal s.conti u ≥ v)
         && !(decide (stalled s)) then
       some { s with
         conti := bump s.conti u (-v), casse := bump s.casse signer (-v) }
     else none
   | .transferCassa f v =>
-    if isResponsabile view signer && isResponsabile view f
+    -- The status is enough: cash can be collected from a silent admin.
+    if isResponsabile view signer && KelGroups.GroupView.hasAdmin f view
         && signer != f && v > 0 then
       some { s with casse := bump (bump s.casse f (-v)) signer v }
     else none
@@ -275,39 +276,42 @@ def voteApply (θ : KelGroups.Vote.Threshold) (view : KelGroups.GroupView)
   | .ok votes => .ok (syncAuth s votes)
 
 /-- The app fold before authorization pruning. Vote constructors run
-`voteApply`; the three app-decided constructors spend a closure-derived
-authorization; every other economic constructor runs `step`. -/
-def appFoldCore (θ : KelGroups.Vote.Threshold) (auth : BackdonateAuth) :
+`voteApply` under the group's own threshold; the three app-decided
+constructors spend a closure-derived authorization; every other economic
+constructor runs `step`. A question bound to money goes to the admins
+together: one addressed to a single person cannot be bound. -/
+def appFoldCore (auth : BackdonateAuth) :
     KelGroups.IntegratedAppFold State AppEvent StepError :=
-  fun signer pre _post s e =>
+  fun threshold signer view s e =>
+    let θ := threshold.count
     match e with
-    | .openQuestion qid kind => voteApply θ pre s signer (.openQuestion qid kind)
-    | .cast qid ballot => voteApply θ pre s signer (.cast qid ballot)
-    | .renounce qid => voteApply θ pre s signer (.renounce qid)
+    | .openQuestion qid kind => voteApply θ view s signer (.openQuestion qid kind)
+    | .cast qid ballot => voteApply θ view s signer (.cast qid ballot)
+    | .renounce qid => voteApply θ view s signer (.renounce qid)
     | .openBound qid kind target =>
-        if bindable s qid target then
-          voteApply θ pre { s with bindings := (qid, target) :: s.bindings } signer
+        if bindable s qid target && decide (kind = .collective) then
+          voteApply θ view { s with bindings := (qid, target) :: s.bindings } signer
             (.openQuestion qid kind)
         else .error StepError.rejected
     | .grantPermission c =>
         spendThen (.permission c) .positive s
-          (fun s₁ => step pre s₁ signer (.grantPermission c) auth)
+          (fun s₁ => step view s₁ signer (.grantPermission c) auth)
     | .denyPermission c =>
-        if isResponsabile pre signer then ofOption (denyByClosure s c)
+        if isResponsabile view signer then ofOption (denyByClosure s c)
         else .error StepError.rejected
     | .backdonate w =>
         spendThen (.backdonation w) .positive s
-          (fun s₁ => step pre s₁ signer (.backdonate w) auth)
+          (fun s₁ => step view s₁ signer (.backdonate w) auth)
     | .openPurchase _ | .deposit _ _ | .withdraw _ _ | .transferCassa _ _
     | .donate _ | .pledge _ _ _ | .acceptPledge _ _ | .refusePledge _ _
     | .correctPledge _ _ _ | .closePurchase _ | .failPurchase _ =>
-        ofOption (step pre s signer e auth)
+        ofOption (step view s signer e auth)
 
 /-- The integrated app fold: payload or rejection, never a group. -/
-def appFold (θ : KelGroups.Vote.Threshold) (auth : BackdonateAuth) :
+def appFold (auth : BackdonateAuth) :
     KelGroups.IntegratedAppFold State AppEvent StepError :=
-  fun signer pre post s e =>
-    match appFoldCore θ auth signer pre post s e with
+  fun threshold signer view s e =>
+    match appFoldCore auth threshold signer view s e with
     | .ok s' => .ok (pruneAuth s')
     | .error err => .error err
 
@@ -330,46 +334,70 @@ def windUpAdmin (s : State) (key : KelGroups.Key) : State :=
     casse := bump s.casse key (-(bal s.casse key)),
     collections := rest }
 
-/-- The money consequences of one membership change. A state comes back for
-every change, whatever the common fund holds.
+/-- The money consequences of one happening. A state comes back for every one,
+whatever the common fund holds.
 
-An addition settles nothing: a returning member finds what is held under
-their key. A member removed or leaving who was an admin is wound up first;
-then their own account moves to the common fund. A granted admin has nothing
-to settle; a revoked one is wound up. -/
+Money follows the admin *status*, silent or not. A member removed or leaving
+who held it is wound up first; then their own account moves to the common fund.
+A revoked admin is wound up. An addition, a grant, an admin going silent or
+coming back and a change of settings move no money: a returning member finds
+what is held under their key. -/
 def economicCleanup (change : KelGroups.BaseChange)
     (pre post : KelGroups.GroupView) (s : State) : State :=
   match change with
-  | .memberAdded _ => s
   | .memberRemoved key =>
       absorbConto
-        (if KelGroups.GroupView.isAdmin key pre then windUpAdmin s key else s) key
-  | .adminGranted _ => s
+        (if KelGroups.GroupView.hasAdmin key pre then windUpAdmin s key else s) key
   | .adminRevoked key =>
-      if KelGroups.GroupView.isAdmin key pre
-          && !(KelGroups.GroupView.isAdmin key post) then windUpAdmin s key
+      if KelGroups.GroupView.hasAdmin key pre
+          && !(KelGroups.GroupView.hasAdmin key post) then windUpAdmin s key
       else s
+  | .memberAdded _ | .adminGranted _ | .wentSilent _ | .cameBack _
+  | .configured => s
 
-/-- **The consequences of a membership change.** Money first, then the vote
-recomputation every change owes the question set: the questions of a removed
-member are closed, and every open question is evaluated against the
-post-change franchise, so a question can close because the electorate changed
-and no ballot was cast.
+/-- Take `key`'s ballots off every open question. -/
+def withoutBallots (key : KelGroups.Key) (votes : KelGroups.Vote.VoteState) :
+    KelGroups.Vote.VoteState :=
+  { votes with
+    openQuestions := votes.openQuestions.map fun entry =>
+      (entry.1, { entry.2 with
+        assents := entry.2.assents.filter (· != key),
+        dissents := entry.2.dissents.filter (· != key) }) }
+
+/-- A ballot that stopped counting because its admin went silent does not come
+back when they lose the role: only their own signature could do that. -/
+def quietVotes (key : KelGroups.Key) (pre : KelGroups.GroupView)
+    (votes : KelGroups.Vote.VoteState) : KelGroups.Vote.VoteState :=
+  if (KelGroups.GroupView.silentAdmins pre).contains key then
+    withoutBallots key votes
+  else votes
+
+/-- The vote payload one happening leaves to be judged again. -/
+def departedVotes (change : KelGroups.BaseChange) (pre : KelGroups.GroupView)
+    (votes : KelGroups.Vote.VoteState) : KelGroups.Vote.VoteState :=
+  match change with
+  | .memberRemoved key =>
+      KelGroups.Vote.closeProposerQuestions key (quietVotes key pre votes)
+  | .adminRevoked key => quietVotes key pre votes
+  | .memberAdded _ | .adminGranted _ | .wentSilent _ | .cameBack _
+  | .configured => votes
+
+/-- **The consequences of a happening.** Money first, then the vote
+recomputation every happening owes the question set: the questions of a removed
+member are closed, and every open question is judged against the views and the
+threshold that follow, so a question can close because who votes, or how many
+it takes, changed and no ballot was cast.
 
 The recomputation reads `s.votes`, the payload before the change, because
 `economicCleanup` never touches the vote payload. Closures of bound questions
 mint their authorizations here, exactly as in `voteApply`, and a collection the
 cleanup dissolved takes its authorizations with it. -/
-def baseHook (θ : KelGroups.Vote.Threshold) : KelGroups.BaseHook State :=
-  fun change pre post s =>
+def baseHook : KelGroups.BaseHook State :=
+  fun change pre post threshold s =>
     let cleaned := economicCleanup change pre post s
-    let departed :=
-      match change with
-      | .memberRemoved key => KelGroups.Vote.closeProposerQuestions key s.votes
-      | .memberAdded _ => s.votes
-      | .adminGranted _ => s.votes
-      | .adminRevoked _ => s.votes
-    pruneAuth (syncAuth cleaned (KelGroups.Vote.sweepClosures θ post departed))
+    pruneAuth (syncAuth cleaned
+      (KelGroups.Vote.sweepClosures threshold.count post
+        (departedVotes change pre s.votes)))
 
 /-! ## The production step -/
 
@@ -383,30 +411,31 @@ def ComuneNotAnIdentity (name : KelGroups.Sovereign.Ident → KelGroups.Key) : P
 /-- The Reactivegas instance of the membership contract: the naming of
 identities, the reading of log data, the app fold and the consequences. -/
 def integration (name : KelGroups.Sovereign.Ident → KelGroups.Key)
-    (θ : KelGroups.Vote.Threshold) (auth : BackdonateAuth) :
+    (auth : BackdonateAuth) (C : KelGroups.Sovereign.Assumptions) (skew : Nat) :
     KelGroups.Integration State AppEvent StepError where
   name := name
+  idOf := KelGroups.Sovereign.idOf C
+  skew := skew
   decode := decodeEvent
   initial := State.empty
-  appFold := appFold θ auth
-  baseHook := baseHook θ
+  appFold := appFold auth
+  baseHook := baseHook
 
-/-- The sole Reactivegas production step: `none` exactly when kelgroups refuses
-the signer or the membership rule. -/
+/-- The sole Reactivegas production step: `none` exactly when kelgroups, with
+the money rules as its judge, refuses the action. -/
 def apply (name : KelGroups.Sovereign.Ident → KelGroups.Key)
-    (θ : KelGroups.Vote.Threshold) (auth : BackdonateAuth)
-    (C : KelGroups.Sovereign.Assumptions)
-    (hosted : KelGroups.Sovereign.Ident → Bool)
+    (auth : BackdonateAuth) (C : KelGroups.Sovereign.Assumptions) (skew : Nat)
+    (hosted : KelGroups.Sovereign.Ident → Bool) (now : Nat)
     (gs : KelGroups.GroupState State) (action : KelGroups.Sovereign.Action) :
     Option (KelGroups.GroupState State × KelGroups.Outcome StepError) :=
-  KelGroups.admitAction (integration name θ auth) C hosted gs action
+  KelGroups.admitAction (integration name auth C skew) hosted now gs action
 
 /-- A production history: the empty chain, whose first admitted action can only
 be a genesis, then the actions `apply` admits. -/
 abbrev ProductionHistory (name : KelGroups.Sovereign.Ident → KelGroups.Key)
-    (θ : KelGroups.Vote.Threshold) (auth : BackdonateAuth)
-    (C : KelGroups.Sovereign.Assumptions) : KelGroups.GroupState State → Prop :=
-  KelGroups.History (integration name θ auth) C
+    (auth : BackdonateAuth) (C : KelGroups.Sovereign.Assumptions) (skew : Nat) :
+    KelGroups.GroupState State → Prop :=
+  KelGroups.History (integration name auth C skew)
 
 /-- Probe-only authorization. Not the unruled #47 product policy. -/
 def probeAuth : BackdonateAuth := fun _ _ => false

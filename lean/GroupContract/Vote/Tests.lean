@@ -41,11 +41,16 @@ namespace KelGroups.Vote
 
 /-- Canonical view of the listed keys as public-admin responsabili. -/
 def viewOf (keys : List Key) : GroupView :=
-  { members := keys, adminKeys := keys }
+  { members := keys, adminKeys := keys, presentKeys := keys }
 
 /-- Canonical view mixing admin and non-admin members. -/
 def viewOfMixed (admins observers : List Key) : GroupView :=
-  { members := admins ++ observers, adminKeys := admins }
+  { members := admins ++ observers, adminKeys := admins,
+    presentKeys := admins ++ observers }
+
+/-- Canonical view in which the admins outside `present` have gone silent. -/
+def viewOfPresent (admins present : List Key) : GroupView :=
+  { members := admins, adminKeys := admins, presentKeys := present }
 
 def oneAdminView : GroupView := viewOf ["a"]
 def threeAdminView : GroupView := viewOf ["a", "b", "c"]
@@ -389,5 +394,24 @@ example : ¬ PreservesQuestionSemantics legacyThreshold threeAdminView
 
 example : PreservesQuestionSemantics legacyThreshold threeAdminView
     r45Before "stranger" (.cast "q" .dissent) "q" := by decide
+
+/-! ## Silent admins -/
+
+/-- A ballot of an admin who is silent is not heard, and it is heard again when
+they come back. -/
+def silentBallot : Question :=
+  { kind := .collective, proposer := "a", assents := ["a", "b"], dissents := [] }
+
+#guard verdictOf legacyThreshold fourAdminView silentBallot == .positive
+#guard verdictOf legacyThreshold (viewOfPresent ["a", "b", "c", "d"] ["a", "c", "d"])
+    silentBallot == .open
+
+/- A silent admin does not count in the franchise either. -/
+#guard verdictOf legacyThreshold (viewOfPresent ["a", "b", "c", "d"] ["a"])
+    silentBallot == .positive
+
+/- With nobody present no question is decided. -/
+#guard verdictOf legacyThreshold (viewOfPresent ["a", "b"] [])
+    silentBallot == .open
 
 end KelGroups.Vote

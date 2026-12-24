@@ -4,49 +4,69 @@ import KelGroups.Sovereign.Admission
 /-!
 # The interpretation of an admitted chain
 
-kelgroups decides which actions enter the group chain: a member signs their own
-actions, and the signer rule and the core membership rules admit them or not.
-This module is what an application makes of that chain.
+kelgroups decides which actions enter the group chain. A group is replayed from
+that chain: what one action brings is a list of happenings, in order — admins
+going silent, waits ending, proposals taking effect, the signer's own change —
+each with the views before and after it and the vote threshold then in force.
 
-The application state is a function of the chain. A membership action changes
-the roster kelgroups derives and runs the application's consequences in the same
-step; the consequences return a state and have no way to refuse the change. An
-application action is offered to the application's own rules, and stays in the
-chain whether or not they take it.
+The application state is a function of the chain. It is told every happening
+and can refuse none: its consequences return a state. An action carrying
+application data is offered to the application's rules on the view its signer
+acts in, and those rules are the judge kelgroups asks before it records the
+action: what they refuse does not enter the chain.
 
-The roster is never stored beside the chain: every view is computed from it.
+Neither the roster nor who is present is stored beside the chain: every view is
+computed from it.
 -/
 
 namespace KelGroups
 
-open KelGroups.Sovereign (Action Assumptions Ident roster membershipOk)
+open KelGroups.Sovereign (Action Assumptions Change Group Happening Ident
+  Judge Stepped ThresholdRule groupOk replay)
+open KERI.Crypto (Digest)
 
-/-- What one admitted membership action did to the roster, naming the key it
-concerns. A leave is a removal of its signer; a genesis is the addition of its
-creator. -/
+/-- What one happening did, naming the keys it concerns. -/
 inductive BaseChange where
   | memberAdded (key : Key)
   | memberRemoved (key : Key)
   | adminGranted (key : Key)
   | adminRevoked (key : Key)
+  | wentSilent (keys : List Key)
+  | cameBack (key : Key)
+  | configured
 deriving DecidableEq, BEq, Repr
 
-/-- The application's own rules: the signer, the views before and after, the
-state and the event give a new state or a refusal, never a roster. -/
+/-- A kelgroups change under the application's keys. -/
+def keyedChange (name : Ident → Key) : Change → BaseChange
+  | .added x => .memberAdded (name x)
+  | .removed x => .memberRemoved (name x)
+  | .granted x => .adminGranted (name x)
+  | .revoked x => .adminRevoked (name x)
+  | .wentSilent who => .wentSilent (who.map name)
+  | .cameBack x => .cameBack (name x)
+  | .configured => .configured
+
+/-- The application's own rules: the group's vote threshold, the signer, the
+view the signer acts in, the state and the event give a new state or a refusal,
+never a roster. -/
 abbrev IntegratedAppFold (AppState AppEvent AppError : Type) :=
-  (signer : Key) → (preGroup postGroup : GroupView) →
+  (threshold : ThresholdRule) → (signer : Key) → (view : GroupView) →
   (state : AppState) → (event : AppEvent) → Except AppError AppState
 
-/-- The consequences of one membership change. Its result is a state: there is
-no refusal to return. -/
+/-- The consequences of one happening. Its result is a state: there is no
+refusal to return. -/
 abbrev BaseHook (AppState : Type) :=
   (change : BaseChange) → (preGroup postGroup : GroupView) →
-  (state : AppState) → AppState
+  (threshold : ThresholdRule) → (state : AppState) → AppState
 
-/-- What an application supplies. -/
+/-- What an application supplies, and the two constants of kelgroups' replay. -/
 structure Integration (AppState AppEvent AppError : Type) where
   /-- The key each identity has in the application's accounts. -/
   name : Ident → Key
+  /-- The id of a proposal: the digest of the action that opened it. -/
+  idOf : Action → Digest
+  /-- How far a signed time may be behind the server's clock. -/
+  skew : Nat
   /-- Reading of an application action's data; `none` when it cannot be read. -/
   decode : Nat → Option AppEvent
   /-- The application state of an empty chain. -/
@@ -60,9 +80,9 @@ structure GroupState (AppState : Type) where
   appFold : AppState
 deriving DecidableEq, Repr
 
-/-- What one admitted action did. -/
+/-- What one action did to the application's own data. -/
 inductive Outcome (AppError : Type) where
-  | changed (change : BaseChange)
+  | changed
   | applied
   | refused (error : AppError)
   | unreadable
@@ -70,36 +90,60 @@ deriving DecidableEq, BEq, Repr
 
 variable {AppState AppEvent AppError : Type}
 
-/-- The view of a chain: kelgroups' roster of it, under the application's keys. -/
+/-- The group kelgroups replays from a chain. -/
+def groupOf (integration : Integration AppState AppEvent AppError)
+    (chain : List Action) : Group :=
+  replay integration.idOf integration.skew chain
+
+/-- The view of a chain as of its last action, under the application's keys. -/
 def groupView (integration : Integration AppState AppEvent AppError)
     (gs : GroupState AppState) : GroupView :=
-  rosterView integration.name (roster gs.chain)
+  keyedView integration.name (groupOf integration gs.chain).view
+
+/-- What one action brings to the group a chain gives. -/
+def stepped (integration : Integration AppState AppEvent AppError)
+    (chain : List Action) (action : Action) : Stepped :=
+  (groupOf integration chain).step integration.idOf integration.skew action
+
+/-- The application told one happening. -/
+def tell (integration : Integration AppState AppEvent AppError)
+    (state : AppState) (happening : Happening) : AppState :=
+  integration.baseHook (keyedChange integration.name happening.change)
+    (keyedView integration.name happening.before)
+    (keyedView integration.name happening.after) happening.threshold state
+
+/-- The application told what happened, in order. -/
+def told (integration : Integration AppState AppEvent AppError)
+    (happenings : List Happening) (state : AppState) : AppState :=
+  happenings.foldl (tell integration) state
+
+/-- What the application's rules answer to an event carried by `action`: asked
+after everything that passed before it, on the view the signer acts in. -/
+def offer (integration : Integration AppState AppEvent AppError)
+    (gs : GroupState AppState) (action : Action) (event : AppEvent) :
+    Except AppError AppState :=
+  let s := stepped integration gs.chain action
+  integration.appFold s.threshold (integration.name action.signer)
+    (keyedView integration.name s.view) (told integration s.passed gs.appFold)
+    event
 
 /-- Extend the chain by one admitted action and give the application state that
 follows. -/
 def interpret (integration : Integration AppState AppEvent AppError)
     (gs : GroupState AppState) (action : Action) :
     GroupState AppState × Outcome AppError :=
-  let next : GroupState AppState := { gs with chain := gs.chain ++ [action] }
-  let pre := groupView integration gs
-  let post := groupView integration next
-  let change (c : BaseChange) : GroupState AppState × Outcome AppError :=
-    ({ next with appFold := integration.baseHook c pre post gs.appFold }, .changed c)
+  let s := stepped integration gs.chain action
+  let after (state : AppState) : GroupState AppState :=
+    { chain := gs.chain ++ [action], appFold := told integration s.caused state }
   match action.payload with
-  | .genesis => change (.memberAdded (integration.name action.signer))
-  | .add x => change (.memberAdded (integration.name x))
-  | .remove x => change (.memberRemoved (integration.name x))
-  | .grant x => change (.adminGranted (integration.name x))
-  | .revoke x => change (.adminRevoked (integration.name x))
-  | .leave => change (.memberRemoved (integration.name action.signer))
   | .app data =>
       match integration.decode data with
-      | none => (next, .unreadable)
+      | none => (after (told integration s.passed gs.appFold), .unreadable)
       | some event =>
-          match integration.appFold (integration.name action.signer) pre post
-              gs.appFold event with
-          | .ok state => ({ next with appFold := state }, .applied)
-          | .error err => (next, .refused err)
+          match offer integration gs action event with
+          | .ok state => (after state, .applied)
+          | .error err => (after (told integration s.passed gs.appFold), .refused err)
+  | _ => (after (told integration s.passed gs.appFold), .changed)
 
 /-- The state of the empty chain. -/
 def emptyState (integration : Integration AppState AppEvent AppError) :
@@ -112,33 +156,52 @@ def interpretChain (integration : Integration AppState AppEvent AppError)
   chain.foldl (fun gs action => (interpret integration gs action).1)
     (emptyState integration)
 
-/-- kelgroups' signer rule and core membership rule for one action against the
-chain it would extend. The signer disjunct is the one `Sovereign.Admissible`
-states inline; `Invariants` proves this is what admission asks. -/
-def Admits (C : Assumptions) (hosted : Ident → Bool) (chain : List Action)
-    (action : Action) : Prop :=
-  (action.payload = .genesis ∨ action.signer ∈ (roster chain).members) ∧
-    membershipOk C hosted chain action = true
+/-- **The judge the application gives kelgroups**: data is recorded exactly when
+it can be read and the application's rules take it. -/
+def judge (integration : Integration AppState AppEvent AppError) : Judge :=
+  fun chain action =>
+    match action.payload with
+    | .app data =>
+        match integration.decode data with
+        | none => false
+        | some event =>
+            match offer integration (interpretChain integration chain) action event with
+            | .ok _ => true
+            | .error _ => false
+    | _ => true
 
-instance (C : Assumptions) (hosted : Ident → Bool) (chain : List Action)
-    (action : Action) : Decidable (Admits C hosted chain action) := by
+/-- kelgroups' group rules for one action against the chain it would extend,
+when the server's clock reads `now`, with the application as judge. A genesis
+opens an empty chain. -/
+def Admits (integration : Integration AppState AppEvent AppError)
+    (hosted : Ident → Bool) (now : Nat) (chain : List Action)
+    (action : Action) : Prop :=
+  (action.payload.isGenesis = true → chain = []) ∧
+    groupOk integration.skew hosted (judge integration) now chain
+      (groupOf integration chain) action = true
+
+instance (integration : Integration AppState AppEvent AppError)
+    (hosted : Ident → Bool) (now : Nat) (chain : List Action)
+    (action : Action) : Decidable (Admits integration hosted now chain action) := by
   unfold Admits; infer_instance
 
 /-- One action: `none` when kelgroups refuses it, and then nothing changes. -/
 def admitAction (integration : Integration AppState AppEvent AppError)
-    (C : Assumptions) (hosted : Ident → Bool) (gs : GroupState AppState)
+    (hosted : Ident → Bool) (now : Nat) (gs : GroupState AppState)
     (action : Action) : Option (GroupState AppState × Outcome AppError) :=
-  if Admits C hosted gs.chain action then some (interpret integration gs action)
+  if Admits integration hosted now gs.chain action then
+    some (interpret integration gs action)
   else none
 
 /-- What admitted histories reach: the empty chain, then actions admission
-accepts, each under the hosting of its time. -/
-inductive History (integration : Integration AppState AppEvent AppError)
-    (C : Assumptions) : GroupState AppState → Prop where
-  | empty : History integration C (emptyState integration)
+accepts, each under the hosting and the clock of its time. -/
+inductive History (integration : Integration AppState AppEvent AppError) :
+    GroupState AppState → Prop where
+  | empty : History integration (emptyState integration)
   | admit {gs next : GroupState AppState} {out : Outcome AppError}
-      (prior : History integration C gs) (hosted : Ident → Bool) (action : Action)
-      (h : admitAction integration C hosted gs action = some (next, out)) :
-      History integration C next
+      (prior : History integration gs) (hosted : Ident → Bool) (now : Nat)
+      (action : Action)
+      (h : admitAction integration hosted now gs action = some (next, out)) :
+      History integration next
 
 end KelGroups
