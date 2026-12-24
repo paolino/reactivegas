@@ -39,6 +39,7 @@ import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent)
 import Reactivegas.Money
 import Reactivegas.Reading
+import Reactivegas.Walk (walk)
 import Test.Hspec hiding (pending)
 
 -- | Anna's group, with Bruno in it, as the histories a server has.
@@ -112,7 +113,7 @@ spec = describe "a group read by its members" $ do
             . signs anna (Donate 100)
             $ signs anna (Deposit (idOf bruno) 700) together
     moneyOf who = fmap money . sees who
-    changed who = fmap (changesOf (idOf who)) . sees who
+    changed who = fmap (changesOf (idOf who) . walk) . sees who
     pledged =
         signs anna (AcceptPledge (idOf bruno) "oil")
             . signs bruno (MakePledge (idOf bruno) "oil" 300)

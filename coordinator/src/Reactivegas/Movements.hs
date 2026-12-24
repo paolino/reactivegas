@@ -20,40 +20,26 @@ module Reactivegas.Movements (
     CancelledBy (..),
     Lost (..),
     history,
+    historyFrom,
 ) where
 
-import Data.List (find, foldl', nub, sort)
+import Data.List (find, foldl')
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
-import KelGroups.App (Change (..), Happening (..))
-import KelGroups.Group (
-    Action (signer),
-    Group (lastTime, proposals),
-    Move (..),
-    Proposal (..),
-    Stepped (..),
-    advance,
-    clockSkew,
-    emptyGroup,
-    moveOf,
-    step,
- )
-import KelGroups.Reading (Reading (..), Shown (..))
-import Reactivegas.Json (decodeEvent)
+import KelGroups.App (Change (..), Happening (change))
 import Reactivegas.Money (
     Event (..),
     Money (accounts, purchases),
     Pledge,
     Purchase (..),
     PurchaseId,
-    applyChange,
-    applyEvent,
     balance,
     consequences,
     noMoney,
  )
 import Reactivegas.Money qualified as Money
-import Reactivegas.Reading (Seen (..))
+import Reactivegas.Reading (Seen)
+import Reactivegas.Walk
 
 -- | How somebody stopped being what they were.
 data Lost = LeftGroup | NotAdminAnyMore
@@ -126,103 +112,70 @@ data History = History
     }
     deriving stock (Eq, Show)
 
-{- | The history of the money of a group as a member reads it: the same walk
-as the reading's, over the same actions, watching the accounts.
--}
+-- | The history of the money of a group as a member reads it.
 history :: Seen -> History
-history Seen{reading, time} =
-    let (group, walked) =
-            foldl' action (emptyGroup, History [] [] noMoney) (readShown reading)
-        (later, timed) = waiting time (group, walked)
-        (_, happened) = advance time later
-        final = foldl' (changed time Nothing) timed happened
-     in final
+history = historyFrom . walk
+
+-- | The same, from steps already walked.
+historyFrom :: [Step] -> History
+historyFrom steps =
+    let final = foldl' record (History [] [] noMoney) steps
+    in  final
             { movements = reverse (movements final)
             , over = reverse (over final)
             }
   where
-    action (group, sofar) (signed, given, shown) =
-        let m = moveOf signed
-            at = moveTime m
-            who = Just (signer signed)
-            (now, waited) = waiting at (group, sofar)
-            stepped = step clockSkew now m
-            before = foldl' (changed at who) waited (passed stepped)
-            judged = case (shown, given) of
-                (Counted, Just d)
-                    | Right event <- decodeEvent d ->
-                        signedEvent stepped (signer signed) at event before
-                _ -> before
-         in ( stepGroup stepped
-            , foldl' (changed at who) judged (caused stepped)
-            )
+    record sofar Step{at, by, before, after, what} =
+        case what of
+            Told happening ->
+                (changed at by happening before sofar){replayed = after}
+            Did who event ->
+                (signedEvent who at event before after sofar){replayed = after}
+            Signed _ -> sofar
 
-{- | Let the decisions that waited take effect, each at its own instant, up
-to this time.
--}
-waiting :: Integer -> (Group, History) -> (Group, History)
-waiting t (group, sofar) = foldl' one (group, sofar) instants
+-- | What one change to the members did to the money.
+changed :: Integer -> Maybe Text -> Happening -> Money -> History -> History
+changed at who happening before sofar =
+    fst $ foldl' one (sofar, before) $ consequences happening before
   where
-    instants =
-        nub (sort [d | Proposal{due = Just d} <- proposals group, d <= t])
-    one (g, h) d =
-        let instant = max d (lastTime g)
-            (g', happened) = advance instant g
-         in (g'{lastTime = instant}, foldl' (changed instant Nothing) h happened)
-
--- | One change to the members.
-changed :: Integer -> Maybe Text -> History -> Happening -> History
-changed at who sofar happening =
-    after{replayed = applyChange happening (replayed sofar)}
-  where
-    (after, _) =
-        foldl' one (sofar, replayed sofar) $
-            consequences happening (replayed sofar)
     one (h, money) (consequence, apply) =
         let money' = apply money
             lost = case change happening of
                 Removed _ -> LeftGroup
                 _ -> NotAdminAnyMore
             moved c = moves at who c money money' h
-         in case consequence of
+        in  case consequence of
                 Money.PurchaseDropped purchase ->
                     let why = BuyerGone lost
-                     in ( ended at who (Cancelled why) purchase $
+                    in  ( ended at who (Cancelled why) purchase $
                             moved (PurchaseCancelled (purchaseId purchase) why)
                         , money'
                         )
                 Money.CashWrittenOff k -> (moved (CashTaken k lost), money')
                 Money.AccountClosed k -> (moved (AccountToFund k), money')
 
--- | One event a member signed, and that counted.
-signedEvent :: Stepped -> Text -> Integer -> Event -> History -> History
-signedEvent stepped who at event sofar =
-    case applyEvent (stepThreshold stepped) (stepView stepped) who event before of
-        Left _ -> sofar
-        Right after ->
-            let moved c = moves at (Just who) c before after sofar
-                gone c how =
-                    maybe id (ended at (Just who) how) $
-                        find ((== c) . purchaseId) (purchases before)
-                cancelled c why =
-                    gone c (Cancelled why) (moved (PurchaseCancelled c why))
-             in ( case event of
-                    Deposit _ _ -> moved Deposited
-                    Withdraw _ _ -> moved Withdrawn
-                    Donate _ -> moved Donated
-                    ShareOut _ -> moved Shared
-                    MakePledge _ c _ -> moved (Pledged c)
-                    CorrectPledge _ c _ -> moved (PledgeChanged c)
-                    RefusePledge _ c -> moved (PledgeRefused c)
-                    FailPurchase c -> cancelled c ByBuyer
-                    DenyPermission c -> cancelled c ByVote
-                    ClosePurchase c -> gone c Paid sofar
-                    _ -> sofar
-                )
-                    { replayed = after
-                    }
-  where
-    before = replayed sofar
+-- | What one event a member signed, and that counted, did to it.
+signedEvent
+    :: Text -> Integer -> Event -> Money -> Money -> History -> History
+signedEvent who at event before after sofar =
+    let moved c = moves at (Just who) c before after sofar
+        gone c how =
+            maybe id (ended at (Just who) how) $
+                find ((== c) . purchaseId) (purchases before)
+        cancelled c why =
+            gone c (Cancelled why) (moved (PurchaseCancelled c why))
+    in  case event of
+            Deposit _ _ -> moved Deposited
+            Withdraw _ _ -> moved Withdrawn
+            Donate _ -> moved Donated
+            ShareOut _ -> moved Shared
+            MakePledge _ c _ -> moved (Pledged c)
+            CorrectPledge _ c _ -> moved (PledgeChanged c)
+            RefusePledge _ c -> moved (PledgeRefused c)
+            FailPurchase c -> cancelled c ByBuyer
+            DenyPermission c -> cancelled c ByVote
+            ClosePurchase c -> gone c Paid sofar
+            _ -> sofar
 
 -- | Record what differs in the accounts, newest first, if anything does.
 moves :: Integer -> Maybe Text -> Cause -> Money -> Money -> History -> History

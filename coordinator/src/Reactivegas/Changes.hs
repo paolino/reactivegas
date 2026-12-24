@@ -5,9 +5,7 @@ Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 
 A buyer changes a pledge, or an admin stops counting, and the group as it
-is now does not say so. It is worked out from the actions the reader has
-just read, played again in their order. Nothing is judged anew: an action
-counts here exactly when it counted in the reading.
+is now does not say so. It is read off the steps of the history.
 -}
 module Reactivegas.Changes (
     Changes (..),
@@ -19,26 +17,10 @@ import Data.List (find, foldl')
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
-import KelGroups.App (AppRules (..))
-import KelGroups.Group (
-    Action (signer),
-    Config (rulesVersion),
-    Group (config, groupRoster),
-    Move (moveTime),
-    Roster (..),
-    Stepped (..),
-    advance,
-    clockSkew,
-    emptyGroup,
-    moveOf,
-    silentMembers,
-    step,
- )
-import KelGroups.Reading (Program (..), Reading (..), Shown (..))
+import KelGroups.Group (Group (groupRoster), Roster (..), silentMembers)
 import KelGroups.Vote.Types (Verdict (Positive))
-import Reactivegas.Json (decodeEvent)
 import Reactivegas.Money
-import Reactivegas.Reading (Seen (..), moneyProgram)
+import Reactivegas.Walk
 
 -- | A pledge that somebody else changed.
 data PledgeChange = PledgeChange
@@ -59,106 +41,56 @@ data Changes = Changes
     }
     deriving stock (Eq, Show)
 
-data Played = Played
-    { group :: Group
-    , state :: Money
-    , asked :: Map Text PurchaseId
-    -- ^ The questions on purchases
-    , found :: Changes
-    }
-
-changesOf :: Text -> Seen -> Changes
-changesOf reader Seen{reading, time} =
-    found (now (foldl' play start (readShown reading)))
+-- | What changed for this reader, from the steps of the history.
+changesOf :: Text -> [Step] -> Changes
+changesOf reader = snd . foldl' note (Map.empty, Changes Map.empty Map.empty [])
   where
-    start = Played emptyGroup noMoney Map.empty (Changes Map.empty Map.empty [])
+    -- beside what is found, the questions asked about purchases
+    note (asked, found) Step{group, before, after, what} =
+        let (asked', found') = case what of
+                Signed who
+                    | who == reader -> (asked, found{pledgesChanged = []})
+                Did who event -> signed asked found who before event
+                _ -> (asked, found)
+        in  (asked', noticed group before after found')
 
-    play played (action, given, shown) =
-        case version moneyProgram (stepRules stepped) of
-            Nothing -> played
-            Just rules ->
-                let before = told rules (passed stepped) (state played)
-                    -- who counts once that time has passed, before the
-                    -- signer comes back
-                    instant = fst (advance (moveTime (moveOf action)) (group played))
-                    closed = noticed instant (state played) before (found played)
-                    event = case (shown, decodeEvent <$> given) of
-                        (Counted, Just (Right e)) -> Just e
-                        _ -> Nothing
-                    judged =
-                        either (const before) id $
-                            maybe
-                                (Right before)
-                                (\d -> appJudge rules (stepThreshold stepped) (stepView stepped) who d before)
-                                (event *> given)
-                    after = told rules (caused stepped) judged
-                    (asked', found') =
-                        maybe (asked played, closed) (signed before (asked played) closed) event
-                 in Played
-                        { group = stepGroup stepped
-                        , state = after
-                        , asked = asked'
-                        , found =
-                            seenByReader $
-                                noticed (stepGroup stepped) before after found'
-                        }
-      where
-        stepped = step clockSkew (group played) (moveOf action)
-        who = signer action
-        seenByReader changes
-            | who == reader = changes{pledgesChanged = []}
-            | otherwise = changes
+    signed asked found who money = \case
+        OpenPurchase p -> (asked, forget p found)
+        ClosePurchase p -> (asked, forget p found)
+        FailPurchase p -> (asked, forget p found)
+        DenyPermission p -> (asked, forget p found)
+        AskBound q (ClosePermission p) -> (Map.insert q p asked, forget p found)
+        CastBallot q _
+            | Just p <- Map.lookup q asked ->
+                ( asked
+                , found
+                    { votedTotals =
+                        Map.insertWith (\_ first -> first) p (acceptedOn p money) (votedTotals found)
+                    }
+                )
+        CorrectPledge u p v
+            | u == reader
+            , who /= reader
+            , Just old <- pledgeOn p u money ->
+                (asked, found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old v]})
+        _ -> (asked, found)
 
-        signed money questions changes = \case
-            OpenPurchase p -> (questions, forget p changes)
-            ClosePurchase p -> (questions, forget p changes)
-            FailPurchase p -> (questions, forget p changes)
-            DenyPermission p -> (questions, forget p changes)
-            AskBound q (ClosePermission p) -> (Map.insert q p questions, forget p changes)
-            CastBallot q _
-                | Just p <- Map.lookup q questions ->
-                    ( questions
-                    , changes
-                        { votedTotals =
-                            Map.insertWith (\_ first -> first) p (acceptedOn p money) (votedTotals changes)
-                        }
-                    )
-            CorrectPledge u p v
-                | u == reader
-                , who /= reader
-                , Just old <- pledgeOn p u money ->
-                    ( questions
-                    , changes{pledgesChanged = pledgesChanged changes <> [PledgeChange p who old v]}
-                    )
-            _ -> (questions, changes)
-
-    -- What the time that has passed since the last action decides
-    now played =
-        case version moneyProgram (rulesVersion (config (group played))) of
-            Nothing -> played
-            Just rules ->
-                let (later, happenings) = advance time (group played)
-                    after = told rules happenings (state played)
-                 in played{group = later, found = noticed later (state played) after (found played)}
-
-    told rules happenings money = foldl' (flip (appChange rules)) money happenings
-
-    forget p changes =
-        changes
-            { votedTotals = Map.delete p (votedTotals changes)
-            , votedWithout = Map.delete p (votedWithout changes)
+    forget p found =
+        found
+            { votedTotals = Map.delete p (votedTotals found)
+            , votedWithout = Map.delete p (votedWithout found)
             }
 
     -- A vote that has just passed: who was not counted in it
-    noticed g before after changes =
-        changes{votedWithout = foldl' mark (votedWithout changes) (passedBy after)}
+    noticed g before after found =
+        found{votedWithout = foldl' mark (votedWithout found) (passedIn after)}
       where
         mark without p
-            | p `elem` passedBy before = without
+            | p `elem` passedIn before = without
             | otherwise = case filter (`elem` silentMembers g) (admins (groupRoster g)) of
                 [] -> without
                 silent -> Map.insert p silent without
-        passedBy money =
+        passedIn money =
             [ p
             | Authorization{authorizationTarget = ClosePermission p, authorizationVerdict = Positive} <-
                 authorizations money

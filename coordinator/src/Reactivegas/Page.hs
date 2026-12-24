@@ -142,6 +142,7 @@ import Reactivegas.Money (Pledge (..))
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading
+import Reactivegas.Walk (Step, walk)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
@@ -179,11 +180,13 @@ parse = withObject "question" $ \o -> do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 seen <- seenBy (readerOf who keys) asked kels group headDigest
                 let voted = Group.place (latest seen)
-                    changes = Changes.changesOf who seen
+                    steps = walk seen
+                    changes = Changes.changesOf who steps
                 unless (isNothing served || served == fmap addressText voted) $ Left moved
                 pure $
                     encodeGroup
                         seen
+                        steps
                         ( maybe
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
@@ -482,8 +485,8 @@ wire =
     either error id . eitherDecode . encodingToLazyByteString . encodeSignedEvent
 
 -- | A group and its money at a time, for pages and scripts.
-encodeGroup :: Seen -> [Pair] -> Value
-encodeGroup seen@Seen{time, latest = g, money = m, notCounted, comesFrom} more =
+encodeGroup :: Seen -> [Step] -> [Pair] -> Value
+encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more =
     object $
         more
             <> [ "time" .= time
@@ -500,7 +503,7 @@ encodeGroup seen@Seen{time, latest = g, money = m, notCounted, comesFrom} more =
                , "over" .= map ended (over past)
                ]
   where
-    past = Movements.history seen
+    past = Movements.historyFrom steps
     movement Movement{movedAt, movedBy, cause, entries} =
         object $
             [ "time" .= movedAt
