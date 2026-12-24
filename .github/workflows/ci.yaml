@@ -219,7 +219,7 @@ jobs:
           set -euo pipefail
           # What both kinds of check read. Contents are named by their git ids.
           both=(lean scripts nix justfile flake.nix flake.lock .gitignore .gitattributes .github/workflows/ci.yaml)
-          drawn=('economics-simulator*' "${both[@]}")
+          sim_files=('economics-simulator*' "${both[@]}")
           files() { git ls-files -s --error-unmatch -- "$@"; }
           # The simulator gates require the commits they pin to be ancestors of
           # the head, which the same files do not guarantee.
@@ -234,7 +234,7 @@ jobs:
           }
           mutants=$(files "${both[@]}" | sha256sum | cut -d' ' -f1)
           echo "mutants=lean-mutants-passed-$mutants" >> "$GITHUB_OUTPUT"
-          simulator=$({ files "${drawn[@]}"; pins "${drawn[@]}"; } | sha256sum | cut -d' ' -f1)
+          simulator=$({ files "${sim_files[@]}"; pins "${sim_files[@]}"; } | sha256sum | cut -d' ' -f1)
           echo "simulator=simulator-gates-passed-$simulator" >> "$GITHUB_OUTPUT"
 
       - name: Have the mutants passed on these files?
