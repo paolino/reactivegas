@@ -625,6 +625,7 @@ groupPage st me l =
       question = questionOn v target
       event t = money (encodeJson { t, purchase: p.purchase })
       about t u = money (encodeJson { t, member: u, purchase: p.purchase })
+      corrected u v = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: v })
     in
       card p.purchase $
         [ note
@@ -635,7 +636,17 @@ groupPage st me l =
                   else "Collecting pledges."
             )
         ]
-          <> map (\(Tuple u a) -> HH.p_ [ HH.text (name u <> ": " <> showAmount a) ]) (pairs p.accepted)
+          <> map
+            ( \(Tuple u a) ->
+                if owner then
+                  row
+                    [ HH.span_ [ HH.text (name u <> ": " <> showAmount a) ]
+                    , field st ("accepted-" <> p.purchase <> "-" <> u) "New amount"
+                    , button st (SignAmount "Pledge changed." (\v -> corrected u v) ("accepted-" <> p.purchase <> "-" <> u)) "Change this pledge"
+                    ]
+                else HH.p_ [ HH.text (name u <> ": " <> showAmount a) ]
+            )
+            (pairs p.accepted)
           <> map
             ( \(Tuple u a) -> row $
                 [ HH.span_ [ HH.text (name u <> ": " <> showAmount a <> ", waiting to be accepted") ] ]

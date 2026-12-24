@@ -133,7 +133,36 @@ async (page, past) => {
     same(await w.p.getByText("copied.").count(), 0, "said copied, clipboard " + how);
   }
 
+  // the buyer corrects a pledge already accepted, as with `purchase change --member`
+  const gina = await person("gina"), hugo = await person("hugo");
+  await groupOf(gina, hugo);
+  const deposit = async (amount) => {
+    await gina.p.locator("select[name=cash-member]").selectOption(hugo.id);
+    await gina.p.locator("input[name=cash]").fill(amount);
+    await press(gina, card(gina, "Record cash"), "They gave me cash");
+  };
+  const open = async (name) => {
+    await gina.p.locator("input[name=purchase]").fill(name);
+    await press(gina, card(gina, "Open a purchase"), "Open");
+    await again(hugo);
+  };
+  const pledge = async (name, amount) => {
+    await hugo.p.locator(`input[name=pledge-${name}]`).fill(amount);
+    await press(hugo, card(hugo, name), "Pledge");
+    await again(gina);
+    await press(gina, card(gina, name), "Accept");
+  };
+  await deposit("50");
+  await open("rice");
+  await pledge("rice", "20");
+  await card(gina, "rice").getByRole("textbox", { name: "New amount" }).fill("15");
+  await press(gina, card(gina, "rice"), "Change this pledge");
+  await said(gina, "Pledge changed.");
+  await again(hugo);
+  same(await balance(hugo), "35.00", "hugo after the pledge was changed");
+  same(await card(hugo, "rice").getByRole("button", { name: "Change this pledge" }).count(), 0, "a member changes an accepted pledge");
+
   check(problems.length === 0, JSON.stringify(problems));
   for (const c of contexts) await c.close();
-  return "a share of the common fund returned by one admin and by two; an election approved by the others; Copy told the truth";
+  return "a share of the common fund returned by one admin and by two; an election approved by the others; Copy told the truth; an accepted pledge changed by the buyer";
 }
