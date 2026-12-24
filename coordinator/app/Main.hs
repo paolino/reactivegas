@@ -9,10 +9,11 @@ module Main (main) where
 import Control.Exception (SomeException, displayException, fromException, try)
 import Data.Foldable (for_)
 import Data.List (isPrefixOf)
+import Data.Maybe (fromMaybe)
 import Data.Version (Version, makeVersion, versionBranch)
 import OptEnvConf (runSettingsParser)
 import Paths_reactivegas_coordinator qualified as Package
-import Reactivegas.Help (epilogue, identityLine, suggestion)
+import Reactivegas.Help (epilogue, identityLine, packedVersion, suggestion)
 import Reactivegas.Options (Options)
 import Reactivegas.Run (run)
 import System.Environment (getArgs, withArgs)
@@ -30,9 +31,11 @@ main = do
                 hPutStrLn stderr (displayException (e :: SomeException))
                 exitFailure
 
--- | The release's version: the package carries one more zero after it.
+{- | The release's version. A program built by hand has only the package's,
+with one more zero after it.
+-}
 version :: Version
-version = makeVersion (take 3 (versionBranch Package.version))
+version = fromMaybe (makeVersion (take 3 (versionBranch Package.version))) packedVersion
 
 parsed :: [String] -> IO Options
 parsed args

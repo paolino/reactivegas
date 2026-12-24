@@ -2,13 +2,16 @@
 #
 # Shared semantics for the manifest/Cabal version seam (D001, I001).
 #
-# `.release-please-manifest.json` is the sole release-version authority. Its
-# SemVer `x.y.z` has exactly one legal Cabal PVP representation, `x.y.z.0`.
+# `.release-please-manifest.json` is the sole release-version authority: `x.y.z`,
+# or `x.y.z-alpha`, `x.y.z-alpha.1` and the same with `beta` and `rc`. Cabal has
+# no labels, so each has exactly one legal Cabal PVP representation, `x.y.z.0`.
+# The label reaches the program from the manifest, when it is packaged.
 # Both `check-release-version` and `sync-cabal-version` source this file so the
 # two commands cannot drift apart from each other.
 
 # A strict SemVer/PVP numeric identifier: no leading zeros (`01` is not `1`).
 SEMVER_NUM='(0|[1-9][0-9]*)'
+SEMVER_LABEL="(-(alpha|beta|rc)(\\.$SEMVER_NUM)?)?"
 
 release_fail() {
     printf '%s: %s\n' "${RELEASE_TOOL:-release}" "$*" >&2
@@ -21,14 +24,14 @@ release_manifest_version() {
     [ -f "$manifest" ] || release_fail "manifest not found: $manifest" || return 1
     version=$(jq -er '."."' "$manifest" 2>/dev/null) \
         || release_fail "manifest has no string \".\" key: $manifest" || return 1
-    [[ $version =~ ^${SEMVER_NUM}\.${SEMVER_NUM}\.${SEMVER_NUM}$ ]] \
-        || release_fail "manifest version is not strict SemVer x.y.z: $version" || return 1
+    [[ $version =~ ^${SEMVER_NUM}\.${SEMVER_NUM}\.${SEMVER_NUM}${SEMVER_LABEL}$ ]] \
+        || release_fail "manifest version is not strict SemVer x.y.z or x.y.z-alpha.n: $version" || return 1
     printf '%s\n' "$version"
 }
 
 # The one Cabal PVP version a manifest SemVer may map to.
 release_expected_cabal_version() {
-    printf '%s.0\n' "$1"
+    printf '%s.0\n' "${1%%-*}"
 }
 
 # Read the Cabal `version:` field without judging its shape.

@@ -79,16 +79,17 @@ if package.is_a?(Hash)
        'release-please-config.json: packages["."].release-type must be "simple"')
   want(package['prerelease'] == true,
        'release-please-config.json: packages["."].prerelease must be true so every  GitHub release is visibly marked a prerelease (R002, I004)')
-  want(!package.key?('versioning') || package['versioning'] == 'default',
-       'release-please-config.json: the versioning strategy must stay default — a  prerelease version x.y.z-label.n has no legal Cabal PVP form and would make  the version seam unsatisfiable (D001, I001)')
+  want(package['versioning'] == 'prerelease' && package['prerelease-type'] == 'alpha',
+       "release-please-config.json: versioning must be prerelease with type alpha, so that 2.0.0-alpha " \
+       'is followed by 2.0.0-alpha.1 and not by 2.0.1 (D001, I001)')
 end
 
 manifest = read_json(manifest_path)
 if manifest.is_a?(Hash)
   want(manifest.keys == ['.'],
        ".release-please-manifest.json: expected exactly the \".\" key, got #{manifest.keys.inspect}")
-  want(manifest['.'].to_s.match?(/\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\z/),
-       ".release-please-manifest.json: version #{manifest['.'].inspect} is not strict SemVer x.y.z (D001)")
+  want(manifest['.'].to_s.match?(/\A(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(alpha|beta|rc)(\.(0|[1-9]\d*))?)?\z/),
+       ".release-please-manifest.json: version #{manifest['.'].inspect} is not strict SemVer x.y.z or x.y.z-alpha.n (D001)")
 end
 
 # --- M004: the release workflow
