@@ -1,7 +1,8 @@
 // What the command line can do with the money, the page can finish, and the page
 // offers only what will be accepted. Run with a page of a browser that has
 // opened the server's address.
-async (page) => {
+// `past` runs the command line as of five minutes ago, in a folder of its own.
+async (page, past) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
@@ -52,6 +53,15 @@ async (page) => {
     }
   };
 
+  // A group whose only admin will have been silent long enough in a minute:
+  // silence must be more than five minutes, so its admin signs in the past.
+  const bea = await person("bea"), ciro = await person("ciro");
+  past("gone", "join", "--server", url);
+  const made = past("gone", "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
+  const silentFrom = Date.now() + 70000;
+  const orphans = made.trim().split("\n").pop();
+  for (const w of [bea, ciro]) past("gone", "group", "add", w.id);
+
   // a share of the common fund, asked, voted and paid: by one admin, then two
   const dina = await person("dina"), elio = await person("elio");
   await groupOf(dina, elio);
@@ -85,7 +95,26 @@ async (page) => {
   same(await balance(elio), "5.00", "elio after the second share");
   same(await fund(dina), "0.00", "the fund after the second share");
 
+  // electing: one's own proposal is approved only when nobody else is there
+  await dina.p.waitForTimeout(Math.max(0, silentFrom - Date.now()));
+  const here = async (w) => {
+    await w.p.goto(`${url}/#group=${orphans}`);
+    await w.p.reload();
+    await idle(w);
+    await press(w, card(w, "Your account"), "I am here");
+  };
+  const approve = (w) => card(w, "Proposals").getByRole("button", { name: "Approve" });
+  await here(bea);
+  await row(bea, bea.id).locator("summary").click();
+  await press(bea, row(bea, bea.id), "Propose as the new admin");
+  same(await approve(bea).count(), 1, "Approve, with nobody else there");
+  await here(ciro);
+  await again(bea);
+  same(await approve(bea).count(), 0, "Approve on one's own, with another member there");
+  await press(ciro, card(ciro, "Proposals"), "Approve");
+  await card(ciro, "Proposals").getByText("Takes effect in").waitFor();
+
   check(problems.length === 0, JSON.stringify(problems));
   for (const c of contexts) await c.close();
-  return "a share of the common fund returned by one admin and by two";
+  return "a share of the common fund returned by one admin and by two; an election approved by the others";
 }

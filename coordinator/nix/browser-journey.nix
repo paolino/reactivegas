@@ -18,7 +18,11 @@ let
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
-    const [open, onRequest, program, data] = process.argv.slice(2);
+    const [open, onRequest, program, data, folder] = process.argv.slice(2);
+    // The command line as of almost five minutes ago: the oldest the server takes
+    const past = (who, ...args) =>
+      execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
     (async () => {
@@ -31,7 +35,7 @@ let
         };
         console.log(JSON.stringify(await journey(await visit(open)), null, 2));
         console.log(await asking(await visit(onRequest), allow));
-        console.log(await finishing(await visit(open)));
+        console.log(await finishing(await visit(open), past));
       } finally {
         await browser.close();
       }
@@ -46,6 +50,7 @@ pkgs.writeShellApplication {
   runtimeInputs = [
     pkgs.coreutils
     pkgs.curl
+    pkgs.libfaketime
     pkgs.nodejs_20
     reactivegas
   ];
@@ -64,6 +69,6 @@ pkgs.writeShellApplication {
         --output /dev/null "http://127.0.0.1:$at/"
     done
     timeout 240 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
-      "$program" "$folder/asked.db"
+      "$program" "$folder/asked.db" "$folder"
   '';
 }

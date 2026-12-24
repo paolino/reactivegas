@@ -588,7 +588,6 @@ groupPage st me l =
   name = called st.names
   member = Array.elem me v.members
   admin = isAdmin v me
-  alone = v.admins == [ me ] || (admin && v.presentAdmins == [ me ])
   amountButton key label done make =
     row [ field st key "Amount", button st (SignAmount done make key) label ]
 
@@ -791,8 +790,12 @@ groupPage st me l =
       ( \p ->
           let
             election = map _.t p.change.mutation == Just "elect"
+            -- One's own proposal can be approved only when nobody else who votes
+            -- on it is there
+            others = Array.delete me
+              (if election then Array.difference v.members v.silent else v.presentAdmins)
             may = (if election then member else admin) && not (Array.elem me p.approvals)
-              && (p.proposer /= me || alone || election)
+              && (p.proposer /= me || Array.null others)
           in
             HH.div [ cls "proposal" ]
               [ HH.p_ [ HH.text (describe st.names p.change) ]
