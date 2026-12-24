@@ -569,6 +569,12 @@ main = hspec $
             says w "anna" (["group", "follow"] <> serverOf rescue) ("on " <> address rescue)
             says w "anna" ["money", "deposit", "bruno", "7"] "deposited"
             says w "anna" ["group", "follow"] ("on " <> address rescue)
+            -- nor does a copy with actions that are not here, and no other vote
+            says w "anna" (["group", "follow"] <> serverOf new) "missing"
+            says w "anna" ["group", "present"] "taking part"
+            says w "anna" ["group", "download", copy <> "2"] "The whole group is in"
+            says w "anna" (["group", "follow"] <> serverOf rescue) "missing"
+            refuses w "anna" ["group", "follow", "--copy", copy <> "2"] ("What is on " <> address rescue)
             says w "anna" ["group", "show"] "37.00"
 
         it "goes straight to the last address in a copy" $ withServer $ \w -> withServer $ \last' -> do

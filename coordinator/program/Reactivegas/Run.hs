@@ -88,12 +88,11 @@ import Reactivegas.Report (ago, describe, report)
 import Reactivegas.Request
 import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
-import System.Directory (doesFileExist, doesPathExist, removeFile, renameFile)
+import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
 import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, openBinaryTempFile, stderr, stdin)
 import System.IO.Error (isAlreadyExistsError)
 import System.Posix.Files (createLink)
-import System.Posix.IO qualified as Posix
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -927,14 +926,9 @@ writeWhole file body = do
         try (createLink part file) >>= \case
             Right () -> removeFile part
             Left e | isAlreadyExistsError e -> occupied
-            -- Not every disk has links: the name is taken first, by an empty
-            -- file that nobody else can have made
-            Left _ ->
-                try (Posix.openFd file Posix.WriteOnly Posix.defaultFileFlags{Posix.exclusive = True, Posix.creat = Just 0o600}) >>= \case
-                    Right fd -> Posix.closeFd fd *> renameFile part file
-                    Left e
-                        | isAlreadyExistsError e -> occupied
-                        | otherwise -> throwIO e
+            -- Not every disk has links, and without them another command could
+            -- have its file replaced
+            Left _ -> stop ("It could not be written as " <> T.pack file <> ": not every disk can. Write it to another folder and copy it from there.")
     occupied = stop (T.pack file <> " is already there.")
 
 -- | The copy of the group as it stands, replayed whole before it is used.
@@ -976,7 +970,7 @@ follow folder h to file = do
         news = do
             g <- given
             s <- served
-            guard (Move.holds (latestOf (fst s)) (fst g) && not (Move.holds (latestOf (fst g)) (fst s)))
+            guard (Move.holds (latestOf (fst s)) (fst g) && votedIn g /= votedIn s)
             votedIn g
     first' <- case (to, here) of
         (Just url, _) -> pure url
