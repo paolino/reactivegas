@@ -10,11 +10,10 @@ status and, when it is refused, the refusal's name.
 -}
 module Stranger (
     There,
-    there,
+    reach,
     Answer,
     Somebody (..),
     somebody,
-    asking,
     withKeys,
     leaveCopy,
     leaveList,
@@ -42,13 +41,12 @@ import Network.HTTP.Client qualified as Http
 import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity
 import Reactivegas.Locked (Change (..), signChange, signListChange)
-import Reactivegas.Request (Request (..), requestToJoin, writeRequest)
 
 -- | A server, as it is reached.
 data There = There Http.Manager String
 
-there :: String -> IO There
-there address = (`There` address) <$> Http.newManager Http.defaultManagerSettings
+reach :: String -> IO There
+reach address = (`There` address) <$> Http.newManager Http.defaultManagerSettings
 
 -- | The status, and the name of the refusal if it is one.
 type Answer = (Int, Text)
@@ -104,14 +102,6 @@ hosted at mine tag first = do
         ((200, _), Right kel) -> pure (Right (Somebody mine (keysFor [mine] tag) kel))
         ((200, _), Left e) -> fail (show e)
         _ -> pure (Left answer)
-
--- | The same, with the request an admin adds them with.
-asking :: There -> Text -> IO (Either Answer (Somebody, String))
-asking at group = do
-    mine <- newSecret
-    tag <- secretText <$> newSecret
-    asked <- maybe (fail "no request") pure (requestToJoin group [mine] tag Nothing)
-    fmap (,T.unpack (writeRequest asked)) <$> hosted at mine tag (requestEvent asked)
 
 -- | An identity whose secret and tag are known, as the server holds it now.
 withKeys :: There -> Secret -> Text -> Text -> IO Somebody

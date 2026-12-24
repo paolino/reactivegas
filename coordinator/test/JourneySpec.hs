@@ -11,23 +11,29 @@ module Main (main) where
 
 import Control.Concurrent (forkIO, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, finally, try)
-import Control.Monad (when)
-import Data.Aeson (Value, decode)
+import Control.Monad (replicateM, replicateM_, when)
+import Data.Aeson (Value, decode, decodeFileStrict, withObject, (.:))
+import Data.Aeson.Types (parseEither)
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
+import Data.Either (fromLeft)
 import Data.Foldable (for_)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Database.SQLite.Simple (execute_, withConnection)
+import KelGroups.Kel (kelPrefix)
 import Network.HTTP.Client qualified as Http
 import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status410, status429, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
+import Reactivegas.Identity (Purpose (..), readSecret)
+import Stranger
 import System.Directory (copyFile, createDirectory, listDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
@@ -898,6 +904,8 @@ main = hspec $
                 (code, _, err) <- command (World folder ("http://127.0.0.1:" <> show port) 0) "anna" ["group", "show"]
                 code `shouldBe` ExitFailure 1
                 err `shouldSatisfy` ("nobody listens there" `isInfixOf`)
+
+        filled
   where
     damaged whole =
         [ ("cut", LB.take (LB.length whole - 1) whole)
@@ -910,6 +918,182 @@ main = hspec $
         (upTo, rest) = T.breakOnEnd "\"locked\":\"" (T.decodeUtf8 (LB.toStrict whole))
         letter a = if a == "A" then "B" else "A"
     money shown = Map.lookup "money" =<< (decode (LB.pack shown) :: Maybe (Map.Map String Value))
+
+{- | What a stranger can make a server keep, filled to its limit: the group
+that is there goes on. Where it does not, the test says so.
+-}
+filled :: Spec
+filled = describe "with a limit that a stranger has filled" $ do
+    it "sign-in challenges: the oldest makes room, and members go on" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        at <- reach (address w)
+        eve <- made (somebody at Found)
+        let me = kelPrefix (history eve)
+            answered asked = do
+                opened <- mapM (\key -> open at me key asked) (take 1 (keys eve))
+                pure (any isJust opened)
+        (challenge at >>= answered) `shouldReturn` True
+        waiting <- challenge at
+        replicateM_ 1024 (challenge at)
+        -- dropped to make room for the last of them
+        answered waiting `shouldReturn` False
+        (challenge at >>= answered) `shouldReturn` True
+        goesOn w "dora"
+
+    it "sessions: the oldest makes room, and members go on" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        at <- reach (address w)
+        eve <- made (somebody at Found)
+        others <- replicateM 256 (made (somebody at Found))
+        first <- session at eve
+        let read' = fst <$> readOwn at (kelPrefix (history eve)) first
+        read' `shouldReturn` (200, "")
+        -- sixteen each is all one identity can hold
+        for_ others $ \other -> replicateM_ 16 (session at other)
+        read' `shouldReturn` (401, "notSignedIn")
+        again <- session at eve
+        (fst <$> readOwn at (kelPrefix (history eve)) again) `shouldReturn` (200, "")
+        goesOn w "dora"
+
+    -- A fault: a stranger who has a group's address can keep newcomers from
+    -- asking to join it, for thirty days. The limit is in kelgroups.
+    it "requests to join a group: its members go on, and no newcomer can ask (a fault)" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        group <- groupOf w "anna"
+        member w "carla"
+        early <- request w "carla" group []
+        at <- reach (address w)
+        let one = taken <$> somebody at (Join (T.pack group))
+        -- carla's request is one of the two hundred
+        filling one `shouldReturn` (199, (429, "tooManyWaiting"))
+        readsAndSigns w
+        says w "bruno" ["new-key"] "replaced"
+        says w "anna" ["group", "add", early, "--yes"] "is a member"
+        -- the place carla left is the stranger's for the asking
+        one `shouldReturn` (200, "")
+        member w "dora"
+        refuses w "dora" ["join", "--server", address w, "--group", group] "Try again another day"
+
+    it "identities of no group here: the group goes on and takes newcomers, and nobody founds another" $
+        withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            at <- reach (address w)
+            filling (taken <$> somebody at Found) `shouldReturn` (2000, (429, "tooManyWaiting"))
+            goesOn w "dora"
+            member w "erin"
+            refuses w "erin" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] "tooManyWaiting"
+
+    -- A fault that stays: the copy of an identity the server has forgotten
+    -- keeps its place, so the room is never given back to strangers
+    it "locked copies of newcomers: members go on, and who took part is no newcomer (a fault: the room stays full)" $
+        withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla", "dora"]
+            let upload who = typed w who "a b c" ["identity", "upload", who]
+            -- left before she took any part, which she then did
+            done (upload "carla") "on the server"
+            _ <- output w "carla" ["group", "present"]
+            at <- reach (address w)
+            let stranger = made (somebody at Found) >>= leaveCopy at
+            filling stranger `shouldReturn` (1000, (409, "tooManyCopies"))
+            done (upload "anna") "on the server"
+            stopped (upload "bruno") "tooManyCopies"
+            goesOn w "erin"
+            _ <- output w "bruno" ["group", "present"]
+            done (upload "bruno") "on the server"
+            -- thirty-one days later the strangers are forgotten, their copies not
+            withConnection (folderOf w </> "group.db") $ \c ->
+                execute_ c "UPDATE waiting_since SET time = time - 2678400"
+            _ <- made (somebody at Found)
+            stopped (upload "dora") "tooManyCopies"
+
+    -- A fault that stays: a list is tied to no identity, so the server cannot
+    -- tell which of those left by newcomers are still anybody's
+    it "lists of groups of newcomers: they join all the same, and keep theirs once they take part (a fault: the room stays full)" $
+        withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            group <- groupOf w "anna"
+            at <- reach (address w)
+            -- bruno's, left when they asked to join, is one of the thousand
+            filling (leaveList at Nothing) `shouldReturn` (999, (409, "tooManyLists"))
+            readsAndSigns w
+            member w "dora"
+            (code, out, err) <- command w "dora" ["join", "--server", address w, "--group", group]
+            code `shouldBe` ExitSuccess
+            err `shouldSatisfy` ("tooManyLists" `isInfixOf`)
+            says w "anna" ["group", "add", last (lines out), "--yes"] "is a member"
+            (shown, _, _) <- command w "dora" ["group", "show"]
+            shown `shouldBe` ExitSuccess
+            _ <- output w "dora" ["group", "present"]
+            says w "dora" ["group", "list"] group
+
+    -- A fault that stays: who signed once is never a stranger to the lists
+    it "lists written by who was removed have no limit (a fault)" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        _ <- output w "bruno" ["group", "present"]
+        at <- reach (address w)
+        bruno <- keptBy w at "bruno" >>= session at
+        says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
+        filling (leaveList at Nothing) `shouldReturn` (999, (409, "tooManyLists"))
+        replicateM 1100 (leaveList at (Just bruno)) >>= (`shouldBe` []) . filter (/= (200, ""))
+        says w "anna" ["money", "donate", "1"] "1.00 added"
+
+    it "the history of who was removed has no limit (a fault)" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        at <- reach (address w)
+        bruno <- keptBy w at "bruno"
+        says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
+        let again who n = do
+                (answer, who') <- replaceKey at who
+                answer `shouldBe` (200, "")
+                if n == (1 :: Int) then pure () else again who' (n - 1)
+        -- more than all the newcomers of a group are given together
+        again bruno 300
+        says w "anna" ["money", "donate", "1"] "1.00 added"
+
+    it "a group's file that is too large is refused, and the group goes on" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        group <- groupOf w "anna"
+        at <- reach (address w)
+        sendWhole at ("/groups?group=" <> group) 67_108_865 `shouldReturn` (413, "tooLarge")
+        goesOn w "dora"
+  where
+    made :: (Show e) => IO (Either e a) -> IO a
+    made = (>>= either (fail . show) pure)
+    taken :: Either Answer a -> Answer
+    taken = fromLeft (200, "")
+    -- Ask until refused: how many were taken, and the refusal
+    filling :: IO Answer -> IO (Int, Answer)
+    filling one = go 0
+      where
+        go n =
+            one >>= \case
+                (200, _) | n < 5000 -> go (n + 1)
+                refused -> pure (n, refused)
+    session at who =
+        signIn at (kelPrefix (history who)) (keys who) >>= maybe (fail "not signed in") pure
+    readsAndSigns w = do
+        says w "bruno" ["group", "show"] "me"
+        says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+    -- A member reads and signs, and somebody new is added and reads
+    goesOn w newcomer = do
+        readsAndSigns w
+        group <- groupOf w "anna"
+        member w newcomer
+        asked <- request w newcomer group []
+        says w "anna" ["group", "add", asked, "--yes"] "is a member"
+        says w newcomer ["group", "show"] "me"
+
+-- | The identity somebody uses from their folder.
+keptBy :: World -> There -> String -> IO Somebody
+keptBy w at who = do
+    saved <- decodeFileStrict (folderOf w </> who </> "identity.json") >>= maybe (fail "no identity") pure
+    let one = withObject "identity" $ \o -> do
+            secret' : _ <- o .: "secrets"
+            identity' : _ <- o .: "identities"
+            (,,) secret' <$> identity' .: "tag" <*> identity' .: "identity"
+    (text, tag, prefix) <- either fail pure (parseEither one saved)
+    mine <- maybe (fail "a damaged secret") pure (readSecret text)
+    withKeys at mine tag prefix
 
 data World = World
     { folderOf :: FilePath
