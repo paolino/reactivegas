@@ -140,12 +140,33 @@ function lawFindings(mod, gs) {
 /* --- constructor names an integrated event exercises ------------------------- */
 /* a membership action exercises the change the consequences handle; an
    application event exercises its own constructor */
-const CHANGE_OF = { genesis: 'memberAdded', add: 'memberAdded', remove: 'memberRemoved',
-  leave: 'memberRemoved', grant: 'adminGranted', revoke: 'adminRevoked' };
-const namesOf = ev => {
+const CHANGE_OF = { genesis: 'memberAdded', add: 'memberAdded', leave: 'memberRemoved',
+  remove: 'memberRemoved', grant: 'adminGranted', revoke: 'adminRevoked' };
+/* `group` is the state the event meets: an approval is named after the change
+   its proposal asks */
+const namesOf = (ev, group) => {
   const top = typeof ev === 'string' ? ev : Object.keys(ev)[0];
-  return top === 'app' ? [top, Object.keys(ev.app)[0]] : [CHANGE_OF[top]];
+  if (top === 'app') return [top, Object.keys(ev.app)[0]];
+  if (top === 'propose') return [CHANGE_OF[Object.keys(ev.propose)[0]]];
+  if (top !== 'approve') return [CHANGE_OF[top]];
+  const asked = group.proposals.find(p => p.id === ev.approve.id);
+  return asked ? [CHANGE_OF[Object.keys(asked.mutation)[0]]] : [];
 };
+/* the constructors an applied step produced: what it changed, not what it asked */
+const producedOf = (ev, det) => typeof ev !== 'string' && 'app' in ev
+  ? ['app', Object.keys(ev.app)[0]]
+  : det.changes.map(change => Object.keys(change)[0]);
+
+/* the next signed step towards a change the responsabili decide: an approval of
+   an open proposal of that kind, or else a new proposal */
+function decide(c, kind, propose) {
+  const open = c.proposals.filter(p => kind in p.mutation)
+    .flatMap(p => c.admins.filter(a => c.mayApprove(a, p.id))
+      .map(signer => ({ signer, ev: { approve: { id: p.id } } })));
+  if (open.length) return pick(c.r, open);
+  if (c.proposals.some(p => kind in p.mutation)) return null;
+  return propose();
+}
 
 /* --- productions: what the current state enables ------------------------------ */
 /* each returns { signer, ev } drawn from the state, or null when nothing in the
@@ -165,19 +186,23 @@ const PRODUCTIONS = {
      collections and questions, so both are offered one draw in four */
   memberRemoved: c => {
     const keys = c.keys.filter(k => k !== c.sole);
-    if (!keys.length || !c.admins.length || c.r() >= 0.25) return null;
+    if (!keys.length || !c.admins.length) return null;
+    if (c.proposals.some(p => 'remove' in p.mutation)) return decide(c, 'remove', () => null);
+    if (c.r() >= 0.25) return null;
     const key = pick(c.r, keys);
     return c.r() < 0.3 ? { signer: key, ev: 'leave' }
-      : { signer: pick(c.r, c.admins), ev: { remove: { key } } };
+      : { signer: pick(c.r, c.admins), ev: { propose: { remove: { key } } } };
   },
   adminGranted: c => {
     const plain = c.keys.filter(k => !c.admins.includes(k));
     /* few responsabili, so that questions still reach their threshold */
-    return plain.length && c.admins.length && c.admins.length < 3
-      ? { signer: pick(c.r, c.admins), ev: { grant: { key: pick(c.r, plain) } } } : null;
+    return decide(c, 'grant', () => plain.length && c.admins.length && c.admins.length < 3
+      ? { signer: pick(c.r, c.admins), ev: { propose: { grant: { key: pick(c.r, plain) } } } }
+      : null);
   },
-  adminRevoked: c => c.admins.length >= 2 && c.r() < 0.25
-    ? { signer: pick(c.r, c.admins), ev: { revoke: { key: pick(c.r, c.admins) } } } : null,
+  adminRevoked: c => decide(c, 'revoke', () => c.admins.length >= 2 && c.r() < 0.25
+    ? { signer: pick(c.r, c.admins), ev: { propose: { revoke: { key: pick(c.r, c.admins) } } } }
+    : null),
   openPurchase: c => {
     const free = [1, 2, 3, 4, 5].filter(id => !c.cols.some(col => col.id === id));
     return free.length && c.admins.length ? app(pick(c.r, c.admins), 'openPurchase', { c: pick(c.r, free) }) : null;
@@ -328,11 +353,13 @@ const INVALIDS = {
     draw: c => c.admins.length
       ? { signer: pick(c.r, c.admins), ev: { add: { key: pick(c.r, c.keys) } } } : null },
   removeByNonAdmin: { claim: 'kg-admission',
-    holds: (c, { signer, ev }) => !!ev.remove && c.keys.includes(signer) && !c.admins.includes(signer) &&
-      c.keys.includes(ev.remove.key),
+    holds: (c, { signer, ev }) => !!(ev.propose && ev.propose.remove) && c.keys.includes(signer) &&
+      !c.admins.includes(signer) && c.keys.includes(ev.propose.remove.key),
     draw: c => {
       const plain = c.keys.filter(k => !c.admins.includes(k));
-      return plain.length ? { signer: pick(c.r, plain), ev: { remove: { key: pick(c.r, c.keys) } } } : null;
+      return plain.length
+        ? { signer: pick(c.r, plain), ev: { propose: { remove: { key: pick(c.r, c.keys) } } } }
+        : null;
     } },
   strangerSigner: { claim: 'auth',
     holds: (c, { signer, ev }) => !!(ev.app && ev.app.donate) && !c.keys.includes(signer),
@@ -357,6 +384,8 @@ function stateContext(mod, gs, r, extra) {
   const votes = gs.appFold.votes;
   const admins = keys.filter(k => mod.isAdminView(k, gs));
   return { r, keys, admins, sole: admins.length === 1 ? admins[0] : null,
+    proposals: gs.proposals,
+    mayApprove: (signer, id) => !mod.admissionRefusal(gs, signer, { approve: { id } }),
     cols: gs.appFold.collections, live: gs.appFold.live || [], open: votes.openQuestions,
     bound: (gs.appFold.bindings || []).map(([q]) => q),
     bal: k => mod.bal(gs.appFold.conti, k),
@@ -370,7 +399,7 @@ function envelopeOf(mod, steps) {
     const input = clone(gs);
     const det = mod.applyIntegrated(gs, signer, clone(ev));
     if (det.refused) break;
-    out.push({ input, signer, event: clone(ev), result: { tag: 'applied', aggregate: clone(det.gs), change: det.change } });
+    out.push({ input, signer, event: clone(ev), result: { tag: 'applied', aggregate: clone(det.gs), changes: det.changes } });
     gs = det.gs;
   }
   return { schema: 'reactivegas-integrated.trace', version: 2, initial: mod.bootAggregate(), steps: out };
@@ -464,14 +493,14 @@ function generateTrace(seed, config, surface) {
     if (!drawn) break;
     const [name, step] = drawn;
     const kind = invalid ? name : null;
-    for (const n of namesOf(step.ev)) bump(n, 'attempted');
+    for (const n of namesOf(step.ev, c)) bump(n, 'attempted');
     out.steps++;
     const played = w.play(step, kind);
     if (played.notInstance) throw new Error(`invalid step ${kind} was drawn but is not an instance of its kind`);
     (played.notAsserted || []).forEach(f => notAsserted.add(`${f.law} -> ${f.claim}`));
     const refused = played.det && played.det.refused;
     if (refused) out.refused++;
-    else if (played.det) for (const n of namesOf(step.ev)) bump(n, 'applied');
+    else if (played.det) for (const n of producedOf(step.ev, played.det)) bump(n, 'applied');
     if (played.finding) {
       out.report = divergence(mod, { seed, index, prefix }, { step, ...played.finding });
       return out;
@@ -626,6 +655,9 @@ function describe(surface, result) {
   lines.push(`surface: pin=${surface.pin.slice(0, 10)} vocabularies=${surface.routed.length} constructors=${ctors}`);
   for (const v of surface.routed) lines.push(`  ${v.vocabulary}: ${v.constructors.join(' ')}`);
   for (const n of surface.notPresented) lines.push(`not presented: ${n.key} — ${n.reason}`);
+  for (const v of surface.routed)
+    for (const w of v.withheld)
+      lines.push(`not presented: ${v.vocabulary}.${w.constructor} — ${w.reason}`);
   const t = result.total;
   lines.push(`steps=${t.steps} applied=${t.applied} refused=${t.refused} invalid-refused=${t.invalidRefused}`);
   for (const [k, v] of Object.entries(t.kinds).sort()) lines.push(`  invalid ${k}: refused ${v}`);
@@ -672,10 +704,9 @@ const MUTANTS = [
   { name: 'refund-short-by-one', law: /^conservation/,
     edits: [['bump(acc, p.user, p.amount), m)', 'bump(acc, p.user, p.amount - 1), m)']] },
   { name: 'current-member-added-again', law: /^(membro elencato due volte|invalid step refused)/,
-    edits: [["return !admin(signer) ? 'signerNotAdmin' : member(x) ? 'alreadyMember' : null;",
-      "return !admin(signer) ? 'signerNotAdmin' : null;"]] },
+    edits: [[": member(ev.add.key) ? 'alreadyMember' : null;", ": null;"]] },
   { name: 'last-admin-guard-dropped', law: /^(gruppo senza responsabili|invalid step refused)/,
-    edits: [["if (post.members.length && !post.adminKeys.length) return 'lastAdmin';", '']] },
+    edits: [["const guardOk = r => !r.members.length || r.adminKeys.length > 0;", 'const guardOk = () => true;']] },
   { name: 'refusal-changes-state', law: /^refusal leaves the aggregate unchanged/,
     edits: [["if (!res.ok) return { refused: res.verr || 'rejected', failed: res.failed };",
       "if (!res.ok) { gs.appFold.conti.push(['zz', 1]); return { refused: res.verr || 'rejected', failed: res.failed }; }"]] },
@@ -714,7 +745,7 @@ async function plantedRun(work, m) {
 }
 const REFUND = MUTANTS[0];
 /* a core with two planted defects, played one trace at a time: seed 1 ends in
-   conservation, seed 3 ends in a non-proposer's renounce accepted */
+   conservation, seed 2 ends in a non-proposer's renounce accepted */
 async function twoDefects(work) {
   const mod = await loadCore(mutantCore(work, 'refund-and-renounce',
     [...REFUND.edits, ...MUTANTS.find(m => m.name === 'renounce-by-non-proposer-accepted').edits]));
@@ -753,9 +784,9 @@ const SHRINK_CONTROLS = [
     const { mod, on } = await twoDefects(work);
     const other = on(1).report;
     if (!other || other.law !== 'conservation (L6)') throw new Error('control mal costruito: seed 1 does not end in conservation');
-    const res = on(3, { shrink: (steps, violation) => ({ steps: stepsOf(other), violation }) });
+    const res = on(2, { shrink: (steps, violation) => ({ steps: stepsOf(other), violation }) });
     if (!res.report || res.report.kind !== 'renounceByNonProposer')
-      throw new Error('control mal costruito: seed 3 does not end in the renounce defect');
+      throw new Error('control mal costruito: seed 2 does not end in the renounce defect');
     const asKind = redFor(res, /^shrink: step \d+ is no longer an instance of renounceByNonProposer/, 'a history that ends in another violation');
     // the law comparison itself: the same history judged against a law it does not violate
     const wrong = violationOf(mod, stepsOf(other), { law: 'solvent (L7)', kind: null });

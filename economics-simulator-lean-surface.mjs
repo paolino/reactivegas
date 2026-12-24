@@ -95,9 +95,27 @@ export function discoverVocabularies(repo = REPO, pin = deriveCorePin(repo, 'HEA
   for (const [file, src] of Object.entries(JSON.parse(process.env.RG_SURFACE_EXTRA || '{}')))
     vocab.push(...parseVocabularies(file, src));
   if (!vocab.length) throw new Error('vocabulary discovery: empty extent');
-  return vocab;
+  return vocab.map(v => {
+    const unshown = NOT_PRESENTED_CONSTRUCTORS[v.key] || {};
+    for (const name of Object.keys(unshown))
+      if (!v.constructors.includes(name))
+        throw new Error(`vocabulary ${v.key}: ${name} is declared not presented and is not a constructor`);
+    return { ...v, constructors: v.constructors.filter(c => !(c in unshown)),
+      withheld: Object.entries(unshown).map(([constructor, reason]) => ({ constructor, reason })) };
+  });
 }
 
 /* Discovered vocabularies the simulator never presents, each with its reason:
    the extent a consumer reports instead of skipping. */
 export const NOT_PRESENTED_VOCABULARIES = {};
+
+/* Constructors of a presented vocabulary that the simulator never produces,
+   each with its reason. */
+const NO_TIME = 'the page does not show time';
+export const NOT_PRESENTED_CONSTRUCTORS = {
+  'lean/GroupContract/Integration.lean#BaseChange': {
+    wentSilent: `${NO_TIME}: nobody falls silent`,
+    cameBack: `${NO_TIME}: nobody comes back`,
+    configured: 'the page never changes the configuration of the group',
+  },
+};

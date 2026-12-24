@@ -271,7 +271,7 @@ function assertCallerIdentity(mod, where) {
   const boot = mod.bootAggregate();
   const applied = mod.applyIntegrated(boot, 'anna', { app: { donate: { v: 10 } } });
   const step = ev => ({ input: boot, signer: 'anna', event: { app: { donate: ev } },
-    result: { tag: 'applied', aggregate: applied.gs } });
+    result: { tag: 'applied', aggregate: applied.gs, changes: applied.changes } });
   const env = ev => ({ schema: 'reactivegas-integrated.trace', version: 2, initial: boot,
     steps: [step(ev)] });
   try { mod.verifyIntegratedV1(env({ v: 10 })); }
@@ -280,7 +280,7 @@ function assertCallerIdentity(mod, where) {
   // conformance corpus (a recorded refusal cannot excuse a smuggled author),
   // and the governance walk the page's restore and import also run
   const refusedEnv = ev => ({ ...env(ev), steps: [{ ...step(ev),
-    result: { tag: 'refused', error: 'rejected' } }] });
+    result: { tag: 'refused', error: 'notAdmitted' } }] });
   const paths = [
     ['replay di un passo applicato', () => mod.verifyIntegratedV1(env({ author: 'bruno', v: 10 }))],
     ['replay di un passo rifiutato', () => mod.verifyIntegratedV1(refusedEnv({ author: 'bruno', v: 10 }),

@@ -368,9 +368,14 @@ async function run() {
       await click('#gtasks [data-task="elect"]');
       await click(`#pop .chip[data-id="${who}"]`);
       await click(`#pop .chip[data-id="${signer}"]`);
+      // one approval carries it: the proposer's own when they are alone,
+      // otherwise the founder's
+      await click('#gtasks [data-task="approve"]');
+      await click('#pop .chip[data-id]');
+      await click('#pop .chip[data-id="anna"]');
       const m = await snap();
       t(m.admins.includes(who) && m.approvalControls === 0,
-        `K-3: nomina di ${who} non applicata in un atto solo (${JSON.stringify(m.admins)}, controlli di assenso ${m.approvalControls})`);
+        `K-3: nomina di ${who} non applicata da proposta e approvazione (${JSON.stringify(m.admins)}, controlli di assenso ${m.approvalControls})`);
       witness('K-3', `chip bersaglio+autore per nomina ${who}`);
     }
 
@@ -482,15 +487,21 @@ async function run() {
       'K-1: vista persona potata dopo il click (pruneNav ha scartato la chiave)');
     witness('K-1', 'data-goto-person 01 -> nav().u "01", vista non potata');
 
-    /* ---- removal in one action, signed by a digit-shaped key ---- */
+    /* ---- removal proposed by a digit-shaped key ---- */
     await click('[data-crumb="0"]');
     await click('#gtasks [data-task="departure"]');
     await click('#pop .chip[data-id="zoë"]');
     await click('#pop .chip[data-id="01"]');
+    // proposed by 01, so the two other responsabili approve
+    for (const approver of ['anna', '07']) {
+      await click('#gtasks [data-task="approve"]');
+      await click('#pop .chip[data-id]');
+      await click(`#pop .chip[data-id="${approver}"]`);
+    }
     m = await snap();
     t(!m.members.includes('zoë') && m.approvalControls === 0,
-      `K-3: l'uscita di Zoë firmata da 01 non è applicata in un atto solo (${JSON.stringify(m.members)})`);
-    witness('K-3', 'chip firmatario 01 per uscita -> applicata');
+      `K-3: l'uscita di Zoë proposta da 01 non è applicata dalle approvazioni (${JSON.stringify(m.members)})`);
+    witness('K-3', 'chip proponente 01 per uscita -> approvata e applicata');
 
     /* ---- K-4 + K-11: vote question + string-signer casts ---- */
     await click('[data-key="pile:1"]');

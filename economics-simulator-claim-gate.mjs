@@ -118,8 +118,8 @@ const sha256 = b => createHash('sha256').update(b).digest('hex');
    file and re-makes its receipts against its own Lean must be able to pass,
    and one that changes it without re-making them must not. */
 const ACCEPTED_COMPOSITION = {
-  commit: '92ff63a5966bbd61e8c581c638ee3fa66d41e0dd',
-  tree: 'a676fefc997505ab410f4ac746398808847f8fdd',
+  commit: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
+  tree: '01aa57f0aef7c7524dcc1310612d17e22be4a9f9',
   module: 'lean/Reactivegas/Composition.lean',
 };
 
@@ -448,16 +448,20 @@ function membershipWitness(mod, tag) {
   }, gs);
   const bruno = { key: 'bruno' };
   const withBruno = () => after(boot(), [['anna', { add: bruno }]]);
-  const changed = (det, key) => JSON.stringify(det.change) === JSON.stringify({ [tag]: key });
+  const changed = (det, key) => JSON.stringify(det.changes) === JSON.stringify([{ [tag]: key }]);
+  // a change that is approved: the witnessed step is the approval that enacts it
+  const approved = (gs, signer, proposal) =>
+    ({ gs: after(gs, [['anna', { propose: proposal }]]), signer, ev: 'approve' });
   switch (tag) {
     case 'memberAdded': return { gs: boot(), signer: 'anna', ev: { add: bruno },
       holds: det => memberKeysOf(det.gs).includes('bruno') && changed(det, 'bruno') };
-    case 'memberRemoved': return { gs: withBruno(), signer: 'anna', ev: { remove: bruno },
+    case 'memberRemoved': return { ...approved(withBruno(), 'anna', { remove: bruno }),
       holds: det => !memberKeysOf(det.gs).includes('bruno') && changed(det, 'bruno') };
-    case 'adminGranted': return { gs: withBruno(), signer: 'anna', ev: { grant: bruno },
+    case 'adminGranted': return { ...approved(withBruno(), 'anna', { grant: bruno }),
       holds: det => mod.isAdminView('bruno', det.gs) && changed(det, 'bruno') };
-    case 'adminRevoked': return { gs: after(withBruno(), [['anna', { grant: bruno }]]),
-      signer: 'anna', ev: { revoke: bruno },
+    case 'adminRevoked': return {
+      ...approved(after(withBruno(), [['anna', { propose: { grant: bruno } }], ['anna', 'approve']]),
+        'bruno', { revoke: bruno }),
       holds: det => !mod.isAdminView('bruno', det.gs) && memberKeysOf(det.gs).includes('bruno') &&
         changed(det, 'bruno') };
     default: return null;

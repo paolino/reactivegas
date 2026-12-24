@@ -96,8 +96,12 @@ const HOME = 'await __rgHome();';
 const DEPOSIT = (cassiere, user, v) =>
   C(`[data-key="member:${cassiere}"]`) + C('[data-hat="cassiere"]') +
   C('#hat-cassiere [data-task="deposit"]') + CHIP(user) + `await __rgAmount(${v});` + HOME;
-const ELECT = (target, signer) =>
-  C('#gtasks [data-task="elect"]') + CHIP(target) + CHIP(signer);
+/* the only open proposal, approved by one responsabile */
+const APPROVE = approver =>
+  C('#gtasks [data-task="approve"]') + C('#pop .chip[data-id]') + CHIP(approver);
+/* a role is proposed and then approved: by the proposer when they are alone */
+const ELECT = (target, signer, approver = signer) =>
+  C('#gtasks [data-task="elect"]') + CHIP(target) + CHIP(signer) + APPROVE(approver);
 const PLEDGE = (c, user, v) =>
   C(`[data-key="pile:${c}"]`) + C('#view [data-task="pledge"]') + CHIP(user) + CHIP(user) +
   `await __rgAmount(${v});` + HOME;
@@ -232,7 +236,9 @@ function checkClosure(L, snap, qid, cause, word, row, where) {
   const r = snap.closed.find(x => x.qid === qid);
   L.ok(row, !!r && r.verdict === 'negative' && r.cause === cause,
     `${where}: lo stato non ha «${qid}» chiusa negativa con causa ${cause}: ${JSON.stringify(r)}`);
-  L.ok([row, 'S5B-FIDELITY'], snap.govText.includes(`«${qid}»`) && snap.govText.includes('NEGATIVA') && snap.govText.includes(word),
+  // the cause shown beside this closure, so that the word is not borrowed from the rules
+  const shown = (snap.govText.split(`«${qid}» — NEGATIVA (`)[1] || '').split(')')[0];
+  L.ok([row, 'S5B-FIDELITY'], shown.includes(word),
     `${where}: la chiusura negativa «${qid}» (${cause}) non è mostrata con «${word}»`);
 }
 
@@ -353,7 +359,9 @@ async function departJourney(L, b, url, proposer, row, label) {
   // not the referente, leaving by their own signature when they are
   const signer = proposer === 'bruno' ? proposer : other;
   if (!await drive(L, row, `${label}: uscita`, ev,
-    HOME + C('#gtasks [data-task="departure"]') + CHIP(proposer) + CHIP(signer))) return;
+    HOME + C('#gtasks [data-task="departure"]') + CHIP(proposer) + CHIP(signer) +
+    // removing the other of two responsabili needs their own approval
+    (signer === proposer ? '' : APPROVE(proposer)))) return;
   const after = parse(await ev(OBSERVE));
   L.ok(row, !after.members.includes(proposer), `${label}: ${proposer} è ancora nel gruppo dopo la decisione`);
   checkClosure(L, after, 'permesso:1', 'proposerDeparted', 'uscita', row, `${label}: dopo l'uscita`);
@@ -433,7 +441,7 @@ async function directJourney(L, b, url) {
   L.ok(row, !left.members.includes('carla'), 'chi esce con la propria firma è ancora nel gruppo');
 
   if (!await drive(L, row, 'revoca', ev,
-    C('#gtasks [data-task="revoke"]') + CHIP('bruno') + CHIP('anna'))) return;
+    C('#gtasks [data-task="revoke"]') + CHIP('bruno') + CHIP('anna') + APPROVE('bruno'))) return;
   const revoked = await observe();
   applied(revoked, 'revoca');
   L.ok(row, !revoked.admins.includes('bruno') && revoked.members.includes('bruno'),
@@ -457,7 +465,7 @@ async function stallJourney(L, b, url) {
   if (!await drive(L, row, 'preparazione', ev,
     `await __rgAddNamed('Bruno'); await __rgAddNamed('Carla');` + ELECT('bruno', 'anna') +
     DEPOSIT('bruno', 'carla', 30) +
-    C('#gtasks [data-task="departure"]') + CHIP('bruno') + CHIP('anna'))) return;
+    C('#gtasks [data-task="departure"]') + CHIP('bruno') + CHIP('anna') + APPROVE('bruno'))) return;
   const under = await state();
   L.ok(row, bal(under, 'comune') === -30, `il comune dopo l'uscita è ${bal(under, 'comune')}, atteso -30`);
   const refused = await offered();
@@ -565,7 +573,7 @@ const MUTANTS = [
   { id: 'signature-offered-to-anyone', journeys: ['direct'], rows: ['S5B-DIRECT'],
     edit: h => once(h, "if (k !== p.target && !resp(k)) ch.dis = 'AUTH';", '') },
   { id: 'leaving-sent-as-removal', journeys: ['direct'], rows: ['S5B-DIRECT'],
-    edit: h => once(h, "signer === args.target ? 'leave' : { remove: { key: args.target } }", '{ remove: { key: args.target } }') },
+    edit: h => once(h, "signer === args.target\n      ? 'leave' : { propose: { remove: { key: args.target } } }", '{ propose: { remove: { key: args.target } } }') },
   { id: 'naming-sends-revocation', journeys: ['direct'], rows: ['S5B-DIRECT'],
     edit: h => once(h, "[tag === 'elect' ? 'grant' : 'revoke']", "['revoke']") },
   { id: 'donation-control-removed', journeys: ['stall'], rows: ['S5B-STALL-CURE'],

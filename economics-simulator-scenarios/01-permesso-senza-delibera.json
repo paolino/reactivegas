@@ -11,6 +11,9 @@
    "adminKeys": [
     "anna"
    ],
+   "presentKeys": [
+    "anna"
+   ],
    "payload": {
     "conti": [],
     "casse": [],
@@ -30,6 +33,9 @@
       "anna"
      ],
      "adminKeys": [
+      "anna"
+     ],
+     "presentKeys": [
       "anna"
      ],
      "payload": {
@@ -60,6 +66,10 @@
       "adminKeys": [
        "anna"
       ],
+      "presentKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [],
        "casse": [],
@@ -71,7 +81,12 @@
        "bindings": [],
        "live": []
       }
-     }
+     },
+     "changes": [
+      {
+       "memberAdded": "bruno"
+      }
+     ]
     }
    },
    {
@@ -81,6 +96,10 @@
       "anna"
      ],
      "adminKeys": [
+      "anna"
+     ],
+     "presentKeys": [
+      "bruno",
       "anna"
      ],
      "payload": {
@@ -97,8 +116,10 @@
     },
     "signer": "anna",
     "event": {
-     "grant": {
-      "key": "bruno"
+     "propose": {
+      "grant": {
+       "key": "bruno"
+      }
      }
     },
     "result": {
@@ -109,6 +130,9 @@
        "anna"
       ],
       "adminKeys": [
+       "anna"
+      ],
+      "presentKeys": [
        "bruno",
        "anna"
       ],
@@ -123,7 +147,8 @@
        "bindings": [],
        "live": []
       }
-     }
+     },
+     "changes": []
     }
    },
    {
@@ -133,6 +158,75 @@
       "anna"
      ],
      "adminKeys": [
+      "anna"
+     ],
+     "presentKeys": [
+      "bruno",
+      "anna"
+     ],
+     "payload": {
+      "conti": [],
+      "casse": [],
+      "collections": [],
+      "votes": {
+       "openQuestions": [],
+       "closed": []
+      },
+      "bindings": [],
+      "live": []
+     }
+    },
+    "signer": "anna",
+    "event": {
+     "approve": {
+      "id": 0
+     }
+    },
+    "result": {
+     "tag": "applied",
+     "aggregate": {
+      "members": [
+       "bruno",
+       "anna"
+      ],
+      "adminKeys": [
+       "bruno",
+       "anna"
+      ],
+      "presentKeys": [
+       "bruno",
+       "anna"
+      ],
+      "payload": {
+       "conti": [],
+       "casse": [],
+       "collections": [],
+       "votes": {
+        "openQuestions": [],
+        "closed": []
+       },
+       "bindings": [],
+       "live": []
+      }
+     },
+     "changes": [
+      {
+       "adminGranted": "bruno"
+      }
+     ]
+    }
+   },
+   {
+    "input": {
+     "members": [
+      "bruno",
+      "anna"
+     ],
+     "adminKeys": [
+      "bruno",
+      "anna"
+     ],
+     "presentKeys": [
       "bruno",
       "anna"
      ],
@@ -168,6 +262,10 @@
        "bruno",
        "anna"
       ],
+      "presentKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -189,7 +287,8 @@
        "bindings": [],
        "live": []
       }
-     }
+     },
+     "changes": []
     }
    },
    {
@@ -199,6 +298,10 @@
       "anna"
      ],
      "adminKeys": [
+      "bruno",
+      "anna"
+     ],
+     "presentKeys": [
       "bruno",
       "anna"
      ],
@@ -243,6 +346,10 @@
        "bruno",
        "anna"
       ],
+      "presentKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -272,7 +379,8 @@
        "bindings": [],
        "live": []
       }
-     }
+     },
+     "changes": []
     }
    },
    {
@@ -282,6 +390,10 @@
       "anna"
      ],
      "adminKeys": [
+      "bruno",
+      "anna"
+     ],
+     "presentKeys": [
       "bruno",
       "anna"
      ],
@@ -334,6 +446,10 @@
        "bruno",
        "anna"
       ],
+      "presentKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -363,7 +479,8 @@
        "bindings": [],
        "live": []
       }
-     }
+     },
+     "changes": []
     }
    },
    {
@@ -373,6 +490,10 @@
       "anna"
      ],
      "adminKeys": [
+      "bruno",
+      "anna"
+     ],
+     "presentKeys": [
       "bruno",
       "anna"
      ],
@@ -425,6 +546,10 @@
        "bruno",
        "anna"
       ],
+      "presentKeys": [
+       "bruno",
+       "anna"
+      ],
       "payload": {
        "conti": [
         [
@@ -450,7 +575,8 @@
        "bindings": [],
        "live": []
       }
-     }
+     },
+     "changes": []
     }
    }
   ]

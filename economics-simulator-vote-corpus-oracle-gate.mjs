@@ -1,39 +1,39 @@
 #!/usr/bin/env node
 /*
  * economics-simulator-vote-corpus-oracle-gate.mjs — the simulator replays the
- * Lean vote corpus (lean/corpus/vote.json) step by step through its own
- * integrated root, with the threshold table of lean/corpus/vote.context.json
- * as the only policy, and agrees with every step Lean recorded.
+ * two Lean vote corpora (lean/corpus/vote.json, vote.more-than-half.json) step
+ * by step through its own integrated root, each under the threshold rule of its
+ * founding action, and agrees with every step Lean recorded.
  *
- *   O-REPLAY         the committed corpus + sidecar replay to PASS: per step,
- *                    accepted, post-state, change and voteError equal the
- *                    corpus's, through applyIntegrated (the code the page runs)
+ *   O-REPLAY         both committed corpora replay to PASS: per step, accepted,
+ *                    post-state, changes and voteError equal the corpus's,
+ *                    through applyIntegrated (the code the page runs)
  *   O-ONE-ROOT       exactly one applyIntegrated call per replayed step
- *   O-THRESHOLD-ROUTES  the integrated root takes the threshold on the vote route and
- *                    on the membership route: a constant-zero threshold changes both
- *   O-SIDECAR-ONLY   a core whose named threshold throws replays to PASS, and
- *                    the table was queried: no named threshold takes part
- *   O-WITNESS        legacy and zero tables over the same domain disagree at a
- *                    step with a collective query at n >= 1; with none the
- *                    corpus is inadequate
- *   O-CONTROLS       replay-context contract R3.1 section 7 rows 1-9, each a
- *                    mutation of in-memory copies of the corpus/sidecar bytes
- *   O-PRE-REPLAY     rows 3, 5, 6, 7: refused before any step runs, naming
- *                    the rule
- *   O-ABORT          row 4: abort at the point of query, with n and domain
- *   O-MISMATCH       row 2: a mismatch names the step and the field
- *   O-DISTINCT       the three outcomes carry distinct tags
+ *   O-THRESHOLD-ROUTES  the integrated root takes the threshold on the vote
+ *                    route and on the membership route: a constant-zero
+ *                    threshold changes both
+ *   O-FOUNDING-ONLY  a core whose named threshold throws replays both to PASS,
+ *                    and the founding rule was queried: no named threshold
+ *                    takes part
+ *   O-WITNESS        the two corpora are founded with different rules, hold the
+ *                    same events after the founding, and record different
+ *                    results; with none the pair is inadequate
+ *   O-CONTROLS       mutations of in-memory copies of the corpus and sidecar
+ *   O-PRE-REPLAY     digest, founding rule, schema, version and semantics:
+ *                    refused before any step runs, naming the rule
+ *   O-MISMATCH       a mismatch names the step and the field
+ *   O-DISTINCT       refusal, mismatch and pass carry distinct tags
  *   O-BUDGET         the run fits the stated wall budget
  *
  * Usage:
  *   node economics-simulator-vote-corpus-oracle-gate.mjs
  *   node economics-simulator-vote-corpus-oracle-gate.mjs --selftest
  *
- * --selftest edits the core's source in a scratch copy (a threshold dropped on
- * the hook route, dropped on the vote route, ignored in the verdict, an abort
- * swallowed) and requires the matching row RED for its stated reason. An edit
- * that does not apply exactly once is a broken control, not a caught mutant.
- * The tracked corpus, sidecar and page are only read.
+ * --selftest edits the core's source in a scratch copy (a removal keeping the
+ * admin role, a threshold dropped on the hook route, dropped on the vote route,
+ * ignored in the verdict) and requires the matching row RED for its stated
+ * reason. An edit that does not apply exactly once is a broken control, not a
+ * caught mutant. The tracked corpora, sidecar and page are only read.
  */
 
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -46,6 +46,7 @@ const REPO = dirname(fileURLToPath(import.meta.url));
 const CORE_PATH = join(REPO, 'economics-simulator-core.mjs');
 const ORACLE_PATH = join(REPO, 'economics-simulator-vote-corpus-oracle.mjs');
 const CORPUS_PATH = join(REPO, 'lean', 'corpus', 'vote.json');
+const OTHER_PATH = join(REPO, 'lean', 'corpus', 'vote.more-than-half.json');
 const CONTEXT_PATH = join(REPO, 'lean', 'corpus', 'vote.context.json');
 const BUDGET_MS = 10000;   // each of the run and the selftest; the two add at most 20 s
 const sha256 = b => createHash('sha256').update(b).digest('hex');
@@ -54,7 +55,7 @@ let oracle = null, oracleError = null;
 try { oracle = await import(pathToFileURL(ORACLE_PATH).href); }
 catch (e) { oracleError = e; }
 
-const TAGS = { refusal: 'PRE-REPLAY REFUSAL', abort: 'RUNTIME ABORT',
+const TAGS = { refusal: 'PRE-REPLAY REFUSAL',
   mismatch: 'CONFORMANCE MISMATCH', pass: 'PASS' };
 
 /* --- scratch copies of the core ------------------------------------------- */
@@ -107,27 +108,32 @@ async function runAll(core, source, work) {
     catch (e) { add(id, false, 'eccezione: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
   };
   const corpusBytes = readFileSync(CORPUS_PATH);
+  const otherBytes = readFileSync(OTHER_PATH);
   const contextBytes = readFileSync(CONTEXT_PATH);
-  const onDisk = sha256(corpusBytes) + sha256(contextBytes);
+  const tracked = () => sha256(readFileSync(CORPUS_PATH)) + sha256(readFileSync(OTHER_PATH)) +
+    sha256(readFileSync(CONTEXT_PATH));
+  const onDisk = tracked();
   const verify = (c, x, theCore) => { const k = counted(theCore || core);
     return { outcome: oracle.verifyCorpus(c, x, k.core), calls: k.calls() }; };
   const describe = o => o.tag + (o.rules ? ' ' + o.rules.join(',') : '') +
     (o.step !== undefined ? ` step=${o.step}` : '') + (o.field ? ` field=${o.field}` : '') +
-    (o.n !== undefined ? ` n=${o.n} domain={0..${o.domain}} checked-prefix=${o.checkedPrefix}` : '');
+    (o.expected !== undefined ? ` expected=${JSON.stringify(o.expected).slice(0, 60)}` : '');
+  const stepsOf = bytes => JSON.parse(bytes.toString('utf8')).steps;
+  const both = theCore => [corpusBytes, otherBytes].map(bytes => {
+    const { outcome, calls } = verify(bytes, contextBytes, theCore);
+    return { outcome, calls, steps: stepsOf(bytes).length };
+  });
+  const said = runs => runs.map(r => `${describe(r.outcome)} steps=${r.outcome.steps} ` +
+    `rule-queries=${r.outcome.queries ? r.outcome.queries.length : 0} root-calls=${r.calls}`).join(' ; ');
+  const passed = r => r.outcome.tag === TAGS.pass && r.outcome.queries.length > 0 &&
+    r.steps > 1 && r.outcome.steps === r.steps;
   let witnessInfo = null;
 
-  await row('O-REPLAY', () => {
-    const { outcome, calls } = verify(corpusBytes, contextBytes);
-    const queried = outcome.queries ? outcome.queries.length : 0;
-    return { ok: outcome.tag === TAGS.pass && queried > 0 && outcome.steps > 1 &&
-        outcome.steps === JSON.parse(corpusBytes.toString('utf8')).steps.length,
-      text: `${describe(outcome)} steps=${outcome.steps} table-queries=${queried} root-calls=${calls}` };
-  });
+  await row('O-REPLAY', () => { const runs = both(); return { ok: runs.every(passed), text: said(runs) }; });
 
   await row('O-ONE-ROOT', () => {
-    const { outcome, calls } = verify(corpusBytes, contextBytes);
-    return { ok: outcome.tag === TAGS.pass && calls === outcome.steps,
-      text: `root-calls=${calls} steps=${outcome.steps}` };
+    const runs = both();
+    return { ok: runs.every(r => passed(r) && r.calls === r.steps), text: said(runs) };
   });
 
   /* the integrated root takes the threshold: the same event under the default and under a
@@ -149,49 +155,36 @@ async function runAll(core, source, work) {
   try { const r = routes(); add('O-THRESHOLD-ROUTES', r.ok, r.text); }
   catch (e) { add('O-THRESHOLD-ROUTES', false, 'eccezione: ' + String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')); }
 
-  await row('O-SIDECAR-ONLY', async () => {
-    const trip = await loadSource(work, tripwired(source));
-    const { outcome } = verify(corpusBytes, contextBytes, trip);
-    const queried = outcome.queries ? outcome.queries.length : 0;
-    return { ok: outcome.tag === TAGS.pass && queried > 0,
-      text: `named threshold throwing: ${describe(outcome)} table-queries=${queried}` };
+  await row('O-FOUNDING-ONLY', async () => {
+    const runs = both(await loadSource(work, tripwired(source)));
+    return { ok: runs.every(passed), text: `named threshold throwing: ${said(runs)}` };
   });
 
   await row('O-WITNESS', () => {
-    const { context } = oracle.validateContext(contextBytes, corpusBytes);
-    const N = context.table.length - 1;
-    const legacy = Array.from({ length: N + 1 }, (_, n) => [n, core.vtTheta(n)]);
-    const zero = Array.from({ length: N + 1 }, (_, n) => [n, 0]);
-    const withTable = table => verify(corpusBytes,
-      mutateContext(contextBytes, c => { c.policies.threshold.table = table; })).outcome;
-    const l = withTable(legacy), z = withTable(zero);
-    if (l.tag !== TAGS.pass)
-      return { ok: false, text: `la tabella legacyThreshold non riproduce il corpus: ${describe(l)}` };
-    if (z.tag !== TAGS.mismatch)
-      return { ok: false, text: `corpus inadeguato come testimone della politica: la tabella zero dà ${describe(z)}` };
-    const at = l.queries.filter(q => q.step === z.step && q.n >= 1);
-    if (!at.length)
-      return { ok: false, text: `corpus inadeguato: nessuna query collettiva a n >= 1 al passo ${z.step}` };
-    const n = at[0].n;
-    const firstAbove = l.queries.find(q => q.n >= n);
-    if (firstAbove.n !== n)
-      return { ok: false, text: `corpus inadeguato per il controllo 4: prima del passo ${z.step} una query a n=${firstAbove.n} supera n=${n}` };
-    const deepN = Math.max(...l.queries.map(q => q.n));
-    const deep = l.queries.find(q => q.n === deepN);
-    witnessInfo = { step: z.step, field: z.field, n, firstAbortStep: firstAbove.step, deepN, deepStep: deep.step };
-    return { ok: true, text: `primo passo che differisce: ${z.step} (campo ${z.field}), query a n=${at.map(q => q.n)}; ` +
-      `prima query a n>=${n} al passo ${firstAbove.step}; n massimo ${deepN} al passo ${deep.step}` };
+    const a = stepsOf(corpusBytes), b = stepsOf(otherBytes);
+    const rules = [corpusBytes, otherBytes].map(x => JSON.stringify(oracle.foundingRule(x).rule));
+    if (rules[0] === rules[1]) return { ok: false, text: 'coppia inadeguata: stessa regola di fondazione ' + rules[0] };
+    const sameEvents = a.length === b.length && a.slice(1).every((s, i) =>
+      s.signer === b[i + 1].signer && JSON.stringify(s.event) === JSON.stringify(b[i + 1].event));
+    if (!sameEvents) return { ok: false, text: 'coppia inadeguata: gli eventi dopo la fondazione differiscono' };
+    const result = s => JSON.stringify([s.accepted, s.changes, s.state.appFold, s.voteError]);
+    const step = a.findIndex((s, i) => result(s) !== result(b[i]));
+    if (step < 0) return { ok: false, text: 'coppia inadeguata: stessi risultati con regole diverse' };
+    witnessInfo = { step };
+    return { ok: true, text: `regole ${rules.join(' e ')}, stessi eventi, primo risultato diverso al passo ${step}` };
   });
 
   /* inputs a control reads: the corpus and the sidecar, either of them a mutated in-memory copy;
      a mutated corpus carries a sidecar re-bound to its digest, so the digest check stays out of
-     the way of the mismatch being judged */
+     the way of what is being judged */
+  const bound = corpus => ({ corpus,
+    context: mutateContext(contextBytes, x => { x.corpora[0].contentSha256 = sha256(corpus); }) });
   const mutateCorpus = mut => {
     const c = JSON.parse(corpusBytes.toString('utf8'));
     mut(c);
     const corpus = Buffer.from(JSON.stringify(c));
     if (corpus.equals(corpusBytes)) throw new Error('mutazione non applicata: i byte sono invariati');
-    return { corpus, context: mutateContext(contextBytes, x => { x.corpus.contentSha256 = sha256(corpus); }) };
+    return bound(corpus);
   };
   const outcomes = {};
   const control = (id, name, inputs, expect) => row(id, () => {
@@ -205,64 +198,46 @@ async function runAll(core, source, work) {
   const ctxWith = f => ({ context: mutateContext(contextBytes, f) });
   const refusedBefore = rule => (o, calls) => ({ ok: o.tag === TAGS.refusal && calls === 0 &&
     o.rules.includes(rule), note: `steps-run=${calls}` });
-  const abortAt = (n, step) => (o, calls) => ({ ok: o.tag === TAGS.abort && o.n === n && o.domain === n - 1 &&
-    o.step === step && o.checkedPrefix === step && o.steps === undefined && calls === step + 1,
-  note: `queried n=${n} at step ${step}: checked prefix of ${step} steps (diagnostic, no pass), root-calls=${calls}` });
+  const otherRule = () => mutateCorpus(c => { c.steps[0].event.genesis.threshold =
+    JSON.parse(otherBytes.toString('utf8')).steps[0].event.genesis.threshold; });
+  const founding = threshold => () => mutateCorpus(c => { c.steps[0].event.genesis.threshold = threshold; });
 
   await control('O-CONTROLS.1', 'none', {}, o => ({ ok: o.tag === TAGS.pass }));
-  await control('O-CONTROLS.2', 'zero table', () => ctxWith(
-    c => { c.policies.threshold.table = c.policies.threshold.table.map(([k]) => [k, 0]); }),
-  o => { const w = needWitness(); return { ok: o.tag === TAGS.mismatch && o.step === w.step,
-    note: `witnessed step ${w.step}` }; });
+  await control('O-CONTROLS.2', 'founding rule replaced by the other corpus rule', otherRule,
+    o => { const w = needWitness(); return { ok: o.tag === TAGS.mismatch && o.step === w.step,
+      note: `witnessed step ${w.step}` }; });
   await control('O-CONTROLS.3', 'digest corrupted', () => ctxWith(c => {
-    const d = c.corpus.contentSha256; c.corpus.contentSha256 = (d[0] === '0' ? '1' : '0') + d.slice(1); }),
+    const d = c.corpora[0].contentSha256; c.corpora[0].contentSha256 = (d[0] === '0' ? '1' : '0') + d.slice(1); }),
   refusedBefore('digest'));
-  await control('O-CONTROLS.4', 'table truncated below the n queried at the witnessed step',
-    () => ctxWith(c => { c.policies.threshold.table = c.policies.threshold.table.slice(0, needWitness().n); }),
-    (o, calls) => { const w = needWitness(); return abortAt(w.n, w.firstAbortStep)(o, calls); });
-  await control('O-CONTROLS.4b', 'table truncated below the largest queried n',
-    () => ctxWith(c => { c.policies.threshold.table = c.policies.threshold.table.slice(0, needWitness().deepN); }),
-    (o, calls) => { const w = needWitness(); return abortAt(w.deepN, w.deepStep)(o, calls); });
-  await control('O-CONTROLS.5', 'duplicate key', () => ctxWith(
-    c => { const t = c.policies.threshold.table; t.splice(2, 0, t[1].slice()); }),
-  refusedBefore('table-rule-4'));
-  await control('O-CONTROLS.6', 'float value', () => ctxWith(
-    c => { c.policies.threshold.table[2][1] = 1.5; }),
-  refusedBefore('table-rule-1'));
-  await control('O-CONTROLS.6b', 'integer value spelled as a float', () => {
-    const [k, v] = JSON.parse(contextBytes.toString('utf8')).policies.threshold.table[2];
-    const raw = contextBytes.toString('utf8'), needle = `[${k},${v}]`;
-    if (raw.split(needle).length !== 2) throw new Error('mutazione non applicabile esattamente una volta: ' + needle);
-    return { context: Buffer.from(raw.replace(needle, `[${k},${v}.0]`)) };
-  }, refusedBefore('table-rule-1'));
+  await control('O-CONTROLS.6', 'float rule value', founding({ atLeast: { den: 2, num: 1.5 } }),
+    refusedBefore('founding-rule'));
+  await control('O-CONTROLS.6b', 'integer rule value spelled as a float', () => {
+    const raw = corpusBytes.toString('utf8'), needle = /("threshold"\s*:\s*\{\s*"atLeast"\s*:\s*\{\s*"den"\s*:\s*2)/;
+    if (!needle.test(raw)) throw new Error('mutazione non applicabile: la regola di fondazione non è nella forma attesa');
+    return bound(Buffer.from(raw.replace(needle, '$1.0')));
+  }, refusedBefore('founding-rule'));
   await control('O-CONTROLS.7', 'unknown semantics', () => ctxWith(
     c => { c.policies.backdonateAuth.semantics = 'always-allow'; }),
   refusedBefore('semantics'));
   await control('O-CONTROLS.8', 'labels, source and provenance changed', () => ctxWith(c => {
-    c.policies.threshold.label = 'zeroThreshold'; c.policies.threshold.source.gitBlobOid = '0'.repeat(40);
+    c.policies.backdonateAuth.source.gitBlobOid = '0'.repeat(40);
     c.policies.backdonateAuth.label = 'renamed'; c.generatedFrom.sourceInputDigest = '0'.repeat(64);
     c.generatedFrom.exporter = 'elsewhere'; }),
   o => ({ ok: o.tag === TAGS.pass }));
   await control('O-CONTROLS.9', 'restored', {}, o => {
-    const same = sha256(readFileSync(CORPUS_PATH)) + sha256(readFileSync(CONTEXT_PATH)) === onDisk &&
-      Buffer.from(contextBytes).equals(readFileSync(CONTEXT_PATH));
+    const same = tracked() === onDisk;
     return { ok: o.tag === TAGS.pass && same, note: `tracked bytes unchanged=${same}` };
   });
 
   /* the remaining refusal classes of O-PRE-REPLAY, one control each */
   await control('O-PRE-REPLAY.schema', 'unrecognised schema', () => ctxWith(c => { c.schema = 'other.schema'; }),
     refusedBefore('schema'));
-  await control('O-PRE-REPLAY.version', 'unrecognised version', () => ctxWith(c => { c.version = 2; }),
+  await control('O-PRE-REPLAY.version', 'unrecognised version', () => ctxWith(c => { c.version = 1; }),
     refusedBefore('version'));
-  await control('O-PRE-REPLAY.rule2', 'keys not increasing', () => ctxWith(
-    c => { const t = c.policies.threshold.table; [t[1], t[2]] = [t[2], t[1]]; }),
-  refusedBefore('table-rule-2'));
-  await control('O-PRE-REPLAY.rule3', 'keys not contiguous from 0', () => ctxWith(
-    c => { c.policies.threshold.table.splice(3, 1); }),
-  refusedBefore('table-rule-3'));
-  await control('O-PRE-REPLAY.rule5', 'empty table', () => ctxWith(
-    c => { c.policies.threshold.table = []; }),
-  refusedBefore('table-rule-5'));
+  await control('O-PRE-REPLAY.invalid-rule', 'a rule asking more approvals than voters',
+    founding({ atLeast: { den: 2, num: 3 } }), refusedBefore('founding-rule'));
+  await control('O-PRE-REPLAY.unknown-rule', 'a rule of an unknown kind',
+    founding({ exactly: { den: 2, num: 1 } }), refusedBefore('founding-rule'));
 
   /* the field a mismatch names: one step of the corpus changed in one field, at a step and field
      chosen from the corpus itself */
@@ -276,7 +251,7 @@ async function runAll(core, source, work) {
   await mismatchAt('O-MISMATCH.accepted', 'accepted', () => steps.length - 1, s => { s.accepted = !s.accepted; });
   await mismatchAt('O-MISMATCH.state', 'state', () => Math.floor(steps.length / 2),
     s => { s.state.appFold.conti[0][1] += 1; });
-  await mismatchAt('O-MISMATCH.change', 'change', () => at(s => s.change !== null), s => { s.change = null; });
+  await mismatchAt('O-MISMATCH.changes', 'changes', () => at(s => s.changes.length > 0), s => { s.changes = []; });
   await mismatchAt('O-MISMATCH.voteError', 'voteError', () => at(s => s.voteError !== null),
     s => { s.voteError = s.voteError === 'notProposer' ? 'notDesignee' : 'notProposer'; });
 
@@ -284,17 +259,16 @@ async function runAll(core, source, work) {
   const grouped = (id, ids, what) => add(id, ids.every(x => ctl(x) && ctl(x).ok),
     `${what}: ` + ids.map(x => `${x.replace(/^O-/, '')} ${ctl(x) && ctl(x).ok ? 'ok' : 'FAILED'}`).join(', '));
   if (oracle) {
-    grouped('O-PRE-REPLAY', ['O-CONTROLS.3', 'O-CONTROLS.5', 'O-CONTROLS.6', 'O-CONTROLS.6b', 'O-CONTROLS.7',
-      'O-PRE-REPLAY.schema', 'O-PRE-REPLAY.version', 'O-PRE-REPLAY.rule2', 'O-PRE-REPLAY.rule3', 'O-PRE-REPLAY.rule5'],
+    grouped('O-PRE-REPLAY', ['O-CONTROLS.3', 'O-CONTROLS.6', 'O-CONTROLS.6b', 'O-CONTROLS.7',
+      'O-PRE-REPLAY.schema', 'O-PRE-REPLAY.version', 'O-PRE-REPLAY.invalid-rule', 'O-PRE-REPLAY.unknown-rule'],
     'refused before any step, naming the rule');
-    grouped('O-ABORT', ['O-CONTROLS.4', 'O-CONTROLS.4b'], 'abort at the point of query, with the checked prefix');
     grouped('O-MISMATCH', ['O-CONTROLS.2', 'O-MISMATCH.accepted', 'O-MISMATCH.state',
-      'O-MISMATCH.change',
+      'O-MISMATCH.changes',
       'O-MISMATCH.voteError'], 'mismatch names step and field');
-    const tags = ['O-CONTROLS.2', 'O-CONTROLS.3', 'O-CONTROLS.4'].map(id => outcomes[id] && outcomes[id].tag);
-    const found = [TAGS.mismatch, TAGS.refusal, TAGS.abort];
+    const tags = ['O-CONTROLS.2', 'O-CONTROLS.3', 'O-CONTROLS.1'].map(id => outcomes[id] && outcomes[id].tag);
+    const found = [TAGS.mismatch, TAGS.refusal, TAGS.pass];
     add('O-DISTINCT', found.every((t, i) => tags[i] === t) && new Set(tags).size === 3, 'tags: ' + tags.join(' | '));
-  } else for (const id of ['O-PRE-REPLAY', 'O-ABORT', 'O-MISMATCH', 'O-DISTINCT']) add(id, false, absent());
+  } else for (const id of ['O-PRE-REPLAY', 'O-MISMATCH', 'O-DISTINCT']) add(id, false, absent());
   return rows;
 }
 
@@ -311,23 +285,19 @@ async function selftest(work, source) {
   if (!oracle) { console.error('SELFTEST RED: ' + (oracleError ? oracleError.message : 'modulo assente')); return 1; }
   const mutants = [
     { name: 'removal keeps the admin role',
-      needle: 'return { members: without(r.members), adminKeys: without(r.adminKeys) };',
-      to: 'return { members: without(r.members), adminKeys: r.adminKeys };',
+      needle: 'presentKeys: without(r.presentKeys), adminKeys: without(r.adminKeys) };',
+      to: 'presentKeys: without(r.presentKeys) };',
       expect: [['O-REPLAY', 'field=state']] },
     { name: 'hook route drops the threshold',
       needle: 'const swept = vtSweep(theta, post, departed);', to: 'const swept = vtSweep(vtTheta, post, departed);',
-      expect: [['O-SIDECAR-ONLY', 'NAMED-THRESHOLD-REACHED']] },
+      expect: [['O-FOUNDING-ONLY', 'NAMED-THRESHOLD-REACHED']] },
     { name: 'vote route drops the threshold',
       needle: 'const det = vtApply(view, s.votes, signer, ev, theta);', to: 'const det = vtApply(view, s.votes, signer, ev);',
-      expect: [['O-SIDECAR-ONLY', 'NAMED-THRESHOLD-REACHED']] },
+      expect: [['O-FOUNDING-ONLY', 'NAMED-THRESHOLD-REACHED']] },
     { name: 'verdict ignores the threshold value',
       needle: 'const required = theta(vtFranchiseSize(view));',
       to: 'const required = Math.floor((vtFranchiseSize(view) + 1) / 2);',
-      expect: [['O-WITNESS', 'inadeguato'], ['O-CONTROLS.2', 'non valutabile']] },
-    { name: 'verdict swallows a domain abort',
-      needle: 'const required = theta(vtFranchiseSize(view));',
-      to: 'const required = (() => { try { return theta(vtFranchiseSize(view)); } catch { return 0; } })();',
-      expect: [['O-CONTROLS.4', 'CONFORMANCE MISMATCH']] },
+      expect: [['O-REPLAY', 'CONFORMANCE MISMATCH'], ['O-CONTROLS.2', 'PASS']] },
   ];
   let bad = 0;
   const t0 = performance.now();

@@ -149,7 +149,9 @@ const iVotes = agg => agg.payload.votes;
 const iOpen = (gs, qid) => (gs.openQuestions.find(([k]) => k === qid) || [])[1] || null;
 const iIsResp = (agg, k) => agg.adminKeys.includes(k);
 const iApp = (st, tag) => (st.event.app && st.event.app[tag]) || null;
-const iAppRefused = st => st.result.tag === 'refused' && st.result.error === 'rejected';
+/* a refused application event signed by a member: the money rules refused it */
+const iAppRefused = st => st.result.tag === 'refused' && !!st.event.app &&
+  st.input.members.includes(st.signer);
 
 /* the proposer's own renounce, applied through the integrated root */
 function iRenounce(st) {
@@ -164,9 +166,10 @@ function iRenounce(st) {
 
 /* a committed departure of a proposer of open questions, in one transition */
 function iDeparture(st) {
-  if (st.result.tag !== 'applied' || !st.result.change || !st.result.change.memberRemoved)
-    return null;
-  const key = st.result.change.memberRemoved;
+  const removal = st.result.tag === 'applied' &&
+    st.result.changes.find(c => c.memberRemoved);
+  if (!removal) return null;
+  const key = removal.memberRemoved;
   const pre = iVotes(st.input), post = iVotes(st.result.aggregate);
   const mine = pre.openQuestions.filter(([, q]) => q.proposer === key);
   if (!mine.length) return null;
@@ -373,12 +376,19 @@ const ROWS76_INTEGRATED = {
    own witness step, as the #76 rows. */
 const iTarget = (st, tag) => (st.event && st.event[tag] && st.event[tag].key) || null;
 const iMember = (agg, k) => agg.members.includes(k);
+/* the key a proposal of the given kind is about, and the key an approval
+   enacted a change of the given kind on */
+const iProposed = (st, tag) => (st.event && st.event.propose &&
+  st.event.propose[tag] && st.event.propose[tag].key) || null;
+const iEnacted = (st, kind) => (st.event === 'approve' && st.result.tag === 'applied' &&
+  (st.result.changes.find(c => c[kind]) || {})[kind]) || null;
 
 const iNotAdmitted = st => st.result.tag === 'refused' && st.result.error === 'notAdmitted';
 const iSoleAdmin = (agg, k) => agg.members.length > 1 && agg.adminKeys.length === 1 &&
   agg.adminKeys[0] === k;
 /* a refused membership action of the given kind, signed by a member */
-const iByMember = (st, tag) => !!iTarget(st, tag) && iNotAdmitted(st) && iMember(st.input, st.signer);
+const iByMember = (st, tag) => !!(iTarget(st, tag) || iProposed(st, tag)) &&
+  iNotAdmitted(st) && iMember(st.input, st.signer);
 const iByAdmin = (st, tag) => iByMember(st, tag) && iIsResp(st.input, st.signer);
 const iFund = agg => (agg.payload.conti.find(([k]) => k === 'comune') || [null, 0])[1];
 const iAppTag = st => (st.event && st.event.app && Object.keys(st.event.app)[0]) || null;
@@ -395,43 +405,47 @@ const ROWS118_INTEGRATED = {
   'add': st => { const k = iTarget(st, 'add');
     return !!k && iApplied(st) && !iMember(st.input, k) && iMember(st.result.aggregate, k) &&
       !iIsResp(st.result.aggregate, k); },
-  'grant': st => { const k = iTarget(st, 'grant');
-    return !!k && iApplied(st) && !iIsResp(st.input, k) && iIsResp(st.result.aggregate, k); },
-  'remove-responsabile': st => { const k = iTarget(st, 'remove');
-    return !!k && iApplied(st) && iIsResp(st.input, k) && !iMember(st.result.aggregate, k) &&
+  'grant': st => { const k = iEnacted(st, 'adminGranted');
+    return !!k && !iIsResp(st.input, k) && iIsResp(st.result.aggregate, k); },
+  'remove-responsabile': st => { const k = iEnacted(st, 'memberRemoved');
+    return !!k && iIsResp(st.input, k) && !iMember(st.result.aggregate, k) &&
       !iIsResp(st.result.aggregate, k); },
-  'revoke': st => { const k = iTarget(st, 'revoke');
-    return !!k && iApplied(st) && iIsResp(st.input, k) && !iIsResp(st.result.aggregate, k) &&
+  /* with three or more responsabili the one concerned has no say, so one
+     approval carries the removal */
+  'remove-concerned-no-say': st => { const k = iEnacted(st, 'memberRemoved');
+    return !!k && iIsResp(st.input, k) && st.input.adminKeys.length >= 3; },
+  'revoke': st => { const k = iEnacted(st, 'adminRevoked');
+    return !!k && iIsResp(st.input, k) && !iIsResp(st.result.aggregate, k) &&
       iMember(st.result.aggregate, k); },
-  'refuse-non-member': st => st.result.tag === 'refused' && st.result.error === 'notAdmitted' &&
-    !iMember(st.input, st.signer),
+  /* a leave: what a non-member signs that only the membership rule refuses */
+  'refuse-non-member': st => st.event === 'leave' && iNotAdmitted(st) && !iMember(st.input, st.signer),
   'leave': st => st.event === 'leave' && iApplied(st) && st.input.members.length > 1 &&
     !iMember(st.result.aggregate, st.signer),
   'leave-empties': st => st.event === 'leave' && iApplied(st) && st.input.members.length === 1 &&
     st.result.aggregate.members.length === 0,
   'last-admin-leave': st => st.event === 'leave' && iNotAdmitted(st) &&
     iSoleAdmin(st.input, st.signer),
-  'last-admin-remove': st => iNotAdmitted(st) && iSoleAdmin(st.input, iTarget(st, 'remove')),
-  'last-admin-revoke': st => iNotAdmitted(st) && iSoleAdmin(st.input, iTarget(st, 'revoke')),
+  'last-admin-remove': st => iNotAdmitted(st) && iSoleAdmin(st.input, iProposed(st, 'remove')),
+  'last-admin-revoke': st => iNotAdmitted(st) && iSoleAdmin(st.input, iProposed(st, 'revoke')),
   'add-non-admin': st => iByMember(st, 'add') && !iIsResp(st.input, st.signer) &&
     !iMember(st.input, iTarget(st, 'add')),
   'add-member': st => iByAdmin(st, 'add') && iMember(st.input, iTarget(st, 'add')),
-  'grant-non-member': st => iByAdmin(st, 'grant') && !iMember(st.input, iTarget(st, 'grant')),
-  'grant-admin': st => iByAdmin(st, 'grant') && iIsResp(st.input, iTarget(st, 'grant')),
+  'grant-non-member': st => iByAdmin(st, 'grant') && !iMember(st.input, iProposed(st, 'grant')),
+  'grant-admin': st => iByAdmin(st, 'grant') && iIsResp(st.input, iProposed(st, 'grant')),
   'remove-non-admin': st => iByMember(st, 'remove') && !iIsResp(st.input, st.signer) &&
-    iMember(st.input, iTarget(st, 'remove')),
-  'revoke-non-admin': st => iByAdmin(st, 'revoke') && iMember(st.input, iTarget(st, 'revoke')) &&
-    !iIsResp(st.input, iTarget(st, 'revoke')),
+    iMember(st.input, iProposed(st, 'remove')),
+  'revoke-non-admin': st => iByAdmin(st, 'revoke') && iMember(st.input, iProposed(st, 'revoke')) &&
+    !iIsResp(st.input, iProposed(st, 'revoke')),
   'grant-by-non-admin': st => iByMember(st, 'grant') && !iIsResp(st.input, st.signer) &&
-    iMember(st.input, iTarget(st, 'grant')) && !iIsResp(st.input, iTarget(st, 'grant')),
+    iMember(st.input, iProposed(st, 'grant')) && !iIsResp(st.input, iProposed(st, 'grant')),
   'revoke-by-non-admin': st => iByMember(st, 'revoke') && !iIsResp(st.input, st.signer) &&
-    iIsResp(st.input, iTarget(st, 'revoke')) && st.input.adminKeys.length > 1,
-  'remove-non-member': st => iByAdmin(st, 'remove') && !iMember(st.input, iTarget(st, 'remove')),
+    iIsResp(st.input, iProposed(st, 'revoke')) && st.input.adminKeys.length > 1,
+  'remove-non-member': st => iByAdmin(st, 'remove') && !iMember(st.input, iProposed(st, 'remove')),
   'found-again': st => st.event === 'genesis' && iNotAdmitted(st) && st.input.members.length > 0,
   'leave-fund-negative': st => st.event === 'leave' && iApplied(st) && iFund(st.input) < 0,
-  'remove-fund-negative': st => !!iTarget(st, 'remove') && iApplied(st) && iFund(st.input) < 0,
-  'revoke-fund-negative': st => { const k = iTarget(st, 'revoke');
-    if (!k || !iApplied(st) || !(iFund(st.input) < 0)) return false;
+  'remove-fund-negative': st => !!iEnacted(st, 'memberRemoved') && iFund(st.input) < 0,
+  'revoke-fund-negative': st => { const k = iEnacted(st, 'adminRevoked');
+    if (!k || !(iFund(st.input) < 0)) return false;
     const before = st.input.payload, box = before.casse.find(([u]) => u === k);
     return !!box && box[1] !== 0 && before.collections.some(c => c.referente === k &&
       [...c.accepted, ...c.pending].some(p => p.user !== k)); },
@@ -451,13 +465,23 @@ const ROWS118_INTEGRATED = {
    recorded for it, must reach the recorded outcome — refused, or applied
    with exactly the recorded aggregate. A behaviour broken at that step is
    RED there even when an earlier step would already diverge. */
-function localOutcome(st, RG) {
-  const asGs = agg => ({ ...agg, appFold: agg.payload, founded: agg.members.length > 0 });
+function localOutcome(env, i, RG) {
+  const st = env.steps[i];
+  // the proposals open at this step are not part of an aggregate: they come
+  // from the steps before it
+  let open = { proposals: [], opened: 0 };
+  try {
+    const { final } = RG.verifyTraceV1({ ...env, steps: env.steps.slice(0, i) },
+      { withRefusals: true });
+    open = { proposals: final.proposals, opened: final.opened };
+  } catch (e) { /* an earlier step diverges: judge this one without them */ }
+  const asGs = agg => ({ ...open, ...agg, appFold: agg.payload,
+    founded: agg.members.length > 0 });
   const det = RG.applyIntegrated(JSON.parse(ijson(asGs(st.input))), st.signer, st.event);
   if (st.result.tag === 'refused') {
     if (!det.refused) return 'applicato dove Lean rifiuta';
-    return (det.refused === 'notAdmitted') === (st.result.error === 'notAdmitted')
-      ? null : 'rifiutato (' + det.refused + ') dove Lean rifiuta con ' + st.result.error;
+    return st.result.error === 'notAdmitted'
+      ? null : 'Lean rifiuta con ' + st.result.error;
   }
   if (det.refused) return 'rifiutato (' + det.refused + ') dove Lean applica';
   return RG.canonAggregate(det.gs) === RG.canonAggregate(asGs(st.result.aggregate))
@@ -477,7 +501,7 @@ function judgeRows(rows, fresh, RG, opts = {}) {
     const env = fresh[hit.n];
     if (opts.local) {
       let why;
-      try { why = localOutcome(env.steps[hit.i], RG); } catch (e) { why = 'eccezione: ' + e.message; }
+      try { why = localOutcome(env, hit.i, RG); } catch (e) { why = 'eccezione: ' + e.message; }
       if (why) {
         out.push({ row, ok: false, at: `${hit.n}#${hit.i}`, why: 'il passo da solo: ' + why });
         continue;
@@ -723,59 +747,60 @@ function selftest(work) {
   // #118: the page's roster transcription mutated, one rule at a time; each
   // must turn its row RED at its own witness step
   const at118 = row => new RegExp(`riga #118 ${row} @[A-F]#\\d+ ROSSA: il passo da solo`);
+  const FOUND = 'const next = { ...g, members: [signer], adminKeys: [signer], presentKeys: [signer] };';
+  const ENTER = 'const next = { ...g, members: [x, ...g.members], presentKeys: [x, ...g.presentKeys] };';
+  const LEAVE = 'const next = { ...g, members: without(g.members, signer),\n      adminKeys: without(g.adminKeys, signer), presentKeys: without(g.presentKeys, signer) };';
   controls.push(
     { name: 'il fondatore non diventa responsabile (found)', expect: at118('found'),
-      make: mutant("case 'genesis': return { members: [signer], adminKeys: [signer] };",
-        "case 'genesis': return { members: [signer], adminKeys: [] };") },
+      make: mutant(FOUND, FOUND.replace('adminKeys: [signer]', 'adminKeys: []')) },
     { name: 'l’ingresso non è registrato (add)', expect: at118('add'),
-      make: mutant("case 'add': return { members: [x, ...r.members], adminKeys: r.adminKeys };",
-        "case 'add': return { members: r.members, adminKeys: r.adminKeys };") },
+      make: mutant(ENTER, ENTER.replace('members: [x, ...g.members]', 'members: g.members')) },
     { name: 'la nomina non è registrata (grant)', expect: at118('grant'),
-      make: mutant("case 'grant': return { members: r.members, adminKeys: [x, ...r.adminKeys] };",
-        "case 'grant': return { members: r.members, adminKeys: r.adminKeys };") },
+      make: mutant("case 'grant': return { ...r, adminKeys: [x, ...r.adminKeys] };",
+        "case 'grant': return r;") },
     { name: 'chi è fatto uscire resta responsabile (remove-responsabile)', expect: at118('remove-responsabile'),
-      make: mutant('return { members: without(r.members), adminKeys: without(r.adminKeys) };',
-        'return { members: without(r.members), adminKeys: r.adminKeys };') },
+      make: mutant('presentKeys: without(r.presentKeys), adminKeys: without(r.adminKeys) };',
+        'presentKeys: without(r.presentKeys) };') },
+    { name: 'chi è coinvolto ha voce sulla propria uscita (remove-concerned-no-say)',
+      expect: at118('remove-concerned-no-say'),
+      make: mutant("(mutationTag(m) !== 'grant' && r.adminKeys.length >= 3)", 'false') },
     { name: 'la revoca lascia il ruolo (revoke)', expect: at118('revoke'),
-      make: mutant("case 'revoke': return { members: r.members, adminKeys: without(r.adminKeys) };",
-        "case 'revoke': return { members: r.members, adminKeys: r.adminKeys };") },
+      make: mutant("case 'revoke': return { ...r, adminKeys: without(r.adminKeys) };",
+        "case 'revoke': return r;") },
     { name: 'firma di chi non è nel gruppo ammessa (refuse-non-member)', expect: at118('refuse-non-member'),
       make: mutant("if (tag !== 'genesis' && !member(signer)) return 'signerNotMember';", '') },
   );
   // one page mutant for each further rule, seen red on each row that rests on it
   const each = (rows, what, from, to) => rows.map(row =>
     ({ name: `${what} (${row})`, expect: at118(row), make: mutant(from, to) }));
-  const ADD = "case 'add': return !admin(signer) ? 'signerNotAdmin' : member(x) ? 'alreadyMember' : null;";
-  const GRANT = "case 'grant': return !admin(signer) ? 'signerNotAdmin' : !member(x) ? 'notMember'\n      : admin(x) ? 'alreadyAdmin' : null;";
-  const REMOVE = "case 'remove': return !admin(signer) ? 'signerNotAdmin' : !member(x) ? 'notMember' : null;";
-  const REVOKE = "case 'revoke': return !admin(signer) ? 'signerNotAdmin' : !admin(x) ? 'notAdmin' : null;";
-  const LAST = "if (post.members.length && !post.adminKeys.length) return 'lastAdmin';";
+  const ADD = "case 'add': return !admin(signer) ? 'signerNotAdmin'\n      : member(ev.add.key) ? 'alreadyMember' : null;";
+  const PROPOSE = "case 'propose': return !admin(signer) ? 'signerNotAdmin'";
+  const anyoneProposes = tag =>
+    `case 'propose': return !admin(signer) && mutationTag(ev.propose) !== '${tag}' ? 'signerNotAdmin'`;
+  const NOT_MEMBER = tag => `if (tag === '${tag}' && !r.members.includes(x)) return 'notMember';`;
+  const GUARD = 'const guardOk = r => !r.members.length || r.adminKeys.length > 0;';
   const STALLED = 'const stalled = s => comuneBal(s) < 0;';
   controls.push(
-    ...each(['leave', 'leave-empties'], 'l’uscita non toglie chi esce',
-      "case 'remove': case 'leave':", "case 'leave': return r;\n    case 'remove':"),
+    ...each(['leave', 'leave-empties'], 'l’uscita non toglie chi esce', LEAVE, 'const next = g;'),
     ...each(['leave-empties'], 'l’ultimo membro rimasto non può uscire',
-      LAST, "if (!post.adminKeys.length) return 'lastAdmin';"),
+      GUARD, 'const guardOk = r => r.adminKeys.length > 0;'),
     ...each(['last-admin-leave', 'last-admin-remove', 'last-admin-revoke'],
-      'il gruppo resta senza responsabili', LAST, ''),
+      'il gruppo resta senza responsabili', GUARD, 'const guardOk = () => true;'),
     ...each(['add-non-admin'], 'fa entrare chi non è responsabile',
-      ADD, "case 'add': return member(x) ? 'alreadyMember' : null;"),
+      ADD, "case 'add': return member(ev.add.key) ? 'alreadyMember' : null;"),
     ...each(['add-member'], 'fa entrare chi è già dentro',
       ADD, "case 'add': return !admin(signer) ? 'signerNotAdmin' : null;"),
-    ...each(['grant-non-member'], 'nomina chi non è nel gruppo',
-      GRANT, "case 'grant': return !admin(signer) ? 'signerNotAdmin' : admin(x) ? 'alreadyAdmin' : null;"),
+    ...each(['grant-non-member'], 'nomina chi non è nel gruppo', NOT_MEMBER('grant'), ''),
     ...each(['grant-admin'], 'nomina chi è già responsabile',
-      GRANT, "case 'grant': return !admin(signer) ? 'signerNotAdmin' : !member(x) ? 'notMember' : null;"),
-    ...each(['remove-non-admin'], 'fa uscire chi non è responsabile',
-      REMOVE, "case 'remove': return !member(x) ? 'notMember' : null;"),
+      "if (tag === 'grant' && r.adminKeys.includes(x)) return 'alreadyAdmin';", ''),
+    ...each(['remove-non-admin'], 'fa uscire chi non è responsabile', PROPOSE, anyoneProposes('remove')),
     ...each(['revoke-non-admin'], 'revoca chi non è responsabile',
-      REVOKE, "case 'revoke': return !admin(signer) ? 'signerNotAdmin' : null;"),
-    ...each(['grant-by-non-admin'], 'nomina chi non è responsabile', GRANT,
-      "case 'grant': return !member(x) ? 'notMember' : admin(x) ? 'alreadyAdmin' : null;"),
-    ...each(['revoke-by-non-admin'], 'revoca fatta da chi non è responsabile',
-      REVOKE, "case 'revoke': return !admin(x) ? 'notAdmin' : null;"),
-    ...each(['remove-non-member'], 'fa uscire chi non è nel gruppo',
-      REMOVE, "case 'remove': return !admin(signer) ? 'signerNotAdmin' : null;"),
+      "if (tag === 'revoke' && !r.adminKeys.includes(x)) return 'notAdmin';", ''),
+    ...each(['grant-by-non-admin'], 'nomina chi non è responsabile', PROPOSE, anyoneProposes('grant')),
+    ...each(['revoke-by-non-admin'], 'revoca fatta da chi non è responsabile', PROPOSE, anyoneProposes('revoke')),
+    ...each(['remove-non-member'], 'fa uscire chi non è nel gruppo', NOT_MEMBER('remove'), ''),
+  );
+  controls.push(
     ...each(['found-again'], 'un gruppo si fonda due volte',
       "case 'genesis': return r.founded || r.members.length ? 'alreadyFounded' : null;",
       "case 'genesis': return null;"),

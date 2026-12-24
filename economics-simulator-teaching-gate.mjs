@@ -253,6 +253,9 @@ async function runJourney(b, url, nonce) {
     await __rgClick('#gtasks [data-task="elect"]');
     await __rgClick('#pop .chip[data-id="bruno"]');
     await __rgClick('#pop .chip[data-id="anna"]');
+    await __rgClick('#gtasks [data-task="approve"]');
+    await __rgClick('#pop .chip[data-id]');
+    await __rgClick('#pop .chip[data-id="anna"]');
     await __rgClick('[data-key="member:anna"]');
     await __rgClick('[data-hat="cassiere"]');
     await __rgClick('#hat-cassiere [data-task="deposit"]');
@@ -378,6 +381,9 @@ async function runJourney(b, url, nonce) {
     await __rgClick('#gtasks [data-task="elect"]');
     await __rgClick('#pop .chip[data-id="elena"]');
     await __rgClick('#pop .chip[data-id="anna"]');
+    await __rgClick('#gtasks [data-task="approve"]');
+    await __rgClick('#pop .chip[data-id]');
+    await __rgClick('#pop .chip[data-id="bruno"]');
     await __rgClick('[data-key="member:elena"]');
     await __rgClick('[data-hat="cassiere"]');
     await __rgClick('#hat-cassiere [data-task="transferCassa"]');
