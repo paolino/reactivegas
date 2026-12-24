@@ -21,11 +21,12 @@ import Data.Text qualified as T
 import Network.HTTP.Types (Status, hContentType, status413)
 import Network.Wai
 
-{- | A signed action is about one kilobyte. This leaves room for long names
-and many keys.
+{- | A signed action is about one kilobyte. The one that brings a new key to the
+group has a copy of it for each member, of less than 250 bytes: this is a
+thousand members.
 -}
 largest :: Int
-largest = 65536
+largest = 262144
 
 -- | A whole group: tens of thousands of actions.
 largestCopy :: Int
