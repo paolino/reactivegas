@@ -49,7 +49,7 @@ import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, withFounders)
 import Reactivegas.Home (Home (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Home qualified as Home
-import Reactivegas.Identity (inception, interaction, newSeed, rotation)
+import Reactivegas.Identity (holdsKey, inception, interaction, newSeed, rotation)
 import Reactivegas.Json (encodeEvent, encodeMoney)
 import Reactivegas.Locked (Kept (Kept, secrets), Opener (place), lock, open, opener, seal, signChange, unlock)
 import Reactivegas.Locked qualified as Locked
@@ -279,7 +279,9 @@ kept Home{identity, seeds, names} = Kept{Locked.identity = identity, secrets = s
 settle :: FilePath -> Text -> Kept -> IO ()
 settle folder address k = do
     server <- connect address
-    _ <- believed (fetchHistory server (Locked.identity k))
+    kel <- believed (fetchHistory server (Locked.identity k))
+    unless (holdsKey (secrets k) kel) $
+        stop "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
     new <-
         createHome
             folder

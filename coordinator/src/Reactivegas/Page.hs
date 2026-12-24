@@ -38,7 +38,10 @@ locked in a file, or in a copy for the server, see "Reactivegas.Locked":
 >  "secrets": [..], "time": n, "random": [<64 hex>]}
 > {"ask": "open", "opener": .., "copy": ..}
 
-@seal@ answers with the signed change to send; without @kept@ it deletes the
+> {"ask": "inUse", "identity": .., "history": [<event>], "secrets": [..]}
+
+@inUse@ says, as @inUse@, whether the key in use is among the secrets: those
+of an old file are not. @seal@ answers with the signed change to send; without @kept@ it deletes the
 copy.
 -}
 module Reactivegas.Page (
@@ -89,6 +92,7 @@ import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Reactivegas.Identity (
     Seed,
+    holdsKey,
     inception,
     interaction,
     readSeed,
@@ -239,11 +243,18 @@ parse = withObject "question" $ \o -> do
             by <- o .: "opener"
             copy <- o .: "copy"
             pure (maybe wrongPassword (Right . toJSON) (open by copy))
+        "inUse" -> do
+            who <- o .: "identity"
+            events <- o .: "history"
+            secrets <- o .: "secrets" >>= traverse seed
+            pure $ do
+                kel <- historyOf who events
+                pure (object ["inUse" .= holdsKey secrets kel])
         other -> fail ("unknown question " <> show other)
   where
     rules = moneyRules :: AppRules Money
     wrongKeys =
-        Left (Trouble "wrongKeys" "The keys kept here are not the ones in use.")
+        Left (Trouble "wrongKeys" "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
     wrongPassword =
         Left (Trouble "wrongPassword" "This does not open: the password is another one, or the content is damaged.")
 

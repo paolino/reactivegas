@@ -148,6 +148,8 @@ main = hspec $
             stopped (typed "desk" "h" (["identity", "load", file] <> at)) "does not open"
             done (typed "desk" "g" (["identity", "load", file] <> at)) here
             says w "desk" ["whoami"] (snd anna)
+            says w "anna" ["new-key"] "replaced"
+            stopped (typed "sofa" "g" (["identity", "load", file] <> at)) "no longer works"
 
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]

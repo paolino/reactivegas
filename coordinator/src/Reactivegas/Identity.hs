@@ -28,6 +28,7 @@ module Reactivegas.Identity (
     interaction,
 
     -- * Other texts
+    holdsKey,
     signText,
     signedText,
 ) where
@@ -168,6 +169,10 @@ interaction seeds anchor kel = do
                 , ixPriorDigest = tip kel
                 , ixAnchors = [anchor]
                 }
+
+-- | Whether the key in use is among these.
+holdsKey :: [Seed] -> MemberKel -> Bool
+holdsKey seeds kel = any (isCurrent kel) seeds
 
 isCurrent :: MemberKel -> Seed -> Bool
 isCurrent kel seed = fst (currentKeys kel) == [publicKeyText seed]
