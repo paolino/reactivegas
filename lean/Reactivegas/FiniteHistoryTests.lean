@@ -26,7 +26,8 @@ def fhGenesis : KelGroups.GroupState State := Fixtures.empty
 #guard genesisRefusal fhGenesis = none
 
 /-- Control: a chain already extended. -/
-def fhChain : KelGroups.GroupState State := { fhGenesis with chain := [Fixtures.genesis 1] }
+def fhChain : KelGroups.GroupState State :=
+  { fhGenesis with chain := [Fixtures.genesis 1 Fixtures.config] }
 
 /-- Control: a non-zero common fund. -/
 def fhFund : KelGroups.GroupState State :=
@@ -61,18 +62,20 @@ def fhClosed : KelGroups.GroupState State :=
 
 /-- The history a run of signed payloads leaves, recorded from the production
 step itself. -/
-def fhRecord (θ : KelGroups.Vote.Threshold) :
+def fhRecord :
     KelGroups.GroupState State → List (Ident × Payload) → List HistoryStep
   | _, [] => []
   | gs, (signer, payload) :: rest =>
-      let action := Fixtures.actionOf signer payload
-      let out := stepResult fhName θ probeAuth concrete Fixtures.hosted gs action
-      { action, hosted := true, accepted := out.2.1, state := out.1, change := out.2.2 }
-        :: fhRecord θ out.1 rest
+      let action := Fixtures.actionOf fhName gs signer payload
+      let out := stepResult fhName probeAuth concrete Fixtures.skew Fixtures.hosted
+        action.time gs action
+      { action, hosted := true, now := action.time, accepted := out.2.1
+        state := out.1, changes := out.2.2 }
+        :: fhRecord out.1 rest
 
 def fhEvents : List (Ident × Payload) :=
   let app := Fixtures.app
-  [ (1, .genesis)
+  [ (1, .genesis Fixtures.config)
   , (1, .add 2)
   , (1, app (.openPurchase 1))
   , (1, app (.openPurchase 1))
@@ -81,11 +84,12 @@ def fhEvents : List (Ident × Payload) :=
   , (1, app (.grantPermission 9))
   , (1, app (.acceptPledge "bob" 1))
   , (2, .add 3)
-  , (1, .remove 2) ]
+  , (1, .propose (.remove 2))
+  , (1, Fixtures.approveNewest) ]
 
 def fhHistory : History :=
   { initial := fhGenesis
-    steps := fhRecord KelGroups.Vote.legacyThreshold fhGenesis fhEvents }
+    steps := fhRecord fhGenesis fhEvents }
 
 /-- Replace the element at index `i`. -/
 def fhSetAt {α : Type} (i : Nat) (f : α → α) : List α → List α
@@ -97,7 +101,7 @@ def fhPlant (i : Nat) (f : HistoryStep → HistoryStep) : History :=
   { fhHistory with steps := fhSetAt i f fhHistory.steps }
 
 def fhRefusalOf (h : History) : Option HistoryRefusal :=
-  historyRefusal fhName KelGroups.Vote.legacyThreshold probeAuth concrete h
+  historyRefusal fhName probeAuth concrete Fixtures.skew h
 
 def fhValidated : Option HistoryRefusal := fhRefusalOf fhHistory
 
@@ -106,12 +110,12 @@ def fhCut (st : HistoryStep) : HistoryStep :=
   { st with state := { st.state with chain := st.state.chain.tail } }
 
 -- The fixture has accepted and refused steps, several of each, and among the
--- refused ones both an application refusal, which extends the chain, and a
--- kelgroups refusal, which does not.
-#guard fhHistory.steps.length = 10
+-- refused ones both refusals of the money rules and one of the group rules.
+-- A refused action is not recorded, so the chain does not grow with it.
+#guard fhHistory.steps.length = 11
 #guard (fhHistory.steps.map (·.accepted))
-  = [true, true, true, false, true, true, false, true, false, true]
-#guard (fhHistory.steps.map (·.state.chain.length)) = [1, 2, 3, 4, 5, 6, 7, 8, 8, 9]
+  = [true, true, true, false, true, true, false, true, false, true, true]
+#guard (fhHistory.steps.map (·.state.chain.length)) = [1, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8]
 
 -- Positive control: the recorded history is validated.
 #guard fhValidated = none
@@ -127,12 +131,13 @@ def fhCut (st : HistoryStep) : HistoryStep :=
 
 -- Planted membership change on an accepted step; planted state and change on
 -- each kind of refused step.
-#guard fhRefusalOf (fhPlant 9 (fun st => { st with change := some (.memberRemoved "carol") }))
-  = some (.changeDiffers 9)
+#guard (fhHistory.steps.map (·.changes)).getLast? = some [.memberRemoved "bob"]
+#guard fhRefusalOf (fhPlant 10 (fun st => { st with changes := [.memberRemoved "carol"] }))
+  = some (.changesDiffer 10)
 #guard fhRefusalOf (fhPlant 3 fhCut) = some (.postStateDiffers 3)
 #guard fhRefusalOf (fhPlant 8 fhCut) = some (.postStateDiffers 8)
-#guard fhRefusalOf (fhPlant 6 (fun st => { st with change := some (.memberRemoved "bob") }))
-  = some (.changeDiffers 6)
+#guard fhRefusalOf (fhPlant 6 (fun st => { st with changes := [.memberRemoved "bob"] }))
+  = some (.changesDiffer 6)
 
 -- A non-empty initial aggregate is refused before any step is recomputed.
 #guard fhRefusalOf { fhHistory with initial := fhChain } = some .initialNotEmpty
