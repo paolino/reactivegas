@@ -187,10 +187,80 @@ jobs:
       - name: Judge the program's money histories again
         run: nix --quiet develop .#lean --command just lean-money-histories-verify
 
+  # The mutant shards, their ledger and the simulator gates are slow, and their
+  # answer depends on the files named here and, for the simulator, on which
+  # pinned commits are in the history. This job makes a key from them and asks
+  # whether a run with the same key has passed. If one has, those jobs are
+  # skipped. If this job fails, they run.
+  #
+  # The keys are kept in the GitHub Actions cache. A pull request reads its own
+  # entries and master's, and writes only its own. So master records its passes
+  # too, and nothing a pull request records skips a run on master.
+  #
+  # When one of the slow jobs starts reading a file that is not named here, add
+  # it. A run started by hand skips nothing.
+  passed-before:
+    name: What has passed already
+    runs-on: ubuntu-latest
+    outputs:
+      mutants-key: ${{ steps.key.outputs.mutants }}
+      simulator-key: ${{ steps.key.outputs.simulator }}
+      mutants: ${{ steps.mutants.outputs.cache-hit }}
+      simulator: ${{ steps.simulator.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Make the keys
+        id: key
+        shell: bash
+        run: |
+          set -euo pipefail
+          # What both kinds of check read. Contents are named by their git ids.
+          both=(lean scripts nix justfile flake.nix flake.lock .gitignore .gitattributes .github/workflows/ci.yaml)
+          drawn=('economics-simulator*' "${both[@]}")
+          files() { git ls-files -s --error-unmatch -- "$@"; }
+          # The simulator gates require the commits they pin to be ancestors of
+          # the head, which the same files do not guarantee.
+          pins() {
+            git grep -ohwE '[0-9a-f]{40}' HEAD -- "$@" | sort -u | while read -r id; do
+              if git merge-base --is-ancestor "$id" HEAD 2>/dev/null; then
+                echo "$id in history"
+              else
+                echo "$id not in history"
+              fi
+            done
+          }
+          mutants=$(files "${both[@]}" | sha256sum | cut -d' ' -f1)
+          echo "mutants=lean-mutants-passed-$mutants" >> "$GITHUB_OUTPUT"
+          simulator=$({ files "${drawn[@]}"; pins "${drawn[@]}"; } | sha256sum | cut -d' ' -f1)
+          echo "simulator=simulator-gates-passed-$simulator" >> "$GITHUB_OUTPUT"
+
+      - name: Have the mutants passed on these files?
+        id: mutants
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@v6
+        with:
+          path: passed
+          key: ${{ steps.key.outputs.mutants }}
+          lookup-only: true
+
+      - name: Have the simulator gates passed on these files?
+        id: simulator
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@v6
+        with:
+          path: passed
+          key: ${{ steps.key.outputs.simulator }}
+          lookup-only: true
+
   # #70: the simulator gates (build --check, every gate and its selftest)
-  # replay the Lean model, on every push.
+  # replay the Lean model, whenever something they read has changed.
   simulator:
     name: Simulator gates
+    needs: passed-before
+    if: ${{ !cancelled() && needs.passed-before.outputs.simulator != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -214,6 +284,8 @@ jobs:
   # rule, and refuses anything but the complete set of shards of this head.
   lean-mutants-shard:
     name: Lean mutants (shard ${{ matrix.shard }})
+    needs: passed-before
+    if: ${{ !cancelled() && needs.passed-before.outputs.mutants != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -253,9 +325,9 @@ jobs:
 
   lean-mutants:
     name: Lean mutant ledger
-    needs: lean-mutants-shard
-    # Run after a failed shard too, so this check is red and never skipped.
-    if: ${{ !cancelled() }}
+    needs: [passed-before, lean-mutants-shard]
+    # Run after a failed shard too, so that this check is red and not skipped.
+    if: ${{ !cancelled() && needs.passed-before.outputs.mutants != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -286,3 +358,27 @@ jobs:
       # R-11: the run leaves the checkout byte-identical to the head
       - name: Check the working tree is unchanged
         run: git diff --exit-code && test -z "$(git status --porcelain --untracked-files=all)"
+
+  # A pass is recorded only when every job it needs has run and succeeded: a
+  # failed, cancelled or skipped one leaves this job out, and nothing is saved.
+  mutants-passed:
+    name: Record that the mutants passed
+    needs: [passed-before, lean-mutants-shard, lean-mutants]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > passed
+      - uses: actions/cache/save@v6
+        with:
+          path: passed
+          key: ${{ needs.passed-before.outputs.mutants-key }}
+
+  simulator-passed:
+    name: Record that the simulator gates passed
+    needs: [passed-before, simulator]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > passed
+      - uses: actions/cache/save@v6
+        with:
+          path: passed
+          key: ${{ needs.passed-before.outputs.simulator-key }}
