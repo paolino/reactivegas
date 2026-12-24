@@ -10,6 +10,7 @@ Members who want it leave here a copy of their identity, locked on their side
 with a password, and open it from another browser. The server cannot open it.
 
 > GET /copies/<place>
+> GET /copies/of/<identity>     whether there is one
 > POST /copies          a signed change, see "Reactivegas.Locked"
 
 The place comes from the name and the password: who does not know them does
@@ -50,6 +51,9 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
         respond $ case found of
             Only copy : _ -> answer ["copy" .= (copy :: Text)]
             [] -> refusal status404 "noCopy" "There is no copy for this name and password."
+    ("GET", ["copies", "of", who]) -> do
+        found <- alone $ query c "SELECT 1 FROM copies WHERE identity = ? AND copy IS NOT NULL" (Only who)
+        respond (answer ["copy" .= not (null (found :: [Only Int]))])
     ("POST", ["copies"]) -> do
         body <- strictRequestBody req
         case eitherDecode body >>= parseEither signedChange of

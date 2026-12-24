@@ -140,6 +140,9 @@ copia per sostituire la chiave:
 $ reactivegas new-key
 ```
 
+Da quel momento il dispositivo perso non firma più nulla. Copia di nuovo il file:
+nemmeno la copia di prima funziona più.
+
 La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
 ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di
 mostrarne uno che non torna.

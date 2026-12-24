@@ -31,7 +31,11 @@ async (page, allow) => {
   for (const text of Object.values(told))
     check(body.includes(text.replace("\n", "\r\n")), "the email lacks: " + text);
 
+  // The page has looked, and shown what it found, before the owner says yes
+  const answered = page.waitForResponse((r) => r.url().includes("/new-groups/"));
   await press("They said yes: look again");
+  await answered;
+  await page.getByRole("button", { name: "They said yes: look again" }).click({ trial: true });
   check((await heading("Start a new group").count()) === 0, "a group is offered before the yes");
   allow(body.trim().split("\n").pop());
   await press("They said yes: look again");

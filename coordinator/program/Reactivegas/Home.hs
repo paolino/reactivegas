@@ -27,7 +27,6 @@ import Data.Map.Strict (Map)
 import Data.Text (Text)
 import GHC.IO.Handle.Lock (LockMode (ExclusiveLock), hLock, hUnlock)
 import Reactivegas.Identity (Seed, readSeed, seedText)
-import Reactivegas.Locked (Opener)
 import System.Directory (
     XdgDirectory (XdgData),
     createDirectoryIfMissing,
@@ -48,8 +47,6 @@ data Home = Home
     -- ^ The group in use
     , names :: Map Text Text
     -- ^ Identifier to the name this user gave it
-    , copy :: Maybe Opener
-    -- ^ Opens the locked copy on the server, if there is one
     }
 
 homeFolder :: Maybe FilePath -> IO FilePath
@@ -74,8 +71,7 @@ readHome folder = do
         seeds <- maybe (fail "a damaged secret") pure (traverse readSeed texts)
         group <- o .:? "group"
         names <- o .: "names"
-        copy <- o .:? "copy"
-        pure Home{server, identity, seeds, group, names, copy}
+        pure Home{server, identity, seeds, group, names}
 
 -- | Keep a new identity, unless one appeared meanwhile.
 createHome :: FilePath -> Home -> IO Bool
@@ -104,7 +100,7 @@ alone folder act = do
         bracket_ (hLock handle ExclusiveLock) (hUnlock handle) act
 
 writeHome :: FilePath -> Home -> IO ()
-writeHome folder Home{server, identity, seeds, group, names, copy} = do
+writeHome folder Home{server, identity, seeds, group, names} = do
     old <- setFileCreationMask 0o077
     encodeFile temporary $
         object
@@ -113,7 +109,6 @@ writeHome folder Home{server, identity, seeds, group, names, copy} = do
             , "secrets" .= map seedText seeds
             , "group" .= group
             , "names" .= names
-            , "copy" .= copy
             ]
     setFileMode temporary 0o600
     _ <- setFileCreationMask old

@@ -138,6 +138,9 @@ replace the key:
 $ reactivegas new-key
 ```
 
+The lost device signs nothing from then on. Copy the file again: the earlier copy
+no longer works either.
+
 The web page keeps its own keys in the browser. The program does not believe the
 server: it rebuilds the group from everybody's signed actions each time, and
 refuses to show one that does not hold together.

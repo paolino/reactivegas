@@ -108,7 +108,16 @@ async (page) => {
   }
   await again(bruno);
   await press(bruno, card(bruno, "wine"), "Close it and return the pledges");
+  // a browser with all that Bruno's had: refused once he replaces his key
+  const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState() })).newPage() };
+  lost.p.setDefaultTimeout(8000);
+  await lost.p.goto(link);
   await press(bruno, card(bruno, "This group"), "Replace my key");
+  await said(bruno, "on any device");
+  await lost.p.locator("input[name=donate]").fill("9");
+  await press(lost, card(lost, "Common fund"), "Record a donation");
+  await refused(lost, "not the ones in use");
+  await lost.p.context().close();
   await bruno.p.locator("input[name=donate]").fill("5");
   await press(bruno, card(bruno, "Common fund"), "Record a donation");
   await said(bruno, "Added to the common fund.");

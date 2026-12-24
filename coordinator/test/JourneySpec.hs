@@ -27,6 +27,7 @@ import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
 import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
+import System.Directory (copyFile, createDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -125,13 +126,14 @@ main = hspec $
             says w "phone" ["money", "deposit", "bruno", "1"] "1.00 deposited by bruno"
             says w "anna" ["money", "deposit", "bruno", "2"] "2.00 deposited by bruno"
             -- A key replaced on one is brought to the other
-            says w "phone" ["new-key"] "replaced"
+            stopped (typed "phone" "a b c" ["new-key"]) "your key was not replaced"
+            says w "phone" ["money", "deposit", "bruno", "3"] "3.00 deposited by bruno"
+            done (commandWith "anna\na b c\n" w "phone" ["new-key"]) "replaced"
             refuses w "anna" ["money", "donate", "2"] "replaced on another computer"
             done (typed "anna" "a b c" (["identity", "download", "anna"] <> at)) here
             says w "anna" ["money", "donate", "2"] "2.00 added"
             -- Another password: the old one opens nothing, and is not put back
             done (typed "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
-            says w "phone" ["name", snd bruno, "Bruno"] "no longer updates it"
             stopped (typed "tablet" "a b c" (["identity", "download", "anna"] <> at)) "no copy"
             done (typed "tablet" "d e f" (["identity", "download", "anna"] <> at)) here
             -- Nobody else takes the same name and password, or her place
@@ -146,6 +148,17 @@ main = hspec $
             stopped (typed "desk" "h" (["identity", "load", file] <> at)) "does not open"
             done (typed "desk" "g" (["identity", "load", file] <> at)) here
             says w "desk" ["whoami"] (snd anna)
+
+        it "stops a lost device when its key is replaced" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            createDirectory (folderOf w </> "lost")
+            copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "lost" </> "identity.json")
+            says w "lost" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["new-key"] "replaced"
+            refuses w "lost" ["money", "deposit", "bruno", "1"] "replaced on another computer"
+            refuses w "lost" ["new-key"] "replaced on another computer"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
 
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
