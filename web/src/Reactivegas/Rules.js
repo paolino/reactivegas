@@ -1,0 +1,112 @@
+// Runs the Haskell rules (rules.wasm): one question on standard input, one
+// answer on standard output. The program is compiled once and started anew
+// for every question, so nothing is remembered between two questions.
+let compiled = null;
+
+const load = () => {
+  compiled ??= WebAssembly.compileStreaming(fetch("rules.wasm"));
+  return compiled;
+};
+
+class Exit extends Error {
+  constructor(code) {
+    super("exit " + code);
+    this.code = code;
+  }
+}
+
+const run = async (question) => {
+  const module = await load();
+  const input = new TextEncoder().encode(question);
+  let read = 0;
+  const output = [];
+  const errors = [];
+  let memory;
+  const view = () => new DataView(memory.buffer);
+  const bytes = (at, size) => new Uint8Array(memory.buffer, at, size);
+  const buffers = (at, count) =>
+    Array.from({ length: count }, (_, i) =>
+      bytes(view().getUint32(at + 8 * i, true), view().getUint32(at + 8 * i + 4, true)));
+  const OK = 0, BAD_FILE = 8, NOT_SUPPORTED = 52;
+  const offered = {
+    args_sizes_get: (count, size) => {
+      view().setUint32(count, 0, true);
+      view().setUint32(size, 0, true);
+      return OK;
+    },
+    args_get: () => OK,
+    environ_sizes_get: (count, size) => {
+      view().setUint32(count, 0, true);
+      view().setUint32(size, 0, true);
+      return OK;
+    },
+    environ_get: () => OK,
+    clock_time_get: (_id, _precision, at) => {
+      view().setBigUint64(at, BigInt(Date.now()) * 1000000n, true);
+      return OK;
+    },
+    random_get: (at, size) => {
+      crypto.getRandomValues(bytes(at, size));
+      return OK;
+    },
+    fd_read: (fd, at, count, done) => {
+      if (fd !== 0) return BAD_FILE;
+      let n = 0;
+      for (const target of buffers(at, count)) {
+        const part = input.subarray(read, read + target.length);
+        target.set(part);
+        read += part.length;
+        n += part.length;
+      }
+      view().setUint32(done, n, true);
+      return OK;
+    },
+    fd_write: (fd, at, count, done) => {
+      if (fd !== 1 && fd !== 2) return BAD_FILE;
+      let n = 0;
+      for (const source of buffers(at, count)) {
+        (fd === 1 ? output : errors).push(source.slice());
+        n += source.length;
+      }
+      view().setUint32(done, n, true);
+      return OK;
+    },
+    fd_fdstat_get: (fd, at) => {
+      if (fd > 2) return BAD_FILE;
+      bytes(at, 24).fill(0);
+      view().setUint8(at, 2); // a character device
+      return OK;
+    },
+    fd_fdstat_set_flags: () => OK,
+    fd_close: () => OK,
+    fd_prestat_get: () => BAD_FILE,
+    poll_oneoff: () => NOT_SUPPORTED,
+    sched_yield: () => OK,
+    proc_exit: (code) => {
+      throw new Exit(code);
+    },
+  };
+  const imports = {};
+  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
+    imports[from] ??= {};
+    imports[from][name] = offered[name] ?? (() => NOT_SUPPORTED);
+  }
+  const instance = await WebAssembly.instantiate(module, imports);
+  memory = instance.exports.memory;
+  const text = (parts) => new Blob(parts).text();
+  try {
+    instance.exports._start();
+  } catch (e) {
+    if (!(e instanceof Exit) || e.code !== 0)
+      throw new Error((await text(errors)) || String(e));
+  }
+  return text(output);
+};
+
+export const askImpl = (question) => (fail) => (done) => () => {
+  run(question).then((a) => done(a)(), (e) => fail(e)());
+};
+
+export const randomHex = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, "0")).join("");

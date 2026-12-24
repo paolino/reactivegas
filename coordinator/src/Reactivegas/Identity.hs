@@ -16,6 +16,7 @@ interrupts a rotation leaves a usable identity.
 -}
 module Reactivegas.Identity
     ( Seed
+    , seedFromBytes
     , newSeed
     , seedText
     , readSeed
@@ -59,10 +60,11 @@ instance Eq Seed where
 newSeed :: IO Seed
 newSeed = do
     bytes <- getRandomBytes 32
-    maybe newSeed pure (fromBytes bytes)
+    maybe newSeed pure (seedFromBytes bytes)
 
-fromBytes :: ByteString -> Maybe Seed
-fromBytes bytes = do
+-- | Any 32 random bytes are a key.
+seedFromBytes :: ByteString -> Maybe Seed
+seedFromBytes bytes = do
     sk <- maybeCryptoError (Ed.secretKey bytes)
     pure (Seed KeyPair{secretKey = sk, publicKey = Ed.toPublic sk})
 
@@ -74,7 +76,7 @@ seedText (Seed KeyPair{secretKey}) =
 readSeed :: Text -> Maybe Seed
 readSeed =
     either (const Nothing) Just . convertFromBase Base16 . TE.encodeUtf8
-        >=> fromBytes
+        >=> seedFromBytes
 
 publicKeyText :: Seed -> Text
 publicKeyText (Seed kp) =

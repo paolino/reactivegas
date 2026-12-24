@@ -31,9 +31,10 @@ import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
-import KelGroups.Group (Group, replayGroup)
+import KelGroups.Group (Group)
 import KelGroups.Kel (MemberKel, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
+import KelGroups.Replay (replayGroup)
 import Keri.Kel (SignedEvent)
 import Network.HTTP.Client
     ( HttpException

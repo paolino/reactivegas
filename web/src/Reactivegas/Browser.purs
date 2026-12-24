@@ -1,0 +1,54 @@
+-- | What the page needs of the browser.
+module Reactivegas.Browser
+  ( Answer
+  , get
+  , post
+  , load
+  , save
+  , now
+  , addressGroup
+  , setAddressGroup
+  , pageAddress
+  , copy
+  ) where
+
+import Prelude
+
+import Data.Either (Either(..))
+import Data.Maybe (Maybe(..))
+import Effect (Effect)
+import Effect.Aff (Aff, makeAff, nonCanceler)
+import Effect.Exception (Error)
+
+type Answer = { status :: Int, body :: String }
+
+foreign import fetchImpl
+  :: String -> String -> String -> (Error -> Effect Unit) -> (Answer -> Effect Unit) -> Effect Unit
+
+foreign import loadImpl :: String -> Effect String
+foreign import save :: String -> String -> Effect Unit
+
+-- | Seconds since 1970.
+foreign import now :: Effect Number
+
+-- | The group named in the page's address, or nothing in it.
+foreign import addressGroup :: Effect String
+foreign import setAddressGroup :: String -> Effect Unit
+foreign import pageAddress :: Effect String
+foreign import copy :: String -> Effect Unit
+
+request :: String -> String -> String -> Aff Answer
+request method url body = makeAff \done -> do
+  fetchImpl method url body (done <<< Left) (done <<< Right)
+  pure nonCanceler
+
+get :: String -> Aff Answer
+get url = request "GET" url ""
+
+post :: String -> String -> Aff Answer
+post = request "POST"
+
+load :: String -> Effect (Maybe String)
+load key = do
+  v <- loadImpl key
+  pure if v == "" then Nothing else Just v

@@ -1,0 +1,24 @@
+workspace:
+  packageSet:
+    registry: 72.1.0
+
+package:
+  name: reactivegas-web
+  dependencies:
+    - aff
+    - argonaut-codecs
+    - argonaut-core
+    - arrays
+    - bifunctors
+    - effect
+    - either
+    - exceptions
+    - foldable-traversable
+    - foreign-object
+    - halogen
+    - integers
+    - maybe
+    - numbers
+    - prelude
+    - strings
+    - tuples

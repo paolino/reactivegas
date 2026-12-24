@@ -18,8 +18,10 @@ import KelGroups.Group
     ( Config (..)
     , Group (..)
     , Mutation (..)
+    , Roster (..)
     , Proposal (..)
     , ThresholdRule (..)
+    , silentMembers
     )
 import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
@@ -30,7 +32,7 @@ import Reactivegas.Money
 report :: (Text -> Text) -> Integer -> Group -> Money -> [Text]
 report name now g m =
     concat
-        [ section "Members" (map member (members g))
+        [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
         , section "Purchases" (map purchase (purchases m))
         , section "Shares of the common fund" shares
@@ -48,11 +50,11 @@ report name now g m =
         T.unwords . filter (not . T.null) $
             [ T.justifyLeft 14 ' ' (name x)
             , T.justifyRight 10 ' ' (money (balance x (accounts m)))
-            , if x `elem` admins g then "admin" else ""
-            , if x `elem` admins g || balance x (cashBoxes m) /= 0
+            , if x `elem` admins (groupRoster g) then "admin" else ""
+            , if x `elem` admins (groupRoster g) || balance x (cashBoxes m) /= 0
                 then "holds cash " <> money (balance x (cashBoxes m))
                 else ""
-            , if here g x then "" else "(silent)"
+            , if x `elem` silentMembers g then "(silent)" else ""
             ]
     purchase c =
         T.intercalate "\n    " $

@@ -29,14 +29,15 @@ import Data.Text.Lazy.IO qualified as TL
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Group
     ( Config (Config)
-    , Group
+    , Group (..)
     , Payload (App, Genesis, Leave, Propose)
     , actionAnchor
-    , advanceTo
+    , silentMembers
     )
 import KelGroups.Group qualified as Group
+import KelGroups.Replay (advanceTo)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
-import KelGroups.Vote.Types (Ballot (..), Verdict (..))
+import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
 import Keri.Event (eventPrefix)
 import Keri.Kel qualified as Keri
 import Reactivegas.Amount (showAmount)
@@ -89,14 +90,14 @@ run (Options folder' command) = do
         NewKey -> known folder >>= changeKey folder
         Name who name -> do
             h <- known folder
-            others <- maybe (pure []) (fmap (Group.members . latest) . see h) (group h)
+            others <- maybe (pure []) (fmap (Group.members . groupRoster . latest) . see h) (group h)
             i <- resolve h others who
             writeHome folder h{names = Map.insert i name (names h)}
             T.putStrLn (name <> " is " <> i)
-        InGroup c -> known folder >>= inGroup folder c
-        InMoney c -> known folder >>= inMoney c
-        InPurchase c -> known folder >>= inPurchase c
-        InShare c -> known folder >>= inShare c
+        InGroup c -> known folder >>= \h -> inGroup folder h c
+        InMoney c -> known folder >>= (`inMoney` c)
+        InPurchase c -> known folder >>= (`inPurchase` c)
+        InShare c -> known folder >>= (`inShare` c)
 
 known :: FilePath -> IO Home
 known folder =
@@ -170,7 +171,7 @@ see :: Home -> Text -> IO Seen
 see h gid = do
     server <- connect (Home.server h)
     (_, headDigest, state) <- believed (fetchGroup server gid)
-    time <- max (Group.last (fst state)) <$> now
+    time <- max (Group.lastTime (fst state)) <$> now
     let (latest, money) = advanceTo moneyRules time state
     pure Seen{latest, money, headDigest, gid, time}
 
@@ -225,7 +226,7 @@ called :: Home -> Text -> Text
 called h i = Map.findWithDefault (T.take 10 i) i (names h)
 
 somebody :: Home -> Seen -> Text -> IO Text
-somebody h seen = resolve h (Group.members (latest seen))
+somebody h seen = resolve h (Group.members (groupRoster (latest seen)))
 
 -- --------------------------------------------------------
 -- The group
@@ -251,7 +252,7 @@ inGroup folder h = \case
         seen <- see h gid
         writeHome folder h{group = Just gid}
         T.putStrLn $
-            if identity h `elem` Group.members (latest seen)
+            if identity h `elem` Group.members (groupRoster (latest seen))
                 then "You are a member of this group."
                 else "You can read this group, but you are not a member yet."
     Options.Add who -> do
@@ -300,10 +301,10 @@ inGroup folder h = \case
     alone seen p = voters seen p == [identity h]
     voters seen p =
         filter
-            (Group.here (latest seen))
+            (`notElem` silentMembers (latest seen))
             ( case Group.mutation p of
-                Group.Elect _ -> Group.members (latest seen)
-                _ -> Group.admins (latest seen)
+                Group.Elect _ -> Group.members (groupRoster (latest seen))
+                _ -> Group.admins (groupRoster (latest seen))
             )
     pick seen which =
         case filter ((which `T.isPrefixOf`) . Group.proposalId) (Group.proposals (latest seen)) of
@@ -322,9 +323,9 @@ inGroup folder h = \case
         object
             [ "group" .= gid seen
             , "time" .= time seen
-            , "members" .= Group.members (latest seen)
-            , "admins" .= Group.admins (latest seen)
-            , "silent" .= filter (not . Group.here (latest seen)) (Group.members (latest seen))
+            , "members" .= Group.members (groupRoster (latest seen))
+            , "admins" .= Group.admins (groupRoster (latest seen))
+            , "silent" .= silentMembers (latest seen)
             , "money" .= encodeMoney (money seen)
             ]
 
@@ -334,8 +335,8 @@ settings Rules{majority, silence, wait} =
         { Group.silence = silence
         , Group.wait = wait
         , Group.threshold = case majority of
-            MoreThan a b -> Group.MoreThan a b
-            AtLeast a b -> Group.AtLeast a b
+            MoreThan a b -> Group.MoreThan (fromInteger a) (fromInteger b)
+            AtLeast a b -> Group.AtLeast (fromInteger a) (fromInteger b)
         }
 
 -- --------------------------------------------------------

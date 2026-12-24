@@ -19,10 +19,9 @@ module Reactivegas.Options
     , optionsParser
     ) where
 
-import Control.Applicative (optional)
 import Data.Text (Text)
 import Data.Text qualified as T
-import OptEnvConf
+import OptEnvConf hiding (Command, name)
 import Reactivegas.Amount (readAmount)
 import Text.Read (readMaybe)
 
