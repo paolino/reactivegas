@@ -436,6 +436,7 @@ type Refusals =
   , notAFile :: String
   , noList :: String
   , tooManyLists :: String
+  , tooManyOwnLists :: String
   , noSecret :: String
   , notARequest :: String
   , notAnIdentifier :: String
@@ -452,6 +453,7 @@ type Refusals =
   , noGroupNamed :: String
   , notAsKeriWrites :: String
   , tooManyWaiting :: String
+  , tooManyAfterRemoval :: String
   , notProven :: String
   , wrongServerName :: String
   , notSignedIn :: String

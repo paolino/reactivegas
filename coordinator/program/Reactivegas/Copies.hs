@@ -58,7 +58,7 @@ withCopies histories clock access kels use =
     bracket (open (histories <> ".copies")) close $ \c -> do
         execute_ c "PRAGMA busy_timeout = 5000"
         execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT, stranger INTEGER NOT NULL)"
-        execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL)"
+        execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL, writer TEXT)"
         lock <- newMVar ()
         let alone :: forall x. IO x -> IO x
             alone = withMVar lock . const
@@ -149,8 +149,9 @@ wrongTime :: Response
 wrongTime = refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes."
 
 {- | A person's list of groups, under a place made from their secret and
-changed only by the key of that place: it is tied to no identity, so that
-nobody can tell from it that two identities are one person's.
+changed only by the key of that place, so that nobody can tell from it
+that two identities are one person's. Who signed in when a list was first
+written is kept with it: one identity starts only so many.
 -}
 lists :: Connection -> (forall a. IO a -> IO a) -> IO Integer -> Access -> MemberKels s -> Middleware
 lists c alone clock access kels app req respond = case (requestMethod req, pathInfo req) of
@@ -168,29 +169,36 @@ lists c alone clock access kels app req respond = case (requestMethod req, pathI
                 if abs (listTime change - now) > skew
                     then respond wrongTime
                     else do
-                        stranger <- not <$> takesPart
-                        keep stranger change >>= respond
+                        writer <- signedInAs
+                        kel <- maybe (pure Nothing) (lookupMemberKel kels) writer
+                        keep writer (maybe True neverActed kel) change >>= respond
     _ -> app req respond
   where
-    takesPart = case lookup hAuthorization (requestHeaders req) >>= BS.stripPrefix "Bearer " of
-        Nothing -> pure False
+    signedInAs = case lookup hAuthorization (requestHeaders req) >>= BS.stripPrefix "Bearer " of
+        Nothing -> pure Nothing
         Just token ->
-            sessionReader access (TE.decodeUtf8Lenient token) >>= \case
-                Nothing -> pure False
-                Just Reader{readerPrefix} ->
-                    maybe False (not . neverActed) <$> lookupMemberKel kels readerPrefix
-    keep stranger ListChange{listAt, listTime, listAfter, listContent} = alone . withImmediateTransaction c $ do
+            fmap (\Reader{readerPrefix} -> readerPrefix)
+                <$> sessionReader access (TE.decodeUtf8Lenient token)
+    keep writer stranger ListChange{listAt, listTime, listAfter, listContent} = alone . withImmediateTransaction c $ do
         before <- listToMaybe <$> query c "SELECT time FROM lists WHERE place = ?" (Only listAt)
         others <- maybe 0 fromOnly . listToMaybe <$> query_ c "SELECT count(*) FROM lists WHERE stranger"
+        own <- maybe (pure 0) ofWriter writer
         let time = maybe 0 fromOnly before
         if
             | time /= listAfter || listTime <= time ->
                 pure (refusal status409 OlderChange "The list was changed from another device meanwhile. Try again.")
             | stranger && isNothing before && others >= (strangers :: Int) ->
                 pure (refusal status409 TooManyLists "This server keeps no more lists for people who have not signed anything in a group yet.")
+            | isNothing before && own >= ownLists ->
+                pure (refusal status409 TooManyOwnLists "This server keeps no more lists written by this identity.")
             | otherwise -> do
                 execute
                     c
-                    "INSERT OR REPLACE INTO lists (place, time, list, stranger) VALUES (?, ?, ?, ?)"
-                    (listAt, listTime, listContent, stranger)
+                    "INSERT INTO lists (place, time, list, stranger, writer) VALUES (?, ?, ?, ?, ?) ON CONFLICT (place) DO UPDATE SET time = excluded.time, list = excluded.list, stranger = excluded.stranger"
+                    (listAt, listTime, listContent, stranger, writer)
                 pure (answered ["kept" .= True])
+    ofWriter who = maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM lists WHERE writer = ?" (Only (who :: Text))
+
+-- | How many lists one identity can start on a server.
+ownLists :: Int
+ownLists = 50

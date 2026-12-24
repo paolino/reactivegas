@@ -1260,6 +1260,7 @@ add folder h a who yes = do
             unless yes $ do
                 answer <- askLine "Not added. There is nothing to read your yes from: run it again with --yes." "Add them to the group? Type yes: "
                 unless (T.strip answer == "yes") $ stop "Not added."
+            offer (at a) (requestEvent asked)
             _ <- sign a (const (pure (Group.Add i)))
             for_ known' $ \name ->
                 keep folder $ \k -> k{names = Map.insertWith (\_ old -> old) i name (names k)}

@@ -24,6 +24,7 @@ module Reactivegas.Client (
     historyIn,
     fetchGroup,
     announce,
+    offer,
     submit,
     holdsEvent,
     fetchCopy,
@@ -277,6 +278,13 @@ announce at who keys event = do
         (Left e, _) -> Left e
         (_, Left e) -> Left e
         _ -> Left (NotBelievable "it does not show the key it accepted")
+
+{- | Send the first event of who asked to be added: the server may have
+given their place to another since. What it answers does not matter: the
+addition says whether it knows them.
+-}
+offer :: Server -> SignedEvent -> IO ()
+offer at event = () <$ post at "/kel" event
 
 {- | Send a signed action. What the server answers matters only when the
 action is not in the histories afterwards.

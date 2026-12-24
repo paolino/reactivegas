@@ -27,6 +27,7 @@ data Own
     | NotAChange
     | NoList
     | TooManyLists
+    | TooManyOwnLists
     | NoSecret
     | NotARequest
     | NotAnIdentifier
@@ -116,6 +117,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("noGroupNamed", "This identity does not say which group it is for. Create it again.")
         , ("notAsKeriWrites", "The server does not read this identity. Check that your program is as new as the server.")
         , ("tooManyWaiting", "This server holds too many identities that are in no group yet. Try again another day, or ask an admin of the group for its link.")
+        , ("tooManyAfterRemoval", "You were removed from this group, and your history there takes no more changes. Ask an admin to add you again.")
         ]
     money =
         [ ("signerNotAdmin", "Only an admin can do this. Ask one.")
@@ -162,6 +164,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NoCopy -> "There is no copy for this name and password. Check both."
         NotAChange -> "The server could not read the copy sent to it. Check that your program is as new as the server."
         NoList -> "The server has no list of your groups yet."
+        TooManyOwnLists -> "This server already keeps fifty lists of groups written by this identity, and takes no more."
         TooManyLists -> "This server keeps no more lists of groups for people who have not signed anything in a group yet. Sign something in a group of yours first."
         NoSecret -> "There is no secret here yet. Create your identity, or bring it here."
         NotARequest -> "This is not a request to join: copy the whole of it."

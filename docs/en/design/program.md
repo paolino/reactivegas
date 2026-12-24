@@ -109,7 +109,7 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/4efe7689395acd3a9e7def67eb6dcf0ebbd6432a/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/c1af0f405c74c7ecca5c4fa11498f4a6be9ddd87/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## One action
@@ -272,7 +272,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/4efe7689395acd3a9e7def67eb6dcf0ebbd6432a/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/c1af0f405c74c7ecca5c4fa11498f4a6be9ddd87/docs/docs/group-rules.md),
 at the version this program is built with.
 
 ## Where the Lean model differs

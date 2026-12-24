@@ -17,6 +17,7 @@ module Stranger (
     withKeys,
     leaveCopy,
     leaveList,
+    writeList,
     challenge,
     open,
     signIn,
@@ -128,8 +129,16 @@ leaveCopy at who = do
 leaveList :: There -> Maybe Text -> IO Answer
 leaveList at session = do
     mine <- newSecret
+    fst <$> writeList at session mine 0
+
+{- | Write the list of this secret after the one of that time, and say
+when this one was written.
+-}
+writeList :: There -> Maybe Text -> Secret -> Integer -> IO (Answer, Integer)
+writeList at session mine before = do
     time <- milliseconds
-    fst <$> post at "/lists" session (signListChange mine time 0 "locked")
+    (answer, _) <- post at "/lists" session (signListChange mine time before "locked")
+    pure (answer, time)
 
 milliseconds :: IO Integer
 milliseconds = floor . (* 1000) <$> getPOSIXTime

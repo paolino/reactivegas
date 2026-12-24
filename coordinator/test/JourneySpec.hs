@@ -17,7 +17,6 @@ import Data.Aeson.Types (parseEither)
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
-import Data.Either (fromLeft)
 import Data.Foldable (for_)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
@@ -25,14 +24,17 @@ import Data.Maybe (isJust)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
-import Database.SQLite.Simple (execute_, withConnection)
+import Database.SQLite.Simple (Only (..), execute_, query, withConnection)
 import KelGroups.Kel (kelPrefix)
+import Keri.Event (eventPrefix)
+import Keri.Kel qualified
 import Network.HTTP.Client qualified as Http
 import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status410, status429, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
-import Reactivegas.Identity (Purpose (..), readSecret)
+import Reactivegas.Identity (Purpose (..), newSecret, readSecret)
+import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
 import System.Directory (copyFile, createDirectory, listDirectory)
 import System.Exit (ExitCode (..))
@@ -956,37 +958,44 @@ filled = describe "with a limit that a stranger has filled" $ do
         (fst <$> readOwn at (kelPrefix (history eve)) again) `shouldReturn` (200, "")
         goesOn w "dora"
 
-    -- A fault: a stranger who has a group's address can keep newcomers from
-    -- asking to join it, for thirty days. The limit is in kelgroups.
-    it "requests to join a group: its members go on, and no newcomer can ask (a fault)" $ withServer $ \w -> do
-        _ <- start w "anna" ["bruno"]
-        group <- groupOf w "anna"
-        member w "carla"
-        early <- request w "carla" group []
-        at <- reach (address w)
-        let one = taken <$> somebody at (Join (T.pack group))
-        -- carla's request is one of the two hundred
-        filling one `shouldReturn` (199, (429, "tooManyWaiting"))
-        readsAndSigns w
-        says w "bruno" ["new-key"] "replaced"
-        says w "anna" ["group", "add", early, "--yes"] "is a member"
-        -- the place carla left is the stranger's for the asking
-        one `shouldReturn` (200, "")
-        member w "dora"
-        refuses w "dora" ["join", "--server", address w, "--group", group] "Try again another day"
+    -- The limits of who waits are in kelgroups
+    it "requests to join a group: the longest waiting gives way, and is added all the same" $
+        withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            group <- groupOf w "anna"
+            member w "carla"
+            early <- request w "carla" group []
+            carla <- asker early
+            at <- reach (address w)
+            eventsOf w carla `shouldReturn` 1
+            -- more than the server keeps for one group
+            replicateM_ 250 (made (somebody at (Join (T.pack group))))
+            eventsOf w carla `shouldReturn` 0
+            readsAndSigns w
+            says w "bruno" ["new-key"] "replaced"
+            says w "anna" ["group", "add", early, "--yes"] "is a member"
+            _ <- output w "carla" ["group", "present"]
+            -- and a newcomer asks and is added while strangers have the room
+            member w "erin"
+            late <- request w "erin" group []
+            says w "anna" ["group", "add", late, "--yes"] "is a member"
 
-    it "identities of no group here: the group goes on and takes newcomers, and nobody founds another" $
+    it "identities of no group here: the longest waiting gives way, and founding goes on" $
         withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             at <- reach (address w)
-            filling (taken <$> somebody at Found) `shouldReturn` (2000, (429, "tooManyWaiting"))
+            eve <- made (somebody at Found)
+            let first = T.unpack (kelPrefix (history eve))
+            replicateM_ 2000 (made (somebody at Found))
+            eventsOf w first `shouldReturn` 0
             goesOn w "dora"
             member w "erin"
-            refuses w "erin" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] "tooManyWaiting"
+            _ <- create w "erin"
+            says w "erin" ["group", "present"] "taking part"
 
-    -- A fault that stays: the copy of an identity the server has forgotten
-    -- keeps its place, so the room is never given back to strangers
-    it "locked copies of newcomers: members go on, and who took part is no newcomer (a fault: the room stays full)" $
+    -- Nothing is deleted: a copy may be somebody's only backup, also when
+    -- the server has forgotten the identity
+    it "locked copies of newcomers: members go on, and who took part is no newcomer and the room stays full" $
         withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla", "dora"]
             let upload who = typed w who "a b c" ["identity", "upload", who]
@@ -998,6 +1007,7 @@ filled = describe "with a limit that a stranger has filled" $ do
             filling stranger `shouldReturn` (1000, (409, "tooManyCopies"))
             done (upload "anna") "on the server"
             stopped (upload "bruno") "tooManyCopies"
+            done (typed w "bruno" "a b c" ["identity", "save", folderOf w </> "file"]) "Your identity is in"
             goesOn w "erin"
             _ <- output w "bruno" ["group", "present"]
             done (upload "bruno") "on the server"
@@ -1007,9 +1017,9 @@ filled = describe "with a limit that a stranger has filled" $ do
             _ <- made (somebody at Found)
             stopped (upload "dora") "tooManyCopies"
 
-    -- A fault that stays: a list is tied to no identity, so the server cannot
-    -- tell which of those left by newcomers are still anybody's
-    it "lists of groups of newcomers: they join all the same, and keep theirs once they take part (a fault: the room stays full)" $
+    -- Nothing is deleted: the server cannot tell which of the lists left by
+    -- newcomers are still anybody's
+    it "lists of groups of newcomers: they join all the same, and keep theirs once they take part" $
         withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             group <- groupOf w "anna"
@@ -1027,29 +1037,60 @@ filled = describe "with a limit that a stranger has filled" $ do
             _ <- output w "dora" ["group", "present"]
             says w "dora" ["group", "list"] group
 
-    -- A fault that stays: who signed once is never a stranger to the lists
-    it "lists written by who was removed have no limit (a fault)" $ withServer $ \w -> do
+    it "lists of one identity: fifty, each of which can be written again" $
+        withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            at <- reach (address w)
+            eve <- made (somebody at Found) >>= session at
+            first <- newSecret
+            ((200, ""), written) <- writeList at (Just eve) first 0
+            filling (leaveList at (Just eve)) `shouldReturn` (49, (409, "tooManyOwnLists"))
+            (fst <$> writeList at (Just eve) first written) `shouldReturn` (200, "")
+            -- who else writes has their own fifty, and so has who has none
+            other <- made (somebody at Found) >>= session at
+            leaveList at (Just other) `shouldReturn` (200, "")
+            leaveList at Nothing `shouldReturn` (200, "")
+            goesOn w "dora"
+
+    it "lists written by who was removed: no more than by anybody" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
         _ <- output w "bruno" ["group", "present"]
         at <- reach (address w)
         bruno <- keptBy w at "bruno" >>= session at
         says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
-        filling (leaveList at Nothing) `shouldReturn` (999, (409, "tooManyLists"))
-        replicateM 1100 (leaveList at (Just bruno)) >>= (`shouldBe` []) . filter (/= (200, ""))
+        (taken', refused) <- filling (leaveList at (Just bruno))
+        refused `shouldBe` (409, "tooManyOwnLists")
+        taken' `shouldSatisfy` (<= 50)
         says w "anna" ["money", "donate", "1"] "1.00 added"
 
-    it "the history of who was removed has no limit (a fault)" $ withServer $ \w -> do
+    it "the history of who was removed takes a hundred changes more, until added again" $
+        withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            at <- reach (address w)
+            bruno <- keptBy w at "bruno"
+            let theirs = T.unpack (kelPrefix (history bruno))
+                again who n
+                    | n == (0 :: Int) = pure who
+                    | otherwise = do
+                        (answer, who') <- replaceKey at who
+                        answer `shouldBe` (200, "")
+                        again who' (n - 1)
+            says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
+            later <- again bruno 100
+            (fst <$> replaceKey at later) `shouldReturn` (409, "tooManyAfterRemoval")
+            says w "anna" ["money", "donate", "1"] "1.00 added"
+            says w "anna" ["group", "add", theirs, "--yes"] "is a member"
+            _ <- again later 101
+            pure ()
+
+    it "who was removed reads why their key is not replaced" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
-        at <- reach (address w)
-        bruno <- keptBy w at "bruno"
         says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
-        let again who n = do
-                (answer, who') <- replaceKey at who
-                answer `shouldBe` (200, "")
-                if n == (1 :: Int) then pure () else again who' (n - 1)
-        -- more than all the newcomers of a group are given together
-        again bruno 300
-        says w "anna" ["money", "donate", "1"] "1.00 added"
+        says w "bruno" ["new-key"] "replaced"
+        -- as if the other ninety-nine had been made too
+        withConnection (folderOf w </> "group.db") $ \c ->
+            execute_ c "UPDATE removed_history SET events = events - 99"
+        refuses w "bruno" ["new-key"] "takes no more changes"
 
     it "a group's file that is too large is refused, and the group goes on" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
@@ -1060,8 +1101,6 @@ filled = describe "with a limit that a stranger has filled" $ do
   where
     made :: (Show e) => IO (Either e a) -> IO a
     made = (>>= either (fail . show) pure)
-    taken :: Either Answer a -> Answer
-    taken = fromLeft (200, "")
     -- Ask until refused: how many were taken, and the refusal
     filling :: IO Answer -> IO (Int, Answer)
     filling one = go 0
@@ -1070,6 +1109,16 @@ filled = describe "with a limit that a stranger has filled" $ do
             one >>= \case
                 (200, _) | n < 5000 -> go (n + 1)
                 refused -> pure (n, refused)
+    -- Who sent this request
+    asker =
+        either (fail . T.unpack) (pure . T.unpack . eventPrefix . Keri.Kel.event . requestEvent)
+            . readRequest
+            . T.pack
+    eventsOf :: World -> String -> IO Int
+    eventsOf w who =
+        withConnection (folderOf w </> "group.db") $ \c -> do
+            [Only n] <- query c "SELECT count(*) FROM member_kel_events WHERE prefix = ?" (Only who)
+            pure n
     session at who =
         signIn at (kelPrefix (history who)) (keys who) >>= maybe (fail "not signed in") pure
     readsAndSigns w = do
