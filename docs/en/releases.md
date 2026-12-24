@@ -14,21 +14,24 @@ Everything else is derived from it:
 
 | Artifact | Value | Derived how |
 | --- | --- | --- |
-| `.release-please-manifest.json` | `2021.11.5` (SemVer) | authoritative |
-| `reactivegas.cabal`, `coordinator/reactivegas-coordinator.cabal` | `2021.11.5.0` (Cabal PVP) | `scripts/release/sync-cabal-version` |
+| `.release-please-manifest.json` | `2.0.0-alpha.1` (SemVer) | authoritative |
+| `reactivegas.cabal`, `coordinator/reactivegas-coordinator.cabal` | `2.0.0.0` (Cabal PVP) | `scripts/release/sync-cabal-version` |
 | Git tag / GitHub release | `v<manifest version>` | Release Please |
 
-A manifest SemVer `x.y.z` has exactly one legal Cabal representation, `x.y.z.0`.
-Both are strict: `01.2.3` is not a version. CI runs
+Versions follow each other as `2.0.0-alpha`, `2.0.0-alpha.1`, `2.0.0-alpha.2`. A
+Cabal version cannot carry the label, so it is `x.y.z.0`, and the packaging writes
+the full version of the manifest into the program: `reactivegas --version` says
+`2.0.0-alpha.1`. Both are strict: `01.2.3` is not a version. The two releases before
+`2.0.0-alpha` were numbered by the year of the program this one replaces. CI runs
 `scripts/release/check-release-version` on every push and pull request and
 **fails** when the two disagree, printing both observed versions on success so a
 green run still shows what it compared:
 
 ```console
 $ scripts/release/check-release-version .release-please-manifest.json reactivegas.cabal
-manifest version:       2021.11.5 (.release-please-manifest.json)
-cabal version:          2021.11.5.0 (reactivegas.cabal)
-expected cabal version: 2021.11.5.0
+manifest version:       2.0.0-alpha.1 (.release-please-manifest.json)
+cabal version:          2.0.0.0 (reactivegas.cabal)
+expected cabal version: 2.0.0.0
 release version seam: manifest and Cabal agree
 ```
 
@@ -108,7 +111,7 @@ The acceptance boundary is a download from GitHub into a clean directory outside
 any checkout. A workflow artifact or a local Nix store path does not count.
 
 ```console
-$ TAG=v2021.11.5
+$ TAG=v2.0.0-alpha
 $ ASSET="reactivegas-$TAG-linux-x86_64.tar.gz"
 $ mkdir /tmp/reactivegas-stranger && cd /tmp/reactivegas-stranger
 $ gh release download "$TAG" --repo paolino/reactivegas --pattern "$ASSET"
@@ -131,7 +134,7 @@ for.
 
 **And never reconcile the declared tag with a substring test.** Grepping
 `PROVISIONAL.md` for the requested tag looks like an identity check and is not
-one: requested `v2021.11.5` is a prefix of declared `v2021.11.5-wrong`, so a
+one: requested `v2.0.0-alpha` is a prefix of declared `v2.0.0-alpha.1`, so a
 genuine archive built for a neighbouring tag passes it. That exact bug shipped
 here once. `validate-release-artifact` is the identity decision instead:
 requested tag, filename tag, and exactly one complete declaration record in
@@ -141,8 +144,8 @@ unrelated extra file in the directory, because "a matching asset is present" is
 a weaker claim than "this asset is all there is".
 
 The ticket gate automates exactly that sequence, including the identity
-reconciliation: `./gate.sh stranger-fetch v2021.11.5`, or
-`./gate.sh validate-stranger-dir v2021.11.5 <directory>` against an
+reconciliation: `./gate.sh stranger-fetch v2.0.0-alpha`, or
+`./gate.sh validate-stranger-dir v2.0.0-alpha <directory>` against an
 already-downloaded directory.
 
 ## Safety properties

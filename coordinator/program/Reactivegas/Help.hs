@@ -9,6 +9,7 @@ does not know: the identity of the build, examples, exit statuses, and the
 command somebody probably meant.
 -}
 module Reactivegas.Help (
+    packedVersion,
     identityLine,
     epilogue,
     suggestion,
@@ -16,7 +17,7 @@ module Reactivegas.Help (
 
 import Data.List (isPrefixOf, minimumBy)
 import Data.Ord (comparing)
-import Data.Version (Version, showVersion)
+import Data.Version (Version (..), showVersion)
 
 identityLine :: Version -> String
 identityLine v = "reactivegas " <> showVersion v <> " (commit " <> shown <> ")"
@@ -29,6 +30,23 @@ a new commit does not recompile the program.
 commit :: String
 commit = "@the-commit-goes-here-when-it-is-packed@"
 {-# NOINLINE commit #-}
+
+{- | The version the packaging wrote, with the label that a Cabal version
+cannot have: 2.0.0-alpha.
+-}
+packedVersion :: Maybe Version
+packedVersion
+    | "@" `isPrefixOf` written = Nothing
+    | otherwise = Just (Version (numbers core) [drop 1 label | not (null label)])
+  where
+    (core, label) = break (== '-') (takeWhile (/= ' ') written)
+    numbers s = case break (== '.') s of
+        (n, '.' : rest) -> read n : numbers rest
+        (n, _) -> [read n]
+
+written :: String
+written = "@the-version-goes-here-when-it-is-packed@"
+{-# NOINLINE written #-}
 
 -- | What follows the options in the help of a command.
 epilogue :: [String] -> [String]

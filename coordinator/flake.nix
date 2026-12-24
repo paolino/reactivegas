@@ -72,6 +72,7 @@
       release = import ./nix/release.nix {
         inherit pkgs page;
         inherit (project) program;
+        version = (builtins.fromJSON (builtins.readFile ../.release-please-manifest.json)).".";
         commit = self.rev or self.dirtyRev or "unknown";
       };
     in
