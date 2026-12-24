@@ -53,7 +53,8 @@ no group.
 
 "You" is the page or the command line, acting for you. It replays everything
 with the rules and shows nothing that does not hold together. A refused action
-comes back with a name and a reason, and nothing is recorded.
+comes back with a name and a sentence saying why, and nothing is recorded. The
+command line shows both; the page shows the sentence.
 
 ```mermaid
 sequenceDiagram
@@ -190,4 +191,4 @@ The model and the program differ here:
 | Silent admins, waiting decisions, electing an admin when all are silent | yes | not modelled |
 | Removing an admin among three or more | the one concerned has no say | they count as any other |
 | Leaving | the member signs it alone | a removal the admins vote |
-| Reasons for a refusal | each has a name, which the person is told | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |
+| Reasons for a refusal | each has a name and a sentence; the command line shows both, the page the sentence | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |
