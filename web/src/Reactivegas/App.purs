@@ -36,6 +36,7 @@ import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Departure, Names, Purchase, Target, at, called, closing, decided, departure, groupCalled, groupKey, isAdmin, questionsOn, readAmount, share, showAmount)
+import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
@@ -51,6 +52,12 @@ type State =
   , loaded :: Maybe Loaded
   -- | The server says this person does not read the group in view
   , outside :: Boolean
+  -- | It takes none of the keys kept for the group in view
+  , untaken :: Boolean
+  -- | The server the person is about to propose to move the group to
+  , moving :: Maybe Moving.Place
+  -- | Whom to ask before this server takes a group in
+  , permission :: Maybe { group :: String, contact :: String }
   , standings :: Object Standing
   , adding :: Maybe Adding
   -- The language of the page, and what it last has to say, in any language
@@ -67,6 +74,7 @@ type State =
   , uncopied :: Boolean
   , inputs :: Object String
   , chosen :: Maybe String
+  , chosenGroup :: Maybe String
   }
 
 -- | How a group is created on this server: by anybody, or by those who asked
@@ -99,6 +107,11 @@ data Action
   | AskVote String Target
   | Pay Purchase
   | NewKey
+  | DownloadGroup
+  | AskMove
+  | MoveNow String
+  | NotMove
+  | StartFromFile
   | SuggestPassword
   | SaveFile
   | LeaveCopy
@@ -116,6 +129,9 @@ app = H.mkComponent
       , group: Nothing
       , loaded: Nothing
       , outside: false
+      , untaken: false
+      , moving: Nothing
+      , permission: Nothing
       , standings: Object.empty
       , adding: Nothing
       , words: speaking "en"
@@ -128,6 +144,7 @@ app = H.mkComponent
       , uncopied: false
       , inputs: Object.empty
       , chosen: Nothing
+      , chosenGroup: Nothing
       }
   , render
   , eval: H.mkEval H.defaultEval { handleAction = handleAction, initialize = Just Start }
@@ -146,8 +163,11 @@ handleAction action = act action *> matchCaption
 -- | input is replaced, or keeps its file, as the page changes around it.
 matchCaption :: forall o m. MonadAff m => Handler o m
 matchCaption = do
-  name <- liftEffect (Browser.chosenName "open-file")
-  H.modify_ _ { chosen = if name == "" then Nothing else Just name }
+  identity <- liftEffect (Browser.chosenName "open-file")
+  group <- liftEffect (Browser.chosenName "group-file")
+  H.modify_ _ { chosen = named identity, chosenGroup = named group }
+  where
+  named name = if name == "" then Nothing else Just name
 
 act :: forall o m. MonadAff m => Action -> Handler o m
 act = case _ of
@@ -243,12 +263,28 @@ act = case _ of
     look
   CloseGroup -> working do
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
-    H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, adding = Nothing, leaving = false }
+    H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, untaken = false, moving = Nothing, adding = Nothing, leaving = false }
     look
   Refresh -> working do
     synced
     refresh
     look
+  DownloadGroup -> working do
+    st <- H.get
+    inView >>= traverse_ \entry ->
+      liftAff (Moving.download st.home.secrets entry) >>= case _ of
+        Left t -> failed t
+        Right text -> do
+          liftEffect (Browser.saveFile ("reactivegas-group-" <> String.take 10 entry.group <> ".json") text)
+          say _.done.downloaded
+  AskMove -> working do
+    written <- input "move"
+    liftAff (Moving.place written) >>= either failed \there -> H.modify_ _ { moving = Just there }
+  MoveNow address -> do
+    H.modify_ \s -> s { moving = Nothing, inputs = Object.delete "move" s.inputs }
+    sign _.done.proposed (encodeJson { t: "propose", mutation: { t: "move", to: address } })
+  NotMove -> H.modify_ _ { moving = Nothing }
+  StartFromFile -> working startFromFile
   NameMember i -> do
     name <- String.trim <$> input ("name-" <> i)
     when (name /= "") (rename i name)
@@ -398,7 +434,7 @@ lookForStandings = do
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
-  H.modify_ _ { group = Just id, loaded = Nothing, outside = false, adding = Nothing, leaving = false }
+  H.modify_ _ { group = Just id, loaded = Nothing, outside = false, untaken = false, moving = Nothing, permission = Nothing, adding = Nothing, leaving = false }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -408,16 +444,67 @@ inView = do
   pure (st.group >>= \g -> Home.entryOf st.server g home)
 
 refresh :: forall o m. MonadAff m => Handler o m
-refresh = inView >>= case _ of
-  Nothing -> H.modify_ _ { loaded = Nothing, outside = false }
-  Just entry -> do
-    home <- H.gets _.home
-    liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
-      Right l -> H.modify_ _ { loaded = Just l, outside = false }
-      Left t
-        | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
-            H.modify_ _ { loaded = Nothing, outside = true }
+refresh = do
+  H.modify_ _ { untaken = false }
+  inView >>= case _ of
+    Nothing -> arrived
+    Just entry -> do
+      home <- H.gets _.home
+      liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
+        Right l -> H.modify_ _ { loaded = Just l, outside = false }
+        Left t
+          | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
+              H.modify_ _ { loaded = Nothing, outside = true }
+        Left t -> do
+          H.modify_ _ { untaken = t.error == Server.wrongKeys.error }
+          failed t
+
+-- | There is no identity here for the group in view, but there may be one kept
+-- | for another address: the group may have moved here.
+arrived :: forall o m. MonadAff m => Handler o m
+arrived = do
+  st <- H.get
+  case st.group >>= \g -> Array.find (\e -> e.group == g) st.home.entries of
+    Nothing -> H.modify_ _ { loaded = Nothing, outside = false }
+    Just entry -> do
+      let here = entry { server = st.server }
+      liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= case _ of
+        Right l -> do
+          liftEffect (Home.keep here)
+          _ <- reload
+          H.modify_ _ { loaded = Just l, outside = false }
+        Left t
+          | t.error == "notAMember" -> do
+              liftEffect (Home.keep here)
+              _ <- reload
+              H.modify_ _ { loaded = Nothing, outside = true }
+        Left t -> do
+          H.modify_ _ { loaded = Nothing, untaken = t.error == Server.wrongKeys.error }
+          unless (t.error == Server.wrongKeys.error) (failed t)
+
+-- | Give this server the file of a group its admins moved here.
+startFromFile :: forall o m. MonadAff m => Handler o m
+startFromFile = do
+  H.modify_ _ { permission = Nothing }
+  liftAff (attempt (Browser.chosenFile "group-file")) >>= case _ of
+    Left e -> failed { error: "notAFile", detail: message e }
+    Right "" -> complain _.problem.chooseFile
+    Right text -> liftAff (Moving.readCopy text Nothing) >>= case _ of
       Left t -> failed t
+      Right { group } -> liftAff (Moving.start group text) >>= case _ of
+        Right _ -> there group _.done.started
+        Left { error: "stillServed" } -> there group _.done.alreadyHere
+        Left t | t.error == "notAllowed" -> liftAff Moving.contact >>= case _ of
+          Right (Just contact) -> H.modify_ _ { permission = Just { group, contact } }
+          _ -> failed t
+        Left t -> failed t
+  where
+  there group done = do
+    chooseGroup group
+    synced
+    refresh
+    look
+    say done
 
 sign :: forall o m. MonadAff m => (Words -> String) -> Json -> Handler o m
 sign = signUnless (const Nothing)
@@ -751,7 +838,11 @@ settle :: forall o m. MonadAff m => Kept -> Handler o m
 settle what = do
   home <- reload
   server <- H.gets _.server
-  let onIt = Array.filter (\p -> p.server == server) (moved server what.identities)
+  let
+    onIt = Array.filter (\p -> p.server == server) (moved server what.identities)
+    -- Kept for another address: this server may not have its group yet, so
+    -- that it takes none of these keys does not show them old
+    elsewhere = Array.any (\p -> p.server /= server) what.identities
   tried <- liftAff $ for onIt \p -> Server.signIn what.secrets
     { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
   let
@@ -760,9 +851,9 @@ settle what = do
     silent = Array.head (Array.mapMaybe (either Just (const Nothing)) tried)
     shared = Array.any (_ `Array.elem` home.secrets) what.secrets
   if not (Array.null home.entries) && not shared then complain _.problem.somebodyElse
-  else if refusedHere && Array.null opened then failed { error: "oldKeys", detail: "" }
+  else if refusedHere && Array.null opened && not elsewhere then failed { error: "oldKeys", detail: "" }
   else case silent of
-    Just t | Array.null opened -> failed t
+    Just t | Array.null opened && not (elsewhere && t.error == Server.wrongKeys.error) -> failed t
     _ -> do
       take what
       forget
@@ -780,7 +871,8 @@ settle what = do
                 ~> jsonEmptyObject
             )
       say
-        if Array.all (either (const false) (const true)) replaces then _.done.identityHere
+        if Array.null opened && not (Array.null onIt) then _.done.identityWaiting
+        else if Array.all (either (const false) (const true)) replaces then _.done.identityHere
         else _.done.identityOld
 
 -- | The three rules from the form.
@@ -834,30 +926,43 @@ render st = HH.main_ $
       )
   ]
     <>
-      if Array.null st.home.secrets then [ welcome st, card w.join.already (bring st) ]
+      if Array.null st.home.secrets then
+        [ welcome st, card w.join.already (memberAlready <> bring st), startCard st ]
       else case st.group of
         Nothing -> entrance st <> [ yourIdentity st ]
         Just g -> groupView st g <> [ yourIdentity st ]
   where
   w = st.words
+  memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
 
 groupView :: forall m. State -> String -> Array (Html m)
-groupView st g = case Home.entryOf st.server g st.home, st.loaded of
-  Nothing, _ ->
-    [ card w.groups.joinTitle
-        ( [ note w.groups.joinExplain
+groupView st g
+  | st.untaken && isNothing st.loaded =
+      [ card st.words.moved.untakenTitle
+          [ note st.words.moved.untaken
           , HH.code_ [ HH.text g ]
+          , row [ button st Refresh st.words.group.readAgain, button st CloseGroup st.words.group.another ]
           ]
-            <> introduceField st g
-            <> [ row [ button st AskToJoin w.groups.ask, button st CloseGroup w.groups.title ] ]
-        )
-    ]
-  Just entry, Just l -> groupPage st entry.identity l
-  Just entry, Nothing
-    | st.outside -> [ outsideCard st entry ]
-    | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
-  where
-  w = st.words
+      , startCard st
+      ]
+  | otherwise =
+      case Home.entryOf st.server g st.home, st.loaded of
+        Nothing, _ ->
+          [ card w.groups.joinTitle
+              ( [ note w.groups.joinExplain
+                , note w.moved.memberAlready
+                , HH.code_ [ HH.text g ]
+                ]
+                  <> introduceField st g
+                  <> [ row [ button st AskToJoin w.groups.ask, button st CloseGroup w.groups.title ] ]
+              )
+          ]
+        Just entry, Just l -> groupPage st entry.identity l
+        Just entry, Nothing
+          | st.outside -> [ outsideCard st entry ]
+          | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
+      where
+      w = st.words
 
 outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
@@ -1003,7 +1108,10 @@ entrance st =
           <> introduceField st ""
           <> [ row [ button st AskToJoin w.groups.ask ] ]
       )
-  ] <> case st.founding of
+  ] <> founding <> [ startCard st ]
+  where
+  w = st.words
+  founding = case st.founding of
     Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
     Just _ ->
       [ card w.entrance.startTitle
@@ -1013,6 +1121,32 @@ entrance st =
           )
       ]
     Nothing -> []
+
+-- | Start here a group its admins moved to this server, from its file. Where
+-- | a group moves in on request, it says whom to ask.
+startCard :: forall m. State -> Html m
+startCard st = card w.moved.startTitle $
+  [ note w.moved.startExplain
+  , HH.div [ cls "row" ]
+      [ HH.label [ cls "button" ]
+          [ HH.text w.identity.chooseFile
+          , HH.input [ HP.type_ HP.InputFile, HP.name "group-file", cls "unseen", HP.attr (HH.AttrName "aria-label") w.moved.file, HE.onChange \_ -> FileChosen ]
+          ]
+      , HH.span [ cls "note" ] [ HH.text (fromMaybe w.identity.noFile st.chosenGroup) ]
+      ]
+  , row [ button st StartFromFile w.moved.start ]
+  ]
+    <> maybe []
+      ( \p ->
+          [ note (w.moved.askFirst p.contact)
+          , HH.code_ [ HH.text p.group ]
+          , row
+              [ HH.a [ cls "button", HP.href (Browser.mailto p.contact w.moved.subject p.group) ] [ HH.text w.letter.write ]
+              , button st (Copy _.done.groupCopied p.group) w.group.copyIdentifier
+              ]
+          ]
+      )
+      st.permission
   where
   w = st.words
 
@@ -1138,7 +1272,8 @@ settingsFields st =
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =
   [ HK.div_ $
-      [ Tuple "me" mine ]
+      maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
+        <> [ Tuple "me" mine ]
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard p)) v.money.purchases
@@ -1154,8 +1289,9 @@ groupPage st reader l =
   w = st.words
   name = called st.names
   member = Array.elem reader v.members
-  -- Who is no member signs nothing here: every card below is drawn for nobody
-  me = if member then reader else ""
+  -- Who is no member signs nothing here, and nobody does once the group has
+  -- moved: every card below is drawn for nobody
+  me = if member && isNothing v.movedTo then reader else ""
   admin = isAdmin v me
   amountButton key label done make =
     row [ field st key w.purchase.amount, button st (SignAmount done make key) label ]
@@ -1165,9 +1301,17 @@ groupPage st reader l =
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
 
+  movedCard url = card w.moved.title
+    [ note (w.moved.gone url)
+    , row [ HH.a [ cls "button", HP.href (url <> "/#group=" <> l.group) ] [ HH.text w.moved.openThere ] ]
+    , note w.moved.takeIdentity
+    , note w.moved.notThereYet
+    , row [ button st DownloadGroup w.moved.download ]
+    ]
+
   mine = card w.account.title
-    [ HH.p [ cls "big" ] [ HH.text (w.amount (at me v.money.accounts)) ]
-    , if admin then note (w.account.youHold (w.amount (at me v.money.cashBoxes))) else HH.text ""
+    [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
+    , if isAdmin v reader then note (w.account.youHold (w.amount (at reader v.money.cashBoxes))) else HH.text ""
     , if Array.elem me v.silent then row
         [ note w.account.silent
         , button st (Sign _.done.present (encodeJson { t: "present" })) w.account.present
@@ -1438,6 +1582,23 @@ groupPage st reader l =
           else [ row [ button st (Leaving true) w.group.leave ] ]
         )
       <> instead w [ May.leave v me ]
+      <> download
+      <> if admin then [ move ] else []
+
+  -- A moved group is downloaded from the card that says where it went
+  download =
+    if isJust v.movedTo then []
+    else [ row [ button st DownloadGroup w.moved.download ], note w.moved.downloadNote ]
+
+  move = folded w.moved.moveTitle case st.moving of
+    Nothing ->
+      [ field st "move" w.moved.address
+      , row [ button st AskMove w.moved.propose ]
+      ]
+    Just there ->
+      [ note (w.moved.before there.url)
+      , row [ button st (MoveNow there.address) w.moved.confirm, button st NotMove w.moved.notNow ]
+      ]
 
 -- | What is shown only where the rules would accept it.
 offered :: forall a. Offer -> Array a -> Array a

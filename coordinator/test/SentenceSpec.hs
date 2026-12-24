@@ -20,6 +20,7 @@ import Data.Map.Strict qualified as Map
 import Data.Proxy (Proxy (..))
 import Data.Text qualified as T
 import GHC.Generics
+import KelGroups.Copy qualified as Copy
 import KelGroups.Group qualified as Group
 import KelGroups.Kel qualified as Kel
 import KelGroups.Vote.Validate (VoteError (..))
@@ -28,6 +29,7 @@ import Reactivegas.Money (Refusal (..))
 import Reactivegas.Sentences (sentences)
 import Test.Hspec
 
+deriving stock instance Generic Copy.StartRefusal
 deriving stock instance Generic Group.GroupRefusal
 deriving stock instance Generic Kel.KelRefusal
 deriving stock instance Generic Refusal
@@ -51,6 +53,10 @@ spec = describe "what is said of a refusal" $ do
     -- The server says these when somebody asks to read
     it "has a sentence for every refusal of signing in and reading" $
         said ["notProven", "wrongServerName", "notSignedIn", "notYourHistory", "notInThisGroup"]
+
+    -- The server says these when it is given a group's copy
+    it "has a sentence for every refusal of a copy" $
+        said (map byName (constructors (Proxy :: Proxy Copy.StartRefusal)))
 
     it "has a sentence for every refusal of the money rules" $ do
         let votes = [NotResponsabile, QuestionNotFound, NotDesignee, NotProposer]

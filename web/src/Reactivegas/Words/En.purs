@@ -44,7 +44,7 @@ en =
       , replaceHow: "Replace your key, in every group: the lost device signs nothing any more. A file saved before stops working: save a new one."
       , replaceCopy: " The copy on the server gets the new key: write its name and password above first."
       , replace: "Replace my key"
-      , replaced: "If you replaced your key in another browser"
+      , replaced: "Open a file or the copy on the server"
       , bring: "Open the copy you left on the server, or a file you saved."
       , itsPassword: "Its password"
       , nameOfCopy: "The name of the copy"
@@ -208,6 +208,7 @@ en =
       , elect: \name -> "Choose " <> name <> " as the new admin"
       , configure: \rules -> "Change the rules: " <> rules
       , unknown: "An unknown change"
+      , move: \address -> "Move the group to " <> address
       }
   , rules: { title: "Rules" }
   , unproven:
@@ -275,7 +276,36 @@ en =
       , left: "You left the group."
       , requestReady: "Send your request to an admin of the group, who can add you with it."
       , requestCopied: "Request copied."
+      , downloaded: "The whole group is in a file."
+      , started: "The group is here. Its members go on at this address, each with their identity."
+      , alreadyHere: "This server has the group already."
+      , identityWaiting: "Your identity is here. This server does not take its keys yet: if the group moved here, start it from its file."
       }
+  , moved:
+      { download: "Download the whole group"
+      , downloadNote: "Whoever has this file can read the group and start it again on a server; nobody can sign with it."
+      , moveTitle: "Move the group to another server"
+      , address: "The address of the new server"
+      , propose: "Move the group"
+      , before: \address -> "If the admins vote it, the group closes here: nothing more is recorded on this server, and each member goes on at " <> address <> " with the same identity. If that server takes in groups on request, ask whoever runs it first. After the vote, download the whole group here and start it there from that file."
+      , confirm: "Propose the move"
+      , notNow: "Leave it here"
+      , title: "This group has moved"
+      , gone: \address -> "It goes on at " <> address <> ". Nothing more is recorded here."
+      , openThere: "Open the group there"
+      , takeIdentity: "This browser keeps your identity for this address only. Save it to a file, under Your identity below, and open that file at the new address. A copy left on this server stays on this server."
+      , notThereYet: "If the new server does not have the group yet, somebody starts it there: download the whole group here, open the new address and choose Start a group from its file."
+      , startTitle: "Start a group from its file"
+      , startExplain: "For a group whose admins moved it to this address: choose the file downloaded after their vote."
+      , file: "The file of the group"
+      , start: "Start the group here"
+      , askFirst: \address -> "This server takes in a group only after being asked. Write to " <> address <> " and give the identifier of the group. When you are told that it can, press Start the group here again."
+      , subject: "A Reactivegas group moving to your server"
+      , memberAlready: "If you are a member of this group already, for example because it has moved here, open your identity file instead of making a new identity."
+      , untakenTitle: "This server does not take your key for this group"
+      , untaken: "If its admins have just moved the group here, it has to be started here from its file, below. If you replaced your key elsewhere, bring the new one here."
+      }
+
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
       , chooseFile: "Choose the file first."
@@ -299,6 +329,7 @@ en =
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."
       , pressAgain: "Press again when that can be done."
       , movedTo: \address -> "This group has moved to " <> address
+      , movedElsewhere: \address -> "The admins moved this group to " <> address <> ", not here."
       }
   , refusals:
       { notAGroupAction: "The server did not understand this action. Reload the page and try again."
@@ -376,7 +407,7 @@ en =
       , noKeyYet: "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
       , noKeyFor: "What the group writes cannot be locked for one of its members, so nothing was signed. Read the group again."
       , historyNotBelievable: "The server shows a history that does not hold together: do not trust it, and tell whoever runs the server."
-      , wrongKeys: "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server."
+      , wrongKeys: "This server does not take the keys kept here: you replaced them elsewhere, or the group has not been started here. Bring the newest ones here, from a file or from the copy on the server."
       , wrongPassword: "This does not open: the password is another one, or the content is damaged."
       , answerNotUnderstood: "The server answered something this page does not understand. Reload the page."
       , noAnswer: "The server does not answer. Check the connection and try again."
@@ -408,6 +439,16 @@ en =
       , wrongServerName: "The server does not answer to this address. Use the one its members use, or ask whoever runs it to add this name."
       , notYourHistory: "The server shows this history only to the person it belongs to."
       , notInThisGroup: "This identifier was never in this group. Check what you copied."
+      , notStarted: "This file does not start a group here. Check that it is a whole one: download it again."
+      , notACopy: "This file is not a copy of a group: choose the one downloaded from the group."
+      , notAnAddress: "This is not the address of a server. Write it as people open it, for example https://gas.example.org."
+      , stillServed: "This server has the group already: open it with its identifier."
+      , badHistory: "This file does not hold together: the history of a member was changed. Download it again."
+      , notOfThisGroup: "This file does not hold together: it has the history of somebody who is not of this group. Download it again."
+      , diverges: "This file tells another story than the one this server kept. Download it from the server where the group went on."
+      , badLine: "This file does not hold together: an action is missing, or breaks the rules. Download it again."
+      , copyAhead: "The last action in this file is later than the clock here. Set the clock right and try again."
+      , notMovedHere: "The admins did not move this group. Ask them to move it and download the file again after the vote. If the old server is gone, ask whoever runs this one to start the group."
       }
   }
   where

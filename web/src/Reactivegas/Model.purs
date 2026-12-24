@@ -47,7 +47,7 @@ type Settings =
 
 type Change =
   { t :: String
-  , mutation :: Maybe { t :: String, member :: Maybe String, config :: Maybe Settings }
+  , mutation :: Maybe { t :: String, member :: Maybe String, config :: Maybe Settings, to :: Maybe String }
   }
 
 type Proposal =
@@ -88,6 +88,8 @@ type View =
   , notCounted :: Array NotCounted
   -- who let this person in, until somebody else signs what they saw too
   , comesFrom :: Maybe String
+  -- | Where the group is opened now, if it has moved from this server
+  , movedTo :: Maybe String
   , money ::
       { commonFund :: Number
       , stalled :: Boolean

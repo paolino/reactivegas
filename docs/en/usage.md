@@ -311,6 +311,84 @@ then one person.
 you work in, and `reactivegas group name` gives it a name only you see. Asking to
 join another group does not change the one you work in.
 
+## Moving a group to another server
+
+A group does not depend on the server it is on. Any member can take the whole of it,
+and the admins can move it.
+
+### Take a copy of the whole group
+
+In the page press **Download the whole group**, in the group's card. With the
+commands:
+
+```console
+$ reactivegas group download choir.group
+```
+
+The file has every signed action of the group. Whoever has it can read the group and
+start it again on a server; nobody can sign with it, and it has none of the names you
+gave to others. It is what to keep in case the server is lost, together with
+[your identity in a file](#your-identity-in-more-than-one-place).
+
+### Move it
+
+The admins decide, as for every proposal. In the page an admin opens **Move the group
+to another server**, in the group's card, writes the new address, reads what will
+happen and presses **Propose the move**; the admins approve it under **Proposals**.
+An admin who is the only active one approves their own proposal. With the commands,
+where the only active admin's proposal passes at once:
+
+```console
+$ reactivegas group move https://gas.example.org
+```
+
+From the moment it passes, the old server records nothing more for the group, and
+tells its members where it went.
+
+### Start it on the new server
+
+Somebody gives the new server the group. In the page, open the new address, choose
+the file under **Start a group from its file** and press **Start the group here**.
+The file must have been downloaded after the vote: the old server still gives it.
+With the commands, the first member who follows the group does it:
+
+```console
+$ reactivegas group follow
+```
+
+If the old server has gone since the vote, give the file you downloaded after it:
+`reactivegas group follow --copy choir.group`.
+
+A server that takes in new groups on request takes in a moved one in the same way.
+Ask first: send whoever runs it the identifier of the group, and wait for their yes.
+The page shows the address to write to when you press **Start the group here**.
+
+### Go on there
+
+Each member goes on with the identity they had, and everything is as it was:
+balances, open purchases, votes and admins. With the commands `group follow` does it.
+
+In the page, a browser keeps your identity for one address only. On the old page,
+save it to a file under **Your identity**. Then open the new address, where the old
+page links to, and open the file there: under **I already have an identity**, or,
+if that browser already has an identity there, under **Open a file or the copy on the
+server**. A copy of your identity left on the old server stays there: leave a new one
+on the new server.
+
+### If the old server is gone
+
+No server starts a group only because somebody sends it a copy: the admins' vote must
+send it there. Without that vote, whoever runs a server can start the group from a
+copy, on the computer where the server keeps its file:
+
+```console
+$ reactivegas recover choir.group --data group.db --server http://localhost:8080
+```
+
+Members then go on with `reactivegas group follow --server https://gas.example.org`,
+or open that address and their identity file. What was signed after the copy was
+downloaded is not in it.
+
 ## When the answer is no
 
 An action the rules do not allow is refused with its reason and what can be done,

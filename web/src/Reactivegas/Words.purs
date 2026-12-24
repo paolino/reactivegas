@@ -217,6 +217,7 @@ type Words =
       , elect :: String -> String
       , configure :: String -> String
       , unknown :: String
+      , move :: String -> String
       }
   , rules :: { title :: String }
   , unproven ::
@@ -286,6 +287,35 @@ type Words =
       , left :: String
       , requestReady :: String
       , requestCopied :: String
+      , downloaded :: String
+      , started :: String
+      , alreadyHere :: String
+      , identityWaiting :: String
+      }
+  -- a group's copy, and a group taken to another server
+  , moved ::
+      { download :: String
+      , downloadNote :: String
+      , moveTitle :: String
+      , address :: String
+      , propose :: String
+      , before :: String -> String
+      , confirm :: String
+      , notNow :: String
+      , title :: String
+      , gone :: String -> String
+      , openThere :: String
+      , takeIdentity :: String
+      , notThereYet :: String
+      , startTitle :: String
+      , startExplain :: String
+      , file :: String
+      , start :: String
+      , askFirst :: String -> String
+      , subject :: String
+      , memberAlready :: String
+      , untakenTitle :: String
+      , untaken :: String
       }
   , problem ::
       { copyName :: String
@@ -311,6 +341,7 @@ type Words =
       , keepsOld :: String -> String
       , pressAgain :: String
       , movedTo :: String -> String
+      , movedElsewhere :: String -> String
       }
   , refusals :: Refusals
   }
@@ -425,6 +456,16 @@ type Refusals =
   , notSignedIn :: String
   , notYourHistory :: String
   , notInThisGroup :: String
+  , notStarted :: String
+  , notACopy :: String
+  , notAnAddress :: String
+  , stillServed :: String
+  , badHistory :: String
+  , notOfThisGroup :: String
+  , diverges :: String
+  , badLine :: String
+  , copyAhead :: String
+  , notMovedHere :: String
   }
 
 -- | What the page says of a refusal.
@@ -432,6 +473,7 @@ refused :: Words -> Trouble -> String
 refused words trouble
   -- where the group went is part of what is to be done about it
   | trouble.error == "movedAway" = words.problem.movedTo trouble.detail
+  | trouble.error == "notMovedHere" && trouble.detail /= "" = words.problem.movedElsewhere trouble.detail
   | otherwise =
       fromMaybe (words.problem.other trouble.error)
         (Object.lookup trouble.error (Object.fromHomogeneous words.refusals))

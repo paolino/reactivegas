@@ -1,0 +1,155 @@
+// A group taken from one server to another, in the page. A member who is no
+// admin downloads it; its only admin votes it away; the server it left says
+// where it went and records nothing more; and there somebody starts it from
+// its file, on a server that takes groups in on request, after being allowed.
+// Its members go on with the identity they had. Run with a page of a browser
+// that has opened the first server, the address of the second, what allows a
+// group there, and the words of the page.
+async (page, there, allow, people, T) => {
+  const problems = [];
+  const { card, idle, press, said, visitor, person, follow, create, join, close } =
+    people(page.context().browser(), page.url(), T, problems);
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const refused = (w, text) => w.p.getByRole("alert").getByText(text).waitFor();
+  const moved = new URL(there).origin;
+  const address = new URL(there).host;
+
+  // What a button writes to a file
+  const file = async (w, title, name) => {
+    const [download] = await Promise.all([
+      w.p.waitForEvent("download"),
+      card(w, title).getByRole("button", { name, exact: true }).click(),
+    ]);
+    await idle(w);
+    const chunks = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    return Buffer.concat(chunks);
+  };
+  const given = (name, buffer) => ({ name, mimeType: "application/json", buffer });
+  const start = async (w, bytes) => {
+    await w.p.locator("input[name=group-file]").setInputFiles(given("group.json", bytes));
+    await press(w, T.moved.startTitle, T.moved.start);
+  };
+  const password = "six words for a file of mine";
+  const saveIdentity = async (w) => {
+    await w.p.locator("input[name=identity-password]").fill(password);
+    await w.p.locator("input[name=identity-again]").fill(password);
+    return file(w, T.identity.title, T.identity.saveFile);
+  };
+  // on the page of somebody this browser does not know yet
+  const openIdentity = async (w, bytes) => {
+    await w.p.locator("input[name=open-file]").setInputFiles(given("identity.json", bytes));
+    await w.p.locator("input[name=open-password]").fill(password);
+    await press(w, T.join.already, T.identity.openFile);
+  };
+  const deposit = async (admin, member, amount) => {
+    await admin.p.locator("select[name=cash-member]").selectOption(member.id);
+    await admin.p.locator("input[name=cash]").fill(amount);
+    await press(admin, T.cash.title, T.cash.deposit);
+    await said(admin, T.done.deposited);
+  };
+  const owns = async (w, member, cents) => {
+    const row = card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: member.id }) });
+    await row.locator("summary").getByText(T.amount(cents), { exact: true }).waitFor();
+  };
+
+  const anna = await person("anna"), bruno = await person("bruno");
+  const link = await create(anna);
+  const group = anna.id;
+  await join(anna, bruno);
+  await deposit(anna, bruno, "10");
+
+  // any member takes the whole group
+  await press(bruno, T.group.title, T.group.readAgain);
+  const early = await file(bruno, T.group.title, T.moved.download);
+  await said(bruno, T.done.downloaded);
+  check(JSON.parse(early).copy === "kelgroups 1", "the file is not a copy of a group");
+  check(JSON.parse(early).group === group, "the file is of another group");
+  check(await card(bruno, T.group.title).locator("details").count() === 0, "a member who is no admin is offered to move the group");
+
+  // at the other server, somebody it does not know: what is no copy is said,
+  // and a group is taken in only after being asked
+  const dora = await visitor("dora", `${moved}/#group=${group}`);
+  await start(dora, Buffer.from("{}"));
+  await refused(dora, T.refusals.notACopy);
+  const changed = JSON.parse(early);
+  // the longest history, the admin's: one taken out of its middle breaks it
+  const longest = changed.kels.reduce((a, b) => (b.length > a.length ? b : a));
+  check(longest.length > 2, "no history long enough to damage");
+  longest.splice(1, 1);
+  await start(dora, Buffer.from(JSON.stringify(changed)));
+  await refused(dora, T.refusals.badHistory);
+  await start(dora, early);
+  await card(dora, T.moved.startTitle).getByText(T.moved.askFirst("ada@example.org")).waitFor();
+  await card(dora, T.moved.startTitle).locator("code", { hasText: group }).waitFor();
+  allow(group);
+  // and only where its admins voted it
+  await start(dora, early);
+  await refused(dora, T.refusals.notMovedHere);
+
+  // the only admin moves it, reading first what happens
+  await press(anna, T.group.title, T.group.readAgain);
+  await card(anna, T.group.title).locator("summary").getByText(T.moved.moveTitle).click();
+  await anna.p.locator("input[name=move]").fill("not a server");
+  await press(anna, T.group.title, T.moved.propose);
+  await refused(anna, T.refusals.notAnAddress);
+  await anna.p.locator("input[name=move]").fill(` HTTP://${address}/ `);
+  await press(anna, T.group.title, T.moved.propose);
+  await card(anna, T.group.title).getByText(T.moved.before(moved)).waitFor();
+  await press(anna, T.group.title, T.moved.notNow);
+  await card(anna, T.proposals.title).getByText(T.proposals.none).waitFor();
+  await press(anna, T.group.title, T.moved.propose);
+  await press(anna, T.group.title, T.moved.confirm);
+  await said(anna, T.done.proposed);
+  await card(anna, T.proposals.title).getByText(T.proposals.move(address)).waitFor();
+  await press(anna, T.proposals.title, T.proposals.approve);
+
+  // the server it left says where it went, and offers nothing to sign
+  const gone = async (w) => {
+    await card(w, T.moved.title).getByText(T.moved.gone(moved)).waitFor();
+    const to = await card(w, T.moved.title).getByRole("link", { name: T.moved.openThere }).getAttribute("href");
+    check(to === `${moved}/#group=${group}`, "the link does not open the group there: " + to);
+    for (const title of [T.purchase.openTitle, T.cash.title])
+      check(await card(w, title).count() === 0, w.name + " is offered " + title + " on a group that moved");
+    check(await w.p.locator("input[name=add]").count() === 0, "a member can be added to a group that moved");
+    for (const name of [T.group.leave, T.proposals.approve, T.fund.donate])
+      check(await w.p.getByRole("button", { name, exact: true }).count() === 0, w.name + " is offered " + name);
+    await owns(w, bruno, 1000);
+  };
+  await gone(anna);
+  await press(bruno, T.group.title, T.group.readAgain);
+  await gone(bruno);
+  const late = await file(bruno, T.moved.title, T.moved.download);
+  const brunos = await saveIdentity(bruno);
+  const annas = await saveIdentity(anna);
+
+  // at the new address before the group: the identity is taken, and the page
+  // says what is missing and starts the group from its file
+  await follow(bruno, `${moved}/#group=${group}`);
+  await card(bruno, T.join.already).getByText(T.moved.memberAlready).waitFor();
+  await openIdentity(bruno, brunos);
+  await said(bruno, T.done.identityWaiting);
+  await card(bruno, T.moved.untakenTitle).waitFor();
+  await start(bruno, late);
+  await said(bruno, T.done.started);
+  await owns(bruno, bruno, 1000);
+  check(await card(bruno, T.moved.title).count() === 0, "the group says it moved where it is");
+
+  // who comes after finds it there, and it goes on
+  await follow(anna, `${moved}/#group=${group}`);
+  await openIdentity(anna, annas);
+  await said(anna, T.done.identityHere);
+  await deposit(anna, bruno, "5");
+  await press(bruno, T.group.title, T.group.readAgain);
+  await owns(bruno, bruno, 1500);
+
+  // its file given again changes nothing
+  await start(dora, late);
+  await said(dora, T.done.alreadyHere);
+
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  await close();
+  return "a group downloaded, voted away, started from its file where it moved, and gone on with there";
+}

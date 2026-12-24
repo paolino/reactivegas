@@ -11,8 +11,8 @@
   };
   const said = (w, text) => w.p.getByRole("status").getByText(text).waitFor();
 
-  // Somebody with an identity and no group yet
-  const person = async (name) => {
+  // A browser that has only opened an address: it knows nobody
+  const visitor = async (name, at = url) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
     contexts.push(context);
     context.setDefaultTimeout(8000);
@@ -21,7 +21,13 @@
     p.on("console", (m) =>
       m.type() === "error" && !/status of (401|403|404|409|410|422|429|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
     p.on("pageerror", (e) => problems.push(name + ": " + e.message));
-    await p.goto(url);
+    await p.goto(at);
+    return { name, p };
+  };
+
+  // Somebody with an identity and no group yet
+  const person = async (name) => {
+    const { p } = await visitor(name);
     await p.getByRole("button", { name: T.join.button }).click();
     await p.getByRole("heading", { name: T.groups.title, exact: true }).waitFor();
     // the page knows at once that there is no copy of the new identity
@@ -84,5 +90,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { card, idle, press, said, person, follow, create, ask, add, admitted, join, close };
+  return { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, close };
 }

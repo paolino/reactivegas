@@ -45,7 +45,7 @@ it =
       , replaceHow: "Sostituisci la tua chiave, in ogni gruppo: il dispositivo perso non firma più nulla. Un file salvato prima non funziona più: salvane uno nuovo."
       , replaceCopy: " La copia sul server riceve la chiave nuova: scrivi prima qui sopra il suo nome e la sua password."
       , replace: "Sostituisci la mia chiave"
-      , replaced: "Se hai sostituito la chiave in un altro browser"
+      , replaced: "Apri un file o la copia sul server"
       , bring: "Apri la copia che hai lasciato sul server, o un file che hai salvato."
       , itsPassword: "La sua password"
       , nameOfCopy: "Il nome della copia"
@@ -209,6 +209,7 @@ it =
       , elect: \name -> "Scegliere " <> name <> " come nuovo responsabile"
       , configure: \rules -> "Cambiare le regole: " <> rules
       , unknown: "Un cambiamento sconosciuto"
+      , move: \address -> "Spostare il gruppo su " <> address
       }
   , rules: { title: "Regole" }
   , unproven:
@@ -276,7 +277,36 @@ it =
       , left: "Hai lasciato il gruppo."
       , requestReady: "Manda la tua richiesta a un responsabile del gruppo, che con essa può aggiungerti."
       , requestCopied: "Richiesta copiata."
+      , downloaded: "Tutto il gruppo è in un file."
+      , started: "Il gruppo è qui. I suoi membri continuano a questo indirizzo, ognuno con la sua identità."
+      , alreadyHere: "Questo server ha già il gruppo."
+      , identityWaiting: "La tua identità è qui. Questo server non ne accetta ancora le chiavi: se il gruppo si è spostato qui, fallo ripartire dal suo file."
       }
+  , moved:
+      { download: "Scarica tutto il gruppo"
+      , downloadNote: "Chi ha questo file può leggere il gruppo e farlo ripartire su un server; nessuno può firmare con esso."
+      , moveTitle: "Sposta il gruppo su un altro server"
+      , address: "L'indirizzo del nuovo server"
+      , propose: "Sposta il gruppo"
+      , before: \address -> "Se i responsabili lo votano, qui il gruppo si chiude: su questo server non si registra più nulla, e ogni membro continua su " <> address <> " con la stessa identità. Se quel server accoglie i gruppi su richiesta, chiedi prima a chi lo gestisce. Dopo il voto, scarica qui tutto il gruppo e fallo ripartire là da quel file."
+      , confirm: "Proponi lo spostamento"
+      , notNow: "Lascialo qui"
+      , title: "Questo gruppo si è spostato"
+      , gone: \address -> "Continua su " <> address <> ". Qui non si registra più nulla."
+      , openThere: "Apri il gruppo là"
+      , takeIdentity: "Questo browser tiene la tua identità solo per questo indirizzo. Salvala in un file, sotto La tua identità qui in basso, e apri quel file al nuovo indirizzo. Una copia lasciata su questo server resta su questo server."
+      , notThereYet: "Se il nuovo server non ha ancora il gruppo, qualcuno lo fa ripartire là: scarica qui tutto il gruppo, apri il nuovo indirizzo e scegli Fai ripartire un gruppo dal suo file."
+      , startTitle: "Fai ripartire un gruppo dal suo file"
+      , startExplain: "Per un gruppo che i suoi responsabili hanno spostato a questo indirizzo: scegli il file scaricato dopo il loro voto."
+      , file: "Il file del gruppo"
+      , start: "Fai ripartire il gruppo qui"
+      , askFirst: \address -> "Questo server accoglie un gruppo solo su richiesta. Scrivi a " <> address <> " e indica l'identificativo del gruppo. Quando ti dicono che si può, premi di nuovo Fai ripartire il gruppo qui."
+      , subject: "Un gruppo Reactivegas che si sposta sul tuo server"
+      , memberAlready: "Se sei già un membro di questo gruppo, per esempio perché si è spostato qui, apri il file della tua identità invece di crearne una nuova."
+      , untakenTitle: "Questo server non accetta la tua chiave per questo gruppo"
+      , untaken: "Se i responsabili hanno appena spostato qui il gruppo, va fatto ripartire qui dal suo file, qui sotto. Se hai sostituito la chiave altrove, porta qui quella nuova."
+      }
+
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , chooseFile: "Scegli prima il file."
@@ -300,6 +330,7 @@ it =
       , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."
       , pressAgain: "Premi di nuovo quando sarà possibile."
       , movedTo: \address -> "Questo gruppo si è spostato a " <> address
+      , movedElsewhere: \address -> "I responsabili hanno spostato questo gruppo su " <> address <> ", non qui."
       }
   , refusals:
       { notAGroupAction: "Il server non ha capito l'azione. Ricarica la pagina e riprova."
@@ -377,7 +408,7 @@ it =
       , noKeyYet: "Sei nel gruppo, ma la chiave che hai ricevuto non apre quello che c'è scritto. Lo leggerai quando un altro membro avrà firmato qualcosa."
       , noKeyFor: "Quello che scrive il gruppo non si può chiudere per uno dei membri, quindi non è stato firmato niente. Rileggi il gruppo."
       , historyNotBelievable: "Il server mostra una storia che non torna: non fidarti, e avvisa chi lo gestisce."
-      , wrongKeys: "Le chiavi tenute qui non sono quelle in uso: le hai sostituite altrove. Porta qui quelle nuove, da un file o dalla copia sul server."
+      , wrongKeys: "Questo server non accetta le chiavi tenute qui: le hai sostituite altrove, oppure il gruppo non è stato fatto ripartire qui. Porta qui quelle più recenti, da un file o dalla copia sul server."
       , wrongPassword: "Non si apre: la password è un'altra, o il contenuto è rovinato."
       , answerNotUnderstood: "Il server ha risposto qualcosa che questa pagina non capisce. Ricarica la pagina."
       , noAnswer: "Il server non risponde. Controlla la connessione e riprova."
@@ -409,6 +440,16 @@ it =
       , wrongServerName: "Il server non risponde a questo indirizzo. Usa quello dei suoi membri, o chiedi a chi lo gestisce di aggiungere questo nome."
       , notYourHistory: "Il server mostra questa storia solo alla persona a cui appartiene."
       , notInThisGroup: "Questo identificativo non è mai stato in questo gruppo. Controlla di averlo copiato bene."
+      , notStarted: "Questo file non fa ripartire un gruppo qui. Controlla che sia intero: scaricalo di nuovo."
+      , notACopy: "Questo file non è la copia di un gruppo: scegli quello scaricato dal gruppo."
+      , notAnAddress: "Questo non è l'indirizzo di un server. Scrivilo come lo si apre, per esempio https://gas.example.org."
+      , stillServed: "Questo server ha già il gruppo: aprilo con il suo identificativo."
+      , badHistory: "Questo file non regge: la storia di un membro è stata cambiata. Scaricalo di nuovo."
+      , notOfThisGroup: "Questo file non regge: ha la storia di qualcuno che non è di questo gruppo. Scaricalo di nuovo."
+      , diverges: "Questo file racconta un'altra storia da quella che questo server ha tenuto. Scaricalo dal server dove il gruppo è andato avanti."
+      , badLine: "Questo file non regge: manca un'azione, o ce n'è una contro le regole. Scaricalo di nuovo."
+      , copyAhead: "L'ultima azione di questo file è successiva all'orologio di qui. Metti a posto l'orologio e riprova."
+      , notMovedHere: "I responsabili non hanno spostato questo gruppo. Chiedi loro di spostarlo e riscarica il file dopo il voto. Se il vecchio server non c'è più, chiedi a chi gestisce questo di far ripartire il gruppo."
       }
   }
   where
