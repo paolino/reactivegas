@@ -17,6 +17,7 @@
   carrying,
   locked,
   moving,
+  waiting,
   people,
 }:
 let
@@ -34,6 +35,7 @@ let
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const locked = eval(fs.readFileSync("${locked}", "utf8"));
     const moving = eval(fs.readFileSync("${moving}", "utf8"));
+    const waiting = eval(fs.readFileSync("${waiting}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -41,6 +43,13 @@ let
         "--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
+    // More people ask to join a group than it has places for
+    const flood = (code) => async (group) => {
+      const run = require("util").promisify(require("child_process").execFile);
+      for (let i = 0; i < 210; i += 10)
+        await Promise.all([...Array(10).keys()].map((n) => run("${reactivegas}/bin/reactivegas",
+          ["--home", folder + "/stranger-" + code + (i + n), "join", "--server", open.replace(/\/$/, ""), "--group", group])));
+    };
     // All of them end before the browsers close: a failure is told as it was
     const all = async (journeys) => {
       const ended = await Promise.allSettled(journeys);
@@ -70,6 +79,7 @@ let
             locked(await visit(open, code), people, words),
             asking(await visit(onRequest, code), allow, words),
             moving(await visit(open, code), onRequest, allow, people, words),
+            waiting(await visit(open, code), flood(code), people, words),
             finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
           ]);

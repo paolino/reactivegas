@@ -253,6 +253,7 @@ it =
       , savedToFile: "La tua identità è salvata in un file. Aprilo in un altro browser con la password."
       , copyLeft: "Sul server c'è una copia chiusa. Aprila in un altro browser con quel nome e quella password."
       , copyDeleted: "La copia sul server è cancellata. La tua identità è ancora in questo browser."
+      , olderSent: "Il server aveva una tua chiave vecchia in questo gruppo: quella nuova è stata mandata di nuovo."
       , keyReplaced: "La tua chiave è sostituita. Quella vecchia non firma più nulla, su nessun dispositivo."
       , identityHere: "La tua identità è in questo browser."
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
@@ -327,6 +328,7 @@ it =
       , groupNeeded: "Scrivi l'identificativo del gruppo."
       , nothingToKeep: "Non c'è ancora niente da conservare: prima crea un gruppo, o chiedi di entrare in uno."
       , notSynced: \why -> "Non è stato possibile aggiornare l'elenco dei tuoi gruppi sul server: un altro tuo browser potrebbe non vederli tutti. " <> why
+      , olderKept: \why -> "Il server ha una tua chiave vecchia in questo gruppo, e non ha accettato quella nuova: sarà mandata di nuovo la prossima volta. " <> why
       , notReplaced: \group why -> "Nel gruppo " <> group <> " non è stato possibile sostituirla: " <> why
       , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."
       , pressAgain: "Premi di nuovo quando sarà possibile."

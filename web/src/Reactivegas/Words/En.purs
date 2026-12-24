@@ -252,6 +252,7 @@ en =
       , savedToFile: "Your identity was saved to a file. Open it in another browser with the password."
       , copyLeft: "A locked copy is on the server. Open it in another browser with that name and password."
       , copyDeleted: "The copy on the server was deleted. Your identity is still in this browser."
+      , olderSent: "The server had an older key of yours in this group: the newer one was sent again."
       , keyReplaced: "Your key was replaced. The old one signs nothing any more, on any device."
       , identityHere: "Your identity is in this browser."
       , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
@@ -326,6 +327,7 @@ en =
       , groupNeeded: "Write the identifier of the group."
       , nothingToKeep: "There is nothing to keep yet: create a group, or ask to join one, first."
       , notSynced: \why -> "The list of your groups on the server could not be brought up to date: another browser of yours may not see all of them. " <> why
+      , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."
       , pressAgain: "Press again when that can be done."

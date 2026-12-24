@@ -292,6 +292,7 @@ type Words =
       , started :: String
       , alreadyHere :: String
       , identityWaiting :: String
+      , olderSent :: String
       }
   -- a group's copy, and a group taken to another server
   , moved ::
@@ -339,6 +340,7 @@ type Words =
       , notSynced :: String -> String
       -- the group, and why
       , notReplaced :: String -> String -> String
+      , olderKept :: String -> String
       , keepsOld :: String -> String
       , pressAgain :: String
       , movedTo :: String -> String

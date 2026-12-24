@@ -453,7 +453,16 @@ refresh = do
     Nothing -> arrived
     Just entry -> do
       home <- H.gets _.home
-      liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
+      entered <- liftAff (Server.signIn home.secrets entry) >>= case _ of
+        -- An admin who adds somebody who had lost their place sends their
+        -- first event alone: a replacement of the key is sent again
+        Right actor | actor.older -> do
+          liftAff (Groups.moveKeys home.secrets entry) >>= case _ of
+            Right _ -> say _.done.olderSent
+            Left t -> complain \w -> w.problem.olderKept (refused w t)
+          liftAff (Server.signIn home.secrets entry)
+        answer -> pure answer
+      liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> H.modify_ _ { loaded = Just l, outside = false }
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->

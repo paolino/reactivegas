@@ -38,7 +38,9 @@ import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Words (Words)
 
 -- | An identity signed in, with the secrets its keys come from.
-type Actor = { entry :: Entry, secrets :: Array String, session :: String }
+-- | Who is signed in; @older@ when the key the server took is not of the
+-- | newest secret.
+type Actor = { entry :: Entry, secrets :: Array String, session :: String, older :: Boolean }
 
 -- | A group as this person reads it, with the histories it was read from:
 -- | what is signed on it is locked for the members they show.
@@ -62,7 +64,14 @@ wrongKeys =
 -- | Sign a new challenge of the server with each key the identity could
 -- | have, until it takes one.
 signIn :: Array String -> Entry -> Aff (Either Trouble Actor)
-signIn secrets entry = go 0
+signIn secrets entry = go 0 >>= case _ of
+  -- Who waits to be added can lose the place to another: the first event,
+  -- which asked to join, takes one again
+  Left t
+    | t.error == wrongKeys.error
+    , Just { event, request: Just _, sent: true } <- entry.pending
+    , Right (json :: Json) <- parsed event -> offer json *> go 0
+  answer -> pure answer
   where
   go :: Int -> Aff (Either Trouble Actor)
   go attempt = do
@@ -86,7 +95,8 @@ signIn secrets entry = go 0
               answer <- request $ Browser.post "/sessions"
                 (stringify (encodeJson { reader: entry.identity, challenge, signature: s }))
               case answer >>= parsed of
-                Right ({ session } :: { session :: String }) -> pure (Right { entry, secrets, session })
+                -- The first two keys are those of the newest secret
+                Right ({ session } :: { session :: String }) -> pure (Right { entry, secrets, session, older: attempt >= 2 })
                 Left { error: "notProven" } -> go (attempt + 1)
                 Left t -> pure (Left t)
 
