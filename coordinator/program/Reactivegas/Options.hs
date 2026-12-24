@@ -204,7 +204,7 @@ groupParser =
             ChooseAdmin <$> member
         , command "change-rules" "Propose new majority, silence and waiting times (admins vote)" $
             ChangeRules <$> rulesParser
-        , command "approve" "Approve a proposal" $
+        , command "approve" "Approve another admin's proposal (your own if alone)" $
             Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
         , command "leave" "Leave the group" $ pure LeaveGroup

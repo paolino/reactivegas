@@ -63,8 +63,8 @@ An action the rules do not allow is refused with its reason and is not recorded.
   admin cannot leave while there are other members.
 - **Removing** a member, **making** or **unmaking** an admin and **changing the
   rules** need the approval of at least half of the admins: two of three or of
-  four, three of five. The person who proposes still has to approve. A removed
-  admin is no longer an admin.
+  four, three of five. The others approve: the person who proposed can approve
+  only when no other admin is active. A removed admin is no longer an admin.
 - An open proposal is judged against the admins the group has at that moment.
 - **Paying for a purchase** needs the part of the admins chosen with `--majority`.
 

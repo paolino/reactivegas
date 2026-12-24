@@ -65,8 +65,9 @@ registrata.
   da solo, ma l'ultimo responsabile non può finché ci sono altri membri.
 - **Togliere** un membro, **nominare** o **revocare** un responsabile e **cambiare
   le regole** richiede l'approvazione di almeno metà dei responsabili: due su tre o
-  su quattro, tre su cinque. Anche chi propone deve approvare. Un responsabile
-  tolto dal gruppo non è più responsabile.
+  su quattro, tre su cinque. Approvano gli altri: chi ha proposto può approvare solo
+  se nessun altro responsabile è attivo. Un responsabile tolto dal gruppo non è più
+  responsabile.
 - Una proposta aperta si giudica sui responsabili che il gruppo ha in quel momento.
 - **Pagare un acquisto** richiede la parte di responsabili scelta con `--majority`.
 

@@ -1,6 +1,6 @@
 Usage: reactivegas group approve PROPOSAL
 
-Approve a proposal
+Approve another admin's proposal (your own if alone)
 
 Available settings:
   Show this help text
