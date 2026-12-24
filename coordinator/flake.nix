@@ -76,6 +76,7 @@
         people = ../web/test/people.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
+        locked = ../web/test/locked.js;
       };
       release = import ./nix/release.nix {
         inherit pkgs page;
