@@ -18,7 +18,7 @@ module Reactivegas.Run (
 
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
-import Control.Exception (Exception, bracket_, throwIO)
+import Control.Exception (Exception, bracket_, onException, throwIO)
 import Control.Monad (forM, unless, when)
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
@@ -88,8 +88,9 @@ import Reactivegas.Report (ago, describe, report)
 import Reactivegas.Request
 import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
-import System.Directory (doesFileExist, doesPathExist, renameFile)
-import System.IO (hFlush, hIsTerminalDevice, hSetEcho, stderr, stdin)
+import System.Directory (doesFileExist, doesPathExist, removeFile, renameFile)
+import System.FilePath (takeDirectory, takeFileName)
+import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, openBinaryTempFile, stderr, stdin)
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -854,6 +855,8 @@ inGroup folder h = \case
         (digest, after) <- case find ((== wanted) . Group.mutation) (Group.proposals (latest seen0)) of
             Just p
                 | alone a seen0 p -> pure (Group.proposalId p, Just seen0)
+                | Group.proposer p == identity (held (me a)) ->
+                    stop "You proposed this already: another admin has to approve it."
                 | otherwise ->
                     stop ("This is already proposed. Approve it with: reactivegas group approve " <> T.take 10 (Group.proposalId p))
             Nothing -> signed a (fmap Propose . make)
@@ -912,8 +915,9 @@ command that was stopped does not keep it from being written again.
 -}
 writeWhole :: FilePath -> LB.ByteString -> IO ()
 writeWhole file body = do
-    LB.writeFile (file <> ".part") body
-    renameFile (file <> ".part") file
+    (part, handle) <- openBinaryTempFile (takeDirectory file) (takeFileName file)
+    (LB.hPut handle body *> hClose handle *> renameFile part file)
+        `onException` (hClose handle *> removeFile part)
 
 -- | The copy of the group as it stands, replayed whole before it is used.
 wholeGroup :: Actor -> IO (Checked, LB.ByteString)
@@ -963,19 +967,24 @@ follow folder h to file = do
                     Right seen
                         | Just next <- moved seen ->
                             case known'' of
-                                -- It comes back to a server it had left
+                                -- It comes back to a server it had left, or
+                                -- was moved to where it already was
                                 Just (whole, body)
                                     | fmap urlOf (Group.place (fst (state whole))) == Just url
-                                    , headDigest seen /= latestOf whole
                                     , Move.holds (headDigest seen) whole ->
                                         begin url body
                                 _ -> do
                                     whole <- actor h (mineAt url) >>= wholeGroup
-                                    goOn (n - 1) (urlOf next) (Just whole)
+                                    goOn (n - 1) (urlOf next) (Just (newer known'' whole))
                         | otherwise -> pure (url, seen, known'')
                     Left e@(Unreachable _) -> stop (told e)
                     Left e -> maybe (stop (told e)) (begin url . snd) known''
           where
+            -- What is known here is not lost for an older history, nor for
+            -- another one: that is said at the end
+            newer (Just k) whole
+                | not (Move.holds (latestOf (fst k)) (fst whole)) = k
+            newer _ whole = whole
             begin at body = do
                 there <- connect at
                 startHere there gid body >>= \case

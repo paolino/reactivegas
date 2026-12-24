@@ -563,16 +563,41 @@ main = hspec $
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["group", "move", address new] "Proposed."
             -- the same again opens no second vote
-            refuses w "anna" ["group", "move", address new] "already proposed"
+            refuses w "anna" ["group", "move", address new] "another admin has to approve it"
             proposal <- proposalOf w "move the group to"
             says w "bruno" ["group", "approve", proposal] "has moved to"
             says w "bruno" ["group", "follow"] ("on " <> address new)
             -- the same again finds it done
             says w "bruno" ["group", "follow"] ("on " <> address new)
             says w "anna" ["group", "follow"] ("on " <> address new)
-            -- what a stopped download left is not in the way
-            writeFile (folderOf w </> "copy.part") "half"
+            -- a download writes nothing but what was asked
+            writeFile (folderOf w </> "copy.part") "mine"
             says w "bruno" ["group", "download", folderOf w </> "copy"] "The whole group is in"
+            readFile (folderOf w </> "copy.part") >>= (`shouldBe` "mine")
+
+        it "starts again where it is, when the admins move it there" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["money", "deposit", "bruno", "3"] "deposited"
+            says w "anna" ["group", "move", address w] "Proposed and approved."
+            refuses w "bruno" ["group", "present"] "has moved to"
+            says w "bruno" ["group", "follow"] ("on " <> address w)
+            says w "anna" ["group", "present"] "taking part"
+            says w "bruno" ["group", "show"] "3.00"
+
+        it "does not lose a member's later copy on the way" $ withServer $ \w -> withServer $ \new -> do
+            let early = folderOf w </> "early"
+                late = folderOf w </> "late"
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["group", "move", address new] "Proposed and approved."
+            says w "bruno" ["group", "download", early] "The whole group is in"
+            withServer $ \lost -> do
+                _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf lost </> "group.db"] <> serverOf lost) ""
+                says w "anna" (["group", "follow"] <> serverOf lost) "You go on"
+                says w "anna" ["money", "deposit", "bruno", "20"] "deposited"
+                says w "anna" ["group", "download", late] "The whole group is in"
+            says w "bruno" ["group", "follow"] ("on " <> address new)
+            -- through the old server, whose history is shorter than the copy
+            refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf w) "the last actions are missing"
 
         it "takes in a group only when whoever runs the server allows it" $ withServer $ \w ->
             withSystemTempDirectory "reactivegas" $ \folder -> do
