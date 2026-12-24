@@ -123,8 +123,9 @@ def emitVoteSteps (gs : KelGroups.GroupState State) :
 `anna` founds the group, whose questions are decided by half the admins rounded
 up, and makes `bruno` and `elena` responsabili, so the threshold is two;
 `dora` is a member without that role. A grant and a removal are proposed and
-approved; where the admin concerned approves, they do so first, so that the
-count does not depend on whether their approval counts.
+approved. The admin concerned by the second removal approves it first:
+kelgroups records that approval and does not count it, so the removal waits for
+the next admin.
 `anna` takes in cash for `dora` and `bruno`. A fourth responsabile (`carlo`)
 is added and granted part-way, so the franchise the threshold is applied to
 grows from three to four. Every step is a signed action of the production
