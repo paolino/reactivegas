@@ -23,6 +23,71 @@ namespace Reactivegas.Composition
 open Reactivegas
 open KelGroups.Sovereign (Action Assumptions Ident Payload concrete)
 
+/-! ### Installing answers -/
+
+theorem mem_supersede {l : List LiveAuth} {a x : LiveAuth} :
+    x ∈ supersede l a ↔ (x ∈ l ∧ x.target ≠ a.target) ∨ x = a := by
+  simp [supersede, List.mem_filter]
+
+theorem mem_of_mem_foldl_supersede : ∀ {ms l : List LiveAuth} {x : LiveAuth},
+    x ∈ ms.foldl supersede l → x ∈ l ∨ x ∈ ms
+  | [], _, _, h => Or.inl h
+  | m :: ms, l, x, h => by
+    rcases mem_of_mem_foldl_supersede (ms := ms) (l := supersede l m) h with h | h
+    · rcases mem_supersede.mp h with ⟨h, _⟩ | rfl
+      · exact Or.inl h
+      · exact Or.inr List.mem_cons_self
+    · exact Or.inr (List.mem_cons_of_mem _ h)
+
+/-- What is held about one thing after new answers are installed: the last new
+one about it, or, when none is about it, what was held before. -/
+theorem about_foldl_supersede (t : EconomicTarget) :
+    ∀ (ms l : List LiveAuth),
+      (ms.foldl supersede l).filter (fun a => decide (a.target = t))
+        = match (ms.filter (fun a => decide (a.target = t))).getLast? with
+          | some a => [a]
+          | none => l.filter (fun a => decide (a.target = t))
+  | [], _ => rfl
+  | m :: ms, l => by
+    rw [List.foldl_cons, about_foldl_supersede t ms]
+    by_cases hm : m.target = t
+    · have hsup : (supersede l m).filter (fun a => decide (a.target = t)) = [m] := by
+        have hnone : (l.filter (fun b => decide (b.target ≠ m.target))).filter
+            (fun a => decide (a.target = t)) = [] := by
+          rw [List.filter_eq_nil_iff]
+          intro a ha hat
+          have hne := of_decide_eq_true (List.mem_filter.mp ha).2
+          exact hne (by rw [of_decide_eq_true hat, hm])
+        rw [supersede, List.filter_append, hnone]
+        simp [hm]
+      rw [List.filter_cons_of_pos (by simpa using hm), List.getLast?_cons, hsup]
+      cases (ms.filter (fun a => decide (a.target = t))).getLast? <;> rfl
+    · have hsup : (supersede l m).filter (fun a => decide (a.target = t))
+          = l.filter (fun a => decide (a.target = t)) := by
+        rw [supersede, List.filter_append, List.filter_filter]
+        have hm' : [m].filter (fun a => decide (a.target = t)) = [] := by
+          simp [hm]
+        rw [hm', List.append_nil]
+        apply List.filter_congr
+        intro a _
+        by_cases hat : a.target = t
+        · have : t ≠ m.target := fun h => hm h.symm
+          simp [hat, this]
+        · simp [hat]
+      rw [List.filter_cons_of_neg (by simpa using hm), hsup]
+
+/-- **The answer held about a thing is that of the question closed last.** A
+vote step leaves, for each thing, the answer of the last question about it that
+the step closed; a thing none of the closed questions is about keeps what it
+had. -/
+theorem syncAuth_about (s : State) (votes : KelGroups.Vote.VoteState)
+    (t : EconomicTarget) :
+    (syncAuth s votes).live.filter (fun a => decide (a.target = t))
+      = match ((mintedBy s votes).filter (fun a => decide (a.target = t))).getLast? with
+        | some a => [a]
+        | none => s.live.filter (fun a => decide (a.target = t)) :=
+  about_foldl_supersede t _ _
+
 /-- One spend: the authorization removed is the one the event names. -/
 theorem pullLive_spec {target : EconomicTarget} {verdict : KelGroups.Vote.Verdict} :
     ∀ {l : List LiveAuth} {a : LiveAuth} {rest : List LiveAuth},
@@ -332,10 +397,10 @@ theorem authStep_syncAuth {s : State} {votes : KelGroups.Vote.VoteState}
       ∧ ∀ a ∈ (syncAuth s votes).live, a ∈ s.live ∨
         ∃ r ∈ (syncAuth s votes).votes.closed, r.questionId = a.questionId ∧ r.verdict = a.verdict) := by
   refine ⟨hkeep, fun a ha => ?_⟩
-  simp only [syncAuth, List.mem_append] at ha
-  rcases ha with hold | hnew
+  rcases mem_of_mem_foldl_supersede ha with hold | hnew
   · exact Or.inl hold
   · right
+    simp only [mintedBy] at hnew
     obtain ⟨r, hr, hmap⟩ := List.mem_filterMap.mp hnew
     obtain ⟨target, _, hrec⟩ := Option.map_eq_some_iff.mp hmap
     subst hrec
@@ -560,6 +625,133 @@ theorem liveBacked_of_history {name : Ident → KelGroups.Key}
   | admit _ hosted now action happ ih =>
     exact liveBacked_of_authStep (authStep_apply happ) ih
 
+/-! ### One unused answer per thing, the one closed last
+
+A thing is what a question was opened about: the permission of one purchase, or
+an equal share of one amount. `syncAuth` is the only place an answer is
+installed. -/
+
+/-- At most one unused answer is held about each thing. -/
+local macro "OneAnswer " s:term:max : term =>
+  `(∀ t, ((($s).live).filter (fun a => decide (a.target = t))).length ≤ 1)
+
+theorem oneAnswer_of_sublist {s t : State} (hl : t.live.Sublist s.live)
+    (hs : OneAnswer s) : OneAnswer t :=
+  fun target => Nat.le_trans (hl.filter _).length_le (hs target)
+
+theorem oneAnswer_syncAuth {s : State} (votes : KelGroups.Vote.VoteState)
+    (hs : OneAnswer s) : OneAnswer (syncAuth s votes) := by
+  intro t
+  rw [syncAuth_about]
+  split
+  · exact Nat.le_refl 1
+  · exact hs t
+
+theorem oneAnswer_spend {s : State} {target : EconomicTarget}
+    {verdict : KelGroups.Vote.Verdict} {hit : LiveAuth} {rest : List LiveAuth}
+    (h : pullLive target verdict s.live = some (hit, rest)) (hs : OneAnswer s) :
+    OneAnswer ({ s with live := rest } : State) := by
+  intro t
+  have hlen := ((pullLive_spec h).2.2.filter
+    (fun a => decide (a.target = t))).length_eq
+  have := hs t
+  rw [hlen, List.filter_cons] at this
+  show (rest.filter _).length ≤ 1
+  split at this
+  · exact Nat.le_of_succ_le this
+  · exact this
+
+theorem oneAnswer_appFoldCore {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s s' : State} {e : AppEvent}
+    (h : appFoldCore auth threshold signer view s e = .ok s')
+    (hs : OneAnswer s) : OneAnswer s' := by
+  have hvote : ∀ {s₀ : State} {ev : KelGroups.Vote.VoteEvent},
+      voteApply threshold.count view s₀ signer ev = .ok s' → OneAnswer s₀ →
+        OneAnswer s' := by
+    intro s₀ ev hv h₀
+    unfold voteApply at hv
+    split at hv
+    · cases hv
+    · simp only [Except.ok.injEq] at hv
+      subst hv
+      exact oneAnswer_syncAuth _ h₀
+  have hframe : ∀ {s₀ s₁ : State} {signer : KelGroups.Key} {e : AppEvent}
+      {auth : BackdonateAuth}, step view s₀ signer e auth = some s₁ →
+      OneAnswer s₀ → OneAnswer s₁ := by
+    intro s₀ s₁ signer' e' auth' hstep h₀
+    rw [(step_auth_frame hstep).1]
+    exact h₀
+  cases e with
+  | openQuestion qid kind => exact hvote h hs
+  | cast qid ballot => exact hvote h hs
+  | renounce qid => exact hvote h hs
+  | openBound qid kind target =>
+    simp only [appFoldCore] at h
+    split at h
+    · exact hvote h hs
+    · cases h
+  | grantPermission c =>
+    simp only [appFoldCore] at h
+    obtain ⟨a, rest, hpull, heff⟩ := spendThen_ok h
+    exact hframe heff (oneAnswer_spend hpull hs)
+  | backdonate w =>
+    simp only [appFoldCore] at h
+    obtain ⟨a, rest, hpull, heff⟩ := spendThen_ok h
+    exact hframe heff (oneAnswer_spend hpull hs)
+  | denyPermission c =>
+    simp only [appFoldCore] at h
+    split at h
+    · obtain ⟨a, rest, col, cs, hpull, _, hsd⟩ := denyByClosure_spec (ofOption_ok h)
+      subst hsd
+      exact oneAnswer_spend hpull hs
+    · cases h
+  | openPurchase _ | deposit _ _ | withdraw _ _ | transferCassa _ _ | donate _
+  | pledge _ _ _ | acceptPledge _ _ | refusePledge _ _ | correctPledge _ _ _
+  | closePurchase _ | failPurchase _ =>
+    simp only [appFoldCore] at h
+    exact hframe (ofOption_ok h) hs
+
+theorem oneAnswer_prune (s : State) (hs : OneAnswer s) : OneAnswer (pruneAuth s) :=
+  oneAnswer_of_sublist (pruneAuth_live_sublist s) hs
+
+theorem oneAnswer_told (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
+    (C : Assumptions) (skew : Nat) (happenings : List KelGroups.Sovereign.Happening)
+    (s : State) (hs : OneAnswer s) :
+    OneAnswer (KelGroups.told (integration name auth C skew) happenings s) := by
+  induction happenings generalizing s with
+  | nil => exact hs
+  | cons happening rest ih =>
+    refine ih _ (oneAnswer_prune _ (oneAnswer_syncAuth _ ?_))
+    rw [(economicCleanup_frame _ _ _ _).1]
+    exact hs
+
+/-- **At most one unused answer about a thing.** In every production history,
+whatever was asked and in whatever order the questions closed, at most one
+unused answer is held about each permission and about each share. -/
+theorem oneAnswerPerThing_of_history {name : Ident → KelGroups.Key}
+    {auth : BackdonateAuth} {C : Assumptions} {skew : Nat}
+    {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name auth C skew gs) : OneAnswer gs.appFold := by
+  induction h with
+  | empty => intro t; simp [KelGroups.emptyState, integration, State.empty]
+  | @admit before after out prior hosted now action happ ih =>
+    have hmet := oneAnswer_told name auth C skew
+      (brought name auth C skew before action).passed _ ih
+    rcases apply_payload_cases happ with heq | ⟨signer, threshold, view, e,
+      applied, hfold, heq⟩
+    · rw [heq]
+      exact oneAnswer_told name auth C skew _ _ hmet
+    · rw [heq]
+      simp only [appFold] at hfold
+      split at hfold
+      · next s' hcore =>
+        simp only [Except.ok.injEq] at hfold
+        rw [← hfold]
+        exact oneAnswer_told name auth C skew _ _
+          (oneAnswer_prune _ (oneAnswer_appFoldCore hcore hmet))
+      · cases hfold
+
 /-! ### Authority follows its collection -/
 
 /-- After `pruneAuth` every unspent authorization and every binding names a
@@ -664,6 +856,8 @@ theorem boundHistory_holds_backed_authorization :
       = some (1, true) := by
   decide
 
+#print axioms syncAuth_about
+#print axioms oneAnswerPerThing_of_history
 #print axioms apply_grant_spends
 #print axioms apply_deny_spends
 #print axioms apply_backdonate_spends

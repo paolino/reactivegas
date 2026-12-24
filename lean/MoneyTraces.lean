@@ -519,6 +519,20 @@ def usedByMember (shows : String) (ballot : Ballot) (use : AppEvent) :
       , (1, .money "dora" use)
       , (1, .money "anna" use) ] }
 
+/-- Two admins ask about a thing and give the same answer, which decides. -/
+def answered (qid : String) (target : EconomicTarget) (ballot : Ballot) :
+    List (Nat × Move) :=
+  [ (1, .money "anna" (.openBound qid .collective target))
+  , (1, .money "anna" (.cast qid ballot))
+  , (1, .money "bruno" (.cast qid ballot)) ]
+
+/-- A purchase with an accepted pledge in it, and nothing asked yet. -/
+def pledged : List (Nat × Move) :=
+  [ (1, .money "anna" (.deposit "dora" 20))
+  , (1, .money "anna" (.openPurchase 0))
+  , (1, .money "dora" (.pledge "dora" 0 15))
+  , (1, .money "anna" (.acceptPledge "dora" 0)) ]
+
 def directed : List Directed :=
   [ { shows := "nobody pledges another's money or nothing, and only the purchase's admin accepts and pays"
     , moves :=
@@ -747,7 +761,50 @@ def directed : List Directed :=
   , usedByMember "only an admin uses a permission the group gave"
       .assent (.grantPermission 0)
   , usedByMember "only an admin uses a permission the group refused"
-      .dissent (.denyPermission 0) ]
+      .dissent (.denyPermission 0)
+  , { shows := "a later yes replaces an unused no about a purchase"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .dissent
+          ++ answered "r" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.denyPermission 0))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "a later no replaces an unused yes about a purchase"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ answered "r" (.permission 0) .dissent
+          ++ [ (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.closePurchase 0))
+             , (1, .money "anna" (.denyPermission 0)) ] }
+  , { shows := "a question still open leaves the last answer in place"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "anna" (.cast "r" .dissent))
+             , (1, .money "anna" (.grantPermission 0)) ] }
+  , { shows := "a later answer leaves a purchase already ready as it is"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.grantPermission 0)) ]
+          ++ answered "r" (.permission 0) .dissent
+          ++ [ (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "the last answer about a share counts, and each amount has its own"
+    , moves :=
+        [ (1, .money "anna" (.donate 50)) ]
+          ++ answered "s" (.backdonation 2) .assent
+          ++ answered "t" (.backdonation 2) .dissent
+          ++ answered "u" (.backdonation 3) .assent
+          ++ [ (1, .money "anna" (.backdonate 2)) ]
+          ++ answered "v" (.backdonation 2) .dissent
+          ++ answered "w" (.backdonation 2) .assent
+          ++ answered "x" (.backdonation 3) .dissent
+          ++ [ (1, .money "anna" (.backdonate 3))
+             , (1, .money "anna" (.backdonate 2))
+             , (1, .money "anna" (.backdonate 2)) ] } ]
 
 /-- The history, its first step carrying what it shows. -/
 def told (d : Directed) : List Json :=

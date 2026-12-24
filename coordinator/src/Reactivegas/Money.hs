@@ -45,7 +45,7 @@ module Reactivegas.Money (
     applyEvent,
 ) where
 
-import Data.List (find, partition)
+import Data.List (find, foldl', partition)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, mapMaybe)
@@ -417,16 +417,21 @@ step view signer event s = case event of
 -- --------------------------------------------------------
 
 {- | Install a new vote payload: every question it closed that was opened
-with a target leaves one authorization (Lean @syncAuth@).
+with a target leaves one authorization, which replaces any unused one for the
+same target (Lean @syncAuth@).
 -}
 installVotes :: VoteState -> Money -> Money
 installVotes vs s =
     s
         { votes = vs
         , bindings = filter (isJust . (`lookupQuestion` vs) . fst) (bindings s)
-        , authorizations = authorizations s <> mapMaybe mint fresh
+        , authorizations =
+            foldl' supersede (authorizations s) (mapMaybe mint fresh)
         }
   where
+    supersede held a =
+        filter ((/= authorizationTarget a) . authorizationTarget) held
+            <> [a]
     before = map closureQuestionId (closed (votes s))
     fresh = filter ((`notElem` before) . closureQuestionId) (closed vs)
     mint r = do

@@ -236,20 +236,29 @@ def bindable (s : State) (qid : KelGroups.Vote.QuestionId)
       | .permission c => s.collections.any (fun col => col.id == c)
       | .backdonation w => decide (0 < w)
 
-/-- Install a vote step's payload, minting one authorization for every question
-it closed that was opened bound — carrying the record's own id and verdict and
-the bound target — and dropping the bindings of questions no longer open. -/
-def syncAuth (s : State) (votes : KelGroups.Vote.VoteState) : State :=
-  let fresh := votes.closed.filter
-    (fun r => !(s.votes.closed.any (fun p => p.questionId == r.questionId)))
-  let minted := fresh.filterMap (fun r =>
-    (List.lookup r.questionId s.bindings).map
+/-- The newest answer about a thing replaces every unused one about it. An
+answer already spent is not in the list, so what it did stays done. -/
+def supersede (live : List LiveAuth) (a : LiveAuth) : List LiveAuth :=
+  live.filter (fun b => decide (b.target ≠ a.target)) ++ [a]
+
+/-- The authorizations a vote step mints: one for every question it newly
+closed that was opened bound, in the order of the closure log, carrying the
+record's own id and verdict and the bound target. -/
+def mintedBy (s : State) (votes : KelGroups.Vote.VoteState) : List LiveAuth :=
+  (votes.closed.filter
+    (fun r => !(s.votes.closed.any (fun p => p.questionId == r.questionId)))).filterMap
+    (fun r => (List.lookup r.questionId s.bindings).map
       (fun target => { questionId := r.questionId, target, verdict := r.verdict }))
+
+/-- Install a vote step's payload, minting what `mintedBy` says and dropping the
+bindings of questions no longer open. Each new authorization replaces the unused
+ones for its target, so of several about one thing the last closed is held. -/
+def syncAuth (s : State) (votes : KelGroups.Vote.VoteState) : State :=
   { s with
     votes
     bindings := s.bindings.filter
       (fun b => (KelGroups.Vote.lookupQuestion b.1 votes).isSome)
-    live := s.live ++ minted }
+    live := (mintedBy s votes).foldl supersede s.live }
 
 /-- A permission target stands while its collection is present; a share
 always stands. -/
