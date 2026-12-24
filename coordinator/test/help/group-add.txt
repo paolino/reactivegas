@@ -1,0 +1,13 @@
+Usage: reactivegas group add MEMBER
+
+Add a member (any admin)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  A name you gave, or the first letters of an identifier
+  argument: MEMBER
+
+Examples:
+  reactivegas group add FIQoTLVdsjynrf993UQ0nOBTTSAOFkaUOsM-b5dUA9Sl

@@ -104,9 +104,31 @@ andThen go next = go >>= either (pure <<< Left) next
 history :: String -> Aff (Either Trouble (Array Json))
 history prefix = map (_ >>= parsed) (request (Browser.get ("/kel/" <> prefix)))
 
+-- | Send a new identity or a new key. The history must hold it afterwards.
+announce :: String -> { event :: Json, signed :: String } -> Aff (Either Trouble Unit)
+announce identity { event, signed } = do
+  sent <- request (Browser.post "/kel" (stringify event))
+  held <- history identity >>>= \events ->
+    ask ("ask" := "holds" ~> "identity" := identity ~> "history" := events ~> "signed" := signed ~> jsonEmptyObject)
+  pure case sent, held >>= decoded of
+    _, Right ({ recorded: true } :: { recorded :: Boolean }) -> Right unit
+    Left t, _ -> Left t
+    _, Left t -> Left t
+    _, _ -> Left notThere
+
+notThere :: Trouble
+notThere =
+  { error: "notRecorded"
+  , detail: "This is not in the signed history, whatever the server says. Look again before you repeat it."
+  }
+
 -- | Read a group and let the rules rebuild it from its signed histories.
 see :: String -> Aff (Either Trouble Loaded)
-see group =
+see group = map _.loaded <$> look group ""
+
+-- | The same, and whether a signed event, by its digest, is part of it.
+look :: String -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+look group signed =
   map (_ >>= parsed) (request (Browser.get ("/groups/" <> group)))
     >>>= \(index :: { head :: String, kels :: Array { prefix :: String } }) -> do
       histories <- traverse (\k -> map (Tuple k.prefix) <$> history k.prefix) index.kels
@@ -120,19 +142,23 @@ see group =
                 ~> "head" := index.head
                 ~> "histories" := Object.fromFoldable all
                 ~> "now" := now
+                ~> "signed" := signed
                 ~> jsonEmptyObject
             )
           pure do
             json <- r
-            view <- lmap (\e -> { error: "rulesFailed", detail: printJsonDecodeError e }) (decodeJson json)
-            pure { group, head: index.head, view }
+            view <- decoded json
+            { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
+            pure { loaded: { group, head: index.head, view }, recorded }
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
--- | send it. If somebody signed in between, read the group and try again.
-send :: Identity -> Maybe Loaded -> Json -> Aff (Either Trouble String)
+-- | send it. It is done when the histories, read again, hold it: the server's
+-- | answer alone is never reported. If somebody signed in between, try again
+-- | on the new group.
+send :: Identity -> Maybe Loaded -> Json -> Aff (Either Trouble Loaded)
 send me loaded payload = go 5 loaded
   where
-  go :: Int -> Maybe Loaded -> Aff (Either Trouble String)
+  go :: Int -> Maybe Loaded -> Aff (Either Trouble Loaded)
   go n place =
     history me.identity >>>= \events -> do
       now <- liftEffect Browser.now
@@ -145,18 +171,22 @@ send me loaded payload = go 5 loaded
             ~> "payload" := payload
             ~> jsonEmptyObject
         )
-        >>>= eventOf
-        >>>= \event -> do
-          r <- request (Browser.post "/actions" (stringify event))
-          case r, place of
-            Left t, Just l | n > 1 && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
-              see l.group >>>= (go (n - 1) <<< Just)
-            _, _ -> pure (r >>= parsed >>= \(a :: { group :: String }) -> pure a.group)
-
-eventOf :: Json -> Aff (Either Trouble Json)
-eventOf json = pure do
-  r <- lmap (\e -> { error: "rulesFailed", detail: printJsonDecodeError e }) (decodeJson json)
-  pure (r :: { event :: Json }).event
+        >>>= (pure <<< decoded)
+        >>>= \(made :: { event :: Json, signed :: String }) -> do
+          sent <- request (Browser.post "/actions" (stringify made.event))
+          -- A group is named by the event that creates it
+          after <- look (maybe made.signed _.group place) made.signed
+          case after, sent of
+            Right { recorded: true, loaded: there }, _ -> pure (Right there)
+            Right { loaded: there }, Left t
+              | n > 1 && isJust place && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
+                  go (n - 1) (Just there)
+            _, Left t | t.error /= "noAnswer" -> pure (Left t)
+            Right _, _ -> pure (Left notThere)
+            Left _, _ -> pure $ Left
+              { error: "notKnown"
+              , detail: "It is not known whether this was recorded. Read the group again before you repeat it."
+              }
 
 -- ----------------------------------------------------------
 -- What the buttons do
@@ -176,17 +206,21 @@ handleAction = case _ of
     refresh
   Type key value -> H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
   Join -> working do
-    random <- liftEffect (traverse (const randomHex) [ unit, unit ])
+    -- The keys of an attempt that did not reach the server are used again
+    begun <- stored "joining"
+    random <- maybe (liftEffect (traverse (const randomHex) [ unit, unit ])) pure begun
+    keep "joining" (encodeJson random)
     r <- liftAff $ ask ("ask" := "join" ~> "random" := random ~> jsonEmptyObject)
     case r >>= decoded of
       Left t -> failed t
-      Right (made :: { identity :: String, secrets :: Array String, event :: Json }) -> do
+      Right (made :: { identity :: String, secrets :: Array String, event :: Json, signed :: String }) -> do
         let me = { identity: made.identity, secrets: made.secrets }
-        keep "identity" (encodeJson me)
-        sent <- liftAff $ request (Browser.post "/kel" (stringify made.event))
+        sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
         case sent of
           Left t -> failed t
           Right _ -> do
+            keep "identity" (encodeJson me)
+            liftEffect (Browser.save "joining" "")
             H.modify_ _ { me = Just me }
             rename me.identity "me"
             refresh
@@ -202,12 +236,12 @@ handleAction = case _ of
         )
     case r >>= decoded of
       Left t -> failed t
-      Right (made :: { secrets :: Array String, event :: Json }) -> do
+      Right (made :: { secrets :: Array String, event :: Json, signed :: String }) -> do
         -- Kept before it is announced: no interruption can lose it.
         let me' = me { secrets = made.secrets }
         keep "identity" (encodeJson me')
         H.modify_ _ { me = Just me' }
-        sent <- liftAff $ request (Browser.post "/kel" (stringify made.event))
+        sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
         either failed (const (say "Your key was replaced.")) sent
   OpenGroup -> do
     id <- String.trim <$> input "group"
@@ -227,7 +261,7 @@ handleAction = case _ of
         r <- liftAff $ send me Nothing (encodeJson { t: "genesis", config: c })
         case r of
           Left t -> failed t
-          Right id -> chooseGroup id *> refresh
+          Right there -> chooseGroup there.group *> H.modify_ _ { loaded = Just there }
   Sign done payload -> sign done payload
   SignAmount done make key -> do
     text <- input key
@@ -311,7 +345,7 @@ sign done payload = withMe \me -> do
   r <- liftAff (send me st.loaded payload)
   case r of
     Left t -> failed t *> reload
-    Right _ -> reload *> say done
+    Right there -> H.modify_ _ { loaded = Just there } *> say done
   where
   reload = do
     st <- H.get

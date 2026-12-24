@@ -4,7 +4,7 @@ import Data.Either (isLeft, isRight)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text, pack)
 import KelGroups.App (Change (..), Happening (..))
-import KelGroups.GroupView (GroupView, viewOf)
+import KelGroups.GroupView (GroupView, groupView)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), QuestionKind (..), Threshold, Verdict (..))
 import Reactivegas.Json (decodeEvent, encodeEvent, largestAmount)
@@ -379,3 +379,7 @@ genEvent =
 -- | Judge the open questions under a view with other silent admins.
 silent :: GroupView -> Money -> Money
 silent view = applyChange (Happening (WentSilent [anna]) allPresent view moreThanHalf)
+
+-- | A view from the members, the admins and who is silent.
+viewOf :: [Text] -> [Text] -> [Text] -> GroupView
+viewOf ms as gone = groupView ms as (filter (`notElem` gone) ms)

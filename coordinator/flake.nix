@@ -1,0 +1,89 @@
+{
+  description = "Reactivegas: the money of a buying group on kelgroups";
+
+  nixConfig = {
+    extra-substituters = [ "https://cache.iog.io" ];
+    extra-trusted-public-keys = [
+      "cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA="
+      "hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ="
+    ];
+  };
+
+  inputs = {
+    # The same haskell.nix as kelgroups, so that both share the compiler
+    haskellNix.url = "github:input-output-hk/haskell.nix/137df92446931c5206d6ab88f154009bb21666c3";
+    nixpkgs.follows = "haskellNix/nixpkgs-unstable";
+    purescript-overlay = {
+      url = "github:thomashoneyman/purescript-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    ghc-wasm-meta.url = "gitlab:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49?host=gitlab.haskell.org";
+    kelgroups = {
+      url = "github:paolino/kelgroups/7e023861f736f39b19dfda7a9f076ef51c43dd03";
+      flake = false;
+    };
+    keri-hs = {
+      url = "github:paolino/keri-hs/fa4721e92c9902ad9f278cd3e53cfbae2ecfab53";
+      flake = false;
+    };
+    ram = {
+      url = "github:paolino/ram/e6d863d240246e0a1af3dd12cff7047f696f81ea";
+      flake = false;
+    };
+  };
+
+  outputs =
+    {
+      self,
+      nixpkgs,
+      haskellNix,
+      purescript-overlay,
+      ghc-wasm-meta,
+      ...
+    }@inputs:
+    let
+      system = "x86_64-linux";
+      pkgs = import nixpkgs {
+        inherit system;
+        inherit (haskellNix) config;
+        overlays = [
+          haskellNix.overlay
+          purescript-overlay.overlays.default
+        ];
+      };
+      project = import ./nix/project.nix {
+        inherit pkgs;
+        inherit (inputs) kelgroups keri-hs;
+      };
+      rules = import ./nix/rules.nix {
+        inherit pkgs;
+        inherit (inputs) kelgroups keri-hs ram;
+        toolchain = ghc-wasm-meta.packages.${system}.all_9_12;
+      };
+      page = import ./nix/page.nix {
+        inherit pkgs rules;
+        web = ../web;
+      };
+      release = import ./nix/release.nix {
+        inherit pkgs page;
+        inherit (project) program;
+        commit = self.rev or self.dirtyRev or "unknown";
+      };
+    in
+    {
+      packages.${system} = {
+        inherit rules page;
+        inherit (release) reactivegas bundle;
+        default = release.reactivegas;
+      };
+      checks.${system} = {
+        inherit (project) money help journey;
+        same-rules = import ./nix/same-rules.nix {
+          inherit pkgs rules;
+          native = project.rules;
+          toolchain = ghc-wasm-meta.packages.${system}.all_9_12;
+        };
+      };
+      devShells.${system}.default = project.shell;
+    };
+}

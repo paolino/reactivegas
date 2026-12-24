@@ -1,0 +1,13 @@
+Usage: reactivegas money donate AMOUNT
+
+Record cash given to the common fund through you (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+Examples:
+  reactivegas money donate 5

@@ -1,0 +1,10 @@
+Usage: reactivegas group present 
+
+Sign that you are still taking part
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas group present

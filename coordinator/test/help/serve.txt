@@ -1,0 +1,23 @@
+Usage: reactivegas serve [--port PORT] --data FILE [--web DIR]
+
+Run the server of one or more groups
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Port to listen on
+  option: --port PORT
+  env: REACTIVEGAS_PORT PORT
+  default: 8080
+
+  File holding every signed action; created if absent
+  option: --data FILE
+  env: REACTIVEGAS_DATA FILE
+
+  Folder of the web page to serve (default: the one shipped with the program)
+  option: --web DIR
+  env: REACTIVEGAS_WEB DIR
+
+Examples:
+  reactivegas serve --port 8080 --data group.db

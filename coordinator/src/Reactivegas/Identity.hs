@@ -1,3 +1,4 @@
+{-# LANGUAGE DuplicateRecordFields #-}
 {-# LANGUAGE NamedFieldPuns #-}
 
 {- |
@@ -36,6 +37,7 @@ import Data.ByteArray (convert)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
 import Data.List (find)
+import Data.Maybe (mapMaybe)
 import Data.Text (Text)
 import Data.Text.Encoding qualified as TE
 import KelGroups.Kel (MemberKel, currentKeys, kelEvents, kelPrefix, tip)
@@ -43,7 +45,12 @@ import Keri.Cesr.DerivationCode (DerivationCode (..))
 import Keri.Cesr.Encode qualified as Cesr
 import Keri.Cesr.Primitive (Primitive (..))
 import Keri.Crypto.Ed25519 (KeyPair (..), publicKeyBytes, sign)
-import Keri.Event (Event, eventSequenceNumber)
+import Keri.Event
+    ( Event (..)
+    , InceptionData (..)
+    , RotationData (..)
+    , eventSequenceNumber
+    )
 import Keri.Event.Inception (InceptionConfig (..), mkInception)
 import Keri.Event.Interaction (InteractionConfig (..), mkInteraction)
 import Keri.Event.Rotation (RotationConfig (..), mkRotation)
@@ -116,14 +123,12 @@ inception current next =
                 , icAnchors = []
                 }
 
-{- | Move to the key that follows the current one among the seeds, and
-commit to the given new one.
+{- | Move to the key the history committed to, and commit to the given new
+one. The seeds may hold others, of rotations that were never announced.
 -}
 rotation :: [Seed] -> Seed -> MemberKel -> Maybe SignedEvent
 rotation seeds next kel = do
-    revealed <- case dropWhile (not . isCurrent kel) seeds of
-        _ : s : _ -> Just s
-        _ -> Nothing
+    revealed <- find ((== committed kel) . pure . commitment) seeds
     pure . signed revealed $
         mkRotation
             RotationConfig
@@ -153,6 +158,18 @@ interaction seeds anchor kel = do
 
 isCurrent :: MemberKel -> Seed -> Bool
 isCurrent kel seed = fst (currentKeys kel) == [publicKeyText seed]
+
+-- | What the last inception or rotation committed to.
+committed :: MemberKel -> [Text]
+committed kel =
+    case mapMaybe (next . event) (reverse (kelEvents kel)) of
+        ks : _ -> ks
+        [] -> []
+  where
+    next = \case
+        Inception InceptionData{nextKeys} -> Just nextKeys
+        Rotation RotationData{nextKeys} -> Just nextKeys
+        _ -> Nothing
 
 nextNumber :: MemberKel -> Int
 nextNumber = (+ 1) . eventSequenceNumber . event . last . kelEvents

@@ -17,7 +17,13 @@ asked here, by one JSON question with one JSON answer. The answer is
 >  "place": {"group": .., "head": ..} | null, "payload": <group payload>}
 
 @see@ checks every history from its first event and replays the group and
-its money; the other three answer with a signed event to be posted.
+its money; with @"signed": <digest>@ it also says, as @recorded@, whether
+that event is part of what it replayed. The other three answer with a
+signed event to be posted and its digest as @signed@.
+
+> {"ask": "holds", "identity": .., "history": [<event>], "signed": <digest>}
+
+@holds@ says, as @recorded@, whether one member's history has an event.
 -}
 module Reactivegas.Page
     ( answer
@@ -35,10 +41,11 @@ import Data.Aeson
     , (.=)
     )
 import Data.Aeson.Encoding (encodingToLazyByteString)
-import Data.Aeson.Types (Parser, parseEither)
+import Data.Aeson.Types (Pair, Parser, parseEither)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRules)
@@ -53,10 +60,10 @@ import KelGroups.Group
     , presentAdmins
     , silentMembers
     )
-import KelGroups.Kel (MemberKel, replayKel)
+import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.Replay (advanceTo, replayGroup)
-import Keri.Event (eventPrefix)
+import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Reactivegas.Identity
@@ -94,13 +101,21 @@ parse = withObject "question" $ \o -> do
             group <- o .: "group"
             headDigest <- o .: "head"
             histories <- o .: "histories"
-            now <- o .: "now"
+            asked <- o .: "now"
+            mine <- o .:? "signed"
             pure $ do
-                kels <- traverse history (histories :: Map Text [Value])
+                kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 state <-
                     first (Trouble "groupNotBelievable" . T.pack . show) $
                         replayGroup rules kels group headDigest
-                pure (encodeGroup now (advanceTo rules now state))
+                let now = max asked (lastTime (fst state))
+                pure $
+                    encodeGroup now (advanceTo rules now state)
+                        ( maybe
+                            []
+                            (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
+                            (mine :: Maybe Text)
+                        )
         "join" -> do
             random <- o .: "random" >>= traverse seed
             case random of
@@ -111,6 +126,7 @@ parse = withObject "question" $ \o -> do
                                 [ "identity" .= eventPrefix (Keri.event event)
                                 , "secrets" .= map seedText random
                                 , "event" .= wire event
+                                , "signed" .= digest event
                                 ]
                 _ -> fail "random: two are needed"
         "newKey" -> do
@@ -125,6 +141,7 @@ parse = withObject "question" $ \o -> do
                         object
                             [ "secrets" .= map seedText (secrets <> [fresh])
                             , "event" .= wire event
+                            , "signed" .= digest event
                             ]
                 _ -> fail "random: one is needed"
         "sign" -> do
@@ -140,7 +157,18 @@ parse = withObject "question" $ \o -> do
                 event <-
                     maybe wrongKeys Right $
                         interaction secrets (actionAnchor time place payload) kel
-                pure (object ["event" .= wire event])
+                pure $
+                    object
+                        [ "event" .= wire event
+                        , "signed" .= digest event
+                        ]
+        "holds" -> do
+            who <- o .: "identity"
+            events <- o .: "history"
+            mine <- o .: "signed"
+            pure $ do
+                kel <- historyOf who events
+                pure (object ["recorded" .= ((mine :: Text) `elem` digests kel)])
         other -> fail ("unknown question " <> show other)
   where
     rules = moneyRules :: AppRules Money
@@ -157,15 +185,30 @@ history values = first (Trouble "historyNotBelievable" . T.pack) $ do
         [] -> Left "an empty history"
         e : es -> first show (replayKel e es)
 
+-- | The history of one member: somebody else's is refused.
+historyOf :: Text -> [Value] -> Either Trouble MemberKel
+historyOf who values = do
+    kel <- history values
+    if kelPrefix kel == who
+        then Right kel
+        else Left (Trouble "historyNotBelievable" "the history of somebody else")
+
+digests :: MemberKel -> [Text]
+digests = map digest . kelEvents
+
+digest :: SignedEvent -> Text
+digest = eventDigest . Keri.event
+
 -- | The signed event as it is posted.
 wire :: SignedEvent -> Value
 wire =
     either error id . eitherDecode . encodingToLazyByteString . encodeSignedEvent
 
 -- | A group and its money at a time, for pages and scripts.
-encodeGroup :: Integer -> (Group, Money) -> Value
-encodeGroup now (g, m) =
-    object
+encodeGroup :: Integer -> (Group, Money) -> [Pair] -> Value
+encodeGroup now (g, m) more =
+    object $
+        more <>
         [ "time" .= now
         , "members" .= members (groupRoster g)
         , "admins" .= admins (groupRoster g)

@@ -1,0 +1,36 @@
+Usage: reactivegas group COMMAND
+
+Create a group, see it, and decide who is in it
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  show           Members, money, purchases and open decisions                 
+  create         Start a group with you as its first admin                    
+  use            Work in a group you were added to                            
+  add            Add a member (any admin)                                     
+  remove         Propose to remove a member (admins vote)                     
+  make-admin     Propose to make a member an admin (admins vote)              
+  unmake-admin   Propose to end an admin's role (admins vote)                 
+  choose-admin   Propose a new admin when every admin is silent (members vote)
+  change-rules   Propose new majority, silence and waiting times (admins vote)
+  approve        Approve a proposal                                           
+  present        Sign that you are still taking part                          
+  leave          Leave the group                                              
+
+Examples:
+  reactivegas group show
+  reactivegas group show --json
+  reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
+  reactivegas group use FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE
+  reactivegas group add FIQoTLVdsjynrf993UQ0nOBTTSAOFkaUOsM-b5dUA9Sl
+  reactivegas group remove bruno
+  reactivegas group make-admin bruno
+  reactivegas group unmake-admin bruno
+  reactivegas group choose-admin carla
+  reactivegas group change-rules --majority at-least-2/3 --silence 30d --wait 7d
+  reactivegas group approve FHwg0645wu
+  reactivegas group present
+  reactivegas group leave

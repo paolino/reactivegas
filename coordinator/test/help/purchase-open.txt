@@ -1,0 +1,13 @@
+Usage: reactivegas purchase open PURCHASE
+
+Open a purchase you will take care of (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+Examples:
+  reactivegas purchase open oil

@@ -1,0 +1,13 @@
+Usage: reactivegas group approve PROPOSAL
+
+Approve a proposal
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The proposal's identifier, or its first letters
+  argument: PROPOSAL
+
+Examples:
+  reactivegas group approve FHwg0645wu

@@ -7,19 +7,25 @@ Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 
 One file in the user's data folder, readable by them alone. It is
-replaced whole, by renaming a finished copy over it.
+replaced whole, by renaming a finished copy over it, and every change is
+made to what the file holds at that moment: two commands at once cannot
+undo each other.
 -}
 module Reactivegas.Home
     ( Home (..)
     , homeFolder
     , readHome
-    , writeHome
+    , createHome
+    , changeHome
     ) where
 
+import Control.Exception (bracket_)
+import Control.Monad (unless)
 import Data.Aeson (eitherDecodeFileStrict, encodeFile, object, (.:), (.:?), (.=))
 import Data.Aeson.Types (Value, parseEither, withObject)
 import Data.Map.Strict (Map)
 import Data.Text (Text)
+import GHC.IO.Handle.Lock (LockMode (ExclusiveLock), hLock, hUnlock)
 import Reactivegas.Identity (Seed, readSeed, seedText)
 import System.Directory
     ( XdgDirectory (XdgData)
@@ -29,6 +35,7 @@ import System.Directory
     , renameFile
     )
 import System.FilePath ((</>))
+import System.IO (IOMode (AppendMode), withFile)
 import System.Posix.Files (setFileCreationMask, setFileMode)
 
 data Home = Home
@@ -66,9 +73,33 @@ readHome folder = do
         names <- o .: "names"
         pure Home{server, identity, seeds, group, names}
 
+-- | Keep a new identity, unless one appeared meanwhile.
+createHome :: FilePath -> Home -> IO Bool
+createHome folder home = alone folder $ do
+    there <- doesFileExist (file folder)
+    unless there $ writeHome folder home
+    pure (not there)
+
+-- | Change what the file holds now; the changed home is returned.
+changeHome :: FilePath -> (Home -> Home) -> IO (Either String Home)
+changeHome folder change = alone folder $
+    readHome folder >>= \case
+        Nothing -> pure (Left "it is gone")
+        Just (Left e) -> pure (Left e)
+        Just (Right home) -> do
+            let changed = change home
+            writeHome folder changed
+            pure (Right changed)
+
+-- | Nobody else changes the file during the action.
+alone :: FilePath -> IO a -> IO a
+alone folder act = do
+    createDirectoryIfMissing True folder
+    withFile (folder </> "lock") AppendMode $ \handle ->
+        bracket_ (hLock handle ExclusiveLock) (hUnlock handle) act
+
 writeHome :: FilePath -> Home -> IO ()
 writeHome folder Home{server, identity, seeds, group, names} = do
-    createDirectoryIfMissing True folder
     old <- setFileCreationMask 0o077
     encodeFile temporary $
         object

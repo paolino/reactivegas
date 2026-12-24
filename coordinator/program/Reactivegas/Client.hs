@@ -18,13 +18,12 @@ module Reactivegas.Client
     , fetchGroup
     , announce
     , submit
-    , Submitted (..)
+    , holdsEvent
     ) where
 
 import Control.Exception (try)
-import Data.Aeson (FromJSON (..), Value, eitherDecode, withObject, (.:))
+import Data.Aeson (FromJSON (..), eitherDecode, withObject, (.:))
 import Data.Aeson.Encoding (encodingToLazyByteString)
-import Data.Aeson.Types (parseEither)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Map.Strict (Map)
@@ -32,12 +31,15 @@ import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Group (Group)
-import KelGroups.Kel (MemberKel, kelPrefix, replayKel)
+import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.Replay (replayGroup)
+import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
+import Keri.Kel qualified as Keri
 import Network.HTTP.Client
-    ( HttpException
+    ( HttpException (..)
+    , HttpExceptionContent (..)
     , Manager
     , Request (..)
     , RequestBody (..)
@@ -85,7 +87,7 @@ request Server{manager, address} path body = do
             Nothing -> req
             Just b -> req{method = "POST", requestBody = RequestBodyLBS b}
     pure $ case answer of
-        Left e -> Left (Unreachable (T.pack (show (e :: HttpException))))
+        Left e -> Left (Unreachable (address <> ": " <> whyNot e))
         Right res
             | statusCode (responseStatus res) == 200 -> Right (responseBody res)
             | Right (Refusal name detail) <- eitherDecode (responseBody res) ->
@@ -93,6 +95,19 @@ request Server{manager, address} path body = do
             | otherwise ->
                 Left . NotBelievable $
                     "status " <> T.pack (show (statusCode (responseStatus res)))
+
+-- | Why there is no answer, in one sentence.
+whyNot :: HttpException -> Text
+whyNot = \case
+    InvalidUrlException _ reason -> "not an address (" <> T.pack reason <> ")"
+    HttpExceptionRequest _ content -> case content of
+        ConnectionFailure _ -> "nobody listens there"
+        ConnectionTimeout -> "no answer in time"
+        ResponseTimeout -> "no answer in time"
+        InternalException e -> "no safe connection (" <> firstLine (show e) <> ")"
+        other -> firstLine (show other)
+  where
+    firstLine = T.take 120 . T.takeWhile (/= '\n') . T.pack
 
 believe :: Either String a -> Either Problem a
 believe = first (NotBelievable . T.pack)
@@ -138,27 +153,30 @@ fetchGroup server gid = do
                         replayGroup moneyRules known gid headDigest
                 pure (known, headDigest, state)
 
--- | Send a new identity or a new key.
+-- | Whether a history holds an event, by its digest.
+holdsEvent :: Text -> MemberKel -> Bool
+holdsEvent digest = any ((== digest) . eventDigest . Keri.event) . kelEvents
+
+{- | Send a new identity or a new key. The server's word is not taken for
+it: the history is read again and must hold the event.
+-}
 announce :: Server -> SignedEvent -> IO (Either Problem ())
-announce server event = fmap (const ()) <$> send server "/kel" event
+announce server event = do
+    sent <- post server "/kel" event
+    after <- fetchHistory server (eventPrefix (Keri.event event))
+    pure $ case (sent, after) of
+        (_, Right kel) | holdsEvent (eventDigest (Keri.event event)) kel -> Right ()
+        (Left e, _) -> Left e
+        (_, Left e) -> Left e
+        _ -> Left (NotBelievable "it does not show the key it accepted")
 
-data Submitted = Submitted
-    { submittedGroup :: Text
-    , submittedHead :: Text
-    }
+{- | Send a signed action. What the server answers matters only when the
+action is not in the histories afterwards.
+-}
+submit :: Server -> SignedEvent -> IO (Either Problem ())
+submit server = post server "/actions"
 
--- | Send a signed action.
-submit :: Server -> SignedEvent -> IO (Either Problem Submitted)
-submit server event = do
-    answer <- send server "/actions" event
-    pure $ answer >>= believe . parseEither parse
-  where
-    parse = withObject "admission" $ \o ->
-        Submitted <$> o .: "group" <*> o .: "head"
-
-send :: Server -> Text -> SignedEvent -> IO (Either Problem Value)
-send server path event = do
-    answer <-
-        request server path . Just $
-            encodingToLazyByteString (encodeSignedEvent event)
-    pure (answer >>= believe . eitherDecode)
+post :: Server -> Text -> SignedEvent -> IO (Either Problem ())
+post server path event =
+    fmap (const ())
+        <$> request server path (Just (encodingToLazyByteString (encodeSignedEvent event)))

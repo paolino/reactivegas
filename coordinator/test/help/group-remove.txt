@@ -1,0 +1,13 @@
+Usage: reactivegas group remove MEMBER
+
+Propose to remove a member (admins vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  A name you gave, or the first letters of an identifier
+  argument: MEMBER
+
+Examples:
+  reactivegas group remove bruno

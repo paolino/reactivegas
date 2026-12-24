@@ -16,7 +16,7 @@ module Reactivegas.Run
     ) where
 
 import Control.Exception (Exception, throwIO)
-import Control.Monad (when)
+import Control.Monad (unless, when)
 import Data.Aeson (object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
 import Data.List (find)
@@ -38,11 +38,11 @@ import KelGroups.Group qualified as Group
 import KelGroups.Replay (advanceTo)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
-import Keri.Event (eventPrefix)
+import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel qualified as Keri
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Client
-import Reactivegas.Home (Home (..), homeFolder, readHome, writeHome)
+import Reactivegas.Home (Home (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Home qualified as Home
 import Reactivegas.Identity (inception, interaction, newSeed, rotation)
 import Reactivegas.Json (encodeEvent, encodeMoney)
@@ -92,7 +92,7 @@ run (Options folder' command) = do
             h <- known folder
             others <- maybe (pure []) (fmap (Group.members . groupRoster . latest) . see h) (group h)
             i <- resolve h others who
-            writeHome folder h{names = Map.insert i name (names h)}
+            keep folder $ \h' -> h'{names = Map.insert i name (names h')}
             T.putStrLn (name <> " is " <> i)
         InGroup c -> known folder >>= \h -> inGroup folder h c
         InMoney c -> known folder >>= (`inMoney` c)
@@ -110,27 +110,41 @@ known folder =
 
 join :: FilePath -> Text -> IO ()
 join folder address = do
-    already <- readHome folder
-    when (isJust already) $
-        stop ("There is already an identity in " <> T.pack folder <> ". Use another --home for a second one.")
-    first <- newSeed
-    second <- newSeed
+    (seeds, event) <-
+        readHome folder >>= \case
+            Nothing -> do
+                first <- newSeed
+                second <- newSeed
+                pure ([first, second], inception first second)
+            -- A join that did not reach the server is finished by the next one
+            Just (Right Home{seeds = [first, second], group = Nothing}) ->
+                pure ([first, second], inception first second)
+            Just _ ->
+                stop ("There is already an identity in " <> T.pack folder <> ". Use another --home for a second one.")
     server <- connect address
-    let event = inception first second
-        prefix = eventPrefix (Keri.event event)
+    let prefix = eventPrefix (Keri.event event)
     -- Saved first: an identity the server knows is never lost here.
-    writeHome
-        folder
-        Home
-            { server = address
-            , identity = prefix
-            , seeds = [first, second]
-            , group = Nothing
-            , names = Map.singleton prefix "me"
-            }
+    new <-
+        createHome
+            folder
+            Home
+                { server = address
+                , identity = prefix
+                , seeds
+                , group = Nothing
+                , names = Map.singleton prefix "me"
+                }
+    unless new $ keep folder (\h -> h{server = address})
     believed (announce server event)
     T.putStrLn "Your identity is ready. Give this identifier to an admin, who can add you:"
     T.putStrLn prefix
+
+-- | Change what is kept on this computer.
+keep :: FilePath -> (Home -> Home) -> IO ()
+keep folder change =
+    changeHome folder change >>= \case
+        Right _ -> pure ()
+        Left e -> stop ("The identity file in " <> T.pack folder <> " cannot be changed: " <> T.pack e)
 
 changeKey :: FilePath -> Home -> IO ()
 changeKey folder h = do
@@ -138,7 +152,8 @@ changeKey folder h = do
     kel <- believed (fetchHistory server (identity h))
     fresh <- newSeed
     event <- maybe (stop "The keys kept here are not the ones in use.") pure $ rotation (seeds h) fresh kel
-    writeHome folder h{seeds = seeds h <> [fresh]}
+    -- Saved before it is announced: no interruption can lose it.
+    keep folder $ \h' -> h'{seeds = seeds h' <> [fresh]}
     believed (announce server event)
     T.putStrLn "Your key was replaced. The old one signs nothing any more."
 
@@ -146,10 +161,10 @@ believed :: IO (Either Problem a) -> IO a
 believed act =
     act >>= \case
         Right a -> pure a
-        Left (Unreachable e) -> stop ("The server does not answer: " <> T.take 200 e)
+        Left (Unreachable e) -> stop ("The server does not answer. " <> e)
         Left (Refused name detail) -> stop ("Refused: " <> detail <> " (" <> name <> ")")
         Left (NotBelievable e) ->
-            stop ("The server's answer does not hold together, nothing was signed: " <> e)
+            stop ("What the server shows does not hold together: " <> e)
 
 -- --------------------------------------------------------
 -- Reading and signing
@@ -162,18 +177,27 @@ data Seen = Seen
     , headDigest :: Text
     , gid :: Text
     , time :: Integer
+    , recorded :: Text -> Bool
+    -- ^ Whether an event, by its digest, is in the histories replayed
     }
 
 now :: IO Integer
 now = floor <$> getPOSIXTime
 
 see :: Home -> Text -> IO Seen
-see h gid = do
+see h gid = look h gid >>= believed . pure
+
+look :: Home -> Text -> IO (Either Problem Seen)
+look h gid = do
     server <- connect (Home.server h)
-    (_, headDigest, state) <- believed (fetchGroup server gid)
-    time <- max (Group.lastTime (fst state)) <$> now
-    let (latest, money) = advanceTo moneyRules time state
-    pure Seen{latest, money, headDigest, gid, time}
+    clock <- now
+    fmap (shown clock) <$> fetchGroup server gid
+  where
+    shown clock (kels, headDigest, state) =
+        let time = max (Group.lastTime (fst state)) clock
+            (latest, money) = advanceTo moneyRules time state
+            recorded digest = any (holdsEvent digest) kels
+         in Seen{latest, money, headDigest, gid, time, recorded}
 
 seeInUse :: Home -> IO Seen
 seeInUse h =
@@ -183,34 +207,55 @@ seeInUse h =
         (group h)
 
 {- | Sign what the given function chooses on the group as it stands, and
-send it. If somebody else signed in between, the group is read again and
-the choice made anew, a few times.
+send it. It is done when the histories, read again, hold it: the server's
+answer alone is never reported. If somebody else signed in between, the
+choice is made anew on the new group, a few times.
 -}
 sign :: Home -> (Seen -> IO Payload) -> IO Seen
-sign h choose = go (5 :: Int)
+sign h choose = snd <$> signed h choose
+
+-- | The same, with the digest of what was signed.
+signed :: Home -> (Seen -> IO Payload) -> IO (Text, Seen)
+signed h choose = go (5 :: Int)
   where
     go n = do
         seen <- seeInUse h
         payload <- choose seen
-        answer <- send h (time seen) (Just (gid seen, headDigest seen)) payload
-        case answer of
+        (digest, answer) <- send h (time seen) (Just (gid seen, headDigest seen)) payload
+        after <- confirmed h (gid seen) digest answer
+        case after of
+            Right there -> pure (digest, there)
             Left (Refused name _)
                 | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1)
-            _ -> believed (pure answer) >> seeInUse h
+            Left e -> believed (pure (Left e))
 
+-- | The group after something was sent, if it is recorded there.
+confirmed :: Home -> Text -> Text -> Either Problem () -> IO (Either Problem Seen)
+confirmed h gid digest answer = do
+    after <- look h gid
+    case (after, answer) of
+        (Right seen, _) | recorded seen digest -> pure (Right seen)
+        (Right _, Left e@(Refused _ _)) -> pure (Left e)
+        (Left _, Left e@(Refused _ _)) -> pure (Left e)
+        (Right _, _) ->
+            stop "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
+        (Left _, _) ->
+            stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
+
+-- | Sign a payload and send it; the digest names what was signed.
 send
     :: Home
     -> Integer
     -> Maybe (Text, Text)
     -> Payload
-    -> IO (Either Problem Submitted)
+    -> IO (Text, Either Problem ())
 send h time place payload = do
     server <- connect (Home.server h)
     kel <- believed (fetchHistory server (identity h))
     event <-
         maybe (stop "The keys kept here are not the ones in use.") pure $
             interaction (seeds h) (actionAnchor time place payload) kel
-    submit server event
+    (,) (eventDigest (Keri.event event)) <$> submit server event
 
 -- | A name the user gave, or the first letters of an identifier.
 resolve :: Home -> [Text] -> Text -> IO Text
@@ -244,13 +289,15 @@ inGroup folder h = \case
                     report (called h) (time seen) (latest seen) (money seen)
     Create rules -> do
         time <- now
-        made <- believed (send h time Nothing (Genesis (settings rules)))
-        writeHome folder h{group = Just (submittedGroup made)}
+        -- A group is named by the event that creates it
+        (gid, answer) <- send h time Nothing (Genesis (settings rules))
+        _ <- believed (confirmed h gid gid answer)
+        keep folder $ \h' -> h'{group = Just gid}
         T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
-        T.putStrLn (submittedGroup made)
+        T.putStrLn gid
     Use gid -> do
         seen <- see h gid
-        writeHome folder h{group = Just gid}
+        keep folder $ \h' -> h'{group = Just gid}
         T.putStrLn $
             if identity h `elem` Group.members (groupRoster (latest seen))
                 then "You are a member of this group."
@@ -278,21 +325,17 @@ inGroup folder h = \case
         T.putStrLn "You signed that you are taking part."
         waiting seen
     LeaveGroup -> do
-        seen <- seeInUse h
-        _ <-
-            believed $
-                send h (time seen) (Just (gid seen, headDigest seen)) Leave
-        writeHome folder h{group = Nothing}
+        _ <- sign h (const (pure Leave))
+        keep folder $ \h' -> h'{group = Nothing}
         T.putStrLn "You left the group."
   where
     propose who make = proposal (\seen -> make <$> somebody h seen who)
     proposal make = do
         let ask seen = Propose <$> make seen
-        seen <- sign h ask
+        (digest, seen) <- signed h ask
         -- With nobody else to approve, the proposer approves too.
-        mine <- pure [p | p <- Group.proposals (latest seen), Group.proposer p == identity h]
-        case reverse mine of
-            p : _
+        case find ((== digest) . Group.proposalId) (Group.proposals (latest seen)) of
+            Just p
                 | alone seen p -> do
                     after <- sign h (const (pure (Group.Approve (Group.proposalId p))))
                     T.putStrLn "Proposed and approved."
