@@ -393,6 +393,61 @@ main = hspec $
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
             says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
 
+        it "lists what moved each account, and the purchases that are over" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "bruno" ["money", "history"] "Nothing has moved your account yet."
+            says w "bruno" ["purchase", "history"] "No purchase is over yet."
+            says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
+            says w "anna" ["money", "deposit", "carla", "10"] "deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "bruno" ["purchase", "pledge", "oil", "25"] "pledged"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
+            says w "anna" ["purchase", "pay", "oil"] "paid"
+            says w "anna" ["purchase", "open", "flour"] "open for pledges"
+            says w "bruno" ["purchase", "pledge", "flour", "2"] "pledged"
+            says w "anna" ["purchase", "accept", "flour", "bruno"] "accepted"
+            says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
+            says w "anna" ["money", "withdraw", "bruno", "1"] "given back"
+            says w "anna" ["money", "donate", "7"] "common fund"
+            says w "anna" ["group", "remove", "carla"] "Proposed and approved."
+
+            -- latest first, without the day, and they add up to the account
+            own <- output w "bruno" ["money", "history"]
+            take 1 (lines own) `shouldBe` ["Your account: 4.00"]
+            rows own
+                `shouldBe` [ "-1.00 4.00 cash given back, recorded by anna"
+                           , "+2.00 5.00 pledge back: flour was cancelled by anna"
+                           , "-2.00 3.00 pledge to flour"
+                           , "-25.00 5.00 pledge to oil"
+                           , "+30.00 30.00 deposit, recorded by anna"
+                           ]
+            other <- output w "anna" ["money", "history", "bruno"]
+            take 1 (lines other) `shouldBe` ["The account of bruno: 4.00"]
+            -- the same, in the names the one who asks has given
+            rows other `shouldBe` map (unwords . map (\x -> if x == "anna" then "me" else x) . words) (rows own)
+            fund <- output w "bruno" ["money", "history", "--fund"]
+            take 1 (lines fund) `shouldBe` ["The common fund: 17.00"]
+            rows fund
+                `shouldBe` [ "+10.00 17.00 the account of carla, who left the group"
+                           , "+7.00 7.00 donation, recorded by anna"
+                           ]
+            over <- output w "bruno" ["purchase", "history"]
+            map (unwords . words . withoutDay) (lines over)
+                `shouldBe` [ "flour, opened by anna: cancelled by anna on"
+                           , "me 2.00, returned"
+                           , "oil, bought by anna: paid 25.00 on"
+                           , "me 25.00"
+                           ]
+            -- who is gone can still be asked about, by the others
+            gone <- output w "anna" ["money", "history", "carla"]
+            take 1 (lines gone) `shouldBe` ["The account of carla: 0.00"]
+            rows gone
+                `shouldBe` [ "-10.00 0.00 to the common fund, on leaving the group"
+                           , "+10.00 10.00 deposit, recorded by me"
+                           ]
+
         it "says where the money goes when somebody leaves" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
@@ -1357,6 +1412,16 @@ freePort = do
     p <- socketPort s
     close s
     pure p
+
+-- | The lines of a history under its heading, without the day.
+rows :: String -> [String]
+rows = map (unwords . drop 1 . words) . drop 3 . lines
+
+-- | A line without the day in it, which is today's.
+withoutDay :: String -> String
+withoutDay = unwords . filter (not . isDay) . words
+  where
+    isDay x = length x == 10 && x !! 4 == '-' && x !! 7 == '-'
 
 command :: World -> String -> [String] -> IO (ExitCode, String, String)
 command = commandWith ""

@@ -1,6 +1,6 @@
 Usage: reactivegas money COMMAND
 
-Deposits, withdrawals and donations
+Deposits, withdrawals, donations, and their history
 
 Available settings:
   Show this help text
@@ -11,9 +11,13 @@ Available commands:
   withdraw   Record cash you gave back to a member (admins)           
   collect    Record cash another admin handed over to you (admins)    
   donate     Record cash given to the common fund through you (admins)
+  history    What moved your account, latest first                    
 
 Examples:
   reactivegas money deposit bruno 50
   reactivegas money withdraw bruno 12.50
   reactivegas money collect bruno 100
   reactivegas money donate 5
+  reactivegas money history
+  reactivegas money history bruno
+  reactivegas money history --fund

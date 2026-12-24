@@ -152,6 +152,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/money-donate.txt"
 ```
 
+## reactivegas money history
+
+```text
+--8<-- "coordinator/test/help/money-history.txt"
+```
+
 ## reactivegas purchase
 
 ```text
@@ -210,6 +216,12 @@ What the program itself prints. Every command has its own `--help`.
 
 ```text
 --8<-- "coordinator/test/help/purchase-cancel.txt"
+```
+
+## reactivegas purchase history
+
+```text
+--8<-- "coordinator/test/help/purchase-history.txt"
 ```
 
 ## reactivegas share
