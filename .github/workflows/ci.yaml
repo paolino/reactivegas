@@ -39,6 +39,14 @@ jobs:
           name: paolino
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
 
+      # The developer shell is built from source where no public cache has it,
+      # which takes most of half an hour. Keep the store between runs as long as
+      # what the shell is made of does not change.
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-shell-${{ hashFiles('flake.nix', 'flake.lock', 'cabal.project', 'reactivegas.cabal', 'nix/**') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-shell-
+
       # Cheap release-line assertions first: version drift or a mis-wired
       # release workflow should not cost a full build to discover.
       - name: Check the manifest/Cabal version seam
@@ -52,11 +60,6 @@ jobs:
         run: |
           scripts/release/check-release-wiring
           scripts/release/check-release-wiring --self-test
-
-      # R010: the dev shell is a surface of its own, separate from every
-      # packaged Nix output, so it keeps a representative Cabal build.
-      - name: Build all
-        run: nix --quiet develop --command cabal build all
 
       - name: Check formatting
         run: |
@@ -85,6 +88,11 @@ jobs:
               -not -path "./Core/Aggiornamento.hs" \
               | xargs hlint
           '
+
+      # R010: the dev shell is a surface of its own, separate from every
+      # packaged Nix output, so it keeps a representative Cabal build.
+      - name: Build all
+        run: nix --quiet develop --command cabal build all
 
       # S90: the permanent money custody economic suite is part of the
       # committed CI path, the same recipe `just ci` invokes additively.
