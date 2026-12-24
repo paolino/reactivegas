@@ -1,14 +1,22 @@
 module MoneySpec (spec) where
 
+import Data.Aeson (Value (..))
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Either (fromRight, isLeft, isRight)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text, pack)
-import KelGroups.App (Change (..), Happening (..))
+import KelGroups.App (
+    AppRefusal (..),
+    AppRules (..),
+    Change (..),
+    Happening (..),
+ )
 import KelGroups.GroupView (GroupView, groupView)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), QuestionKind (..), Threshold, Verdict (..))
 import Reactivegas.Json (decodeEvent, encodeEvent, largestAmount)
 import Reactivegas.Money
+import Reactivegas.Rules (moneyRules)
 import Test.Hspec hiding (pending)
 import Test.QuickCheck hiding (Positive)
 
@@ -59,6 +67,11 @@ started =
 
 asked :: Money
 asked = orDie $ run allPresent [(bruno, AskBound "q" (ClosePermission "oil"))] started
+
+-- | What the server says to an event Anna signs, on no money.
+recorded :: Value -> Either AppRefusal Money
+recorded event =
+    appJudge moneyRules moreThanHalf allPresent anna event noMoney
 
 spec :: Spec
 spec = do
@@ -162,6 +175,12 @@ spec = do
                 | amount <- [-5, 0]
                 , moved <- [Withdraw bruno, Deposit bruno]
                 ]
+        it "are not optional" $ do
+            let lacking = case encodeEvent (Withdraw bruno 10) of
+                    Object o -> Object (KeyMap.delete "amount" o)
+                    other -> other
+            either refusalClass (const "recorded") (recorded lacking)
+                `shouldBe` "notAnEvent"
         it "too large to be read the same everywhere are not events" $ do
             decodeEvent (encodeEvent (Donate largestAmount)) `shouldSatisfy` isRight
             decodeEvent (encodeEvent (Donate (largestAmount + 1)))

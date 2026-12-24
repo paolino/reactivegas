@@ -12,6 +12,8 @@ told every happening. The program in `coordinator/` reads them back, gives each
 action to the group library and to its money rules, and has to agree at every
 step: recorded or refused, and with which members, admins, admins present,
 accounts, cash boxes, purchases, questions, decisions and authorizations.
+Random histories come first; after them the directed ones, each named by the
+case it is there for.
 
 The one difference from `Reactivegas.apply` is the identifier of a proposal: the
 sequence number the generator writes in the action, not a digest.
@@ -291,6 +293,19 @@ def likely (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
       (members.filter (· != a)).flatMap fun u =>
         [.money a (.deposit u 50), .money a (.withdraw u 10)])
   ++ admins.map (fun a => .money a (.donate 20))
+  -- a member without the role asks, a question id is asked about again, a
+  -- permission is refused unvoted, a pledge is corrected to below zero
+  ++ (members.filter (fun u => !admins.contains u)).map
+      (fun u => .money u (.openQuestion (freeName s) .collective))
+  ++ ((s.votes.closed.map KelGroups.Vote.ClosureRecord.questionId).take 3).map
+      (fun q => .money first (.openQuestion q .collective))
+  ++ s.collections.map (fun c => .money c.referente (.denyPermission c.id))
+  ++ (s.collections.flatMap fun c =>
+      (c.pending ++ c.accepted).map
+        fun p => .money c.referente (.correctPledge p.user c.id (-1)))
+  -- a purchase that exists is opened again
+  ++ (s.collections.flatMap fun c =>
+      (admins.take 1).map fun a => .money a (.openPurchase c.id))
   ++ (admins.filter (· != first)).map
       (fun a => .money first (.transferCassa a 10))
   ++ (admins.flatMap fun a =>
@@ -301,7 +316,7 @@ def likely (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
       ++ members.map (fun u => .money u (.pledge u c.id 15))
       ++ c.pending.flatMap (fun p =>
           List.replicate 14 (.money c.referente (.acceptPledge p.user c.id))
-          ++ List.replicate 3 (.money c.referente (.refusePledge p.user c.id))
+          ++ List.replicate 8 (.money c.referente (.refusePledge p.user c.id))
           ++ List.replicate 3 (.money p.user (.correctPledge p.user c.id 5)))
       ++ c.accepted.flatMap (fun p => List.replicate 6
           (.money c.referente (.correctPledge p.user c.id 20)))
@@ -321,11 +336,12 @@ def likely (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
         ++ List.replicate (if (List.lookup q s.bindings).isSome then 7 else 1)
           (.money a (.cast q .dissent)))
       ++ [.money x.proposer (.renounce q)]
-      ++ (admins.take 1).map (fun a => .money a (.renounce q)))
+      ++ (admins.filter (· != x.proposer)).map
+          (fun a => .money a (.renounce q)))
   ++ [ .money first (.openBound (freeName s) .collective (.backdonation 2))
      , .money first (.openQuestion (freeName s) .collective)
      , .money first (.openQuestion (freeName s) (.permission first)) ]
-  ++ (s.live.flatMap fun a => List.replicate 12 (.money first
+  ++ (s.live.flatMap fun a => List.replicate 30 (.money first
       (match a.target, a.verdict with
       | .permission c, .positive => .grantPermission c
       | .permission c, _ => .denyPermission c
@@ -336,7 +352,8 @@ def emptyAmounts (g : KelGroups.Sovereign.Group) : List Move :=
   (g.presentAdmins.map names).flatMap fun a =>
     ((g.members.map names).filter (· != a)).flatMap fun u =>
       [ .money a (.deposit u 0), .money a (.withdraw u 0)
-      , .money a (.withdraw u (-5)), .money a (.deposit u (-5)) ]
+      , .money a (.withdraw u (-5)), .money a (.deposit u (-5))
+      , .money a (.donate 0), .money a (.donate (-5)) ]
 
 def anything (s : State) : Chance Move := do
   let who ← pick "anna" everyone
@@ -360,13 +377,14 @@ def anything (s : State) : Chance Move := do
 def rules : List ThresholdRule := [.atLeast 1 2, .moreThan 1 2, .atLeast 1 1]
 
 def configs : List Config :=
-  rules.flatMap fun t => [⟨1000, 400, t⟩, ⟨1500, 400, t⟩]
+  rules.flatMap fun t =>
+    [⟨1000, 400, t⟩, ⟨1500, 600, t⟩, ⟨1000, 550, t⟩]
 
 /-- Changes to who is in the group and how it decides. -/
 def changes (g : KelGroups.Sovereign.Group) : List Move :=
   let admins := g.admins.map names
   let outsiders := everyone.filter (fun u => !g.members.contains (idOfName u))
-  let config := configs.getD (g.last % 6) ⟨1000, 400, .atLeast 1 2⟩
+  let config := configs.getD (g.last % 9) ⟨1000, 400, .atLeast 1 2⟩
   (admins.flatMap fun a =>
       outsiders.map (fun u => .group a (.add (idOfName u)))
       ++ g.members.flatMap (fun x =>
@@ -375,12 +393,16 @@ def changes (g : KelGroups.Sovereign.Group) : List Move :=
               else .grant x)) ])
       ++ List.replicate 2 (.group a (.propose (.configure config))))
   ++ (g.members.filter (fun x => !g.admins.contains x)).flatMap (fun x =>
-        g.members.map fun y => .group (names y) (.propose (.elect x)))
+        g.members.map (fun y => .group (names y) (.propose (.elect x)))
+        -- a member without the role tries to add
+        ++ outsiders.map (fun u => .group (names x) (.add (idOfName u))))
 
 def approvals (g : KelGroups.Sovereign.Group) : List Move :=
   g.proposals.flatMap fun p =>
     let voters := if p.mutation.isElect then g.members else g.admins
-    (voters.filter (fun x => !p.approvals.contains x)).map
+    -- an approval already given is tried again, now and then
+    (voters.flatMap fun x =>
+        List.replicate (if p.approvals.contains x then 1 else 6) x).map
       fun x => .group (names x) (.approve p.id)
 
 /-- Signs of life and departures. -/
@@ -400,7 +422,7 @@ rarely past the silence period. -/
 def gap : Chance Nat := do
   let r ← below 100
   if r < 84 then pure (1 + (← below 60))
-  else if r < 95 then pure (350 + (← below 150))
+  else if r < 95 then pure (350 + (← below 400))
   else pure (1000 + (← below 700))
 
 /-- The next move, by somebody who is not away. -/
@@ -435,16 +457,16 @@ def history : Nat → List String → World → Chance (List Json)
       pure (record :: (← history n away after))
 
 /-- The actions that found a group of four with three admins. -/
-def founding (rule : ThresholdRule) : List Move :=
-  [ .group "anna" (.genesis ⟨1000, 400, rule⟩)
+def founding (wait : Nat) (rule : ThresholdRule) : List Move :=
+  [ .group "anna" (.genesis ⟨1000, wait, rule⟩)
   , .group "anna" (.add 2)
   , .group "anna" (.propose (.grant 2)), .group "anna" (.approve 2)
   , .group "anna" (.add 3)
   , .group "anna" (.propose (.grant 3)), .group "bruno" (.approve 5)
   , .group "anna" (.add 4) ]
 
-def found (rule : ThresholdRule) : List Json × World :=
-  (founding rule).foldl
+def found (wait : Nat) (rule : ThresholdRule) : List Json × World :=
+  (founding wait rule).foldl
     (fun (records, w) m =>
       let (record, after) := play w (w.time + 1) m
       (records ++ [record], after))
@@ -469,17 +491,235 @@ def script (moves : List (Nat × Move)) (start : List Json × World) :
       (records ++ [record], after))
     start
 
+/-! ## Directed histories
+
+Each is founded like the others, under more than half unless it says otherwise,
+and is named by what it shows. A proposal is named by the sequence number of the
+action that opened it; the first move after the founding is number eight. -/
+
+structure Directed where
+  shows : String
+  rule : ThresholdRule := .moreThan 1 2
+  /-- Each move with the seconds since the one before. -/
+  moves : List (Nat × Move)
+
+def directed : List Directed :=
+  [ { shows := "nobody pledges another's money or nothing, and only the purchase's admin accepts and pays"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 20))
+        , (1, .money "bruno" (.openPurchase 0))
+        , (1, .money "anna" (.pledge "dora" 0 15))
+        , (1, .money "dora" (.pledge "dora" 0 0))
+        , (1, .money "dora" (.pledge "dora" 0 15))
+        , (1, .money "anna" (.acceptPledge "dora" 0))
+        , (1, .money "bruno" (.acceptPledge "dora" 0))
+        , (1, .money "bruno" (.closePurchase 0)) ] }
+  , { shows := "only an admin withdraws, and not their own money"
+    , moves :=
+        [ (1, .money "bruno" (.deposit "anna" 30))
+        , (1, .money "anna" (.withdraw "anna" 10))
+        , (1, .money "dora" (.withdraw "anna" 10))
+        , (1, .money "dora" (.deposit "anna" 10))
+        , (1, .money "bruno" (.withdraw "anna" 10)) ] }
+  , { shows := "a member left alone elects themself after the whole wait"
+    , moves :=
+        [ (1001, .group "dora" .present)
+        , (1, .group "dora" (.propose (.elect 4)))
+        , (1, .group "dora" (.approve 9))
+        , (699, .group "dora" .present)
+        , (1, .money "dora" (.deposit "anna" 20)) ] }
+  , { shows := "an admin's signature cancels an election"
+    , moves :=
+        [ (1001, .group "dora" .present)
+        , (1, .group "dora" (.propose (.elect 4)))
+        , (1, .group "dora" (.approve 9))
+        , (1, .group "anna" .leave)
+        , (699, .money "dora" (.deposit "bruno" 20)) ] }
+  , { shows := "only an admin adds a member"
+    , moves :=
+        [ (1, .group "dora" (.add 5))
+        , (1, .group "anna" (.add 5)) ] }
+  , { shows := "an admin approves a proposal once"
+    , moves :=
+        [ (1, .group "anna" (.propose (.remove 4)))
+        , (1, .group "bruno" (.approve 8))
+        , (1, .group "bruno" (.approve 8))
+        , (1, .group "carla" (.approve 8)) ] }
+  , { shows := "an admin is silent only after the silence period has passed"
+    , moves :=
+        [ (996, .group "dora" .present)
+        , (1, .group "dora" .present)
+        , (1, .group "dora" .present)
+        , (1, .group "dora" .present)
+        , (1, .group "dora" .present)
+        , (1, .group "dora" .present) ] }
+  , { shows := "a silent admin who loses the role loses the yes they gave"
+    , moves :=
+        [ (1, .money "bruno" (.openPurchase 0))
+        , (1, .money "bruno" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .assent))
+        , (800, .group "bruno" .present)
+        , (1, .group "carla" .present)
+        , (201, .group "carla" (.propose (.revoke 1)))
+        , (1, .group "bruno" (.approve 13))
+        , (1, .money "bruno" (.cast "q" .assent))
+        , (699, .group "bruno" .present)
+        , (1, .money "bruno" (.grantPermission 0))
+        , (1, .money "carla" (.cast "q" .assent))
+        , (1, .money "bruno" (.grantPermission 0)) ] }
+  , { shows := "a changed threshold judges the open questions again"
+    , moves :=
+        [ (1, .money "anna" (.openPurchase 0))
+        , (1, .money "anna" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .assent))
+        , (1, .group "anna" (.propose (.grant 4)))
+        , (1, .group "bruno" (.approve 11))
+        , (1, .group "carla" (.approve 11))
+        , (1, .money "dora" (.cast "q" .assent))
+        , (1, .group "anna" (.propose (.configure ⟨1000, 400, .atLeast 1 2⟩)))
+        , (1, .group "bruno" (.approve 15))
+        , (1, .group "carla" (.approve 15))
+        , (1, .money "anna" (.grantPermission 0)) ] }
+  , { shows := "a silence lets one admin's no decide"
+    , rule := .atLeast 1 2
+    , moves :=
+        [ (1, .money "anna" (.openPurchase 0))
+        , (1, .money "anna" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .dissent))
+        , (800, .group "bruno" .present)
+        , (200, .group "dora" .present)
+        , (1, .money "anna" (.denyPermission 0)) ] }
+  , { shows := "a purchase is not paid while a pledge is pending"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 20))
+        , (1, .money "anna" (.openPurchase 0))
+        , (1, .money "dora" (.pledge "dora" 0 15))
+        , (1, .money "anna" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .assent))
+        , (1, .money "bruno" (.cast "q" .assent))
+        , (1, .money "anna" (.grantPermission 0))
+        , (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "zero and negative amounts are refused"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 0))
+        , (1, .money "anna" (.deposit "dora" 20))
+        , (1, .money "anna" (.withdraw "dora" 0))
+        , (1, .money "anna" (.withdraw "dora" (-5)))
+        , (1, .money "anna" (.withdraw "dora" 10)) ] }
+  , { shows := "when one admin falls silent, another's no is enough"
+    , rule := .atLeast 1 2
+    , moves :=
+        [ (1, .money "anna" (.openPurchase 0))
+        , (1, .money "anna" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .dissent))
+        , (800, .group "bruno" .present)
+        , (1, .group "dora" .present)
+        , (196, .group "dora" .present)
+        , (1, .money "anna" (.denyPermission 0)) ] }
+  , { shows := "a changed wait times the next decision"
+    , moves :=
+        [ (1, .group "anna" (.propose (.configure ⟨1000, 500, .atLeast 1 2⟩)))
+        , (1, .group "bruno" (.approve 8))
+        , (1, .group "carla" (.approve 8))
+        , (800, .group "anna" .present)
+        , (1, .group "bruno" .present)
+        , (200, .group "anna" (.propose (.revoke 3)))
+        , (1, .group "bruno" (.approve 13))
+        , (700, .group "dora" .present)
+        , (100, .group "bruno" .present) ] }
+  , { shows := "members leave while the common fund is negative"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 100))
+        , (1, .group "anna" .leave)
+        , (1, .group "dora" .leave) ] }
+  , { shows := "a silent admin who loses the role has their purchase cancelled and their cash settled"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 100))
+        , (1, .money "anna" (.openPurchase 0))
+        , (1, .money "dora" (.pledge "dora" 0 15))
+        , (800, .group "bruno" .present)
+        , (1, .group "carla" .present)
+        , (201, .group "carla" (.propose (.revoke 1)))
+        , (1, .group "bruno" (.approve 13))
+        , (700, .group "bruno" .present) ] }
+  , { shows := "a share of zero or below is not put to the vote"
+    , moves :=
+        [ (1, .money "anna" (.openBound "share" .collective (.backdonation 0)))
+        , (1, .money "anna" (.openBound "share" .collective (.backdonation (-1))))
+        , (1, .money "anna" (.openBound "share" .collective (.backdonation 4))) ] }
+  , { shows := "only the voted share is paid out, by an admin, once"
+    , moves :=
+        [ (1, .money "anna" (.donate 50))
+        , (1, .money "anna" (.openBound "s" .collective (.backdonation 2)))
+        , (1, .money "bruno" (.cast "s" .assent))
+        , (1, .money "carla" (.cast "s" .assent))
+        , (1, .money "anna" (.backdonate 3))
+        , (1, .money "dora" (.backdonate 2))
+        , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "a silent admin's no goes with their role"
+    , moves :=
+        [ (1, .money "bruno" (.openPurchase 0))
+        , (1, .money "bruno" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .dissent))
+        , (800, .group "bruno" .present)
+        , (1, .group "carla" .present)
+        , (201, .group "carla" (.propose (.revoke 1)))
+        , (1, .group "bruno" (.approve 13))
+        , (1, .money "bruno" (.cast "q" .dissent))
+        , (699, .group "bruno" .present)
+        , (1, .money "bruno" (.denyPermission 0))
+        , (1, .money "carla" (.cast "q" .dissent))
+        , (1, .money "bruno" (.denyPermission 0)) ] }
+  , { shows := "after the vote, only the purchase's admin pays"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 20))
+        , (1, .money "anna" (.openPurchase 0))
+        , (1, .money "dora" (.pledge "dora" 0 15))
+        , (1, .money "anna" (.acceptPledge "dora" 0))
+        , (1, .money "anna" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .assent))
+        , (1, .money "bruno" (.cast "q" .assent))
+        , (1, .money "anna" (.grantPermission 0))
+        , (1, .money "bruno" (.closePurchase 0))
+        , (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "a pledge is not corrected past what the member holds"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 20))
+        , (1, .money "anna" (.openPurchase 0))
+        , (1, .money "dora" (.pledge "dora" 0 15))
+        , (1, .money "dora" (.correctPledge "dora" 0 30))
+        , (1, .money "dora" (.correctPledge "dora" 0 20))
+        , (1, .money "anna" (.acceptPledge "dora" 0))
+        , (1, .money "anna" (.correctPledge "dora" 0 30)) ] }
+  , { shows := "a shorter silence keeps an admin who is exactly at its end"
+    , moves :=
+        [ (1, .group "anna" (.propose (.grant 4)))
+        , (1, .group "bruno" (.approve 8))
+        , (1, .group "carla" (.approve 8))
+        , (1, .group "anna" (.propose (.configure ⟨500, 400, .moreThan 1 2⟩)))
+        , (1, .group "bruno" (.approve 11))
+        , (498, .group "dora" (.approve 11)) ] } ]
+
+/-- The history, its first step carrying what it shows. -/
+def told (d : Directed) : List Json :=
+  match (script d.moves (found 400 d.rule)).1 with
+  | first :: rest => first.mergeObj (Json.mkObj [("shows", toJson d.shows)]) :: rest
+  | [] => []
+
 /-- One history on each line. -/
 def histories : IO Unit := do
   let mut seed := 20261224
   for i in List.range 75 do
     let rule := rules.getD (i % 3) (.atLeast 1 2)
+    let wait := [400, 600].getD (i % 2) 400
     let (records, w) :=
-      if rule == .moreThan 1 2 then script returning (found rule)
-      else found rule
+      if rule == .moreThan 1 2 then script returning (found wait rule)
+      else found wait rule
     let (steps, next) := (history 60 [] w).run seed
     seed := next
     IO.println (Json.arr (records ++ steps).toArray).compress
+  for d in directed do
+    IO.println (Json.arr (told d).toArray).compress
 
 end MoneyTraces
 
