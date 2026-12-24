@@ -131,8 +131,8 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | mettere ai voti un acquisto | **Chiedi il voto ai responsabili** |
 | votare | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no | **Chiedi il voto ai responsabili**, nell'acquisto |
-| pagare il fornitore, da referente | **Paga il fornitore**, dopo un sì |
-| rinunciare a un acquisto | il referente preme **Annulla l'acquisto**; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| pagare il fornitore, da referente | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
+| rinunciare a un acquisto | il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
 | dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
 | proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
@@ -141,6 +141,16 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
+
+La pagina dice che cosa è cambiato senza di te:
+
+- Se gli impegni cambiano dopo che i responsabili hanno cominciato a votare,
+  l'acquisto mostra il totale su cui hanno votato accanto a quello di adesso.
+- Se il referente cambia il tuo impegno, l'acquisto dice chi è stato, da quanto a
+  quanto, finché non fai qualcosa nel gruppo.
+- Se un voto passa perché un responsabile era in silenzio da troppo tempo per
+  contare, l'acquisto lo nomina.
+- Una proposta che non puoi approvare dice di chi aspetta l'approvazione.
 
 Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
 browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il tuo
@@ -395,11 +405,15 @@ Ogni membro continua con l'identità che aveva, e tutto resta com'era: conti, ac
 aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
 
 Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
-pagina salvala in un file, sotto **La tua identità**. Poi apri il nuovo indirizzo, a
-cui porta il collegamento della vecchia pagina, e apri là il file: sotto **Ho già
+pagina prima salvala in un file, sotto **La tua identità**. Poi segui il collegamento
+della vecchia pagina fino al nuovo indirizzo e apri là il file: sotto **Ho già
 un'identità**, oppure, se quel browser ha già un'identità là, sotto **Apri un file o
 la copia sul server**. Una copia della tua identità lasciata sul vecchio server resta
 là: lasciane una nuova sul nuovo server.
+
+Finché il gruppo non è ripartito là, il nuovo indirizzo dice che il gruppo non è su
+quel server. Un tuo gruppo che non si è spostato resta dov'era: sotto **I tuoi
+gruppi** il nuovo server lo elenca con l'indirizzo su cui sta e un collegamento.
 
 ### Se il vecchio server non c'è più
 

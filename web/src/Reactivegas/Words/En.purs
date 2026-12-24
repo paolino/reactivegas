@@ -73,6 +73,7 @@ en =
       , introduceNone: "none"
       , introduceNote: "The admins of the new group who are also in that one see that it is you. To them, the two identifiers are then one person."
       , member: "you are a member"
+      , elsewhere: \address -> "on " <> address
       , notMember: "you are not a member"
       , unsent: "not sent to the server yet"
       , name: "A name for this group, only you see it"
@@ -145,7 +146,7 @@ en =
       , putMoney: "To have money on your account, give cash to an admin: they record it here."
       , anotherRecords: "Your own cash is recorded by another admin: nobody records their own."
       , secondAdmin: "You are the only admin. To have a second one, open a member's line under Members, press Propose as admin, then Approve under Proposals."
-      , silent: "You have been silent: you do not count in votes until you sign."
+      , silent: "You have been silent: you do not count in votes until you press I am here."
       , present: "I am here"
       }
   , purchase:
@@ -167,9 +168,12 @@ en =
       , accept: "Accept"
       , refuse: "Refuse"
       , ask: "Ask the admins to vote"
-      , pay: "Pay the supplier"
+      , pay: \total -> "Pay the supplier " <> total
       , close: "Close it and return the pledges"
       , cancel: "Cancel the purchase"
+      , votedOn: \voted now -> "The admins voted on " <> voted <> ". The total is now " <> now <> "."
+      , changedYours: \by from to -> by <> " changed your pledge from " <> from <> " to " <> to <> "."
+      , votedWithout: \names -> "The vote passed without " <> names <> ", silent for too long to count."
       }
   , vote:
       { tally: \yes no -> "Yes: " <> yes <> ". No: " <> no <> "."
@@ -210,9 +214,10 @@ en =
       { title: "Proposals"
       , none: "None open."
       , by: \name approvers -> "Proposed by " <> name <> ". Approved by " <> approvers <> "."
-      , takesEffect: \time -> "Takes effect in " <> time <> " unless someone silent signs."
+      , takesEffect: \time -> "Takes effect in " <> time <> " unless someone silent comes back."
       , approve: "Approve"
       , yoursCounts: "Nobody else votes on it now: yours is enough, press Approve."
+      , waitsFor: \names -> "Waits for the approval of " <> names <> "."
       , remove: \name -> "Remove " <> name
       , grant: \name -> "Make " <> name <> " an admin"
       , revoke: \name -> "End the admin role of " <> name
@@ -249,7 +254,8 @@ en =
       , sameIdentifier: "The group's identifier is yours too, as its founder:"
       }
   , missing:
-      { pledgesWaiting: "Accept or refuse the waiting pledges first."
+      { pledgesWaiting: "To pay the supplier, first accept or refuse the waiting pledges."
+      , cancelWaiting: "To cancel the purchase, first accept or refuse the waiting pledges."
       , fundNegative: "This waits for a donation: the common fund is negative."
       , fundShort: \total -> "The common fund holds less than " <> total <> ", which this takes for every member."
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
@@ -263,7 +269,7 @@ en =
       { identifierCopied: "Identifier copied."
       , emailCopied: "Email copied."
       , groupCopied: "Group identifier copied."
-      , savedToFile: "Your identity was saved to a file. Open it in another browser with the password."
+      , savedToFile: "Your identity was saved to a file. Open it in another browser with the password. The password is not kept here: to press Leave a copy on the server too, write it again."
       , copyLeft: "A locked copy is on the server. Open it in another browser with that name and password."
       , copyDeleted: "The copy on the server was deleted. Your identity is still in this browser."
       , olderSent: "The server had an older key of yours in this group: the newer one was sent again."
@@ -271,7 +277,7 @@ en =
       , identityHere: "Your identity is in this browser."
       , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
       , canVote: "The admins can vote now."
-      , paid: "Paid from your cash."
+      , paid: \total -> "Paid " <> total <> " from your cash."
       , pledgeAccepted: "Pledge accepted."
       , pledgeRefused: "Pledge refused and returned."
       , pledged: "Pledged."
@@ -295,7 +301,7 @@ en =
       , downloaded: "The whole group is in a file."
       , started: "The group is here. Its members go on at this address, each with their identity."
       , alreadyHere: "This server has the group already."
-      , identityWaiting: "Your identity is here. This server does not take its keys yet: if the group moved here, start it from its file."
+      , identityWaiting: "Your identity is here. This server does not have your group yet: if the group moved here, start it from its file."
       }
   , moved:
       { download: "Download the whole group"
@@ -320,6 +326,10 @@ en =
       , memberAlready: "If you are a member of this group already, for example because it has moved here, open your identity file instead of making a new identity."
       , untakenTitle: "This server does not take your key for this group"
       , untaken: "If its admins have just moved the group here, it has to be started here from its file, below. If you replaced your key elsewhere, bring the new one here."
+      , notHereTitle: "This group is not on this server"
+      , notHere: "If its admins have just moved it here, it has to be started here from its file, below."
+      , knownAt: \address -> "This browser knows it at " <> address <> "."
+      , keyReplaced: "You replaced your key elsewhere. Bring the new one here, from a file or from the copy on the server."
       }
 
   , problem:

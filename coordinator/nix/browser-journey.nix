@@ -19,6 +19,7 @@
   moving,
   waiting,
   newcomer,
+  told,
   people,
 }:
 let
@@ -38,11 +39,14 @@ let
     const moving = eval(fs.readFileSync("${moving}", "utf8"));
     const waiting = eval(fs.readFileSync("${waiting}", "utf8"));
     const newcomer = eval(fs.readFileSync("${newcomer}", "utf8"));
+    const told = eval(fs.readFileSync("${told}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
       execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
         "--home", folder + "/" + who, ...args]).toString();
+    const cli = (who, ...args) =>
+      execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
     // More people ask to join a group than it has places for
@@ -85,6 +89,7 @@ let
             finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             newcomer(await visit(open, code), onRequest, people, words),
+            told(await visit(open, code), onRequest, allow, past, cli, people, words),
           ]);
           return done.map((line) => code + ": " + line).join("\n");
         };

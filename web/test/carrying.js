@@ -90,7 +90,7 @@ async (page, T) => {
   await said(phone, T.done.keyReplaced);
   await press(computer, T.group.title, T.group.readAgain);
   await donate(computer);
-  await refused(computer, T.refusals.wrongKeys);
+  await refused(computer, T.refusals.notProven);
   await unfold(computer);
   await open(computer, mine, "Anna", words);
   await said(computer, T.done.identityHere);

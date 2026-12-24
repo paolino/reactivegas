@@ -38,6 +38,7 @@ data Offer
 
 data Missing
   = PledgesWaiting
+  | CancelWaiting
   | FundNegative
   | FundShort Number
   | LastAdmin
@@ -93,7 +94,7 @@ pay v me p
 cancel :: View -> String -> Purchase -> Offer
 cancel v me p
   | not (owner v me p) = NotYours
-  | not (Object.isEmpty p.pending) = Lacking PledgesWaiting
+  | not (Object.isEmpty p.pending) = Lacking CancelWaiting
   | otherwise = Offered
 
 -- | After a no, any admin returns every pledge, the waiting ones too.

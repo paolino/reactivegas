@@ -164,7 +164,7 @@ async (page, url, loader, T) => {
         let { seen } = await signed(w, [], stranger, [event]);
         // paying is two actions, the second judged after the first, unless the
         // first was done before
-        if (seen.ok && label === T.purchase.pay) {
+        if (seen.ok && label.startsWith(T.purchase.pay(""))) {
           const closing = { t: "app", data: { t: "closePurchase", purchase: card } };
           const after = (await signed(w, [closing], stranger, [event])).seen;
           if (after.error !== "noSuchPurchase") seen = after;

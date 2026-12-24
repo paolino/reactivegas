@@ -48,3 +48,6 @@ summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 
 summary .who { font-weight: 600; overflow-wrap: anywhere; }
 summary .note { grid-column: 1 / -1; }
 .proposal { border-top: 1px solid var(--line); padding: .5rem 0; }
+.group-name { font-size: 1.3rem; margin: 0 0 .6rem; }
+/* a request is long and nobody reads it: it is copied with the button under it */
+code.request { max-height: 6rem; overflow-y: auto; }

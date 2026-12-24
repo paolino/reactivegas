@@ -115,8 +115,8 @@ async (page, people, T) => {
   await again(carla);
   await press(carla, "oil", T.vote.yes);
   await again(anna);
-  await press(anna, "oil", T.purchase.pay);
-  await said(anna, T.done.paid);
+  await press(anna, "oil", new RegExp("^" + T.purchase.pay("")));
+  await said(anna, T.done.paid(T.amount(5000)));
 
   // refund
   await again(bruno);
@@ -142,7 +142,7 @@ async (page, people, T) => {
   await said(bruno, T.done.keyReplaced);
   await lost.p.locator("input[name=donate]").fill("9");
   await press(lost, T.fund.title, T.fund.donate);
-  await refused(lost, T.refusals.wrongKeys);
+  await refused(lost, T.refusals.notProven);
   await lost.p.context().close();
   // two tabs at once: one has read the history, the other replaces the key
   // before the first goes on. What the slow one keeps is not written over it.
