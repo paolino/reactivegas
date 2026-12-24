@@ -9,6 +9,11 @@ group is somewhere else or the key was replaced. The refusal of @POST
 /sessions@ says which in its detail: @notHere@ when the server has no history
 of the reader, @olderKey@ when a key the reader had before signed the proof.
 Anything else keeps the detail it had.
+
+@notHere@ is told to anybody who names an identifier, so whoever knows one can
+learn whether this server has a history of it. An identifier is known only to
+those it was shown to, and the answer says nothing of any group. @olderKey@ is
+told only to whoever holds such a key.
 -}
 module Reactivegas.Proof (
     sayWhy,
