@@ -14,18 +14,21 @@ module Reactivegas.Serve (
 
 import Control.Exception (bracket)
 import Data.Maybe (fromMaybe)
+import Data.Text (Text)
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
 import KelGroups.Server (kelApp)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
+import Reactivegas.Founders (onlyFounders, withFounders)
+import Reactivegas.Limits (upTo)
 import Reactivegas.Rules (moneyRules)
 import System.Environment (getExecutablePath)
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hFlush, stdout)
 
-serve :: Int -> FilePath -> Maybe FilePath -> IO ()
-serve port db web = do
+serve :: Int -> FilePath -> Maybe FilePath -> Maybe Text -> IO ()
+serve port db web contact = do
     program <- getExecutablePath
     let page = fromMaybe (takeDirectory (takeDirectory program) </> "share/reactivegas/web") web
         clock = floor <$> getPOSIXTime
@@ -34,5 +37,13 @@ serve port db web = do
                 putStrLn ("Listening on port " <> show port <> ", keeping the group in " <> db)
                 hFlush stdout
     bracket (openMemberKels moneyRules clock db) closeMemberKels $ \kels ->
-        Warp.runSettings settings $
-            kelApp kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
+        withFounders db $ \allowed -> do
+            asked <- onlyFounders contact allowed kels
+            Warp.runSettings settings . upTo largest . asked $
+                kelApp kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
+
+{- | A signed action is about one kilobyte. This leaves room for long names
+and many keys.
+-}
+largest :: Int
+largest = 65536

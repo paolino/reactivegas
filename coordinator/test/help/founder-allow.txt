@@ -1,0 +1,17 @@
+Usage: reactivegas founder allow IDENTIFIER --data FILE
+
+Let somebody create one group
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The identifier they sent you
+  argument: IDENTIFIER
+
+  The file the server keeps, as given to serve
+  option: --data FILE
+  env: REACTIVEGAS_DATA FILE
+
+Examples:
+  reactivegas founder allow FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl --data group.db

@@ -42,6 +42,34 @@ location / {
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
 futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
 
+## Un server per altri gruppi
+
+Un server può contenere quanti gruppi vuoi. Su uno pubblico, indica il tuo indirizzo
+email, e solo le persone che autorizzi potranno creare un gruppo:
+
+```console
+$ reactivegas serve --port 8080 --data gruppo.db --ask-at tu@example.org
+```
+
+Gli altri trovano nella pagina un modulo, **Ask for a new group**. Scrivono chi sono,
+la storia del gruppo, dove si trova e perché vogliono passare a questo sistema, e la
+pagina apre un'email per te dal loro programma di posta. Il server non la vede.
+L'email finisce con l'identificativo del primo responsabile.
+
+Quando vi siete parlati e siete d'accordo, autorizza quell'identificativo, sul server:
+
+```console
+$ reactivegas founder allow <identificativo> --data gruppo.db
+```
+
+Quella persona può ora creare un gruppo. `founder disallow` ritira un permesso non
+usato, e `founder list` mostra chi è stato autorizzato. I membri dei gruppi che ci
+sono già non notano nulla. I permessi stanno in `gruppo.db.founders`, accanto al file
+dei gruppi: copiali entrambi.
+
+Una richiesta al server può essere al massimo di 64 kilobyte. Quante richieste si
+possono fare in un minuto lo limita il server web che sta davanti.
+
 ## Costruire dai sorgenti
 
 Con [Nix](https://nixos.org/download.html):

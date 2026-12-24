@@ -9,19 +9,21 @@ people, each with their own keys.
 -}
 module Main (main) where
 
-import Control.Concurrent (forkIO, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
+import Control.Concurrent (forkIO, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, finally, try)
 import Control.Monad (when)
 import Data.Aeson (Value, decode)
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
+import Data.Foldable (for_)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
+import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (Status, status200, status409, status503)
+import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
 import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
@@ -156,6 +158,67 @@ main = hspec $
             says w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] ""
             refuses w "anna" ["join", "--server", address w] "already an identity"
 
+        it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
+            manager <- Http.newManager Http.defaultManagerSettings
+            let answered body = do
+                    req <- Http.parseRequest (address w <> "/kel")
+                    res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body} manager
+                    pure (statusCode (Http.responseStatus res), Http.responseBody res)
+                of' n = LB.replicate n 'x'
+                -- without saying how long it is
+                unsaid b = Http.RequestBodyStreamChunked $ \give -> do
+                    left <- newMVar (LB.toChunks b)
+                    give . modifyMVar left $ \case
+                        [] -> pure ([], "")
+                        c : cs -> pure (cs, c)
+            for_ [Http.RequestBodyLBS, unsaid] $ \send -> do
+                (large, said) <- answered (send (of' 65_537))
+                (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
+                -- at the limit it is read, and is no signed action
+                (read', _) <- answered (send (of' 65_536))
+                read' `shouldBe` 400
+            anna <- member w "anna"
+            start w anna []
+
+        it "lets only allowed people create a group, one each" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let public = servingWith ["--ask-at", "ada@example.org"] port folder
+                    create = ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+                    refused w who = refuses w who create "by email"
+                    founder w args = readProcess "reactivegas" (["founder"] <> args <> ["--data", folderOf w </> "group.db"]) ""
+                (anna, group) <- public $ \w -> do
+                    (_, anna) <- member w "anna"
+                    _ <- member w "bruno"
+                    refused w "anna"
+                    founder w ["allow", anna] >>= (`shouldContain` "can create one group")
+                    -- a yes to anna is not one to bruno
+                    refused w "bruno"
+                    group <- last . lines <$> output w "anna" create
+                    refused w "anna"
+                    founder w ["allow", anna] >>= (`shouldContain` "already")
+                    refused w "anna"
+                    pure (anna, group)
+                -- the same after the server starts again
+                public $ \w -> do
+                    refused w "anna"
+                    refused w "bruno"
+                    founder w ["list"] >>= (`shouldBe` (anna <> "  created " <> group <> "\n"))
+                    _ <- output w "anna" ["group", "show"]
+                    bruno <- concat . lines <$> output w "bruno" ["whoami"]
+                    founder w ["allow", bruno] >>= (`shouldContain` "can create one group")
+                    -- the rules refuse it: the yes still holds
+                    refuses w "bruno" ["group", "create", "--majority", "more-than-1/2", "--silence", "1m", "--wait", "1m"] ""
+                    founder w ["list"] >>= (`shouldContain` (bruno <> "  can create a group"))
+                -- the server stopped after writing a creation down and before doing it
+                withConnection (folder </> "group.db.founders") $ \c ->
+                    execute_ c "UPDATE founders SET created = 'FNeverCreated' WHERE created IS NULL"
+                public $ \w -> do
+                    bruno <- concat . lines <$> output w "bruno" ["whoami"]
+                    founder w ["list"] >>= (`shouldContain` (bruno <> "  can create a group"))
+                    founder w ["disallow", bruno] >>= (`shouldContain` "no longer")
+                    refused w "bruno"
+
         it "keeps the group when the server starts again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
@@ -183,9 +246,13 @@ withServer use =
 
 -- | A server that answers before the action starts.
 serving :: PortNumber -> FilePath -> (World -> IO a) -> IO a
-serving port folder use = do
+serving = servingWith []
+
+-- | The same, with more settings.
+servingWith :: [String] -> PortNumber -> FilePath -> (World -> IO a) -> IO a
+servingWith more port folder use = do
     let server =
-            (proc "reactivegas" ["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder])
+            (proc "reactivegas" (["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder] <> more))
                 { std_out = CreatePipe
                 }
     withCreateProcess server $ \_ _ _ running -> do

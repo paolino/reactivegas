@@ -26,8 +26,11 @@ section { background: var(--card); border: 1px solid var(--line); border-radius:
 label { display: block; margin-top: .6rem; flex: 1 1 12rem; }
 .row label { margin-top: 0; }
 label > span { display: block; font-size: .92rem; color: var(--soft); }
-input, select { width: 100%; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: .4rem; padding: .5rem; min-height: 2.75rem; }
-button { font: inherit; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--act); border-radius: .4rem; background: var(--act); color: var(--act-ink); cursor: pointer; }
+input, select, textarea { width: 100%; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: .4rem; padding: .5rem; min-height: 2.75rem; }
+button, a.button { font: inherit; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--act); border-radius: .4rem; background: var(--act); color: var(--act-ink); cursor: pointer; }
+a.button { display: inline-block; text-decoration: none; line-height: 1.7; }
+a { color: var(--act); }
+a.button { color: var(--act-ink); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
 code { display: block; overflow-wrap: anywhere; background: var(--paper); border-radius: .4rem; padding: .5rem; font-size: .85rem; }

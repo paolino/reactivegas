@@ -10,6 +10,7 @@ and its description; the help pages come from these declarations.
 module Reactivegas.Options (
     Options (..),
     Command (..),
+    FounderCommand (..),
     GroupCommand (..),
     MoneyCommand (..),
     PurchaseCommand (..),
@@ -32,7 +33,8 @@ data Options = Options
     deriving stock (Show)
 
 data Command
-    = Serve Int FilePath (Maybe FilePath)
+    = Serve Int FilePath (Maybe FilePath) (Maybe Text)
+    | InFounders FilePath FounderCommand
     | Join Text
     | WhoAmI
     | NewKey
@@ -41,6 +43,12 @@ data Command
     | InMoney MoneyCommand
     | InPurchase PurchaseCommand
     | InShare ShareCommand
+    deriving stock (Show)
+
+data FounderCommand
+    = AllowFounder Text
+    | DisallowFounder Text
+    | ListFounders
     deriving stock (Show)
 
 data GroupCommand
@@ -133,7 +141,8 @@ optionsParser =
                     pure WhoAmI
                 , command "new-key" "Replace your signing key, for example after losing a device" $
                     pure NewKey
-                , command "serve" "Run the server of one or more groups" serveParser
+                , command "serve" "Run a server, for any number of groups" serveParser
+                , command "founder" "Choose who can create a group on your server" founderParser
                 ]
 
 serveParser :: Parser Command
@@ -148,14 +157,7 @@ serveParser =
             , metavar "PORT"
             , value 8080
             ]
-        <*> setting
-            [ help "File holding every signed action; created if absent"
-            , reader str
-            , option
-            , long "data"
-            , env "REACTIVEGAS_DATA"
-            , metavar "FILE"
-            ]
+        <*> dataSetting "File holding every signed action; created if absent"
         <*> optional
             ( setting
                 [ help "Folder of the web page to serve (default: the one shipped with the program)"
@@ -166,6 +168,41 @@ serveParser =
                 , metavar "DIR"
                 ]
             )
+        <*> optional
+            ( setting
+                [ help "Let only allowed people create a group, and tell the others to ask at this address (default: anyone can create one)"
+                , reader str
+                , option
+                , long "ask-at"
+                , env "REACTIVEGAS_ASK_AT"
+                , metavar "EMAIL"
+                ]
+            )
+
+dataSetting :: String -> Parser FilePath
+dataSetting what =
+    setting
+        [ help what
+        , reader str
+        , option
+        , long "data"
+        , env "REACTIVEGAS_DATA"
+        , metavar "FILE"
+        ]
+
+founderParser :: Parser Command
+founderParser =
+    commands
+        [ command "allow" "Let somebody create one group" $
+            on (AllowFounder <$> who)
+        , command "disallow" "Take back a permission that was not used" $
+            on (DisallowFounder <$> who)
+        , command "list" "Who was allowed, and who created their group" $
+            on (pure ListFounders)
+        ]
+  where
+    on c = flip InFounders <$> c <*> dataSetting "The file the server keeps, as given to serve"
+    who = text "IDENTIFIER" "The identifier they sent you"
 
 serverSetting :: Parser Text
 serverSetting =

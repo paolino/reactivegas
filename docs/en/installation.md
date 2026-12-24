@@ -41,6 +41,34 @@ location / {
 Every action carries the time of the device that signs it. The server refuses one
 that is in the future or more than five minutes old, so keep the clocks right.
 
+## Run a server for other groups
+
+One server can hold any number of groups. On a public one, give your email address,
+and only the people you allow can create a group:
+
+```console
+$ reactivegas serve --port 8080 --data group.db --ask-at you@example.org
+```
+
+Everybody else finds a form in the page, **Ask for a new group**. They write who they
+are, the history of the group, where it is and why they want to switch, and the page
+opens an email to you from their own mail program. The server does not see it. The
+email ends with the identifier of the first admin.
+
+When you have talked and agreed, allow that identifier, on the server:
+
+```console
+$ reactivegas founder allow <identifier> --data group.db
+```
+
+That person can now create one group. `founder disallow` takes back a permission that
+was not used, and `founder list` shows who was allowed. The members of the groups
+already there notice nothing. The permissions are in `group.db.founders`, beside the
+file of the groups: copy both.
+
+A request to the server can be of 64 kilobytes at most. How many requests somebody
+can make in a minute is for the web server in front to limit.
+
 ## Build from source
 
 With [Nix](https://nixos.org/download.html):

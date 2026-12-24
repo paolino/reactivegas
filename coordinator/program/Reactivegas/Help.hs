@@ -103,6 +103,9 @@ examples =
     , (["whoami"], [])
     , (["new-key"], [])
     , (["serve"], ["--port", "8080", "--data", "group.db"])
+    , (["founder", "allow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
+    , (["founder", "disallow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
+    , (["founder", "list"], ["--data", "group.db"])
     ]
 
 -- | The command nearest to one that does not exist.
