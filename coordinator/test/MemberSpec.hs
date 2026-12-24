@@ -8,6 +8,7 @@ module Main (main) where
 
 import Control.Monad (forM_)
 import Data.Aeson
+import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (parseMaybe)
@@ -20,6 +21,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Data.Word (Word8)
 import KelGroups.Kel (MemberKel, currentKeys, kelHome, kelIntroduction, kelPrefix, replayKel, rotate)
+import KelGroups.Kel.Codec (encodeSignedEvent)
 import Keri.Event (eventPrefix)
 import Keri.Kel (SignedEvent (event, signatures))
 import Reactivegas.Identity
@@ -97,6 +99,36 @@ main = hspec $ do
             newcomer choir request{requestEvent = brunoInChoir} `shouldSatisfy` isLeft'
             readRequest "hello" `shouldSatisfy` isLeft'
             readRequest (T.dropEnd 5 (writeRequest request)) `shouldSatisfy` isLeft'
+        it "says by name what is wrong with it, for the page to say in its language" $ do
+            let asked line = pageAnswer [("ask", "asked"), ("request", String line), ("group", String club)]
+                refusal = field "error" . asked
+                signedBy = requestEvent (fromJust (requestToJoin club carla "cc" Nothing))
+                forged = request{requestEvent = (requestEvent request){signatures = signatures signedBy}}
+                why =
+                    pageAnswer
+                        [ ("ask", "introduced")
+                        , ("request", String (writeRequest request))
+                        , ("history", toJSON ([wireOf brunoInChoir]))
+                        , ("members", toJSON [choir])
+                        ]
+            refusal "hello" `shouldBe` Just (String "notARequest")
+            refusal (writeRequest request{requestGroup = choir}) `shouldBe` Just (String "madeForAnotherGroup")
+            refusal (writeRequest forged) `shouldBe` Just (String "damagedRequest")
+            (field "ok" why >>= field "why") `shouldBe` Just (String "notAMemberThere")
+        it "is not made for what is no group, so that nothing of it is kept" $ do
+            let asking gid =
+                    pageAnswer
+                        [ ("ask", "request")
+                        , ("secrets", toJSON (map secretText bruno))
+                        , ("tag", "bb")
+                        , ("group", String gid)
+                        , ("nonce", "cc")
+                        , ("vouching", Null)
+                        ]
+            -- cut short, too long, and not written as an identifier is
+            forM_ [T.init club, club <> "A", "x" <> T.drop 1 club] $ \typo ->
+                field "error" (asking typo) `shouldBe` Just (String "notAnIdentifier")
+            field "error" (asking club) `shouldBe` Nothing
         it "is refused if its identity is not signed by its own keys" $ do
             let signedBy = requestEvent (fromJust (requestToJoin club carla "cc" Nothing))
                 forged = request{requestEvent = (requestEvent request){signatures = signatures signedBy}}
@@ -320,3 +352,10 @@ replayed [] = error "no events"
 
 prefixOf :: SignedEvent -> Text
 prefixOf = eventPrefix . event
+
+-- | One question of the page, and its answer.
+pageAnswer :: [(Key.Key, Value)] -> Value
+pageAnswer = fromJust . decode . answer . encode . KeyMap.fromList
+
+wireOf :: SignedEvent -> Value
+wireOf = fromJust . decode . encodingToLazyByteString . encodeSignedEvent

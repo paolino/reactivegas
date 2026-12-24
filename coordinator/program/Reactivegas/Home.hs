@@ -60,6 +60,8 @@ data Mine = Mine
     -- ^ The request to join, to be shown again
     , founding :: Bool
     -- ^ Made to create a group that does not exist yet
+    , unsent :: Bool
+    -- ^ Not known to have reached the server yet
     }
 
 homeFolder :: Maybe FilePath -> IO FilePath
@@ -94,6 +96,7 @@ readHome folder = do
             <$> (GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag")
             <*> o .:? "request"
             <*> o .:? "founding" .!= False
+            <*> o .:? "unsent" .!= False
 
 -- | Keep something new, unless something appeared meanwhile.
 createHome :: FilePath -> Home -> IO Bool
@@ -138,7 +141,7 @@ writeHome folder Home{address, secrets, mine, inUse, names} = do
     renameFile temporary (file folder)
   where
     temporary = file folder <> ".new"
-    one Mine{held = GroupIdentity{server, group, identity, tag}, request, founding} =
+    one Mine{held = GroupIdentity{server, group, identity, tag}, request, founding, unsent} =
         object
             [ "server" .= server
             , "group" .= group
@@ -146,4 +149,5 @@ writeHome folder Home{address, secrets, mine, inUse, names} = do
             , "tag" .= tag
             , "request" .= request
             , "founding" .= founding
+            , "unsent" .= unsent
             ]

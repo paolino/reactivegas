@@ -1,11 +1,13 @@
 # Releases
 
-Reactivegas publishes **provisional milestone artifacts**. Every GitHub release
-this pipeline creates is marked a *prerelease*, and the single asset it carries
-is the program built by `coordinator/flake.nix`: server, command line and web
-page, with the libraries they need. It exists so that a group can be run by
-someone with no source checkout. It is not a general availability release and
-carries no stability or support guarantee.
+A release is one archive holding the whole program: server, command line and web
+page, with the libraries they need. It is for whoever runs a group without
+building anything: see [Installation](installation.md). The releases are alpha
+versions, marked *prerelease* on GitHub, with no promise of support or of
+compatibility with later ones. To check that the archive you downloaded is the
+one you asked for, see
+[Fetching the release as a stranger](#fetching-the-release-as-a-stranger). The
+rest of this page is for whoever makes the releases.
 
 ## The version authority
 
@@ -14,14 +16,14 @@ Everything else is derived from it:
 
 | Artifact | Value | Derived how |
 | --- | --- | --- |
-| `.release-please-manifest.json` | `2.0.0-alpha.1` (SemVer) | authoritative |
+| `.release-please-manifest.json` | `2.0.0-alpha` (SemVer) | authoritative |
 | `reactivegas.cabal`, `coordinator/reactivegas-coordinator.cabal` | `2.0.0.0` (Cabal PVP) | `scripts/release/sync-cabal-version` |
 | Git tag / GitHub release | `v<manifest version>` | Release Please |
 
 Versions follow each other as `2.0.0-alpha`, `2.0.0-alpha.1`, `2.0.0-alpha.2`. A
 Cabal version cannot carry the label, so it is `x.y.z.0`, and the packaging writes
 the full version of the manifest into the program: `reactivegas --version` says
-`2.0.0-alpha.1`. Both are strict: `01.2.3` is not a version. The two releases before
+`2.0.0-alpha`. Both are strict: `01.2.3` is not a version. The two releases before
 `2.0.0-alpha` were numbered by the year of the program this one replaces. CI runs
 `scripts/release/check-release-version` on every push and pull request and
 **fails** when the two disagree, printing both observed versions on success so a
@@ -29,7 +31,7 @@ green run still shows what it compared:
 
 ```console
 $ scripts/release/check-release-version .release-please-manifest.json reactivegas.cabal
-manifest version:       2.0.0-alpha.1 (.release-please-manifest.json)
+manifest version:       2.0.0-alpha (.release-please-manifest.json)
 cabal version:          2.0.0.0 (reactivegas.cabal)
 expected cabal version: 2.0.0.0
 release version seam: manifest and Cabal agree
@@ -67,9 +69,9 @@ nothing.
    pull request by itself. Diagnose a stuck pull request with
    `gh pr view <number> --json mergeable,mergeStateStatus,statusCheckRollup`.
 
-3. **Merge the release pull request.** This is the authorization point for
-   publication and needs milestone-owner approval. Merging it makes the next
-   `Release` run on `master` create the `v<version>` tag and GitHub release.
+3. **Merge the release pull request.** This is the decision to publish, and it
+   is the maintainer's. Merging it makes the next `Release` run on `master`
+   create the `v<version>` tag and GitHub release.
 
 4. **Wait for the publish job.** `publish-linux` runs only when Release
    Please reports `release_created == 'true'`. It checks out the emitted
@@ -142,11 +144,6 @@ requested tag, filename tag, and exactly one complete declaration record in
 extra, or prefix/suffix-colliding record all rejected. It also fails on any
 unrelated extra file in the directory, because "a matching asset is present" is
 a weaker claim than "this asset is all there is".
-
-The ticket gate automates exactly that sequence, including the identity
-reconciliation: `./gate.sh stranger-fetch v2.0.0-alpha`, or
-`./gate.sh validate-stranger-dir v2.0.0-alpha <directory>` against an
-already-downloaded directory.
 
 ## Safety properties
 

@@ -78,6 +78,7 @@ examples =
     , (["group", "show"], ["--json"])
     , (["group", "create"], ["--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"])
     , (["group", "use"], ["FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE"])
+    , (["group", "name"], ["choir"])
     , (["group", "add"], ["reactivegas-request:eyJldmVudCI6..."])
     , (["group", "add"], ["reactivegas-request:eyJldmVudCI6...", "--yes"])
     , (["group", "remove"], ["bruno"])

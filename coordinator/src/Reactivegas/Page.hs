@@ -10,6 +10,7 @@ The page fetches, stores and draws; everything that decides something is
 asked here, by one JSON question with one JSON answer. The answer is
 @{"ok": ..}@ or @{"error": <name>, "detail": <sentence>}@.
 
+> {"ask": "refusals"}
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
@@ -60,7 +61,7 @@ module Reactivegas.Page (
     encodeGroup,
 ) where
 
-import Control.Monad (forM)
+import Control.Monad (forM, unless, when)
 import Data.Aeson (
     ToJSON (toJSON),
     Value (Null),
@@ -119,6 +120,7 @@ import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, open
 import Reactivegas.Money (Money)
 import Reactivegas.Request
 import Reactivegas.Rules (moneyRules)
+import Reactivegas.Sentences (Own (..), ownName, sentences)
 
 -- | A question that cannot be answered: a name and a sentence.
 data Trouble = Trouble Text Text
@@ -126,9 +128,9 @@ data Trouble = Trouble Text Text
 answer :: ByteString -> ByteString
 answer question =
     encode $ case eitherDecode question of
-        Left e -> trouble (Trouble "notAQuestion" (T.pack e))
+        Left e -> trouble (Trouble (ownName NotAQuestion) (T.pack e))
         Right v -> case parseEither parse v of
-            Left e -> trouble (Trouble "notAQuestion" (T.pack e))
+            Left e -> trouble (Trouble (ownName NotAQuestion) (T.pack e))
             Right (Left t) -> trouble t
             Right (Right ok) -> object ["ok" .= ok]
   where
@@ -148,7 +150,7 @@ parse = withObject "question" $ \o -> do
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 state <-
-                    first (Trouble "groupNotBelievable" . T.pack . show) $
+                    first (Trouble (ownName GroupNotBelievable) . T.pack . show) $
                         replayGroup rules kels group headDigest
                 let now = max asked (lastTime (fst state))
                 pure $
@@ -178,6 +180,8 @@ parse = withObject "question" $ \o -> do
                             (,,) <$> v .: "group" <*> v .: "tag" <*> v .: "history"
                         )
             pure $ do
+                unless (isIdentifier group) $
+                    Left (Trouble (ownName NotAnIdentifier) "An identifier has 44 letters and numbers.")
                 by <- forM vouching $ \(there, theirs, events) -> do
                     kel <- history events
                     pure (Vouching there kel (keysFor secrets theirs) nonce)
@@ -188,8 +192,10 @@ parse = withObject "question" $ \o -> do
             text <- o .: "request"
             group <- o .: "group"
             pure $ do
-                asked <- badRequest (readRequest text)
-                who <- badRequest (newcomer group asked)
+                asked <- named NotARequest (readRequest text)
+                when (requestGroup asked /= group) . Left $
+                    Trouble "madeForAnotherGroup" "This request is to join another group."
+                who <- named DamagedRequest (newcomer group asked)
                 pure $
                     object
                         [ "identity" .= who
@@ -205,11 +211,11 @@ parse = withObject "question" $ \o -> do
             events <- o .: "history"
             members <- o .: "members"
             pure $ do
-                asked <- badRequest (readRequest text)
+                asked <- named NotARequest (readRequest text)
                 kel <- history events
                 pure . object $ case checkIntroduction kel members asked of
                     Right () -> ["checked" .= True]
-                    Left why -> ["checked" .= False, "why" .= uncheckedReason why]
+                    Left why -> ["checked" .= False, "why" .= uncheckedName why]
         "prove" -> do
             secrets <- secretsOf o
             tag <- o .: "tag"
@@ -310,17 +316,18 @@ parse = withObject "question" $ \o -> do
             sealed <- o .: "list"
             pure . maybe wrongKeys (Right . toJSON) $
                 asum [openList s sealed | s <- reverse secrets]
+        "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where
     rules = moneyRules :: AppRules Money
     wrongKeys :: Either Trouble a
     wrongKeys =
-        Left (Trouble "wrongKeys" "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
+        Left (Trouble (ownName WrongKeys) "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
     noSecret :: Either Trouble a
-    noSecret = Left (Trouble "noSecret" "There is no secret here yet.")
+    noSecret = Left (Trouble (ownName NoSecret) "There is no secret here yet.")
     wrongPassword =
-        Left (Trouble "wrongPassword" "This does not open: the password is another one, or the content is damaged.")
-    badRequest = first (Trouble "badRequest")
+        Left (Trouble (ownName WrongPassword) "This does not open: the password is another one, or the content is damaged.")
+    named own = first (Trouble (ownName own))
     madeFields event =
         [ "identity" .= eventPrefix (Keri.event event)
         , "event" .= wire event
@@ -354,7 +361,7 @@ bytes :: Text -> Parser B.ByteString
 bytes = either (const (fail "not random")) pure . convertFromBase Base16 . encodeUtf8
 
 history :: [Value] -> Either Trouble MemberKel
-history values = first (Trouble "historyNotBelievable" . T.pack) $ do
+history values = first (Trouble (ownName HistoryNotBelievable) . T.pack) $ do
     events <- traverse decodeSignedEvent values
     case events of
         [] -> Left "an empty history"
@@ -366,7 +373,7 @@ historyOf who values = do
     kel <- history values
     if kelPrefix kel == who
         then Right kel
-        else Left (Trouble "historyNotBelievable" "the history of somebody else")
+        else Left (Trouble (ownName HistoryNotBelievable) "the history of somebody else")
 
 digests :: MemberKel -> [Text]
 digests = map digest . kelEvents

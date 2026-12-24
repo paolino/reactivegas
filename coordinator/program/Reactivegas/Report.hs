@@ -66,9 +66,17 @@ report name now g m =
                        ]
     status c
         | permitted c = "ready to be paid"
-        | Just v <- decided (ClosePermission (purchaseId c)) = v
+        -- a yes stands over an earlier no, and a question asked again over it
+        | Positive `elem` answers = verdict Positive
         | Just q <- open (ClosePermission (purchaseId c)) = "voting, " <> tally q
+        | Negative `elem` answers = verdict Negative
         | otherwise = "collecting pledges"
+      where
+        answers =
+            [ authorizationVerdict a
+            | a <- authorizations m
+            , authorizationTarget a == ClosePermission (purchaseId c)
+            ]
     shares =
         [ money w <> " to each member: voting, " <> tally q
         | (i, q) <- openQuestions (votes m)
@@ -78,9 +86,6 @@ report name now g m =
                | a <- authorizations m
                , EqualShare w <- [authorizationTarget a]
                ]
-    decided t =
-        verdict . authorizationVerdict
-            <$> lookup' ((== t) . authorizationTarget) (authorizations m)
     open t =
         lookup' ((== Just t) . (`lookup` bindings m) . fst) (openQuestions (votes m))
             >>= Just . snd

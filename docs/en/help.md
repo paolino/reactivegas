@@ -32,6 +32,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/group-list.txt"
 ```
 
+## reactivegas group name
+
+```text
+--8<-- "coordinator/test/help/group-name.txt"
+```
+
 ## reactivegas group show
 
 ```text
@@ -270,4 +276,28 @@ What the program itself prints. Every command has its own `--help`.
 
 ```text
 --8<-- "coordinator/test/help/serve.txt"
+```
+
+## reactivegas founder
+
+```text
+--8<-- "coordinator/test/help/founder.txt"
+```
+
+## reactivegas founder allow
+
+```text
+--8<-- "coordinator/test/help/founder-allow.txt"
+```
+
+## reactivegas founder disallow
+
+```text
+--8<-- "coordinator/test/help/founder-disallow.txt"
+```
+
+## reactivegas founder list
+
+```text
+--8<-- "coordinator/test/help/founder-list.txt"
 ```

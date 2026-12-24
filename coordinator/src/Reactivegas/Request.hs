@@ -16,12 +16,14 @@ module Reactivegas.Request (
     Introduction (..),
     Vouching (..),
     Unchecked (..),
+    isIdentifier,
     requestToJoin,
     writeRequest,
     readRequest,
     newcomer,
     introductionDigest,
     checkIntroduction,
+    uncheckedName,
     uncheckedReason,
 ) where
 
@@ -38,6 +40,10 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import KelGroups.Kel (MemberKel, currentKeys, kelHome, kelIntroduction, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
+import Keri.Cesr.Decode qualified as Cesr
+import Keri.Cesr.DerivationCode (DerivationCode (Blake2bDigest))
+import Keri.Cesr.Encode qualified as Cesr
+import Keri.Cesr.Primitive (Primitive (..))
 import Keri.Crypto.Digest (computeSaid)
 import Keri.Event (Event (..), InceptionData (..))
 import Keri.Kel (SignedEvent (..))
@@ -78,6 +84,13 @@ data Unchecked
     | NotAMemberThere
     | NotSignedByThem
     deriving stock (Eq, Show)
+
+-- | The name the page has a sentence for, in each of its languages.
+uncheckedName :: Unchecked -> Text
+uncheckedName = \case
+    NotOfThisRequest -> "notOfThisRequest"
+    NotAMemberThere -> "notAMemberThere"
+    NotSignedByThem -> "notSignedByThem"
 
 -- | The reason, as an admin reads it.
 uncheckedReason :: Unchecked -> Text
@@ -137,6 +150,14 @@ writeRequest Request{requestGroup, requestEvent, introduction} =
             , "nonce" .= nonceOf
             , "signature" .= signature
             ]
+
+{- | Whether this is written as an identifier is: a digest, in the one way
+it is written. A group is named by the identifier of who founded it.
+-}
+isIdentifier :: Text -> Bool
+isIdentifier text = case Cesr.decode text of
+    Right primitive@Primitive{code} -> code == Blake2bDigest && Cesr.encode primitive == text
+    Left _ -> False
 
 -- | A request as pasted, with whatever spaces came with it.
 readRequest :: Text -> Either Text Request

@@ -1,5 +1,7 @@
-# Three people in three browser profiles, from election to refund, one person
-# with one identity in several browsers, and one who asks for a group on a server that gives them on request, against the program
+# Three people in three browser profiles, from election to refund; one person
+# with one identity in several browsers; one who asks for a group on a server
+# that gives them on request; and what the page must be able to finish: against
+# the program
 # as it is released: the one built here, or the one named in
 # REACTIVEGAS.
 {
@@ -7,7 +9,13 @@
   reactivegas,
   journey,
   asking,
+  finishing,
+  offers,
+  loader,
+  languages,
+  sweep,
   carrying,
+  people,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
@@ -16,23 +24,53 @@ let
     const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
+    const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
+    const offers = eval(fs.readFileSync("${offers}", "utf8"));
+    const languages = eval(fs.readFileSync("${languages}", "utf8"));
+    const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
+    const people = eval(fs.readFileSync("${people}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
-    const [open, onRequest, program, data] = process.argv.slice(2);
+    const [open, onRequest, program, data, folder] = process.argv.slice(2);
+    // The command line as of almost five minutes ago: the oldest the server takes
+    const past = (who, ...args) =>
+      execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
     (async () => {
-      const browser = await chromium.launch({ channel: "chromium" });
+      // a browser each: two runs sharing one would share its clipboard
+      const browsers = {};
       try {
-        const visit = async (address) => {
-          const page = await browser.newPage();
+        for (const code of ["en", "it"]) browsers[code] = await chromium.launch({ channel: "chromium" });
+        // the page's own words, to find what it shows
+        const source = await (await fetch(open + "words.js")).text();
+        const { speaking } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+        const visit = async (address, locale) => {
+          const context = await browsers[locale].newContext({ locale });
+          const page = await context.newPage();
           await page.goto(address);
           return page;
         };
-        console.log(JSON.stringify(await journey(await visit(open)), null, 2));
-        console.log(await carrying(await visit(open)));
-        console.log(await asking(await visit(onRequest), allow));
+        // the journeys share no group: the same ones in each language, side by side
+        const inLanguage = async (code) => {
+          const words = speaking(code);
+          const done = await Promise.all([
+            journey(await visit(open, code), people, words).then((r) => JSON.stringify(r)),
+            carrying(await visit(open, code), words),
+            asking(await visit(onRequest, code), allow, words),
+            finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
+            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
+          ]);
+          return done.map((line) => code + ": " + line).join("\n");
+        };
+        const said = await Promise.all([
+          inLanguage("en"),
+          inLanguage("it"),
+          languages(await visit(open, "en"), { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8")),
+        ]);
+        console.log(said.join("\n"));
       } finally {
-        await browser.close();
+        await Promise.all(Object.values(browsers).map((browser) => browser.close()));
       }
     })().catch((e) => {
       console.error(e);
@@ -45,6 +83,7 @@ pkgs.writeShellApplication {
   runtimeInputs = [
     pkgs.coreutils
     pkgs.curl
+    pkgs.libfaketime
     pkgs.nodejs_20
     reactivegas
   ];
@@ -62,7 +101,7 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    timeout 120 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
-      "$program" "$folder/asked.db"
+    timeout 240 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+      "$program" "$folder/asked.db" "$folder"
   '';
 }

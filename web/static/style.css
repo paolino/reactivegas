@@ -12,7 +12,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
 main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
-header { display: flex; align-items: baseline; justify-content: space-between; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .6rem; }
+header select { width: auto; margin-left: auto; }
 h1 { font-size: 1.4rem; margin: .5rem 0; }
 h2 { font-size: 1.1rem; margin: 0 0 .5rem; overflow-wrap: anywhere; }
 p { margin: .35rem 0; overflow-wrap: anywhere; }
@@ -27,10 +28,15 @@ label { display: block; margin-top: .6rem; flex: 1 1 12rem; }
 .row label { margin-top: 0; }
 label > span { display: block; font-size: .92rem; color: var(--soft); }
 input, select, textarea { width: 100%; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: .4rem; padding: .5rem; min-height: 2.75rem; }
-button, a.button { font: inherit; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--act); border-radius: .4rem; background: var(--act); color: var(--act-ink); cursor: pointer; }
-a.button { display: inline-block; text-decoration: none; line-height: 1.7; }
+button, a.button, label.button { font: inherit; min-height: 2.75rem; padding: .4rem 1rem; border: 1px solid var(--act); border-radius: .4rem; background: var(--act); color: var(--act-ink); cursor: pointer; }
+a.button, label.button { display: inline-block; text-decoration: none; line-height: 1.7; }
+label.button { flex: 0 0 auto; margin-top: 0; position: relative; }
+/* a long file name wraps inside its card */
+.row > .note { min-width: 0; overflow-wrap: anywhere; }
+label.button:focus-within { outline: 3px solid var(--act); outline-offset: 2px; }
+.unseen { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; overflow: hidden; }
 a { color: var(--act); }
-a.button { color: var(--act-ink); }
+a.button, label.button { color: var(--act-ink); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
 code { display: block; overflow-wrap: anywhere; background: var(--paper); border-radius: .4rem; padding: .5rem; font-size: .85rem; }
