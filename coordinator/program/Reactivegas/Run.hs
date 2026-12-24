@@ -16,12 +16,14 @@ module Reactivegas.Run (
 ) where
 
 import Control.Concurrent (threadDelay)
-import Control.Exception (Exception, throwIO)
+import Control.Exception (Exception, bracket_, throwIO)
 import Control.Monad (unless, when)
-import Data.Aeson (object, (.=))
+import Crypto.Random (getRandomBytes)
+import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
+import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (for_)
-import Data.List (find)
+import Data.List (find, nub)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
 import Data.Text (Text)
@@ -29,6 +31,7 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Time.Clock.POSIX (getPOSIXTime)
+import Data.Traversable (for)
 import KelGroups.Group (
     Config (Config),
     Group (..),
@@ -49,6 +52,8 @@ import Reactivegas.Home (Home (..), changeHome, createHome, homeFolder, readHome
 import Reactivegas.Home qualified as Home
 import Reactivegas.Identity (inception, interaction, newSeed, rotation)
 import Reactivegas.Json (encodeEvent, encodeMoney)
+import Reactivegas.Locked (Kept (Kept, secrets), Opener (place), lock, open, opener, seal, signChange, unlock)
+import Reactivegas.Locked qualified as Locked
 import Reactivegas.Money (
     Authorization (..),
     Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash),
@@ -61,6 +66,7 @@ import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
     GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, MakeAdmin, Show', UnmakeAdmin, Use),
+    IdentityCommand (..),
     Majority (..),
     MoneyCommand,
     Options (Options),
@@ -72,7 +78,8 @@ import Reactivegas.Options qualified as Options
 import Reactivegas.Report (describe, report)
 import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
-import System.Directory (doesFileExist)
+import System.Directory (doesFileExist, doesPathExist)
+import System.IO (hFlush, hIsTerminalDevice, hSetEcho, stderr, stdin)
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -100,7 +107,9 @@ run (Options folder' command) = do
             -- A whole identifier can be named before its owner is in the group
             i <- if T.length who == 44 then pure who else resolve h others who
             keep folder $ \h' -> h'{names = Map.insert i name (names h')}
+            known folder >>= refreshCopy folder
             T.putStrLn (name <> " is " <> i)
+        InIdentity c -> inIdentity folder c
         InGroup c -> known folder >>= \h -> inGroup folder h c
         InMoney c -> known folder >>= (`inMoney` c)
         InPurchase c -> known folder >>= (`inPurchase` c)
@@ -159,6 +168,7 @@ join folder address = do
                 , seeds
                 , group = Nothing
                 , names = Map.singleton prefix "me"
+                , copy = Nothing
                 }
     unless new $ keep folder (\h -> h{server = address})
     believed (announce server event)
@@ -177,11 +187,148 @@ changeKey folder h = do
     server <- connect (Home.server h)
     kel <- believed (fetchHistory server (identity h))
     fresh <- newSeed
-    event <- maybe (stop "The keys kept here are not the ones in use.") pure $ rotation (seeds h) fresh kel
+    event <- maybe wrongKeys pure $ rotation (seeds h) fresh kel
     -- Saved before it is announced: no interruption can lose it.
     keep folder $ \h' -> h'{seeds = seeds h' <> [fresh]}
+    -- The copy has the new key before the group knows it, for the same reason
+    known folder >>= refreshCopy folder
     believed (announce server event)
     T.putStrLn "Your key was replaced. The old one signs nothing any more."
+    T.putStrLn "A file saved before no longer works: write a new one with identity save."
+
+wrongKeys :: IO a
+wrongKeys =
+    stop
+        "Your key was replaced on another computer or browser. Bring the new one here with identity download, or identity load."
+
+-- --------------------------------------------------------
+-- The identity on other computers and browsers
+-- --------------------------------------------------------
+
+inIdentity :: FilePath -> IdentityCommand -> IO ()
+inIdentity folder = \case
+    Save file -> do
+        h <- known folder
+        there <- doesPathExist file
+        when there $ stop (T.pack file <> " is already there.")
+        password <- newPassword
+        salt <- getRandomBytes 16
+        nonce <- getRandomBytes 24
+        locked <- maybe (stop "The identity could not be locked.") pure (lock salt nonce password (kept h))
+        LB.writeFile file (encode locked)
+        T.putStrLn ("Your identity is in " <> T.pack file <> ". Whoever has this file and the password signs as you.")
+        T.putStrLn "Nobody can recover the password."
+    Load address file -> do
+        content <- LB.readFile file
+        value <- maybe (stop (T.pack file <> " is not a locked identity.")) pure (decode content)
+        password <- askPassword "Password: "
+        k <- maybe wrongPassword pure (unlock password value)
+        settle folder address Nothing k
+    Upload name -> do
+        h <- known folder
+        password <- newPassword
+        by <- maybe wrongPassword pure (opener name password)
+        putCopy h by (Just (kept h))
+        keep folder $ \h' -> h'{copy = Just by}
+        T.putStrLn "A locked copy of your identity is on the server. Open it anywhere with this name and password."
+        T.putStrLn "Nobody can recover the password."
+    Download address name -> do
+        server <- connect address
+        password <- askPassword "Password: "
+        by <- maybe wrongPassword pure (opener name password)
+        found <- believed (fetchCopy server (place by))
+        sealed <- maybe (stop "There is no copy for this name and password.") pure found
+        k <- maybe wrongPassword pure (open by sealed)
+        settle folder address (Just by) k
+    DeleteCopy -> do
+        h <- known folder
+        by <- maybe (stop "This computer knows of no copy on the server.") pure (copy h)
+        putCopy h by Nothing
+        keep folder $ \h' -> h'{copy = Nothing}
+        T.putStrLn "The copy on the server is deleted. Your identity is still here."
+  where
+    wrongPassword = stop "This does not open: the password is another one, or the content is damaged."
+    newPassword = do
+        one <- askPassword "Password (several words are better than one): "
+        when (T.null one) $ stop "No password was given."
+        two <- askPassword "The same again: "
+        unless (one == two) $ stop "The two are different."
+        pure one
+
+kept :: Home -> Kept
+kept Home{identity, seeds, names} = Kept{Locked.identity = identity, secrets = seeds, Locked.names = names}
+
+-- | Use here an identity that was opened, beside what is already here of it.
+settle :: FilePath -> Text -> Maybe Opener -> Kept -> IO ()
+settle folder address by k = do
+    server <- connect address
+    _ <- believed (fetchHistory server (Locked.identity k))
+    new <-
+        createHome
+            folder
+            Home
+                { server = address
+                , identity = Locked.identity k
+                , seeds = secrets k
+                , group = Nothing
+                , names = Locked.names k
+                , copy = by
+                }
+    unless new $ do
+        h <- known folder
+        unless (identity h == Locked.identity k) $
+            stop ("There is another identity in " <> T.pack folder <> ". Use another --home for this one.")
+        keep folder $ \h' ->
+            h'
+                { server = address
+                , seeds = nub (seeds h' <> secrets k)
+                , names = names h' <> Locked.names k
+                , copy = maybe (copy h') Just by
+                }
+    T.putStrLn "Your identity is here:"
+    T.putStrLn (Locked.identity k)
+
+{- | Bring the copy on the server up to date. If it is no longer where this
+computer left it, its owner changed its password or deleted it elsewhere:
+it is not put back.
+-}
+refreshCopy :: FilePath -> Home -> IO ()
+refreshCopy folder h = for_ (copy h) $ \by -> do
+    server <- connect (Home.server h)
+    found <- believed (fetchCopy server (place by))
+    case found >>= open by of
+        Nothing -> do
+            keep folder $ \h' -> h'{copy = Nothing}
+            T.putStrLn "The copy on the server was deleted or has another password now: this computer no longer updates it."
+        Just there -> putCopy h by (Just (kept h{names = names h <> Locked.names there}))
+
+putCopy :: Home -> Opener -> Maybe Kept -> IO ()
+putCopy h by k = do
+    server <- connect (Home.server h)
+    kel <- believed (fetchHistory server (identity h))
+    time <- floor . (* 1000) <$> getPOSIXTime
+    nonce <- getRandomBytes 24
+    sealed <- for k $ maybe (stop "The identity could not be locked.") pure . seal nonce by
+    change <-
+        maybe wrongKeys pure . signChange (seeds h) kel $
+            Locked.Change
+                { Locked.changeIdentity = identity h
+                , Locked.changeTime = time
+                , Locked.changePlace = place by
+                , Locked.changeCopy = sealed
+                }
+    believed (changeCopy server change)
+
+-- | A password, not shown while it is typed.
+askPassword :: Text -> IO Text
+askPassword prompt = do
+    typed <- hIsTerminalDevice stdin
+    if typed
+        then do
+            T.hPutStr stderr prompt
+            hFlush stderr
+            bracket_ (hSetEcho stdin False) (hSetEcho stdin True >> T.hPutStrLn stderr "") (T.hGetLine stdin)
+        else T.hGetLine stdin
 
 believed :: IO (Either Problem a) -> IO a
 believed act =
@@ -305,7 +452,7 @@ send h tried time place payload = do
         Just digest -> pure (digest, Right ())
         Nothing -> do
             event <-
-                maybe (stop "The keys kept here are not the ones in use.") pure $
+                maybe wrongKeys pure $
                     interaction (seeds h) (actionAnchor time place payload) kel
             (,) (eventDigest (Keri.event event)) <$> submit server event
 

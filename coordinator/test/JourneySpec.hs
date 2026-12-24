@@ -102,6 +102,51 @@ main = hspec $
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "donate", "2"] "2.00 added"
 
+        it "follows its owner to another computer, and back after a new key" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            let typed who password args = commandWith (unlines [password, password]) w who args
+                done r want = do
+                    (code, out, err) <- r
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    out `shouldSatisfy` (want `isInfixOf`)
+                stopped r want = do
+                    (code, _, err) <- r
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` (want `isInfixOf`)
+                at = ["--server", address w]
+                here = "Your identity is here"
+            done (typed "anna" "a b c" ["identity", "upload", "Anna"]) "on the server"
+            stopped (typed "phone" "a b d" (["identity", "download", "anna"] <> at)) "no copy for this name and password"
+            done (typed "phone" "a b c" (["identity", "download", "anna"] <> at)) here
+            -- The group is not in the copy; the names are
+            group <- (!! 1) . words <$> output w "anna" ["group", "show"]
+            says w "phone" ["group", "use", group] ""
+            says w "phone" ["money", "deposit", "bruno", "1"] "1.00 deposited by bruno"
+            says w "anna" ["money", "deposit", "bruno", "2"] "2.00 deposited by bruno"
+            -- A key replaced on one is brought to the other
+            says w "phone" ["new-key"] "replaced"
+            refuses w "anna" ["money", "donate", "2"] "replaced on another computer"
+            done (typed "anna" "a b c" (["identity", "download", "anna"] <> at)) here
+            says w "anna" ["money", "donate", "2"] "2.00 added"
+            -- Another password: the old one opens nothing, and is not put back
+            done (typed "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
+            says w "phone" ["name", snd bruno, "Bruno"] "no longer updates it"
+            stopped (typed "tablet" "a b c" (["identity", "download", "anna"] <> at)) "no copy"
+            done (typed "tablet" "d e f" (["identity", "download", "anna"] <> at)) here
+            -- Nobody else takes the same name and password, or her place
+            stopped (typed "bruno" "d e f" ["identity", "upload", "anna"]) "another name"
+            stopped (typed "bruno" "d e f" (["identity", "download", "anna"] <> at)) "another identity"
+            says w "anna" ["identity", "delete-copy"] "is deleted"
+            stopped (typed "desk" "d e f" (["identity", "download", "anna"] <> at)) "no copy"
+            -- By file
+            let file = folderOf w </> "anna.identity"
+            done (typed "anna" "g" ["identity", "save", file]) "signs as you"
+            stopped (typed "anna" "g" ["identity", "save", file]) "already there"
+            stopped (typed "desk" "h" (["identity", "load", file] <> at)) "does not open"
+            done (typed "desk" "g" (["identity", "load", file] <> at)) here
+            says w "desk" ["whoami"] (snd anna)
+
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
             start w anna [bruno]
@@ -329,8 +374,12 @@ freePort = do
     pure p
 
 command :: World -> String -> [String] -> IO (ExitCode, String, String)
-command w who args =
-    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) ""
+command = commandWith ""
+
+-- | The same, with something typed.
+commandWith :: String -> World -> String -> [String] -> IO (ExitCode, String, String)
+commandWith typed w who args =
+    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) typed
 
 output :: World -> String -> [String] -> IO String
 output w who args = do
