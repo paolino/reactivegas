@@ -266,6 +266,13 @@ def bobGone : World :=
 #guard openQuestions
   (vote (vote bobGone alice (.revoke bob) [carol, dora]) alice (.grant bob)
     [carol, dora]) == some [("q", [])]
+-- bob removed while silent: the assent goes too, and stays gone once bob is
+-- added and made admin again.
+#guard openQuestions (vote bobGone alice (.remove bob) [carol, dora]) ==
+  some [("q", [])]
+#guard openQuestions
+  (vote (run (vote bobGone alice (.remove bob) [carol, dora]) alice (.add bob))
+    alice (.grant bob) [carol, dora]) == some [("q", [])]
 
 /-! ## With nobody present, no question is decided -/
 

@@ -503,6 +503,22 @@ structure Directed where
   /-- Each move with the seconds since the one before. -/
   moves : List (Nat × Move)
 
+/-- The group decides about a purchase with a pledge in it; a member without the
+role uses the decision, then an admin does. -/
+def usedByMember (shows : String) (ballot : Ballot) (use : AppEvent) :
+    Directed :=
+  { shows
+    moves :=
+      [ (1, .money "anna" (.deposit "dora" 20))
+      , (1, .money "anna" (.openPurchase 0))
+      , (1, .money "dora" (.pledge "dora" 0 15))
+      , (1, .money "anna" (.acceptPledge "dora" 0))
+      , (1, .money "anna" (.openBound "q" .collective (.permission 0)))
+      , (1, .money "anna" (.cast "q" ballot))
+      , (1, .money "bruno" (.cast "q" ballot))
+      , (1, .money "dora" use)
+      , (1, .money "anna" use) ] }
+
 def directed : List Directed :=
   [ { shows := "nobody pledges another's money or nothing, and only the purchase's admin accepts and pays"
     , moves :=
@@ -699,7 +715,39 @@ def directed : List Directed :=
         , (1, .group "carla" (.approve 8))
         , (1, .group "anna" (.propose (.configure ⟨500, 400, .moreThan 1 2⟩)))
         , (1, .group "bruno" (.approve 11))
-        , (498, .group "dora" (.approve 11)) ] } ]
+        , (498, .group "dora" (.approve 11)) ] }
+  , { shows := "a silent admin who is removed loses the yes they gave"
+    , moves :=
+        [ (1, .money "bruno" (.openPurchase 0))
+        , (1, .money "bruno" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .assent))
+        , (800, .group "bruno" .present)
+        , (1, .group "carla" .present)
+        , (201, .group "carla" (.propose (.remove 1)))
+        , (1, .group "bruno" (.approve 13))
+        , (1, .money "bruno" (.cast "q" .assent))
+        , (699, .group "bruno" .present)
+        , (1, .money "bruno" (.grantPermission 0))
+        , (1, .money "carla" (.cast "q" .assent))
+        , (1, .money "bruno" (.grantPermission 0)) ] }
+  , { shows := "a silent admin who is removed takes their no with them"
+    , moves :=
+        [ (1, .money "bruno" (.openPurchase 0))
+        , (1, .money "bruno" (.openBound "q" .collective (.permission 0)))
+        , (1, .money "anna" (.cast "q" .dissent))
+        , (800, .group "bruno" .present)
+        , (1, .group "carla" .present)
+        , (201, .group "carla" (.propose (.remove 1)))
+        , (1, .group "bruno" (.approve 13))
+        , (1, .money "bruno" (.cast "q" .dissent))
+        , (699, .group "bruno" .present)
+        , (1, .money "bruno" (.denyPermission 0))
+        , (1, .money "carla" (.cast "q" .dissent))
+        , (1, .money "bruno" (.denyPermission 0)) ] }
+  , usedByMember "only an admin uses a permission the group gave"
+      .assent (.grantPermission 0)
+  , usedByMember "only an admin uses a permission the group refused"
+      .dissent (.denyPermission 0) ]
 
 /-- The history, its first step carrying what it shows. -/
 def told (d : Directed) : List Json :=

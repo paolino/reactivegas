@@ -200,7 +200,7 @@ spec = describe "the histories judged by the Lean model" $ do
         reasons \\ Set.toList seen `shouldBe` []
         Set.toList seen \\ reasons `shouldBe` []
     it "hold a directed history for each case they name" $
-        length [() | Step{shows' = Just _} <- steps] `shouldBe` 22
+        length [() | Step{shows' = Just _} <- steps] `shouldBe` 26
     it "meet each situation the group's rules bring" $ do
         let seen =
                 Map.fromListWith
