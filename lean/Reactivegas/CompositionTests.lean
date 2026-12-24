@@ -833,10 +833,11 @@ def checkL7c_continuationGuards : Bool :=
 /-- Collection 1 with pledges, and no question about it yet. -/
 def beforeAsking : List (KelGroups.Key × Ev) := l7Funding ++ l7Escrow alice
 
-/-- Ask about `target` and have it refused: its proposer renounces. -/
+/-- Ask about `target` and have two admins refuse. -/
 def answeredNo (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
     List (KelGroups.Key × Ev) :=
-  [AS bob (.openBound qid .collective target), AS bob (.renounce qid)]
+  [ AS bob (.openBound qid .collective target), AS bob (.cast qid .dissent),
+    AS alice (.cast qid .dissent) ]
 
 /-- Ask about `target` and have two admins agree. -/
 def answeredYes (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
@@ -878,6 +879,32 @@ def checkLatestShare : Bool :=
       ++ [AS alice (.backdonate 10)]) (.backdonate 10))
 
 #guard checkLatestShare
+
+/-- Ask about `target` and take the question back before anyone votes. -/
+def withdrawn (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
+    List (KelGroups.Key × Ev) :=
+  [AS bob (.openBound qid .collective target), AS bob (.renounce qid)]
+
+/-- Ask about `target` and remove the asker before anyone votes. -/
+def askerRemoved (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
+    List (KelGroups.Key × Ev) :=
+  [AS bob (.openBound qid .collective target)] ++ l7DepartPending ++ [l7DepartStep]
+
+/-- A question nobody voted on takes nothing back: withdrawn, or its asker
+removed, the earlier answer stays usable. With no earlier one it leaves its
+no. -/
+def checkUnvotedKeeps : Bool :=
+  [withdrawn, askerRemoved].all fun unvoted =>
+    let one : EconomicTarget := .permission 1
+    let ten : EconomicTarget := .backdonation 10
+    appliedAfter (answeredYes "q" one ++ unvoted "r" one) (.grantPermission 1)
+      && !(appliedAfter (answeredYes "q" one ++ unvoted "r" one) (.denyPermission 1))
+      && appliedAfter (answeredNo "q" one ++ unvoted "r" one) (.denyPermission 1)
+      && appliedAfter (unvoted "r" one) (.denyPermission 1)
+      && appliedAfter (answeredYes "q" ten ++ unvoted "r" ten) (.backdonate 10)
+      && !(appliedAfter (unvoted "q" ten) (.backdonate 10))
+
+#guard checkUnvotedKeeps
 
 /-- Another question about the collection that is asked keeps the unused
 refusal; one that closes ends the continuation. -/

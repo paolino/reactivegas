@@ -533,6 +533,13 @@ def pledged : List (Nat × Move) :=
   , (1, .money "dora" (.pledge "dora" 0 15))
   , (1, .money "anna" (.acceptPledge "dora" 0)) ]
 
+/-- A yes about the purchase and a yes about a share of 2, neither used. -/
+def approved : List (Nat × Move) :=
+  [ (1, .money "anna" (.donate 50)) ]
+    ++ pledged
+    ++ answered "q" (.permission 0) .assent
+    ++ answered "s" (.backdonation 2) .assent
+
 def directed : List Directed :=
   [ { shows := "nobody pledges another's money or nothing, and only the purchase's admin accepts and pays"
     , moves :=
@@ -785,13 +792,39 @@ def directed : List Directed :=
           ++ [ (1, .money "anna" (.openBound "r" .collective (.permission 0)))
              , (1, .money "anna" (.cast "r" .dissent))
              , (1, .money "anna" (.grantPermission 0)) ] }
-  , { shows := "a question asked again and withdrawn takes the earlier yes back"
+  , { shows := "a question asked again and withdrawn leaves the earlier yes"
     , moves :=
-        pledged
-          ++ answered "q" (.permission 0) .assent
+        approved
           ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
              , (1, .money "bruno" (.renounce "r"))
-             , (1, .money "anna" (.grantPermission 0)) ] }
+             , (1, .money "bruno" (.openBound "t" .collective (.backdonation 2)))
+             , (1, .money "bruno" (.renounce "t"))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "an admin who asks again and leaves takes nothing back"
+    , moves :=
+        approved
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.openBound "t" .collective (.backdonation 2)))
+             , (1, .group "bruno" .leave)
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "an admin who asks again and is removed takes nothing back"
+    , moves :=
+        approved
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.openBound "t" .collective (.backdonation 2)))
+             , (1, .group "anna" (.propose (.remove 2)))
+             , (1, .group "carla" (.approve 21))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "a question withdrawn before any vote still lets the purchase be closed"
+    , moves :=
+        pledged
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.renounce "r"))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.denyPermission 0)) ] }
   , { shows := "after a no, the buyer can still pay a purchase already ready"
     , moves :=
         pledged

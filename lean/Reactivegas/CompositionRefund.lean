@@ -3,13 +3,14 @@ import Reactivegas.CompositionRoot
 /-!
 # A negative authorization for a permission is held until spent or replaced
 
-The closures a proposer's renounce or departure forces are negative closures
-like any other, so they mint a negative authorization when their question was
-bound to a collection's permission, and a responsabile's `denyPermission` spends
-it, refunding every pledge to its owner. It is replaced only by the answer of a
-later closure about the same collection. This module states and proves that for
-the production step `Reactivegas.apply`, on top of the provenance machinery of
-`Reactivegas.CompositionRoot`; it changes no production definition.
+The closures a proposer's renounce or departure forces are negative closures.
+When nothing is held about the collection they mint a negative authorization for
+its permission, and a responsabile's `denyPermission` spends it, refunding every
+pledge to its owner. A held negative authorization is replaced only by the
+answer of a later question about the same collection that the votes decided.
+This module states and proves that for the production step `Reactivegas.apply`,
+on top of the provenance machinery of `Reactivegas.CompositionRoot`; it changes
+no production definition.
 
 Status: enforced: PROVED-IN-MODEL.
 -/
@@ -22,15 +23,17 @@ open KelGroups.Sovereign (Action Assumptions Ident Payload concrete)
 /-! ### No stranding until replaced
 
 A negative closure of a question bound to collection `c` mints a negative
-authorization for `c` (`syncAuth`). Three things take it away: spending it (an
-applied `denyPermission c`), the departure of `c`, and the closure of another
-question about `c`, whose answer replaces it. Spending it refunds every pledge
-of `c` to its owner. The statements below are about the production step; none
+authorization for `c` (`syncAuth`) when the votes decided it or nothing is held
+about `c`. Three things take it away: spending it (an applied
+`denyPermission c`), the departure of `c`, and another question about `c` that
+the votes decide, whose answer replaces it. A question withdrawn, or closed
+because its asker went, takes nothing away. Spending it refunds every pledge of
+`c` to its owner. The statements below are about the production step; none
 changes a production definition.
 
 The binding is not kept after the closure, so the statement is about a step and
 its continuation: `closesNegativeBound` names the closing step, `runHolding` the
-steps after it that keep `c`, do not spend and close nothing else about it. -/
+steps after it that keep `c`, do not spend and decide nothing else about it. -/
 
 /-- The application event an action carries, if it carries one the rules read. -/
 def eventOf (action : Action) : Option AppEvent :=
@@ -45,67 +48,72 @@ def bindingsAt (s : State) : Option AppEvent →
   | some (.openBound q _ target) => (q, target) :: s.bindings
   | _ => s.bindings
 
-/-- The step from payload `pre` to payload `post` closed a question about `t`:
-one whose id is new to the closure log and which was bound to `t`. -/
-def closesAbout (pre post : State) (event : Option AppEvent)
+/-- The votes decided a question about `t` in the step from payload `pre` to
+payload `post`: one whose id is new to the closure log and which was bound to
+`t`. -/
+def decidesAbout (pre post : State) (event : Option AppEvent)
     (t : EconomicTarget) : Bool :=
   post.votes.closed.any (fun r =>
     !(pre.votes.closed.any (fun p => p.questionId == r.questionId))
+      && votesDecided r.cause
       && (bindingsAt pre event).any (fun b => decide (b = (r.questionId, t))))
 
-/- Nothing that closed between `pre` and `post` was bound to `t` in
-`bindings`. A notation, not a definition: it names no predicate; `closesAbout`
+/- Nothing the votes decided between `pre` and `post` was bound to `t` in
+`bindings`. A notation, not a definition: it names no predicate; `decidesAbout`
 is the executable form. -/
-local macro "NothingClosedAbout " t:term:max ppSpace bindings:term:max ppSpace
+local macro "NothingDecidedAbout " t:term:max ppSpace bindings:term:max ppSpace
     pre:term:max ppSpace post:term:max : term =>
   `(∀ r ∈ ($post).closed, (∀ p ∈ ($pre).closed, p.questionId ≠ r.questionId) →
-      (r.questionId, $t) ∉ $bindings)
+      votesDecided r.cause = true → (r.questionId, $t) ∉ $bindings)
 
-theorem closesAbout_false_iff (pre post : State) (event : Option AppEvent)
+theorem decidesAbout_false_iff (pre post : State) (event : Option AppEvent)
     (t : EconomicTarget) :
-    closesAbout pre post event t = false ↔
-      NothingClosedAbout t (bindingsAt pre event) pre.votes post.votes := by
-  unfold closesAbout
+    decidesAbout pre post event t = false ↔
+      NothingDecidedAbout t (bindingsAt pre event) pre.votes post.votes := by
+  unfold decidesAbout
   rw [List.any_eq_false]
   constructor
-  · intro h r hr hfresh hmem
+  · intro h r hr hfresh hd hmem
     apply h r hr
-    rw [Bool.and_eq_true]
-    refine ⟨?_, List.any_eq_true.mpr ⟨_, hmem, by simp⟩⟩
+    rw [Bool.and_eq_true, Bool.and_eq_true]
+    refine ⟨⟨?_, hd⟩, List.any_eq_true.mpr ⟨_, hmem, by simp⟩⟩
     rw [Bool.not_eq_true', Bool.eq_false_iff]
     intro hany
     obtain ⟨p, hp, hpq⟩ := List.any_eq_true.mp hany
     exact hfresh p hp (beq_iff_eq.mp hpq)
   · intro h r hr hboth
     rw [Bool.and_eq_true] at hboth
-    obtain ⟨hnew, hany⟩ := hboth
+    rw [Bool.and_eq_true] at hboth
+    obtain ⟨⟨hnew, hd⟩, hany⟩ := hboth
     obtain ⟨b, hb, hbt⟩ := List.any_eq_true.mp hany
     rw [of_decide_eq_true hbt] at hb
-    refine h r hr (fun p hp hpq => ?_) hb
+    refine h r hr (fun p hp hpq => ?_) hd hb
     have hold : (pre.votes.closed.any
         fun p => p.questionId == r.questionId) = true :=
       List.any_eq_true.mpr ⟨p, hp, beq_iff_eq.mpr hpq⟩
     rw [hold] at hnew
     exact Bool.noConfusion hnew
 
-/-- A part of a step that closed nothing about `t` closed nothing about it
-either. -/
-theorem nothingClosedAbout_part {t : EconomicTarget}
+/-- A part of a step in which the votes decided nothing about `t` decided nothing
+about it either. -/
+theorem nothingDecidedAbout_part {t : EconomicTarget}
     {all part : List (KelGroups.Vote.QuestionId × EconomicTarget)}
     {v0 v1 v2 v3 : KelGroups.Vote.VoteState}
-    (h : NothingClosedAbout t all v0 v3) (hb : ∀ b ∈ part, b ∈ all)
+    (h : NothingDecidedAbout t all v0 v3) (hb : ∀ b ∈ part, b ∈ all)
     (h0 : ∀ r ∈ v0.closed, r ∈ v1.closed) (h3 : ∀ r ∈ v2.closed, r ∈ v3.closed) :
-    NothingClosedAbout t part v1 v2 :=
-  fun r hr hfresh hmem =>
-    h r (h3 r hr) (fun p hp => hfresh p (h0 p hp)) (hb _ hmem)
+    NothingDecidedAbout t part v1 v2 :=
+  fun r hr hfresh hd hmem =>
+    h r (h3 r hr) (fun p hp => hfresh p (h0 p hp)) hd (hb _ hmem)
 
 /-- A step from payload `pre` to payload `post` closed question `qid` negatively
 while it was bound to the permission of collection `c`, closed no other question
 about `c`, and `c` is still present afterwards. The question id is new to the
-closure log. -/
+closure log. The votes decided it, or nothing was held about `c` before the
+step: otherwise the earlier answer stays and the closure leaves none. -/
 def closesNegativeBound (pre post : State) (event : Option AppEvent) (c : CollId)
     (qid : KelGroups.Vote.QuestionId) : Bool :=
-  decide (∃ r ∈ post.votes.closed, r.questionId = qid ∧ r.verdict = .negative)
+  decide (∃ r ∈ post.votes.closed, r.questionId = qid ∧ r.verdict = .negative
+      ∧ (votesDecided r.cause = true ∨ ∀ a ∈ pre.live, a.target ≠ .permission c))
     && decide (∀ p ∈ pre.votes.closed, p.questionId ≠ qid)
     && decide (List.lookup qid (bindingsAt pre event) = some (.permission c))
     && targetPresent post (.permission c)
@@ -115,8 +123,8 @@ def closesNegativeBound (pre post : State) (event : Option AppEvent) (c : CollId
             r.questionId = qid ∧ r.verdict = .negative)
 
 /-- Replay actions through the production step while each is admitted, none is
-an applied `denyPermission c` (the spend), none closes a question about `c` (a
-replacement), and collection `c` is there both when the action meets the state
+an applied `denyPermission c` (the spend), the votes decide no question about `c`
+in any (a replacement), and collection `c` is there both when the action meets the state
 and afterwards; `none` at the first step that fails any of these. -/
 def runHolding (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
     (C : Assumptions) (skew : Nat) (c : CollId) :
@@ -129,7 +137,7 @@ def runHolding (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
           if out = .applied ∧ eventOf action = some (.denyPermission c) then none
           else if targetPresent (met name auth C skew gs action) (.permission c)
               && targetPresent next.appFold (.permission c)
-              && !closesAbout gs.appFold next.appFold (eventOf action)
+              && !decidesAbout gs.appFold next.appFold (eventOf action)
                 (.permission c) then
             runHolding name auth C skew c next rest
           else none
@@ -159,17 +167,18 @@ theorem mem_of_lookup {k : KelGroups.Vote.QuestionId} {v : EconomicTarget} :
       exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ (mem_of_lookup h)
 
-theorem mem_mintedBy {s : State} {votes : KelGroups.Vote.VoteState} {m : LiveAuth}
-    (h : m ∈ mintedBy s votes) :
+theorem mem_mintedBy {s : State} {votes : KelGroups.Vote.VoteState}
+    {m : LiveAuth × Bool} (h : m ∈ mintedBy s votes) :
     ∃ r ∈ votes.closed, (∀ p ∈ s.votes.closed, p.questionId ≠ r.questionId)
-      ∧ List.lookup r.questionId s.bindings = some m.target
-      ∧ m.questionId = r.questionId ∧ m.verdict = r.verdict := by
+      ∧ List.lookup r.questionId s.bindings = some m.1.target
+      ∧ m.1.questionId = r.questionId ∧ m.1.verdict = r.verdict
+      ∧ m.2 = votesDecided r.cause := by
   simp only [mintedBy] at h
   obtain ⟨r, hr, hmap⟩ := List.mem_filterMap.mp h
   obtain ⟨target, hlook, hrec⟩ := Option.map_eq_some_iff.mp hmap
   obtain ⟨hr, hno⟩ := List.mem_filter.mp hr
   subst hrec
-  refine ⟨r, hr, fun p hp hpq => ?_, hlook, rfl, rfl⟩
+  refine ⟨r, hr, fun p hp hpq => ?_, hlook, rfl, rfl, rfl⟩
   have hany : (s.votes.closed.any fun p => p.questionId == r.questionId) = true :=
     List.any_eq_true.mpr ⟨p, hp, beq_iff_eq.mpr hpq⟩
   rw [hany] at hno
@@ -180,8 +189,8 @@ theorem mintedBy_of_record {s : State} {votes : KelGroups.Vote.VoteState}
     (hr : r ∈ votes.closed)
     (hfresh : ∀ p ∈ s.votes.closed, p.questionId ≠ r.questionId)
     (hb : List.lookup r.questionId s.bindings = some t) :
-    ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
-      ∈ mintedBy s votes := by
+    (({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth),
+        votesDecided r.cause) ∈ mintedBy s votes := by
   simp only [mintedBy]
   refine List.mem_filterMap.mpr ⟨r, List.mem_filter.mpr ⟨hr, ?_⟩, ?_⟩
   · have hno : (s.votes.closed.any fun p => p.questionId == r.questionId) = false := by
@@ -194,7 +203,8 @@ theorem mintedBy_of_record {s : State} {votes : KelGroups.Vote.VoteState}
 
 /-- A closure record new to the log, whose question was bound, puts its
 authorization among the unspent ones, when the step closed no other question
-about the same thing with another answer. -/
+about the same thing with another answer, and the votes decided it or nothing
+was held about the thing. -/
 theorem syncAuth_mints {s : State} {votes : KelGroups.Vote.VoteState}
     {r : KelGroups.Vote.ClosureRecord} {t : EconomicTarget}
     (hr : r ∈ votes.closed)
@@ -203,56 +213,97 @@ theorem syncAuth_mints {s : State} {votes : KelGroups.Vote.VoteState}
     (honly : ∀ r' ∈ votes.closed,
       (∀ p ∈ s.votes.closed, p.questionId ≠ r'.questionId) →
         (r'.questionId, t) ∈ s.bindings →
-          r'.questionId = r.questionId ∧ r'.verdict = r.verdict) :
+          r'.questionId = r.questionId ∧ r'.verdict = r.verdict)
+    (hcount : votesDecided r.cause = true ∨ ∀ a ∈ s.live, a.target ≠ t) :
     ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
       ∈ (syncAuth s votes).live := by
-  have hmine : ({ questionId := r.questionId, target := t, verdict := r.verdict }
-      : LiveAuth) ∈ (mintedBy s votes).filter (fun a => decide (a.target = t)) :=
-    List.mem_filter.mpr ⟨mintedBy_of_record hr hfresh hb, by simp⟩
-  have hall : ∀ m ∈ (mintedBy s votes).filter (fun a => decide (a.target = t)),
-      m = { questionId := r.questionId, target := t, verdict := r.verdict } := by
-    intro m hm
-    obtain ⟨hm, hmt⟩ := List.mem_filter.mp hm
-    have hmt := of_decide_eq_true hmt
-    obtain ⟨r', hr', hf', hl', hq, hv⟩ := mem_mintedBy hm
+  generalize hmk : (LiveAuth.mk r.questionId t r.verdict) = mine
+  have hmine : (mine, votesDecided r.cause) ∈ mintedBy s votes :=
+    hmk ▸ mintedBy_of_record hr hfresh hb
+  have hall : ∀ m ∈ mintedBy s votes, m.1.target = t →
+      m.1 = mine := by
+    intro m hm hmt
+    obtain ⟨r', hr', hf', hl', hq, hv, _⟩ := mem_mintedBy hm
     rw [hmt] at hl'
     obtain ⟨hsq, hsv⟩ := honly r' hr' hf' (mem_of_lookup hl')
-    obtain ⟨q, target, verdict⟩ := m
+    obtain ⟨⟨q, target, verdict⟩, decided⟩ := m
     change q = r'.questionId at hq
     change verdict = r'.verdict at hv
     change target = t at hmt
-    rw [hq, hv, hmt, hsq, hsv]
-  have hheld : ({ questionId := r.questionId, target := t, verdict := r.verdict }
-      : LiveAuth) ∈ (syncAuth s votes).live.filter
+    change ({ questionId := q, target, verdict } : LiveAuth) = _
+    rw [← hmk, hq, hv, hmt, hsq, hsv]
+  have hheld : (mine) ∈ (syncAuth s votes).live.filter
         (fun a => decide (a.target = t)) := by
     rw [syncAuth_about]
     split
     · next x hx =>
-      rw [← hall x (List.mem_of_getLast? hx)]
+      obtain ⟨hx, hxt⟩ := List.mem_filter.mp (List.mem_of_getLast? hx)
+      rw [Bool.and_eq_true] at hxt
+      rw [hall x hx (of_decide_eq_true hxt.1)]
       exact List.mem_singleton_self _
     · next hnone =>
-      rw [List.getLast?_eq_none_iff.mp hnone] at hmine
-      cases hmine
-  exact (List.mem_filter.mp hheld).1
+      have hempty : s.live.filter (fun a => decide (a.target = t)) = [] := by
+        rcases hcount with hd | hfree
+        · have hin : (mine, votesDecided r.cause)
+              ∈ (mintedBy s votes).filter
+                (fun m => decide (m.1.target = t) && m.2) :=
+            List.mem_filter.mpr ⟨hmine, by simp [hd, ← hmk]⟩
+          rw [List.getLast?_eq_none_iff.mp hnone] at hin
+          cases hin
+        · rw [List.filter_eq_nil_iff]
+          intro a ha hat
+          exact hfree a ha (of_decide_eq_true hat)
+      have hin : (mine, votesDecided r.cause)
+          ∈ (mintedBy s votes).filter (fun m => decide (m.1.target = t)) :=
+        List.mem_filter.mpr ⟨hmine, by simp [← hmk]⟩
+      rw [if_pos hempty]
+      cases hh : ((mintedBy s votes).filter
+          (fun m => decide (m.1.target = t))).head? with
+      | none =>
+        rw [List.head?_eq_none_iff.mp hh] at hin
+        cases hin
+      | some x =>
+        obtain ⟨hx, hxt⟩ := List.mem_filter.mp (List.mem_of_head? hh)
+        rw [Option.map_some, hall x hx (of_decide_eq_true hxt)]
+        exact List.mem_singleton_self _
+  exact hmk ▸ (List.mem_filter.mp hheld).1
 
-/-- An unspent authorization stays when the step closed no question about its
-thing. -/
+/-- **A held answer stays** when the votes decided no question about its thing:
+a question withdrawn, or closed because its asker went, takes nothing back. -/
 theorem syncAuth_keeps {s : State} {votes : KelGroups.Vote.VoteState} {a : LiveAuth}
     (ha : a ∈ s.live)
-    (hquiet : NothingClosedAbout a.target s.bindings s.votes votes) :
+    (hquiet : NothingDecidedAbout a.target s.bindings s.votes votes) :
     a ∈ (syncAuth s votes).live := by
   have hnone : (mintedBy s votes).filter
-      (fun b => decide (b.target = a.target)) = [] := by
+      (fun m => decide (m.1.target = a.target) && m.2) = [] := by
     rw [List.filter_eq_nil_iff]
     intro m hm hmt
-    obtain ⟨r, hr, hf, hl, _, _⟩ := mem_mintedBy hm
-    rw [of_decide_eq_true hmt] at hl
-    exact hquiet r hr hf (mem_of_lookup hl)
+    rw [Bool.and_eq_true] at hmt
+    obtain ⟨r, hr, hf, hl, _, _, hd⟩ := mem_mintedBy hm
+    rw [of_decide_eq_true hmt.1] at hl
+    exact hquiet r hr hf (hd ▸ hmt.2) (mem_of_lookup hl)
+  have hin : a ∈ s.live.filter (fun b => decide (b.target = a.target)) :=
+    List.mem_filter.mpr ⟨ha, by simp⟩
   have hheld : a ∈ (syncAuth s votes).live.filter
       (fun b => decide (b.target = a.target)) := by
     rw [syncAuth_about, hnone]
-    exact List.mem_filter.mpr ⟨ha, by simp⟩
+    simp only [List.getLast?_nil]
+    rw [if_neg (List.ne_nil_of_mem hin)]
+    exact hin
   exact (List.mem_filter.mp hheld).1
+
+/-- **A withdrawn question, or one whose asker goes, takes nothing back.** If
+every question about a held answer's thing that closes in a step is closed by
+withdrawal or by its asker's departure, the answer is still held. -/
+theorem syncAuth_keeps_unvoted {s : State} {votes : KelGroups.Vote.VoteState}
+    {a : LiveAuth} (ha : a ∈ s.live)
+    (hcause : ∀ r ∈ votes.closed,
+      (∀ p ∈ s.votes.closed, p.questionId ≠ r.questionId) →
+        (r.questionId, a.target) ∈ s.bindings →
+          r.cause = .renounced ∨ r.cause = .proposerDeparted) :
+    a ∈ (syncAuth s votes).live := by
+  refine syncAuth_keeps ha (fun r hr hfresh hd hmem => ?_)
+  rcases hcause r hr hfresh hmem with h | h <;> rw [h] at hd <;> cases hd
 
 theorem pruneSync_mints {s : State} {votes : KelGroups.Vote.VoteState}
     {r : KelGroups.Vote.ClosureRecord} {t : EconomicTarget}
@@ -263,15 +314,16 @@ theorem pruneSync_mints {s : State} {votes : KelGroups.Vote.VoteState}
       (∀ p ∈ s.votes.closed, p.questionId ≠ r'.questionId) →
         (r'.questionId, t) ∈ s.bindings →
           r'.questionId = r.questionId ∧ r'.verdict = r.verdict)
+    (hcount : votesDecided r.cause = true ∨ ∀ a ∈ s.live, a.target ≠ t)
     (hp : targetPresent (pruneAuth (syncAuth s votes)) t = true) :
     ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
       ∈ (pruneAuth (syncAuth s votes)).live := by
   rw [targetPresent_pruneAuth] at hp
-  exact List.mem_filter.mpr ⟨syncAuth_mints hr hfresh hb honly, hp⟩
+  exact List.mem_filter.mpr ⟨syncAuth_mints hr hfresh hb honly hcount, hp⟩
 
 theorem pruneSync_keeps {s : State} {votes : KelGroups.Vote.VoteState} {a : LiveAuth}
     (ha : a ∈ s.live)
-    (hquiet : NothingClosedAbout a.target s.bindings s.votes votes)
+    (hquiet : NothingDecidedAbout a.target s.bindings s.votes votes)
     (hp : targetPresent (pruneAuth (syncAuth s votes)) a.target = true) :
     a ∈ (pruneAuth (syncAuth s votes)).live := by
   rw [targetPresent_pruneAuth] at hp
@@ -286,7 +338,8 @@ theorem voteApply_mints {θ : KelGroups.Vote.Threshold} {view : KelGroups.GroupV
     (honly : ∀ r' ∈ s'.votes.closed,
       (∀ p ∈ s.votes.closed, p.questionId ≠ r'.questionId) →
         (r'.questionId, t) ∈ s.bindings →
-          r'.questionId = r.questionId ∧ r'.verdict = r.verdict) :
+          r'.questionId = r.questionId ∧ r'.verdict = r.verdict)
+    (hcount : votesDecided r.cause = true ∨ ∀ a ∈ s.live, a.target ≠ t) :
     ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
       ∈ s'.live := by
   unfold voteApply at h
@@ -295,12 +348,12 @@ theorem voteApply_mints {θ : KelGroups.Vote.Threshold} {view : KelGroups.GroupV
   · next votes hvotes =>
     simp only [Except.ok.injEq] at h
     subst h
-    exact syncAuth_mints hr hfresh hb honly
+    exact syncAuth_mints hr hfresh hb honly hcount
 
 theorem voteApply_keeps_live {θ : KelGroups.Vote.Threshold} {view : KelGroups.GroupView}
     {s s' : State} {signer : KelGroups.Key} {ev : KelGroups.Vote.VoteEvent} {a : LiveAuth}
     (h : voteApply θ view s signer ev = .ok s') (ha : a ∈ s.live)
-    (hquiet : NothingClosedAbout a.target s.bindings s.votes s'.votes) :
+    (hquiet : NothingDecidedAbout a.target s.bindings s.votes s'.votes) :
     a ∈ s'.live := by
   unfold voteApply at h
   split at h
@@ -355,21 +408,22 @@ theorem appFoldCore_mints {auth : BackdonateAuth}
     (honly : ∀ r' ∈ s'.votes.closed,
       (∀ p ∈ s.votes.closed, p.questionId ≠ r'.questionId) →
         (r'.questionId, t) ∈ bindingsAt s (some e) →
-          r'.questionId = r.questionId ∧ r'.verdict = r.verdict) :
+          r'.questionId = r.questionId ∧ r'.verdict = r.verdict)
+    (hcount : votesDecided r.cause = true ∨ ∀ a ∈ s.live, a.target ≠ t) :
     ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
       ∈ s'.live := by
   by_cases hv : (∃ qid kind, e = .openQuestion qid kind) ∨ (∃ qid b, e = .cast qid b)
       ∨ (∃ qid, e = .renounce qid) ∨ (∃ qid kind t, e = .openBound qid kind t)
   · rcases hv with ⟨qid, kind, rfl⟩ | ⟨qid, b, rfl⟩ | ⟨qid, rfl⟩ | ⟨qid, kind, t', rfl⟩
     · simp only [appFoldCore] at h
-      exact voteApply_mints h hr hfresh hb honly
+      exact voteApply_mints h hr hfresh hb honly hcount
     · simp only [appFoldCore] at h
-      exact voteApply_mints h hr hfresh hb honly
+      exact voteApply_mints h hr hfresh hb honly hcount
     · simp only [appFoldCore] at h
-      exact voteApply_mints h hr hfresh hb honly
+      exact voteApply_mints h hr hfresh hb honly hcount
     · simp only [appFoldCore] at h
       split at h
-      · exact voteApply_mints h hr hfresh hb honly
+      · exact voteApply_mints h hr hfresh hb honly hcount
       · cases h
   · simp only [not_or, not_exists] at hv
     obtain ⟨hq, hc, hrn, hbd⟩ := hv
@@ -397,19 +451,20 @@ theorem baseHook_mints {change : KelGroups.BaseChange}
       (∀ p ∈ s.votes.closed, p.questionId ≠ r'.questionId) →
         (r'.questionId, t) ∈ s.bindings →
           r'.questionId = r.questionId ∧ r'.verdict = r.verdict)
+    (hcount : votesDecided r.cause = true ∨ ∀ a ∈ s.live, a.target ≠ t)
     (hp : targetPresent (baseHook change pre post threshold s) t = true) :
     ({ questionId := r.questionId, target := t, verdict := r.verdict } : LiveAuth)
       ∈ (baseHook change pre post threshold s).live := by
-  obtain ⟨_, hv⟩ := economicCleanup_frame change pre post s
+  obtain ⟨hl, hv⟩ := economicCleanup_frame change pre post s
   have hbd := economicCleanup_bindings change pre post s
   exact pruneSync_mints hr (by rw [hv]; exact hfresh) (by rw [hbd]; exact hb)
-    (by rw [hv, hbd]; exact honly) hp
+    (by rw [hv, hbd]; exact honly) (by rw [hl]; exact hcount) hp
 
 theorem baseHook_keeps_live {change : KelGroups.BaseChange}
     {pre post : KelGroups.GroupView}
     {threshold : KelGroups.Sovereign.ThresholdRule} {s : State} {a : LiveAuth}
     (ha : a ∈ s.live)
-    (hquiet : NothingClosedAbout a.target s.bindings s.votes
+    (hquiet : NothingDecidedAbout a.target s.bindings s.votes
       (baseHook change pre post threshold s).votes)
     (hp : targetPresent (baseHook change pre post threshold s) a.target = true) :
     a ∈ (baseHook change pre post threshold s).live := by
@@ -562,7 +617,7 @@ collection and closes no question about it. -/
 theorem told_keeps_live (happenings : List KelGroups.Sovereign.Happening)
     (s : State) (c : CollId) (a : LiveAuth) (ht : a.target = .permission c)
     (ha : a ∈ s.live)
-    (hquiet : NothingClosedAbout (.permission c) s.bindings s.votes
+    (hquiet : NothingDecidedAbout (.permission c) s.bindings s.votes
       (KelGroups.told (integration name auth C skew) happenings s).votes)
     (hp : targetPresent (KelGroups.told (integration name auth C skew)
       happenings s) (.permission c) = true) :
@@ -572,11 +627,11 @@ theorem told_keeps_live (happenings : List KelGroups.Sovereign.Happening)
   | cons happening rest ih =>
     refine ih _ (baseHook_keeps_live ha ?_ ?_) ?_ hp
     · rw [ht]
-      exact nothingClosedAbout_part hquiet (fun _ h => h) (fun _ h => h)
+      exact nothingDecidedAbout_part hquiet (fun _ h => h) (fun _ h => h)
         (authStep_told name auth C skew rest _).1
     · rw [ht]
       exact told_present name auth C skew rest _ c hp
-    · exact nothingClosedAbout_part hquiet (baseHook_bindings_subset _ _ _ _ s)
+    · exact nothingDecidedAbout_part hquiet (baseHook_bindings_subset _ _ _ _ s)
         (authStep_baseHook _ _ _ _ s).1 (fun _ h => h)
 
 /-- **A happening that closes a bound question negatively leaves the
@@ -591,7 +646,7 @@ theorem told_mints_negative
       (KelGroups.tell (integration name auth C skew)
         (KelGroups.told (integration name auth C skew) before s) happening)
       none c qid = true)
-    (hlater : closesAbout
+    (hlater : decidesAbout
       (KelGroups.tell (integration name auth C skew)
         (KelGroups.told (integration name auth C skew) before s) happening)
       (KelGroups.told (integration name auth C skew)
@@ -602,7 +657,7 @@ theorem told_mints_negative
         (before ++ happening :: after) s).live,
       a.questionId = qid ∧ a.target = .permission c ∧ a.verdict = .negative := by
   simp only [closesNegativeBound, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨r, hr, hrq, hrv⟩, hfresh⟩, hbind⟩, hpres⟩, honly⟩ := h
+  obtain ⟨⟨⟨⟨⟨r, hr, hrq, hrv, hcount⟩, hfresh⟩, hbind⟩, hpres⟩, honly⟩ := h
   subst hrq
   have hsplit : KelGroups.told (integration name auth C skew)
       (before ++ happening :: after) s
@@ -611,12 +666,12 @@ theorem told_mints_negative
             (KelGroups.told (integration name auth C skew) before s) happening)
       := by
     simp [KelGroups.told, List.foldl_append]
-  have hquiet := (closesAbout_false_iff _ _ _ _).mp hlater
+  have hquiet := (decidesAbout_false_iff _ _ _ _).mp hlater
   rw [hsplit] at hp hquiet ⊢
   refine ⟨{ questionId := r.questionId, target := .permission c,
             verdict := r.verdict }, ?_, rfl, rfl, hrv⟩
   refine told_keeps_live name auth C skew after _ c _ rfl
-    (baseHook_mints hr hfresh hbind (fun r' hr' hf' hm => ?_) hpres) hquiet hp
+    (baseHook_mints hr hfresh hbind (fun r' hr' hf' hm => ?_) hcount hpres) hquiet hp
   obtain ⟨hq, hv⟩ := honly r' hr' hf' _ hm rfl
   exact ⟨hq, hv.trans hrv.symm⟩
 
@@ -640,7 +695,7 @@ theorem appFoldCore_keeps_negative {auth : BackdonateAuth}
     (h : appFoldCore auth threshold signer view s e = .ok s')
     (ha : a ∈ s.live) (hv : a.verdict = .negative) (ht : a.target = .permission c)
     (hd : e ≠ .denyPermission c)
-    (hquiet : NothingClosedAbout a.target (bindingsAt s (some e)) s.votes s'.votes) :
+    (hquiet : NothingDecidedAbout a.target (bindingsAt s (some e)) s.votes s'.votes) :
     a ∈ s'.live := by
   cases e with
   | openQuestion qid kind =>
@@ -770,26 +825,26 @@ theorem apply_mints_negative {c : CollId} {qid : KelGroups.Vote.QuestionId}
       (met name auth C skew gs action) e = .ok s')
     (h : closesNegativeBound (met name auth C skew gs action) s' (some e) c qid
       = true)
-    (hlater : closesAbout s' next.appFold none (.permission c) = false)
+    (hlater : decidesAbout s' next.appFold none (.permission c) = false)
     (hp : targetPresent next.appFold (.permission c) = true) :
     ∃ a ∈ next.appFold.live,
       a.questionId = qid ∧ a.target = .permission c ∧ a.verdict = .negative := by
   simp only [closesNegativeBound, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨r, hr, hrq, hrv⟩, hfresh⟩, hbind⟩, hpres⟩, honly⟩ := h
+  obtain ⟨⟨⟨⟨⟨r, hr, hrq, hrv, hcount⟩, hfresh⟩, hbind⟩, hpres⟩, honly⟩ := h
   subst hrq
   obtain ⟨e', s'', hdec', hcore', hres⟩ := apply_app_ok happly hdata
   obtain rfl : e' = e := Option.some.inj (hdec'.symm.trans hdec)
   obtain rfl : s'' = s' := Except.ok.inj (hcore'.symm.trans hcore)
-  have hquiet := (closesAbout_false_iff _ _ _ _).mp hlater
+  have hquiet := (decidesAbout_false_iff _ _ _ _).mp hlater
   rw [hres] at hp hquiet ⊢
   have hmint := appFoldCore_mints hcore hr hfresh hbind (fun r' hr' hf' hm => by
     obtain ⟨hq, hv⟩ := honly r' hr' hf' _ hm rfl
-    exact ⟨hq, hv.trans hrv.symm⟩)
+    exact ⟨hq, hv.trans hrv.symm⟩) hcount
   refine ⟨{ questionId := r.questionId, target := .permission c,
             verdict := r.verdict }, ?_, rfl, rfl, hrv⟩
   refine told_keeps_live name auth C skew _ _ c _ rfl ?_ ?_ hp
   · exact List.mem_filter.mpr ⟨hmint, hpres⟩
-  · exact nothingClosedAbout_part hquiet (fun b hb => (List.mem_filter.mp hb).1)
+  · exact nothingDecidedAbout_part hquiet (fun b hb => (List.mem_filter.mp hb).1)
       (fun _ h => h) (fun _ h => h)
 
 /-- **Persistence.** A negative authorization for collection `c` survives every
@@ -802,10 +857,10 @@ theorem apply_keeps_negative {c : CollId} {a : LiveAuth}
     (hd : ¬(out = .applied ∧ eventOf action = some (.denyPermission c)))
     (hmet : targetPresent (met name auth C skew gs action) (.permission c) = true)
     (hpres : targetPresent next.appFold (.permission c) = true)
-    (hnew : closesAbout gs.appFold next.appFold (eventOf action) (.permission c)
+    (hnew : decidesAbout gs.appFold next.appFold (eventOf action) (.permission c)
       = false) :
     a ∈ next.appFold.live := by
-  have hquiet := (closesAbout_false_iff _ _ _ _).mp hnew
+  have hquiet := (decidesAbout_false_iff _ _ _ _).mp hnew
   have hold := subset_bindingsAt gs.appFold (eventOf action)
   have hmetb : ∀ b ∈ (met name auth C skew gs action).bindings,
       b ∈ gs.appFold.bindings :=
@@ -818,7 +873,7 @@ theorem apply_keeps_negative {c : CollId} {a : LiveAuth}
       a ∈ (met name auth C skew gs action).live := fun hle =>
     told_keeps_live name auth C skew
       (brought name auth C skew gs action).passed gs.appFold c a ht ha
-      (nothingClosedAbout_part hquiet hold (fun _ h => h) hle) hmet
+      (nothingDecidedAbout_part hquiet hold (fun _ h => h) hle) hmet
   rcases apply_cases happly with ⟨hout, e, s', hevent, hcore, hres⟩ | ⟨-, heq⟩
   · have hcorev := (authStep_appFoldCore hcore).1
     have hlastv : ∀ r ∈ s'.votes.closed, r ∈ next.appFold.votes.closed := by
@@ -831,7 +886,7 @@ theorem apply_keeps_negative {c : CollId} {a : LiveAuth}
     have hkeep := appFoldCore_keeps_negative hcore
       (hpassed (fun r hr => hlastv r (hcorev r hr))) hv ht
       (fun hh => hd ⟨hout, by rw [hevent, hh]⟩)
-      (by rw [ht]; exact nothingClosedAbout_part hquiet hb hmetv hlastv)
+      (by rw [ht]; exact nothingDecidedAbout_part hquiet hb hmetv hlastv)
     rw [hres] at hpres hquiet ⊢
     refine told_keeps_live name auth C skew _ _ c a ht ?_ ?_ hpres
     · refine List.mem_filter.mpr ⟨hkeep, ?_⟩
@@ -839,7 +894,7 @@ theorem apply_keeps_negative {c : CollId} {a : LiveAuth}
       rw [targetPresent_pruneAuth] at this
       rw [ht]
       exact this
-    · exact nothingClosedAbout_part hquiet
+    · exact nothingDecidedAbout_part hquiet
         (fun b hbm => hb b (appFoldCore_bindings_subset hcore b
           (List.mem_filter.mp hbm).1))
         (fun r hr => hcorev r (hmetv r hr)) (fun _ h => h)
@@ -850,7 +905,7 @@ theorem apply_keeps_negative {c : CollId} {a : LiveAuth}
     have hpassed := hpassed hle
     rw [heq] at hpres hquiet ⊢
     exact told_keeps_live name auth C skew _ _ c a ht hpassed
-      (nothingClosedAbout_part hquiet (fun b hbm => hold b (hmetb b hbm))
+      (nothingDecidedAbout_part hquiet (fun b hbm => hold b (hmetb b hbm))
         hmetv (fun _ h => h)) hpres
 
 /-- **The continuation holds.** Replaying actions that keep `c`, never spend
@@ -1038,6 +1093,7 @@ theorem spend_refunds {s : State} {c : CollId} {a : LiveAuth}
   obtain ⟨col', hcol', hbal, hsum⟩ := denyByClosure_refunds hden
   exact ⟨_, col', hden, hcol', hbal, hsum⟩
 
+#print axioms syncAuth_keeps_unvoted
 #print axioms apply_mints_negative
 #print axioms apply_keeps_negative
 #print axioms told_mints_negative

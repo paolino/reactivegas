@@ -25,67 +25,144 @@ open KelGroups.Sovereign (Action Assumptions Ident Payload concrete)
 
 /-! ### Installing answers -/
 
-theorem mem_supersede {l : List LiveAuth} {a x : LiveAuth} :
-    x ∈ supersede l a ↔ (x ∈ l ∧ x.target ≠ a.target) ∨ x = a := by
-  simp [supersede, List.mem_filter]
+theorem mem_of_mem_supersede {l : List LiveAuth} {m : LiveAuth × Bool} {x : LiveAuth}
+    (h : x ∈ supersede l m) : x ∈ l ∨ x = m.1 := by
+  unfold supersede at h
+  split at h
+  · rcases List.mem_append.mp h with h | h
+    · exact Or.inl (List.mem_filter.mp h).1
+    · exact Or.inr (List.mem_singleton.mp h)
+  · exact Or.inl h
 
-theorem mem_of_mem_foldl_supersede : ∀ {ms l : List LiveAuth} {x : LiveAuth},
-    x ∈ ms.foldl supersede l → x ∈ l ∨ x ∈ ms
+theorem mem_of_mem_foldl_supersede :
+    ∀ {ms : List (LiveAuth × Bool)} {l : List LiveAuth} {x : LiveAuth},
+      x ∈ ms.foldl supersede l → x ∈ l ∨ ∃ m ∈ ms, m.1 = x
   | [], _, _, h => Or.inl h
   | m :: ms, l, x, h => by
     rcases mem_of_mem_foldl_supersede (ms := ms) (l := supersede l m) h with h | h
-    · rcases mem_supersede.mp h with ⟨h, _⟩ | rfl
+    · rcases mem_of_mem_supersede h with h | h
       · exact Or.inl h
-      · exact Or.inr List.mem_cons_self
-    · exact Or.inr (List.mem_cons_of_mem _ h)
+      · exact Or.inr ⟨m, List.mem_cons_self, h.symm⟩
+    · obtain ⟨m', hm', h⟩ := h
+      exact Or.inr ⟨m', List.mem_cons_of_mem _ hm', h⟩
 
-/-- What is held about one thing after new answers are installed: the last new
-one about it, or, when none is about it, what was held before. -/
+/-- Installing an answer about another thing leaves what is held about `t`. -/
+theorem about_supersede_other {l : List LiveAuth} {m : LiveAuth × Bool}
+    {t : EconomicTarget} (hm : m.1.target ≠ t) :
+    (supersede l m).filter (fun a => decide (a.target = t))
+      = l.filter (fun a => decide (a.target = t)) := by
+  unfold supersede
+  split
+  · rw [List.filter_append, List.filter_filter]
+    have hm' : [m.1].filter (fun a => decide (a.target = t)) = [] := by
+      simp [hm]
+    rw [hm', List.append_nil]
+    apply List.filter_congr
+    intro a _
+    by_cases hat : a.target = t
+    · have : t ≠ m.1.target := fun h => hm h.symm
+      simp [hat, this]
+    · simp [hat]
+  · rfl
+
+/-- An answer about `t` that the votes decided, or that finds nothing held about
+`t`, is what is held about it afterwards. -/
+theorem about_supersede_installs {l : List LiveAuth} {m : LiveAuth × Bool}
+    {t : EconomicTarget} (hm : m.1.target = t)
+    (h : m.2 = true ∨ l.filter (fun a => decide (a.target = t)) = []) :
+    (supersede l m).filter (fun a => decide (a.target = t)) = [m.1] := by
+  have hcond : (m.2 || !l.any (fun b => decide (b.target = m.1.target))) = true := by
+    rcases h with h | h
+    · simp [h]
+    · have : l.any (fun b => decide (b.target = m.1.target)) = false := by
+        rw [List.any_eq_false]
+        intro a ha
+        rw [hm]
+        exact (List.filter_eq_nil_iff.mp h) a ha
+      simp [this]
+  have hnone : (l.filter (fun b => decide (b.target ≠ m.1.target))).filter
+      (fun a => decide (a.target = t)) = [] := by
+    rw [List.filter_eq_nil_iff]
+    intro a ha hat
+    have hne := of_decide_eq_true (List.mem_filter.mp ha).2
+    exact hne (by rw [of_decide_eq_true hat, hm])
+  rw [supersede, if_pos hcond, List.filter_append, hnone]
+  simp [hm]
+
+/-- An answer nobody voted on leaves what is already held about its thing. -/
+theorem supersede_undecided_held {l : List LiveAuth} {m : LiveAuth × Bool}
+    {t : EconomicTarget} (hm : m.1.target = t) (hu : m.2 = false)
+    (h : l.filter (fun a => decide (a.target = t)) ≠ []) :
+    supersede l m = l := by
+  have hany : l.any (fun b => decide (b.target = m.1.target)) = true := by
+    obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ h
+    obtain ⟨ha, hat⟩ := List.mem_filter.mp ha
+    exact List.any_eq_true.mpr ⟨a, ha, by rw [hm]; exact hat⟩
+  unfold supersede
+  rw [hu, hany]
+  rfl
+
+/-- What is held about one thing after new answers are installed: the last one
+about it that the votes decided; when they decided none, what was held before;
+and when nothing was held, the first new one about it. -/
 theorem about_foldl_supersede (t : EconomicTarget) :
-    ∀ (ms l : List LiveAuth),
+    ∀ (ms : List (LiveAuth × Bool)) (l : List LiveAuth),
       (ms.foldl supersede l).filter (fun a => decide (a.target = t))
-        = match (ms.filter (fun a => decide (a.target = t))).getLast? with
-          | some a => [a]
-          | none => l.filter (fun a => decide (a.target = t))
-  | [], _ => rfl
+        = match (ms.filter (fun m => decide (m.1.target = t) && m.2)).getLast? with
+          | some m => [m.1]
+          | none =>
+            if l.filter (fun a => decide (a.target = t)) = [] then
+              (((ms.filter (fun m => decide (m.1.target = t))).head?).map
+                Prod.fst).toList
+            else l.filter (fun a => decide (a.target = t))
+  | [], l => by
+    simp only [List.foldl_nil, List.filter_nil, List.getLast?_nil, List.head?_nil,
+      Option.map_none, Option.toList_none]
+    split
+    · next h => exact h
+    · rfl
   | m :: ms, l => by
     rw [List.foldl_cons, about_foldl_supersede t ms]
-    by_cases hm : m.target = t
-    · have hsup : (supersede l m).filter (fun a => decide (a.target = t)) = [m] := by
-        have hnone : (l.filter (fun b => decide (b.target ≠ m.target))).filter
-            (fun a => decide (a.target = t)) = [] := by
-          rw [List.filter_eq_nil_iff]
-          intro a ha hat
-          have hne := of_decide_eq_true (List.mem_filter.mp ha).2
-          exact hne (by rw [of_decide_eq_true hat, hm])
-        rw [supersede, List.filter_append, hnone]
-        simp [hm]
-      rw [List.filter_cons_of_pos (by simpa using hm), List.getLast?_cons, hsup]
-      cases (ms.filter (fun a => decide (a.target = t))).getLast? <;> rfl
-    · have hsup : (supersede l m).filter (fun a => decide (a.target = t))
-          = l.filter (fun a => decide (a.target = t)) := by
-        rw [supersede, List.filter_append, List.filter_filter]
-        have hm' : [m].filter (fun a => decide (a.target = t)) = [] := by
-          simp [hm]
-        rw [hm', List.append_nil]
-        apply List.filter_congr
-        intro a _
-        by_cases hat : a.target = t
-        · have : t ≠ m.target := fun h => hm h.symm
-          simp [hat, this]
-        · simp [hat]
-      rw [List.filter_cons_of_neg (by simpa using hm), hsup]
+    by_cases hm : m.1.target = t
+    · by_cases hd : m.2 = true
+      · rw [about_supersede_installs hm (Or.inl hd),
+          List.filter_cons_of_pos (p := fun m : LiveAuth × Bool => decide (m.1.target = t) && m.2)
+            (by simp [hm, hd]), List.getLast?_cons]
+        cases (ms.filter (fun m => decide (m.1.target = t) && m.2)).getLast? <;> simp
+      · have hu : m.2 = false := Bool.eq_false_iff.mpr hd
+        rw [List.filter_cons_of_neg (p := fun m : LiveAuth × Bool => decide (m.1.target = t) && m.2)
+          (by simp [hu])]
+        by_cases hl : l.filter (fun a => decide (a.target = t)) = []
+        · rw [about_supersede_installs hm (Or.inr hl),
+            List.filter_cons_of_pos (p := fun m : LiveAuth × Bool => decide (m.1.target = t))
+              (by simpa using hm)]
+          cases (ms.filter (fun m => decide (m.1.target = t) && m.2)).getLast? <;>
+            simp [hl]
+        · rw [supersede_undecided_held hm hu hl]
+          cases (ms.filter (fun m => decide (m.1.target = t) && m.2)).getLast? <;>
+            simp [hl]
+    · rw [about_supersede_other hm,
+        List.filter_cons_of_neg (p := fun m : LiveAuth × Bool => decide (m.1.target = t) && m.2)
+          (by simp [hm]),
+        List.filter_cons_of_neg (p := fun m : LiveAuth × Bool => decide (m.1.target = t))
+          (by simpa using hm)]
 
-/-- **The answer held about a thing is that of the question closed last.** A
-vote step leaves, for each thing, the answer of the last question about it that
-the step closed; a thing none of the closed questions is about keeps what it
-had. -/
+/-- **The answer held about a thing is that of the last question the votes
+decided.** After a vote step, what is held about a thing is the answer of the
+last question about it that the step's votes decided. When they decided none,
+what was held stays: a question withdrawn, or left by an asker who goes, takes
+nothing back. Only when nothing was held does such a closure leave its own. -/
 theorem syncAuth_about (s : State) (votes : KelGroups.Vote.VoteState)
     (t : EconomicTarget) :
     (syncAuth s votes).live.filter (fun a => decide (a.target = t))
-      = match ((mintedBy s votes).filter (fun a => decide (a.target = t))).getLast? with
-        | some a => [a]
-        | none => s.live.filter (fun a => decide (a.target = t)) :=
+      = match ((mintedBy s votes).filter
+            (fun m => decide (m.1.target = t) && m.2)).getLast? with
+        | some m => [m.1]
+        | none =>
+          if s.live.filter (fun a => decide (a.target = t)) = [] then
+            ((((mintedBy s votes).filter
+              (fun m => decide (m.1.target = t))).head?).map Prod.fst).toList
+          else s.live.filter (fun a => decide (a.target = t)) :=
   about_foldl_supersede t _ _
 
 /-- One spend: the authorization removed is the one the event names. -/
@@ -397,13 +474,14 @@ theorem authStep_syncAuth {s : State} {votes : KelGroups.Vote.VoteState}
       ∧ ∀ a ∈ (syncAuth s votes).live, a ∈ s.live ∨
         ∃ r ∈ (syncAuth s votes).votes.closed, r.questionId = a.questionId ∧ r.verdict = a.verdict) := by
   refine ⟨hkeep, fun a ha => ?_⟩
-  rcases mem_of_mem_foldl_supersede ha with hold | hnew
+  rcases mem_of_mem_foldl_supersede ha with hold | ⟨m, hnew, hma⟩
   · exact Or.inl hold
   · right
     simp only [mintedBy] at hnew
     obtain ⟨r, hr, hmap⟩ := List.mem_filterMap.mp hnew
     obtain ⟨target, _, hrec⟩ := Option.map_eq_some_iff.mp hmap
     subst hrec
+    subst hma
     exact ⟨r, (List.mem_filter.mp hr).1, rfl, rfl⟩
 
 theorem effectedState_keeps_closed (gs : KelGroups.Vote.VoteState)
@@ -645,7 +723,10 @@ theorem oneAnswer_syncAuth {s : State} (votes : KelGroups.Vote.VoteState)
   rw [syncAuth_about]
   split
   · exact Nat.le_refl 1
-  · exact hs t
+  · split
+    · cases ((mintedBy s votes).filter (fun m => decide (m.1.target = t))).head?
+        <;> simp
+    · exact hs t
 
 theorem oneAnswer_spend {s : State} {target : EconomicTarget}
     {verdict : KelGroups.Vote.Verdict} {hit : LiveAuth} {rest : List LiveAuth}
