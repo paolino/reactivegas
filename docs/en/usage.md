@@ -137,7 +137,8 @@ line to give them a name that only you see, with **Save**.
 
 Amounts are written like `12.50` or `12,50`.
 
-The page says what changed without you:
+The page says what changed without you, and `group show` says the first three of
+these too:
 
 - When pledges change after the admins started voting, the purchase shows the total
   they voted on beside the present one.

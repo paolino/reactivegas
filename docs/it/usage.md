@@ -143,7 +143,8 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 
 Le cifre si scrivono `12.50` o `12,50`.
 
-La pagina dice che cosa è cambiato senza di te:
+La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
+tre di queste cose, in inglese:
 
 - Se gli impegni cambiano dopo che i responsabili hanno cominciato a votare,
   l'acquisto mostra il totale su cui hanno votato accanto a quello di adesso.

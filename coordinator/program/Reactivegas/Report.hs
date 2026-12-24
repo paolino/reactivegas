@@ -14,6 +14,7 @@ module Reactivegas.Report (
     purchaseHistory,
 ) where
 
+import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Address (addressText)
@@ -29,14 +30,17 @@ import KelGroups.Group (
 import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
+import Reactivegas.Changes (Changes (..), PledgeChange (..))
 import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 
--- | The whole group as seen, with the reader's names for its members.
-report :: (Text -> Text) -> Seen -> [Text]
-report name Seen{latest = g, money = m, time = now, notCounted} =
+{- | The whole group as seen, with the reader's names for its members, and
+what changed for the reader without them.
+-}
+report :: (Text -> Text) -> Changes -> Seen -> [Text]
+report name changes Seen{latest = g, money = m, time = now, notCounted} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -67,10 +71,25 @@ report name Seen{latest = g, money = m, time = now, notCounted} =
     purchase c =
         T.intercalate "\n    " $
             (purchaseId c <> ", opened by " <> name (referente c) <> ": " <> status c)
-                : [name u <> " " <> money v | Pledge u v <- accepted c]
+                : moved c
+                    <> [name u <> " " <> money v | Pledge u v <- accepted c]
                     <> [ name u <> " " <> money v <> " (waiting to be accepted)"
                        | Pledge u v <- pending c
                        ]
+    -- what the group as it is now does not say of this purchase
+    moved c =
+        [ "The admins voted on " <> money voted <> ". The total is now " <> money total <> "."
+        | let total = sum (map pledgeAmount (accepted c))
+        , Just voted <- [Map.lookup (purchaseId c) (votedTotals changes)]
+        , voted /= total
+        ]
+            <> [ "The vote passed without " <> voters silent <> ", silent for too long to count."
+               | Just silent <- [Map.lookup (purchaseId c) (votedWithout changes)]
+               ]
+            <> [ name by <> " changed your pledge from " <> money from <> " to " <> money to <> "."
+               | PledgeChange p by from to <- pledgesChanged changes
+               , p == purchaseId c
+               ]
     status c
         | permitted c = "ready to be paid"
         -- a yes stands over an earlier no, and a question asked again over it
