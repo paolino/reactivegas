@@ -1,5 +1,6 @@
 import Reactivegas.Predicates
 import Reactivegas.Step
+import Reactivegas.Invariants
 
 /-!
 # Executable Bool mirrors for the law predicates (S4-B, #66)
@@ -18,8 +19,8 @@ Rules honoured throughout:
   bare `BEq` (NOTE-003);
 * finite list reductions preserve lookup semantics on ARBITRARY states: no
   well-formedness (`Nodup`) premise appears in any statement. Duplicate keys
-  are handled by first-match-consistent reductions (`view_mem_of_isMember`,
-  `isMember_of_view_mem`), absent keys by the default-balance lemma
+  are handled by first-match-consistent reductions, absent keys by the
+  default-balance lemma
   (`bal_absent`) (R14, R15);
 * no original definition or theorem is touched (R1, R5).
 
@@ -32,62 +33,6 @@ Named exceptions (covered by `scripts/check-lean-mirrors`, not here):
   required observable is finite-history validation, owned as S5); not an
   undecidability claim and not inferred from absent callers.
 -/
-
-/-- Membership in an association list yields a lookup hit (no `Nodup` needed). -/
-private theorem assocLookup_some_mem_nodupfree {κ ν : Type} [BEq κ] [LawfulBEq κ]
-    (key : κ) (value : ν) (entries : List (κ × ν))
-    (h : KelGroups.assocLookup key entries = some value) : (key, value) ∈ entries := by
-  induction entries with
-  | nil => simp [KelGroups.assocLookup] at h
-  | cons entry rest ih =>
-      obtain ⟨candidate, current⟩ := entry
-      simp only [KelGroups.assocLookup] at h
-      split at h
-      · next equal =>
-          have keyEq : candidate = key := beq_iff_eq.mp equal
-          subst keyEq
-          simp only [Option.some.injEq] at h
-          subst h
-          exact List.mem_cons_self
-      · exact List.mem_cons_of_mem _ (ih h)
-
-/-- Any entry present in the list is found by lookup (no `Nodup` needed). -/
-private theorem assocLookup_some_of_mem_nodupfree {κ ν : Type} [BEq κ] [LawfulBEq κ]
-    {key : κ} {value : ν} {entries : List (κ × ν)}
-    (h : (key, value) ∈ entries) : ∃ w, KelGroups.assocLookup key entries = some w := by
-  induction entries with
-  | nil => cases h
-  | cons entry rest ih =>
-      obtain ⟨k, w⟩ := entry
-      simp only [List.mem_cons, Prod.mk.injEq] at h
-      by_cases heq : k == key
-      · exact ⟨w, by simp [KelGroups.assocLookup, heq]⟩
-      · rcases h with ⟨hku, -⟩ | htail
-        · subst hku
-          simp at heq
-        · obtain ⟨w', hw'⟩ := ih htail
-          exact ⟨w', by simp [KelGroups.assocLookup, heq, hw']⟩
-
-/-- A key the canonical view counts as member occurs in its member list.
-(v3.1 promoted body/consumer obligation: this proof reads `isMember`'s body.) -/
-theorem view_mem_of_isMember {view : KelGroups.GroupView} {u : KelGroups.Key}
-    (h : KelGroups.GroupView.isMember u view = true) : u ∈ view.members.map Prod.fst := by
-  have hs : (KelGroups.assocLookup u view.members).isSome = true := h
-  cases hv : KelGroups.assocLookup u view.members with
-  | none => simp [hv] at hs
-  | some v =>
-      obtain hm := assocLookup_some_mem_nodupfree u v view.members hv
-      exact List.mem_map.mpr ⟨(u, v), hm, rfl⟩
-
-/-- A key occurring in the member list counts as member (duplicates harmless).
-(v3.1 promoted body/consumer obligation: this proof reads `isMember`'s body.) -/
-theorem isMember_of_view_mem {view : KelGroups.GroupView} {u : KelGroups.Key}
-    {v : KelGroups.Member}
-    (h : (u, v) ∈ view.members) : KelGroups.GroupView.isMember u view = true := by
-  obtain ⟨w, hw⟩ := assocLookup_some_of_mem_nodupfree h
-  show (KelGroups.assocLookup u view.members).isSome = true
-  rw [hw]
-  rfl
 
 /-- Balance lookup of an absent key is the default zero. -/
 private theorem bal_absent {m : List (KelGroups.Key × Int)} {u : KelGroups.Key}
@@ -105,15 +50,8 @@ private theorem bal_absent {m : List (KelGroups.Key × Int)} {u : KelGroups.Key}
 
 /-- Member-list occurrence and the canonical membership test coincide. -/
 private theorem keys_mem_coe (view : KelGroups.GroupView) (u : KelGroups.Key) :
-    (u ∈ view.members.map Prod.fst) ↔ ↑(KelGroups.GroupView.isMember u view) := by
-  constructor
-  · intro h
-    obtain ⟨⟨k, v⟩, he, heq⟩ := List.mem_map.mp h
-    have heq' : k = u := heq
-    subst heq'
-    exact isMember_of_view_mem he
-  · intro h
-    exact view_mem_of_isMember h
+    u ∈ view.members ↔ ↑(KelGroups.GroupView.isMember u view) := by
+  simp [KelGroups.GroupView.isMember]
 
 /-- P02 mirror: conservation is already a closed arithmetic equation. -/
 def conservationB (s : State) : Bool :=
@@ -123,6 +61,16 @@ def conservationB (s : State) : Bool :=
 theorem conservation_corr (s : State) : conservation s ↔ conservationB s = true := by
   simp only [conservation, conservationB, decide_eq_true_eq]
 
+/-- A key the view calls a member is listed. -/
+theorem view_mem_of_isMember {view : KelGroups.GroupView} {u : KelGroups.Key}
+    (h : KelGroups.GroupView.isMember u view = true) : u ∈ view.members := by
+  simpa [KelGroups.GroupView.isMember] using h
+
+/-- A listed key is a member. -/
+theorem isMember_of_view_mem {view : KelGroups.GroupView} {u : KelGroups.Key}
+    (h : u ∈ view.members) : KelGroups.GroupView.isMember u view = true := by
+  simpa [KelGroups.GroupView.isMember] using h
+
 /-- P01 correspondence: RELATES the existing `isMember` expression (R4).
 No new runtime is introduced. -/
 theorem comune_not_a_member_corr (view : KelGroups.GroupView) :
@@ -130,16 +78,10 @@ theorem comune_not_a_member_corr (view : KelGroups.GroupView) :
   unfold comune_not_a_member
   cases KelGroups.GroupView.isMember comuneId view <;> simp
 
-/-- P01 supporting projection: `productionWellFormed` IS that expression
-read at the canonical view (definitional, `Step.lean:357`). -/
-theorem productionWellFormed_proj (gs : KelGroups.GroupState State) :
-    Reactivegas.productionWellFormed gs =
-      !KelGroups.GroupView.isMember comuneId (KelGroups.groupView gs) := rfl
-
 /-- P03 mirror: member balances over the member-list keys (duplicates give
 redundant identical checks), pledged amounts over the collection lists. -/
 def solventB (view : KelGroups.GroupView) (s : State) : Bool :=
-  (view.members.map Prod.fst).all (fun u => decide (bal s.conti u ≥ 0)) &&
+  view.members.all (fun u => decide (bal s.conti u ≥ 0)) &&
   s.collections.all (fun col =>
     (col.accepted ++ col.pending).all (fun p => decide (0 ≤ p.amount)))
 
@@ -151,7 +93,7 @@ theorem solvent_corr (view : KelGroups.GroupView) (s : State) :
 
 /-- P04 mirror: existential over the member-list keys. -/
 def insolventB (view : KelGroups.GroupView) (s : State) : Bool :=
-  (view.members.map Prod.fst).any (fun u => decide (bal s.conti u < 0))
+  view.members.any (fun u => decide (bal s.conti u < 0))
 
 /-- P04 correspondence: exact on arbitrary states, no well-formedness premise. -/
 theorem insolvent_corr (view : KelGroups.GroupView) (s : State) :
@@ -249,7 +191,7 @@ private theorem canClose_third (s : State) :
 /-- P12 mirror: member conti over the member-list keys, no open collections,
 cassa over the occurring cassa keys (exact by `canClose_third`). -/
 def canCloseGroupB (view : KelGroups.GroupView) (s : State) : Bool :=
-  (view.members.map Prod.fst).all (fun u => decide (bal s.conti u = 0)) &&
+  view.members.all (fun u => decide (bal s.conti u = 0)) &&
   (decide (s.collections = []) &&
   (s.casse.map Prod.fst).all (fun r => decide (bal s.casse r = 0)))
 
@@ -258,3 +200,42 @@ theorem canCloseGroup_corr (view : KelGroups.GroupView) (s : State) :
     canCloseGroup view s ↔ canCloseGroupB view s = true := by
   simp only [canCloseGroup, canCloseGroupB, Bool.and_eq_true, List.all_eq_true,
     decide_eq_true_eq, keys_mem_coe, canClose_third]
+
+namespace Reactivegas
+
+/-- A key with no entry has a zero balance. -/
+private theorem bal_of_not_mem_keys (u : KelGroups.Key) :
+    ∀ m : List (KelGroups.Key × Int), u ∉ m.map Prod.fst → bal m u = 0
+  | [], _ => rfl
+  | (k, v) :: rest, h => by
+      have hk : ¬k = u := fun e => h (by simp [e])
+      have hrest : u ∉ rest.map Prod.fst := fun m => h (List.mem_cons_of_mem _ m)
+      simp only [bal, if_neg hk]
+      exact bal_of_not_mem_keys u rest hrest
+
+/-- Mirror of `MoneySound`: the account clause is read at the keys the payload
+holds, every other balance being zero. -/
+def moneySoundB (s : State) : Bool :=
+  conservationB s &&
+  ((s.conti.map Prod.fst).all (fun u => u == comuneId || decide (bal s.conti u ≥ 0)) &&
+  s.collections.all (fun col =>
+    (col.accepted ++ col.pending).all (fun p => decide (0 ≤ p.amount))))
+
+/-- `MoneySound` correspondence, exact on arbitrary states. -/
+theorem moneySound_corr (s : State) : MoneySound s ↔ moneySoundB s = true := by
+  simp only [moneySoundB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
+    Bool.or_eq_true, beq_iff_eq]
+  constructor
+  · intro h
+    refine ⟨(conservation_corr s).mp h.conserved, fun u _ => ?_, h.pledges⟩
+    by_cases hu : u = comuneId
+    · exact Or.inl hu
+    · exact Or.inr (h.accounts u hu)
+  · intro ⟨hc, ha, hp⟩
+    refine ⟨(conservation_corr s).mpr hc, fun u hu => ?_, hp⟩
+    by_cases hmem : u ∈ s.conti.map Prod.fst
+    · exact (ha u hmem).resolve_left hu
+    · rw [bal_of_not_mem_keys u s.conti hmem]
+      decide
+
+end Reactivegas

@@ -267,7 +267,7 @@ step view signer event s = case event of
         admin
         member u
         demand SignerIsSubject (signer /= u)
-        demand AmountNegative (v >= 0)
+        demand AmountNotPositive (v > 0)
         pure
             s
                 { accounts = bump u v (accounts s)
@@ -277,7 +277,7 @@ step view signer event s = case event of
         admin
         member u
         demand SignerIsSubject (signer /= u)
-        demand AmountNegative (v >= 0)
+        demand AmountNotPositive (v > 0)
         demand BalanceTooLow (balance u (accounts s) >= v)
         flowing
         pure
