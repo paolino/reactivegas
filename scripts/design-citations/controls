@@ -6,11 +6,13 @@
 # so a control cannot go stale against it and keeps no list of citations:
 #
 #   cold       the Lean sources without a build: the real import failure
-#   stale      the first citation of the record renamed to a declaration that
-#              does not exist
+#   stale      the first citation of the library itself renamed to a declaration
+#              that does not exist
 #   uncited    the first citation of the record named once more without the
 #              marker; its last component inside an expression; and the same
 #              component after a variable and a dot (three spans, three findings)
+#   pinned     the first citation into the pinned kelgroups model renamed to a
+#              declaration it does not have
 #   empty      a record that carries no citation
 #   no-files   a record directory with no Markdown file
 #   real       the record as it stands, required green
@@ -56,7 +58,7 @@ else
 fi
 
 # --- derive the mutations from the record's own first citation --------------
-first=$(grep -rnoE --include='*.md' '`lean:[A-Za-z_][A-Za-z0-9_.'"'"']*`' "$record" | sort -t: -k1,1 -k2,2n | head -n 1 || true)
+first=$(grep -rnoE --include='*.md' '`lean:[A-Za-z_][A-Za-z0-9_.'"'"']*`' "$record" | grep -v 'lean:KelGroups\.Sovereign\.' | sort -t: -k1,1 -k2,2n | head -n 1 || true)
 if [ -z "$first" ]; then
     fail "the record carries no citation to derive the stale and uncited controls from"
 else
@@ -105,6 +107,29 @@ else
     fi
 fi
 
+# --- a name the pinned kelgroups model does not have -------------------------
+pinned=$(grep -rnoE --include='*.md' '`lean:KelGroups\.Sovereign\.[A-Za-z0-9_.]*`' "$record" | sort -t: -k1,1 -k2,2n | head -n 1 || true)
+if [ -z "$pinned" ]; then
+    fail "the record cites nothing of the pinned model, so its offer is unexercised"
+else
+    pfile=${pinned%%:*}; rest=${pinned#*:}; pline=${rest%%:*}; pname=${rest#*:"${bt}"lean:}; pname=${pname%"${bt}"}
+    mkdir -p "$tmp/pinned"
+    cp -r "$record/." "$tmp/pinned/"
+    awk -v ln="$pline" -v from="lean:$pname" -v to="lean:${pname}Stale" \
+        'NR==ln { i = index($0, from); $0 = substr($0, 1, i - 1) to substr($0, i + length(from)) } { print }' \
+        "$record/${pfile#"$record"/}" >"$tmp/pinned/${pfile#"$record"/}"
+    "$check" --record "$tmp/pinned" >"$tmp/pinned.out" 2>"$tmp/pinned.err"
+    rc=$?
+    findings "$tmp/pinned" "$tmp/pinned.err" >"$tmp/pinned.findings"
+    comm -13 "$tmp/real.findings" "$tmp/pinned.findings" >"$tmp/pinned.new"
+    want="${pfile#"$record"/}:$pline: UNRESOLVED-CITATION lean:${pname}Stale"
+    if [ "$rc" -ne 0 ] && [ "$(wc -l <"$tmp/pinned.new")" -eq 1 ] && grep -qF "$want" "$tmp/pinned.new"; then
+        pass pinned "red with $(cat "$tmp/pinned.new")"
+    else
+        fail "pinned: rc=$rc, new findings: $(cat "$tmp/pinned.new") (wanted: $want)"
+    fi
+fi
+
 # --- a record that cites nothing -------------------------------------------
 "$check" --record "$here/fixtures/no-citations" >"$tmp/empty.out" 2>"$tmp/empty.err"
 rc=$?
@@ -139,7 +164,7 @@ else
 fi
 
 if [ "$failed" -eq 0 ]; then
-    printf '%s: ok legs=7\n' "$TOOL"
+    printf '%s: ok legs=8\n' "$TOOL"
 else
     printf '%s: FAILED\n' "$TOOL" >&2
     exit 1

@@ -123,7 +123,7 @@ function loadProduction(doc) {
 const vjson = x => JSON.stringify(x);
 const vOpen = (gs, qid) => (gs.openQuestions.find(([k]) => k === qid) || [])[1] || null;
 const vIsResp = (view, k) =>
-  view.some(([key, m]) => key === k && m.roles.some(r => 'adminRole' in r));
+  view.adminKeys.includes(k);
 const vPerm = q => (q && q.kind && typeof q.kind === 'object' && q.kind.permission) || null;
 
 /* the proposer's own renounce, applied: the step V-5 rows are read on */

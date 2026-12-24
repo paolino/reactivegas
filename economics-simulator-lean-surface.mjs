@@ -3,8 +3,8 @@
  * surface the simulator can route.
  *
  * Every pinned event vocabulary is DISCOVERED at the core pin: each inductive
- * under lean/Reactivegas and lean/KelGroups whose name ends in Event, Command,
- * Proposal or Mutation, with its constructors parsed from the declaration —
+ * under lean/Reactivegas and lean/GroupContract whose name ends in Event,
+ * Command, Proposal, Mutation or Change, with its constructors parsed from the declaration —
  * never a list of names. The claim gate (witnesses per constructor) and the
  * scenario generator (productions per constructor) both import this module, so
  * the extent they judge is the same by construction.
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = dirname(fileURLToPath(import.meta.url));
 
-export const VOCAB_ROOTS = ['lean/Reactivegas', 'lean/KelGroups'];
+export const VOCAB_ROOTS = ['lean/Reactivegas', 'lean/GroupContract'];
 
 export function gitShow(revPath, repo = REPO) {
   return execFileSync('git', ['-C', repo, 'rev-parse', revPath],
@@ -62,7 +62,7 @@ export function assertCitedFilesFresh(pin, files, repo = REPO) {
   }
 }
 
-const VOCAB_RE = /^inductive ([A-Za-z]*(?:Event|Command|Proposal|Mutation))\b[^\n]*\bwhere\b/gm;
+const VOCAB_RE = /^inductive ([A-Za-z]*(?:Event|Command|Proposal|Mutation|Change))\b[^\n]*\bwhere\b/gm;
 
 export function parseVocabularies(file, src) {
   const out = [];
@@ -95,18 +95,27 @@ export function discoverVocabularies(repo = REPO, pin = deriveCorePin(repo, 'HEA
   for (const [file, src] of Object.entries(JSON.parse(process.env.RG_SURFACE_EXTRA || '{}')))
     vocab.push(...parseVocabularies(file, src));
   if (!vocab.length) throw new Error('vocabulary discovery: empty extent');
-  return vocab;
+  return vocab.map(v => {
+    const unshown = NOT_PRESENTED_CONSTRUCTORS[v.key] || {};
+    for (const name of Object.keys(unshown))
+      if (!v.constructors.includes(name))
+        throw new Error(`vocabulary ${v.key}: ${name} is declared not presented and is not a constructor`);
+    return { ...v, constructors: v.constructors.filter(c => !(c in unshown)),
+      withheld: Object.entries(unshown).map(([constructor, reason]) => ({ constructor, reason })) };
+  });
 }
 
 /* Discovered vocabularies the simulator never presents, each with its reason:
    the extent a consumer reports instead of skipping. */
-export const NOT_PRESENTED_VOCABULARIES = {
-  'lean/KelGroups/Event.lean#Proposal':
-    'historical substrate proposal (introduceMember) kept as #54 evidence; Reactivegas.apply takes Reactivegas.Proposal, so it cannot reach the simulator',
-  'lean/KelGroups/Event.lean#BaseEvent':
-    'pre-integration substrate fold vocabulary over KelGroups.Proposal; the production root carries propose/approve inside IntegratedEvent',
-  'lean/KelGroups/Event.lean#GroupEvent':
-    'generic pre-integration group fold event; superseded on the production root by IntegratedEvent',
-  'lean/KelGroups/Event.lean#BaseMutation':
-    'substrate effect computed from Reactivegas.Proposal by proposalMutation; never a signed event',
+export const NOT_PRESENTED_VOCABULARIES = {};
+
+/* Constructors of a presented vocabulary that the simulator never produces,
+   each with its reason. */
+const NO_TIME = 'the page does not show time';
+export const NOT_PRESENTED_CONSTRUCTORS = {
+  'lean/GroupContract/Integration.lean#BaseChange': {
+    wentSilent: `${NO_TIME}: nobody falls silent`,
+    cameBack: `${NO_TIME}: nobody comes back`,
+    configured: 'the page never changes the configuration of the group',
+  },
 };
