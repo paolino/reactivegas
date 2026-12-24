@@ -1,0 +1,456 @@
+{-# LANGUAGE NamedFieldPuns #-}
+
+{- |
+Module      : Reactivegas.Run
+Description : Carrying out what the command line asks
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+A command that changes something first rebuilds the group from its signed
+histories, then signs the action on top of it and sends it. Whether the
+action is allowed is decided by the rules on the server; a refusal is
+shown as it comes.
+-}
+module Reactivegas.Run
+    ( run
+    ) where
+
+import Control.Exception (Exception, throwIO)
+import Control.Monad (when)
+import Data.Aeson (object, (.=))
+import Data.Aeson.Text (encodeToLazyText)
+import Data.List (find)
+import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust)
+import Data.Text (Text)
+import Data.Text qualified as T
+import Data.Text.IO qualified as T
+import Data.Text.Lazy.IO qualified as TL
+import Data.Time.Clock.POSIX (getPOSIXTime)
+import KelGroups.Group
+    ( Config (Config)
+    , Group
+    , Payload (App, Genesis, Leave, Propose)
+    , actionAnchor
+    , advanceTo
+    )
+import KelGroups.Group qualified as Group
+import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
+import KelGroups.Vote.Types (Ballot (..), Verdict (..))
+import Keri.Event (eventPrefix)
+import Keri.Kel qualified as Keri
+import Reactivegas.Amount (showAmount)
+import Reactivegas.Client
+import Reactivegas.Home (Home (..), homeFolder, readHome, writeHome)
+import Reactivegas.Home qualified as Home
+import Reactivegas.Identity (inception, interaction, newSeed, rotation)
+import Reactivegas.Json (encodeEvent, encodeMoney)
+import Reactivegas.Money
+    ( Authorization (..)
+    , Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash)
+    , Money (..)
+    , Purchase (..)
+    , Target (..)
+    )
+import Reactivegas.Money qualified as Money
+import Reactivegas.Options
+    ( Command (..)
+    , GroupCommand (Create, Use, Show', MakeAdmin, UnmakeAdmin, ChooseAdmin, ChangeRules, LeaveGroup)
+    , Majority (..)
+    , MoneyCommand
+    , Options (Options)
+    , PurchaseCommand (Open, Change, Accept, Refuse, Ask, Vote, Pay, Cancel)
+    , Rules (..)
+    , ShareCommand (..)
+    )
+import Reactivegas.Options qualified as Options
+import Reactivegas.Report (describe, report)
+import Reactivegas.Rules (moneyRules)
+import Reactivegas.Serve (serve)
+
+-- | A command that cannot be done, in a sentence.
+newtype Stop = Stop Text
+
+instance Show Stop where
+    show (Stop t) = T.unpack t
+
+instance Exception Stop
+
+stop :: Text -> IO a
+stop = throwIO . Stop
+
+run :: Options -> IO ()
+run (Options folder' command) = do
+    folder <- homeFolder folder'
+    case command of
+        Serve port db web -> serve port db web
+        Join address -> join folder address
+        WhoAmI -> known folder >>= T.putStrLn . identity
+        NewKey -> known folder >>= changeKey folder
+        Name who name -> do
+            h <- known folder
+            others <- maybe (pure []) (fmap (Group.members . latest) . see h) (group h)
+            i <- resolve h others who
+            writeHome folder h{names = Map.insert i name (names h)}
+            T.putStrLn (name <> " is " <> i)
+        InGroup c -> known folder >>= inGroup folder c
+        InMoney c -> known folder >>= inMoney c
+        InPurchase c -> known folder >>= inPurchase c
+        InShare c -> known folder >>= inShare c
+
+known :: FilePath -> IO Home
+known folder =
+    readHome folder >>= \case
+        Nothing ->
+            stop "You have no identity here yet. Start with: reactivegas join --server URL"
+        Just (Left e) ->
+            stop ("The identity file in " <> T.pack folder <> " cannot be read: " <> T.pack e)
+        Just (Right h) -> pure h
+
+join :: FilePath -> Text -> IO ()
+join folder address = do
+    already <- readHome folder
+    when (isJust already) $
+        stop ("There is already an identity in " <> T.pack folder <> ". Use another --home for a second one.")
+    first <- newSeed
+    second <- newSeed
+    server <- connect address
+    let event = inception first second
+        prefix = eventPrefix (Keri.event event)
+    -- Saved first: an identity the server knows is never lost here.
+    writeHome
+        folder
+        Home
+            { server = address
+            , identity = prefix
+            , seeds = [first, second]
+            , group = Nothing
+            , names = Map.singleton prefix "me"
+            }
+    believed (announce server event)
+    T.putStrLn "Your identity is ready. Give this identifier to an admin, who can add you:"
+    T.putStrLn prefix
+
+changeKey :: FilePath -> Home -> IO ()
+changeKey folder h = do
+    server <- connect (Home.server h)
+    kel <- believed (fetchHistory server (identity h))
+    fresh <- newSeed
+    event <- maybe (stop "The keys kept here are not the ones in use.") pure $ rotation (seeds h) fresh kel
+    writeHome folder h{seeds = seeds h <> [fresh]}
+    believed (announce server event)
+    T.putStrLn "Your key was replaced. The old one signs nothing any more."
+
+believed :: IO (Either Problem a) -> IO a
+believed act =
+    act >>= \case
+        Right a -> pure a
+        Left (Unreachable e) -> stop ("The server does not answer: " <> T.take 200 e)
+        Left (Refused name detail) -> stop ("Refused: " <> detail <> " (" <> name <> ")")
+        Left (NotBelievable e) ->
+            stop ("The server's answer does not hold together, nothing was signed: " <> e)
+
+-- --------------------------------------------------------
+-- Reading and signing
+-- --------------------------------------------------------
+
+-- | A group as rebuilt here, as it stands now.
+data Seen = Seen
+    { latest :: Group
+    , money :: Money
+    , headDigest :: Text
+    , gid :: Text
+    , time :: Integer
+    }
+
+now :: IO Integer
+now = floor <$> getPOSIXTime
+
+see :: Home -> Text -> IO Seen
+see h gid = do
+    server <- connect (Home.server h)
+    (_, headDigest, state) <- believed (fetchGroup server gid)
+    time <- max (Group.last (fst state)) <$> now
+    let (latest, money) = advanceTo moneyRules time state
+    pure Seen{latest, money, headDigest, gid, time}
+
+seeInUse :: Home -> IO Seen
+seeInUse h =
+    maybe
+        (stop "You are not in a group yet. Create one, or: reactivegas group use GROUP")
+        (see h)
+        (group h)
+
+{- | Sign what the given function chooses on the group as it stands, and
+send it. If somebody else signed in between, the group is read again and
+the choice made anew, a few times.
+-}
+sign :: Home -> (Seen -> IO Payload) -> IO Seen
+sign h choose = go (5 :: Int)
+  where
+    go n = do
+        seen <- seeInUse h
+        payload <- choose seen
+        answer <- send h (time seen) (Just (gid seen, headDigest seen)) payload
+        case answer of
+            Left (Refused name _)
+                | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1)
+            _ -> believed (pure answer) >> seeInUse h
+
+send
+    :: Home
+    -> Integer
+    -> Maybe (Text, Text)
+    -> Payload
+    -> IO (Either Problem Submitted)
+send h time place payload = do
+    server <- connect (Home.server h)
+    kel <- believed (fetchHistory server (identity h))
+    event <-
+        maybe (stop "The keys kept here are not the ones in use.") pure $
+            interaction (seeds h) (actionAnchor time place payload) kel
+    submit server event
+
+-- | A name the user gave, or the first letters of an identifier.
+resolve :: Home -> [Text] -> Text -> IO Text
+resolve h candidates who =
+    case Map.keys (Map.filter (== who) (names h)) of
+        [i] -> pure i
+        _ -> case filter (who `T.isPrefixOf`) candidates of
+            [i] -> pure i
+            [] -> stop ("Nobody here is called " <> who <> ".")
+            _ -> stop (who <> " fits more than one member; write more letters.")
+
+called :: Home -> Text -> Text
+called h i = Map.findWithDefault (T.take 10 i) i (names h)
+
+somebody :: Home -> Seen -> Text -> IO Text
+somebody h seen = resolve h (Group.members (latest seen))
+
+-- --------------------------------------------------------
+-- The group
+-- --------------------------------------------------------
+
+inGroup :: FilePath -> Home -> GroupCommand -> IO ()
+inGroup folder h = \case
+    Show' asJson -> do
+        seen <- seeInUse h
+        if asJson
+            then TL.putStrLn (encodeToLazyText (asValue seen))
+            else do
+                T.putStrLn ("Group " <> gid seen <> "\n")
+                mapM_ T.putStrLn $
+                    report (called h) (time seen) (latest seen) (money seen)
+    Create rules -> do
+        time <- now
+        made <- believed (send h time Nothing (Genesis (settings rules)))
+        writeHome folder h{group = Just (submittedGroup made)}
+        T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
+        T.putStrLn (submittedGroup made)
+    Use gid -> do
+        seen <- see h gid
+        writeHome folder h{group = Just gid}
+        T.putStrLn $
+            if identity h `elem` Group.members (latest seen)
+                then "You are a member of this group."
+                else "You can read this group, but you are not a member yet."
+    Options.Add who -> do
+        -- Someone not in the group yet: only their whole identifier names them.
+        let i = case Map.keys (Map.filter (== who) (names h)) of
+                [known'] -> known'
+                _ -> who
+        _ <- sign h (const (pure (Group.Add i)))
+        T.putStrLn (called h i <> " is a member.")
+    Options.Remove who -> propose who Group.Remove
+    MakeAdmin who -> propose who Group.Grant
+    UnmakeAdmin who -> propose who Group.Revoke
+    ChooseAdmin who -> propose who Group.Elect
+    ChangeRules rules -> proposal (const (pure (Group.Configure (settings rules))))
+    Options.Approve which -> do
+        seen <- sign h $ \seen -> do
+            p <- pick seen which
+            pure (Group.Approve (Group.proposalId p))
+        T.putStrLn "Approved."
+        waiting seen
+    Options.Present -> do
+        seen <- sign h (const (pure Group.Present))
+        T.putStrLn "You signed that you are taking part."
+        waiting seen
+    LeaveGroup -> do
+        seen <- seeInUse h
+        _ <-
+            believed $
+                send h (time seen) (Just (gid seen, headDigest seen)) Leave
+        writeHome folder h{group = Nothing}
+        T.putStrLn "You left the group."
+  where
+    propose who make = proposal (\seen -> make <$> somebody h seen who)
+    proposal make = do
+        let ask seen = Propose <$> make seen
+        seen <- sign h ask
+        -- With nobody else to approve, the proposer approves too.
+        mine <- pure [p | p <- Group.proposals (latest seen), Group.proposer p == identity h]
+        case reverse mine of
+            p : _
+                | alone seen p -> do
+                    after <- sign h (const (pure (Group.Approve (Group.proposalId p))))
+                    T.putStrLn "Proposed and approved."
+                    waiting after
+            _ -> T.putStrLn "Proposed." >> waiting seen
+    alone seen p = voters seen p == [identity h]
+    voters seen p =
+        filter
+            (Group.here (latest seen))
+            ( case Group.mutation p of
+                Group.Elect _ -> Group.members (latest seen)
+                _ -> Group.admins (latest seen)
+            )
+    pick seen which =
+        case filter ((which `T.isPrefixOf`) . Group.proposalId) (Group.proposals (latest seen)) of
+            [p] -> pure p
+            [] -> stop ("There is no open proposal " <> which <> ".")
+            _ -> stop (which <> " fits more than one proposal; write more letters.")
+    waiting seen =
+        case Group.proposals (latest seen) of
+            [] -> pure ()
+            open -> do
+                T.putStrLn "Open proposals:"
+                mapM_ (T.putStrLn . ("  " <>) . line) open
+    line p =
+        T.take 10 (Group.proposalId p) <> "  " <> describe (called h) (Group.mutation p)
+    asValue seen =
+        object
+            [ "group" .= gid seen
+            , "time" .= time seen
+            , "members" .= Group.members (latest seen)
+            , "admins" .= Group.admins (latest seen)
+            , "silent" .= filter (not . Group.here (latest seen)) (Group.members (latest seen))
+            , "money" .= encodeMoney (money seen)
+            ]
+
+settings :: Rules -> Config
+settings Rules{majority, silence, wait} =
+    Config
+        { Group.silence = silence
+        , Group.wait = wait
+        , Group.threshold = case majority of
+            MoreThan a b -> Group.MoreThan a b
+            AtLeast a b -> Group.AtLeast a b
+        }
+
+-- --------------------------------------------------------
+-- Money
+-- --------------------------------------------------------
+
+-- | Sign one money event.
+event' :: Home -> (Seen -> IO Event) -> IO Seen
+event' h choose = sign h (fmap (App . encodeEvent) . choose)
+
+euros :: Integer -> Text
+euros = T.pack . showAmount
+
+inMoney :: Home -> MoneyCommand -> IO ()
+inMoney h c = do
+    _ <- event' h $ \seen -> case c of
+        Options.Deposit who v -> (`Money.Deposit` v) <$> somebody h seen who
+        Options.Withdraw who v -> (`Money.Withdraw` v) <$> somebody h seen who
+        Options.Collect who v -> (`TransferCash` v) <$> somebody h seen who
+        Options.Donate v -> pure (Money.Donate v)
+    T.putStrLn $ case c of
+        Options.Deposit who v -> euros v <> " deposited by " <> who <> "."
+        Options.Withdraw who v -> euros v <> " given back to " <> who <> "."
+        Options.Collect who v -> euros v <> " collected from " <> who <> "."
+        Options.Donate v -> euros v <> " added to the common fund."
+
+inPurchase :: Home -> PurchaseCommand -> IO ()
+inPurchase h = \case
+    Open p -> do
+        did (OpenPurchase p)
+        T.putStrLn ("The purchase " <> p <> " is open for pledges.")
+    Options.Pledge p v -> do
+        did (MakePledge me p v)
+        T.putStrLn (euros v <> " pledged to " <> p <> ".")
+    Change p v who -> do
+        _ <- event' h $ \seen -> do
+            u <- maybe (pure me) (somebody h seen) who
+            pure (CorrectPledge u p v)
+        T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
+    Accept p who -> do
+        _ <- event' h $ \seen -> (`AcceptPledge` p) <$> somebody h seen who
+        T.putStrLn ("The pledge of " <> who <> " is accepted.")
+    Refuse p who -> do
+        _ <- event' h $ \seen -> (`RefusePledge` p) <$> somebody h seen who
+        T.putStrLn ("The pledge of " <> who <> " is refused and returned.")
+    Ask p -> asking h ("purchase-" <> p) (ClosePermission p)
+    Vote p yes -> voting h (ClosePermission p) yes
+    Pay p -> do
+        _ <- step $ \seen ->
+            if any (\c -> purchaseId c == p && permitted c) (purchases (money seen))
+                then Nothing
+                else Just (GrantPermission p)
+        did (ClosePurchase p)
+        T.putStrLn (p <> " is paid from your cash.")
+    Cancel p -> do
+        _ <- event' h $ \seen ->
+            pure $
+                if holds (ClosePermission p) Negative seen
+                    then DenyPermission p
+                    else FailPurchase p
+        T.putStrLn (p <> " is cancelled and every pledge returned.")
+  where
+    me = identity h
+    did e = () <$ event' h (const (pure e))
+    step choose = do
+        seen <- seeInUse h
+        traverse did (choose seen)
+
+inShare :: Home -> ShareCommand -> IO ()
+inShare h = \case
+    AskShare v -> asking h ("share-" <> euros v) (EqualShare v)
+    VoteShare v yes -> voting h (EqualShare v) yes
+    PayShare v -> do
+        _ <- event' h (const (pure (ShareOut v)))
+        T.putStrLn (euros v <> " returned to every member.")
+
+holds :: Target -> Verdict -> Seen -> Bool
+holds target verdict seen =
+    any
+        (\a -> authorizationTarget a == target && authorizationVerdict a == verdict)
+        (authorizations (money seen))
+
+{- | Ask the group to vote on spending. Names of questions are never used
+twice, so a number follows the ones already asked.
+-}
+asking :: Home -> Text -> Target -> IO ()
+asking h stem target = do
+    _ <- event' h $ \seen -> do
+        when (isJust (questionOn target seen)) $
+            stop "The admins are already voting on this."
+        let used =
+                map fst (openQuestions (votes (money seen)))
+                    <> map closureQuestionId (closed (votes (money seen)))
+            free = [q | n <- [1 :: Int ..], let q = stem <> "-" <> T.pack (show n), q `notElem` used]
+        case free of
+            q : _ -> pure (AskBound q target)
+            [] -> stop "No name is left for this question."
+    T.putStrLn "The admins can vote now. Asking is not voting: your own vote counts too."
+
+voting :: Home -> Target -> Bool -> IO ()
+voting h target yes = do
+    seen <- event' h $ \seen -> case questionOn target seen of
+        Nothing -> stop "There is no open vote on this."
+        Just q -> pure (CastBallot q (if yes then Assent else Dissent))
+    T.putStrLn $
+        if holds target Positive seen
+            then "You voted, and the vote said yes."
+            else
+                if holds target Negative seen
+                    then "You voted, and the vote said no."
+                    else "You voted. The vote is still open."
+
+questionOn :: Target -> Seen -> Maybe Text
+questionOn target seen =
+    fst
+        <$> find
+            ((== Just target) . (`lookup` bindings (money seen)) . fst)
+            (openQuestions (votes (money seen)))

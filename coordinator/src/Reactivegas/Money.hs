@@ -1,0 +1,565 @@
+{-# LANGUAGE NamedFieldPuns #-}
+
+{- |
+Module      : Reactivegas.Money
+Description : The money rules of a buying group
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+Haskell form of the Lean modules @Reactivegas.State@ and
+@Reactivegas.Step@: member accounts, admins' cash boxes, purchases with
+the money pledged to them, and the votes that decide purchases.
+
+Amounts are integers in the smallest unit of the group's currency.
+Membership is never stored here: every rule reads it from the
+'GroupView' of the action being judged.
+
+The Lean step answers a refusal without a reason. Here each guard has
+its own 'Refusal', so a person can be told why; a refusal changes
+nothing in either.
+-}
+module Reactivegas.Money
+    ( -- * Vocabulary
+      Purchase (..)
+    , PurchaseId
+    , Pledge (..)
+    , Target (..)
+    , Authorization (..)
+    , Event (..)
+    , Refusal (..)
+    , refusalText
+
+      -- * State
+    , Money (..)
+    , noMoney
+    , balance
+    , commonFund
+    , commonFundKey
+    , stalled
+    , escrow
+    , conserved
+
+      -- * Steps
+    , applyChange
+    , applyEvent
+    ) where
+
+import Data.List (find, partition)
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust, isNothing, mapMaybe)
+import Data.Text (Text)
+import KelGroups.App (Change (..), Happening (..))
+import KelGroups.GroupView (GroupView, hasAdmin, isAdmin, isMember, members)
+import KelGroups.Vote.Event (VoteEvent (..))
+import KelGroups.Vote.Fold
+    ( applyVoteEventChecked
+    , closeProposerQuestions
+    , sweepClosures
+    )
+import KelGroups.Vote.State
+    ( ClosureRecord (..)
+    , VoteState (..)
+    , emptyVoteState
+    , lookupQuestion
+    )
+import KelGroups.Vote.Types
+    ( Ballot
+    , QuestionId
+    , QuestionKind (Collective)
+    , Threshold
+    , Verdict (..)
+    )
+import KelGroups.Vote.Validate (VoteError (..))
+
+-- | Name of an open purchase (Lean @CollId@).
+type PurchaseId = Text
+
+-- | Money one member committed to one purchase.
+data Pledge = Pledge
+    { pledgeMember :: Text
+    , pledgeAmount :: Integer
+    }
+    deriving stock (Eq, Ord, Show)
+
+-- | An open purchase (Lean @Collection@).
+data Purchase = Purchase
+    { purchaseId :: PurchaseId
+    , referente :: Text
+    -- ^ The admin who opened it and will pay the supplier
+    , permitted :: Bool
+    -- ^ The group voted that it may be closed
+    , accepted :: [Pledge]
+    , pending :: [Pledge]
+    }
+    deriving stock (Eq, Ord, Show)
+
+-- | What one closed vote may be spent on, fixed when its question opens.
+data Target
+    = -- | Permission to close this purchase
+      ClosePermission PurchaseId
+    | -- | Pay every member this share out of the common fund
+      EqualShare Integer
+    deriving stock (Eq, Ord, Show)
+
+-- | A closed vote not spent yet (Lean @LiveAuth@).
+data Authorization = Authorization
+    { authorizationQuestion :: QuestionId
+    , authorizationTarget :: Target
+    , authorizationVerdict :: Verdict
+    }
+    deriving stock (Eq, Ord, Show)
+
+-- | What a member can sign (Lean @AppEvent@).
+data Event
+    = OpenPurchase PurchaseId
+    | GrantPermission PurchaseId
+    | DenyPermission PurchaseId
+    | Deposit Text Integer
+    | Withdraw Text Integer
+    | TransferCash Text Integer
+    | Donate Integer
+    | ShareOut Integer
+    | MakePledge Text PurchaseId Integer
+    | AcceptPledge Text PurchaseId
+    | RefusePledge Text PurchaseId
+    | CorrectPledge Text PurchaseId Integer
+    | ClosePurchase PurchaseId
+    | FailPurchase PurchaseId
+    | AskQuestion QuestionId QuestionKind
+    | CastBallot QuestionId Ballot
+    | RenounceQuestion QuestionId
+    | -- | A collective question; its closure authorizes exactly the target
+      AskBound QuestionId Target
+    deriving stock (Eq, Ord, Show)
+
+-- | Why an event is refused.
+data Refusal
+    = SignerNotAdmin
+    | SignerNotReferente
+    | SignerNotOwner
+    | SignerIsSubject
+    | NotAMember
+    | NotAnAdmin
+    | PurchaseExists
+    | NoSuchPurchase
+    | NoSuchPledge
+    | AlreadyPledged
+    | AmountNotPositive
+    | AmountNegative
+    | BalanceTooLow
+    | CommonFundTooLow
+    | CommonFundNegative
+    | PurchaseNotPermitted
+    | PledgesPending
+    | NoAuthorization
+    | QuestionIdUsed
+    | VoteRefused VoteError
+    deriving stock (Eq, Ord, Show)
+
+-- | Everything the money rules remember (Lean @State@).
+data Money = Money
+    { accounts :: Map Text Integer
+    -- ^ What the group owes each member; the common fund has its own key
+    , cashBoxes :: Map Text Integer
+    -- ^ What each admin owes the group
+    , purchases :: [Purchase]
+    , votes :: VoteState
+    , bindings :: [(QuestionId, Target)]
+    -- ^ What the open questions decide
+    , authorizations :: [Authorization]
+    }
+    deriving stock (Eq, Show)
+
+-- | A group that has moved no money.
+noMoney :: Money
+noMoney =
+    Money
+        { accounts = Map.empty
+        , cashBoxes = Map.empty
+        , purchases = []
+        , votes = emptyVoteState
+        , bindings = []
+        , authorizations = []
+        }
+
+{- | The key of the common fund among the accounts. A member's key is an
+identifier derived from a digest, so none can be equal to it.
+-}
+commonFundKey :: Text
+commonFundKey = "comune"
+
+-- | An absent key holds zero.
+balance :: Text -> Map Text Integer -> Integer
+balance = Map.findWithDefault 0
+
+commonFund :: Money -> Integer
+commonFund = balance commonFundKey . accounts
+
+-- | The common fund is negative: no money goes out until a donation.
+stalled :: Money -> Bool
+stalled s = commonFund s < 0
+
+-- | Money pledged to open purchases.
+escrow :: Money -> Integer
+escrow s =
+    sum [pledgeAmount pl | c <- purchases s, pl <- accepted c <> pending c]
+
+{- | The books balance: the cash held by the admins is what the group owes
+its members plus what is pledged.
+-}
+conserved :: Money -> Bool
+conserved s = sum (cashBoxes s) == sum (accounts s) + escrow s
+
+bump :: Text -> Integer -> Map Text Integer -> Map Text Integer
+bump = Map.insertWith (+)
+
+refundAll :: [Pledge] -> Map Text Integer -> Map Text Integer
+refundAll pls m = foldr (\(Pledge u v) -> bump u v) m pls
+
+-- | An open purchase and the others.
+pull :: PurchaseId -> [Purchase] -> Either Refusal (Purchase, [Purchase])
+pull c cs = case partition ((== c) . purchaseId) cs of
+    (x : more, rest) -> Right (x, more <> rest)
+    ([], _) -> Left NoSuchPurchase
+
+-- | A member's pledge in a list and the others.
+splitMember :: Text -> [Pledge] -> Maybe (Integer, [Pledge])
+splitMember u pls = case break ((== u) . pledgeMember) pls of
+    (before, Pledge _ v : after) -> Just (v, before <> after)
+    (_, []) -> Nothing
+
+demand :: Refusal -> Bool -> Either Refusal ()
+demand r ok = if ok then Right () else Left r
+
+-- --------------------------------------------------------
+-- The economic core (Lean @step@)
+-- --------------------------------------------------------
+
+{- | One economic event by a signer, against the view of its action.
+Permissions, denials and equal shares are decided by a vote and come in
+through 'applyEvent' only.
+-}
+step :: GroupView -> Text -> Event -> Money -> Either Refusal Money
+step view signer event s = case event of
+    OpenPurchase c -> do
+        admin
+        demand PurchaseExists $ all ((/= c) . purchaseId) (purchases s)
+        pure s{purchases = Purchase c signer False [] [] : purchases s}
+    GrantPermission c -> do
+        (col, rest) <- pull c (purchases s)
+        admin
+        pure s{purchases = col{permitted = True} : rest}
+    DenyPermission c -> do
+        (col, rest) <- pull c (purchases s)
+        admin
+        pure (refund col rest)
+    Deposit u v -> do
+        admin
+        member u
+        demand SignerIsSubject (signer /= u)
+        demand AmountNegative (v >= 0)
+        pure
+            s
+                { accounts = bump u v (accounts s)
+                , cashBoxes = bump signer v (cashBoxes s)
+                }
+    Withdraw u v -> do
+        admin
+        member u
+        demand SignerIsSubject (signer /= u)
+        demand AmountNegative (v >= 0)
+        demand BalanceTooLow (balance u (accounts s) >= v)
+        flowing
+        pure
+            s
+                { accounts = bump u (negate v) (accounts s)
+                , cashBoxes = bump signer (negate v) (cashBoxes s)
+                }
+    TransferCash from v -> do
+        admin
+        -- The status is enough: cash can be collected from a silent admin.
+        demand NotAnAdmin (hasAdmin from view)
+        demand SignerIsSubject (signer /= from)
+        demand AmountNotPositive (v > 0)
+        pure
+            s
+                { cashBoxes = bump signer v (bump from (negate v) (cashBoxes s))
+                }
+    Donate v -> do
+        admin
+        demand AmountNotPositive (v > 0)
+        pure
+            s
+                { accounts = bump commonFundKey v (accounts s)
+                , cashBoxes = bump signer v (cashBoxes s)
+                }
+    ShareOut w -> do
+        admin
+        demand AmountNotPositive (w > 0)
+        let everyone = members view
+            total = fromIntegral (length everyone) * w
+        demand CommonFundTooLow (commonFund s >= total)
+        pure
+            s
+                { accounts =
+                    foldr
+                        (`bump` w)
+                        (bump commonFundKey (negate total) (accounts s))
+                        everyone
+                }
+    MakePledge u c v -> do
+        (col, rest) <- pull c (purchases s)
+        demand SignerNotOwner (signer == u)
+        member u
+        demand AlreadyPledged $
+            all ((/= u) . pledgeMember) (accepted col <> pending col)
+        demand AmountNotPositive (v > 0)
+        demand BalanceTooLow (balance u (accounts s) >= v)
+        flowing
+        pure
+            s
+                { accounts = bump u (negate v) (accounts s)
+                , purchases = col{pending = Pledge u v : pending col} : rest
+                }
+    AcceptPledge u c -> do
+        (col, rest) <- pull c (purchases s)
+        (v, others) <- pledgeOf u (pending col)
+        ownPurchase col
+        flowing
+        pure
+            s
+                { purchases =
+                    col{pending = others, accepted = Pledge u v : accepted col}
+                        : rest
+                }
+    RefusePledge u c -> do
+        (col, rest) <- pull c (purchases s)
+        (v, others) <- pledgeOf u (pending col)
+        ownPurchase col
+        pure
+            s
+                { accounts = bump u v (accounts s)
+                , purchases = col{pending = others} : rest
+                }
+    CorrectPledge u c v' -> do
+        (col, rest) <- pull c (purchases s)
+        case splitMember u (accepted col) of
+            Just (v, others) -> do
+                ownPurchase col
+                corrected u v v'
+                pure
+                    s
+                        { accounts = bump u (v - v') (accounts s)
+                        , purchases =
+                            col{accepted = Pledge u v' : others} : rest
+                        }
+            Nothing -> do
+                (v, others) <- pledgeOf u (pending col)
+                demand SignerNotOwner (signer == u)
+                corrected u v v'
+                pure
+                    s
+                        { accounts = bump u (v - v') (accounts s)
+                        , purchases =
+                            col{pending = [Pledge u v' | v' /= 0] <> others}
+                                : rest
+                        }
+    ClosePurchase c -> do
+        (col, rest) <- pull c (purchases s)
+        ownPurchase col
+        demand PurchaseNotPermitted (permitted col)
+        demand PledgesPending (null (pending col))
+        flowing
+        let spent = sum (map pledgeAmount (accepted col))
+        pure
+            s
+                { cashBoxes = bump (referente col) (negate spent) (cashBoxes s)
+                , purchases = rest
+                }
+    FailPurchase c -> do
+        (col, rest) <- pull c (purchases s)
+        ownPurchase col
+        demand PledgesPending (null (pending col))
+        pure (refund col rest)
+    AskQuestion{} -> Left NoAuthorization
+    CastBallot{} -> Left NoAuthorization
+    RenounceQuestion{} -> Left NoAuthorization
+    AskBound{} -> Left NoAuthorization
+  where
+    admin = demand SignerNotAdmin (isAdmin signer view)
+    member u = demand NotAMember (isMember u view)
+    flowing = demand CommonFundNegative (not (stalled s))
+    pledgeOf u = maybe (Left NoSuchPledge) Right . splitMember u
+    ownPurchase col = do
+        admin
+        demand SignerNotReferente (referente col == signer)
+    corrected u v v' = do
+        demand AmountNegative (v' >= 0)
+        demand BalanceTooLow (balance u (accounts s) + v - v' >= 0)
+    refund col rest =
+        s
+            { accounts = refundAll (accepted col <> pending col) (accounts s)
+            , purchases = rest
+            }
+
+-- --------------------------------------------------------
+-- Votes that decide money
+-- --------------------------------------------------------
+
+{- | Install a new vote payload: every question it closed that was opened
+with a target leaves one authorization (Lean @syncAuth@).
+-}
+installVotes :: VoteState -> Money -> Money
+installVotes vs s =
+    s
+        { votes = vs
+        , bindings = filter (isJust . (`lookupQuestion` vs) . fst) (bindings s)
+        , authorizations = authorizations s <> mapMaybe mint fresh
+        }
+  where
+    before = map closureQuestionId (closed (votes s))
+    fresh = filter ((`notElem` before) . closureQuestionId) (closed vs)
+    mint r = do
+        target <- lookup (closureQuestionId r) (bindings s)
+        pure $
+            Authorization (closureQuestionId r) target (closureVerdict r)
+
+{- | Drop what concerns a purchase that has left, so a reused name never
+inherits it (Lean @pruneAuth@).
+-}
+prune :: Money -> Money
+prune s =
+    s
+        { bindings = filter (standing s . snd) (bindings s)
+        , authorizations =
+            filter (standing s . authorizationTarget) (authorizations s)
+        }
+
+standing :: Money -> Target -> Bool
+standing s = \case
+    ClosePermission c -> any ((== c) . purchaseId) (purchases s)
+    EqualShare _ -> True
+
+-- | Spend one authorization for exactly this target and verdict.
+spend :: Target -> Verdict -> Money -> Either Refusal Money
+spend target verdict s =
+    case break wanted (authorizations s) of
+        (before, _ : after) -> Right s{authorizations = before <> after}
+        (_, []) -> Left NoAuthorization
+  where
+    wanted a =
+        authorizationTarget a == target && authorizationVerdict a == verdict
+
+-- --------------------------------------------------------
+-- Production steps
+-- --------------------------------------------------------
+
+{- | The consequences of one change to the members, from the views before
+and after it (Lean @baseHook@). It cannot refuse the change.
+
+Someone losing the admin status, silent or not, has their purchases
+cancelled, the pledges refunded and their cash box charged to the common
+fund. Someone leaving the group leaves their account to the common fund,
+and the questions they proposed are closed as refused.
+
+Every change can alter who votes, so the open questions are judged again:
+one can close although nobody voted.
+-}
+applyChange :: Happening -> Money -> Money
+applyChange Happening{change, before, after, threshold} s =
+    prune (installVotes swept settled)
+  where
+    settled = case change of
+        Removed k -> absorb k (if hasAdmin k before then windUp k s else s)
+        Revoked k
+            | hasAdmin k before && not (hasAdmin k after) -> windUp k s
+        _ -> s
+    departed = case change of
+        Removed k -> closeProposerQuestions k (votes s)
+        _ -> votes s
+    swept = sweepClosures threshold after departed
+
+absorb :: Text -> Money -> Money
+absorb k s =
+    s
+        { accounts =
+            bump commonFundKey own (bump k (negate own) (accounts s))
+        }
+  where
+    own = balance k (accounts s)
+
+windUp :: Text -> Money -> Money
+windUp k s =
+    s
+        { accounts =
+            bump commonFundKey (negate cash) (refundAll refunds (accounts s))
+        , cashBoxes = bump k (negate cash) (cashBoxes s)
+        , purchases = kept
+        }
+  where
+    cash = balance k (cashBoxes s)
+    (gone, kept) = partition ((== k) . referente) (purchases s)
+    refunds = concatMap (\c -> accepted c <> pending c) gone
+
+{- | One event signed by a member, or the reason it is refused
+(Lean @appFold@).
+-}
+applyEvent
+    :: Threshold -> GroupView -> Text -> Event -> Money -> Either Refusal Money
+applyEvent threshold view signer event s =
+    prune <$> case event of
+        AskQuestion q kind -> vote (OpenQuestion q kind) s
+        CastBallot q ballot -> vote (Cast q ballot) s
+        RenounceQuestion q -> vote (Renounce q) s
+        AskBound q target -> do
+            demand QuestionIdUsed $
+                isNothing (lookupQuestion q (votes s))
+                    && isNothing (find ((== q) . closureQuestionId) (closed (votes s)))
+            case target of
+                ClosePermission _ -> demand NoSuchPurchase (standing s target)
+                EqualShare w -> demand AmountNotPositive (w > 0)
+            vote (OpenQuestion q Collective) s{bindings = (q, target) : bindings s}
+        GrantPermission c -> spend (ClosePermission c) Positive s >>= economic
+        DenyPermission c -> do
+            demand SignerNotAdmin (isAdmin signer view)
+            spend (ClosePermission c) Negative s >>= economic
+        ShareOut w -> spend (EqualShare w) Positive s >>= economic
+        _ -> economic s
+  where
+    economic = step view signer event
+    vote ev st = case applyVoteEventChecked threshold view (votes st) signer ev of
+        Left err -> Left (VoteRefused err)
+        Right vs -> Right (installVotes vs st)
+
+-- | A refusal as a sentence for people.
+refusalText :: Refusal -> Text
+refusalText = \case
+    SignerNotAdmin -> "Only an admin can do this."
+    SignerNotReferente ->
+        "Only the admin who opened the purchase can do this."
+    SignerNotOwner -> "Only the member who made the pledge can do this."
+    SignerIsSubject -> "You cannot do this on yourself."
+    NotAMember -> "This person is not a member of the group."
+    NotAnAdmin -> "This person is not an admin."
+    PurchaseExists -> "A purchase with this name is already open."
+    NoSuchPurchase -> "There is no open purchase with this name."
+    NoSuchPledge -> "This member has no such pledge in the purchase."
+    AlreadyPledged ->
+        "This member already pledged to the purchase; correct the pledge instead."
+    AmountNotPositive -> "The amount must be greater than zero."
+    AmountNegative -> "The amount cannot be negative."
+    BalanceTooLow -> "The member's account does not hold enough."
+    CommonFundTooLow -> "The common fund does not hold enough."
+    CommonFundNegative ->
+        "The common fund is negative: money moves again after a donation."
+    PurchaseNotPermitted -> "The group has not voted to close this purchase."
+    PledgesPending ->
+        "Some pledges are still waiting to be accepted or refused."
+    NoAuthorization -> "No vote of the group authorizes this."
+    QuestionIdUsed -> "A question with this name already exists."
+    VoteRefused e -> case e of
+        NotResponsabile -> "Only an admin can vote."
+        QuestionNotFound -> "There is no open question with this name."
+        NotDesignee -> "This question is addressed to someone else."
+        NotProposer -> "Only the admin who asked can withdraw the question."
