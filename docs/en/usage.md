@@ -2,7 +2,8 @@
 
 A buying group puts money together, pledges it to purchases, and decides by the
 votes of its admins. Every action is signed by the person who does it. The web
-page and the command line do the same things; this page shows the command line.
+page and the command line do the same things, and members of one group can use
+either.
 
 ## Who is who
 
@@ -12,7 +13,34 @@ page and the command line do the same things; this page shows the command line.
 - The **buyer** of a purchase is the admin who opened it: they accept the pledges
   and pay the supplier.
 
-## Start a group
+## With the web page
+
+Open the server's address in a browser: `http://localhost:8080` on the computer
+that runs `reactivegas serve --port 8080 --data group.db`, or the address you were
+given.
+
+1. Press **Create my identity**. The page shows your identifier.
+2. The first person chooses the three rules under **Start a new group**, presses
+   **Create the group**, and sends the others the address the page has now: it
+   contains the group.
+3. The others open that address, create their identity, and give their identifier
+   to an admin, who writes it under **Members** and presses **Add**.
+
+| To | Press |
+| --- | --- |
+| make a member an admin | **Propose as admin** beside their name; other admins **Approve** it under **Proposals** |
+| put a member's cash on their account | **They gave me cash**, under **Record cash** |
+| start a purchase | **Open**, under **Open a purchase** |
+| take part in a purchase | **Pledge**; the buyer answers with **Accept** |
+| pay for a purchase | the buyer presses **Ask the admins to vote**, the admins **Vote yes** or **Vote no**, the buyer **Pay the supplier** |
+| give the pledges back | **Close it and return the pledges**, after a no |
+| see what the others did | **Read again** |
+
+Your keys are in that browser, for that address. Another browser or another
+profile is another person, and clearing the browser's data loses the identity: an
+admin then has to add your new one.
+
+## With the command line
 
 Each person creates their own identity. The keys stay on their computer.
 

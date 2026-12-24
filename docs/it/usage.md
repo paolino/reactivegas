@@ -2,8 +2,8 @@
 
 Un gruppo d'acquisto mette insieme il denaro, lo impegna negli acquisti e decide
 con i voti dei suoi responsabili. Ogni azione è firmata da chi la compie. La
-pagina web e la riga di comando fanno le stesse cose; qui si mostra la riga di
-comando. Il programma parla inglese.
+pagina web e la riga di comando fanno le stesse cose, e in un gruppo ognuno può
+usare quella che preferisce. Il programma parla inglese.
 
 ## Chi è chi
 
@@ -13,7 +13,34 @@ comando. Il programma parla inglese.
 - Il **referente** di un acquisto è il responsabile che l'ha aperto: accetta gli
   impegni e paga il fornitore.
 
-## Cominciare
+## Con la pagina web
+
+Apri nel browser l'indirizzo del server: `http://localhost:8080` sul computer dove
+gira `reactivegas serve --port 8080 --data group.db`, oppure l'indirizzo che ti
+hanno dato.
+
+1. Premi **Create my identity**. La pagina mostra il tuo identificativo.
+2. La prima persona sceglie le tre regole sotto **Start a new group**, preme
+   **Create the group** e manda agli altri l'indirizzo che la pagina ha adesso:
+   contiene il gruppo.
+3. Gli altri aprono quell'indirizzo, creano la propria identità e danno il loro
+   identificativo a un responsabile, che lo scrive sotto **Members** e preme **Add**.
+
+| Per | Premi |
+| --- | --- |
+| nominare un responsabile | **Propose as admin** accanto al nome; gli altri responsabili premono **Approve** sotto **Proposals** |
+| mettere sul conto i contanti di un membro | **They gave me cash**, sotto **Record cash** |
+| aprire un acquisto | **Open**, sotto **Open a purchase** |
+| partecipare a un acquisto | **Pledge**; il referente risponde con **Accept** |
+| pagare un acquisto | il referente preme **Ask the admins to vote**, i responsabili **Vote yes** o **Vote no**, il referente **Pay the supplier** |
+| restituire gli impegni | **Close it and return the pledges**, dopo un no |
+| vedere cosa hanno fatto gli altri | **Read again** |
+
+Le tue chiavi stanno in quel browser, per quell'indirizzo. Un altro browser o un
+altro profilo è un'altra persona, e cancellare i dati del browser fa perdere
+l'identità: un responsabile deve poi aggiungere quella nuova.
+
+## Con la riga di comando
 
 Ognuno crea la propria identità. Le chiavi restano sul suo computer.
 
