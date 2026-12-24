@@ -28,6 +28,7 @@ plugins:
 
 markdown_extensions:
   - admonition
+  - attr_list
   - tables
   - footnotes
   - def_list
