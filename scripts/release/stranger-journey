@@ -41,25 +41,26 @@ refused() {
 }
 
 "$program" --version
+at="http://127.0.0.1:$port"
 tries=0
-until anna join --server "http://127.0.0.1:$port" 2> /dev/null; do
+until anna join --server "$at" 2> /dev/null; do
     tries=$((tries + 1))
     [ "$tries" -lt 50 ] || { cat "$here/server.log" >&2; exit 1; }
     sleep 0.2
 done
-bruno join --server "http://127.0.0.1:$port"
-carla join --server "http://127.0.0.1:$port"
+group=$(anna group create --majority more-than-1/2 --silence 14d --wait 3d | last)
+
+# Who wants to join asks, and sends the request printed to an admin
+bruno_asks=$(bruno join --server "$at" --group "$group" | last)
+carla_asks=$(carla join --server "$at" --group "$group" | last)
 bruno_id=$(bruno whoami | last)
 carla_id=$(carla whoami | last)
+anna group add "$bruno_asks" --yes
+anna group add "$carla_asks" --yes
 anna name "$bruno_id" bruno
 anna name "$carla_id" carla
 
 echo '--- election'
-group=$(anna group create --majority more-than-1/2 --silence 14d --wait 3d | last)
-anna group add bruno
-anna group add carla
-bruno group use "$group"
-carla group use "$group"
 anna group make-admin bruno
 
 echo '--- collection'
