@@ -205,13 +205,13 @@ changeKey folder h = do
     T.putStrLn "A file saved before no longer works: write a new one with identity save."
     -- Another device may have put another copy in its place meanwhile
     whole <- case by of
-        Just o -> do
-            there <- believed (fetchCopy server (place o))
-            pure (maybe False (\k -> all (`elem` secrets k) [first, second]) (there >>= open o))
+        Just o ->
+            either (const False) (maybe False (\k -> all (`elem` secrets k) [first, second]) . (>>= open o))
+                <$> fetchCopy server (place o)
         -- or the first one
-        Nothing -> not . hasCopy <$> believed (copyState server (identity h))
+        Nothing -> either (const False) (not . hasCopy) <$> copyState server (identity h)
     unless whole $
-        stop "But the copy on the server was changed from another device meanwhile, and does not have the new key. Leave it again with identity upload."
+        stop "But a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again with identity upload."
   where
     openerOfCopy server = do
         T.putStrLn "Your copy on the server gets the new key too."

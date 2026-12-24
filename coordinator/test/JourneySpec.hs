@@ -25,7 +25,7 @@ import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
 import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
-import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
+import Network.Wai (Request, rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
 import System.Directory (copyFile, createDirectory)
 import System.Exit (ExitCode (..))
@@ -192,10 +192,28 @@ main = hspec $
                     (code, out, err) <- command w (at "lamp") ["new-key"]
                     code `shouldBe` ExitFailure 1
                     out `shouldSatisfy` ("replaced" `isInfixOf`)
-                    err `shouldSatisfy` ("Leave it again" `isInfixOf`)
+                    err `shouldSatisfy` ("leave it again" `isInfixOf`)
                     upload (at "lamp")
                 done (download (at "rug") (address w)) "here"
                 done (commandWith "anna\na b c\n" w (at "rug") ["new-key"]) "replaced"
+
+        it "says when it cannot know whether the copy has the new key" $ withServer $ \w -> do
+            _ <- member w "anna"
+            let file = folderOf w </> "file"
+            (saved, _, _) <- commandWith "f\nf\n" w "anna" ["identity", "save", file]
+            saved `shouldBe` ExitSuccess
+            asked <- newMVar (0 :: Int)
+            -- The server says there is no copy, and later says nothing
+            let quiet req
+                    | "/copies/of/" `B.isPrefixOf` rawPathInfo req = modifyMVar asked (\n -> pure (n + 1, n > 0))
+                    | otherwise = pure False
+            through w quiet (const (pure ())) (const (pure ())) $ \there -> do
+                (loaded, _, _) <- commandWith "f\n" w "phone" ["identity", "load", file, "--server", there]
+                loaded `shouldBe` ExitSuccess
+                (code, out, err) <- command w "phone" ["new-key"]
+                code `shouldBe` ExitFailure 1
+                out `shouldSatisfy` ("replaced" `isInfixOf`)
+                err `shouldSatisfy` ("leave it again" `isInfixOf`)
 
         it "keeps a limited number of copies for people who take part in nothing" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
@@ -443,18 +461,29 @@ is posted to the path, before passing it on or after.
 -}
 beside :: World -> B.ByteString -> Bool -> IO () -> (String -> IO a) -> IO a
 beside w path early act use = do
-    manager <- Http.newManager Http.defaultManagerSettings
     first' <- newMVar True
+    let once now req
+            | now && requestMethod req == "POST" && rawPathInfo req == path = do
+                yes <- swapMVar first' False
+                when yes act
+            | otherwise = pure ()
+    through w (const (pure False)) (once early) (once (not early)) use
+
+-- | The server behind somebody who answers some requests with nothing.
+through :: World -> (Request -> IO Bool) -> (Request -> IO ()) -> (Request -> IO ()) -> (String -> IO a) -> IO a
+through w quiet before' after' use = do
+    manager <- Http.newManager Http.defaultManagerSettings
     let app req respond = do
             body <- strictRequestBody req
             to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
-            let onward = Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body} manager
-                changes = requestMethod req == "POST" && rawPathInfo req == path
-            now <- if changes then swapMVar first' False else pure False
-            when (now && early) act
-            r <- onward
-            when (now && not early) act
-            respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+            silent <- quiet req
+            if silent
+                then respond (responseLBS status503 [] "")
+                else do
+                    before' req
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body} manager
+                    after' req
+                    respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
     testWithApplication (pure app) $ \port -> use ("http://127.0.0.1:" <> show port)
 
 freePort :: IO PortNumber

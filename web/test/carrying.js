@@ -179,7 +179,7 @@ async (page) => {
     await r.continue();
   });
   await press(computer, mine, "Replace my key");
-  await refused(computer, "Leave it again");
+  await refused(computer, "leave it again");
   await leave(computer);
   await said(computer, "A locked copy is on the server");
   await open(last, first, "Anna", words);

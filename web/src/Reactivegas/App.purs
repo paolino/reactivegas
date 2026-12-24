@@ -409,7 +409,7 @@ replaceKey me by = do
       lookForCopy
       unless whole $ failed
         { error: "copyWithoutKey"
-        , detail: "Your key was replaced, but the copy on the server was changed from another device meanwhile and may not have the new key. Leave it again."
+        , detail: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
         }
 
 -- | Put in use the next key and commit to the one given.
