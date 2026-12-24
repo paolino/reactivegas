@@ -1,0 +1,13 @@
+Usage: reactivegas group unmake-admin MEMBER
+
+Propose to end an admin's role (admins vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  A name you gave, or the first letters of an identifier
+  argument: MEMBER
+
+Examples:
+  reactivegas group unmake-admin bruno

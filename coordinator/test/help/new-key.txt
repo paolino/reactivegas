@@ -1,0 +1,10 @@
+Usage: reactivegas new-key 
+
+Replace your signing key, for example after losing a device
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas new-key

@@ -1,45 +1,231 @@
-# Riferimento Aiuto
+# Comandi
 
-Questa pagina contiene il contenuto di aiuto integrato nell'applicazione.
+Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`.
 
-## Gruppo di Acquisto
+## reactivegas
 
-Selezionare il gruppo di acquisto che si desidera osservare.
+```text
+--8<-- "coordinator/test/help/reactivegas.txt"
+```
 
-## Responsabile Autore delle Dichiarazioni
+## reactivegas join
 
-Seleziona un responsabile tra quelli del gruppo di acquisto selezionato.
+```text
+--8<-- "coordinator/test/help/join.txt"
+```
 
-Le dichiarazioni finora pubblicate dal responsabile vengono caricate in sessione per permettere la loro eliminazione e la aggiunta di nuove.
+## reactivegas group
 
-## Gestione Dichiarazioni
+```text
+--8<-- "coordinator/test/help/group.txt"
+```
 
-Questo menu permette di aggiungere nuove dichiarazioni alla sessione.
+## reactivegas group create
 
-Inoltre nell'ultima parte si trovano alcune operazioni gestionali che riguardano le dichiarazioni stesse:
+```text
+--8<-- "coordinator/test/help/group-create.txt"
+```
 
-- **La pubblicazione delle dichiarazioni** sostituisce le dichiarazioni precedentemente pubblicate dal responsabile selezionato con quelle attualmente in sessione
-- **L'eliminazione delle dichiarazioni** elimina le dichiarazioni in sessione. La successiva pubblicazione corregge quelle pubblicate
-- **La correzione del livello di considerazione** delle dichiarazioni permette di osservare un caricamento in bianco incompleto. Questo risulta necessario quando vogliamo produrre una dichiarazione che ha diritto di essere pubblicata, ma il caricamento di tutte le dichiarazioni impedisce al sistema di proporcela
+## reactivegas group show
 
-## Effetto delle Ultime Dichiarazioni
+```text
+--8<-- "coordinator/test/help/group-show.txt"
+```
 
-Un calcolo *in bianco* degli effetti delle dichiarazioni sullo stato corrente.
+## reactivegas group add
 
-Le dichiarazioni inserite comprendono:
+```text
+--8<-- "coordinator/test/help/group-add.txt"
+```
 
-- Le dichiarazioni pubblicate di tutti i responsabili tranne quello selezionato
-- Le dichiarazioni in sessione del responsabile selezionato
+## reactivegas group use
 
-## Amministrazione
+```text
+--8<-- "coordinator/test/help/group-use.txt"
+```
 
-Menu di amministrazione per il gestore del servizio e per ottenere delle nuove chiavi.
+## reactivegas group remove
 
-## Inserimento Password
+```text
+--8<-- "coordinator/test/help/group-remove.txt"
+```
 
-La password serve a nascondere la parte privata della chiave di firma.
+## reactivegas group make-admin
 
-È necessario inserire una password lunga per evitare un attacco di forza bruta usando tutte le combinazioni di caratteri possibili.
+```text
+--8<-- "coordinator/test/help/group-make-admin.txt"
+```
 
-!!! warning "Attenzione"
-    Immetti una password, una frase, lunga almeno 12 caratteri.
+## reactivegas group unmake-admin
+
+```text
+--8<-- "coordinator/test/help/group-unmake-admin.txt"
+```
+
+## reactivegas group choose-admin
+
+```text
+--8<-- "coordinator/test/help/group-choose-admin.txt"
+```
+
+## reactivegas group change-rules
+
+```text
+--8<-- "coordinator/test/help/group-change-rules.txt"
+```
+
+## reactivegas group approve
+
+```text
+--8<-- "coordinator/test/help/group-approve.txt"
+```
+
+## reactivegas group present
+
+```text
+--8<-- "coordinator/test/help/group-present.txt"
+```
+
+## reactivegas group leave
+
+```text
+--8<-- "coordinator/test/help/group-leave.txt"
+```
+
+## reactivegas money
+
+```text
+--8<-- "coordinator/test/help/money.txt"
+```
+
+## reactivegas money deposit
+
+```text
+--8<-- "coordinator/test/help/money-deposit.txt"
+```
+
+## reactivegas money withdraw
+
+```text
+--8<-- "coordinator/test/help/money-withdraw.txt"
+```
+
+## reactivegas money collect
+
+```text
+--8<-- "coordinator/test/help/money-collect.txt"
+```
+
+## reactivegas money donate
+
+```text
+--8<-- "coordinator/test/help/money-donate.txt"
+```
+
+## reactivegas purchase
+
+```text
+--8<-- "coordinator/test/help/purchase.txt"
+```
+
+## reactivegas purchase open
+
+```text
+--8<-- "coordinator/test/help/purchase-open.txt"
+```
+
+## reactivegas purchase pledge
+
+```text
+--8<-- "coordinator/test/help/purchase-pledge.txt"
+```
+
+## reactivegas purchase change
+
+```text
+--8<-- "coordinator/test/help/purchase-change.txt"
+```
+
+## reactivegas purchase accept
+
+```text
+--8<-- "coordinator/test/help/purchase-accept.txt"
+```
+
+## reactivegas purchase refuse
+
+```text
+--8<-- "coordinator/test/help/purchase-refuse.txt"
+```
+
+## reactivegas purchase ask
+
+```text
+--8<-- "coordinator/test/help/purchase-ask.txt"
+```
+
+## reactivegas purchase vote
+
+```text
+--8<-- "coordinator/test/help/purchase-vote.txt"
+```
+
+## reactivegas purchase pay
+
+```text
+--8<-- "coordinator/test/help/purchase-pay.txt"
+```
+
+## reactivegas purchase cancel
+
+```text
+--8<-- "coordinator/test/help/purchase-cancel.txt"
+```
+
+## reactivegas share
+
+```text
+--8<-- "coordinator/test/help/share.txt"
+```
+
+## reactivegas share ask
+
+```text
+--8<-- "coordinator/test/help/share-ask.txt"
+```
+
+## reactivegas share vote
+
+```text
+--8<-- "coordinator/test/help/share-vote.txt"
+```
+
+## reactivegas share pay
+
+```text
+--8<-- "coordinator/test/help/share-pay.txt"
+```
+
+## reactivegas name
+
+```text
+--8<-- "coordinator/test/help/name.txt"
+```
+
+## reactivegas whoami
+
+```text
+--8<-- "coordinator/test/help/whoami.txt"
+```
+
+## reactivegas new-key
+
+```text
+--8<-- "coordinator/test/help/new-key.txt"
+```
+
+## reactivegas serve
+
+```text
+--8<-- "coordinator/test/help/serve.txt"
+```

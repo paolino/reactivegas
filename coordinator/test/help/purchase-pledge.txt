@@ -1,0 +1,16 @@
+Usage: reactivegas purchase pledge PURCHASE AMOUNT
+
+Commit money from your account to a purchase
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+Examples:
+  reactivegas purchase pledge oil 20

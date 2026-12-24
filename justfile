@@ -131,6 +131,22 @@ lean-corpus-verify:
     cd "{{ justfile_directory() }}"
     scripts/verify-vote-corpus
 
+# Judge the money histories that the program repeats in its tests
+lean-money-histories-export:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd lean
+    lake build Reactivegas.Step
+    lake env lean MoneyTraces.lean > ../coordinator/test/lean/money.jsonl
+
+# The checked-in money histories are what the model says today
+lean-money-histories-verify:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd lean
+    lake build Reactivegas.Step
+    lake env lean MoneyTraces.lean | cmp - ../coordinator/test/lean/money.jsonl
+
 # Full CI pipeline
 # Every stage reports its invocation, exit and elapsed cost; nothing is
 # skipped or hidden. The money custody suite runs additively (S90).
@@ -156,6 +172,7 @@ ci:
     stage lean just lean
     stage lean-corpus-gate just lean-corpus-gate
     stage lean-corpus-verify just lean-corpus-verify
+    stage lean-money-histories-verify just lean-money-histories-verify
 
 # Theorem-keyed Lean mutant ledger (#66 S3): re-run every mutant, check every
 # kill claim, ledger row and rendering against what Lean reports, then show

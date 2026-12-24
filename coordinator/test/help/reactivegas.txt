@@ -1,0 +1,35 @@
+Usage: reactivegas [--home DIR] COMMAND
+
+Buy together: shared money, purchases and votes, signed by the members.
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Output version information
+  switch: --version
+
+  Folder with your keys and settings (default: reactivegas in your data folder)
+  option: --home DIR
+  env: REACTIVEGAS_HOME DIR
+
+Available commands:
+  join       Create your identity on a group's server                   
+  group      Create a group, see it, and decide who is in it            
+  money      Deposits, withdrawals and donations                        
+  purchase   Open a purchase, pledge to it, vote on it, pay it          
+  share      Return part of the common fund to every member             
+  name       Give a member a name that only you see                     
+  whoami     Show your identifier, to be added to a group               
+  new-key    Replace your signing key, for example after losing a device
+  serve      Run the server of one or more groups                       
+
+Examples:
+  reactivegas serve --port 8080 --data group.db
+  reactivegas join --server https://gas.example.org
+  reactivegas group --help
+
+Exit status:
+  0  done
+  1  refused by the group's rules or by the server, or no answer
+  2  the command was not understood

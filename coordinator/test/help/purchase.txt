@@ -1,0 +1,29 @@
+Usage: reactivegas purchase COMMAND
+
+Open a purchase, pledge to it, vote on it, pay it
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  open     Open a purchase you will take care of (admins)                                         
+  pledge   Commit money from your account to a purchase                                           
+  change   Change a pledge; 0 withdraws one still waiting                                         
+  accept   Accept a member's pledge (who opened it)                                               
+  refuse   Refuse a member's pledge (who opened it)                                               
+  ask      Ask the admins to vote on the purchase (admins)                                        
+  vote     Vote on a purchase (admins)                                                            
+  pay      Pay the supplier after a yes vote (who opened it)                                      
+  cancel   Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)
+
+Examples:
+  reactivegas purchase open oil
+  reactivegas purchase pledge oil 20
+  reactivegas purchase change oil 15
+  reactivegas purchase accept oil bruno
+  reactivegas purchase refuse oil bruno
+  reactivegas purchase ask oil
+  reactivegas purchase vote oil yes
+  reactivegas purchase pay oil
+  reactivegas purchase cancel oil

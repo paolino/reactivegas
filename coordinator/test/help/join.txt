@@ -1,0 +1,14 @@
+Usage: reactivegas join --server URL
+
+Create your identity on a group's server
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Address of the server, for example https://gas.example.org
+  option: --server URL
+  env: REACTIVEGAS_SERVER URL
+
+Examples:
+  reactivegas join --server https://gas.example.org

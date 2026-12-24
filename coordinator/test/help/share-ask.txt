@@ -1,0 +1,13 @@
+Usage: reactivegas share ask AMOUNT
+
+Ask the admins to vote on returning this much to each member
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+Examples:
+  reactivegas share ask 2

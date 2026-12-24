@@ -1,0 +1,27 @@
+export const fetchImpl = (method) => (url) => (body) => (fail) => (done) => () => {
+  fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === "" ? undefined : body,
+  }).then(async (r) => {
+    const text = await r.text();
+    done({ status: r.status, body: text })();
+  }).catch((e) => fail(e)());
+};
+
+export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
+
+export const save = (key) => (value) => () => localStorage.setItem(key, value);
+
+export const now = () => Math.floor(Date.now() / 1000);
+
+export const addressGroup = () =>
+  new URLSearchParams(location.hash.slice(1)).get("group") ?? "";
+
+export const setAddressGroup = (group) => () => {
+  history.replaceState(null, "", group === "" ? location.pathname : "#group=" + group);
+};
+
+export const pageAddress = () => location.href;
+
+export const copy = (text) => () => navigator.clipboard?.writeText(text);

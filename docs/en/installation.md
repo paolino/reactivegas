@@ -1,94 +1,51 @@
 # Installation
 
-## Prerequisites
+One program is the server, the command line and the web page. It runs on Linux
+(x86-64) with nothing installed. You need it to run a group's server, or to use
+the command line; members who use the web page only need a browser.
 
-- [Nix](https://nixos.org/download.html) with flakes enabled
-- A web server capable of SCGI (nginx, lighttpd, etc.) for production deployment
+## Download
 
-## Building from Source
+Take the archive of the [latest release](https://github.com/paolino/reactivegas/releases),
+unpack it anywhere and run the program inside:
 
-Clone the repository and enter the development shell:
-
-```bash
-git clone https://github.com/paolino/reactivegas.git
-cd reactivegas
-nix develop
+```console
+$ tar -xzf reactivegas-<version>-linux-x86_64.tar.gz
+$ ./reactivegas/bin/reactivegas --version
 ```
 
-Build the server:
+Keep the `reactivegas` folder whole: the program finds its libraries and the web
+page beside it. To check that an archive is the one of its release, see
+[Releases](releases.md).
 
-```bash
-cabal build server
+## Run a server
+
+```console
+$ reactivegas serve --port 8080 --data group.db
 ```
 
-## Running the Server
+Everything the group signs is kept in the file given with `--data`. Copy that
+file to make a backup. The server holds no keys and no passwords: it cannot act
+for a member, and whoever has the file can read the group but not change it.
 
-### Basic Usage
-
-Start the server with a data directory and admin password:
-
-```bash
-cabal run server -- /path/to/data mypassword
-```
-
-### With Custom Options
-
-```bash
-cabal run server -- \
-    --port 8080 \
-    --sessions 100 \
-    --movements 20 \
-    --memories 30 \
-    /path/to/data mypassword
-```
-
-### Command Line Reference
-
-| Option | Short | Default | Description |
-|--------|-------|---------|-------------|
-| `--port` | `-p` | 5000 | SCGI server port |
-| `--movements` | `-m` | 15 | Max group movements in memory |
-| `--sessions` | `-s` | 200 | Max sessions in memory |
-| `--memories` | `-r` | 20 | Max memories per session |
-
-**Positional arguments:**
-
-1. `DIRECTORY` - Working directory containing group data
-2. `PASSWORD` - Administration password for token access
-
-## Directory Structure
-
-The working directory should be organized as follows:
-
-```
-data/
-├── static/           # Static web assets
-│   └── report.html   # Generated reports
-├── *.db              # SQLite databases for historical data
-└── state/            # Current state files
-```
-
-## Web Server Configuration
-
-The server uses SCGI protocol. Configure your web server to proxy requests:
-
-### Nginx Example
+The web page is served at the same address. For people outside your network, put
+a web server with a certificate (nginx, Caddy, Traefik) in front, passing
+everything to the port:
 
 ```nginx
-location /reactivegas {
-    include scgi_params;
-    scgi_pass 127.0.0.1:5000;
+location / {
+    proxy_pass http://127.0.0.1:8080;
 }
 ```
 
-### Lighttpd Example
+Every action carries the time of the device that signs it. The server refuses one
+that is in the future or more than five minutes old, so keep the clocks right.
 
-```lighttpd
-server.modules += ("mod_scgi")
-scgi.server = (
-    "/reactivegas" => ((
-        "host" => "127.0.0.1",
-        "port" => 5000
-    ))
-)
+## Build from source
+
+With [Nix](https://nixos.org/download.html):
+
+```console
+$ nix build 'github:paolino/reactivegas?dir=coordinator'
+$ ./result/bin/reactivegas --help
 ```

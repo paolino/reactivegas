@@ -1,0 +1,13 @@
+Usage: reactivegas group use GROUP
+
+Work in a group you were added to
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The group's identifier
+  argument: GROUP
+
+Examples:
+  reactivegas group use FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE

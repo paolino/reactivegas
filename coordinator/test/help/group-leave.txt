@@ -1,0 +1,10 @@
+Usage: reactivegas group leave 
+
+Leave the group
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas group leave

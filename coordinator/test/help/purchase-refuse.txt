@@ -1,0 +1,16 @@
+Usage: reactivegas purchase refuse PURCHASE MEMBER
+
+Refuse a member's pledge (who opened it)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+  A name you gave, or the first letters of an identifier
+  argument: MEMBER
+
+Examples:
+  reactivegas purchase refuse oil bruno

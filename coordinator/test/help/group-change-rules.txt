@@ -1,0 +1,19 @@
+Usage: reactivegas group change-rules --majority PART --silence TIME --wait TIME
+
+Propose new majority, silence and waiting times (admins vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Part of the active admins a purchase needs: more-than-1/2, at-least-2/3
+  option: --majority PART
+
+  After this long without signing, an admin stops counting in votes: 14d, 12h, 30m
+  option: --silence TIME
+
+  How long a decision waits when it passes only because someone is silent: 3d, 12h, 30m
+  option: --wait TIME
+
+Examples:
+  reactivegas group change-rules --majority at-least-2/3 --silence 30d --wait 7d
