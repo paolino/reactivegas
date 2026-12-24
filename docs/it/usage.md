@@ -333,8 +333,9 @@ comandi:
 $ reactivegas group download coro.group
 ```
 
-Il file ha ogni azione firmata del gruppo. Chi ce l'ha può leggere il gruppo e farlo
-ripartire su un server; nessuno può firmare con esso, e non ci sono i nomi che hai
+Il file ha ogni azione firmata del gruppo. Il denaro è chiuso, e lo
+leggono solo i membri. Chi ha il file può vedere chi sono i membri e far
+ripartire il gruppo su un server; nessuno può firmare con esso, e non ci sono i nomi che hai
 dato agli altri. È quello da conservare nel caso il server vada perso, insieme alla
 [tua identità in un file](#la-tua-identita-in-piu-posti).
 

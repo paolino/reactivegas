@@ -284,7 +284,7 @@ it =
       }
   , moved:
       { download: "Scarica tutto il gruppo"
-      , downloadNote: "Chi ha questo file può leggere il gruppo e farlo ripartire su un server; nessuno può firmare con esso."
+      , downloadNote: "Il denaro in questo file lo leggono solo i membri. Chi ce l'ha vede chi sono i membri, e può far ripartire il gruppo su un server; nessuno può firmare con esso."
       , moveTitle: "Sposta il gruppo su un altro server"
       , address: "L'indirizzo del nuovo server"
       , propose: "Sposta il gruppo"

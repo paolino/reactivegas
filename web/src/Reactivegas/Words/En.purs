@@ -283,7 +283,7 @@ en =
       }
   , moved:
       { download: "Download the whole group"
-      , downloadNote: "Whoever has this file can read the group and start it again on a server; nobody can sign with it."
+      , downloadNote: "Only the members can read the money in this file. Whoever has it sees who the members are, and can start the group again on a server; nobody can sign with it."
       , moveTitle: "Move the group to another server"
       , address: "The address of the new server"
       , propose: "Move the group"

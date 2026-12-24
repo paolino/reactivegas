@@ -325,9 +325,10 @@ commands:
 $ reactivegas group download choir.group
 ```
 
-The file has every signed action of the group. Whoever has it can read the group and
-start it again on a server; nobody can sign with it, and it has none of the names you
-gave to others. It is what to keep in case the server is lost, together with
+The file has every signed action of the group. The money in it is
+locked, for the members alone to read. Whoever has it can see who the members are and
+start the group again on a server; nobody can sign with it, and it has none of the
+names you gave to others. It is what to keep in case the server is lost, together with
 [your identity in a file](#your-identity-in-more-than-one-place).
 
 ### Move it
