@@ -143,6 +143,3 @@ inductive Proposal where
   | departure (key : KelGroups.Key)
   | changeRoles (key : KelGroups.Key) (roles : List KelGroups.Role)
 deriving DecidableEq, BEq, Repr
-
--- temporary: a line that does not hold, to show that a failed run records nothing
-example : (0 : Nat) = 1 := rfl
