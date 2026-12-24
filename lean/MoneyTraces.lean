@@ -785,13 +785,21 @@ def directed : List Directed :=
           ++ [ (1, .money "anna" (.openBound "r" .collective (.permission 0)))
              , (1, .money "anna" (.cast "r" .dissent))
              , (1, .money "anna" (.grantPermission 0)) ] }
-  , { shows := "a later answer leaves a purchase already ready as it is"
+  , { shows := "after a no, the buyer can still pay a purchase already ready"
     , moves :=
         pledged
           ++ answered "q" (.permission 0) .assent
           ++ [ (1, .money "anna" (.grantPermission 0)) ]
           ++ answered "r" (.permission 0) .dissent
           ++ [ (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "after a no, an admin can still cancel a purchase already ready"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.grantPermission 0)) ]
+          ++ answered "r" (.permission 0) .dissent
+          ++ [ (1, .money "bruno" (.denyPermission 0))
+             , (1, .money "anna" (.closePurchase 0)) ] }
   , { shows := "the last answer about a share counts, and each amount has its own"
     , moves :=
         [ (1, .money "anna" (.donate 50)) ]
