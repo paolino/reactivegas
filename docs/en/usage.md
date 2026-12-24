@@ -44,7 +44,8 @@ stateDiagram-v2
 
 Members can pledge until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor
-cancelling is possible.
+cancelling is possible. The exception is a purchase the admins have voted down: any
+admin can then close it, and every pledge is returned, waiting ones too.
 
 ## With the web page
 
@@ -83,7 +84,7 @@ line to give them a name that only you see, with **Save**.
 | make a member an admin | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
 | record cash a member gave you | choose the member under **Record cash**, write the amount, **They gave me cash** |
 | give a member money back | the same, then **I gave them cash back** |
-| take over cash another admin holds | choose that admin, then **They handed me the group's cash** |
+| take over cash another admin holds | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
 | start a purchase | write its name under **Open a purchase**, then **Open** |
 | take part in a purchase | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Accept** or **Refuse** |
@@ -311,9 +312,10 @@ Settle the money first:
   with every pledge returned, and the cash they still hold is taken out of the
   common fund. Another admin should take it over with `money collect` before
   that.
-- While the common fund is below zero, no money can be pledged, accepted, paid
-  out or given back. Cash can still be recorded, purchases cancelled, and
-  donations made, which is how it comes back above zero.
+- While the common fund is below zero, no new pledge can be made or accepted, no
+  purchase can be paid, and no money can be given back to a member. A pledge
+  already made can still be changed, upwards too. Cash can still be recorded,
+  purchases cancelled, and donations made, which is how it comes back above zero.
 
 ## When somebody disappears
 

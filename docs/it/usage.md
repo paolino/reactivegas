@@ -47,7 +47,9 @@ stateDiagram-v2
 
 I membri possono impegnare denaro finché l'acquisto non è pagato o annullato. Il
 referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
-attesa, non si può né pagare né annullare.
+attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai
+responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
+indietro, anche quelli in attesa.
 
 ## Con la pagina web
 
@@ -86,7 +88,7 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Save**.
 | nominare un responsabile | la sua riga sotto **Members**, poi **Propose as admin**; poi **Approve** sotto **Proposals**: gli altri responsabili, o tu se sei l'unico |
 | registrare i contanti che un membro ti dà | scegli il membro sotto **Record cash**, scrivi la cifra, **They gave me cash** |
 | restituire denaro a un membro | lo stesso, poi **I gave them cash back** |
-| prendere in consegna la cassa di un altro responsabile | scegli quel responsabile, poi **They handed me the group's cash** |
+| prendere in consegna la cassa di un altro responsabile | scegli quel responsabile sotto **Record cash**, scrivi la cifra, **They handed me the group's cash** |
 | aprire un acquisto | scrivine il nome sotto **Open a purchase**, poi **Open** |
 | partecipare a un acquisto | nell'acquisto, una cifra e **Pledge**; **Change my pledge (0 withdraws it)** finché è in attesa |
 | rispondere a un impegno, da referente | **Accept** o **Refuse** |
@@ -314,9 +316,10 @@ Prima sistema il denaro:
   annullati, con tutti gli impegni restituiti, e i contanti che tiene ancora sono
   tolti dalla cassa comune. Un altro responsabile deve prenderli in consegna prima,
   con `money collect`.
-- Finché la cassa comune è sotto zero non si può impegnare, accettare, pagare o
-  restituire denaro. Si possono ancora registrare contanti, annullare acquisti e
-  fare donazioni, ed è così che torna sopra zero.
+- Finché la cassa comune è sotto zero non si possono fare né accettare impegni
+  nuovi, pagare acquisti o restituire denaro a un membro. Un impegno già fatto si
+  può ancora cambiare, anche al rialzo. Si possono ancora registrare contanti,
+  annullare acquisti e fare donazioni, ed è così che torna sopra zero.
 
 ## Quando qualcuno sparisce
 
