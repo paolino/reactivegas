@@ -32,6 +32,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/group-list.txt"
 ```
 
+## reactivegas group name
+
+```text
+--8<-- "coordinator/test/help/group-name.txt"
+```
+
 ## reactivegas group show
 
 ```text

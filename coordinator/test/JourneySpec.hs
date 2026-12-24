@@ -121,7 +121,9 @@ main = hspec $
             _ <- start w "anna" ["bruno"]
             choir <- groupOf w "anna"
             club <- create w "anna"
-            _ <- output w "anna" ["name", choir, "choir"]
+            says w "anna" ["group", "use", choir] "You are a member"
+            says w "anna" ["group", "name", "choir"] "choir"
+            says w "anna" ["group", "use", club] "You are a member"
             asked <- request w "bruno" club ["--introduce", choir]
             (code, out, _) <- commandWith "no\n" w "anna" ["group", "add", asked]
             code `shouldBe` ExitFailure 1
@@ -138,6 +140,29 @@ main = hspec $
             says w "carla" ["group", "add", plain, "--yes"] "No introduction"
             refuses w "anna" ["group", "add", plain, "--yes"] "another group"
             refuses w "carla" ["group", "add", "reactivegas-request:nonsense", "--yes"] "not a request"
+
+        it "names a group apart from its founder" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            choir <- groupOf w "anna"
+            let line who = concat . filter (choir `isInfixOf`) . lines <$> output w who ["group", "list"]
+            line "bruno" >>= (`shouldNotSatisfy` ("anna" `isInfixOf`))
+            line "anna" >>= (`shouldNotSatisfy` (" me " `isInfixOf`))
+            says w "anna" ["group", "name", "choir"] "choir"
+            line "anna" >>= (`shouldSatisfy` ("choir" `isInfixOf`))
+            says w "anna" ["group", "use", "choir"] "You are a member"
+            says w "anna" ["group", "show"] "me"
+            line "bruno" >>= (`shouldNotSatisfy` ("choir" `isInfixOf`))
+
+        it "takes an address with and without its last slash for one server" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            choir <- groupOf w "anna"
+            _ <- member w "bruno"
+            asked <- request w "bruno" choir []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            _ <- output w "anna" ["join", "--server", address w <> "/"]
+            club <- create w "anna"
+            second <- request w "bruno" club ["--introduce", choir]
+            says w "anna" ["group", "add", second, "--yes"] "(checked)"
 
         it "replaces the key in every group, and says where it could not" $ withServer $ \w ->
             withSystemTempDirectory "reactivegas" $ \elsewhere -> do

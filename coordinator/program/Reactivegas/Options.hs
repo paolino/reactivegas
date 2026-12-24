@@ -65,6 +65,7 @@ data IdentityCommand
 data GroupCommand
     = Create Rules
     | Use Text
+    | NameGroup Text
     | Show' Bool
     | Add Text Bool
     | List'
@@ -256,7 +257,7 @@ serverSetting :: Parser Text
 serverSetting =
     setting
         [ help "Address of the server, for example https://gas.example.org"
-        , reader str
+        , reader (T.dropWhileEnd (== '/') <$> str)
         , option
         , long "server"
         , env "REACTIVEGAS_SERVER"
@@ -280,6 +281,8 @@ groupParser =
             Create <$> rulesParser
         , command "use" "Choose the group you work in, among yours" $
             Use <$> text "GROUP" "The group's identifier, its name, or its first letters"
+        , command "name" "Give the group you work in a name that only you see" $
+            NameGroup <$> text "NAME" "What you call it"
         , command "add" "Add a member who sent you a request (any admin)" $
             Add
                 <$> text "REQUEST" "The request they sent, or their identifier"

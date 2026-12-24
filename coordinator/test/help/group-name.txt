@@ -1,0 +1,13 @@
+Usage: reactivegas group name NAME
+
+Give the group you work in a name that only you see
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  What you call it
+  argument: NAME
+
+Examples:
+  reactivegas group name choir

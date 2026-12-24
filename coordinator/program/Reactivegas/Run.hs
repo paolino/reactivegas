@@ -70,7 +70,7 @@ import Reactivegas.Money qualified as Money
 import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
-    GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, List', MakeAdmin, Show', UnmakeAdmin, Use),
+    GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, List', MakeAdmin, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
     MoneyCommand,
@@ -369,7 +369,7 @@ oneOf h among which =
   where
     fits m =
         let g = group (held m)
-         in g == which || Map.lookup g (names h) == Just which || which `T.isPrefixOf` g
+         in g == which || Map.lookup (groupKey g) (names h) == Just which || which `T.isPrefixOf` g
 
 -- --------------------------------------------------------
 -- Replacing the keys
@@ -426,7 +426,7 @@ changeKeys folder h0 = do
     T.putStrLn "A file saved before no longer works: write a new one with identity save."
     unless (null left) $
         stop . T.intercalate "\n" $
-            [ "In group " <> called saved g <> " it could not be replaced: " <> why
+            [ "In group " <> groupCalled saved g <> " it could not be replaced: " <> why
             | (g, why) <- left
             ]
                 <> ["Run new-key again when that can be done."]
@@ -562,7 +562,7 @@ settle folder server (Kept theirSecrets theirGroups theirNames) = do
     h <- synced folder server
     T.putStrLn "Your identity is here."
     for_ (mine h) $ \m ->
-        T.putStrLn ("  group " <> called h (group (held m)) <> "  you are " <> identity (held m))
+        T.putStrLn ("  group " <> groupCalled h (group (held m)) <> "  you are " <> identity (held m))
     -- Saved while a key was being replaced, it may sign and not replace
     histories' <- rights <$> mapM ownHistory opened
     let replaces kel = any (\g -> holdsNext (keysFor theirSecrets (tag g)) kel) onIt
@@ -754,6 +754,15 @@ resolve h candidates who =
 called :: Home -> Text -> Text
 called h i = Map.findWithDefault (T.take 10 i) i (names h)
 
+{- | A group is named after its founder, so what a person calls it is kept
+apart from what they call that member.
+-}
+groupKey :: Text -> Text
+groupKey = ("group " <>)
+
+groupCalled :: Home -> Text -> Text
+groupCalled h g = Map.findWithDefault (T.take 10 g) (groupKey g) (names h)
+
 somebody :: Home -> Seen -> Text -> IO Text
 somebody h seen = resolve h (Group.members (groupRoster (latest seen)))
 
@@ -787,6 +796,11 @@ inGroup folder h = \case
                 mapM_ T.putStrLn $
                     report (called h) (time seen) (latest seen) (money seen)
     List' -> listGroups folder h
+    NameGroup name -> do
+        m <- chosen h
+        let g = group (held m)
+        _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
+        T.putStrLn (name <> " is the group " <> g)
     Create rules -> create folder h rules
     Use which -> do
         m <- oneOf h (mine h) which
@@ -902,7 +916,7 @@ listGroups folder h0 = do
                         Left e -> pure (told e)
         let g = group (held m)
             mark = if inUse h == Just g then "* " else "  "
-            named = maybe "" ("  " <>) (Map.lookup g (names h))
+            named = maybe "" ("  " <>) (Map.lookup (groupKey g) (names h))
         T.putStrLn (mark <> g <> named <> "  " <> standing)
 
 {- | Create a group, as an identity made to found it. The same one is used
@@ -969,7 +983,8 @@ add folder h a who yes = do
             | otherwise -> do
                 -- Somebody not in the group yet: only their whole identifier
                 -- names them
-                let i = case Map.keys (Map.filter (== who) (names h)) of
+                let people = Map.filterWithKey (\k _ -> not ("group " `T.isPrefixOf` k)) (names h)
+                    i = case Map.keys (Map.filter (== who) people) of
                         [one] -> one
                         _ -> who
                 _ <- sign a (const (pure (Group.Add i)))
@@ -993,7 +1008,7 @@ add folder h a who yes = do
                                 Just kel -> case checkIntroduction kel (Group.members (groupRoster (latest there))) asked of
                                     Left reason -> unchecked (uncheckedReason reason)
                                     Right () -> do
-                                        T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> called h (fromGroup i) <> " (checked).")
+                                        T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
                                         pure (Map.lookup (introducer i) (names h))
     unchecked why = do
         T.putStrLn ("The introduction could not be checked: " <> why <> ". Compare the identifier with them before adding.")

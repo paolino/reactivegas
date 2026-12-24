@@ -11,6 +11,7 @@ Available commands:
   list           Your groups on the server, and where you are a member        
   create         Start a group with you as its first admin                    
   use            Choose the group you work in, among yours                    
+  name           Give the group you work in a name that only you see          
   add            Add a member who sent you a request (any admin)              
   remove         Propose to remove a member (admins vote)                     
   make-admin     Propose to make a member an admin (admins vote)              
@@ -27,6 +28,7 @@ Examples:
   reactivegas group show --json
   reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
   reactivegas group use FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE
+  reactivegas group name choir
   reactivegas group add reactivegas-request:eyJldmVudCI6...
   reactivegas group add reactivegas-request:eyJldmVudCI6... --yes
   reactivegas group remove bruno

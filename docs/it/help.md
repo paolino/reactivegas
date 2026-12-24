@@ -32,6 +32,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/group-list.txt"
 ```
 
+## reactivegas group name
+
+```text
+--8<-- "coordinator/test/help/group-name.txt"
+```
+
 ## reactivegas group show
 
 ```text
