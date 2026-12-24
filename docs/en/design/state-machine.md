@@ -75,7 +75,7 @@ The economic payload `lean:State` has six fields:
 | `lean:State.collections` | open purchase collections (`lean:Collection`) holding escrow |
 | `lean:State.votes` | the vote payload (`lean:KelGroups.Vote.VoteState`): open questions and an append-only closure log |
 | `lean:State.bindings` | the target each open bound question will authorize |
-| `lean:State.live` | unspent authorizations (`lean:LiveAuth`) minted by closed bound questions |
+| `lean:State.live` | unspent authorizations (`lean:LiveAuth`) minted by closed bound questions, at most one for each purchase and each share |
 
 **Where membership lives.** The payload holds no membership. The members and
 admins of a group are kelgroups' replay of its admitted chain
@@ -309,6 +309,12 @@ economic effect only from a closed vote.
 2. When a bound question closes, by a ballot or by the consequences of a
    membership change, `lean:Reactivegas.syncAuth` mints one
    `lean:LiveAuth` carrying the record's question id, its verdict and the bound target.
+   It replaces the unspent one for the same target, if there is one, so what is
+   held about a thing is the answer of the question about it closed last
+   (`lean:Reactivegas.Composition.syncAuth_about`, law), and no production history
+   holds two (`lean:Reactivegas.Composition.oneAnswerPerThing_of_history`, law). A
+   spent authorization is not in the list: what it did stays done. A question
+   still open replaces nothing.
 3. `lean:AppEvent.grantPermission`, `lean:AppEvent.denyPermission` and `lean:AppEvent.backdonate`
    each spend one unspent authorization for their exact target under the verdict
    they need, atomically with the economic effect (`lean:Reactivegas.spendThen`,
@@ -333,11 +339,13 @@ it stood, and the verdict is `lean:KelGroups.Vote.Verdict.negative`. Where the q
 permission of a collection that is still present, the escrow refunds when the
 negative authorization that closure mints is spent by
 `lean:AppEvent.denyPermission`: the closure mints it
-(`lean:Reactivegas.Composition.apply_mints_negative`), nothing but spending it or the
-collection's departure removes it (`lean:Reactivegas.Composition.apply_keeps_negative`),
+(`lean:Reactivegas.Composition.apply_mints_negative`), nothing but spending it, the
+collection's departure or the closure of another question about the same
+collection removes it (`lean:Reactivegas.Composition.apply_keeps_negative`),
 spending it refunds every pledge to the key that made it
 (`lean:Reactivegas.Composition.spend_refunds`, `lean:Reactivegas.Composition.apply_deny_refunds`),
-and so no negative authorization for a permission is stranded
+and so no negative authorization for a permission is stranded before a later
+answer about the collection replaces it
 (`lean:Reactivegas.Composition.noStranding_of_history`), all laws. A negative
 closure of a question bound to a backdonation share also mints an authorization,
 which no event spends and pruning keeps (`lean:Reactivegas.pruneAuth`): it stays

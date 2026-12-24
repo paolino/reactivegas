@@ -104,6 +104,7 @@ stateDiagram-v2
     voting --> yes : yes
     voting --> no : no
     no --> voting : ask again
+    yes --> voting : ask again
     yes --> ready : use the yes
     ready --> paid : pay
     collecting --> cancelled : cancel
@@ -130,8 +131,12 @@ fund: the vote fixes the amount for each member, and a second action returns it.
 The buyer can pay or cancel only when no pledge is waiting for an answer. Closing
 after a no returns every pledge, waiting ones included.
 
-One known fault: a later vote does not replace the result of an earlier one
-([issue 136](https://github.com/paolino/reactivegas/issues/136)).
+Only the last answer counts. Asking again changes nothing while the vote is
+open; when it ends, its answer replaces the one not used yet, for that purchase
+or for that amount. An answer already used stays used: a new answer takes back
+neither the ready mark nor a payment, though a no given after the mark still
+lets an admin cancel a purchase that is not paid yet. The command can ask again
+after a yes; the page offers it only after a no.
 
 Only admins who are present can vote, and the number of answers needed is the
 group's threshold of the admins present now, never less than one. A vote already
