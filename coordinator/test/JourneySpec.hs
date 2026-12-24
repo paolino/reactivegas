@@ -121,6 +121,75 @@ main = hspec $
             says w "bruno" ["group", "approve", carlasEnd] "Approved."
             refuses w "carla" ["group", "present"] ""
 
+        it "says what is wrong and what can be done when it refuses" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            -- by the group rules and by the money rules
+            refuses w "bruno" ["group", "add", snd carla] "Only an admin can do this. Ask one. (notAnAdmin)"
+            refuses w "bruno" ["money", "donate", "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
+            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
+            refuses w "bruno" ["purchase", "change", "oil", "10"] "Your pledge is accepted: only anna can change it."
+
+        it "tells the answer that counts after a second vote" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "no"] "said no"
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said no"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["group", "show"] "oil, opened by me: voting"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
+
+        it "says where the money goes when somebody leaves" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "bruno", "30"] "30.00 deposited"
+            says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
+            says w "bruno" ["money", "deposit", "carla", "20"] "20.00 deposited"
+            says w "carla" ["group", "leave"] "25.00 from your account went to the common fund."
+            left <- output w "bruno" ["group", "leave"]
+            left `shouldSatisfy` ("30.00 from your account went to the common fund." `isInfixOf`)
+            left `shouldSatisfy` ("The 20.00 of the group's cash you held" `isInfixOf`)
+
+        it "says what else leaving does to an admin" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "carla", "10"] "10.00 deposited"
+            -- Bruno pays for a purchase with no cash of the group in hand
+            says w "bruno" ["purchase", "open", "oil"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 pledged"
+            says w "bruno" ["purchase", "accept", "oil", "carla"] "accepted"
+            says w "bruno" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
+            says w "bruno" ["purchase", "vote", "oil", "yes"] "said yes"
+            says w "bruno" ["purchase", "pay", "oil"] "paid"
+            says w "bruno" ["purchase", "open", "wine"] "open for pledges"
+            left <- output w "bruno" ["group", "leave"]
+            left
+                `shouldSatisfy` ("The group owed you 10.00, which you had paid from your own pocket: it stays in the common fund." `isInfixOf`)
+            left
+                `shouldSatisfy` ("The purchases you opened are cancelled and their pledges returned: wine." `isInfixOf`)
+
+        it "reports what its own leaving did, not what else happened meanwhile" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            says w "anna" ["money", "deposit", "bruno", "12.50"] "12.50 deposited"
+            says w "anna" ["money", "deposit", "carla", "3"] "3.00 deposited"
+            -- A donation is recorded just before the leaving is received, and
+            -- just after
+            for_ [(True, "bruno", "12.50"), (False, "carla", "3.00")] $ \(early, who, own) ->
+                beside w "/actions" early (says w "anna" ["money", "donate", "7.25"] "7.25 added") $ \there ->
+                    movedTo w who there $
+                        says w who ["group", "leave"] (own <> " from your account went to the common fund.")
+
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
             start w anna [bruno]
@@ -481,6 +550,14 @@ lyingThen reading w forward (status, body) use = do
     moved old new =
         T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
     file = folderOf w </> "anna" </> "identity.json"
+
+-- | Run a member's commands against another address of the server.
+movedTo :: World -> String -> String -> IO a -> IO a
+movedTo w who there use = moved (address w) there *> use <* moved there (address w)
+  where
+    moved old new =
+        T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
+    file = folderOf w </> who </> "identity.json"
 
 {- | The server seen through somebody who does something the first time something
 is posted to the path, before passing it on or after.

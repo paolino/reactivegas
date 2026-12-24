@@ -19,9 +19,8 @@ module Reactivegas.Model
   , questionsOn
   , decided
   , isAdmin
-  , duration
-  , describe
-  , settingsText
+  , Departure
+  , departure
   ) where
 
 import Prelude
@@ -153,38 +152,17 @@ decided v target = if Array.elem "yes" results then Just "yes" else Array.head r
 isAdmin :: View -> String -> Boolean
 isAdmin v i = Array.elem i v.admins
 
-duration :: Number -> String
-duration seconds = case Array.take 2 (Array.filter (_ /= "") parts) of
-  [] -> "less than a minute"
-  some -> String.joinWith " " some
-  where
-  s = floor seconds
-  parts =
-    [ part (s / 86400) "day"
-    , part ((s `mod` 86400) / 3600) "hour"
-    , part ((s `mod` 3600) / 60) "minute"
-    ]
-  part 0 _ = ""
-  part 1 u = "1 " <> u
-  part n u = show n <> " " <> u <> "s"
+-- | What leaving does to somebody's money, as the rules would do it (the
+-- | rules' `departure`): what goes from their account to the common fund, the
+-- | cash taken out of it with them, and the purchases cancelled.
+type Departure = { account :: Number, cash :: Number, purchases :: Array String }
 
-settingsText :: Settings -> Array String
-settingsText c =
-  [ "A purchase needs " <> threshold <> " of the active admins."
-  , "An admin stops counting after " <> duration c.silence <> " without signing."
-  , "A decision that passes only because someone is silent waits " <> duration c.wait <> "."
-  ]
+departure :: View -> String -> Departure
+departure v me =
+  { account: at me v.money.accounts + Array.foldl (+) 0.0 (opened >>= \p -> [ at me p.accepted, at me p.pending ])
+  , cash: if admin then at me v.money.cashBoxes else 0.0
+  , purchases: map _.purchase opened
+  }
   where
-  fraction = show c.threshold.num <> "/" <> show c.threshold.den
-  threshold = case c.threshold.t of
-    "moreThan" -> "more than " <> fraction
-    _ -> "at least " <> fraction
-
-describe :: Names -> Change -> String
-describe names change = case change.mutation of
-  Just { t: "remove", member: Just m } -> "Remove " <> called names m
-  Just { t: "grant", member: Just m } -> "Make " <> called names m <> " an admin"
-  Just { t: "revoke", member: Just m } -> "End the admin role of " <> called names m
-  Just { t: "elect", member: Just m } -> "Choose " <> called names m <> " as the new admin"
-  Just { t: "configure", config: Just c } -> "Change the rules: " <> String.joinWith " " (settingsText c)
-  _ -> "An unknown change"
+  admin = isAdmin v me
+  opened = Array.filter (\p -> admin && p.referente == me) v.money.purchases

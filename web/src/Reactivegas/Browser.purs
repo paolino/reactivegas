@@ -16,8 +16,11 @@ module Reactivegas.Browser
   , nowExactly
   , plain
   , chosenFile
+  , chosenName
   , saveFile
   , sixWords
+  , language
+  , setLanguage
   ) where
 
 import Prelude
@@ -49,6 +52,10 @@ foreign import setAddressGroup :: String -> Effect Unit
 foreign import pageAddress :: Effect String
 foreign import copyImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 
+-- | The browser's language, such as @it-IT@.
+foreign import language :: Effect String
+foreign import setLanguage :: String -> Effect Unit
+
 -- | The link that opens an email: to whom, about what, and its text.
 foreign import mailto :: String -> String -> String -> String
 
@@ -64,6 +71,8 @@ foreign import sixWordsImpl :: (Error -> Effect Unit) -> (String -> Effect Unit)
 
 later :: ((Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit) -> Aff String
 later go = makeAff \done -> go (done <<< Left) (done <<< Right) $> nonCanceler
+
+foreign import chosenName :: String -> Effect String
 
 -- | The text of the file chosen in the input of this name, or nothing in it.
 chosenFile :: String -> Aff String

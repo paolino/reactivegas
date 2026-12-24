@@ -1,0 +1,139 @@
+{- |
+Module      : Reactivegas.Sentences
+Description : What each refusal means, and what can be done
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+A refusal is sent with a name. The command line says these sentences for it;
+the web page has its own, in each of its languages.
+-}
+module Reactivegas.Sentences (
+    Own (..),
+    ownName,
+    sentences,
+    sentenceFor,
+) where
+
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
+import Data.Text (Text)
+import Data.Text qualified as T
+
+{- | The refusals that are Reactivegas's own, not those of the group server or
+of the money rules.
+-}
+data Own
+    = NoCopy
+    | NotAChange
+    | NotYours
+    | WrongTime
+    | NameTaken
+    | OlderChange
+    | TooManyCopies
+    | NotAllowed
+    | TooLarge
+    | NotAnEvent
+    | NotAQuestion
+    | GroupNotBelievable
+    | HistoryNotBelievable
+    | WrongKeys
+    | WrongPassword
+    deriving stock (Show, Eq, Enum, Bounded)
+
+-- | The name it is sent with.
+ownName :: Own -> Text
+ownName own = case T.pack (show own) of
+    name -> T.toLower (T.take 1 name) <> T.drop 1 name
+
+-- | The sentence for a name, or what came with it when the name is unknown.
+sentenceFor :: Text -> Text -> Text
+sentenceFor name came = Map.findWithDefault came name sentences
+
+-- | By the name a refusal is sent with.
+sentences :: Map Text Text
+sentences = Map.fromList (group <> identity <> money <> server <> map own [minBound .. maxBound])
+  where
+    own o = (ownName o, ofOwn o)
+    group =
+        [ ("notAGroupAction", "The server did not understand this action. Check that your program is as new as the server.")
+        , ("noSuchGroup", "This server has no such group. Check the group identifier.")
+        , ("notAMember", "This needs a member of the group. Ask an admin to add you, or name a member.")
+        , ("prevNotHead", "Somebody else signed something in the meantime. Look with: reactivegas group show, and repeat it.")
+        , ("groupExists", "This group exists already. Use it with: reactivegas group use GROUP")
+        , ("timeBeforeLast", "The clock of this computer is behind the group's last action. Set it right and try again.")
+        , ("timeAhead", "The clock of this computer is ahead. Set it right and try again.")
+        , ("timeTooOld", "The clock of this computer is more than five minutes behind. Set it right and try again.")
+        , ("invalidConfig", "These rules are not possible: each time must be more than five minutes, and a purchase must need at least one admin and at most all of them.")
+        , ("notAnAdmin", "Only an admin can do this. Ask one.")
+        , ("memberNotHosted", "This server does not know this identifier. Ask the person to join this server, and check what you copied.")
+        , ("alreadyMember", "This person is already a member.")
+        , ("targetNotMember", "This person is no longer a member. Look with: reactivegas group show")
+        , ("alreadyAdmin", "This person is already an admin.")
+        , ("targetNotAdmin", "This person is not an admin.")
+        , ("lastAdmin", "The group needs an admin while it has members. Make another member an admin first.")
+        , ("noSuchProposal", "This proposal is no longer open. Look with: reactivegas group show")
+        , ("alreadyApproved", "You have approved this already. It waits for the others.")
+        , ("ownProposal", "You cannot approve your own proposal while others can. Ask another to approve it.")
+        , ("adminPresent", "An admin is active: a new one is chosen only when all are silent. Ask that admin.")
+        , ("candidateSilent", "This member has been silent. Ask them to run: reactivegas group present, or choose another.")
+        ]
+    identity =
+        [ ("unexpectedEventKind", "The server did not accept this signature. Check that your program is as new as the server.")
+        , ("saidMismatch", "What was sent does not match its signature. Try again.")
+        , ("prefixNotSaid", "This identity is not well formed. Create it again.")
+        , ("inceptionNotFirst", "This identity is not well formed. Create it again.")
+        , ("missingNextCommitment", "This identity has no next key. Create it again.")
+        , ("thresholdOutOfRange", "This identity asks for an impossible number of keys. Create it again.")
+        , ("witnessesPresent", "This server takes no witnesses. Create the identity with: reactivegas join")
+        , ("foreignPrefix", "This belongs to another identity. Check which --home you use.")
+        , ("notTipSuccessor", "Your history changed in the meantime. Try again.")
+        , ("commitmentNotRevealed", "This is not the key that was announced as next. Bring the newest keys here with: reactivegas identity download")
+        , ("invalidSignatures", "The signature is not yours, or your key was replaced elsewhere. Bring the newest keys here with: reactivegas identity download")
+        , ("alreadyHosted", "This identity is already on the server.")
+        , ("unhosted", "This server does not know this identity. Join it with: reactivegas join --server URL")
+        ]
+    money =
+        [ ("signerNotAdmin", "Only an admin can do this. Ask one.")
+        , ("signerNotReferente", "Only the admin who opened the purchase can do this. Ask them.")
+        , ("signerNotOwner", "Only the member who made the pledge can do this.")
+        , ("signerIsSubject", "You cannot do this on yourself: ask another admin.")
+        , ("purchaseExists", "A purchase with this name is already open. Choose another name.")
+        , ("noSuchPurchase", "There is no open purchase with this name. Look with: reactivegas group show")
+        , ("noSuchPledge", "This member has no such pledge in the purchase. Look with: reactivegas group show")
+        , ("alreadyPledged", "This member has already pledged to the purchase. Change that pledge instead.")
+        , ("amountNotPositive", "The amount must be greater than zero.")
+        , ("amountNegative", "The amount cannot be less than zero.")
+        , ("balanceTooLow", "The account does not hold enough. Use a smaller amount, or give an admin more cash first.")
+        , ("commonFundTooLow", "The common fund does not hold enough for every member. Ask for a smaller amount, or wait for a donation.")
+        , ("commonFundNegative", "The common fund is negative: money moves again after a donation.")
+        , ("purchaseNotPermitted", "The admins have not said yes to paying this purchase. Ask them with: reactivegas purchase ask NAME")
+        , ("pledgesPending", "Some pledges are still waiting. Accept or refuse them first.")
+        , ("noAuthorization", "No vote of the group allows this. Ask the admins to vote first.")
+        , ("questionIdUsed", "This vote exists already. Look with: reactivegas group show")
+        , ("voterNotAdmin", "Only an admin can vote.")
+        , ("noSuchQuestion", "This vote is over. Look with: reactivegas group show")
+        , ("voterNotDesignee", "This vote is for somebody else.")
+        , ("signerNotProposer", "Only the admin who asked for the vote can withdraw it.")
+        ]
+    -- Sent by the group server itself
+    server =
+        [ ("notDecodable", "The server could not read what was sent. Check that your program is as new as the server.")
+        , ("badRequest", "The server does not do this. Check the address, and that the server is as new as your program.")
+        , ("badQuery", "The server did not understand the question. Check that your program is as new as the server.")
+        ]
+    ofOwn = \case
+        NoCopy -> "There is no copy for this name and password. Check both."
+        NotAChange -> "The server could not read the copy sent to it. Check that your program is as new as the server."
+        NotYours -> "This is not signed with the present key of that identity. Bring the newest keys here."
+        WrongTime -> "The clock here and the clock of the server differ by more than five minutes. Set the clock right."
+        NameTaken -> "Choose another name or another password."
+        OlderChange -> "The copy was changed from another device meanwhile. Try again."
+        TooManyCopies -> "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file."
+        NotAllowed -> "On this server a new group is asked for by email. Create it when you are told that you can."
+        TooLarge -> "This is too large for the server. Use shorter names."
+        NotAnEvent -> "The server did not understand this action. Check that your program is as new as the server."
+        NotAQuestion -> "The page asked something that cannot be answered. Reload it."
+        GroupNotBelievable -> "What the server shows does not hold together: do not trust it, and tell whoever runs the server."
+        HistoryNotBelievable -> "The server shows a history that does not hold together: do not trust it, and tell whoever runs the server."
+        WrongKeys -> "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server."
+        WrongPassword -> "This does not open: the password is another one, or the content is damaged."

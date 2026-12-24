@@ -2,7 +2,7 @@
 // put to them: press it, keep what it would send from being recorded, and ask
 // the rules whether they take it. The buttons are read from the page, so one
 // added later is pressed too. A button offered and refused fails the test.
-async (page, url, loader) => {
+async (page, url, loader, T) => {
   // The page's own loader of rules.wasm, handed to a browser that has the page
   await page.route(url + "/rules-for-the-test.js", (route) => route.fulfill({ contentType: "text/javascript", body: loader }));
   const rules = async (question) => JSON.parse(await page.evaluate(async (q) => {
@@ -55,8 +55,8 @@ async (page, url, loader) => {
       : [payload];
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = ["Read again", "Another group", "Copy the identifier", "Copy", "Save"];
-  const elsewhere = ["Take part", "I already have an identity", "Your identity"];
+  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.entrance.copy, T.members.save];
+  const elsewhere = [T.join.title, T.join.already, T.identity.title];
 
   // Press everything; returns how many buttons that sign were found
   const sweep = async (w, standing, stranger) => {
@@ -103,7 +103,13 @@ async (page, url, loader) => {
         sent.length = 0;
         await w.p.locator("main button").nth(index).click();
         const alert = w.p.getByRole("alert");
-        await alert.waitFor();
+        const confirm = w.p.getByRole("button", { name: T.group.leaveNow, exact: true });
+        await alert.or(confirm).first().waitFor();
+        // leaving asks first: what is sent is sent by the answer
+        if (await confirm.count()) {
+          await confirm.click();
+          await alert.waitFor();
+        }
         await idle(w);
         if (sent.length !== 1) {
           refused.set(key, "sent " + sent.length + ": " + (await alert.innerText()));

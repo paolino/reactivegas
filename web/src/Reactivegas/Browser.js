@@ -56,6 +56,10 @@ const later = (go) => (fail) => (done) => () => {
   go().then((a) => done(a)(), (e) => fail(e)());
 };
 
+// The name of the file chosen in the input of this name, empty if none is.
+export const chosenName = (name) => () =>
+  document.querySelector(`input[type=file][name="${name}"]`)?.files[0]?.name ?? "";
+
 // The text of the file chosen in the input of this name; nothing if none is.
 export const chosenFileImpl = (name) => later(async () =>
   (await document.querySelector(`input[type=file][name="${name}"]`)?.files[0]?.text()) ?? "");
@@ -75,3 +79,11 @@ export const sixWordsImpl = later(async () => {
   if (words.length !== 2048) throw new Error("the words are missing");
   return Array.from(crypto.getRandomValues(new Uint16Array(6)), (n) => words[n % 2048]).join(" ");
 });
+
+// What the browser asks to be spoken to in.
+export const language = () => navigator.languages?.[0] ?? navigator.language;
+
+export const setLanguage = (code) => () => {
+  document.documentElement.lang = code;
+};
+
