@@ -87,7 +87,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
 import KelGroups.App (AppRules)
 import KelGroups.Group (
-    Group (..),
+    Group (config, groupRoster, lastTime, proposals),
     Payload (..),
     Proposal (..),
     Roster (..),

@@ -234,7 +234,6 @@ rotation seeds next kel = do
                 , rcSigningThreshold = 1
                 , rcNextKeys = [commitment next]
                 , rcNextThreshold = 1
-                , rcConfig = []
                 , rcAnchors = []
                 }
 
