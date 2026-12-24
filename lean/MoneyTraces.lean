@@ -1,30 +1,30 @@
 import Lean
 import Reactivegas.Step
+import KelGroups.Sovereign.Example
 
 /-!
-# Histories of the money rules, for the program to repeat
+# Histories of the group and its money, for the program to repeat
 
-Prints random histories judged by `Reactivegas.appFold` and
-`Reactivegas.baseHook`. The program in `coordinator/` reads them back and has to
-agree at every step: accepted or refused, and with which accounts, cash boxes,
-purchases, questions, decisions and authorizations.
+Prints random histories of the whole model: each step is one signed action given
+to `KelGroups.admitAction` with the money rules of `Reactivegas.integration`, so
+members go silent and come back, decisions wait and come due, and the money is
+told every happening. The program in `coordinator/` reads them back, gives each
+action to the group library and to its money rules, and has to agree at every
+step: recorded or refused, and with which members, admins, admins present,
+accounts, cash boxes, purchases, questions, decisions and authorizations.
 
-Events and states are written as the program writes them. The generator prefers
-events that can be accepted in the state reached, and sometimes takes anything.
+The one difference from `Reactivegas.apply` is the identifier of a proposal: the
+sequence number the generator writes in the action, not a digest.
 
 ```sh
-cd lean && lake build Reactivegas && lake env lean MoneyTraces.lean
+just lean-money-histories-export
 ```
-
-One rule changed after this model was written and is left out: here a negative
-common fund refuses a departure or the end of an admin's role, while the
-program lets both happen. The generator skips those steps. Silent admins are not
-in this model either: everybody in these histories is present.
 -/
 
 open Lean (Json toJson)
-open KelGroups (GroupView Member)
-open KelGroups.Vote (Ballot QuestionKind Verdict ClosureCause legacyThreshold)
+open KelGroups (GroupState Integration)
+open KelGroups.Sovereign (Action Config Ident Mutation Payload ThresholdRule)
+open KelGroups.Vote (Ballot QuestionKind Verdict ClosureCause)
 
 namespace MoneyTraces
 
@@ -132,137 +132,354 @@ def below (n : Nat) : Chance Nat := do
 def pick {α : Type} (fallback : α) (l : List α) : Chance α := do
   pure (l.getD (← below (max 1 l.length)) fallback)
 
-/-! ## Moves -/
-
-/-- An event somebody signs, or a decision the group takes about its members. -/
-inductive Move where
-  | signed (signer : String) (event : AppEvent)
-  | removed (key : String)
-  | revoked (key : String)
-  | granted (key : String)
-  | added (key : String)
+/-! ## The group -/
 
 def everyone : List String := ["anna", "bruno", "carla", "dora", "elio"]
 
-def adminRoles : List KelGroups.Role := [.adminRole .publicAdmin]
+/-- Identity `n` is the `n`th of `everyone`, counting from one. -/
+def names (x : Ident) : String := everyone.getD (x - 1) "nobody"
 
-def person (key : String) (admin : Bool) : String × Member :=
-  (key, { key, email := "", roles := if admin then adminRoles else [] })
+def idOfName (key : String) : Ident := everyone.idxOf key + 1
 
-/-- A question name nobody used, or one of a few names when the chance says so. -/
+/-- The server's clock skew, the one the program allows. -/
+def skew : Nat := 300
+
+/-- The money rules as the program runs them: the veto on shares refuses
+nothing. A proposal is identified by the sequence number of its action. -/
+def integration : Integration State AppEvent StepError :=
+  { Reactivegas.integration names (fun _ _ => true)
+      KelGroups.Sovereign.concrete skew with
+    idOf := fun a => a.p }
+
+def groupOf (gs : GroupState State) : KelGroups.Sovereign.Group :=
+  KelGroups.groupOf integration gs.chain
+
+/-! ## The program's words for an action -/
+
+def ruleJson : ThresholdRule → Json
+  | .atLeast n d => tagged "atLeast" [("num", toJson n), ("den", toJson d)]
+  | .moreThan n d => tagged "moreThan" [("num", toJson n), ("den", toJson d)]
+
+def configJson (c : Config) : Json :=
+  Json.mkObj [("silence", toJson c.silence), ("wait", toJson c.wait),
+    ("threshold", ruleJson c.threshold)]
+
+def mutationJson : Mutation → Json
+  | .remove x => tagged "remove" [("member", toJson (names x))]
+  | .grant x => tagged "grant" [("member", toJson (names x))]
+  | .revoke x => tagged "revoke" [("member", toJson (names x))]
+  | .elect x => tagged "elect" [("member", toJson (names x))]
+  | .configure c => tagged "configure" [("config", configJson c)]
+
+/-- What somebody signs. -/
+inductive Move where
+  | group (signer : String) (payload : Payload)
+  | money (signer : String) (event : AppEvent)
+
+def Move.signer : Move → String
+  | .group who _ => who
+  | .money who _ => who
+
+def Move.payload : Move → Payload
+  | .group _ p => p
+  | .money _ e => .app (Reactivegas.encodeEvent e)
+
+def moveJson : Move → Json
+  | .money _ e => tagged "app" [("data", eventJson e)]
+  | .group _ (.genesis c) => tagged "genesis" [("config", configJson c)]
+  | .group _ (.add x) => tagged "add" [("member", toJson (names x))]
+  | .group _ (.propose m) => tagged "propose" [("mutation", mutationJson m)]
+  | .group _ (.approve i) => tagged "approve" [("proposal", toJson s!"m{i}")]
+  | .group _ .leave => tagged "leave" []
+  | .group _ .present => tagged "present" []
+  | .group _ (.app _) => Json.null
+
+def sorted (l : List String) : List String :=
+  (l.toArray.qsort (· < ·)).toList
+
+def worldJson (gs : GroupState State) : Json :=
+  let g := groupOf gs
+  (stateJson gs.appFold).mergeObj (Json.mkObj
+    [ ("members", toJson (sorted (g.members.map names)))
+    , ("admins", toJson (sorted (g.admins.map names)))
+    , ("present", toJson (sorted (g.presentAdmins.map names))) ])
+
+/-! ## One action -/
+
+structure World where
+  gs : GroupState State
+  time : Nat
+  /-- The sequence number of the next action. -/
+  next : Nat
+
+def actionOf (w : World) (time : Nat) (move : Move) : Action :=
+  { signer := idOfName move.signer, gid := 0, p := w.next
+    payload := move.payload, prev := none, time, sig := idOfName move.signer }
+
+/-- What the step shows, of the situations the histories are there for. -/
+def situations (w : World) (action : Action) (after : Option (GroupState State))
+    (move : Move) : List String :=
+  let brought := KelGroups.stepped integration w.gs.chain action
+  let happened := (brought.passed ++ brought.caused).map (·.change)
+  match after with
+  | none =>
+      match move with
+      | .money _ (.deposit _ v) | .money _ (.withdraw _ v) =>
+          if v ≤ 0 then ["amountRefused"] else []
+      | _ => []
+  | some next =>
+    let came (p : KelGroups.Sovereign.Change → Bool) (tag : String) :=
+      if happened.any p then [tag] else []
+    let departed : KelGroups.Sovereign.Change → Bool
+      | .removed _ | .revoked _ => true
+      | _ => false
+    let decided : KelGroups.Sovereign.Change → Bool
+      | .removed _ | .revoked _ | .granted _ | .configured => true
+      | _ => false
+    came (fun c => match c with | .wentSilent _ => true | _ => false) "silenced"
+    ++ came (fun c => match c with | .cameBack _ => true | _ => false) "returned"
+    ++ (if brought.passed.any (fun h => decided h.change) then ["cameDue"]
+        else [])
+    ++ (if decide (comuneBal w.gs.appFold < 0) then
+          came departed "departureUnderNegativeFund" else [])
+    ++ (if w.next != 0
+          && decide ((groupOf w.gs).config.threshold
+              ≠ (groupOf next).config.threshold)
+        then ["thresholdChanged"] else [])
+    ++ (if (next.appFold.votes.closed.drop
+            w.gs.appFold.votes.closed.length).any
+            (fun r => r.cause == .proposerDeparted)
+        then ["proposerLeft"] else [])
+    -- nothing but the return itself decides
+    ++ (match move with
+        | .group _ .present =>
+            if w.gs.appFold.votes.closed.length
+                < next.appFold.votes.closed.length
+              && happened.any
+                (fun c => match c with | .cameBack _ => true | _ => false)
+            then ["returnDecided"] else []
+        | _ => [])
+
+/-- One move: its record, and the world after it. -/
+def play (w : World) (time : Nat) (move : Move) : Json × World :=
+  let action := actionOf w time move
+  let after :=
+    (KelGroups.admitAction integration (fun _ => true) time w.gs action).map
+      Prod.fst
+  let record := Json.mkObj
+    [ ("signer", toJson move.signer), ("time", toJson time)
+    , ("move", moveJson move)
+    , ("state", (after.map worldJson).getD Json.null)
+    , ("saw", toJson (situations w action after move)) ]
+  match after with
+  | some gs => (record, { gs, time, next := w.next + 1 })
+  | none => (record, { w with next := w.next + 1 })
+
+/-! ## What to try -/
+
 def freeName (s : State) : String :=
   s!"q{s.votes.openQuestions.length + s.votes.closed.length}"
 
-/-- What the rules could accept here. -/
-def likely (view : GroupView) (s : State) : List Move :=
-  let admins := GroupView.admins view
-  let members := view.members.map Prod.fst
-  let first := admins.headD "anna"
-  let fresh := (List.range 4).filter (fun c => s.collections.all (fun x => x.id != c))
+/-- Money events the rules could accept here. -/
+def likely (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
+  let admins := g.admins.map names
+  let members := g.members.map names
+  let first := (g.presentAdmins.map names).headD (admins.headD "anna")
+  let fresh := (List.range 4).filter
+    (fun c => s.collections.all (fun x => x.id != c))
   (admins.flatMap fun a =>
       (members.filter (· != a)).flatMap fun u =>
-        [.signed a (.deposit u 50), .signed a (.withdraw u 10)])
-  ++ admins.map (fun a => .signed a (.donate 20))
-  ++ (admins.filter (· != first)).map (fun a => .signed first (.transferCassa a 10))
-  ++ (admins.flatMap fun a => (fresh.take 1).map fun c => .signed a (.openPurchase c))
+        [.money a (.deposit u 50), .money a (.withdraw u 10)])
+  ++ admins.map (fun a => .money a (.donate 20))
+  ++ (admins.filter (· != first)).map
+      (fun a => .money first (.transferCassa a 10))
+  ++ (admins.flatMap fun a =>
+      (fresh.take 1).map fun c => .money a (.openPurchase c))
   ++ (s.collections.flatMap fun c =>
-      members.flatMap (fun u => List.replicate 2 (.signed u (.pledge u c.id 15)))
+      (members.filter (fun u => decide (bal s.conti u ≥ 15))).flatMap (fun u =>
+        List.replicate 8 (.money u (.pledge u c.id 15)))
+      ++ members.map (fun u => .money u (.pledge u c.id 15))
       ++ c.pending.flatMap (fun p =>
-          List.replicate 4 (.signed c.referente (.acceptPledge p.user c.id)) ++
-          [ .signed c.referente (.refusePledge p.user c.id)
-          , .signed p.user (.correctPledge p.user c.id 5) ])
-      ++ c.accepted.map (fun p => .signed c.referente (.correctPledge p.user c.id 20))
-      ++ List.replicate 3
-          (.signed c.referente (.openBound (freeName s) .collective (.permission c.id)))
-      ++ (if c.permitted && c.pending.isEmpty then List.replicate 25 (.signed c.referente (.closePurchase c.id)) else [])
-      ++ [.signed c.referente (.failPurchase c.id)])
+          List.replicate 14 (.money c.referente (.acceptPledge p.user c.id))
+          ++ List.replicate 3 (.money c.referente (.refusePledge p.user c.id))
+          ++ List.replicate 3 (.money p.user (.correctPledge p.user c.id 5)))
+      ++ c.accepted.flatMap (fun p => List.replicate 6
+          (.money c.referente (.correctPledge p.user c.id 20)))
+      ++ List.replicate 3 (.money c.referente
+          (.openBound (freeName s) .collective (.permission c.id)))
+      ++ (if c.permitted && c.pending.isEmpty then
+            List.replicate 25 (.money c.referente (.closePurchase c.id))
+          else [])
+      ++ [.money c.referente (.failPurchase c.id)])
+  -- a purchase with a permission is closed before anything else is done to it
+  ++ ((s.collections.filter (fun c => c.permitted && c.pending.isEmpty)).flatMap
+      fun c => List.replicate 60 (.money c.referente (.closePurchase c.id)))
   ++ (s.votes.openQuestions.flatMap fun (q, x) =>
       (admins.flatMap fun a =>
-        [ .signed a (.cast q .assent), .signed a (.cast q .assent), .signed a (.cast q .dissent) ])
-      ++ [.signed x.proposer (.renounce q)])
-  ++ [ .signed first (.openBound (freeName s) .collective (.backdonation 2))
-     , .signed first (.openQuestion (freeName s) .collective)
-     , .signed first (.openQuestion (freeName s) (.permission first)) ]
-  ++ (s.live.flatMap fun a => List.replicate 12 (.signed first (match a.target, a.verdict with
+        List.replicate (if (List.lookup q s.bindings).isSome then 10 else 2)
+          (.money a (.cast q .assent))
+        ++ List.replicate (if (List.lookup q s.bindings).isSome then 7 else 1)
+          (.money a (.cast q .dissent)))
+      ++ [.money x.proposer (.renounce q)]
+      ++ (admins.take 1).map (fun a => .money a (.renounce q)))
+  ++ [ .money first (.openBound (freeName s) .collective (.backdonation 2))
+     , .money first (.openQuestion (freeName s) .collective)
+     , .money first (.openQuestion (freeName s) (.permission first)) ]
+  ++ (s.live.flatMap fun a => List.replicate 12 (.money first
+      (match a.target, a.verdict with
       | .permission c, .positive => .grantPermission c
       | .permission c, _ => .denyPermission c
       | .backdonation w, _ => .backdonate w)))
+
+/-- Amounts of zero and below, by signers who could otherwise move them. -/
+def emptyAmounts (g : KelGroups.Sovereign.Group) : List Move :=
+  (g.presentAdmins.map names).flatMap fun a =>
+    ((g.members.map names).filter (· != a)).flatMap fun u =>
+      [ .money a (.deposit u 0), .money a (.withdraw u 0)
+      , .money a (.withdraw u (-5)), .money a (.deposit u (-5)) ]
 
 def anything (s : State) : Chance Move := do
   let who ← pick "anna" everyone
   let u ← pick "anna" everyone
   let c ← below 4
-  let v : Int := (← below 70) - 5
+  let v : Int := Int.ofNat (← below 70) - 5
   let q ← pick "q0" (freeName s :: s.votes.openQuestions.map Prod.fst
     ++ s.votes.closed.map KelGroups.Vote.ClosureRecord.questionId)
   let ballot ← pick Ballot.assent [.assent, .dissent]
-  let target ← pick (EconomicTarget.permission c) [.permission c, .backdonation (v / 10)]
+  let target ← pick (EconomicTarget.permission c)
+    [.permission c, .backdonation (v / 10)]
   let kind ← pick QuestionKind.collective [.collective, .permission u]
-  pure (.signed who (← pick (.donate v)
-    [ .openPurchase c, .grantPermission c, .denyPermission c, .deposit u v, .withdraw u v
-    , .transferCassa u v, .donate v, .backdonate (v / 10), .pledge u c v, .acceptPledge u c
-    , .refusePledge u c, .correctPledge u c v, .closePurchase c, .failPurchase c
-    , .openQuestion q kind, .cast q ballot, .renounce q, .openBound q .collective target ]))
+  pure (.money who (← pick (.donate v)
+    [ .openPurchase c, .grantPermission c, .denyPermission c, .deposit u v
+    , .withdraw u v, .transferCassa u v, .donate v, .backdonate (v / 10)
+    , .pledge u c v, .acceptPledge u c, .refusePledge u c
+    , .correctPledge u c v, .closePurchase c, .failPurchase c
+    , .openQuestion q kind, .cast q ballot, .renounce q
+    , .openBound q .collective target ]))
 
-def groupMove (view : GroupView) (s : State) : Chance (List Move) := do
-  let admins := GroupView.admins view
-  let u ← pick "anna" everyone
-  if !GroupView.isMember u view then pure [.added u]
-  else if !GroupView.isAdmin u view then
-    if (← below 3) == 0 && !decide (stalled s) then pure [.removed u] else pure [.granted u]
-  else if admins.length < 2 || decide (stalled s) then pure []
-  else if (← below 2) == 0 then pure [.removed u] else pure [.revoked u]
+def rules : List ThresholdRule := [.atLeast 1 2, .moreThan 1 2, .atLeast 1 1]
+
+def configs : List Config :=
+  rules.flatMap fun t => [⟨1000, 400, t⟩, ⟨1500, 400, t⟩]
+
+/-- Changes to who is in the group and how it decides. -/
+def changes (g : KelGroups.Sovereign.Group) : List Move :=
+  let admins := g.admins.map names
+  let outsiders := everyone.filter (fun u => !g.members.contains (idOfName u))
+  let config := configs.getD (g.last % 6) ⟨1000, 400, .atLeast 1 2⟩
+  (admins.flatMap fun a =>
+      outsiders.map (fun u => .group a (.add (idOfName u)))
+      ++ g.members.flatMap (fun x =>
+          [ .group a (.propose (.remove x))
+          , .group a (.propose (if g.admins.contains x then .revoke x
+              else .grant x)) ])
+      ++ List.replicate 2 (.group a (.propose (.configure config))))
+  ++ (g.members.filter (fun x => !g.admins.contains x)).flatMap (fun x =>
+        g.members.map fun y => .group (names y) (.propose (.elect x)))
+
+def approvals (g : KelGroups.Sovereign.Group) : List Move :=
+  g.proposals.flatMap fun p =>
+    let voters := if p.mutation.isElect then g.members else g.admins
+    (voters.filter (fun x => !p.approvals.contains x)).map
+      fun x => .group (names x) (.approve p.id)
+
+/-- Signs of life and departures. -/
+def signs (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
+  let silent := g.members.filter (fun x => !g.here x)
+  (silent.flatMap fun x => List.replicate 4 (.group (names x) .present))
+  ++ g.members.map (fun x => .group (names x) .present)
+  ++ g.members.map (fun x => .group (names x) .leave)
+  ++ (s.votes.openQuestions.filter (fun e =>
+        g.members.contains (idOfName e.2.proposer))).flatMap
+      (fun e => List.replicate 4 (.group e.2.proposer .leave))
 
 /-! ## Histories -/
 
-/-- The production threshold of the 2021 program: half, rounded up. The veto on
-shares refuses nothing; what allows one is its vote. -/
-def judge := Reactivegas.appFold legacyThreshold (fun _ _ => true)
-def settle := Reactivegas.baseHook legacyThreshold
+/-- Seconds to the next action: mostly little, sometimes past the wait,
+rarely past the silence period. -/
+def gap : Chance Nat := do
+  let r ← below 100
+  if r < 84 then pure (1 + (← below 60))
+  else if r < 95 then pure (350 + (← below 150))
+  else pure (1000 + (← below 700))
 
-/-- One move: its record, and the group after it. -/
-def play (view : GroupView) (s : State) : Move → List (String × Json) × GroupView × State
-  | .signed who e => match judge who view view s e with
-      | .ok s' => ([("signer", toJson who), ("event", eventJson e), ("state", stateJson s')], view, s')
-      | .error _ => ([("signer", toJson who), ("event", eventJson e), ("state", Json.null)], view, s)
-  | .removed k => change "removed" k (.memberRemoved k)
-      { members := view.members.filter (fun e => e.1 != k) }
-  | .revoked k => change "revoked" k (.rolesChanged k)
-      { members := view.members.map (fun e => if e.1 = k then person k false else e) }
-  | .granted k => change "granted" k (.rolesChanged k)
-      { members := view.members.map (fun e => if e.1 = k then person k true else e) }
-  | .added k => change "added" k (.memberAdmitted k)
-      { members := view.members ++ [person k false] }
-where
-  change (name k : String) (c : KelGroups.BaseChange) (after : GroupView) :=
-    match settle c view after s with
-    | .ok s' => ([(name, toJson k), ("state", stateJson s')], after, s')
-    | .error _ => ([(name, toJson k), ("state", Json.null)], view, s)
+/-- The next move, by somebody who is not away. -/
+def move (away : List String) (w : World) : Chance Move := do
+  let g := groupOf w.gs
+  let s := w.gs.appFold
+  let fallback : Move := .group "anna" .present
+  let here (l : List Move) := l.filter (fun m => !away.contains m.signer)
+  let r ← below 100
+  if r < 48 then pick fallback (here (likely g s))
+  else if r < 53 then pick fallback (here (emptyAmounts g))
+  else if r < 58 then anything s
+  else if r < 72 then pick fallback (here (changes g))
+  else if r < 90 then
+    if (here (approvals g)).isEmpty then pick fallback (here (changes g))
+    else pick fallback (here (approvals g))
+  else pick fallback (here (signs g s))
 
-def history : Nat → GroupView → State → Chance (List Json)
+/-- Who stays away for a while: nobody, one member or two. -/
+def absence : Chance (List String) := do
+  let r ← below 10
+  let first ← pick "anna" everyone
+  let second ← pick "bruno" everyone
+  pure (if r < 4 then [] else if r < 7 then [first] else [first, second])
+
+def history : Nat → List String → World → Chance (List Json)
   | 0, _, _ => pure []
-  | n + 1, view, s => do
-      let r ← below 25
-      let moves ←
-        if r == 0 then groupMove view s
-        else if r < 5 then do pure [← anything s]
-        else do pure [← pick (.signed "anna" (.donate 1)) (likely view s)]
-      match moves with
-      | [] => history n view s
-      | m :: _ =>
-          let (record, view', s') := play view s m
-          pure (Json.mkObj record :: (← history n view' s'))
+  | n + 1, away, w => do
+      let away ← if (← below 14) == 0 then absence else pure away
+      let time := w.time + (← gap)
+      let (record, after) := play w time (← move away w)
+      pure (record :: (← history n away after))
 
-def founders : GroupView :=
-  { members := [person "anna" true, person "bruno" true, person "carla" true, person "dora" false] }
+/-- The actions that found a group of four with three admins. -/
+def founding (rule : ThresholdRule) : List Move :=
+  [ .group "anna" (.genesis ⟨1000, 400, rule⟩)
+  , .group "anna" (.add 2)
+  , .group "anna" (.propose (.grant 2)), .group "anna" (.approve 2)
+  , .group "anna" (.add 3)
+  , .group "anna" (.propose (.grant 3)), .group "bruno" (.approve 5)
+  , .group "anna" (.add 4) ]
+
+def found (rule : ThresholdRule) : List Json × World :=
+  (founding rule).foldl
+    (fun (records, w) m =>
+      let (record, after) := play w (w.time + 1) m
+      (records ++ [record], after))
+    ([], { gs := KelGroups.emptyState integration, time := 0, next := 0 })
+
+/-- Under more than half: an admin votes and goes silent, one other vote is too
+few for the two who are left, and the return decides. Each move with the seconds
+since the one before. -/
+def returning : List (Nat × Move) :=
+  [ (1, .money "anna" (.openQuestion "asked" .collective))
+  , (1, .money "anna" (.cast "asked" .assent))
+  , (600, .group "bruno" .present)
+  , (1, .group "carla" .present)
+  , (500, .money "bruno" (.cast "asked" .assent))
+  , (1, .group "anna" .present) ]
+
+def script (moves : List (Nat × Move)) (start : List Json × World) :
+    List Json × World :=
+  moves.foldl
+    (fun (records, w) (seconds, m) =>
+      let (record, after) := play w (w.time + seconds) m
+      (records ++ [record], after))
+    start
 
 /-- One history on each line. -/
 def histories : IO Unit := do
   let mut seed := 20261224
-  for _ in List.range 40 do
-    let (steps, next) := (history 50 founders State.empty).run seed
+  for i in List.range 75 do
+    let rule := rules.getD (i % 3) (.atLeast 1 2)
+    let (records, w) :=
+      if rule == .moreThan 1 2 then script returning (found rule)
+      else found rule
+    let (steps, next) := (history 60 [] w).run seed
     seed := next
-    IO.println (Json.arr steps.toArray).compress
+    IO.println (Json.arr (records ++ steps).toArray).compress
 
 end MoneyTraces
 

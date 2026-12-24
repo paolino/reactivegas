@@ -155,11 +155,13 @@ spec = do
                 `shouldSatisfy` isRight
 
     describe "amounts" $ do
-        it "are never negative" $ do
-            run allPresent [(anna, Withdraw bruno (-5))] noMoney
-                `shouldBe` Left AmountNegative
-            run allPresent [(anna, Deposit bruno (-5))] noMoney
-                `shouldBe` Left AmountNegative
+        it "move more than nothing" $
+            sequence_
+                [ run allPresent [(anna, moved amount)] noMoney
+                    `shouldBe` Left AmountNotPositive
+                | amount <- [-5, 0]
+                , moved <- [Withdraw bruno, Deposit bruno]
+                ]
         it "too large to be read the same everywhere are not events" $ do
             decodeEvent (encodeEvent (Donate largestAmount)) `shouldSatisfy` isRight
             decodeEvent (encodeEvent (Donate (largestAmount + 1)))

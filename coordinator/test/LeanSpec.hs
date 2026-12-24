@@ -1,112 +1,145 @@
 {- | The histories in @test/lean/money.jsonl@ were judged by the Lean model
-(@lean/MoneyTraces.lean@). The program repeats them and has to agree at
-every step: accepted or refused, and with the same state after it.
+(@lean/MoneyTraces.lean@). The program repeats them, giving every signed
+action to the group library and to its money rules, and has to agree at
+every step: recorded or refused, and with the same group and money after
+it.
 -}
 module LeanSpec (spec) where
 
-import Data.Aeson (FromJSON (..), Value (..), eitherDecodeStrict, withObject, (.:), (.:?))
+import Data.Aeson (FromJSON (..), Value (..), eitherDecodeStrict, toJSON, withObject, (.:))
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString.Char8 qualified as BS
-import Data.List (delete)
+import Data.List (sort)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (isJust)
 import Data.Text (Text)
-import KelGroups.App (Change (..), Happening (..))
-import KelGroups.GroupView (GroupView, groupView)
-import KelGroups.Vote.Types (Threshold)
-import Reactivegas.Json (decodeEvent, encodeMoney)
-import Reactivegas.Money (Event, Money, applyChange, applyEvent, noMoney)
+import Data.Text qualified as T
+import KelGroups.Group qualified as Group
+import KelGroups.Replay (applyStep)
+import Reactivegas.Json (encodeMoney)
+import Reactivegas.Money (Money, noMoney)
+import Reactivegas.Rules (moneyRules)
 import Test.Hspec hiding (after)
 
-data Move
-    = Signed Text Value Event
-    | Joined Text
-    | Gone Text
-    | Promoted Text
-    | Demoted Text
-
--- | What was done, and the state after it unless it was refused.
-data Step = Step Move (Maybe Value)
+{- | A signed action, the state after it unless it was refused, and what
+the model says the step shows.
+-}
+data Step = Step
+    { signer :: Text
+    , time :: Integer
+    , move :: Value
+    , after :: Maybe Value
+    , saw :: [Text]
+    }
 
 instance FromJSON Step where
-    parseJSON = withObject "step" $ \o -> do
-        after <- o .:? "state"
-        signer <- o .:? "signer"
-        move <- case signer of
-            Just who -> do
-                event <- o .: "event"
-                Signed who event <$> either fail pure (decodeEvent event)
-            Nothing
-                | has "added" o -> Joined <$> o .: "added"
-                | has "removed" o -> Gone <$> o .: "removed"
-                | has "granted" o -> Promoted <$> o .: "granted"
-                | otherwise -> Demoted <$> o .: "revoked"
-        pure (Step move after)
-      where
-        has = KeyMap.member
+    parseJSON = withObject "step" $ \o ->
+        Step
+            <$> o .: "signer"
+            <*> o .: "time"
+            <*> o .: "move"
+            <*> o .: "state"
+            <*> o .: "saw"
 
--- | Members, admins and money. Everybody is present.
-data World = World [Text] [Text] Money
+data World = World Group.Group Money
 
--- | The model's threshold: half of the admins, rounded up.
-half :: Threshold
-half n = (n + 1) `div` 2
-
-view :: World -> GroupView
-view (World ms as _) = groupView ms as ms
-
--- | The world after a move, unless the program refuses it.
-play :: World -> Move -> Maybe World
-play w@(World ms as s) = \case
-    Signed who _ event ->
-        either (const Nothing) (Just . World ms as) $
-            applyEvent half (view w) who event s
-    Joined k -> settle (Added k) (World (ms <> [k]) as s)
-    Gone k -> settle (Removed k) (World (delete k ms) (delete k as) s)
-    Promoted k -> settle (Granted k) (World ms (as <> [k]) s)
-    Demoted k -> settle (Revoked k) (World ms (delete k as) s)
+-- | The world after an action, unless the program refuses it.
+play :: World -> Group.Move -> Maybe World
+play (World g s) m = do
+    stepped <-
+        keep $
+            Group.groupOk
+                Group.clockSkew
+                (const True)
+                (Just (Group.moveTime m))
+                g
+                m
+    money <- keep $ applyStep moneyRules m stepped s
+    pure (World (Group.stepGroup stepped) money)
   where
-    settle change after@(World ms' as' _) =
-        Just . World ms' as' $
-            applyChange (Happening change (view w) (view after) half) s
+    keep = either (const Nothing) Just
 
--- | The state as the model writes it: an account that holds nothing is absent.
-shown :: Money -> Value
-shown s = case encodeMoney s of
-    Object o -> Object (KeyMap.mapWithKey tidy o)
+{- | The state as the model writes it: the money, where an account that
+holds nothing is absent, and who is in the group.
+-}
+shown :: World -> Value
+shown (World g s) = case encodeMoney s of
+    Object o ->
+        Object $
+            KeyMap.union (KeyMap.mapWithKey tidy o) $
+                KeyMap.fromList
+                    [ ("members", names Group.members)
+                    , ("admins", names Group.admins)
+                    , ("present", toJSON (sort (Group.presentAdmins g)))
+                    ]
     other -> other
   where
+    names part = toJSON (sort (part (Group.groupRoster g)))
     tidy k v
         | k `elem` ["accounts", "cashBoxes"], Object m <- v = Object (KeyMap.filter (/= Number 0) m)
         | otherwise = v
 
 -- | The first step on which the two disagree, with both answers.
 disagreement :: [Step] -> Maybe (Int, Maybe Value, Maybe Value)
-disagreement = go 0 (World ["anna", "bruno", "carla", "dora"] ["anna", "bruno", "carla"] noMoney)
+disagreement = go 0 (World Group.emptyGroup noMoney)
   where
     go _ _ [] = Nothing
-    go n w (Step move expected : rest) =
-        let next = play w move
-            answer = (\(World _ _ s) -> shown s) <$> next
-         in if answer == expected
-                then go (n + 1 :: Int) (fromMaybe w next) rest
-                else Just (n, expected, answer)
+    go n w (Step{signer, time, move, after} : rest) =
+        case Group.decodePayload move of
+            Left err -> Just (n, after, Just (String (T.pack err)))
+            Right payload ->
+                let next =
+                        play w $
+                            Group.Move (T.pack ("m" <> show n)) signer time payload
+                    answer = shown <$> next
+                 in if answer == after
+                        then go (n + 1 :: Int) (maybe w id next) rest
+                        else Just (n, after, answer)
+
+-- | The kind of the event a step signs, if it signs one.
+eventKind :: Step -> Maybe Text
+eventKind Step{move = Object m}
+    | Just (Object e) <- KeyMap.lookup "data" m
+    , Just (String kind) <- KeyMap.lookup "t" e =
+        Just kind
+eventKind _ = Nothing
 
 spec :: Spec
 spec = describe "the histories judged by the Lean model" $ do
     histories <- runIO $ do
         ls <- BS.lines <$> BS.readFile "test/lean/money.jsonl"
         either fail pure (traverse eitherDecodeStrict ls)
+    let steps = concat (histories :: [[Step]])
     it "have the same answer at every step" $
-        mapM_ ((`shouldBe` Nothing) . disagreement) (histories :: [[Step]])
+        mapM_ ((`shouldBe` Nothing) . disagreement) histories
     it "accept and refuse every kind of event" $ do
         let kinds =
                 Map.fromListWith
                     (\(a, b) (c, d) -> (a + c, b + d))
-                    [ (kind, if isJust after then (1, 0) else (0, 1))
-                    | Step (Signed _ (Object e) _) after <- concat histories
-                    , Just (String kind) <- [KeyMap.lookup "t" e]
+                    [ (kind, if isJust (after s) then (1, 0) else (0, 1))
+                    | s <- steps
+                    , Just kind <- [eventKind s]
                     ]
         Map.size kinds `shouldBe` 18
         Map.filter (\(yes, no) -> yes < 5 || no < (5 :: Int)) kinds
             `shouldBe` (Map.empty :: Map.Map Text (Int, Int))
+    it "meet each situation the group's rules bring" $ do
+        let seen =
+                Map.fromListWith
+                    (+)
+                    [(situation, 1 :: Int) | s <- steps, situation <- saw s]
+            wanted =
+                [ "silenced"
+                , "returned"
+                , "returnDecided"
+                , "cameDue"
+                , "departureUnderNegativeFund"
+                , "thresholdChanged"
+                , "proposerLeft"
+                , "amountRefused"
+                ]
+        [ (situation, Map.findWithDefault 0 situation seen)
+          | situation <- wanted
+          , Map.findWithDefault 0 situation seen < 5
+          ]
+            `shouldBe` []

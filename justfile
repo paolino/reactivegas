@@ -136,7 +136,7 @@ lean-money-histories-export:
     #!/usr/bin/env bash
     set -euo pipefail
     cd lean
-    lake build Reactivegas.Step
+    lake build Reactivegas.Step KelGroups.Sovereign.Example
     lake env lean MoneyTraces.lean > ../coordinator/test/lean/money.jsonl
 
 # The checked-in money histories are what the model says today
@@ -144,7 +144,7 @@ lean-money-histories-verify:
     #!/usr/bin/env bash
     set -euo pipefail
     cd lean
-    lake build Reactivegas.Step
+    lake build Reactivegas.Step KelGroups.Sovereign.Example
     lake env lean MoneyTraces.lean | cmp - ../coordinator/test/lean/money.jsonl
 
 # Full CI pipeline
