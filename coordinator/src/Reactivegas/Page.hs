@@ -51,8 +51,8 @@ their groups is kept there too, see "Reactivegas.Locked":
 >  "secrets": [..], "tag": .., "time": n, "after": n, "random": [<64 hex>]}
 > {"ask": "open", "opener": .., "copy": ..}
 > {"ask": "places", "secrets": [..]}
-> {"ask": "sealList", "identities": [..], "history": [<event>],
->  "secrets": [..], "tag": .., "time": n, "after": n, "random": [<64 hex>]}
+> {"ask": "sealList", "identities": [..], "secrets": [..], "time": n,
+>  "after": n, "random": [<64 hex>]}
 > {"ask": "openList", "secrets": [..], "list": ..}
 -}
 module Reactivegas.Page (
@@ -115,7 +115,7 @@ import Reactivegas.Identity (
     signWith,
  )
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Locked (Book (..), Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, unlock)
+import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Money)
 import Reactivegas.Request
 import Reactivegas.Rules (moneyRules)
@@ -287,7 +287,7 @@ parse = withObject "question" $ \o -> do
             sent <- changeOf o
             pure $ do
                 copy <- traverse (maybe wrongPassword Right . seal nonce by) kept
-                sent Copies (place by) copy
+                sent (place by) copy
         "open" -> do
             by <- o .: "opener"
             copy <- o .: "copy"
@@ -299,11 +299,12 @@ parse = withObject "question" $ \o -> do
             secrets <- secretsOf o
             groups <- o .: "identities"
             nonce <- nonceOfRandom o
-            sent <- changeOf o
+            time <- o .: "time"
+            after <- o .: "after"
             pure $ do
                 newest <- maybe noSecret Right (listToMaybe (reverse secrets))
                 sealed <- maybe noSecret Right (sealList nonce newest groups)
-                sent Lists (listPlace newest) (Just sealed)
+                pure (signListChange newest time after sealed)
         "openList" -> do
             secrets <- secretsOf o
             sealed <- o .: "list"
@@ -338,9 +339,9 @@ parse = withObject "question" $ \o -> do
         keys <- keysOf o
         time <- o .: "time"
         after <- o .: "after"
-        pure $ \book at content -> do
+        pure $ \at content -> do
             kel <- history events
-            maybe wrongKeys Right . signChange book keys kel $
+            maybe wrongKeys Right . signChange keys kel $
                 Change
                     { changeIdentity = kelPrefix kel
                     , changeTime = time

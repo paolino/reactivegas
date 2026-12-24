@@ -160,20 +160,25 @@ main = hspec $ do
             together groups [GroupIdentity "group three" "identity three" "cc", GroupIdentity "group one" "identity one" "aa"]
                 `shouldBe` groups <> [GroupIdentity "group three" "identity three" "cc"]
 
-    describe "a change kept by the server" $ do
+    describe "a change of a copy on the server" $ do
         let kel = replayed [made Found anna "aa"]
             change = Change (kelPrefix kel) 7 6 "a place" (Just "a copy")
-            sent book = fromJust (signChange book (keysFor anna "aa") kel change)
-            valid book by v = maybe False ((flip snd by)) (parseMaybe (signedChange book) v)
+            sent = fromJust (signChange (keysFor anna "aa") kel change)
+            valid by v = maybe False (flip snd by) (parseMaybe signedChange v)
         it "is taken only as signed by the key in use, for what it was signed" $ do
-            valid Copies kel (sent Copies) `shouldBe` True
-            valid Lists kel (sent Lists) `shouldBe` True
-            valid Lists kel (sent Copies) `shouldBe` False
-            valid Copies kel (sent Lists) `shouldBe` False
-            valid Copies (replayed [made Found bruno "aa"]) (sent Copies) `shouldBe` False
+            valid kel sent `shouldBe` True
+            valid (replayed [made Found bruno "aa"]) sent `shouldBe` False
             forM_ [("time", Number 8), ("after", Number 5), ("copy", Null), ("place", "elsewhere"), ("identity", "somebody")] $ \(k, v) ->
-                valid Copies kel (with k v (sent Copies)) `shouldBe` False
-            isNothing (signChange Copies (keysFor bruno "aa") kel change) `shouldBe` True
+                valid kel (with k v sent) `shouldBe` False
+            isNothing (signChange (keysFor bruno "aa") kel change) `shouldBe` True
+
+    describe "a change of the list of groups on the server" $ do
+        let sent = signListChange (secretOf 1) 7 6 "sealed"
+        it "is taken only from who has the secret of its place, as it was signed" $ do
+            parseMaybe signedListChange sent
+                `shouldBe` Just (ListChange (listPlace (secretOf 1)) 7 6 "sealed")
+            forM_ [("time", Number 8), ("after", Number 5), ("list", "other"), ("place", String (listPlace (secretOf 2)))] $ \(k, v) ->
+                parseMaybe signedListChange (with k v sent) `shouldBe` Nothing
 
     describe "a group shown by the web page" $ do
         it "is refused when a history is somebody else's" $ do

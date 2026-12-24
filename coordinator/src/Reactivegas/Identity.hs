@@ -50,6 +50,8 @@ module Reactivegas.Identity (
     signText,
     signWith,
     signedText,
+    signedByKey,
+    publicKeyText,
 ) where
 
 import Control.Monad (guard, (>=>))
@@ -178,8 +180,13 @@ signText seeds text kel = (`signature` text) <$> find (isCurrent kel) seeds
 
 -- | Whether the key a history has in use signed this.
 signedText :: MemberKel -> ByteString -> Text -> Bool
-signedText kel text given = fromMaybe False $ do
-    [key] <- Just (fst (currentKeys kel))
+signedText kel text given = case fst (currentKeys kel) of
+    [key] -> signedByKey key text given
+    _ -> False
+
+-- | Whether the key with this public half signed this.
+signedByKey :: Text -> ByteString -> Text -> Bool
+signedByKey key text given = fromMaybe False $ do
     Primitive{code = Ed25519PubKey, raw = public} <- right (Cesr.decode key)
     Primitive{code = Ed25519Sig, raw = bytes} <- right (Cesr.decode given)
     verified <- right (publicKeyFromBytes public)

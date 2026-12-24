@@ -25,6 +25,9 @@ module Reactivegas.Locked (
     listPlace,
     sealList,
     openList,
+    ListChange (..),
+    signListChange,
+    signedListChange,
 
     -- * A file
     lock,
@@ -36,14 +39,13 @@ module Reactivegas.Locked (
     seal,
     open,
 
-    -- * Who can change the copy, or the list
+    -- * Who can change the copy
     Change (..),
-    Book (..),
     signChange,
     signedChange,
 ) where
 
-import Control.Monad (guard)
+import Control.Monad (guard, unless)
 import Crypto.Cipher.ChaChaPoly1305 qualified as C
 import Crypto.Error (maybeCryptoError)
 import Crypto.Hash (SHA256 (SHA256), hashWith)
@@ -57,11 +59,12 @@ import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
 import Data.List (nubBy)
 import Data.Map.Strict (Map)
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import KelGroups.Kel (MemberKel)
-import Reactivegas.Identity (Secret, Seed, derived, readSecret, secretText, signText, signedText)
+import Reactivegas.Identity (Secret, Seed, derived, publicKeyText, readSecret, secretText, seedFromBytes, signText, signWith, signedByKey, signedText)
 
 {- | The identity a person has in one group: the group, the identifier, and
 the tag its keys come from. A group being founded is named already: it is
@@ -188,9 +191,18 @@ copyLabel = ("reactivegas copy 2\n" <>) . TE.encodeUtf8
 -- The list of groups
 -- ----------------------------------------------------------
 
+{- | The key that changes the list of a secret. Its public half is the place
+of the list: only who has the secret knows it, and no identity is tied to it,
+so that nobody can tell from the list that two identities are one person's.
+-}
+listKey :: Secret -> Seed
+listKey secret =
+    fromMaybe (error "32 bytes are a key") $
+        seedFromBytes (derived secret "reactivegas list signing 1")
+
 -- | Where the list of a secret is left. It says nothing of the secret.
 listPlace :: Secret -> Text
-listPlace = hex . (`derived` "reactivegas list place 1")
+listPlace = publicKeyText . listKey
 
 -- | The list, locked. The 24 bytes are random, and new every time.
 sealList :: ByteString -> Secret -> [GroupIdentity] -> Maybe Text
@@ -204,17 +216,54 @@ openList secret =
 listLabel :: Secret -> ByteString
 listLabel = ("reactivegas list 1\n" <>) . TE.encodeUtf8 . listPlace
 
--- ----------------------------------------------------------
--- Who can change the copy, or the list
--- ----------------------------------------------------------
-
--- | The two things a server keeps for a person.
-data Book = Copies | Lists
+-- | A list as it replaces the one before, see 'Change'.
+data ListChange = ListChange
+    { listAt :: Text
+    , listTime :: Integer
+    , listAfter :: Integer
+    , listContent :: Text
+    }
     deriving stock (Eq, Show)
 
-{- | A person has one copy and one list on a server, each held by one of
-their identities there, and only the key that identity signs with now can
-replace or delete it. A change without a content deletes it.
+-- | The change of a secret's list, as it is sent.
+signListChange :: Secret -> Integer -> Integer -> Text -> Value
+signListChange secret time after content =
+    object
+        [ "place" .= listPlace secret
+        , "time" .= time
+        , "after" .= after
+        , "list" .= content
+        , "signature" .= signWith (listKey secret) (listStatement change)
+        ]
+  where
+    change = ListChange (listPlace secret) time after content
+
+-- | A change as it is received: only the key of its place makes one.
+signedListChange :: Value -> Parser ListChange
+signedListChange = withObject "list change" $ \o -> do
+    change <-
+        ListChange
+            <$> o .: "place"
+            <*> o .: "time"
+            <*> o .: "after"
+            <*> o .: "list"
+    signature <- o .: "signature"
+    unless (signedByKey (listAt change) (listStatement change) signature) $
+        fail "not signed by the key of this list"
+    pure change
+
+listStatement :: ListChange -> ByteString
+listStatement ListChange{listAt, listTime, listAfter, listContent} =
+    "reactivegas list change 1\n"
+        <> LB.toStrict (encode (listAt, listTime, listAfter, listContent))
+
+-- ----------------------------------------------------------
+-- Who can change the copy
+-- ----------------------------------------------------------
+
+{- | A copy is held by one of the person's identities on the server, and only
+the key that identity signs with now can replace or delete it. A change
+without a copy deletes it.
 -}
 data Change = Change
     { changeIdentity :: Text
@@ -231,9 +280,9 @@ data Change = Change
     deriving stock (Eq, Show)
 
 -- | The change as it is sent, or nothing with keys that are not in use.
-signChange :: Book -> [Seed] -> MemberKel -> Change -> Maybe Value
-signChange book seeds kel change = do
-    signature <- signText seeds (statement book change) kel
+signChange :: [Seed] -> MemberKel -> Change -> Maybe Value
+signChange seeds kel change = do
+    signature <- signText seeds (statement change) kel
     pure $
         object
             [ "identity" .= changeIdentity change
@@ -247,8 +296,8 @@ signChange book seeds kel change = do
 {- | A change as it is received, and whether a history's present key signed
 it.
 -}
-signedChange :: Book -> Value -> Parser (Change, MemberKel -> Bool)
-signedChange book = withObject "change" $ \o -> do
+signedChange :: Value -> Parser (Change, MemberKel -> Bool)
+signedChange = withObject "change" $ \o -> do
     change <-
         Change
             <$> o .: "identity"
@@ -257,17 +306,13 @@ signedChange book = withObject "change" $ \o -> do
             <*> o .: "place"
             <*> o .:? "copy"
     signature <- o .: "signature"
-    pure (change, \kel -> signedText kel (statement book change) signature)
+    pure (change, \kel -> signedText kel (statement change) signature)
 
 -- | No KERI event begins like this, so neither signature serves as the other.
-statement :: Book -> Change -> ByteString
-statement book Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} =
-    ("reactivegas " <> named <> " change 1\n")
+statement :: Change -> ByteString
+statement Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} =
+    "reactivegas copy change 1\n"
         <> LB.toStrict (encode (changeIdentity, changeTime, changeAfter, changePlace, changeCopy))
-  where
-    named = case book of
-        Copies -> "copy"
-        Lists -> "list"
 
 -- ----------------------------------------------------------
 -- Cryptography
