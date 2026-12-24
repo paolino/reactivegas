@@ -1,68 +1,68 @@
 # Reactivegas
 
-Un sistema open-source per la gestione delle attività economiche dei gruppi di acquisto solidale (GAS).
+Reactivegas serve a un gruppo di acquisto solidale (GAS) che compra insieme con
+denaro versato in anticipo. Tiene i conti: quanto ha versato ogni membro, quanto è
+impegnato in ogni acquisto, quale responsabile ha i contanti e che cosa il gruppo
+ha deciso. I contanti si passano sempre di mano: Reactivegas registra chi ha dato
+quanto a chi, e non sposta denaro.
 
-## Panoramica
+## Che cosa puoi fare, e che cosa ti ferma
 
-Reactivegas è costruito sul principio della **modificazione distribuita dello stato**, dividendo l'amministrazione del gruppo di acquisto tra pari. Il sistema enfatizza:
+| Sei | Vuoi | Quando è rifiutato |
+| --- | --- | --- |
+| Un membro | vedere il tuo denaro e impegnarne una parte in un acquisto | il tuo conto non basta |
+| Un responsabile | registrare i contanti che un membro ti dà, o restituirglieli | non puoi farlo sul tuo conto: il tuo lo registra un altro responsabile |
+| Il responsabile che ha aperto un acquisto (il *referente*) | accettare gli impegni, chiedere il voto, pagare il fornitore | i responsabili non hanno detto sì, o un impegno aspetta ancora la tua risposta |
+| Un responsabile | aggiungere un membro, o insieme agli altri toglierne uno o nominare un responsabile | la proposta aspetta gli altri responsabili |
+| Un membro i cui responsabili sono tutti spariti | avere di nuovo un responsabile | un responsabile è ancora attivo |
+| Chi tiene il server | dare posto a un gruppo, e scegliere chi può crearne uno | |
 
-- **Pagamenti prepagati** - I membri depositano fondi prima degli acquisti, eliminando i pagamenti individuali al momento della transazione
-- **Indipendenza bancaria** - Distribuisce le funzioni di cassa tra i membri del gruppo attraverso la tecnologia informatica
-- **Autogoverno** - I responsabili amministrano il gruppo attraverso il consenso, senza amministratori esterni
+## Come stanno insieme le parti
 
-## Come Funziona
+Ogni persona ha le sue chiavi, nel suo browser o sul suo computer, e firma ciò che
+fa. Il server conserva quelle azioni firmate in un file. Non ha chiavi né
+password, quindi non può agire al posto di nessuno.
 
-I membri accedono alle attività economiche del gruppo attraverso qualsiasi responsabile che possa riconoscerli come titolari di un credito nei confronti del GAS. Il numero dei responsabili è inferiore al totale dei membri.
+```mermaid
+flowchart TB
+    browser["Pagina web<br/>chiavi nel browser"]
+    cli["Riga di comando<br/>chiavi in una cartella"]
+    server[("Server del gruppo<br/>azioni firmate, niente chiavi")]
+    browser <-- "azioni firmate" --> server
+    cli <-- "azioni firmate" --> server
+```
 
-### Servizio di Sportello Distribuito
+La pagina web e la riga di comando leggono le azioni di tutti e ricostruiscono il
+gruppo da sé, con le stesse regole. Una storia che non torna viene rifiutata, non
+mostrata.
 
-Tutti i responsabili possono assistere i membri nelle transazioni economiche. I responsabili degli acquisti mantengono l'autorità sulla raccolta degli ordini per i loro specifici acquisti.
+## Le parole
 
-### Gestione Distribuita della Cassa
-
-I responsabili detengono fisicamente porzioni dei crediti dei membri. I flussi di cassa avvengono attraverso:
-
-- Depositi dei membri
-- Esecuzione degli acquisti
-- Transazioni di regolamento tra responsabili
-
-### Costruzione del Consenso
-
-I responsabili dichiarano pubblicamente le operazioni economiche, mantenendo il sistema sincronizzato con le attività reali del gruppo. Il sistema fornisce:
-
-- **Certificazione degli eventi** - Verifica crittografica degli eventi economici
-- **Programmazione di eventi aperti** - Programmazione delle attività future
-- **Costruzione parallela dello stato** - Sincronizzazione distribuita dello stato tra i responsabili
-
-## Concetti Chiave
-
-| Termine | Descrizione |
-|---------|-------------|
-| Responsabile | Un pari che gestisce le attività del gruppo |
-| Utente | Un membro del gruppo di acquisto |
-| Accredito | Saldo creditore dell'utente con il gruppo |
-| Saldo | Saldo del conto del responsabile |
-| Impegno | Impegno economico per gli acquisti |
-| Acquisto | Un ordine di acquisto del gruppo |
-| Anagrafe | Registro di utenti e responsabili |
-| Movimento | Una transazione o cambio di stato |
-| Dichiarazione | Un'operazione economica certificata |
+| Parola | Nel programma | Significato |
+| --- | --- | --- |
+| membro | member | chi ha un conto nel gruppo |
+| responsabile | admin | un membro che può anche tenere la cassa, aprire acquisti e votare |
+| referente | buyer | il responsabile che ha aperto un acquisto |
+| conto | account | quanto il gruppo ti deve |
+| impegno | pledge | la parte del tuo conto messa da parte per un acquisto |
+| raccolta | collecting pledges | il tempo in cui un acquisto raccoglie gli impegni |
+| cassa comune | common fund | il denaro del gruppo nel suo insieme |
+| proposta | proposal | un cambiamento che i responsabili devono approvare |
 
 ## Dove andare
 
-- [Installazione](installation.md): scaricare il programma, avviare un server.
-- [Uso](usage.md): da un gruppo vuoto a un acquisto pagato.
+- [Uso](usage.md): da un gruppo vuoto a un acquisto pagato, nella pagina o con i comandi.
+- [Installazione](installation.md): scaricare il programma e avviare un server.
 - [Comandi](help.md): l'aiuto di ogni comando.
+- [Releases](releases.md): che cosa contiene una versione e come si fa (in inglese).
 
-## Come è fatto
+## Dov'è il codice
 
-I membri firmano le proprie azioni e il server si limita a conservarle. Il gruppo
-(membri, responsabili, proposte, silenzio) è la libreria
-[kelgroups](https://github.com/paolino/kelgroups); le regole del denaro e dei voti
+Il gruppo (membri, responsabili, proposte, silenzio) è la libreria
+[kelgroups](https://github.com/paolino/kelgroups). Le regole del denaro e dei voti
 sono una sola libreria Haskell, compilata una volta per il programma e una per la
-pagina web, così che entrambi decidano allo stesso modo. Il codice è in
-`coordinator/` e `web/`.
+pagina web. Il codice è in `coordinator/` e `web/`.
 
-Il programma del 2021 che questo sostituisce è nel resto del repository e non viene
-più rilasciato; il suo stato finale è il tag
+Il programma del 2021 che questo sostituisce non viene più rilasciato; il suo
+stato finale è il tag
 [`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).

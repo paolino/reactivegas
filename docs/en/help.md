@@ -265,3 +265,27 @@ What the program itself prints. Every command has its own `--help`.
 ```text
 --8<-- "coordinator/test/help/serve.txt"
 ```
+
+## reactivegas founder
+
+```text
+--8<-- "coordinator/test/help/founder.txt"
+```
+
+## reactivegas founder allow
+
+```text
+--8<-- "coordinator/test/help/founder-allow.txt"
+```
+
+## reactivegas founder disallow
+
+```text
+--8<-- "coordinator/test/help/founder-disallow.txt"
+```
+
+## reactivegas founder list
+
+```text
+--8<-- "coordinator/test/help/founder-list.txt"
+```
