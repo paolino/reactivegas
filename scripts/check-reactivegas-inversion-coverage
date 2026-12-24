@@ -133,7 +133,9 @@ resolves each environment module to the olean artifact it actually loaded
 (`findModuleWithExt`, existence-checked, first-package-root rule). Both the
 repo root and each resolved artifact are canonicalized with `IO.FS.realPath`
 (relative entries, `.`/`..`, symlinked vendor dirs) before a
-trailing-separator prefix comparison. No name list, no import closure. -/
+trailing-separator prefix comparison. The prefix is this package's build
+output, `lean/.lake/build`: the pinned dependencies Lake places under
+`lean/.lake/packages` are not ours. No name list, no import closure. -/
 def canonRoot (root : String) : TermElabM (Except String String) := do
   try
     let p ← IO.FS.realPath root
@@ -491,10 +493,16 @@ def fail (m : String) : Report Unit := modify (·.push m)
 
 def audit (root : String) (negative : Bool) : Report Unit := do
   let env ← getEnv
+  -- Ours is this package's build output and nothing else: Lake puts the pinned
+  -- dependencies under `lean/.lake/packages`, inside the repository as well.
+  let buildRoot := root ++ "/lean/.lake/build"
+  let buildCanon ← match ← canonRoot buildRoot with
+    | .ok r => pure r
+    | .error e => fail e; pure (buildRoot ++ "/")
   let rootCanon ← match ← canonRoot root with
     | .ok r => pure r
     | .error e => fail e; pure (root ++ "/")
-  let proj ← match ← resolveProjectModules env rootCanon with
+  let proj ← match ← resolveProjectModules env buildCanon with
     | .ok p => pure p
     | .error e => fail e; pure #[]
   let constants := projectConstants env proj

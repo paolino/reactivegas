@@ -12,7 +12,9 @@ Inputs (environment): `DESIGN_RECORD_FILES` — one `display<TAB>absolute` pair
 per Markdown file of the record, found by scanning; `DESIGN_PROJECT_MODULES` —
 the library module names found by scanning. The set of known declarations is
 read from the Lean environment these imports produced: every constant defined by
-one of those modules, minus private and compiler-internal ones.
+one of those modules, or by a module of the pinned kelgroups membership model
+(`KelGroups.Sovereign`) that they import, minus private and compiler-internal
+ones.
 
 The code-span rule (stated in the record, section "How to cite this page"):
 
@@ -188,6 +190,10 @@ structure Extent where
   trailing : Known
   count : Nat
 
+/-- The membership model the library imports at a pinned revision; the record
+cites it beside the library's own declarations. -/
+def pinnedModel : Name := `KelGroups.Sovereign
+
 def collectExtent (env : Environment) (projectModules : Array Name) : CoreM Extent := do
   let mut full : Known := {}
   let mut trailing : Known := {}
@@ -198,7 +204,7 @@ def collectExtent (env : Environment) (projectModules : Array Name) : CoreM Exte
     | none => continue
     | some idx =>
       let some m := env.header.moduleNames[idx.toNat]? | continue
-      if !projectModules.contains m then continue
+      if !(projectModules.contains m || pinnedModel.isPrefixOf m) then continue
       -- Only what an author wrote: a declaration with a source range, or a
       -- constructor or projection, minus the recursors and eliminators the
       -- elaborator derives for every inductive type.

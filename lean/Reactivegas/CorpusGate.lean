@@ -1,3 +1,3 @@
-import Reactivegas.Invariants
+import Reactivegas.IntegratedCorpus
 
 #eval Reactivegas.checkIntegratedCorpus

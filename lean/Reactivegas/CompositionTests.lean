@@ -1,14 +1,16 @@
-import Reactivegas.Step
+import Reactivegas.Fixtures
 import Reactivegas.Composition
 import Reactivegas.CompositionRefund
 
 /-!
-# Vote-derived economic effects through the production root (issue #76)
+# Vote-derived economic effects through the production step
 
-Every witness runs `Reactivegas.apply`. A closure is obtained only by executing
-`openBound`/`openQuestion`/`cast`/`renounce` or a committed base change through
-that root; the expected authorization is read back from the closure record the
-fold emitted. A planted `ClosureRecord` or `LiveAuth` is adversarial data.
+Every witness runs `Reactivegas.apply` on a group reached from the empty chain.
+A closure is obtained only by executing `openBound`/`openQuestion`/`cast`/
+`renounce` or a membership change through that step; the expected authorization
+is read back from the closure record the fold emitted. A removal or a change of
+role is a proposal and approvals; the consequences run in the step of the
+approval that carries it. An event the money rules refuse is not admitted.
 
 Both consumers are exercised for every row: purchase permission, bound to a
 collection id, and voted backdonation, bound to the per-member share `w`.
@@ -16,14 +18,21 @@ Each row is one `#guard`, so a failing build names the row.
 -/
 
 open Reactivegas
+open KelGroups.Sovereign (Action Ident Payload concrete)
 
 namespace CompositionTests
 
 abbrev Root := KelGroups.GroupState State
-abbrev Ev := KelGroups.IntegratedEvent Proposal AppEvent
-abbrev Res := Except ProductionError (KelGroups.IntegratedResult State)
 
-def θ : KelGroups.Vote.Threshold := KelGroups.Vote.legacyThreshold
+/-- What a signer does in these scenarios: an application event, a proposal about
+the group, an approval of the newest open proposal, or a sign of presence. -/
+inductive Ev where
+  | app (event : AppEvent)
+  | propose (mutation : KelGroups.Sovereign.Mutation)
+  | approve
+  | present
+
+abbrev Res := Option (Root × KelGroups.Outcome StepError)
 
 /-- An accepting backdonation callback. It must not authorize anything. -/
 def acceptAuth : BackdonateAuth := fun _ _ => true
@@ -34,48 +43,78 @@ def refuseAuth : BackdonateAuth := fun _ _ => false
 def alice : KelGroups.Key := "alice"
 def bob : KelGroups.Key := "bob"
 def dave : KelGroups.Key := "dave"
+def carol : KelGroups.Key := "carol"
 
-def adminRoles : List KelGroups.Role :=
-  [KelGroups.Role.adminRole KelGroups.Admin.publicAdmin]
+/-- Identities 1 to 4 are alice, bob, dave and carol. -/
+def keys : List KelGroups.Key := [alice, bob, dave, carol]
 
-def mem (k : KelGroups.Key) (roles : List KelGroups.Role) :
-    KelGroups.Key × KelGroups.Member :=
-  (k, { key := k, email := k ++ "@composition.test", roles })
+def name : Ident → KelGroups.Key := Fixtures.names keys
 
-/-- One responsabile (`alice`) and one plain member (`bob`). -/
-def founded : Option Root := boot [mem alice adminRoles, mem bob []] State.empty
+/-- The identity named with a key. -/
+def idOf (key : KelGroups.Key) : Ident := keys.idxOf key + 1
 
-/-- Two responsabili. -/
-def founded2 : Option Root :=
-  boot [mem alice adminRoles, mem bob adminRoles] State.empty
+def payloadOf : Ev → Payload
+  | .app event => Fixtures.app event
+  | .propose mutation => .propose mutation
+  | .approve => Fixtures.approveNewest
+  | .present => .present
 
-/-- Three responsabili: `legacyThreshold 3 = 2`, base majority 2. -/
-def founded3 : Option Root :=
-  boot [mem alice adminRoles, mem bob adminRoles, mem dave adminRoles] State.empty
+/-- The signed action, stamped to follow the chain it meets. -/
+def actionFor (gs : Root) (signer : KelGroups.Key) (e : Ev) : Action :=
+  Fixtures.actionOf name gs (idOf signer) (payloadOf e)
 
 def rootAs (auth : BackdonateAuth) (gs : Root) (signer : KelGroups.Key)
     (e : Ev) : Res :=
-  apply θ auth gs signer e
+  Reactivegas.apply name auth concrete Fixtures.skew Fixtures.hosted
+    (actionFor gs signer e).time gs (actionFor gs signer e)
+
+/-- The proposal to remove a member. -/
+def removal (key : KelGroups.Key) : Ev := .propose (.remove (idOf key))
+
+/-- The proposal to demote an admin. -/
+def demotion (key : KelGroups.Key) : Ev := .propose (.revoke (idOf key))
 
 def app (signer : KelGroups.Key) (gs : Root) (e : AppEvent) : Res :=
   rootAs acceptAuth gs signer (.app e)
 
-def refused : Res → Bool
-  | .error (.integrated (.app .rejected)) => true
-  | _ => false
+/-- The step does not admit the event. -/
+def refused (res : Res) : Bool := res.isNone
 
 def accepted : Res → Bool
-  | .ok _ => true
-  | .error _ => false
+  | some (_, .applied) => true
+  | some (_, .changed) => true
+  | _ => false
 
-/-- Run signed integrated events through the root; `none` on any refusal. -/
+/-- Run signed events through the step; `none` as soon as one is refused. -/
 def run : Option Root → List (KelGroups.Key × Ev) → Option Root
   | none, _ => none
   | some gs, [] => some gs
   | some gs, (signer, e) :: rest =>
       match rootAs acceptAuth gs signer e with
-      | .ok r => run (some r.state) rest
-      | .error _ => none
+      | some (next, .applied) => run (some next) rest
+      | some (next, .changed) => run (some next) rest
+      | _ => none
+
+/-- A founded group: `first` signs the genesis, adds and grants the other
+admins, then adds the plain members. -/
+def found (admins members : List KelGroups.Key) : Option Root :=
+  let actions := Fixtures.founding 1 (admins.map idOf) (members.map idOf)
+  actions.foldl
+    (fun gs signed => gs.bind fun gs =>
+      match Fixtures.step name gs signed.1 signed.2 with
+      | some (next, .changed) => some next
+      | some (next, .applied) => some next
+      | _ => none)
+    (some Fixtures.empty)
+
+/-- One responsabile (`alice`) and one plain member (`bob`). -/
+def founded : Option Root := found [] [bob]
+
+/-- Two responsabili. -/
+def founded2 : Option Root := found [bob] []
+
+/-- Three responsabili: two of them carry a proposal or a question. -/
+def founded3 : Option Root := found [bob, dave] []
 
 def A (e : AppEvent) : KelGroups.Key × Ev := (alice, .app e)
 
@@ -84,7 +123,7 @@ def soleClosed (gs : Root) : Option KelGroups.Vote.ClosureRecord :=
   | [record] => some record
   | _ => none
 
-/-- The authorization the root holds for the sole closure: exactly one, read
+/-- The authorization the state holds for the sole closure: exactly one, read
 off the record the fold emitted, carrying the bound target. -/
 def holdsSole (gs : Root) (target : EconomicTarget) : Bool :=
   match soleClosed gs with
@@ -98,17 +137,6 @@ def collectionPresent (gs : Root) (c : CollId) : Bool :=
 
 def permitted (gs : Root) (c : CollId) : Bool :=
   (findCollection gs.appFold c).map (·.permitted) == some true
-
-def plantClosed (gs : Root) (record : KelGroups.Vote.ClosureRecord) : Root :=
-  { gs with appFold :=
-      { gs.appFold with votes :=
-          { gs.appFold.votes with closed := record :: gs.appFold.votes.closed } } }
-
-def forged (verdict : KelGroups.Vote.Verdict) : KelGroups.Vote.ClosureRecord :=
-  { questionId := "forged"
-    question := { kind := .collective, proposer := alice, assents := [], dissents := [] }
-    verdict
-    cause := .tally }
 
 /-! ## Producer controls (unbound questions still close) -/
 
@@ -134,8 +162,8 @@ def checkB1_positivePermits : Bool :=
         && holdsSole gs (.permission 1)
         && !permitted gs 1
         && match app alice gs (.grantPermission 1) with
-          | .ok r => permitted r.state 1 && r.state.appFold.live.isEmpty
-          | .error _ => false
+          | some (r, .applied) => permitted r 1 && r.appFold.live.isEmpty
+          | _ => false
 
 /-! ## B-2 no backing closure -/
 
@@ -157,31 +185,36 @@ def checkB2_unbackedBackdonateRefused : Bool :=
   | some gs => refused (app alice gs (.backdonate 5))
   | none => false
 
-/-! ## B-3 fabricated closure -/
+/-! ## B-3 a closure record that was bound to nothing authorizes nothing -/
+
+/-- A state holding a positive and a negative closure record, both of questions
+opened without a target, over a present collection. -/
+def unboundClosures : Option Root :=
+  run founded
+    [A (.openPurchase 1), A (.donate 10000),
+     A (.openQuestion "yes" .collective), A (.cast "yes" .assent),
+     A (.openQuestion "no" .collective), A (.cast "no" .dissent)]
 
 def checkB3_fabricatedGrantRefused : Bool :=
-  match run founded [A (.openPurchase 1)] with
+  match unboundClosures with
   | some gs =>
-      refused (app alice (plantClosed gs (forged .positive)) (.grantPermission 1))
-        && refused (app alice (plantClosed gs (forged .negative)) (.denyPermission 1))
+      (gs.appFold.votes.closed.map (·.verdict)) == [.positive, .negative]
+        && refused (app alice gs (.grantPermission 1))
+        && refused (app alice gs (.denyPermission 1))
   | none => false
 
 def checkB3_fabricatedBackdonateRefused : Bool :=
-  match run founded [A (.donate 10000)] with
-  | some gs => refused (app alice (plantClosed gs (forged .positive)) (.backdonate 5))
+  match unboundClosures with
+  | some gs => gs.appFold.live.isEmpty && refused (app alice gs (.backdonate 5))
   | none => false
 
-/-- A production history cannot start from planted closures, bindings or
-authorizations. -/
+/-- A production history starts from no closure, binding or authorization. -/
 def checkB3_bootRejectsFabricatedOrigin : Bool :=
-  let members := [mem alice adminRoles, mem bob []]
-  (boot members { State.empty with
-      votes := { State.empty.votes with closed := [forged .positive] } }).isNone
-    && (boot members { State.empty with
-      live := [{ questionId := "forged", target := .permission 1, verdict := .positive }] }).isNone
-    && (boot members { State.empty with
-      bindings := [("forged", .backdonation 5)] }).isNone
-    && (boot members State.empty).isSome
+  match founded with
+  | some gs =>
+      gs.appFold.votes.closed.isEmpty && gs.appFold.live.isEmpty
+        && gs.appFold.bindings.isEmpty
+  | none => false
 
 /-! ## B-4 target -/
 
@@ -195,8 +228,8 @@ def checkB4_wrongCollectionRefused : Bool :=
   | some gs =>
       refused (app alice gs (.grantPermission 2))
         && match app alice gs (.grantPermission 1) with
-          | .ok r => permitted r.state 1 && !permitted r.state 2
-          | .error _ => false
+          | some (r, .applied) => permitted r 1 && !permitted r 2
+          | _ => false
 
 /-- A collection id reused after its collection left is a new collection: an
 unspent authorization for the old one does not carry over. -/
@@ -248,12 +281,12 @@ def checkB5_negativeRefundsAllEscrow : Bool :=
   | some gs =>
       holdsSole gs (.permission 1)
         && match app alice gs (.denyPermission 1) with
-          | .ok r =>
-              !collectionPresent r.state 1
-                && bal r.state.appFold.conti alice == 30
-                && bal r.state.appFold.conti bob == 20
-                && r.state.appFold.live.isEmpty
-          | .error _ => false
+          | some (r, .applied) =>
+              !collectionPresent r 1
+                && bal r.appFold.conti alice == 30
+                && bal r.appFold.conti bob == 20
+                && r.appFold.live.isEmpty
+          | _ => false
 
 /-! ## B-6 consumption -/
 
@@ -266,11 +299,11 @@ def checkB6_grantNotReusable : Bool :=
   | none => false
   | some gs =>
       match app alice gs (.grantPermission 1) with
-      | .error _ => false
-      | .ok r =>
-          collectionPresent r.state 1
-            && refused (app alice r.state (.grantPermission 1))
-            && refused (app alice r.state (.denyPermission 1))
+      | some (r, .applied) =>
+          collectionPresent r 1
+            && refused (app alice r (.grantPermission 1))
+            && refused (app alice r (.denyPermission 1))
+      | _ => false
 
 /-- Reusing a spent question id cannot revive its authorization: a bound
 reopen is refused, and a plain reopen is the vote machine's admitted no-op
@@ -317,12 +350,12 @@ def checkB8_positiveBackdonates : Bool :=
   | some gs =>
       holdsSole gs (.backdonation 5)
         && match app alice gs (.backdonate 5) with
-          | .ok r =>
-              comuneBal r.state.appFold == 90
-                && bal r.state.appFold.conti alice == 5
-                && bal r.state.appFold.conti bob == 5
-                && r.state.appFold.live.isEmpty
-          | .error _ => false
+          | some (r, .applied) =>
+              comuneBal r.appFold == 90
+                && bal r.appFold.conti alice == 5
+                && bal r.appFold.conti bob == 5
+                && r.appFold.live.isEmpty
+          | _ => false
 
 /-- The callback's remaining scope: it can veto a closure-authorized
 backdonation, leaving the authorization unspent, and it can authorize none. -/
@@ -383,10 +416,10 @@ def checkB8c_backdonateNotReusable : Bool :=
   | none => false
   | some gs =>
       match app alice gs (.backdonate 5) with
-      | .error _ => false
-      | .ok r =>
-          comuneBal r.state.appFold ≥ 10
-            && refused (app alice r.state (.backdonate 5))
+      | some (r, .applied) =>
+          comuneBal r.appFold ≥ 10
+            && refused (app alice r (.backdonate 5))
+      | _ => false
 
 /-! ## R76-09 the target is fixed by the proposer before any ballot -/
 
@@ -436,8 +469,8 @@ def negativeContinues (gs : Root) (cause : KelGroups.Vote.ClosureCause) : Bool :
         | some s => (findCollection s 1).isNone && s.live.isEmpty
         | none => false)
     && match app alice gs (.denyPermission 1) with
-      | .ok r => !collectionPresent r.state 1 && r.state.appFold.live.isEmpty
-      | .error _ => false
+      | some (r, .applied) => !collectionPresent r 1 && r.appFold.live.isEmpty
+      | _ => false
 
 def checkR7_tallyContinues : Bool :=
   match run founded
@@ -453,37 +486,21 @@ def checkR7_renouncedContinues : Bool :=
   | some gs => negativeContinues gs .renounced
   | none => false
 
-/-- Base-channel steps under the production fold's rule: a refused step leaves
-the aggregate as it was. A base change is enacted by whichever approval reaches
-the majority, so an approval scripted after it may find no pending proposal. -/
-def runBase : Option Root → List (KelGroups.Key × Ev) → Option Root
-  | none, _ => none
-  | some gs, [] => some gs
-  | some gs, (signer, e) :: rest =>
-      match rootAs acceptAuth gs signer e with
-      | .ok r => runBase (some r.state) rest
-      | .error _ => runBase (some gs) rest
-
-/-- Two non-proposer approvals among three responsabili: a majority whether or
-not the proposer's own signature counts as an approval. -/
+/-- The proposer of a bound question is removed: the removal closes it. -/
 def checkR7_proposerDepartedContinues : Bool :=
-  match runBase
-      (run founded3
-        [A (.openPurchase 1), (bob, .app (.openBound "q" .collective (.permission 1)))])
-      [(alice, .propose (.departure bob)),
-       (dave, .approve (proposalDigest (.departure bob))),
-       (bob, .approve (proposalDigest (.departure bob)))] with
+  match run founded3
+      [A (.openPurchase 1), (bob, .app (.openBound "q" .collective (.permission 1))),
+       (alice, removal bob), (bob, .approve), (dave, .approve)] with
   | some gs => negativeContinues gs .proposerDeparted
   | none => false
 
+/-- The dissenting admin is demoted: the smaller franchise closes the question
+negatively. -/
 def checkR7_franchiseChangeContinues : Bool :=
-  match runBase
-      (run founded3
-        [A (.openPurchase 1), A (.openBound "q" .collective (.permission 1)),
-         (bob, .app (.cast "q" .dissent))])
-      [(alice, .propose (.changeRoles bob [])),
-       (dave, .approve (proposalDigest (.changeRoles bob []))),
-       (bob, .approve (proposalDigest (.changeRoles bob [])))] with
+  match run founded3
+      [A (.openPurchase 1), A (.openBound "q" .collective (.permission 1)),
+       (bob, .app (.cast "q" .dissent)), (alice, demotion bob), (bob, .approve),
+       (dave, .approve)] with
   | some gs => negativeContinues gs .franchiseChange
   | none => false
 
@@ -529,42 +546,39 @@ def checkB9_classifier : Bool :=
 #guard checkB9_classifier
 
 
-/-! ## L-7: no balance is stranded by a V-5 negative closure (issue #81, S81-B)
+/-! ## No balance is stranded by a forced negative closure
 
-Every witness runs the production root. The V-5 closure is obtained only by
-executing `renounce` or a committed departure through it; the expected balances
-are computed from the pledges the fixture's own collection holds, by
-`pledgedBy`, never typed. A refund through a negative closure needs a
-responsabile's `denyPermission`, as for every negative closure (#76); a
-departing referente's collections are refunded inside the departure instead.
+Every witness runs the production step. The forced closure is obtained only by
+executing `renounce` or a removal through it; the expected balances are computed
+from the pledges the fixture's own collection holds, by `pledgedBy`, never typed.
+A refund through a negative closure needs a responsabile's `denyPermission`, as
+for every negative closure; a departing referente's collections are refunded
+inside the removal instead.
 
-`Transition` is the root under test: the production root, or a mutant of it. One
+`Transition` is the step under test: the production step, or a mutant of it. One
 oracle (`strandingFree`) takes the transition as its argument; production is
 accepted and each mutant is rejected by that same function. -/
 
 open Reactivegas.Composition
 
-/-- A root transition under test: the production root, or a mutant of it. -/
+/-- A step under test: the production step, or a mutant of it. -/
 abbrev Transition := Root → KelGroups.Key → Ev → Res
 
-/-- The production root. -/
+/-- The production step. -/
 def productionStep : Transition := fun gs signer e => rootAs acceptAuth gs signer e
 
-/-- Run signed integrated events through a transition; `none` on any refusal. -/
+/-- Run signed events through a transition; `none` as soon as one is refused. -/
 def runWith (T : Transition) : Option Root → List (KelGroups.Key × Ev) → Option Root
   | none, _ => none
   | some gs, [] => some gs
   | some gs, (signer, e) :: rest =>
       match T gs signer e with
-      | .ok r => runWith T (some r.state) rest
-      | .error _ => none
-
-def carol : KelGroups.Key := "carol"
+      | some (next, .applied) => runWith T (some next) rest
+      | some (next, .changed) => runWith T (some next) rest
+      | _ => none
 
 /-- Three responsabili (`alice`, `bob`, `dave`) and one plain member (`carol`). -/
-def foundedL7 : Option Root :=
-  boot [mem alice adminRoles, mem bob adminRoles, mem dave adminRoles, mem carol []]
-    State.empty
+def foundedL7 : Option Root := found [bob, dave] [carol]
 
 def AS (signer : KelGroups.Key) (e : AppEvent) : KelGroups.Key × Ev := (signer, .app e)
 
@@ -591,12 +605,12 @@ def l7Bind : List (KelGroups.Key × Ev) :=
 
 def l7Renounce : KelGroups.Key × Ev := AS bob (.renounce "q")
 
-/-- Two approvals of three responsabili enact the departure; the second, the
-departing proposer's own, is the step that commits it. -/
-def l7DepartPrefix : List (KelGroups.Key × Ev) :=
-  [ (alice, .propose (.departure bob)), (dave, .approve (proposalDigest (.departure bob))) ]
+/-- The removal of `bob`, proposed and one approval short. -/
+def l7DepartPending : List (KelGroups.Key × Ev) :=
+  [(alice, removal bob), (bob, .approve)]
 
-def l7DepartStep : KelGroups.Key × Ev := (bob, .approve (proposalDigest (.departure bob)))
+/-- The approval by `dave`: the one action that commits the departure. -/
+def l7DepartStep : KelGroups.Key × Ev := (dave, .approve)
 
 /-- Proposer `bob` is not collection 1's referente (`alice`); `bob` renounces. -/
 def l7RenounceSteps : List (KelGroups.Key × Ev) :=
@@ -608,13 +622,14 @@ def l7RenounceReferenteSteps : List (KelGroups.Key × Ev) :=
 
 /-- Proposer `bob` is not collection 1's referente; `bob` departs. -/
 def l7DepartSteps : List (KelGroups.Key × Ev) :=
-  l7Funding ++ l7Escrow alice ++ l7Bind ++ l7DepartPrefix ++ [l7DepartStep]
+  l7Funding ++ l7Escrow alice ++ l7Bind ++ l7DepartPending ++ [l7DepartStep]
 
 /-- Proposer `bob` is collection 1's referente: set-up up to the open question,
 then the departure. -/
-def l7ReferenteSetup : List (KelGroups.Key × Ev) := l7Funding ++ l7Escrow bob ++ l7Bind
+def l7ReferenteSetup : List (KelGroups.Key × Ev) :=
+  l7Funding ++ l7Escrow bob ++ l7Bind ++ l7DepartPending
 
-def l7ReferenteDeparts : List (KelGroups.Key × Ev) := l7DepartPrefix ++ [l7DepartStep]
+def l7ReferenteDeparts : List (KelGroups.Key × Ev) := [l7DepartStep]
 
 /-- **Refund through the negative authorization.** After the steps, the only
 closure has `cause`; collection `c` holds at least two pledgers with an accepted
@@ -637,8 +652,8 @@ def refundHolds (T : Transition) (steps : List (KelGroups.Key × Ev))
             && decide (2 ≤ owners.eraseDups.length)
             && s.live.any (fun a => a.target == .permission c && a.verdict == .negative)
             && (match T g denier (.app (.denyPermission c)) with
-                | .ok r =>
-                    let t := r.state.appFold
+                | some (r, .applied) =>
+                    let t := r.appFold
                     (findCollection t c).isNone
                       && findCollection t other == some oth
                       && owners.all (fun u => bal t.conti u == bal s.conti u + pledgedBy col u)
@@ -646,7 +661,7 @@ def refundHolds (T : Transition) (steps : List (KelGroups.Key × Ev))
                       && !(t.bindings.any (fun b => b.2 == .permission c))
                       && sumBal t.conti + escrowSum t.collections
                         == sumBal s.conti + escrowSum s.collections
-                | .error _ => false)
+                | _ => false)
       | _, _ => false
 
 /-- **Refund inside the departure.** A departing proposer who is collection
@@ -701,76 +716,98 @@ def checkL7_productionStrandsNothing : Bool := strandingFree productionStep
 #guard checkL7b_referenteRefundedInside
 #guard checkL7_productionStrandsNothing
 
-/-! ### L-7c: the antecedent of the no-stranding theorem is reachable -/
+/-! ### The antecedent of the no-stranding theorem is reachable -/
 
-/-- A production history: boot, then the events through the root. -/
+/-- A production history: the empty chain, the founding, then the events. -/
 def l7History (events : List (KelGroups.Key × Ev)) :
-    Option (Σ' g : Root, ProductionHistory θ acceptAuth g) :=
-  let members := [mem alice adminRoles, mem bob adminRoles, mem dave adminRoles, mem carol []]
-  match hboot : boot members State.empty with
-  | some gs => extendHistory gs (.boot members State.empty hboot) events
-  | none => none
+    Option (Σ' g : Root,
+      ProductionHistory name acceptAuth concrete Fixtures.skew g) :=
+  extendHistory Fixtures.empty KelGroups.History.empty
+    (Fixtures.founding 1 [2, 3] [4]
+      ++ events.map (fun signed => (idOf signed.1, payloadOf signed.2)))
 
 /-- The step closes `qid` negatively on `c`, and `c` holds an accepted and a
 pending pledge afterwards. -/
 def l7Closes (g : Root) (signer : KelGroups.Key) (ev : Ev) (c : CollId)
     (qid : KelGroups.Vote.QuestionId) : Bool :=
-  match apply θ acceptAuth g signer ev with
-  | .ok r =>
-      closesNegativeBound g.appFold r.state.appFold ev c qid
-        && (findCollection r.state.appFold c).any
+  match rootAs acceptAuth g signer ev with
+  | some (next, _) =>
+      closesNegativeBound g.appFold next.appFold
+          (eventOf (actionFor g signer ev)) c qid
+        && holdsNegativeAuth next.appFold c qid
+        && (findCollection next.appFold c).any
           (fun col => !col.accepted.isEmpty && !col.pending.isEmpty)
-  | .error _ => false
+  | none => false
 
-/-- A V-5 renounce closure with escrow present, reached from a production
+set_option maxRecDepth 100000 in
+/-- A renounce closure with escrow present, reached from a production
 history. -/
 theorem l7_renounce_reachable :
     (l7History (l7Funding ++ l7Escrow alice ++ l7Bind)).map
       (fun p => l7Closes p.1 bob (.app (.renounce "q")) 1 "q") = some true := by
   decide
 
-/-- A V-5 departure closure with escrow present, reached from a production
-history, by the step that commits the departure. -/
+set_option maxRecDepth 100000 in
+/-- A departure closure with escrow present, reached from a production history,
+by the step that commits the departure. -/
 theorem l7_departure_reachable :
-    (l7History (l7Funding ++ l7Escrow alice ++ l7Bind ++ l7DepartPrefix)).map
-      (fun p => l7Closes p.1 bob (.approve (proposalDigest (.departure bob))) 1 "q")
-        = some true := by
+    (l7History (l7Funding ++ l7Escrow alice ++ l7Bind ++ l7DepartPending)).map
+      (fun p => l7Closes p.1 dave .approve 1 "q") = some true := by
   decide
 
 theorem l7_antecedent_of_check {events : List (KelGroups.Key × Ev)}
     {signer : KelGroups.Key} {ev : Ev} {c : CollId} {qid : KelGroups.Vote.QuestionId}
     (h : (l7History events).map (fun p => l7Closes p.1 signer ev c qid) = some true) :
-    ∃ g : Root, ProductionHistory θ acceptAuth g ∧ ∃ res, apply θ acceptAuth g signer ev = .ok res
-      ∧ closesNegativeBound g.appFold res.state.appFold ev c qid = true := by
+    ∃ next : Root, ProductionHistory name acceptAuth concrete Fixtures.skew next
+      ∧ targetPresent next.appFold (.permission c) = true
+      ∧ ∃ a ∈ next.appFold.live,
+          a.questionId = qid ∧ a.target = .permission c ∧ a.verdict = .negative := by
   cases hh : l7History events with
   | none => simp [hh] at h
   | some p =>
-    refine ⟨p.1, p.2, ?_⟩
     simp only [hh, Option.map_some, Option.some.injEq] at h
     unfold l7Closes at h
     split at h
-    · next res hres =>
+    · next next out hres =>
       simp only [Bool.and_eq_true] at h
-      exact ⟨res, hres, h.1⟩
+      obtain ⟨⟨hcloses, hauth⟩, _⟩ := h
+      refine ⟨next, .admit p.2 Fixtures.hosted _ _ hres, ?_,
+        holdsNegativeAuth_iff.mp hauth⟩
+      simp only [closesNegativeBound, Bool.and_eq_true] at hcloses
+      exact hcloses.2
     · exact Bool.noConfusion h
 
 /-- The no-stranding conclusion holds, non-vacuously, in a named production
 history whose renounce closure leaves escrow in collection 1. -/
 theorem l7_renounce_no_stranding :
-    ∃ gsN : Root, ProductionHistory θ acceptAuth gsN
+    ∃ gsN : Root, ProductionHistory name acceptAuth concrete Fixtures.skew gsN
       ∧ targetPresent gsN.appFold (.permission 1) = true
       ∧ ∃ a ∈ gsN.appFold.live,
           a.questionId = "q" ∧ a.target = .permission 1 ∧ a.verdict = .negative := by
-  obtain ⟨g, hist, res, happly, hcloses⟩ := l7_antecedent_of_check l7_renounce_reachable
-  exact ⟨res.state, noStranding_of_history hist happly hcloses (steps := []) rfl⟩
+  obtain ⟨g, hist, hpres, a, ha, hq, ht, hv⟩ :=
+    l7_antecedent_of_check l7_renounce_reachable
+  obtain ⟨hh, hp, hl⟩ := noStranding_of_history hist ha hv ht hpres (steps := []) rfl
+  exact ⟨g, hh, hp, a, hl, hq, ht, hv⟩
 
 theorem l7_departure_no_stranding :
-    ∃ gsN : Root, ProductionHistory θ acceptAuth gsN
+    ∃ gsN : Root, ProductionHistory name acceptAuth concrete Fixtures.skew gsN
       ∧ targetPresent gsN.appFold (.permission 1) = true
       ∧ ∃ a ∈ gsN.appFold.live,
           a.questionId = "q" ∧ a.target = .permission 1 ∧ a.verdict = .negative := by
-  obtain ⟨g, hist, res, happly, hcloses⟩ := l7_antecedent_of_check l7_departure_reachable
-  exact ⟨res.state, noStranding_of_history hist happly hcloses (steps := []) rfl⟩
+  obtain ⟨g, hist, hpres, a, ha, hq, ht, hv⟩ :=
+    l7_antecedent_of_check l7_departure_reachable
+  obtain ⟨hh, hp, hl⟩ := noStranding_of_history hist ha hv ht hpres (steps := []) rfl
+  exact ⟨g, hh, hp, a, hl, hq, ht, hv⟩
+
+/-- The steps of a continuation from a state, each stamped to follow the chain the
+production step leaves before it. -/
+def held : Root → List (KelGroups.Key × Ev) → List ((Ident → Bool) × Nat × Action)
+  | _, [] => []
+  | g, (signer, e) :: rest =>
+      (Fixtures.hosted, (actionFor g signer e).time, actionFor g signer e)
+        :: held (match productionStep g signer e with
+            | some (next, _) => next
+            | none => g) rest
 
 /-- The continuation guard can fail: unrelated steps keep the authorization; a
 spend, and a step that removes the collection (after the steps that make it
@@ -779,13 +816,15 @@ def checkL7c_continuationGuards : Bool :=
   match runWith productionStep foundedL7 l7RenounceSteps with
   | none => false
   | some g =>
-      (runHolding θ acceptAuth 1 g
-          [AS alice (.donate 5), AS dave (.deposit carol 1)]).isSome
-        && (runHolding θ acceptAuth 1 g [AS dave (.denyPermission 1)]).isNone
+      (runHolding name acceptAuth concrete Fixtures.skew 1 g
+          (held g [AS alice (.donate 5), AS dave (.deposit carol 1)])).isSome
+        && (runHolding name acceptAuth concrete Fixtures.skew 1 g
+            (held g [AS dave (.denyPermission 1)])).isNone
         && (runWith productionStep (some g)
             [AS alice (.refusePledge dave 1), AS alice (.failPurchase 1)]).isSome
-        && (runHolding θ acceptAuth 1 g
-            [AS alice (.refusePledge dave 1), AS alice (.failPurchase 1)]).isNone
+        && (runHolding name acceptAuth concrete Fixtures.skew 1 g
+            (held g
+              [AS alice (.refusePledge dave 1), AS alice (.failPurchase 1)])).isNone
 
 #guard checkL7c_continuationGuards
 
@@ -800,28 +839,26 @@ accepts production, and each is rejected by it. -/
 mints no authorization, so a bound permission question closed that way leaves
 nothing for `denyPermission` to spend. -/
 def mintsNothingForV5 : Transition := fun gs signer e =>
-  match productionStep gs signer e with
-  | .ok r =>
-      let s := r.state.appFold
-      .ok { r with state := { r.state with appFold := { s with
-        live := s.live.filter (fun a => !(s.votes.closed.any (fun rcd =>
-          rcd.questionId == a.questionId
-            && (rcd.cause == .renounced || rcd.cause == .proposerDeparted)))) } } }
-  | .error err => .error err
+  (productionStep gs signer e).map fun (next, out) =>
+    let s := next.appFold
+    ({ next with appFold := { s with
+      live := s.live.filter (fun a => !(s.votes.closed.any (fun rcd =>
+        rcd.questionId == a.questionId
+          && (rcd.cause == .renounced || rcd.cause == .proposerDeparted)))) } }, out)
 
 /-- Mutation-only (M-REFUND): `denyPermission` under the authorization dissolves
 the collection but leaves its first pledge unrefunded. -/
 def denyLeavesPledge : Transition := fun gs signer e =>
   match productionStep gs signer e, e with
-  | .ok r, .app (.denyPermission c) =>
+  | some (r, .applied), .app (.denyPermission c) =>
       match findCollection gs.appFold c with
       | some col =>
           match col.accepted ++ col.pending with
           | p :: _ =>
-              .ok { r with state := { r.state with appFold := { r.state.appFold with
-                conti := bump r.state.appFold.conti p.user (-p.amount) } } }
-          | [] => .ok r
-      | none => .ok r
+              some ({ r with appFold := { r.appFold with
+                conti := bump r.appFold.conti p.user (-p.amount) } }, .applied)
+          | [] => some (r, .applied)
+      | none => some (r, .applied)
   | res, _ => res
 
 /-- Both mutants execute: the mutated run reaches the very closure the production
@@ -839,12 +876,12 @@ def checkL7_mutantsExecute : Bool :=
         && (match findCollection pr.appFold 1,
             productionStep pr dave (.app (.denyPermission 1)),
             denyLeavesPledge pr dave (.app (.denyPermission 1)) with
-          | some col, .ok good, .ok bad =>
+          | some col, some (good, .applied), some (bad, .applied) =>
               match col.accepted ++ col.pending with
               | q :: _ =>
-                  (findCollection bad.state.appFold 1).isNone
-                    && bal bad.state.appFold.conti q.user + q.amount
-                      == bal good.state.appFold.conti q.user
+                  (findCollection bad.appFold 1).isNone
+                    && bal bad.appFold.conti q.user + q.amount
+                      == bal good.appFold.conti q.user
               | [] => false
           | _, _, _ => false)
   | _, _, _, _ => false
@@ -859,12 +896,16 @@ def checkL7_refundMutantRejected : Bool :=
     && !(refundHolds denyLeavesPledge l7RenounceSteps .renounced 1 2 dave)
     && !(refundHolds denyLeavesPledge l7DepartSteps .proposerDeparted 1 2 dave)
 
+set_option maxRecDepth 100000 in
 theorem l7_production_strands_nothing : strandingFree productionStep = true := by decide
 
+set_option maxRecDepth 100000 in
 theorem l7_mutants_execute : checkL7_mutantsExecute = true := by decide
 
+set_option maxRecDepth 100000 in
 theorem l7_mint_mutant_rejected : checkL7_mintMutantRejected = true := by decide
 
+set_option maxRecDepth 100000 in
 theorem l7_refund_mutant_rejected : checkL7_refundMutantRejected = true := by decide
 
 /-- The no-stranding predicate on a named history: collection `c` is present and
@@ -883,6 +924,7 @@ def checkL7c_predicateOnMintMutant : Bool :=
     && !(strandsNothing mintsNothingForV5 l7RenounceSteps 1 "q")
     && !(strandsNothing mintsNothingForV5 l7DepartSteps 1 "q")
 
+set_option maxRecDepth 100000 in
 theorem l7c_predicate_on_mint_mutant : checkL7c_predicateOnMintMutant = true := by decide
 
 /-! ## Pledge sovereignty (issue #69)
@@ -893,14 +935,13 @@ has accepted it only the referente corrects it. Every witness runs the root
 transition under test `T`: production, or a mutant of it. Each row is one Bool
 oracle taking `T`; production is accepted by it and the mutants named in the
 rows are rejected by the same function. Every set-up step is itself run through
-`T`, every refusal is the root's `Except.error` with the aggregate unchanged,
-and every expected balance is read off the pre-state the fold produced.
+`T`, every refusal is an event that is not admitted while its signer can
+still act, and every expected balance is read off the pre-state the fold produced.
 -/
 
 /-- `alice` is the only responsabile and the referente of collection 1; `bob`
 and `carol` are plain members. -/
-def p69Boot : Option Root :=
-  boot [mem alice adminRoles, mem bob [], mem carol []] State.empty
+def p69Boot : Option Root := found [] [bob, carol]
 
 /-- Funding through legitimate deposits: `bob` and `carol` hold credit. -/
 def p69Fund : List (KelGroups.Key × Ev) :=
@@ -939,15 +980,12 @@ def p69Money (g : Root) : Int :=
 def p69Step (T : Transition) (g : Root) (signer : KelGroups.Key) (e : AppEvent) :
     Option Root :=
   match T g signer (.app e) with
-  | .ok r => some r.state
-  | .error _ => none
+  | some (next, .applied) => some next
+  | _ => none
 
-/-- The root refuses, and the aggregate a refusing fold keeps is the one it had. -/
+/-- The step does not admit the event, though the same signer can still act. -/
 def p69Refused (T : Transition) (g : Root) (signer : KelGroups.Key) (e : AppEvent) : Bool :=
-  refused (T g signer (.app e))
-    && (match T g signer (.app e) with
-        | .ok r => r.state
-        | .error _ => g) == g
+  refused (T g signer (.app e)) && (productionStep g signer .present).isSome
 
 /-- The pre-state of a row: its history run through `T`. -/
 def p69At (T : Transition) (steps : List (KelGroups.Key × Ev)) : Option Root :=
@@ -1132,19 +1170,18 @@ Mutation-only definitions: no production definition uses them. Each is the
 production root with one guard of the ruled change undone, run through the same
 oracle that accepts production, and each is rejected by it. -/
 
-def p69Rejected : Res := .error (.integrated (.app .rejected))
-
 def p69IsResponsabile (g : Root) (k : KelGroups.Key) : Bool :=
-  isResponsabile { members := g.members } k
+  isResponsabile (KelGroups.groupView (Fixtures.integrationOf name) g) k
 
-/-- Edit one collection of a successful result. -/
+/-- Edit one collection of an applied result. -/
 def p69Edit (c : CollId) (f : Collection → Collection) : Res → Res
-  | .ok r => .ok { r with state := { r.state with appFold :=
-      { r.state.appFold with collections :=
-          r.state.appFold.collections.map (fun col => if col.id == c then f col else col) } } }
-  | .error err => .error err
+  | some (r, .applied) => some ({ r with appFold :=
+      { r.appFold with collections :=
+          r.appFold.collections.map (fun col => if col.id == c then f col else col) } },
+      .applied)
+  | res => res
 
-/-- Add `d` to a member's credit in a root. -/
+/-- Add `d` to a member's credit in a state. -/
 def p69Credit (g : Root) (u : KelGroups.Key) (d : Int) : Root :=
   { g with appFold := { g.appFold with conti := bump g.appFold.conti u d } }
 
@@ -1157,14 +1194,14 @@ pledges in anyone's name, and a plain member cannot pledge. -/
 def mResp : Transition := fun g signer e =>
   match e with
   | .app (.pledge u _ _) =>
-      if p69IsResponsabile g signer then productionStep g u e else p69Rejected
+      if p69IsResponsabile g signer then productionStep g u e else none
   | _ => productionStep g signer e
 
 /-- Mutation-only (M-PEND-OFF): a correction still reads only the accepted row. -/
 def mPendOff : Transition := fun g signer e =>
   match e with
   | .app (.correctPledge u c _) =>
-      if (p69Accepted g c u).isSome then productionStep g signer e else p69Rejected
+      if (p69Accepted g c u).isSome then productionStep g signer e else none
   | _ => productionStep g signer e
 
 /-- Mutation-only (M-ZERO-ROW): withdrawing a pending pledge keeps a zero row. -/
@@ -1191,48 +1228,49 @@ def mPromote : Transition := fun g signer e =>
 who corrects as the referente would. -/
 def mAccSelf : Transition := fun g signer e =>
   match e, productionStep g signer e with
-  | .app (.correctPledge u c _), .error err =>
+  | .app (.correctPledge u c _), none =>
       if signer == u && (p69Accepted g c u).isSome then
-        match p69Col g c with
-        | some col => productionStep g col.referente e
-        | none => .error err
-      else .error err
+        (p69Col g c).bind fun col => productionStep g col.referente e
+      else none
   | _, res => res
 
 /-- Mutation-only (M-PEND-ANY): the pending regime ignores the signer. -/
 def mPendAny : Transition := fun g signer e =>
   match e, productionStep g signer e with
-  | .app (.correctPledge u c _), .error err =>
-      if (p69PendingRegime g c u).isSome then productionStep g u e else .error err
+  | .app (.correctPledge u c _), none =>
+      if (p69PendingRegime g c u).isSome then productionStep g u e
+      else none
   | _, res => res
 
 /-- Mutation-only (M-SOLV): the solvency guard is dropped from the pending
 regime: the owner's credit may go negative. -/
 def mSolv : Transition := fun g signer e =>
   match e, productionStep g signer e with
-  | .app (.correctPledge u c v'), .error err =>
+  | .app (.correctPledge u c v'), none =>
       match p69PendingRegime g c u with
-      | some v =>
+      | some _ =>
           if signer == u && decide (0 ≤ v') then
-            match productionStep (p69Credit g u (v' - v)) signer e with
-            | .ok r => .ok { r with state := p69Credit r.state u (v - v') }
-            | .error err' => .error err'
-          else .error err
-      | none => .error err
+            match productionStep g signer (.app (.correctPledge u c 0)) with
+            | some (r, .applied) =>
+                p69Edit c (fun col => { col with pending := ⟨u, v'⟩ :: col.pending })
+                  (some (p69Credit r u (-v'), .applied))
+            | res' => res'
+          else none
+      | none => none
   | _, res => res
 
 /-- Mutation-only (M-NEG): `0 ≤ v'` is dropped from the pending regime: the
 owner's pending row becomes negative. -/
 def mNeg : Transition := fun g signer e =>
   match e, productionStep g signer e with
-  | .app (.correctPledge u c v'), .error err =>
+  | .app (.correctPledge u c v'), none =>
       if signer == u && decide (v' < 0) && (p69PendingRegime g c u).isSome then
         match productionStep g signer (.app (.correctPledge u c 0)) with
-        | .ok r =>
+        | some (r, .applied) =>
             p69Edit c (fun col => { col with pending := ⟨u, v'⟩ :: col.pending })
-              (.ok { r with state := p69Credit r.state u (-v') })
-        | .error err' => .error err'
-      else .error err
+              (some (p69Credit r u (-v'), .applied))
+        | res' => res'
+      else none
   | _, res => res
 
 /-- Each mutant executes: from the state of its row it admits what production

@@ -100,7 +100,7 @@ async function statedHistories() {
    them are the same state for this gate. */
 const stateKey = agg => {
   const a = agg.appFold !== undefined ? agg.appFold : agg.payload;
-  return JSON.stringify([a.collections, a.conti, agg.members.map(([k, m]) => [k, m.roles])]);
+  return JSON.stringify([a.collections, a.conti, agg.members, agg.adminKeys]);
 };
 const payloadOf = agg => agg.appFold !== undefined ? agg.appFold : agg.payload;
 
@@ -284,7 +284,8 @@ function installInPage() {
     const rows = [];
     const mem = members();
     for (const col of state.collections) {
-      for (const u of mem) {
+      // a member who left keeps the pledges they made, so they are still judged
+      for (const u of new Set([...mem, ...[...col.pending, ...col.accepted].map(p => p.user)])) {
         const row = col.accepted.find(p => p.user === u) || col.pending.find(p => p.user === u);
         const b = Math.max(0, bal(state.conti, u));
         const push = (tag, cur, vs) => {
@@ -351,7 +352,7 @@ function pledgesOf(payload) {
   return out;
 }
 
-function judgeDisplay(L, where, pledges, shown, eur) {
+function judgeDisplay(L, where, pledges, shown, eur, members) {
   const row = 'D-REGIME-SHOWN';
   const keyOf = (c, u) => `${c}|${u}`;
   const byPlace = place => shown.filter(s => s.where === place);
@@ -374,8 +375,11 @@ function judgeDisplay(L, where, pledges, shown, eur) {
     }
   };
   const cols = [...new Set(pledges.map(p => p.c))];
-  for (const place of ['purchase', 'refpanel', 'pledge', 'person'])
+  for (const place of ['purchase', 'refpanel', 'pledge'])
     expectAt(place, pledges, () => true);
+  // only a member has a person page: a pledge left by one who departed is
+  // listed with its purchase
+  expectAt('person', pledges.filter(p => members.includes(p.user)), () => true);
   void cols; void keyOf;
 }
 
@@ -555,7 +559,7 @@ async function runPage(html, histories, browser, { firstRed = false } = {}) {
         const pledges = pledgesOf(payload);
         L.states++;
         reach(L, payload, pledges);
-        judgeDisplay(L, where, pledges, probe.shown, probe.eurs);
+        judgeDisplay(L, where, pledges, probe.shown, probe.eurs, v.agg.members);
         judgeOffers(L, where, { pledges, entries: probe.entries, candidates: probe.candidates, names: probe.names });
         if (firstRed && PAGE_ROWS.some(r => L.reds.get(r).length)) return L;
       }

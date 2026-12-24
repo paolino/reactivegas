@@ -76,7 +76,7 @@ lean_dir=$root/lean
 work=$lean_dir/.lake/lean-mutants
 catalogue=$lean_dir/mutants/catalogue.json
 ledger=$lean_dir/mutants/ledger.json
-renders=(REACTIVEGAS-MUTANTS.md:Reactivegas KELGROUPS-MUTANTS.md:KelGroups)
+renders=(REACTIVEGAS-MUTANTS.md:Reactivegas KELGROUPS-MUTANTS.md:GroupContract)
 
 die() { printf '%s: %s\n' "$TOOL" "$*" >&2; exit 1; }
 log() { printf '[%s] %s\n' "$TOOL" "$*" >&2; }
@@ -746,9 +746,9 @@ nc_exec() { # <name> <rule>
         local leg
         mkdir -p "$f.d/clean" "$f.d/bad"
         cp -a "$base" "$f.d/bad/"
-        printf 'def ncUntracked : Nat := 0\n' >"$f.d/bad/lean/KelGroups/NcUntracked.lean"
-        printf 'import KelGroups.NcUntracked\n' >>"$f.d/bad/lean/KelGroups.lean"
-        (cd "$f.d/bad/lean" && lake build KelGroups.NcUntracked KelGroups >"$f.d/build.log" 2>&1) \
+        printf 'def ncUntracked : Nat := 0\n' >"$f.d/bad/lean/GroupContract/NcUntracked.lean"
+        printf 'import GroupContract.NcUntracked\n' >>"$f.d/bad/lean/GroupContract.lean"
+        (cd "$f.d/bad/lean" && lake build GroupContract.NcUntracked GroupContract >"$f.d/build.log" 2>&1) \
             || { cat "$f.d/build.log" >&2; die "control $1 could not build its perturbed copy"; }
         census_check "$base" "$f.d/clean/census.json" "$tmp/modules.txt" >"$f.d/clean.out" || true
         census_check "$f.d/bad/lean" "$f.d/bad/census.json" "$tmp/modules.txt" >"$f.d/bad.out" || true

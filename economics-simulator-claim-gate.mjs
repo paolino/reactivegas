@@ -13,11 +13,11 @@
  *      CLAIMS manifest — never from a copied citation list;
  *   3. validates row shape (including NON PROVATO rows carrying no refs);
  *   4. verifies every cited file:line and every pinned source sha256 against
- *      the repository Lean files — and requires the receipt's KelGroups pin
+ *      the repository Lean files — and requires the receipt's GroupContract pin
  *      set to exhaustively and exactly equal the authoritative source set
  *      discovered FRESH on every run as the TRACKED files (git ls-files) for
- *      lean/KelGroups.lean plus every *.lean recursively under
- *      lean/KelGroups/ — never a hardcoded list, never a filesystem walk
+ *      lean/GroupContract.lean plus every *.lean recursively under
+ *      lean/GroupContract/ — never a hardcoded list, never a filesystem walk
  *      (an untracked scratch file cannot enter the set): an omitted, added,
  *      or removed tracked source is RED until the receipt is intentionally
  *      updated;
@@ -47,9 +47,9 @@
  *      constructor — returning/refusing is not coverage; ok:true is required
  *      and `unknown event tag` is RED. It then DISCOVERS every event
  *      vocabulary at the pin (each inductive under lean/Reactivegas and
- *      lean/KelGroups named …Event, …Command, …Proposal or …Mutation): a
- *      routed one (AppEvent with the #81 vote set, VoteEvent,
- *      IntegratedEvent, DirectCommand, Reactivegas.Proposal) needs, per
+ *      lean/GroupContract named …Event, …Command, …Proposal, …Mutation or
+ *      …Change): a routed one (AppEvent with the #81 vote set, VoteEvent,
+ *      BaseChange) needs, per
  *      parsed constructor, a live witness through `applyIntegrated` that is
  *      applied AND shows the Lean effect; the rest carry a named
  *      non-presented reason; anything else, an empty extent or a stale
@@ -73,7 +73,7 @@
  * economic source, touched Vote source, a freshly-DERIVED sorry-backed
  * declaration flipped to provato in the receipt, a disabled sorry
  * detector (env hook RG_GATE_SORRY_DETECTOR=off, caught by the always-on
- * tripwire), and a freshly-DISCOVERED KelGroups pin removed from a scratch
+ * tripwire), and a freshly-DISCOVERED GroupContract pin removed from a scratch
  * receipt (the victim is derived from the tree, never hardcoded) — each for
  * its intended reason, then runs the unmodified production gate GREEN. Temporary artifacts live in a fresh mkdtemp
  * directory; the repository stays clean. Last, in a throwaway worktree of
@@ -107,9 +107,8 @@ const HTML = join(REPO, 'economics-simulator.html');
 const sha256 = b => createHash('sha256').update(b).digest('hex');
 
 /* The ACCEPTED composition pin: an immutable commit, never a branch — the
-   master merge base of the simulator branch (2bd9a20, #81 + #92), where
-   every source the receipt pins is pinned too. The embedded receipt
-   must agree, the commit must resolve to exactly this tree, it must be
+   commit of this history that last changed the pinned module. The embedded
+   receipt must agree, the commit must resolve to exactly this tree, it must be
    an ancestor of HEAD (an orphaned pin is RED even if locally
    resolvable), and the pinned module is re-elaborated fresh on every run.
 
@@ -119,8 +118,8 @@ const sha256 = b => createHash('sha256').update(b).digest('hex');
    file and re-makes its receipts against its own Lean must be able to pass,
    and one that changes it without re-making them must not. */
 const ACCEPTED_COMPOSITION = {
-  commit: '2bd9a2080a692f8a832968e76ecbd270898f2aa2',
-  tree: '1ca66428464b2897f1f1a41b9b347b9ca0da5eee',
+  commit: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
+  tree: '01aa57f0aef7c7524dcc1310612d17e22be4a9f9',
   module: 'lean/Reactivegas/Composition.lean',
 };
 
@@ -137,10 +136,9 @@ const ACCEPTED_CORE = {
 const DRIVER_IMPORTS = Object.freeze([
   'Reactivegas.Invariants',
   'Reactivegas.CompositionRoot',
-  'KelGroups.Invariants',
-  'KelGroups.Validate',
-  'KelGroups.Vote.Invariants',
-  'KelGroups.Vote.Validate',
+  'GroupContract.Invariants',
+  'GroupContract.Vote.Invariants',
+  'GroupContract.Vote.Validate',
 ]);
 /* The retirement manifest is GONE: #62 merged, the four constructors are out
    of the pinned Lean itself — the inventory needs no dated subtraction and
@@ -149,10 +147,7 @@ const CORE = resolve(REPO, 'economics-simulator-core.mjs');
 const clone = x => JSON.parse(JSON.stringify(x));
 const balOf = (m, k) => (m.find(([k2]) => k2 === k) || [null, 0])[1];
 const totalOf = m => m.reduce((n, [, v]) => n + v, 0);
-const ADMIN = { adminRole: { admin: 'publicAdmin' } };
-const APP = { appRole: { name: 'socio' } };
-const covMember = (k, admin) => [k, { key: k, email: k + '@toy.example', roles: admin ? [ADMIN] : [APP] }];
-const coverageView = () => ({ members: [covMember('anna', true), covMember('bruno', true), covMember('carla', false)] });
+const coverageView = () => ({ members: ['anna', 'bruno', 'carla'], adminKeys: ['anna', 'bruno'] });
 const COMUNE = 'comune';   // Reactivegas.comuneId
 const coverageCol = ({ accepted = [], pending = [], permitted = false } = {}) => ({
   conti: [['carla', 100 - accepted.reduce((n, p) => n + p.amount, 0)
@@ -249,9 +244,9 @@ function elaboratePin(work) {
 }
 
 /*
- * Discover the authoritative KelGroups source set FRESH on every run: the
- * TRACKED *.lean files (git ls-files) for lean/KelGroups.lean plus
- * everything recursively under lean/KelGroups/, from the real repository —
+ * Discover the authoritative GroupContract source set FRESH on every run: the
+ * TRACKED *.lean files (git ls-files) for lean/GroupContract.lean plus
+ * everything recursively under lean/GroupContract/, from the real repository —
  * never a hardcoded list and never a filesystem walk, so an untracked
  * scratch file cannot enter the set while a tracked source added to or
  * removed from the tree changes it on the next run and the coverage
@@ -259,18 +254,18 @@ function elaboratePin(work) {
  * updated. Throws if git cannot enumerate (RED downstream, never an empty
  * silent pass).
  */
-function discoverKelGroups(repo) {
+function discoverGroupContract(repo) {
   let out;
   try {
     out = execFileSync('git',
-      ['-C', repo, 'ls-files', '--', 'lean/KelGroups.lean', 'lean/KelGroups'],
+      ['-C', repo, 'ls-files', '--', 'lean/GroupContract.lean', 'lean/GroupContract'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
-    throw new Error('scoperta KelGroups fallita: git ls-files non eseguibile in ' + repo);
+    throw new Error('scoperta GroupContract fallita: git ls-files non eseguibile in ' + repo);
   }
   const set = out.split('\n').filter(f => f.endsWith('.lean')).sort();
   if (!set.length)
-    throw new Error('scoperta KelGroups vuota: nessuna sorgente tracciata sotto ' + repo);
+    throw new Error('scoperta GroupContract vuota: nessuna sorgente tracciata sotto ' + repo);
   return set;
 }
 
@@ -342,7 +337,7 @@ function pinnedConstructors(pin, repo = REPO) {
 
 /* Every pinned Lean event vocabulary the simulator could route, DISCOVERED
    at the core pin: each inductive under lean/Reactivegas and
-   lean/KelGroups whose name ends in Event, Command, Proposal or Mutation —
+   lean/GroupContract whose name ends in Event, Command, Proposal or Mutation —
    never a list of names here. Each discovered inductive is either ROUTED,
    and then every constructor parsed from its declaration needs a live
    witness through the integrated root (`applyIntegrated`) that produces the
@@ -357,14 +352,13 @@ function pinnedVocabularies(extra, repo = REPO) {
 }
 
 const voteOpen = (v, qid) => (v.openQuestions.find(([k]) => k === qid) || [])[1] || null;
-const covAdmin = k => covMember(k, true);
-const memberKeysOf = gs => gs.members.map(([k]) => k);
+const memberKeysOf = gs => gs.members;
 
 /* one live witness per routed constructor: { gs, signer, ev, holds(det) },
    applied by the integrated root, its Lean effect observable on the result */
 function voteWitness(mod, tag) {
-  const agg = votes => ({ members: [covAdmin('anna'), covAdmin('bruno'), covAdmin('carla')],
-    pendingBase: [], appFold: { ...mod.emptyState(), votes } });
+  const agg = votes => ({ members: ['anna', 'bruno', 'carla'],
+    adminKeys: ['anna', 'bruno', 'carla'], appFold: { ...mod.emptyState(), votes } });
   const q = { kind: 'collective', proposer: 'anna', assents: [], dissents: [] };
   const withQ = () => agg({ openQuestions: [['q:w', clone(q)]], closed: [] });
   switch (tag) {
@@ -428,7 +422,7 @@ function economicAppWitness(mod, tag) {
   if (!w) return null;
   const [view, state, event] = w;
   const { tag: _t, author, ...args } = event;
-  const plain = { members: view.members, pendingBase: [],
+  const plain = { ...view,
     appFold: { ...clone(state), bindings: [], live: [] } };
   const auth = APP_DECIDED_AUTH[tag] ? APP_DECIDED_AUTH[tag](args) : null;
   const gs = auth ? mintedFor(mod, plain, auth) : plain;
@@ -444,59 +438,40 @@ function economicAppWitness(mod, tag) {
     without: auth ? { gs: plain, signer: author, ev: { app: { [tag]: args } } } : null };
 }
 
-function baseWitness(mod, tag) {
+/* one live witness per roster change the consequences handle, reached from the
+   founded group by steps the core itself takes */
+function membershipWitness(mod, tag) {
   const boot = () => mod.bootAggregate();
-  const two = () => ({ ...boot(), members: [...boot().members, covMember('bruno', false)] });
-  const three = () => ({ ...boot(), members: [covAdmin('anna'), covAdmin('bruno'), covAdmin('carla'),
-    covMember('dora', false)] });
-  // pre-states are produced by the core under test, never typed: a refused
-  // preparatory step leaves the state as it was
   const after = (gs, steps) => steps.reduce((cur, [signer, ev]) => {
     const det = mod.applyIntegrated(clone(cur), signer, ev);
     return det && !det.refused ? det.gs : cur;
   }, gs);
-  const propose = proposal => ({ propose: { proposal } });
-  const electBruno = { changeRoles: { key: 'bruno', roles: [{ adminRole: { admin: 'publicAdmin' } }] } };
+  const bruno = { key: 'bruno' };
+  const withBruno = () => after(boot(), [['anna', { add: bruno }]]);
+  const changed = (det, key) => JSON.stringify(det.changes) === JSON.stringify([{ [tag]: key }]);
+  // a change that is approved: the witnessed step is the approval that enacts it
+  const approved = (gs, signer, proposal) =>
+    ({ gs: after(gs, [['anna', { propose: proposal }]]), signer, ev: 'approve' });
   switch (tag) {
-    case 'admitMember': case 'direct': return { gs: boot(), signer: 'anna',
-      ev: { direct: { admitMember: { key: 'bruno', email: 'bruno@toy.example', roles: [] } } },
-      holds: det => memberKeysOf(det.gs).includes('bruno') &&
-        JSON.stringify(det.change) === JSON.stringify({ memberAdmitted: 'bruno' }) };
-    // proposing is not assenting: the proposal pends with no approval
-    case 'propose': return { gs: two(), signer: 'anna', ev: propose({ departure: 'bruno' }),
-      holds: det => memberKeysOf(det.gs).includes('bruno') && !det.change &&
-        JSON.stringify(det.gs.pendingBase) === JSON.stringify([['depart:bruno',
-          { proposal: { departure: 'bruno' }, proposer: 'anna', approvals: [] }]]) };
-    // the sole admin's separate approval of her pending proposal enacts it
-    case 'departure': return { gs: after(two(), [['anna', propose({ departure: 'bruno' })]]),
-      signer: 'anna', ev: { approve: { proposalId: 'depart:bruno' } },
-      holds: det => !memberKeysOf(det.gs).includes('bruno') && det.gs.pendingBase.length === 0 &&
-        JSON.stringify(det.change) === JSON.stringify({ memberRemoved: 'bruno' }) };
-    case 'changeRoles': return { gs: after(two(), [['anna', propose(electBruno)]]),
-      signer: 'anna', ev: { approve: { proposalId: 'roles:bruno' } },
-      holds: det => mod.isAdminView('bruno', { members: det.gs.members }) &&
-        det.gs.pendingBase.length === 0 &&
-        JSON.stringify(det.change) === JSON.stringify({ rolesChanged: 'bruno' }) };
-    // three admins, majority two: anna proposes, carla's assent pends, bruno's
-    // second assent enacts
-    case 'approve': return { gs: after(three(), [['anna', propose({ departure: 'dora' })],
-        ['carla', { approve: { proposalId: 'depart:dora' } }]]), signer: 'bruno',
-      ev: { approve: { proposalId: 'depart:dora' } },
-      holds: det => !memberKeysOf(det.gs).includes('dora') && det.gs.pendingBase.length === 0 &&
-        JSON.stringify(det.change) === JSON.stringify({ memberRemoved: 'dora' }) };
-    case 'app': return { gs: boot(), signer: 'anna', ev: { app: { donate: { v: 10 } } },
-      holds: det => mod.canonState(det.gs.appFold) !== mod.canonState(boot().appFold) &&
-        !det.change };
+    case 'memberAdded': return { gs: boot(), signer: 'anna', ev: { add: bruno },
+      holds: det => memberKeysOf(det.gs).includes('bruno') && changed(det, 'bruno') };
+    case 'memberRemoved': return { ...approved(withBruno(), 'anna', { remove: bruno }),
+      holds: det => !memberKeysOf(det.gs).includes('bruno') && changed(det, 'bruno') };
+    case 'adminGranted': return { ...approved(withBruno(), 'anna', { grant: bruno }),
+      holds: det => mod.isAdminView('bruno', det.gs) && changed(det, 'bruno') };
+    case 'adminRevoked': return {
+      ...approved(after(withBruno(), [['anna', { propose: { grant: bruno } }], ['anna', 'approve']]),
+        'bruno', { revoke: bruno }),
+      holds: det => !mod.isAdminView('bruno', det.gs) && memberKeysOf(det.gs).includes('bruno') &&
+        changed(det, 'bruno') };
     default: return null;
   }
 }
 
 const ROUTED_VOCABULARIES = {
   'lean/Reactivegas/Types.lean#AppEvent': (mod, c) => voteWitness(mod, c) || economicAppWitness(mod, c),
-  'lean/KelGroups/Vote/Event.lean#VoteEvent': voteWitness,
-  'lean/KelGroups/Integration.lean#IntegratedEvent': baseWitness,
-  'lean/KelGroups/Event.lean#DirectCommand': baseWitness,
-  'lean/Reactivegas/Types.lean#Proposal': baseWitness,
+  'lean/GroupContract/Vote/Event.lean#VoteEvent': voteWitness,
+  'lean/GroupContract/Integration.lean#BaseChange': membershipWitness,
   // the legacy economic Event: covered by the attempt witnesses above
   'lean/Reactivegas/Types.lean#Event': null,
 };
@@ -610,7 +585,7 @@ async function checkMachineCoverage(corePath, repo = REPO) {
   if (donated && donated.ok === true) {
     const before = base0;
     const after = donated.state;
-    const memberKeys0 = coverageView().members.map(([k]) => k);
+    const memberKeys0 = coverageView().members;
     const common = after.conti.filter(([k]) => !memberKeys0.includes(k));
     if (balOf(after.casse, 'anna') - balOf(before.casse, 'anna') !== 90)
       reasons.push('donate: author cassa delta is not +90');
@@ -624,7 +599,7 @@ async function checkMachineCoverage(corePath, repo = REPO) {
     // its share, minted through the integrated root from the funded comune;
     // the same backdonate with no such closure is refused
     try {
-      const funded = { members: coverageView().members, pendingBase: [],
+      const funded = { ...coverageView(),
         appFold: { ...clone(after), bindings: [], live: [] } };
       const unclosed = mod.applyIntegrated(clone(funded), 'anna', { app: { backdonate: { w: 10 } } });
       if (!unclosed || !unclosed.refused)
@@ -797,7 +772,7 @@ async function removedVoteHandlerControl() {
    routed nor named non-presented */
 async function unhandledVocabularyControl() {
   const mod = await loadCore(CORE);
-  const voteFile = 'lean/KelGroups/Vote/Event.lean';
+  const voteFile = 'lean/GroupContract/Vote/Event.lean';
   const src = execFileSync('git', ['-C', REPO, 'show', deriveCorePin(REPO, 'HEAD').commit + ':' + voteFile],
     { encoding: 'utf8' });
   const grown = src.replace(/inductive VoteEvent where\n/, 'inductive VoteEvent where\n  | zzUnhandled\n');
@@ -807,10 +782,10 @@ async function unhandledVocabularyControl() {
   const m1 = checkVocabularyCoverage(mod, vocab).reasons.join('\n');
   if (!/VoteEvent zzUnhandled: no core handler witness/.test(m1))
     throw new Error(`unhandled-vote-constructor control did not RED: ${m1}`);
-  const stray = pinnedVocabularies({ 'lean/KelGroups/ZzStray.lean':
+  const stray = pinnedVocabularies({ 'lean/GroupContract/ZzStray.lean':
     'inductive ZzEvent where\n  | zz\nderiving Repr\n' });
   const m2 = checkVocabularyCoverage(mod, stray).reasons.join('\n');
-  if (!/vocabulary lean\/KelGroups\/ZzStray.lean#ZzEvent: neither routed nor named non-presented/.test(m2))
+  if (!/vocabulary lean\/GroupContract\/ZzStray.lean#ZzEvent: neither routed nor named non-presented/.test(m2))
     throw new Error(`unlisted-vocabulary control did not RED: ${m2}`);
 }
 
@@ -881,19 +856,19 @@ function runGate(opts) {
       ex.decls.filter(d => !ex.cited.includes(d)) + '] solo-manifesto: [' +
       ex.cited.filter(d => !ex.decls.includes(d)) + ']');
 
-  // exhaustive KelGroups coverage (NOTE-022/023): the receipt's KelGroups
+  // exhaustive GroupContract coverage (NOTE-022/023): the receipt's KelGroups
   // pin set must exactly equal the TRACKED set discovered fresh from the
   // real repository (hash verification below still reads sourcesRoot, so
   // the touched-source controls keep exercising the production hash path)
   let discovered;
-  try { discovered = discoverKelGroups(lakeRepo); }
+  try { discovered = discoverGroupContract(lakeRepo); }
   catch (e) { return { ok: false, reasons: [...reasons, e.message] }; }
   const pinnedKel = Object.keys(ex.sources)
-    .filter(f => f === 'lean/KelGroups.lean' || f.startsWith('lean/KelGroups/')).sort();
+    .filter(f => f === 'lean/GroupContract.lean' || f.startsWith('lean/GroupContract/')).sort();
   for (const f of discovered.filter(f => !pinnedKel.includes(f)))
-    reasons.push('pin mancante per sorgente KelGroups scoperta: ' + f);
+    reasons.push('pin mancante per sorgente GroupContract scoperta: ' + f);
   for (const f of pinnedKel.filter(f => !discovered.includes(f)))
-    reasons.push('pin per sorgente KelGroups non tracciata nell\'albero: ' + f);
+    reasons.push('pin per sorgente GroupContract non tracciata nell\'albero: ' + f);
 
   /* --- accepted composition pin (NOTE-025/028) --------------------------- */
   // resolve the receipt's pin fresh; unresolvable, moved, or drifted is RED
@@ -980,7 +955,7 @@ function runGate(opts) {
             if (!rowIds.has(id)) reasons.push(`costruttore ${c}: riga inesistente ${id}`);
           if (pinned.route[c] !== 'direct') {
             const need = ['comp-routing', 'join-vote-econ',
-              pinned.route[c] === 'baseEnacted' ? 'comp-base-threshold' : 'comp-app-verdict'];
+              'comp-app-verdict'];
             for (const nid of need)
               if (!ids.includes(nid))
                 reasons.push(`costruttore ${c} (${pinned.route[c]}) senza riga ${nid}`);
@@ -1062,7 +1037,8 @@ function runGate(opts) {
       { cwd: join(lakeRepo, 'lean'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) {
     const all = String(e.stdout || '') + '\n' + String(e.stderr || '');
-    const errLines = all.split('\n').filter(l => /error/i.test(l)).slice(0, 4);
+    // Lean's diagnostic lines only: a checked signature may name an error type
+    const errLines = all.split('\n').filter(l => /(^|: )error(\([^)]*\))?:/.test(l)).slice(0, 4);
     return { ok: false, reasons: ['il driver di audit generato fallisce nel lake env: ' +
       (errLines.length ? errLines.join(' | ') : all.slice(-400))] };
   }
@@ -1169,19 +1145,19 @@ async function selftest(work) {
   console.log(`derivazione fresca: ${proved.length} dichiarazioni provate, 0 enunciate (scarico #48/#65); ` +
     `controllo flip su ${flipTarget}`);
 
-  // positive control: an UNTRACKED scratch source under lean/KelGroups/ must
+  // positive control: an UNTRACKED scratch source under lean/GroupContract/ must
   // not alter the authoritative set — discovery is git ls-files, not a
   // filesystem walk. The scratch file is created in the real tree, checked,
   // and removed in finally; validity is asserted (it must exist while the
   // discovery runs, or the control proved nothing).
   {
-    const before = discoverKelGroups(REPO);
-    const scratch = join(REPO, 'lean', 'KelGroups', 'ScratchUntrackedClaimGateSelftest.lean');
+    const before = discoverGroupContract(REPO);
+    const scratch = join(REPO, 'lean', 'GroupContract', 'ScratchUntrackedClaimGateSelftest.lean');
     let during;
     writeFileSync(scratch, '-- untracked scratch: must never enter the authoritative set\n');
     try {
       if (!existsSync(scratch)) throw new Error('controllo mal costruito: scratch assente');
-      during = discoverKelGroups(REPO);
+      during = discoverGroupContract(REPO);
     } finally { rmSync(scratch, { force: true }); }
     if (JSON.stringify(before) !== JSON.stringify(during) ||
         during.some(f => f.includes('ScratchUntracked'))) {
@@ -1317,8 +1293,8 @@ async function selftest(work) {
     },
     {
       name: 'sorgente Lean del voto toccata',
-      expect: /hash sorgente divergente: lean\/KelGroups\/Vote\/Invariants\.lean/,
-      run: () => touchedSourceControl(doc, work, 'lean/KelGroups/Vote/Invariants.lean', 'srcroot-vote'),
+      expect: /hash sorgente divergente: lean\/GroupContract\/Vote\/Invariants\.lean/,
+      run: () => touchedSourceControl(doc, work, 'lean/GroupContract/Vote/Invariants.lean', 'srcroot-vote'),
     },
     {
       name: 'commit composizione non risolvibile',
@@ -1396,17 +1372,17 @@ async function selftest(work) {
       },
     },
     {
-      name: 'pin KelGroups omesso dalla ricevuta',
+      name: 'pin GroupContract omesso dalla ricevuta',
       // the victim is DISCOVERED fresh from the tree, never hardcoded: the
       // first source the production coverage walk finds has its pin removed
       // from a scratch receipt, and the SAME production check must name it
-      expect: /pin mancante per sorgente KelGroups scoperta/,
+      expect: /pin mancante per sorgente GroupContract scoperta/,
       run: () => {
-        const victims = discoverKelGroups(REPO);
+        const victims = discoverGroupContract(REPO);
         const ex = extract(doc);
         const victim = victims.find(f => ex.sources[f]);
         if (!victim) return { ok: false,
-          reasons: ['controllo mal costruito: nessuna sorgente KelGroups scoperta e pinnata'] };
+          reasons: ['controllo mal costruito: nessuna sorgente GroupContract scoperta e pinnata'] };
         const needle = `'${victim}': '${ex.sources[victim]}',`;
         if (!doc.includes(needle)) return { ok: false,
           reasons: [`controllo mal costruito: pin ${victim} non trovato nel documento`] };
@@ -1750,7 +1726,7 @@ try {
     } else {
         console.log(`GREEN: ${r.rows} righe di manifesto, ${r.cited} citazioni verificate nel ` +
           `lake env; stati derivati (${r.enun} enunciate, ${r.cited - r.enun} provate); ` +
-          `file:line risolti; hash sorgenti confermati; copertura KelGroups esaustiva ` +
+          `file:line risolti; hash sorgenti confermati; copertura GroupContract esaustiva ` +
           `(${r.kelPins} sorgenti scoperte = pinnate); pin composizione ` +
           `${ACCEPTED_COMPOSITION.commit.slice(0, 10)}… verificato (albero esatto, righe al pin, ` +
           `instradamento derivato, copertura dei costruttori, stati elaborati freschi); ` +

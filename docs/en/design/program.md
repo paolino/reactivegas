@@ -279,14 +279,15 @@ at the version this program is built with.
 
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
-[the group model](kelgroups-vote-machine.md). The program's tests replay
-histories judged by the money model and require the same answer at every step.
-The model and the program differ here:
+[the group and votes](kelgroups-vote-machine.md). The model takes the group rules
+from kelgroups at revision `e30907c`. The program's tests replay histories judged
+by the money model and require the same answer at every step. The model and the
+program differ here:
 
 | Subject | Program | Lean model |
 | --- | --- | --- |
-| Common fund below zero | leaving and losing the admin role still happen | both are refused |
-| Silent admins, waiting decisions, electing an admin when all are silent | yes | not modelled |
-| Removing an admin among three or more | the one concerned has no say | they count as any other |
-| Leaving | the member signs it alone | a removal the admins vote |
+| Group rules | those of a later kelgroups, where an identity takes part in one group, the admins can vote to move the group to another server, and what members write is locked | those of kelgroups at `e30907c`, which has none of this |
+| Size of an amount | above 1,000,000,000,000 it is refused | no upper limit |
+| Sharing out the common fund | a share that was voted is paid | one more check can refuse it; the compared histories set it to allow every share |
+| An action the money rules refuse | stays in the history, counts for nothing for everybody, and is shown as not counted | is not recorded; the money is the same |
 | Reasons for a refusal | a name and a sentence or a code, from your program for the money and from the server for the rest | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |
