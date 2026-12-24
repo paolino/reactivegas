@@ -1,0 +1,19 @@
+Usage: reactivegas purchase change PURCHASE AMOUNT [--member MEMBER]
+
+Change a pledge; 0 withdraws one still waiting
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+  Whose accepted pledge to change, if you opened the purchase
+  option: --member MEMBER
+
+Examples:
+  reactivegas purchase change oil 15

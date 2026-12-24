@@ -1,0 +1,16 @@
+Usage: reactivegas money deposit MEMBER AMOUNT
+
+Record cash a member gave you (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  A name you gave, or the first letters of an identifier
+  argument: MEMBER
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+Examples:
+  reactivegas money deposit bruno 50

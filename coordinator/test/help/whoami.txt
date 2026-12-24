@@ -1,0 +1,10 @@
+Usage: reactivegas whoami 
+
+Show your identifier, to be added to a group
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas whoami

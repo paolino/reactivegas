@@ -1,0 +1,13 @@
+Usage: reactivegas purchase ask PURCHASE
+
+Ask the admins to vote on the purchase (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+Examples:
+  reactivegas purchase ask oil

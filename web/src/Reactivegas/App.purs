@@ -1,0 +1,726 @@
+-- | The page of one group.
+module Reactivegas.App (app) where
+
+import Prelude
+
+import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
+import Data.Argonaut.Decode (class DecodeJson, decodeJson, printJsonDecodeError)
+import Data.Argonaut.Encode (encodeJson, (:=), (~>))
+import Data.Argonaut.Parser (jsonParser)
+import Data.Array as Array
+import Data.Bifunctor (lmap)
+import Data.Either (Either(..), either, hush)
+import Data.Foldable (for_)
+import Data.Int as Int
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
+import Data.String as String
+import Data.Traversable (traverse)
+import Data.Tuple (Tuple(..))
+import Effect.Aff (Aff, attempt)
+import Effect.Aff.Class (class MonadAff, liftAff)
+import Effect.Class (liftEffect)
+import Effect.Exception (message)
+import Foreign.Object (Object)
+import Foreign.Object as Object
+import Halogen as H
+import Halogen.HTML as HH
+import Halogen.HTML.Events as HE
+import Halogen.HTML.Elements.Keyed as HK
+import Halogen.HTML.Properties as HP
+import Reactivegas.Browser as Browser
+import Reactivegas.Model (Identity, Names, Purchase, Target, View, at, called, closing, decided, describe, duration, isAdmin, questionOn, readAmount, settingsText, share, showAmount)
+import Reactivegas.Rules (Trouble, ask, randomHex)
+
+type Loaded = { group :: String, head :: String, view :: View }
+
+type State =
+  { me :: Maybe Identity
+  , names :: Names
+  , group :: Maybe String
+  , loaded :: Maybe Loaded
+  , trouble :: Maybe Trouble
+  , said :: Maybe String
+  , busy :: Boolean
+  , inputs :: Object String
+  }
+
+data Action
+  = Start
+  | Type String String
+  | Join
+  | OpenGroup
+  | CloseGroup
+  | Refresh
+  | NameMember String
+  | CreateGroup
+  | Sign String Json
+  | SignAmount String (Number -> Json) String
+  | AskVote String Target
+  | Pay Purchase
+  | NewKey
+  | Copy String String
+
+app :: forall q i o m. MonadAff m => H.Component q i o m
+app = H.mkComponent
+  { initialState: const
+      { me: Nothing
+      , names: Object.empty
+      , group: Nothing
+      , loaded: Nothing
+      , trouble: Nothing
+      , said: Nothing
+      , busy: false
+      , inputs: Object.empty
+      }
+  , render
+  , eval: H.mkEval H.defaultEval { handleAction = handleAction, initialize = Just Start }
+  }
+
+-- ----------------------------------------------------------
+-- Talking to the server and to the rules
+-- ----------------------------------------------------------
+
+parsed :: forall a. DecodeJson a => String -> Either Trouble a
+parsed text = lmap (\detail -> { error: "answerNotUnderstood", detail }) do
+  json <- jsonParser text
+  lmap printJsonDecodeError (decodeJson json)
+
+-- | A server's answer, or its refusal.
+request :: Aff Browser.Answer -> Aff (Either Trouble String)
+request go = do
+  r <- attempt go
+  pure case r of
+    Left e -> Left { error: "noAnswer", detail: "The server does not answer: " <> message e }
+    Right { status: 200, body } -> Right body
+    Right { status, body } -> Left case parsed body of
+      Right (t :: Trouble) -> t
+      Left _ -> { error: "status" <> show status, detail: "The server refused this." }
+
+infixl 1 andThen as >>>=
+
+andThen :: forall a b. Aff (Either Trouble a) -> (a -> Aff (Either Trouble b)) -> Aff (Either Trouble b)
+andThen go next = go >>= either (pure <<< Left) next
+
+history :: String -> Aff (Either Trouble (Array Json))
+history prefix = map (_ >>= parsed) (request (Browser.get ("/kel/" <> prefix)))
+
+-- | Send a new identity or a new key. The history must hold it afterwards.
+announce :: String -> { event :: Json, signed :: String } -> Aff (Either Trouble Unit)
+announce identity { event, signed } = do
+  sent <- request (Browser.post "/kel" (stringify event))
+  held <- history identity >>>= \events ->
+    ask ("ask" := "holds" ~> "identity" := identity ~> "history" := events ~> "signed" := signed ~> jsonEmptyObject)
+  pure case sent, held >>= decoded of
+    _, Right ({ recorded: true } :: { recorded :: Boolean }) -> Right unit
+    Left t, _ -> Left t
+    _, Left t -> Left t
+    _, _ -> Left notThere
+
+notThere :: Trouble
+notThere =
+  { error: "notRecorded"
+  , detail: "This is not in the signed history, whatever the server says. Look again before you repeat it."
+  }
+
+-- | Read a group and let the rules rebuild it from its signed histories.
+see :: String -> Aff (Either Trouble Loaded)
+see group = map _.loaded <$> look group ""
+
+-- | The same, and whether a signed event, by its digest, is part of it.
+look :: String -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+look group signed =
+  map (_ >>= parsed) (request (Browser.get ("/groups/" <> group)))
+    >>>= \(index :: { head :: String, kels :: Array { prefix :: String } }) -> do
+      histories <- traverse (\k -> map (Tuple k.prefix) <$> history k.prefix) index.kels
+      now <- liftEffect Browser.now
+      case traverse identity histories of
+        Left t -> pure (Left t)
+        Right all -> do
+          r <- ask
+            ( "ask" := "see"
+                ~> "group" := group
+                ~> "head" := index.head
+                ~> "histories" := Object.fromFoldable all
+                ~> "now" := now
+                ~> "signed" := signed
+                ~> jsonEmptyObject
+            )
+          pure do
+            json <- r
+            view <- decoded json
+            { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
+            pure { loaded: { group, head: index.head, view }, recorded }
+
+-- | Sign a payload on top of a group (or of nothing, to create one) and
+-- | send it. It is done when the histories, read again, hold it: the server's
+-- | answer alone is never reported. If somebody signed in between, try again
+-- | on the new group; a new attempt takes the place of the earlier ones in
+-- | one's history, so one press of a button is recorded once at most.
+send :: Identity -> Maybe Loaded -> Json -> Aff (Either Trouble Loaded)
+send me loaded payload = go 5 [] loaded
+  where
+  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Trouble Loaded)
+  go n tried place =
+    history me.identity >>>= \events -> do
+      now <- liftEffect Browser.now
+      ask
+        ( "ask" := "sign"
+            ~> "history" := events
+            ~> "secrets" := me.secrets
+            ~> "time" := max now (maybe 0.0 _.view.time place)
+            ~> "place" := maybe jsonNull (\l -> encodeJson { group: l.group, head: l.head }) place
+            ~> "payload" := payload
+            ~> "tried" := tried
+            ~> jsonEmptyObject
+        )
+        >>>= (pure <<< decoded)
+        >>>= \(made :: { event :: Maybe Json, signed :: String }) -> do
+          sent <- case made.event of
+            Just event -> request (Browser.post "/actions" (stringify event))
+            Nothing -> pure (Right "")
+          -- A group is named by the event that creates it
+          after <- look (maybe made.signed _.group place) made.signed
+          case after, sent of
+            Right { recorded: true, loaded: there }, _ -> pure (Right there)
+            Right { loaded: there }, Left t
+              | n > 1 && isJust place && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
+                  go (n - 1) (Array.cons made.signed tried) (Just there)
+            _, Left t | t.error /= "noAnswer" -> pure (Left t)
+            Right _, _ -> pure (Left notThere)
+            Left _, _ -> pure $ Left
+              { error: "notKnown"
+              , detail: "It is not known whether this was recorded. Read the group again before you repeat it."
+              }
+
+-- ----------------------------------------------------------
+-- What the buttons do
+-- ----------------------------------------------------------
+
+type Handler o m = H.HalogenM State Action () o m Unit
+
+handleAction :: forall o m. MonadAff m => Action -> Handler o m
+handleAction = case _ of
+  Start -> do
+    me <- stored "identity"
+    names <- stored "names"
+    kept <- liftEffect (Browser.load "group")
+    linked <- liftEffect Browser.addressGroup
+    let group = if linked == "" then kept else Just linked
+    H.modify_ _ { me = me, names = fromMaybe Object.empty names, group = group }
+    refresh
+  Type key value -> H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+  Join -> working do
+    -- The keys of an attempt that did not reach the server are used again
+    begun <- stored "joining"
+    random <- maybe (liftEffect (traverse (const randomHex) [ unit, unit ])) pure begun
+    keep "joining" (encodeJson random)
+    r <- liftAff $ ask ("ask" := "join" ~> "random" := random ~> jsonEmptyObject)
+    case r >>= decoded of
+      Left t -> failed t
+      Right (made :: { identity :: String, secrets :: Array String, event :: Json, signed :: String }) -> do
+        let me = { identity: made.identity, secrets: made.secrets }
+        sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
+        case sent of
+          Left t -> failed t
+          Right _ -> do
+            keep "identity" (encodeJson me)
+            liftEffect (Browser.save "joining" "")
+            H.modify_ _ { me = Just me }
+            rename me.identity "me"
+            refresh
+  NewKey -> withMe \me -> do
+    random <- liftEffect randomHex
+    r <- liftAff $ history me.identity >>>= \events ->
+      ask
+        ( "ask" := "newKey"
+            ~> "history" := events
+            ~> "secrets" := me.secrets
+            ~> "random" := [ random ]
+            ~> jsonEmptyObject
+        )
+    case r >>= decoded of
+      Left t -> failed t
+      Right (made :: { secrets :: Array String, event :: Json, signed :: String }) -> do
+        -- Kept before it is announced: no interruption can lose it.
+        let me' = me { secrets = made.secrets }
+        keep "identity" (encodeJson me')
+        H.modify_ _ { me = Just me' }
+        sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
+        either failed (const (say "Your key was replaced.")) sent
+  OpenGroup -> do
+    id <- String.trim <$> input "group"
+    when (id /= "") (chooseGroup id *> refresh)
+  CloseGroup -> do
+    liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
+    H.modify_ _ { group = Nothing, loaded = Nothing }
+  Refresh -> refresh
+  NameMember i -> do
+    name <- String.trim <$> input ("name-" <> i)
+    when (name /= "") (rename i name)
+  CreateGroup -> withMe \me -> do
+    config <- settings
+    case config of
+      Nothing -> failed { error: "notFilled", detail: "Fill in the three rules with whole numbers." }
+      Just c -> do
+        r <- liftAff $ send me Nothing (encodeJson { t: "genesis", config: c })
+        case r of
+          Left t -> failed t
+          Right there -> chooseGroup there.group *> H.modify_ _ { loaded = Just there }
+  Sign done payload -> sign done payload
+  SignAmount done make key -> do
+    text <- input key
+    case readAmount text of
+      Nothing -> failed { error: "notAnAmount", detail: "Write an amount like 12.50." }
+      Just v -> do
+        H.modify_ \s -> s { inputs = Object.delete key s.inputs }
+        sign done (make v)
+  AskVote stem target -> do
+    st <- H.get
+    for_ st.loaded \l -> do
+      let
+        used = map _.question l.view.money.questions <> map _.question l.view.money.decisions
+        free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
+      sign "The admins can vote now."
+        (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
+  Pay p -> do
+    unless p.permitted $
+      sign "" (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
+    st <- H.get
+    when (isNothing st.trouble) $
+      sign "Paid from your cash." (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
+  Copy what text -> do
+    liftEffect (Browser.copy text)
+    say (what <> " copied.")
+
+decoded :: forall a. DecodeJson a => Json -> Either Trouble a
+decoded = lmap (\e -> { error: "rulesFailed", detail: printJsonDecodeError e }) <<< decodeJson
+
+stored :: forall a o m. DecodeJson a => MonadAff m => String -> H.HalogenM State Action () o m (Maybe a)
+stored key = do
+  text <- liftEffect (Browser.load key)
+  pure (text >>= (hush <<< parsed))
+
+keep :: forall o m. MonadAff m => String -> Json -> Handler o m
+keep key = liftEffect <<< Browser.save key <<< stringify
+
+rename :: forall o m. MonadAff m => String -> String -> Handler o m
+rename i name = do
+  H.modify_ \s -> s { names = Object.insert i name s.names }
+  names <- H.gets _.names
+  keep "names" (encodeJson names)
+
+input :: forall o m. String -> H.HalogenM State Action () o m String
+input key = fromMaybe "" <<< Object.lookup key <$> H.gets _.inputs
+
+failed :: forall o m. Trouble -> Handler o m
+failed t = H.modify_ _ { trouble = Just t, said = Nothing, busy = false }
+
+say :: forall o m. String -> Handler o m
+say text = H.modify_ _ { said = if text == "" then Nothing else Just text }
+
+working :: forall o m. Handler o m -> Handler o m
+working go = do
+  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing }
+  go
+  H.modify_ _ { busy = false }
+
+withMe :: forall o m. (Identity -> Handler o m) -> Handler o m
+withMe go = H.gets _.me >>= \me -> for_ me (working <<< go)
+
+chooseGroup :: forall o m. MonadAff m => String -> Handler o m
+chooseGroup id = do
+  liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
+  H.modify_ _ { group = Just id, loaded = Nothing }
+
+refresh :: forall o m. MonadAff m => Handler o m
+refresh = do
+  st <- H.get
+  for_ st.group \g -> do
+    H.modify_ _ { busy = true }
+    r <- liftAff (see g)
+    H.modify_ _ { busy = false }
+    case r of
+      Left t -> failed t
+      Right l -> H.modify_ _ { loaded = Just l }
+
+sign :: forall o m. MonadAff m => String -> Json -> Handler o m
+sign done payload = withMe \me -> do
+  st <- H.get
+  r <- liftAff (send me st.loaded payload)
+  case r of
+    Left t -> failed t *> reload
+    Right there -> H.modify_ _ { loaded = Just there } *> say done
+  where
+  reload = do
+    st <- H.get
+    for_ st.group \g -> do
+      r <- liftAff (see g)
+      for_ (hush r) \l -> H.modify_ _ { loaded = Just l }
+
+-- | The three rules from the form.
+settings :: forall o m. H.HalogenM State Action () o m (Maybe Json)
+settings = do
+  part <- input "majority"
+  silence <- input "silence"
+  wait <- input "wait"
+  pure do
+    s <- days silence
+    w <- days wait
+    threshold <- case part of
+      "moreThanHalf" -> Just { t: "moreThan", num: 1, den: 2 }
+      "twoThirds" -> Just { t: "atLeast", num: 2, den: 3 }
+      "everyone" -> Just { t: "atLeast", num: 1, den: 1 }
+      _ -> Nothing
+    pure (encodeJson { silence: s, wait: w, threshold })
+  where
+  days text = do
+    n <- Int.fromString (String.trim text)
+    if n > 0 then Just (n * 86400) else Nothing
+
+money :: Json -> Json
+money event = encodeJson { t: "app", data: event }
+
+targetJson :: Target -> Json
+targetJson target = case target of
+  { t: "purchase", purchase: Just p } -> encodeJson { t: "purchase", purchase: p }
+  _ -> encodeJson { t: "share", amount: fromMaybe 0.0 target.amount }
+
+-- ----------------------------------------------------------
+-- What is shown
+-- ----------------------------------------------------------
+
+type Html m = H.ComponentHTML Action () m
+
+cls :: forall r i. String -> HP.IProp (class :: String | r) i
+cls = HP.class_ <<< HH.ClassName
+
+render :: forall m. State -> Html m
+render st = HH.main_ $
+  [ HH.header_
+      [ HH.h1_ [ HH.text "Reactivegas" ]
+      , if st.busy then HH.span [ cls "busy" ] [ HH.text "working…" ] else HH.text ""
+      ]
+  , HH.div_ (maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text t.detail ] ]) st.trouble <> maybe [] (\s -> [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text s ] ]) st.said)
+  ]
+    <> case st.me, st.loaded of
+      Nothing, _ -> [ welcome st ] <> maybe [] (\l -> groupPage st "" l) st.loaded
+      Just me, Just l -> groupPage st me.identity l
+      Just me, Nothing -> entrance st me
+
+field :: forall m. State -> String -> String -> Html m
+field st key label = HH.label_
+  [ HH.span_ [ HH.text label ]
+  , HH.input
+      [ HP.value (fromMaybe "" (Object.lookup key st.inputs))
+      , HP.name key
+      , HE.onValueInput (Type key)
+      ]
+  ]
+
+button :: forall m. State -> Action -> String -> Html m
+button st action label =
+  HH.button [ HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+
+card :: forall m. String -> Array (Html m) -> Html m
+card title rows = HH.section_ ([ HH.h2_ [ HH.text title ] ] <> rows)
+
+note :: forall m. String -> Html m
+note text = HH.p [ cls "note" ] [ HH.text text ]
+
+row :: forall m. Array (Html m) -> Html m
+row = HH.div [ cls "row" ]
+
+welcome :: forall m. State -> Html m
+welcome st = card "Take part"
+  [ note "Create your identity on this server. Its keys stay in this browser: whoever holds them signs as you."
+  , row [ button st Join "Create my identity" ]
+  ]
+
+entrance :: forall m. State -> Identity -> Array (Html m)
+entrance st me =
+  [ card "You"
+      [ note "Give this identifier to an admin, who can add you to a group."
+      , HH.code_ [ HH.text me.identity ]
+      , row [ button st (Copy "Identifier" me.identity) "Copy" ]
+      ]
+  , card "Open a group you were added to"
+      [ field st "group" "Group identifier", row [ button st OpenGroup "Open" ] ]
+  , card "Start a new group"
+      ( [ note "You will be its first admin. The admins can change these rules later by a vote." ]
+          <> settingsFields st
+          <> [ row [ button st CreateGroup "Create the group" ] ]
+      )
+  ]
+
+settingsFields :: forall m. State -> Array (Html m)
+settingsFields st =
+  [ HH.label_
+      [ HH.span_ [ HH.text "A purchase needs a yes from" ]
+      , HH.select [ HP.name "majority", HE.onValueChange (Type "majority") ]
+          ( Array.cons
+              (HH.option [ HP.value "" ] [ HH.text "choose…" ])
+              ( map
+                  ( \(Tuple v t) ->
+                      HH.option [ HP.value v, HP.selected (Object.lookup "majority" st.inputs == Just v) ]
+                        [ HH.text t ]
+                  )
+                  [ Tuple "moreThanHalf" "more than half of the active admins"
+                  , Tuple "twoThirds" "at least two thirds of the active admins"
+                  , Tuple "everyone" "every active admin"
+                  ]
+              )
+          )
+      ]
+  , field st "silence" "Days without signing before an admin stops counting"
+  , field st "wait" "Days a decision waits when it passes only because someone is silent"
+  ]
+
+groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
+groupPage st me l =
+  [ HK.div_ $
+      [ Tuple "me" (if member then mine else outside) ]
+        <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
+        <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard p)) v.money.purchases
+        <> (if admin then [ Tuple "open" newPurchase ] else [])
+        <> [ Tuple "members" membersCard ]
+        <> (if admin then [ Tuple "cash" cashCard ] else [])
+        <> [ Tuple "fund" fundCard, Tuple "proposals" decisionsCard, Tuple "rules" rulesCard, Tuple "group" groupCard ]
+  ]
+  where
+  v = l.view
+  name = called st.names
+  member = Array.elem me v.members
+  admin = isAdmin v me
+  alone = v.admins == [ me ] || (admin && v.presentAdmins == [ me ])
+  amountButton key label done make =
+    row [ field st key "Amount", button st (SignAmount done make key) label ]
+
+  stalled = HH.p [ cls "trouble" ]
+    [ HH.text "The common fund is negative: no money goes out until a donation." ]
+
+  outside = card "You are not a member of this group yet"
+    [ note "Give this identifier to an admin:", HH.code_ [ HH.text me ] ]
+
+  mine = card "Your account"
+    [ HH.p [ cls "big" ] [ HH.text (showAmount (at me v.money.accounts)) ]
+    , if admin then note ("You hold " <> showAmount (at me v.money.cashBoxes) <> " of the group's cash.") else HH.text ""
+    , if Array.elem me v.silent then row
+        [ note "You have been silent: you do not count in votes until you sign."
+        , button st (Sign "You are counted again." (encodeJson { t: "present" })) "I am here"
+        ]
+      else HH.text ""
+    ]
+
+  purchaseCard p =
+    let
+      target = closing p.purchase
+      owner = p.referente == me && admin
+      myPledge = Object.member me p.accepted || Object.member me p.pending
+      total = Array.foldl (+) 0.0 (Object.values p.accepted)
+      outcome = decided v target
+      question = questionOn v target
+      event t = money (encodeJson { t, purchase: p.purchase })
+      about t u = money (encodeJson { t, member: u, purchase: p.purchase })
+    in
+      card p.purchase $
+        [ note
+            ( "Opened by " <> name p.referente <> ". " <> showAmount total <> " pledged and accepted. "
+                <> if p.permitted || outcome == Just "yes" then "The vote said yes."
+                  else if outcome == Just "no" then "The vote said no."
+                  else if isJust question then "The admins are voting."
+                  else "Collecting pledges."
+            )
+        ]
+          <> map (\(Tuple u a) -> HH.p_ [ HH.text (name u <> ": " <> showAmount a) ]) (pairs p.accepted)
+          <> map
+            ( \(Tuple u a) -> row $
+                [ HH.span_ [ HH.text (name u <> ": " <> showAmount a <> ", waiting to be accepted") ] ]
+                  <>
+                    if owner then
+                      [ button st (Sign "Pledge accepted." (about "acceptPledge" u)) "Accept"
+                      , button st (Sign "Pledge refused and returned." (about "refusePledge" u)) "Refuse"
+                      ]
+                    else []
+            )
+            (pairs p.pending)
+          <> (if member && not myPledge then [ amountButton ("pledge-" <> p.purchase) "Pledge" "Pledged." \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ] else [])
+          <> (if Object.member me p.pending then [ amountButton ("change-" <> p.purchase) "Change my pledge (0 withdraws it)" "Pledge changed." \a -> money (encodeJson { t: "correctPledge", member: me, purchase: p.purchase, amount: a }) ] else [])
+          <> maybe [] (\q -> voting q.question q.yes q.no) question
+          <>
+            ( if admin && isNothing question && isNothing outcome && not p.permitted then
+                [ row [ button st (AskVote ("purchase-" <> p.purchase) target) "Ask the admins to vote" ] ]
+              else []
+            )
+          <> (if owner && (p.permitted || outcome == Just "yes") then [ row [ button st (Pay p) "Pay the supplier" ] ] else [])
+          <>
+            ( if outcome == Just "no" && admin then
+                [ row [ button st (Sign "Cancelled, every pledge returned." (event "denyPermission")) "Close it and return the pledges" ] ]
+              else if owner then
+                [ row [ button st (Sign "Cancelled, every pledge returned." (event "failPurchase")) "Cancel the purchase" ] ]
+              else []
+            )
+
+  voting question yes no =
+    [ note ("Yes: " <> voters yes <> ". No: " <> voters no <> ".") ]
+      <>
+        if admin then
+          [ row
+              [ button st (Sign "You voted yes." (ballot "yes")) "Vote yes"
+              , button st (Sign "You voted no." (ballot "no")) "Vote no"
+              ]
+          ]
+        else []
+    where
+    ballot b = money (encodeJson { t: "vote", question, ballot: b })
+
+  voters = case _ of
+    [] -> "nobody"
+    some -> String.joinWith ", " (map name some)
+
+  newPurchase = card "Open a purchase"
+    [ field st "purchase" "Name"
+    , row
+        [ button st
+            (Sign "Open for pledges." (money (encodeJson { t: "openPurchase", purchase: String.trim (typed "purchase") })))
+            "Open"
+        ]
+    ]
+
+  typed key = fromMaybe "" (Object.lookup key st.inputs)
+
+  membersCard = card "Members" $
+    [ HK.div_ (map (\i -> Tuple i (memberRow i)) v.members) ]
+      <>
+        if admin then
+          [ row
+              [ field st "add" "Identifier of a new member"
+              , button st (Sign "Added." (encodeJson { t: "add", member: String.trim (typed "add") })) "Add"
+              ]
+          ]
+        else []
+
+  memberRow i = HH.details_
+          [ HH.summary_
+              [ HH.span [ cls "who" ] [ HH.text (name i) ]
+              , HH.span_ [ HH.text (showAmount (at i v.money.accounts)) ]
+              , HH.span [ cls "note" ]
+                  [ HH.text
+                      ( String.joinWith ", " $ Array.filter (_ /= "")
+                          [ if isAdmin v i then "admin" else ""
+                          , if at i v.money.cashBoxes /= 0.0 then "holds " <> showAmount (at i v.money.cashBoxes) else ""
+                          , if Array.elem i v.silent then "silent" else ""
+                          ]
+                      )
+                  ]
+              ]
+          , HH.code_ [ HH.text i ]
+          , row [ field st ("name-" <> i) "Name only you see", button st (NameMember i) "Save" ]
+          , if admin && i /= me then HH.div_
+              [ row
+                  [ button st (propose "remove" i) "Propose to remove"
+                  , if isAdmin v i then button st (propose "revoke" i) "Propose to end the admin role"
+                    else button st (propose "grant" i) "Propose as admin"
+                  ]
+              ]
+            else HH.text ""
+          , if member && Array.null v.presentAdmins && not (isAdmin v i) && not (Array.elem i v.silent) then
+              row [ button st (propose "elect" i) "Propose as the new admin" ]
+            else HH.text ""
+          ]
+
+  propose kind i =
+    Sign "Proposed. It needs the approval of the others." (encodeJson { t: "propose", mutation: { t: kind, member: i } })
+
+  cashCard = card "Record cash" $
+    [ HH.label_
+        [ HH.span_ [ HH.text "Member" ]
+        , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
+            ( Array.cons (HH.option [ HP.value "" ] [ HH.text "choose…" ])
+                (map (\i -> HH.option [ HP.value i, HP.selected (typed "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
+            )
+        ]
+    , field st "cash" "Amount"
+    , row
+        [ button st (SignAmount "Deposit recorded." (cash "deposit") "cash") "They gave me cash"
+        , button st (SignAmount "Withdrawal recorded." (cash "withdraw") "cash") "I gave them cash back"
+        , if isAdmin v (typed "cash-member") then
+            button st
+              ( SignAmount "Cash collected."
+                  (\a -> money (encodeJson { t: "transferCash", from: typed "cash-member", amount: a }))
+                  "cash"
+              )
+              "They handed me the group's cash"
+          else HH.text ""
+        ]
+    ]
+
+  cash t a = money (encodeJson { t, member: typed "cash-member", amount: a })
+
+  fundCard = card "Common fund" $
+    [ HH.p [ cls "big" ] [ HH.text (showAmount v.money.commonFund) ] ]
+      <>
+        if admin then
+          [ amountButton "donate" "Record a donation" "Added to the common fund." \a -> money (encodeJson { t: "donate", amount: a })
+          , row [ field st "share" "Return to each member", shareButton ]
+          ]
+        else []
+      <> Array.concatMap
+        ( \q -> case q.target of
+            Just { t: "share", amount: Just a } ->
+              [ HH.p_ [ HH.text ("Vote: return " <> showAmount a <> " to each member") ] ] <> voting q.question q.yes q.no
+            _ -> []
+        )
+        v.money.questions
+      <> Array.concatMap
+        ( \a -> case a.target of
+            { t: "share", amount: Just x } | a.result == "yes" && admin ->
+              [ row
+                  [ HH.span_ [ HH.text ("The vote said yes to " <> showAmount x <> " each.") ]
+                  , button st (Sign "Returned to every member." (money (encodeJson { t: "shareOut", amount: x }))) "Return it now"
+                  ]
+              ]
+            _ -> []
+        )
+        v.money.authorizations
+
+  shareButton = case readAmount (typed "share") of
+    Just a -> button st (AskVote ("share-" <> showAmount a) (share a)) "Ask the admins to vote"
+    Nothing -> HH.button [ HP.disabled true ] [ HH.text "Ask the admins to vote" ]
+
+  decisionsCard = card "Proposals" $
+    if Array.null v.proposals then [ note "None open." ]
+    else map
+      ( \p ->
+          let
+            election = map _.t p.change.mutation == Just "elect"
+            may = (if election then member else admin) && not (Array.elem me p.approvals)
+              && (p.proposer /= me || alone || election)
+          in
+            HH.div [ cls "proposal" ]
+              [ HH.p_ [ HH.text (describe st.names p.change) ]
+              , note
+                  ( "Proposed by " <> name p.proposer <> ". Approved by " <> voters p.approvals <> "."
+                      <> maybe "" (\d -> " Takes effect in " <> duration (max 0.0 (d - v.time)) <> " unless someone silent signs.") p.due
+                  )
+              , if may then row [ button st (Sign "Approved." (encodeJson { t: "approve", proposal: p.proposal })) "Approve" ]
+                else HH.text ""
+              ]
+      )
+      v.proposals
+
+  rulesCard = card "Rules" $ map (\t -> HH.p_ [ HH.text t ]) (settingsText v.rules.config)
+
+  groupCard = card "This group"
+    [ note "Share this page's address with the members."
+    , HH.code_ [ HH.text l.group ]
+    , row
+        [ button st (Copy "Group identifier" l.group) "Copy the identifier"
+        , button st Refresh "Read again"
+        , button st NewKey "Replace my key"
+        , button st CloseGroup "Another group"
+        ]
+    , if member then row [ button st (Sign "You left the group." (encodeJson { t: "leave" })) "Leave the group" ] else HH.text ""
+    ]
+
+pairs :: Object Number -> Array (Tuple String Number)
+pairs = Object.toUnfoldable

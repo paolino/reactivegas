@@ -29,8 +29,8 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  publish-linux-server:
-    name: Publish the provisional linux server bundle
+  publish-linux:
+    name: Publish the provisional linux program
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
@@ -68,11 +68,19 @@ jobs:
       - name: Mark the release provisional
         run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease
 
-      - name: Package the provisional server bundle
+      - name: Package the provisional program
         run: scripts/release/package-release-artifact "$TAG" "$RUNNER_TEMP/release"
+
+      # Other workflows may still be running, or red: what is uploaded has passed
+      # here, at this commit, in this archive.
+      - name: Check the released commit
+        run: nix --quiet flake check ./coordinator
+
+      - name: Go from election to refund with the archive
+        run: scripts/release/try-release-artifact "$TAG" "$RUNNER_TEMP/release"
 
       - name: Upload the bundle to the release
         run: |
           gh release upload "$TAG" \
-            "$RUNNER_TEMP/release/reactivegas-server-$TAG-linux-x86_64.tar.gz" \
+            "$RUNNER_TEMP/release/reactivegas-$TAG-linux-x86_64.tar.gz" \
             --repo "$GITHUB_REPOSITORY" --clobber

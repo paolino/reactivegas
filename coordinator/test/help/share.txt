@@ -1,0 +1,17 @@
+Usage: reactivegas share COMMAND
+
+Return part of the common fund to every member
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  ask    Ask the admins to vote on returning this much to each member
+  vote   Vote on it (admins)                                         
+  pay    Move the money after a yes vote (admins)                    
+
+Examples:
+  reactivegas share ask 2
+  reactivegas share vote 2 yes
+  reactivegas share pay 2

@@ -2,9 +2,10 @@
 
 Reactivegas publishes **provisional milestone artifacts**. Every GitHub release
 this pipeline creates is marked a *prerelease*, and the single asset it carries
-is the current Nix `.#default` server build. It exists so the milestone can be
-exercised end to end by someone with no source checkout. It is not a general
-availability release and carries no stability or support guarantee.
+is the program built by `coordinator/flake.nix`: server, command line and web
+page, with the libraries they need. It exists so that a group can be run by
+someone with no source checkout. It is not a general availability release and
+carries no stability or support guarantee.
 
 ## The version authority
 
@@ -14,7 +15,7 @@ Everything else is derived from it:
 | Artifact | Value | Derived how |
 | --- | --- | --- |
 | `.release-please-manifest.json` | `2021.11.5` (SemVer) | authoritative |
-| `reactivegas.cabal` | `2021.11.5.0` (Cabal PVP) | `scripts/release/sync-cabal-version` |
+| `reactivegas.cabal`, `coordinator/reactivegas-coordinator.cabal` | `2021.11.5.0` (Cabal PVP) | `scripts/release/sync-cabal-version` |
 | Git tag / GitHub release | `v<manifest version>` | Release Please |
 
 A manifest SemVer `x.y.z` has exactly one legal Cabal representation, `x.y.z.0`.
@@ -67,31 +68,39 @@ nothing.
    publication and needs milestone-owner approval. Merging it makes the next
    `Release` run on `master` create the `v<version>` tag and GitHub release.
 
-4. **Wait for the publish job.** `publish-linux-server` runs only when Release
+4. **Wait for the publish job.** `publish-linux` runs only when Release
    Please reports `release_created == 'true'`. It checks out the emitted
    `tag_name` — not `master` — marks the release a prerelease, packages the
    bundle, and uploads it.
 
 ## The published asset
 
-Exactly one asset per release, `reactivegas-server-<tag>-linux-x86_64.tar.gz`,
-containing `bin/server` (the entrypoint) and `PROVISIONAL.md`, which declares
-the tag the archive was built for. `scripts/release/package-release-artifact`
+Exactly one asset per release, `reactivegas-<tag>-linux-x86_64.tar.gz`, holding
+one folder, `reactivegas`, with `bin/reactivegas` (the entrypoint), its libraries,
+the web page, and `PROVISIONAL.md`, which declares the tag and the commit the
+archive was built for. `scripts/release/package-release-artifact`
 builds it, and the same command runs locally, on pull requests, and in the
 release workflow:
 
 ```console
-$ scripts/release/package-release-artifact v2021.11.5 /tmp/release
+$ scripts/release/package-release-artifact my-try /tmp/release
 ```
 
-It smoke-tests `bin/server --help` on the staged tree, then extracts the archive
-it just wrote, checks the archived entrypoint is **byte-identical** to the
-binary it smoked, and smokes the extracted entrypoint again. Finally it submits
+It refuses a checkout with uncommitted changes, and a version tag that is not the
+commit checked out. It runs `bin/reactivegas --version`
+on the staged tree with an empty environment and requires it to name the commit
+being packaged, then extracts the archive it just wrote, checks that its files are
+**byte-identical** to the ones it ran, and runs the extracted program again. Finally it submits
 its own output directory to `scripts/release/validate-release-artifact` — the
 same command a stranger runs on a download — so the producer cannot ship bytes
 the consumer would reject. If that identity check fails the packager deletes the
 archive it built: a run that cannot prove which release it made leaves nothing
 uploadable behind.
+
+On pull requests and before every upload, `scripts/release/try-release-artifact`
+takes that archive from election to refund: by command line in a bare container
+without Nix or network, and by three people in three browsers. The release job also
+runs every check of `coordinator/flake.nix` at the released commit.
 
 ## Fetching the release as a stranger
 
@@ -100,13 +109,14 @@ any checkout. A workflow artifact or a local Nix store path does not count.
 
 ```console
 $ TAG=v2021.11.5
-$ ASSET="reactivegas-server-$TAG-linux-x86_64.tar.gz"
+$ ASSET="reactivegas-$TAG-linux-x86_64.tar.gz"
 $ mkdir /tmp/reactivegas-stranger && cd /tmp/reactivegas-stranger
 $ gh release download "$TAG" --repo paolino/reactivegas --pattern "$ASSET"
 $ CHECKOUT=/path/to/reactivegas   # any checkout of the tag; the script is standalone bash
 $ "$CHECKOUT"/scripts/release/validate-release-artifact "$TAG" .
 $ mkdir extracted && tar -xzf "$ASSET" -C extracted
-$ ./extracted/bin/server --help
+$ ./extracted/reactivegas/bin/reactivegas --version
+$ "$CHECKOUT"/scripts/release/stranger-journey ./extracted/reactivegas/bin/reactivegas ./people
 ```
 
 Run the validator **before** extracting: it enumerates the whole directory and
@@ -114,7 +124,7 @@ requires it to hold exactly the one expected asset, which stops being true once
 `extracted/` exists.
 
 **Never select the asset with a wildcard.** A pattern like
-`reactivegas-server-*-linux-x86_64.tar.gz` matches another release's asset just
+`reactivegas-*-linux-x86_64.tar.gz` matches another release's asset just
 as well, and a genuine archive for the wrong tag downloads, extracts and smokes
 perfectly — so the check passes while proving nothing about the tag you asked
 for.

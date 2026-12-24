@@ -1,0 +1,309 @@
+{- |
+Module      : JourneySpec
+Description : Three people and a server, from election to refund
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+Runs the real program: one server process and the command line of three
+people, each with their own keys.
+-}
+module Main (main) where
+
+import Control.Concurrent (forkIO, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
+import Control.Exception (IOException, finally, try)
+import Control.Monad (when)
+import Data.Aeson (Value, decode)
+import Data.ByteString.Char8 qualified as B
+import Data.ByteString.Lazy.Char8 (ByteString)
+import Data.ByteString.Lazy.Char8 qualified as LB
+import Data.List (isInfixOf, isPrefixOf)
+import Data.Map.Strict qualified as Map
+import Data.Text qualified as T
+import Data.Text.IO qualified as T
+import Network.HTTP.Client qualified as Http
+import Network.HTTP.Types (Status, status200, status409, status503)
+import Network.Socket
+import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
+import Network.Wai.Handler.Warp (testWithApplication)
+import System.Exit (ExitCode (..))
+import System.FilePath ((</>))
+import System.IO.Temp (withSystemTempDirectory)
+import System.Process
+import Test.Hspec
+
+main :: IO ()
+main = hspec $
+    describe "a buying group" $ do
+        it "elects, collects, pledges, votes, buys and refunds" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+
+            -- election
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "bruno" ["group", "make-admin", "carla"] "make carla an admin"
+            proposal <- proposalOf w "make carla an admin"
+            says w "anna" ["group", "approve", proposal] "Approved."
+
+            -- collection
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
+            says w "anna" ["money", "deposit", "carla", "100.50"] "100.50 deposited"
+
+            -- pledge
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            refuses w "bruno" ["purchase", "pledge", "oil", "900"] "balanceTooLow"
+            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
+            says w "carla" ["purchase", "pledge", "oil", "30"] "30.00 pledged"
+            refuses w "bruno" ["purchase", "accept", "oil", "carla"] "signerNotReferente"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
+            says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
+
+            -- the admins' assent
+            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
+            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+            says w "carla" ["purchase", "vote", "oil", "yes"] "said yes"
+
+            -- purchase
+            says w "anna" ["purchase", "pay", "oil"] "paid"
+
+            -- refund
+            says w "bruno" ["purchase", "open", "wine"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "wine", "10"] "10.00 pledged"
+            says w "bruno" ["purchase", "accept", "wine", "carla"] "accepted"
+            says w "bruno" ["purchase", "ask", "wine"] "can vote now"
+            says w "anna" ["purchase", "vote", "wine", "no"] "still open"
+            says w "carla" ["purchase", "vote", "wine", "no"] "said no"
+            says w "bruno" ["purchase", "cancel", "wine"] "every pledge returned"
+
+            shown <- output w "carla" ["group", "show"]
+            words shown `shouldContain` ["me", "70.50"]
+            words shown `shouldContain` ["bruno", "30.00"]
+            words shown `shouldContain` ["holds", "cash", "100.50"]
+
+        it "removes a member only with the approval of another admin" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "remove", "carla"] "Proposed."
+            shownBefore <- output w "carla" ["group", "show"]
+            words shownBefore `shouldContain` ["me", "0.00"]
+            proposal <- proposalOf w "remove carla"
+            says w "bruno" ["group", "approve", proposal] "Approved."
+            refuses w "carla" ["group", "present"] ""
+
+        it "keeps signing after a key is replaced" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            says w "anna" ["new-key"] "replaced"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["new-key"] "replaced"
+            says w "anna" ["money", "donate", "2"] "2.00 added"
+
+        it "believes the signed history, not the server's answer" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            let deposit = ["money", "deposit", "bruno", "7"]
+                balance n = do
+                    shown <- output w "bruno" ["group", "show"]
+                    words shown `shouldContain` ["me", n]
+                conflict = (status409, "{\"error\":\"prevNotHead\",\"detail\":\"no\"}")
+                fine = (status200, "{}")
+            -- Recorded, though the server says it was not: once is enough
+            lying w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            balance "7.00"
+            -- Not recorded, though the server says it was
+            lying w False fine $ \liar -> refuses liar "anna" deposit "not in the group's history"
+            balance "7.00"
+            -- Recorded, with an answer nobody can read
+            lying w True (status200, "what?") $ \liar -> says liar "anna" deposit "7.00 deposited"
+            balance "14.00"
+            -- Recorded, called a conflict, and then the group cannot be read once
+            lyingThen Fails w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            balance "21.00"
+            -- The same, and then everything is shown once as it was before
+            lyingThen Stale w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            balance "28.00"
+
+        it "approves its own proposal and no other" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "remove", "carla"] "Proposed."
+            says w "bruno" ["group", "leave"] "You left the group."
+            says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "20d", "--wait", "3d"] "Proposed and approved."
+            shown <- output w "carla" ["group", "show"]
+            words shown `shouldContain` ["me", "0.00"]
+
+        it "keeps every change when commands run at once" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            done <- newEmptyMVar
+            let atOnce =
+                    [["new-key"]]
+                        <> [["name", snd bruno, "bruno" <> show n] | n <- [1 .. 6 :: Int]]
+            mapM_ (\args -> forkIO (command w "anna" args >>= putMVar done)) atOnce
+            results <- mapM (const (takeMVar done)) atOnce
+            [err | (code, _, err) <- results, code /= ExitSuccess] `shouldBe` []
+            says w "anna" ["new-key"] "replaced"
+            says w "anna" ["money", "donate", "1"] "1.00 added"
+
+        it "finishes a join that did not reach the server" $ withServer $ \w -> do
+            port <- freePort
+            refuses w{address = "http://127.0.0.1:" <> show port} "anna" ["join", "--server", "http://127.0.0.1:" <> show port] "nobody listens there"
+            mine <- output w "anna" ["whoami"]
+            says w "anna" ["join", "--server", address w] mine
+            says w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] ""
+            refuses w "anna" ["join", "--server", address w] "already an identity"
+
+        it "keeps the group when the server starts again" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                shown <- serving port folder $ \w -> do
+                    [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+                    start w anna [bruno]
+                    says w "anna" ["money", "deposit", "bruno", "7"] "7.00 deposited"
+                    output w "anna" ["group", "show", "--json"]
+                again <- serving port folder $ \w -> output w "anna" ["group", "show", "--json"]
+                money again `shouldBe` money shown
+                money shown `shouldNotBe` Nothing
+                (code, _, err) <- command (World folder ("http://127.0.0.1:" <> show port)) "anna" ["group", "show"]
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` ("nobody listens there" `isInfixOf`)
+  where
+    money shown = Map.lookup "money" =<< (decode (LB.pack shown) :: Maybe (Map.Map String Value))
+
+data World = World {folderOf :: FilePath, address :: String}
+
+withServer :: (World -> IO a) -> IO a
+withServer use =
+    withSystemTempDirectory "reactivegas" $ \folder -> do
+        port <- freePort
+        serving port folder use
+
+-- | A server that answers before the action starts.
+serving :: PortNumber -> FilePath -> (World -> IO a) -> IO a
+serving port folder use = do
+    let server =
+            (proc "reactivegas" ["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder])
+                { std_out = CreatePipe
+                }
+    withCreateProcess server $ \_ _ _ running -> do
+        answering (100 :: Int)
+        use (World folder ("http://127.0.0.1:" <> show port))
+            `finally` (terminateProcess running *> waitForProcess running)
+  where
+    answering n = do
+        r <- try connected :: IO (Either IOException ())
+        case r of
+            Right () -> pure ()
+            Left e
+                | n == 0 -> ioError e
+                | otherwise -> threadDelay 50_000 *> answering (n - 1)
+    connected = do
+        s <- socket AF_INET Stream defaultProtocol
+        connect s (SockAddrInet port (tupleToHostAddress (127, 0, 0, 1)))
+        close s
+
+{- | The same people, talking through somebody who passes everything on but
+answers signed actions as told, forwarding them or not.
+-}
+lying :: World -> Bool -> (Status, ByteString) -> (World -> IO a) -> IO a
+lying = lyingThen Fresh
+
+-- | How the first reading of a group after an action goes.
+data Reading = Fresh | Fails | Stale
+    deriving stock (Eq)
+
+lyingThen :: Reading -> World -> Bool -> (Status, ByteString) -> (World -> IO a) -> IO a
+lyingThen reading w forward (status, body) use = do
+    readings <- newMVar (1 :: Int)
+    old <- newMVar Map.empty
+    manager <- Http.newManager Http.defaultManagerSettings
+    let app req respond = do
+            sent <- strictRequestBody req
+            let passed = B.unpack (rawPathInfo req)
+                onward = do
+                    r <- Http.parseRequest (address w <> passed)
+                    Http.httpLbs r{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = []} manager
+                answerOf r = responseLBS (Http.responseStatus r) [] (Http.responseBody r)
+            if passed == "/actions"
+                then do
+                    _ <- if forward then Just <$> onward else pure Nothing
+                    _ <- swapMVar readings 0
+                    respond (responseLBS status [] body)
+                else do
+                    -- A reading starts with the group and goes on with the
+                    -- members' histories
+                    when ("/groups/" `isPrefixOf` passed) $ modifyMVar_ readings (pure . (+ 1))
+                    n <- readMVar readings
+                    earlier <- Map.lookup passed <$> readMVar old
+                    case (if n == 1 then reading else Fresh, earlier) of
+                        (Fails, _) -> respond (responseLBS status503 [] "")
+                        (Stale, Just r) -> respond (answerOf r)
+                        _ -> do
+                            r <- onward
+                            modifyMVar_ old (pure . Map.insert passed r)
+                            respond (answerOf r)
+    testWithApplication (pure app) $ \port -> do
+        let there = "http://127.0.0.1:" <> show port
+        moved (address w) there *> use w{address = there} <* moved there (address w)
+  where
+    moved old new =
+        T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
+    file = folderOf w </> "anna" </> "identity.json"
+
+freePort :: IO PortNumber
+freePort = do
+    s <- socket AF_INET Stream defaultProtocol
+    bind s (SockAddrInet 0 (tupleToHostAddress (127, 0, 0, 1)))
+    p <- socketPort s
+    close s
+    pure p
+
+command :: World -> String -> [String] -> IO (ExitCode, String, String)
+command w who args =
+    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) ""
+
+output :: World -> String -> [String] -> IO String
+output w who args = do
+    (code, out, err) <- command w who args
+    (code, err) `shouldBe` (ExitSuccess, "")
+    pure out
+
+says, refuses :: World -> String -> [String] -> String -> Expectation
+says w who args want = do
+    out <- output w who args
+    out `shouldSatisfy` (want `isInfixOf`)
+refuses w who args want = do
+    (code, _, err) <- command w who args
+    code `shouldBe` ExitFailure 1
+    err `shouldSatisfy` (want `isInfixOf`)
+
+-- | Join, and give back the name and the identifier.
+member :: World -> String -> IO (String, String)
+member w name = do
+    _ <- output w name ["join", "--server", address w]
+    i <- output w name ["whoami"]
+    pure (name, concat (lines i))
+
+-- | The first creates a group, adds the others, and everybody names everybody.
+start :: World -> (String, String) -> [(String, String)] -> IO ()
+start w first@(founder, _) others = do
+    out <- output w founder ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+    let group = last (lines out)
+    mapM_ (\(_, i) -> output w founder ["group", "add", i]) others
+    mapM_ (\(o, _) -> output w o ["group", "use", group]) others
+    sequence_
+        [ output w who ["name", i, name]
+        | (who, _) <- first : others
+        , (name, i) <- first : others
+        , name /= who
+        ]
+
+proposalOf :: World -> String -> IO String
+proposalOf w what = do
+    shown <- output w "anna" ["group", "show"]
+    case [p | line <- lines shown, what `isInfixOf` line, p : _ <- [words line]] of
+        [p] -> pure p
+        found -> fail ("proposals to " <> what <> ": " <> show found)

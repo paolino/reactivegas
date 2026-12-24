@@ -129,6 +129,8 @@ self_test() {
         'release-mutable-ref|.github/workflows/release.yml|s/ref: \$\{\{ needs.release-please.outputs.tag_name \}\}/ref: master/|must check out the emitted tag_name'
         'release-ungated|.github/workflows/release.yml|/^    if: needs.release-please.outputs.release_created/d|must be gated on release_created'
         'release-not-prerelease|.github/workflows/release.yml|/--prerelease/d|must assert the release is a prerelease'
+        'release-unchecked|.github/workflows/release.yml|/flake check/s/flake check/flake show/|must check the released commit before'
+        'release-untried|.github/workflows/release.yml|s/try-release-artifact/validate-release-artifact/|must try the archive before'
         'ci-no-dispatch|.github/workflows/ci.yaml|/^  workflow_dispatch:$/d|workflow_dispatch must stay'
         'ci-no-drift-check|.github/workflows/ci.yaml|/check-release-version/d|drift must be rejected on every run'
         'ci-no-wiring-check|.github/workflows/ci.yaml|/check-release-wiring/d|must themselves run in CI'
@@ -140,7 +142,7 @@ self_test() {
         'sync-checkout-head-only|.github/workflows/sync-cabal-version.yml|s/ref_name \}\}/}}/|checkout must resolve the branch on dispatch'
         'docs-no-sync-dispatch|docs/en/releases.md|/gh workflow run "Sync Cabal version" --ref/d|must name the synchronization dispatch'
         'docs-recovery-out-of-order|docs/en/releases.md|/gh workflow run "Sync Cabal version" --ref/{h;d};$G|must be dispatched BEFORE CI'
-        'docs-wildcard-fetch|docs/en/releases.md|s/--pattern "\$ASSET"/--pattern "reactivegas-server-*"/|exact asset name with --pattern'
+        'docs-wildcard-fetch|docs/en/releases.md|s/--pattern "\$ASSET"/--pattern "reactivegas-*"/|exact asset name with --pattern'
         'docs-no-tag-reconciliation|docs/en/releases.md|/scripts\/release\/validate-release-artifact "\$TAG" \./d|reconcile the requested tag through'
         'docs-substring-reconciliation|docs/en/releases.md|$a\grep -F "release tag: \$TAG" extracted/PROVISIONAL.md|must not reconcile the tag'
     )

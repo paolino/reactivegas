@@ -1,0 +1,257 @@
+[
+  {
+    "name": "OneTuple",
+    "version": "0.4.2.1",
+    "sha256": "c504132551e9c8f5afe6c8c8d5bf1ed208f4da98b0cb4af59400bd9bd836e03e"
+  },
+  {
+    "name": "QuickCheck",
+    "version": "2.16.0.0",
+    "sha256": "0b563fa6ea11653d76d57e96625f4a476e02b9fdaeba9c05d2ccc10d8da802c0"
+  },
+  {
+    "name": "StateVar",
+    "version": "1.2.2",
+    "sha256": "5e4b39da395656a59827b0280508aafdc70335798b50e5d6fd52596026251825"
+  },
+  {
+    "name": "aeson",
+    "version": "2.2.3.0",
+    "sha256": "daa25cf428256ad05d21f2bfa44077c1b14d6c784b7930a202ee901f11cc6baa"
+  },
+  {
+    "name": "ansi-terminal",
+    "version": "1.1.5",
+    "sha256": "9cf083cef2e2ba88a425f132c8a82bfa931eb4b0c38232b2017f8fcea2e23073"
+  },
+  {
+    "name": "ansi-terminal-types",
+    "version": "1.1.3",
+    "sha256": "9fc9ce2157f1889bd99a4d22c9f1c64589590be0f797c3efe71c8fa17a11a689"
+  },
+  {
+    "name": "assoc",
+    "version": "1.1.1",
+    "sha256": "231149b7fef09f5dd95af51228615e3b296dbd0faadeca053e0644a4b13b0ff6"
+  },
+  {
+    "name": "base-orphans",
+    "version": "0.9.4",
+    "sha256": "08cc283a31350f7bd28b2a5d31af693ee337f2593d3e7222999b72dd4954c72b"
+  },
+  {
+    "name": "base16",
+    "version": "1.0",
+    "sha256": "86366364910b78609677817cf3f987bf1690e1f75bba04bc91a5ed993d619cde"
+  },
+  {
+    "name": "base64-bytestring",
+    "version": "1.2.1.0",
+    "sha256": "fbf8ed30edde271eb605352021431d8f1b055f95a56af31fe2eacf6bdfdc49c9"
+  },
+  {
+    "name": "bifunctors",
+    "version": "5.6.3",
+    "sha256": "ad7a357f022f4c780c505040d73f1c06a4fd697b4a0bab6123bbd73b55d8115c"
+  },
+  {
+    "name": "character-ps",
+    "version": "0.1",
+    "sha256": "22de71fde38b236d3e9168a832b5e1e75d1fb4f4028667bdf747b3b4c8c1529c"
+  },
+  {
+    "name": "colour",
+    "version": "2.3.7",
+    "sha256": "1f3b1055675abe4e3362800cc9bf7ab9b92dfdf21a1f6c82b252611270be9680"
+  },
+  {
+    "name": "comonad",
+    "version": "5.0.10",
+    "sha256": "e9739df2bf5944958062a4ea73bde3bf35c0879cee0944edf7f05bebf993f9c1"
+  },
+  {
+    "name": "contravariant",
+    "version": "1.5.6",
+    "sha256": "65f3260354ee5fd1f2c7ffc54cff99d22b794c254f053734979ad37820e6efe3"
+  },
+  {
+    "name": "crypton",
+    "version": "1.1.2",
+    "sha256": "81ccaada7f0c1262c9662a49a5552501636a7fe7ad8f12dc9ceb1510ff59cd9e"
+  },
+  {
+    "name": "data-fix",
+    "version": "0.3.4",
+    "sha256": "8df052d18c047ab9e9200536a8799b5af3997ebecbbb091a7384b6be8416ab37"
+  },
+  {
+    "name": "distributive",
+    "version": "0.6.3",
+    "sha256": "aeeb028a23db9f9b073e24a6bd766b79b9d58c2b407b06bf33296c27e9264baa"
+  },
+  {
+    "name": "dlist",
+    "version": "1.0",
+    "sha256": "173d637328bb173fcc365f30d29ff4a94292a1e0e5558aeb3dfc11de81510115"
+  },
+  {
+    "name": "generically",
+    "version": "0.1.1",
+    "sha256": "04c5a436bec4b041f71a733f56a1bd7f435f63dde8d3eb5c1f48d55b4dbc43cf"
+  },
+  {
+    "name": "hashable",
+    "version": "1.5.1.0",
+    "sha256": "ed0b7c10ce92c9ffe45420dadc38c6d39db486ff3633ff13567cc9f75f79b112"
+  },
+  {
+    "name": "indexed-traversable",
+    "version": "0.1.4",
+    "sha256": "58be09afdf3ad5a25c2aa0d2a7df80d602df09f4e76d3abf2b7cdb0e75d03b22"
+  },
+  {
+    "name": "indexed-traversable-instances",
+    "version": "0.1.2",
+    "sha256": "3c2bb62fba141d6696177070d63b88bc56b194bc60f6b73d2263b0244e2fc7c1"
+  },
+  {
+    "name": "integer-conversion",
+    "version": "0.1.1",
+    "sha256": "c18164a048073310f6353ebc64c9037b52a4b8299963ce05e027bcf60e22155a"
+  },
+  {
+    "name": "integer-logarithms",
+    "version": "1.0.5",
+    "sha256": "66dff6f1f778fe1ec689139fe125cd4e6a95643734c651c891eafa2c50669459"
+  },
+  {
+    "name": "network-uri",
+    "version": "2.6.4.2",
+    "sha256": "9c188973126e893250b881f20e8811dca06c223c23402b06f7a1f2e995797228"
+  },
+  {
+    "name": "optparse-applicative",
+    "version": "0.19.0.0",
+    "sha256": "cf16aeefd821730c7738447fa7c6b7ada7ca1c9cc25400d64ef283294d345871"
+  },
+  {
+    "name": "prettyprinter",
+    "version": "1.7.1",
+    "sha256": "5e6ea6903114fa118fcc359633dfb7ecddecb92c06c853d02a77b72b251f0b45"
+  },
+  {
+    "name": "prettyprinter-ansi-terminal",
+    "version": "1.1.3",
+    "sha256": "813739308ad6050620578994effe21058a170a341716acf52573fae42b5b1db3"
+  },
+  {
+    "name": "primitive",
+    "version": "0.9.1.0",
+    "sha256": "44b4de41813c7bc5db8a57f87c3612a069b65086946268ba165097252ebd3d76"
+  },
+  {
+    "name": "random",
+    "version": "1.3.1",
+    "sha256": "d840ac83f265b0cfa2a678f8ec78627eb50cf9be2f067c52c8a4239c29b71a35"
+  },
+  {
+    "name": "scientific",
+    "version": "0.3.8.1",
+    "sha256": "ad3781be149dfc7936e62eb9c3ad78ded0e9985b4dae16d2f62d9ba957ccdcfe"
+  },
+  {
+    "name": "semialign",
+    "version": "1.3.1",
+    "sha256": "66e87bc254ffec2ee908bf625c42d3b7363238d6ab1cfba8934bbee7590c9df7"
+  },
+  {
+    "name": "semigroupoids",
+    "version": "6.0.2",
+    "sha256": "e48258e49542245ef6c58d7f419a83d1d1ab91b013d92c3b5c8c7c048daaa12e"
+  },
+  {
+    "name": "splitmix",
+    "version": "0.1.3.2",
+    "sha256": "a61d4e8b30f5a16526d7d31171b674ae7924d2207f378060d13363bd8794de8c"
+  },
+  {
+    "name": "strict",
+    "version": "0.5.1",
+    "sha256": "77719280c2a86312e748227bfa732eeaae0e7df48d57acc3c2e5b7b07afe2f8b"
+  },
+  {
+    "name": "tagged",
+    "version": "0.8.10",
+    "sha256": "17ef791eb4caf314a3b4b158827a0f1f4b695c2a24af0875f09e3d8c10f56c5d"
+  },
+  {
+    "name": "tasty",
+    "version": "1.5.4",
+    "sha256": "c76120141bd61c4418b3ed5efc5fe3094186d47cfe12d7be552320139f52c6c7"
+  },
+  {
+    "name": "text-iso8601",
+    "version": "0.1.1",
+    "sha256": "9dead2b7ceeae40fe0fc060bd54795c32e9926c9d1aebae8f9b9a621fba88202"
+  },
+  {
+    "name": "text-short",
+    "version": "0.1.6.1",
+    "sha256": "83669f402354274fbcdc75126443af733267b955e451f72c0c6d86ae8da87416"
+  },
+  {
+    "name": "th-abstraction",
+    "version": "0.7.2.0",
+    "sha256": "946654bcd8ea2dff7d0058061861a8c898be9addf20c92d3cfa53b679e737622"
+  },
+  {
+    "name": "th-compat",
+    "version": "0.1.7",
+    "sha256": "9e26f12230d38ae56dcf94f8c139799dc3b7376f3434d35ce74847a0a24fd5ff"
+  },
+  {
+    "name": "these",
+    "version": "1.2.1",
+    "sha256": "17d6d933365edabf801a16842c1403bdd37cc5300faa2fcca980decdab22e4de"
+  },
+  {
+    "name": "time-compat",
+    "version": "1.9.9",
+    "sha256": "90fadded53cf9c15855eebf809e9536af8f85d00e32b82f7c8b506d2fadf7c25"
+  },
+  {
+    "name": "transformers-compat",
+    "version": "0.8",
+    "sha256": "f05c2145ee8d77ed773908d27a77c7f8be4d9419af90a757076b799c4a194da8"
+  },
+  {
+    "name": "unbounded-delays",
+    "version": "0.1.1.1",
+    "sha256": "59ad7e53bfe32ffbf0e703b31490d41d14c70e4745ed49e8adf592ed68dd6185"
+  },
+  {
+    "name": "unordered-containers",
+    "version": "0.2.21",
+    "sha256": "3b2ad1522b546e61960153257d1e5d239eeec5e83da847d5cb4d896a5bb7f9c0"
+  },
+  {
+    "name": "uuid-types",
+    "version": "1.0.6",
+    "sha256": "7e0dd953483d6fd3ca49bcaed6b11f9e3c2787213479b2581e07747836b8357e"
+  },
+  {
+    "name": "vector",
+    "version": "0.13.2.0",
+    "sha256": "28f203c786cbf8ac6dc3fea3378ec36f34173d505fb4a1dd60fc8418ad91c423"
+  },
+  {
+    "name": "vector-stream",
+    "version": "0.1.0.1",
+    "sha256": "d0f507334bdea5431a2f07f525a97f29e76522c32210f5de6d5a2b4f1d42bf7c"
+  },
+  {
+    "name": "witherable",
+    "version": "0.5",
+    "sha256": "48434cc1e465b13cbc0133a90c3ec0d827c93b77ce95807fe0a38b65f4918cd1"
+  }
+]

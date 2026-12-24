@@ -1,0 +1,16 @@
+Usage: reactivegas purchase vote PURCHASE yes|no
+
+Vote on a purchase (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+  yes or no
+  argument: yes|no
+
+Examples:
+  reactivegas purchase vote oil yes

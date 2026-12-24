@@ -1,17 +1,13 @@
 # Reactivegas
 
-> **⚠️ Status: dead code / codice morto.** This implementation is retired: no
-> further fixes or features will land here. Reactivegas is being rebuilt on the
-> [kelgroups](https://github.com/paolino/kelgroups) KERI substrate — follow
-> milestone [Reactivegas on kelgroups](https://github.com/paolino/reactivegas/milestone/2)
-> and epic [#43](https://github.com/paolino/reactivegas/issues/43). The final
-> legacy state is tagged [`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).
+> **Status:** the program is in `coordinator/` and `web/`, on the
+> [kelgroups](https://github.com/paolino/kelgroups) library. The 2021 program it
+> replaces is retired and kept at the tag
+> [`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).
 >
-> **⚠️ Stato: implementazione ritirata.** Nessuna correzione o funzionalità
-> verrà più applicata a questo codice. Reactivegas viene ricostruito sul
-> substrato KERI [kelgroups](https://github.com/paolino/kelgroups) — vedi la
-> milestone e l'epica indicate sopra. Lo stato finale del codice legacy è il
-> tag [`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).
+> **Stato:** il programma è in `coordinator/` e `web/`, sulla libreria
+> [kelgroups](https://github.com/paolino/kelgroups). Il programma del 2021 che
+> sostituisce è ritirato e conservato al tag `legacy-final`.
 
 An open-source system for managing the economic activities of solidarity purchasing groups (GAS - Gruppo di Acquisto Solidale).
 
@@ -28,16 +24,14 @@ The first production KelGroups-based component is the
 
 ## Quick Start / Avvio Rapido
 
-```bash
-# Clone and enter dev shell / Clona ed entra nella shell di sviluppo
-git clone https://github.com/paolino/reactivegas.git
-cd reactivegas
-nix develop
-
-# Build and run / Compila ed esegui
-cabal build server
-cabal run server -- /path/to/data password
+```console
+$ tar -xzf reactivegas-<version>-linux-x86_64.tar.gz
+$ ./reactivegas/bin/reactivegas serve --port 8080 --data group.db
+$ ./reactivegas/bin/reactivegas --help
 ```
+
+The archive is in the / L'archivio è nelle
+[releases](https://github.com/paolino/reactivegas/releases).
 
 ## License / Licenza
 

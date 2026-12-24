@@ -1,0 +1,13 @@
+Usage: reactivegas group make-admin MEMBER
+
+Propose to make a member an admin (admins vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  A name you gave, or the first letters of an identifier
+  argument: MEMBER
+
+Examples:
+  reactivegas group make-admin bruno

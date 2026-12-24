@@ -23,8 +23,8 @@ change and fails when a claim here is not what Lean reports.
 
 | | KelGroups modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 768 | 2095 |
-| EXCLUDED (generated) | 572 | 1593 |
+| DISCOVERED theorem constants | 768 | 2110 |
+| EXCLUDED (generated) | 572 | 1608 |
 | HELPER | 1 | 6 |
 | REQUIRED (authored − HELPER) | 195 | 496 |
 | KILLED | 124 | 330 |

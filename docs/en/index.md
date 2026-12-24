@@ -1,11 +1,5 @@
 # Reactivegas
 
-> **⚠️ Status: dead code.** This implementation is retired: no further fixes
-> or features will land here. Reactivegas is being rebuilt on the
-> [kelgroups](https://github.com/paolino/kelgroups) KERI substrate — follow
-> milestone [Reactivegas on kelgroups](https://github.com/paolino/reactivegas/milestone/2)
-> and epic [#43](https://github.com/paolino/reactivegas/issues/43).
-
 An open-source system for managing the economic activities of solidarity purchasing groups (GAS - Gruppo di Acquisto Solidale).
 
 ## Overview
@@ -54,36 +48,21 @@ Managers (*responsabili*) publicly declare economic operations, keeping the syst
 | Movimento | Movement | A transaction or state change |
 | Dichiarazione | Declaration | A certified economic operation |
 
-## Architecture
+## Where to go
 
-The system consists of:
+- [Installation](installation.md): download the program, run a server.
+- [Usage](usage.md): from an empty group to a paid purchase.
+- [Commands](help.md): the help of every command.
 
-- **Events layer** (`Eventi/`) - Defines economic events like purchases, credits, commitments
-- **Persistence layer** (`Applicazioni/`) - Handles state persistence via files and SQLite
-- **Core types** (`Core/`) - Fundamental type definitions and state management
-- **Server** (`Server/`) - SCGI web server for the user interface
+## How it is built
 
-## Quick Start
+Members sign their own actions and the server only stores them. The group itself
+(members, admins, proposals, silence) is the
+[kelgroups](https://github.com/paolino/kelgroups) library; the rules of the money
+and of the votes are one Haskell library, compiled once for the program and once
+for the web page, so that both decide the same. The code is in `coordinator/` and
+`web/`.
 
-```bash
-# Start the server
-server --port 5000 /path/to/data mypassword
-```
-
-See [Installation](installation.md) for setup instructions and [Usage](usage.md) for detailed documentation.
-
-## Command Line Options
-
-```
-Usage: server [-p|--port PORT] [-m|--movements COUNT] [-s|--sessions COUNT]
-              [-r|--memories COUNT] DIRECTORY PASSWORD
-
-Available options:
-  -h,--help                Show this help text
-  -p,--port PORT           CGI server port (default: 5000)
-  -m,--movements COUNT     Max group movements in memory (default: 15)
-  -s,--sessions COUNT      Max sessions in memory (default: 200)
-  -r,--memories COUNT      Max memories per session (default: 20)
-  DIRECTORY                Working directory
-  PASSWORD                 Administration password
-```
+The 2021 program this replaces is in the rest of the repository and is no longer
+released; its final state is the tag
+[`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).

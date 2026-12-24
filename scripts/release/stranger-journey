@@ -1,0 +1,95 @@
+#!/bin/sh
+#
+# Three people and a server, from election to refund, with nothing but the
+# downloaded program: a plain shell, no Nix, no checkout.
+#
+#   stranger-journey PROGRAM FOLDER [PORT]
+#
+# FOLDER must be new or empty; the keys and the group stay there afterwards.
+set -eu
+
+program=$1
+here=$2
+port=${3:-8080}
+
+mkdir -p "$here"
+[ -z "$(ls -A "$here")" ] || { echo "not empty: $here" >&2; exit 64; }
+
+"$program" serve --port "$port" --data "$here/group.db" > "$here/server.log" 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true' EXIT
+
+anna() { "$program" --home "$here/anna" "$@"; }
+bruno() { "$program" --home "$here/bruno" "$@"; }
+carla() { "$program" --home "$here/carla" "$@"; }
+
+# The last line of what a command prints
+last() { tail -n 1 | tr -d '\n'; }
+
+# A command that must be refused, with this reason
+refused() {
+    reason=$1
+    shift
+    if said=$("$@" 2>&1); then
+        echo "not refused: $*" >&2
+        exit 1
+    fi
+    case $said in
+        *"$reason"*) echo "refused, as it should be: $reason" ;;
+        *) echo "refused for another reason: $said" >&2 && exit 1 ;;
+    esac
+}
+
+"$program" --version
+tries=0
+until anna join --server "http://127.0.0.1:$port" 2> /dev/null; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 50 ] || { cat "$here/server.log" >&2; exit 1; }
+    sleep 0.2
+done
+bruno join --server "http://127.0.0.1:$port"
+carla join --server "http://127.0.0.1:$port"
+bruno_id=$(bruno whoami | last)
+carla_id=$(carla whoami | last)
+anna name "$bruno_id" bruno
+anna name "$carla_id" carla
+
+echo '--- election'
+group=$(anna group create --majority more-than-1/2 --silence 14d --wait 3d | last)
+anna group add bruno
+anna group add carla
+bruno group use "$group"
+carla group use "$group"
+anna group make-admin bruno
+
+echo '--- collection'
+anna money deposit bruno 50
+anna money deposit carla 100.50
+
+echo '--- pledge'
+anna purchase open oil
+refused balanceTooLow bruno purchase pledge oil 900
+bruno purchase pledge oil 20
+carla purchase pledge oil 30
+anna purchase accept oil bruno
+anna purchase accept oil carla
+
+echo '--- assent'
+anna purchase ask oil
+refused noAuthorization anna purchase pay oil
+anna purchase vote oil yes
+bruno purchase vote oil yes
+
+echo '--- purchase'
+anna purchase pay oil
+
+echo '--- refund'
+anna purchase open wine
+carla purchase pledge wine 10
+anna purchase accept wine carla
+anna purchase cancel wine
+
+shown=$(carla group show)
+echo "$shown"
+echo "$shown" | grep -q 'me .*70\.50'
+echo 'A stranger went from election to refund.'

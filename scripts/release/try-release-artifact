@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+#
+# Go from election to refund with a packaged archive, as a stranger would: by
+# command line in a container with nothing installed and no network, then by
+# three people in three browsers.
+
+[ $# -eq 2 ] || {
+    printf 'usage: try-release-artifact TAG DIRECTORY\n' >&2
+    exit 64
+}
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+repo_root=$(cd -- "$script_dir/../.." && pwd)
+
+folder=$(mktemp -d)
+tar -xzf "$2/reactivegas-$1-linux-x86_64.tar.gz" -C "$folder"
+
+docker run --rm --network none \
+    -v "$folder/reactivegas:/reactivegas:ro" \
+    -v "$script_dir/stranger-journey:/stranger-journey:ro" \
+    debian:stable-slim /stranger-journey /reactivegas/bin/reactivegas /tmp/people
+
+REACTIVEGAS="$folder/reactivegas/bin/reactivegas" \
+    nix --quiet run "$repo_root/coordinator#browser-journey"

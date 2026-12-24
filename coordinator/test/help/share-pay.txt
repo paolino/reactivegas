@@ -1,0 +1,13 @@
+Usage: reactivegas share pay AMOUNT
+
+Move the money after a yes vote (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+Examples:
+  reactivegas share pay 2

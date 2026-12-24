@@ -1,0 +1,13 @@
+Usage: reactivegas purchase cancel PURCHASE
+
+Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+Examples:
+  reactivegas purchase cancel oil

@@ -1,0 +1,347 @@
+{- |
+Module      : Reactivegas.Options
+Description : What the command line can ask for
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+Every setting is declared once, with its option, its environment variable
+and its description; the help pages come from these declarations.
+-}
+module Reactivegas.Options (
+    Options (..),
+    Command (..),
+    GroupCommand (..),
+    MoneyCommand (..),
+    PurchaseCommand (..),
+    ShareCommand (..),
+    Rules (..),
+    Majority (..),
+    optionsParser,
+) where
+
+import Data.Text (Text)
+import Data.Text qualified as T
+import OptEnvConf hiding (Command, name)
+import Reactivegas.Amount (readAmount)
+import Text.Read (readMaybe)
+
+data Options = Options
+    { home :: Maybe FilePath
+    , command' :: Command
+    }
+    deriving stock (Show)
+
+data Command
+    = Serve Int FilePath (Maybe FilePath)
+    | Join Text
+    | WhoAmI
+    | NewKey
+    | Name Text Text
+    | InGroup GroupCommand
+    | InMoney MoneyCommand
+    | InPurchase PurchaseCommand
+    | InShare ShareCommand
+    deriving stock (Show)
+
+data GroupCommand
+    = Create Rules
+    | Use Text
+    | Show' Bool
+    | Add Text
+    | Remove Text
+    | MakeAdmin Text
+    | UnmakeAdmin Text
+    | ChooseAdmin Text
+    | ChangeRules Rules
+    | Approve Text
+    | Present
+    | LeaveGroup
+    deriving stock (Show)
+
+data MoneyCommand
+    = Deposit Text Integer
+    | Withdraw Text Integer
+    | Collect Text Integer
+    | Donate Integer
+    deriving stock (Show)
+
+data PurchaseCommand
+    = Open Text
+    | Pledge Text Integer
+    | Change Text Integer (Maybe Text)
+    | Accept Text Text
+    | Refuse Text Text
+    | Ask Text
+    | Vote Text Bool
+    | Pay Text
+    | Cancel Text
+    deriving stock (Show)
+
+data ShareCommand
+    = AskShare Integer
+    | VoteShare Integer Bool
+    | PayShare Integer
+    deriving stock (Show)
+
+-- | What a group fixes when it is created. Times are in seconds.
+data Rules = Rules
+    { majority :: Majority
+    , silence :: Integer
+    , wait :: Integer
+    }
+    deriving stock (Eq, Show)
+
+-- | The part of the active admins a purchase needs.
+data Majority
+    = MoreThan Integer Integer
+    | AtLeast Integer Integer
+    deriving stock (Eq, Show)
+
+instance HasParser Options where
+    settingsParser = optionsParser
+
+optionsParser :: Parser Options
+optionsParser =
+    withoutConfig $
+        Options
+            <$> optional
+                ( setting
+                    [ help "Folder with your keys and settings (default: reactivegas in your data folder)"
+                    , reader str
+                    , option
+                    , long "home"
+                    , env "REACTIVEGAS_HOME"
+                    , metavar "DIR"
+                    ]
+                )
+            <*> commands
+                [ command "join" "Create your identity on a group's server" $
+                    Join <$> serverSetting
+                , command "group" "Create a group, see it, and decide who is in it" $
+                    InGroup <$> groupParser
+                , command "money" "Deposits, withdrawals and donations" $
+                    InMoney <$> moneyParser
+                , command "purchase" "Open a purchase, pledge to it, vote on it, pay it" $
+                    InPurchase <$> purchaseParser
+                , command "share" "Return part of the common fund to every member" $
+                    InShare <$> shareParser
+                , command "name" "Give a member a name that only you see" $
+                    Name
+                        <$> text "MEMBER" "The member's identifier, or its first letters"
+                        <*> text "NAME" "The name to use from now on"
+                , command "whoami" "Show your identifier, to be added to a group" $
+                    pure WhoAmI
+                , command "new-key" "Replace your signing key, for example after losing a device" $
+                    pure NewKey
+                , command "serve" "Run the server of one or more groups" serveParser
+                ]
+
+serveParser :: Parser Command
+serveParser =
+    Serve
+        <$> setting
+            [ help "Port to listen on"
+            , reader auto
+            , option
+            , long "port"
+            , env "REACTIVEGAS_PORT"
+            , metavar "PORT"
+            , value 8080
+            ]
+        <*> setting
+            [ help "File holding every signed action; created if absent"
+            , reader str
+            , option
+            , long "data"
+            , env "REACTIVEGAS_DATA"
+            , metavar "FILE"
+            ]
+        <*> optional
+            ( setting
+                [ help "Folder of the web page to serve (default: the one shipped with the program)"
+                , reader str
+                , option
+                , long "web"
+                , env "REACTIVEGAS_WEB"
+                , metavar "DIR"
+                ]
+            )
+
+serverSetting :: Parser Text
+serverSetting =
+    setting
+        [ help "Address of the server, for example https://gas.example.org"
+        , reader str
+        , option
+        , long "server"
+        , env "REACTIVEGAS_SERVER"
+        , metavar "URL"
+        ]
+
+groupParser :: Parser GroupCommand
+groupParser =
+    commands
+        [ command "show" "Members, money, purchases and open decisions" $
+            Show'
+                <$> setting
+                    [ help "Print the whole state as JSON"
+                    , switch True
+                    , long "json"
+                    , value False
+                    ]
+        , command "create" "Start a group with you as its first admin" $
+            Create <$> rulesParser
+        , command "use" "Work in a group you were added to" $
+            Use <$> text "GROUP" "The group's identifier"
+        , command "add" "Add a member (any admin)" $ Add <$> member
+        , command "remove" "Propose to remove a member (admins vote)" $
+            Remove <$> member
+        , command "make-admin" "Propose to make a member an admin (admins vote)" $
+            MakeAdmin <$> member
+        , command "unmake-admin" "Propose to end an admin's role (admins vote)" $
+            UnmakeAdmin <$> member
+        , command "choose-admin" "Propose a new admin when every admin is silent (members vote)" $
+            ChooseAdmin <$> member
+        , command "change-rules" "Propose new majority, silence and waiting times (admins vote)" $
+            ChangeRules <$> rulesParser
+        , command "approve" "Approve another admin's proposal (your own if alone)" $
+            Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
+        , command "present" "Sign that you are still taking part" $ pure Present
+        , command "leave" "Leave the group" $ pure LeaveGroup
+        ]
+
+rulesParser :: Parser Rules
+rulesParser =
+    Rules
+        <$> setting
+            [ help "Part of the active admins a purchase needs: more-than-1/2, at-least-2/3"
+            , reader (eitherReader readMajority)
+            , option
+            , long "majority"
+            , metavar "PART"
+            ]
+        <*> duration
+            "silence"
+            "After this long without signing, an admin stops counting in votes: 14d, 12h, 30m"
+        <*> duration
+            "wait"
+            "How long a decision waits when it passes only because someone is silent: 3d, 12h, 30m"
+
+moneyParser :: Parser MoneyCommand
+moneyParser =
+    commands
+        [ command "deposit" "Record cash a member gave you (admins)" $
+            Deposit <$> member <*> amount
+        , command "withdraw" "Record cash you gave back to a member (admins)" $
+            Withdraw <$> member <*> amount
+        , command "collect" "Record cash another admin handed over to you (admins)" $
+            Collect <$> member <*> amount
+        , command "donate" "Record cash given to the common fund through you (admins)" $
+            Donate <$> amount
+        ]
+
+purchaseParser :: Parser PurchaseCommand
+purchaseParser =
+    commands
+        [ command "open" "Open a purchase you will take care of (admins)" $
+            Open <$> purchase
+        , command "pledge" "Commit money from your account to a purchase" $
+            Pledge <$> purchase <*> amount
+        , command "change" "Change a pledge; 0 withdraws one still waiting" $
+            Change
+                <$> purchase
+                <*> amount
+                <*> optional
+                    ( setting
+                        [ help "Whose accepted pledge to change, if you opened the purchase"
+                        , reader str
+                        , option
+                        , long "member"
+                        , metavar "MEMBER"
+                        ]
+                    )
+        , command "accept" "Accept a member's pledge (who opened it)" $
+            Accept <$> purchase <*> member
+        , command "refuse" "Refuse a member's pledge (who opened it)" $
+            Refuse <$> purchase <*> member
+        , command "ask" "Ask the admins to vote on the purchase (admins)" $
+            Ask <$> purchase
+        , command "vote" "Vote on a purchase (admins)" $
+            Vote <$> purchase <*> ballot
+        , command "pay" "Pay the supplier after a yes vote (who opened it)" $
+            Pay <$> purchase
+        , command "cancel" "Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)" $
+            Cancel <$> purchase
+        ]
+
+shareParser :: Parser ShareCommand
+shareParser =
+    commands
+        [ command "ask" "Ask the admins to vote on returning this much to each member" $
+            AskShare <$> amount
+        , command "vote" "Vote on it (admins)" $ VoteShare <$> amount <*> ballot
+        , command "pay" "Move the money after a yes vote (admins)" $
+            PayShare <$> amount
+        ]
+
+text :: String -> String -> Parser Text
+text name description =
+    setting [help description, reader str, argument, metavar name]
+
+member, purchase :: Parser Text
+member = text "MEMBER" "A name you gave, or the first letters of an identifier"
+purchase = text "PURCHASE" "The purchase's name"
+
+amount :: Parser Integer
+amount =
+    setting
+        [ help "An amount of money, for example 12.50"
+        , reader (eitherReader readAmount)
+        , argument
+        , metavar "AMOUNT"
+        ]
+
+ballot :: Parser Bool
+ballot =
+    setting
+        [ help "yes or no"
+        , reader $ eitherReader $ \case
+            "yes" -> Right True
+            "no" -> Right False
+            other -> Left ("answer yes or no, not " <> show other)
+        , argument
+        , metavar "yes|no"
+        ]
+
+duration :: String -> String -> Parser Integer
+duration name description =
+    setting
+        [ help description
+        , reader (eitherReader readDuration)
+        , option
+        , long name
+        , metavar "TIME"
+        ]
+
+readDuration :: String -> Either String Integer
+readDuration s = case span (`elem` ['0' .. '9']) s of
+    (n@(_ : _), [u])
+        | Just k <- lookup u [('d', 86400), ('h', 3600), ('m', 60)] ->
+            Right (read n * k)
+    _ -> Left ("not a time: " <> show s <> " (write it like 14d, 12h or 30m)")
+
+readMajority :: String -> Either String Majority
+readMajority s =
+    maybe (Left wrong) Right $
+        parse MoreThan "more-than-" <|> parse AtLeast "at-least-"
+  where
+    parse make prefix = do
+        part <- T.stripPrefix prefix (T.pack s)
+        case T.splitOn "/" part of
+            [a, b] -> do
+                n <- readMaybe (T.unpack a)
+                d <- readMaybe (T.unpack b)
+                if n >= 0 && d > 0 && n <= d then Just (make n d) else Nothing
+            _ -> Nothing
+    wrong =
+        "not a majority: " <> show s <> " (write it like more-than-1/2 or at-least-2/3)"

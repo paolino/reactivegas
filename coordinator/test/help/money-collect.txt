@@ -1,0 +1,16 @@
+Usage: reactivegas money collect MEMBER AMOUNT
+
+Record cash another admin handed over to you (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  A name you gave, or the first letters of an identifier
+  argument: MEMBER
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+Examples:
+  reactivegas money collect bruno 100

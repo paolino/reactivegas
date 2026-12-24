@@ -1,0 +1,15 @@
+Usage: reactivegas group show [--json]
+
+Members, money, purchases and open decisions
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Print the whole state as JSON
+  switch: --json
+  default: False
+
+Examples:
+  reactivegas group show
+  reactivegas group show --json

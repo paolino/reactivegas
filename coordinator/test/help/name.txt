@@ -1,0 +1,16 @@
+Usage: reactivegas name MEMBER NAME
+
+Give a member a name that only you see
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The member's identifier, or its first letters
+  argument: MEMBER
+
+  The name to use from now on
+  argument: NAME
+
+Examples:
+  reactivegas name FIQoTLVdsj bruno

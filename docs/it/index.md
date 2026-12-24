@@ -1,11 +1,5 @@
 # Reactivegas
 
-> **⚠️ Stato: implementazione ritirata.** Nessuna correzione o funzionalità
-> verrà più applicata a questo codice. Reactivegas viene ricostruito sul
-> substrato KERI [kelgroups](https://github.com/paolino/kelgroups) — vedi la
-> milestone [Reactivegas on kelgroups](https://github.com/paolino/reactivegas/milestone/2)
-> e l'epica [#43](https://github.com/paolino/reactivegas/issues/43).
-
 Un sistema open-source per la gestione delle attività economiche dei gruppi di acquisto solidale (GAS).
 
 ## Panoramica
@@ -54,36 +48,21 @@ I responsabili dichiarano pubblicamente le operazioni economiche, mantenendo il 
 | Movimento | Una transazione o cambio di stato |
 | Dichiarazione | Un'operazione economica certificata |
 
-## Architettura
+## Dove andare
 
-Il sistema è composto da:
+- [Installazione](installation.md): scaricare il programma, avviare un server.
+- [Uso](usage.md): da un gruppo vuoto a un acquisto pagato.
+- [Comandi](help.md): l'aiuto di ogni comando.
 
-- **Livello Eventi** (`Eventi/`) - Definisce gli eventi economici come acquisti, crediti, impegni
-- **Livello Persistenza** (`Applicazioni/`) - Gestisce la persistenza dello stato tramite file e SQLite
-- **Tipi Core** (`Core/`) - Definizioni dei tipi fondamentali e gestione dello stato
-- **Server** (`Server/`) - Server web SCGI per l'interfaccia utente
+## Come è fatto
 
-## Avvio Rapido
+I membri firmano le proprie azioni e il server si limita a conservarle. Il gruppo
+(membri, responsabili, proposte, silenzio) è la libreria
+[kelgroups](https://github.com/paolino/kelgroups); le regole del denaro e dei voti
+sono una sola libreria Haskell, compilata una volta per il programma e una per la
+pagina web, così che entrambi decidano allo stesso modo. Il codice è in
+`coordinator/` e `web/`.
 
-```bash
-# Avvia il server
-server --port 5000 /percorso/dati password
-```
-
-Vedi [Installazione](installation.md) per le istruzioni di setup e [Utilizzo](usage.md) per la documentazione dettagliata.
-
-## Opzioni da Riga di Comando
-
-```
-Uso: server [-p|--port PORTA] [-m|--movements NUMERO] [-s|--sessions NUMERO]
-            [-r|--memories NUMERO] DIRECTORY PASSWORD
-
-Opzioni disponibili:
-  -h,--help                Mostra questo testo di aiuto
-  -p,--port PORTA          Porta del server CGI (default: 5000)
-  -m,--movements NUMERO    Max movimenti di gruppo in memoria (default: 15)
-  -s,--sessions NUMERO     Max sessioni in memoria (default: 200)
-  -r,--memories NUMERO     Max ricordi per sessione (default: 20)
-  DIRECTORY                Directory di lavoro
-  PASSWORD                 Password di amministrazione
-```
+Il programma del 2021 che questo sostituisce è nel resto del repository e non viene
+più rilasciato; il suo stato finale è il tag
+[`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).
