@@ -75,7 +75,10 @@ async (page, there, allow, people, T) => {
   await start(dora, Buffer.from("{}"));
   await refused(dora, T.refusals.notACopy);
   const changed = JSON.parse(early);
-  changed.kels[0].splice(1, 1);
+  // the longest history, the admin's: one taken out of its middle breaks it
+  const longest = changed.kels.reduce((a, b) => (b.length > a.length ? b : a));
+  check(longest.length > 2, "no history long enough to damage");
+  longest.splice(1, 1);
   await start(dora, Buffer.from(JSON.stringify(changed)));
   await refused(dora, T.refusals.badHistory);
   await start(dora, early);

@@ -74,9 +74,8 @@ async (page, T) => {
   await refused(computer, T.problem.differentPasswords);
   await fill(computer, mine, "identity-again", "parola della nonna");
   const save = async () => {
-    const saving = computer.waitForEvent("download");
-    await press(computer, mine, T.identity.saveFile);
-    return (await saving).path();
+    const [saved] = await Promise.all([computer.waitForEvent("download"), press(computer, mine, T.identity.saveFile)]);
+    return saved.path();
   };
   const old = await save();
 
