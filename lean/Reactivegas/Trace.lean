@@ -306,7 +306,7 @@ not evaluated here.
 /-- Canonical view for the seed corpus: two admins and one ordinary
 member. Membership is not grown by vote-local or economic events. -/
 def seedView : KelGroups.GroupView :=
-  { members := ["1", "2", "3"], adminKeys := ["1", "2"] }
+  { members := ["1", "2", "3"], adminKeys := ["1", "2"], presentKeys := ["1", "2"] }
 
 /-- A mixed-status collection (one accepted pledge, one pending) ending in an
 attested donation. Membership cleanup is not an economic event at all: it is

@@ -104,7 +104,7 @@ theorem appDecided_verdict_exhaustive (e : Event)
 produces one closure record, the app evidence accepts it, and its
 recorded verdict is `positive`. -/
 def productionVerdictWitness : Bool :=
-  let view : KelGroups.GroupView := { members := ["admin"], adminKeys := ["admin"] }
+  let view : KelGroups.GroupView := { members := ["admin"], adminKeys := ["admin"], presentKeys := ["admin"] }
   let events : List (KelGroups.Key × KelGroups.Vote.VoteEvent) :=
     [("admin", .openQuestion "question" .collective)]
   match (KelGroups.Vote.foldVote KelGroups.Vote.zeroThreshold view events).closed with

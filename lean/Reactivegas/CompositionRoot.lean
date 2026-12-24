@@ -80,22 +80,45 @@ theorem step_auth_frame {view : KelGroups.GroupView} {s s' : State}
 
 section
 
-variable {name : Ident → KelGroups.Key} {θ : KelGroups.Vote.Threshold}
-  {auth : BackdonateAuth} {C : Assumptions} {hosted : Ident → Bool}
+variable {name : Ident → KelGroups.Key}
+  {auth : BackdonateAuth} {C : Assumptions} {skew now : Nat}
+  {hosted : Ident → Bool}
   {gs next : KelGroups.GroupState State} {action : Action}
 
+/-- What an action brings to the group: what fell due before it, the view its
+signer acts in, and what it causes. -/
+abbrev brought (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
+    (C : Assumptions) (skew : Nat) (gs : KelGroups.GroupState State)
+    (action : Action) : KelGroups.Sovereign.Stepped :=
+  KelGroups.stepped (integration name auth C skew) gs.chain action
+
+/-- The state an action's application event meets: the money told everything
+that fell due before it. -/
+abbrev met (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
+    (C : Assumptions) (skew : Nat) (gs : KelGroups.GroupState State)
+    (action : Action) : State :=
+  KelGroups.told (integration name auth C skew)
+    (brought name auth C skew gs action).passed gs.appFold
+
+/-- The money told what the action itself causes. -/
+abbrev afterCaused (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
+    (C : Assumptions) (skew : Nat) (gs : KelGroups.GroupState State)
+    (action : Action) (applied : State) : State :=
+  KelGroups.told (integration name auth C skew)
+    (brought name auth C skew gs action).caused applied
+
 /-- An applied application event is the pruned result of the app fold on the
-event its data spells. -/
+event its data spells, run on the state the action meets; what the action
+causes is told afterwards. -/
 theorem apply_app_ok {data : Nat}
-    (h : apply name θ auth C hosted gs action = some (next, .applied))
+    (h : apply name auth C skew hosted now gs action = some (next, .applied))
     (hdata : action.payload = .app data) :
     ∃ e s', decodeEvent data = some e
-      ∧ appFoldCore θ auth (name action.signer)
-          (KelGroups.groupView (integration name θ auth) gs)
-          (KelGroups.groupView (integration name θ auth)
-            { gs with chain := gs.chain ++ [action] })
-          gs.appFold e = .ok s'
-      ∧ next.appFold = pruneAuth s' := by
+      ∧ appFoldCore auth (brought name auth C skew gs action).threshold
+          (name action.signer)
+          (KelGroups.keyedView name (brought name auth C skew gs action).view)
+          (met name auth C skew gs action) e = .ok s'
+      ∧ next.appFold = afterCaused name auth C skew gs action (pruneAuth s') := by
   obtain ⟨-, hr⟩ := KelGroups.admitAction_eq_some.mp h
   unfold KelGroups.interpret at hr
   dsimp only at hr
@@ -105,7 +128,7 @@ theorem apply_app_ok {data : Nat}
   · next e hdec =>
     split at hr
     · next state hfold =>
-      simp only [integration, appFold] at hfold
+      simp only [KelGroups.offer, integration, appFold] at hfold
       split at hfold
       · next s' hcore =>
         simp only [Except.ok.injEq] at hfold
@@ -149,17 +172,18 @@ theorem spendThen_ok {target : EconomicTarget} {verdict : KelGroups.Vote.Verdict
 unspent positive authorization bound to collection `c`; what remains unspent
 is drawn from the rest. With none, the root refuses. -/
 theorem apply_grant_spends {data : Nat} {c : CollId}
-    (h : apply name θ auth C hosted gs action = some (next, .applied))
+    (h : apply name auth C skew hosted now gs action = some (next, .applied))
     (hdata : action.payload = .app data)
     (hevent : decodeEvent data = some (.grantPermission c)) :
-    ∃ a rest, pullLive (.permission c) .positive gs.appFold.live = some (a, rest)
-      ∧ next.appFold.live.Sublist rest := by
+    ∃ a rest applied, pullLive (.permission c) .positive
+        (met name auth C skew gs action).live = some (a, rest)
+      ∧ applied.live.Sublist rest
+      ∧ next.appFold = afterCaused name auth C skew gs action applied := by
   obtain ⟨e, s', hdec, hcore, hr⟩ := apply_app_ok h hdata
   obtain rfl : e = .grantPermission c := Option.some.inj (hdec.symm.trans hevent)
   simp only [appFoldCore] at hcore
   obtain ⟨a, rest, hpull, heff⟩ := spendThen_ok hcore
-  refine ⟨a, rest, hpull, ?_⟩
-  rw [hr]
+  refine ⟨a, rest, pruneAuth s', hpull, ?_, hr⟩
   have hframe := (step_auth_frame heff).1
   refine (pruneAuth_live_sublist s').trans ?_
   rw [hframe]
@@ -168,17 +192,18 @@ theorem apply_grant_spends {data : Nat} {c : CollId}
 /-- **Backdonation.** An applied `backdonate w` spent an unspent positive
 authorization bound to the share `w` itself. -/
 theorem apply_backdonate_spends {data : Nat} {w : Int}
-    (h : apply name θ auth C hosted gs action = some (next, .applied))
+    (h : apply name auth C skew hosted now gs action = some (next, .applied))
     (hdata : action.payload = .app data)
     (hevent : decodeEvent data = some (.backdonate w)) :
-    ∃ a rest, pullLive (.backdonation w) .positive gs.appFold.live = some (a, rest)
-      ∧ next.appFold.live.Sublist rest := by
+    ∃ a rest applied, pullLive (.backdonation w) .positive
+        (met name auth C skew gs action).live = some (a, rest)
+      ∧ applied.live.Sublist rest
+      ∧ next.appFold = afterCaused name auth C skew gs action applied := by
   obtain ⟨e, s', hdec, hcore, hr⟩ := apply_app_ok h hdata
   obtain rfl : e = .backdonate w := Option.some.inj (hdec.symm.trans hevent)
   simp only [appFoldCore] at hcore
   obtain ⟨a, rest, hpull, heff⟩ := spendThen_ok hcore
-  refine ⟨a, rest, hpull, ?_⟩
-  rw [hr]
+  refine ⟨a, rest, pruneAuth s', hpull, ?_, hr⟩
   have hframe := (step_auth_frame heff).1
   refine (pruneAuth_live_sublist s').trans ?_
   rw [hframe]
@@ -208,18 +233,20 @@ theorem denyByClosure_spec {s s' : State} {c : CollId}
 /-- **Permission, negative.** A root success on `denyPermission c` spent an
 unspent negative authorization bound to collection `c`. -/
 theorem apply_deny_spends {data : Nat} {c : CollId}
-    (h : apply name θ auth C hosted gs action = some (next, .applied))
+    (h : apply name auth C skew hosted now gs action = some (next, .applied))
     (hdata : action.payload = .app data)
     (hevent : decodeEvent data = some (.denyPermission c)) :
-    ∃ a rest, pullLive (.permission c) .negative gs.appFold.live = some (a, rest)
-      ∧ next.appFold.live.Sublist rest := by
+    ∃ a rest applied, pullLive (.permission c) .negative
+        (met name auth C skew gs action).live = some (a, rest)
+      ∧ applied.live.Sublist rest
+      ∧ next.appFold = afterCaused name auth C skew gs action applied := by
   obtain ⟨e, s', hdec, hcore, hr⟩ := apply_app_ok h hdata
   obtain rfl : e = .denyPermission c := Option.some.inj (hdec.symm.trans hevent)
   simp only [appFoldCore] at hcore
   split at hcore
   · obtain ⟨a, rest, col, cs, hpull, _, hs⟩ := denyByClosure_spec (ofOption_ok hcore)
-    refine ⟨a, rest, hpull, ?_⟩
-    rw [hr, hs]
+    refine ⟨a, rest, pruneAuth s', hpull, ?_, hr⟩
+    rw [hs]
     exact pruneAuth_live_sublist _
   · cases hcore
 
@@ -341,6 +368,20 @@ theorem closeProposerQuestions_keeps_closed (key : KelGroups.Key)
     ∀ r ∈ gs.closed, r ∈ (KelGroups.Vote.closeProposerQuestions key gs).closed :=
   fun _ hr => List.mem_append_left _ hr
 
+theorem departedVotes_keeps_closed (change : KelGroups.BaseChange)
+    (pre : KelGroups.GroupView) (gs : KelGroups.Vote.VoteState) :
+    ∀ r ∈ gs.closed, r ∈ (departedVotes change pre gs).closed := by
+  have hquiet : ∀ key, ∀ r ∈ gs.closed, r ∈ (quietVotes key pre gs).closed := by
+    intro key r hr
+    unfold quietVotes
+    split <;> exact hr
+  intro r hr
+  cases change <;> simp only [departedVotes]
+  case memberRemoved key =>
+    exact closeProposerQuestions_keeps_closed key _ r (hquiet key r hr)
+  case adminRevoked key => exact hquiet key r hr
+  all_goals exact hr
+
 theorem authStep_voteApply {θ : KelGroups.Vote.Threshold} {view : KelGroups.GroupView}
     {s s' : State} {signer : KelGroups.Key} {ev : KelGroups.Vote.VoteEvent}
     (h : voteApply θ view s signer ev = .ok s') : ((∀ r ∈ s.votes.closed, r ∈ (s').votes.closed)
@@ -361,9 +402,10 @@ theorem authStep_voteApply {θ : KelGroups.Vote.Threshold} {view : KelGroups.Gro
       exact fun r hr => sweepClosures_keeps_closed _ _ _ r
         (effectedState_keeps_closed _ _ _ r hr)
 
-theorem authStep_appFoldCore {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {signer : KelGroups.Key} {pre post : KelGroups.GroupView} {s s' : State}
-    {e : AppEvent} (h : appFoldCore θ auth signer pre post s e = .ok s') :
+theorem authStep_appFoldCore {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s s' : State}
+    {e : AppEvent} (h : appFoldCore auth threshold signer view s e = .ok s') :
     ((∀ r ∈ s.votes.closed, r ∈ (s').votes.closed)
       ∧ ∀ a ∈ (s').live, a ∈ s.live ∨
         ∃ r ∈ (s').votes.closed, r.questionId = a.questionId ∧ r.verdict = a.verdict) := by
@@ -408,16 +450,17 @@ theorem economicCleanup_frame (change : KelGroups.BaseChange)
     (economicCleanup change pre post s).live = s.live
       ∧ (economicCleanup change pre post s).votes = s.votes := by
   cases change <;> simp only [economicCleanup]
-  case memberAdded => exact ⟨trivial, trivial⟩
-  case adminGranted => exact ⟨trivial, trivial⟩
   case memberRemoved => split <;> exact ⟨rfl, rfl⟩
   case adminRevoked => split <;> exact ⟨rfl, rfl⟩
+  all_goals exact ⟨trivial, trivial⟩
 
-theorem authStep_baseHook (θ : KelGroups.Vote.Threshold) (change : KelGroups.BaseChange)
-    (pre post : KelGroups.GroupView) (s : State) :
-    ((∀ r ∈ s.votes.closed, r ∈ (baseHook θ change pre post s).votes.closed)
-      ∧ ∀ a ∈ (baseHook θ change pre post s).live, a ∈ s.live ∨
-        ∃ r ∈ (baseHook θ change pre post s).votes.closed,
+theorem authStep_baseHook (change : KelGroups.BaseChange)
+    (pre post : KelGroups.GroupView) (threshold : KelGroups.Sovereign.ThresholdRule)
+    (s : State) :
+    ((∀ r ∈ s.votes.closed,
+        r ∈ (baseHook change pre post threshold s).votes.closed)
+      ∧ ∀ a ∈ (baseHook change pre post threshold s).live, a ∈ s.live ∨
+        ∃ r ∈ (baseHook change pre post threshold s).votes.closed,
           r.questionId = a.questionId ∧ r.verdict = a.verdict) := by
   obtain ⟨hl, hv⟩ := economicCleanup_frame change pre post s
   unfold baseHook
@@ -426,23 +469,35 @@ theorem authStep_baseHook (θ : KelGroups.Vote.Threshold) (change : KelGroups.Ba
   intro r hr
   rw [hv] at hr
   apply sweepClosures_keeps_closed
-  cases change with
-  | memberAdded _ => exact hr
-  | memberRemoved key => exact closeProposerQuestions_keeps_closed key _ r hr
-  | adminGranted _ => exact hr
-  | adminRevoked _ => exact hr
+  exact departedVotes_keeps_closed change pre _ r hr
 
-/-- The production step changes the app state only through the app fold or,
-on a membership action, the consequences. -/
+theorem authStep_told (name : Ident → KelGroups.Key) (auth : BackdonateAuth)
+    (C : Assumptions) (skew : Nat) (happenings : List KelGroups.Sovereign.Happening)
+    (s : State) :
+    ((∀ r ∈ s.votes.closed, r ∈ (KelGroups.told
+        (integration name auth C skew) happenings s).votes.closed)
+      ∧ ∀ a ∈ (KelGroups.told (integration name auth C skew) happenings s).live,
+        a ∈ s.live ∨ ∃ r ∈ (KelGroups.told
+          (integration name auth C skew) happenings s).votes.closed,
+          r.questionId = a.questionId ∧ r.verdict = a.verdict) := by
+  induction happenings generalizing s with
+  | nil => exact authStep_refl s
+  | cons happening rest ih =>
+    exact authStep_trans (authStep_baseHook _ _ _ _ s) (ih _)
+
+/-- The production step changes the app state only through the money consequences
+of what happened and, for a recorded event, the app fold between them. -/
 theorem apply_payload_cases {name : Ident → KelGroups.Key}
-    {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth} {C : Assumptions}
-    {hosted : Ident → Bool} {gs next : KelGroups.GroupState State} {action : Action}
-    {out : KelGroups.Outcome StepError}
-    (h : apply name θ auth C hosted gs action = some (next, out)) :
-    next.appFold = gs.appFold
-      ∨ (∃ signer pre post e,
-          appFold θ auth signer pre post gs.appFold e = .ok next.appFold)
-      ∨ (∃ change pre post, next.appFold = baseHook θ change pre post gs.appFold) := by
+    {auth : BackdonateAuth} {C : Assumptions} {skew now : Nat}
+    {hosted : Ident → Bool} {gs next : KelGroups.GroupState State}
+    {action : Action} {out : KelGroups.Outcome StepError}
+    (h : apply name auth C skew hosted now gs action = some (next, out)) :
+    next.appFold = afterCaused name auth C skew gs action
+        (met name auth C skew gs action)
+      ∨ (∃ signer threshold view e applied,
+          appFold auth threshold signer view (met name auth C skew gs action) e
+            = .ok applied
+          ∧ next.appFold = afterCaused name auth C skew gs action applied) := by
   obtain ⟨-, hr⟩ := KelGroups.admitAction_eq_some.mp h
   by_cases hdata : ∃ data, action.payload = .app data
   · obtain ⟨data, hdata⟩ := hdata
@@ -456,59 +511,53 @@ theorem apply_payload_cases {name : Ident → KelGroups.Key}
       split at hr
       · next state hfold =>
         simp only [Prod.mk.injEq] at hr
-        refine Or.inr (Or.inl ⟨name action.signer,
-          KelGroups.groupView (integration name θ auth) gs,
-          KelGroups.groupView (integration name θ auth)
-            { gs with chain := gs.chain ++ [action] }, e, ?_⟩)
-        rw [hr.1]
-        exact hfold
+        exact Or.inr ⟨_, _, _, _, state, hfold, by rw [hr.1]⟩
       · simp only [Prod.mk.injEq] at hr
         exact Or.inl (by rw [hr.1])
-  · obtain ⟨change, hstep⟩ := KelGroups.membership_action_runs_hook
-      (integration := integration name θ auth) gs action
-      (fun data hd => hdata ⟨data, hd⟩)
-    rw [hstep] at hr
+  · rw [KelGroups.action_runs_hooks (integration := integration name auth C skew) gs action
+      (fun data hd => hdata ⟨data, hd⟩)] at hr
     simp only [Prod.mk.injEq] at hr
-    exact Or.inr (Or.inr ⟨change,
-      KelGroups.groupView (integration name θ auth) gs,
-      KelGroups.groupView (integration name θ auth)
-        { gs with chain := gs.chain ++ [action] },
-      by rw [hr.1]; rfl⟩)
+    refine Or.inl ?_
+    rw [hr.1]
+    simp [afterCaused, met, brought, KelGroups.told, List.foldl_append]
 
 theorem authStep_apply {name : Ident → KelGroups.Key}
-    {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth} {C : Assumptions}
-    {hosted : Ident → Bool} {gs next : KelGroups.GroupState State} {action : Action}
-    {out : KelGroups.Outcome StepError}
-    (h : apply name θ auth C hosted gs action = some (next, out)) :
+    {auth : BackdonateAuth} {C : Assumptions} {skew now : Nat}
+    {hosted : Ident → Bool} {gs next : KelGroups.GroupState State}
+    {action : Action} {out : KelGroups.Outcome StepError}
+    (h : apply name auth C skew hosted now gs action = some (next, out)) :
     ((∀ r ∈ gs.appFold.votes.closed, r ∈ next.appFold.votes.closed)
       ∧ ∀ a ∈ next.appFold.live, a ∈ gs.appFold.live ∨
         ∃ r ∈ next.appFold.votes.closed,
           r.questionId = a.questionId ∧ r.verdict = a.verdict) := by
-  rcases apply_payload_cases h with heq | ⟨signer, pre, post, e, hfold⟩ |
-    ⟨change, pre, post, hhook⟩
+  have hmet := authStep_told name auth C skew
+    (brought name auth C skew gs action).passed gs.appFold
+  rcases apply_payload_cases h with heq | ⟨signer, threshold, view, e, applied,
+    hfold, heq⟩
   · rw [heq]
-    exact authStep_refl _
+    exact authStep_trans hmet (authStep_told _ _ _ _ _ _)
   · simp only [appFold] at hfold
     split at hfold
     · next s' hcore =>
       simp only [Except.ok.injEq] at hfold
-      rw [← hfold]
-      exact authStep_trans (authStep_appFoldCore hcore) (authStep_prune s')
+      rw [heq, ← hfold]
+      exact authStep_trans hmet (authStep_trans
+        (authStep_trans (authStep_appFoldCore hcore) (authStep_prune s'))
+        (authStep_told _ _ _ _ _ _))
     · cases hfold
-  · rw [hhook]
-    exact authStep_baseHook θ change pre post gs.appFold
 
 /-- **Provenance.** In every production history each unspent authorization is
 backed by a closure record, with its question id and verdict, that the history's
 own vote fold appended: the empty chain's state holds no closure record, binding
 or authorization, and only the vote step and the consequences append records. -/
 theorem liveBacked_of_history {name : Ident → KelGroups.Key}
-    {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth} {C : Assumptions}
-    {gs : KelGroups.GroupState State} (h : ProductionHistory name θ auth C gs) :
+    {auth : BackdonateAuth} {C : Assumptions} {skew : Nat}
+    {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name auth C skew gs) :
     liveBacked gs.appFold = true := by
   induction h with
   | empty => rfl
-  | admit _ hosted action happ ih =>
+  | admit _ hosted now action happ ih =>
     exact liveBacked_of_authStep (authStep_apply happ) ih
 
 /-! ### Authority follows its collection -/
@@ -522,9 +571,10 @@ theorem pruneAuth_present (s : State) :
   rw [hsame]
   exact ⟨fun _ ha => (List.mem_filter.mp ha).2, fun _ hb => (List.mem_filter.mp hb).2⟩
 
-theorem appFold_pruned {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
-    {signer : KelGroups.Key} {pre post : KelGroups.GroupView} {s s' : State}
-    {e : AppEvent} (h : appFold θ auth signer pre post s e = .ok s') :
+theorem appFold_pruned {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s s' : State} {e : AppEvent}
+    (h : appFold auth threshold signer view s e = .ok s') :
     ∃ x, s' = pruneAuth x := by
   simp only [appFold] at h
   split at h
@@ -533,10 +583,22 @@ theorem appFold_pruned {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth}
     exact ⟨x, h.symm⟩
   · cases h
 
-theorem baseHook_pruned (θ : KelGroups.Vote.Threshold) (change : KelGroups.BaseChange)
-    (pre post : KelGroups.GroupView) (s : State) :
-    ∃ x, baseHook θ change pre post s = pruneAuth x :=
-  ⟨_, rfl⟩
+/-- Every unspent authorization and every binding names a target that is
+there. -/
+def TargetsPresent (s : State) : Prop :=
+  (∀ a ∈ s.live, targetPresent s a.target = true)
+    ∧ ∀ b ∈ s.bindings, targetPresent s b.2 = true
+
+theorem told_targetsPresent (name : Ident → KelGroups.Key)
+    (auth : BackdonateAuth) (C : Assumptions) (skew : Nat)
+    (happenings : List KelGroups.Sovereign.Happening) (s : State)
+    (hs : TargetsPresent s) :
+    TargetsPresent (KelGroups.told (integration name auth C skew)
+      happenings s) := by
+  induction happenings generalizing s with
+  | nil => exact hs
+  | cons happening rest ih =>
+    exact ih _ (pruneAuth_present _)
 
 /-- **A collection takes its authority with it.** In every production history,
 every unspent authorization and every binding of a permission names a
@@ -545,46 +607,49 @@ collection that is present. Every route that removes a collection —
 departure or role loss — ends in `pruneAuth`, so a collection id reused later
 names a new collection that inherits nothing. -/
 theorem authTargetsPresent_of_history {name : Ident → KelGroups.Key}
-    {θ : KelGroups.Vote.Threshold} {auth : BackdonateAuth} {C : Assumptions}
-    {gs : KelGroups.GroupState State} (h : ProductionHistory name θ auth C gs) :
+    {auth : BackdonateAuth} {C : Assumptions} {skew : Nat}
+    {gs : KelGroups.GroupState State}
+    (h : ProductionHistory name auth C skew gs) :
     (∀ a ∈ gs.appFold.live, targetPresent gs.appFold a.target = true)
       ∧ ∀ b ∈ gs.appFold.bindings, targetPresent gs.appFold b.2 = true := by
+  show TargetsPresent gs.appFold
   induction h with
-  | empty => simp [KelGroups.emptyState, integration, State.empty]
-  | admit _ hosted action happ ih =>
-    rcases apply_payload_cases happ with heq | ⟨signer, pre, post, e, hfold⟩ |
-      ⟨change, pre, post, hhook⟩
+  | empty => simp [TargetsPresent, KelGroups.emptyState, integration, State.empty]
+  | @admit before after out prior hosted now action happ ih =>
+    have hmet := told_targetsPresent name auth C skew
+      (brought name auth C skew before action).passed _ ih
+    rcases apply_payload_cases happ with heq | ⟨signer, threshold, view, e,
+      applied, hfold, heq⟩
     · rw [heq]
-      exact ih
-    · obtain ⟨x, hx⟩ := appFold_pruned hfold
+      exact told_targetsPresent name auth C skew _ _ hmet
+    · rw [heq]
+      obtain ⟨x, hx⟩ := appFold_pruned hfold
       rw [hx]
-      exact pruneAuth_present x
-    · obtain ⟨x, hx⟩ := baseHook_pruned θ change pre post _
-      rw [hhook, hx]
-      exact pruneAuth_present x
+      exact told_targetsPresent name auth C skew _ _ (pruneAuth_present x)
 
 /-! ### The provenance antecedent is reachable -/
 
 /-- Extend a production history by production steps; `none` as soon as one is
-refused, by kelgroups or by the application. -/
-def extendHistory {name : Ident → KelGroups.Key} {θ : KelGroups.Vote.Threshold}
-    {auth : BackdonateAuth} :
-    (gs : KelGroups.GroupState State) → ProductionHistory name θ auth concrete gs →
+refused. -/
+def extendHistory {name : Ident → KelGroups.Key} {auth : BackdonateAuth} :
+    (gs : KelGroups.GroupState State) →
+      ProductionHistory name auth concrete Fixtures.skew gs →
       List (Ident × Payload) →
-        Option (Σ' g, ProductionHistory name θ auth concrete g)
+        Option (Σ' g, ProductionHistory name auth concrete Fixtures.skew g)
   | gs, h, [] => some ⟨gs, h⟩
   | gs, h, (signer, payload) :: rest =>
-      match happ : apply name θ auth concrete Fixtures.hosted gs
-          (Fixtures.actionOf signer payload) with
-      | some (next, .changed _) => extendHistory next (.admit h _ _ happ) rest
-      | some (next, .applied) => extendHistory next (.admit h _ _ happ) rest
+      match happ : apply name auth concrete Fixtures.skew Fixtures.hosted
+          (Fixtures.actionOf name gs signer payload).time gs
+          (Fixtures.actionOf name gs signer payload) with
+      | some (next, .changed) => extendHistory next (.admit h _ _ _ happ) rest
+      | some (next, .applied) => extendHistory next (.admit h _ _ _ happ) rest
       | _ => none
 
 /-- A real history: found a group, open a purchase, open a question bound to it,
 and close it positively. It holds one unspent authorization. -/
 def boundHistory :
     Option (Σ' g, ProductionHistory (Fixtures.names ["alice", "bob"])
-      KelGroups.Vote.legacyThreshold probeAuth concrete g) :=
+      probeAuth concrete Fixtures.skew g) :=
   extendHistory Fixtures.empty KelGroups.History.empty
     (Fixtures.founding 1 [] [2] ++
       [ (1, Fixtures.app (.openPurchase 1))
