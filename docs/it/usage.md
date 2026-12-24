@@ -9,8 +9,11 @@ Serve l'indirizzo del server del gruppo: chiedilo a chi lo tiene, o
 [pagina web](#con-la-pagina-web) o la [riga di comando](#con-la-riga-di-comando);
 i membri di uno stesso gruppo possono usare l'una o l'altra. La pagina ha quello
 che un gruppo fa ogni giorno. Cambiare le regole del gruppo si può solo dalla riga
-di comando. Il programma e la pagina parlano inglese: qui i nomi dei pulsanti e
-dei comandi sono quelli che vedi.
+di comando.
+
+La pagina parla italiano o inglese: segue la lingua del browser, la puoi cambiare
+con la scelta in alto, e la scelta resta in quel browser. Qui i nomi dei pulsanti
+sono quelli della pagina in italiano. Il programma parla inglese.
 
 ## Chi è chi
 
@@ -58,51 +61,51 @@ Apri nel browser l'indirizzo del server. Sul computer dove gira
 
 ### Creare un gruppo
 
-1. Premi **Create my identity**. La pagina mostra il tuo identificativo.
-2. Sotto **Start a new group**, scegli chi deve dire sì a un acquisto, dopo quanti
+1. Premi **Crea la mia identità**. La pagina mostra il tuo identificativo.
+2. Sotto **Crea un nuovo gruppo**, scegli chi deve dire sì a un acquisto, dopo quanti
    giorni senza fare nulla un responsabile smette di contare, e quanti giorni
    aspetta una decisione (vedi [Quando qualcuno sparisce](#quando-qualcuno-sparisce)).
-   Premi **Create the group**.
+   Premi **Crea il gruppo**.
 3. Manda agli altri l'indirizzo che la pagina ha adesso: contiene il gruppo.
 
-Se il server dà un gruppo solo su richiesta, al suo posto trovi **Ask for a new
-group**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **They
-said yes: look again**.
+Se il server dà un gruppo solo su richiesta, al suo posto trovi **Chiedi un nuovo
+gruppo**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **Hanno
+detto sì: guarda di nuovo**.
 
 ### Far entrare le persone
 
-1. Ognuno apre l'indirizzo del gruppo e preme **Create my identity**.
+1. Ognuno apre l'indirizzo del gruppo e preme **Crea la mia identità**.
 2. Manda il proprio identificativo a un responsabile.
-3. Il responsabile lo scrive sotto **Members**, in **Identifier of a new member**, e
-   preme **Add**.
-4. Il nuovo membro preme **Read again**, in fondo alla pagina.
+3. Il responsabile lo scrive sotto **Membri**, in **Identificativo di un nuovo membro**, e
+   preme **Aggiungi**.
+4. Il nuovo membro preme **Rileggi**, in fondo alla pagina.
 
-La pagina non si aggiorna da sola: premi **Read again** per vedere che cosa hanno
+La pagina non si aggiorna da sola: premi **Rileggi** per vedere che cosa hanno
 fatto gli altri. I membri compaiono con le prime lettere del loro identificativo.
-Premi la riga di un membro per dargli un nome che vedi solo tu, con **Save**.
+Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 
 ### Che cosa si preme
 
 | Per | Premi |
 | --- | --- |
-| nominare un responsabile | la sua riga sotto **Members**, poi **Propose as admin**; poi **Approve** sotto **Proposals**: gli altri responsabili, o tu se sei l'unico |
-| registrare i contanti che un membro ti dà | scegli il membro sotto **Record cash**, scrivi la cifra, **They gave me cash** |
-| restituire denaro a un membro | lo stesso, poi **I gave them cash back** |
-| prendere in consegna la cassa di un altro responsabile | scegli quel responsabile sotto **Record cash**, scrivi la cifra, **They handed me the group's cash** |
-| aprire un acquisto | scrivine il nome sotto **Open a purchase**, poi **Open** |
-| partecipare a un acquisto | nell'acquisto, una cifra e **Pledge**; **Change my pledge (0 withdraws it)** finché è in attesa |
-| rispondere a un impegno, da referente | **Accept** o **Refuse** |
-| cambiare un impegno già accettato, da referente | nell'acquisto, la nuova cifra in **New amount** e **Change this pledge** |
-| mettere ai voti un acquisto | **Ask the admins to vote** |
-| votare | **Vote yes** o **Vote no** |
-| richiedere il voto dopo un no | **Ask the admins to vote**, nell'acquisto |
-| pagare il fornitore, da referente | **Pay the supplier**, dopo un sì |
-| rinunciare a un acquisto | il referente preme **Cancel the purchase**; dopo un no, un responsabile qualsiasi preme **Close it and return the pledges** |
-| dare alla cassa comune | sotto **Common fund**, una cifra e **Record a donation** |
-| dividere parte della cassa comune fra tutti | una cifra in **Return to each member**, **Ask the admins to vote**, poi **Vote yes**, poi **Return it now** |
-| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Members**; gli altri premono **Approve** |
-| tornare a contare dopo un silenzio | **I am here**, sotto **Your account** |
-| lasciare il gruppo | **Leave the group** (prima leggi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
+| nominare un responsabile | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
+| registrare i contanti che un membro ti dà | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
+| restituire denaro a un membro | lo stesso, poi **Ho restituito contanti** |
+| prendere in consegna la cassa di un altro responsabile | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato la cassa del gruppo** |
+| aprire un acquisto | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
+| partecipare a un acquisto | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
+| rispondere a un impegno, da referente | **Accetta** o **Rifiuta** |
+| cambiare un impegno già accettato, da referente | nell'acquisto, la nuova cifra in **Nuova cifra** e **Cambia questo impegno** |
+| mettere ai voti un acquisto | **Chiedi il voto ai responsabili** |
+| votare | **Vota sì** o **Vota no** |
+| richiedere il voto dopo un no | **Chiedi il voto ai responsabili**, nell'acquisto |
+| pagare il fornitore, da referente | **Paga il fornitore**, dopo un sì |
+| rinunciare a un acquisto | il referente preme **Annulla l'acquisto**; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
+| dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
+| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
+| tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
+| lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
 
@@ -280,11 +283,12 @@ $ reactivegas --home bruno group approve LETTERE
 
 ## Quando la risposta è no
 
-Un'azione che le regole non permettono è rifiutata con il motivo, in inglese, e
-non resta registrata. Per esempio, un impegno più grande del conto:
+Un'azione che le regole non permettono è rifiutata con il motivo e con che cosa si
+può fare, e non resta registrata. La pagina lo dice nella sua lingua, il programma
+in inglese. Per esempio, un impegno più grande del conto:
 
 ```text
-Refused: The member's account does not hold enough. (balanceTooLow)
+Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
 ```
 
 ## Come si decide
@@ -309,7 +313,8 @@ Le regole si cambiano con `group change-rules`, che prende le stesse tre scelte 
 
 ## Andarsene o essere tolti
 
-Prima sistema il denaro:
+Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
+dicono quanto passa alla cassa comune.
 
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.
@@ -362,19 +367,19 @@ $ reactivegas new-key
 
 Da quel momento il dispositivo perso non firma più nulla. Copia di nuovo il file:
 nemmeno la copia di prima funziona più. Nella pagina web la stessa cosa è
-**Replace my key**.
+**Sostituisci la mia chiave**.
 
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }
 
 La stessa identità si può usare da più computer e browser. Il modo lo scegli tu, e
-puoi cambiarlo quando vuoi. Nella pagina è tutto sotto **Your identity**; i comandi
+puoi cambiarlo quando vuoi. Nella pagina è tutto sotto **La tua identità**; i comandi
 fanno lo stesso, e aprono quello che ha scritto la pagina.
 
 | Dove | Come, nella pagina | Come, con i comandi | Che cosa rischi |
 |---|---|---|---|
 | solo qui | niente da fare | niente da fare | si perde con questo browser o computer |
-| in un file | **Save to a file** | `identity save FILE` | chi ha il file può provarci delle password |
-| sul server | **Leave a copy on the server** | `identity upload NAME` | chi ottiene i dati del server può provarci delle password |
+| in un file | **Salva in un file** | `identity save FILE` | chi ha il file può provarci delle password |
+| sul server | **Lascia una copia sul server** | `identity upload NAME` | chi ottiene i dati del server può provarci delle password |
 
 Il file e la copia vengono chiusi con una password prima di lasciare il tuo computer.
 Il server non può aprire la copia. Però su entrambi si possono provare password
@@ -382,7 +387,7 @@ quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parol
 caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
 dimentichi.
 
-Altrove, aprila sotto **I already have an identity**, oppure con:
+Altrove, aprila sotto **Ho già un'identità**, oppure con:
 
 ```console
 $ reactivegas identity load anna.identity --server https://gas.example.org
@@ -399,7 +404,7 @@ dal dispositivo dove hai sostituito la chiave.
 Un file non riceve mai la chiave nuova, e non funziona più: salvalo di nuovo. I tuoi altri
 browser devono aprire ancora una volta la copia, o il file nuovo.
 
-Per non usare più la copia, premi **Delete the copy on the server** (`identity
+Per non usare più la copia, premi **Cancella la copia sul server** (`identity
 delete-copy`): nessuno la può più aprire. I browser e i computer dove l'avevi già aperta,
 o dove hai aperto un file, continuano a firmare come te. Per tornare a un dispositivo
 solo, cancella la copia e i tuoi file, poi sostituisci la chiave sul dispositivo che

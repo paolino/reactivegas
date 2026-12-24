@@ -49,6 +49,9 @@ admin can then close it, and every pledge is returned, waiting ones too.
 
 ## With the web page
 
+The page speaks English or Italian, after the language of the browser; the choice
+at the top changes it, and stays in that browser.
+
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
 
@@ -98,7 +101,7 @@ line to give them a name that only you see, with **Save**.
 | share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
 | count again after being silent | **I am here**, under **Your account** |
-| leave the group | **Leave the group** (read [Leaving or being removed](#leaving-or-being-removed) first) |
+| leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`.
 
@@ -276,11 +279,12 @@ $ reactivegas --home bruno group approve LETTERS
 
 ## When the answer is no
 
-An action the rules do not allow is refused with its reason and is not recorded.
+An action the rules do not allow is refused with its reason and what can be done,
+and is not recorded. The page says it in its language, the program in English.
 For example, a pledge larger than the account:
 
 ```text
-Refused: The member's account does not hold enough. (balanceTooLow)
+Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
 ```
 
 ## How decisions are made
@@ -305,7 +309,8 @@ choices as `group create`.
 
 ## Leaving or being removed
 
-Settle the money first:
+Settle the money first. The page, before it asks you to confirm, and `group leave`
+say how much goes to the common fund.
 
 - Whatever is left on a member's account when they leave or are removed goes to
   the common fund. Give it back with `money withdraw` before that.

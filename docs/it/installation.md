@@ -4,7 +4,7 @@ Questa pagina è per chi tiene il server di un gruppo o vuole usare la riga di
 comando. A chi usa la pagina web bastano un browser e l'indirizzo del server.
 
 Un solo programma fa da server, da riga di comando e da pagina web. Gira su Linux
-(x86-64) senza installare altro. Il programma e la pagina parlano inglese.
+(x86-64) senza installare altro. Il programma parla inglese; la pagina italiano o inglese, secondo la lingua del browser.
 
 ## Scaricare
 
@@ -60,7 +60,7 @@ location / {
 ```
 
 I membri aprono poi l'indirizzo `https://`. Con un semplice `http://` da un altro
-computer, i pulsanti **Copy** della pagina non possono copiare, e chiedono di
+computer, i pulsanti **Copia** della pagina non possono copiare, e chiedono di
 selezionare il testo.
 
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
@@ -75,7 +75,7 @@ email, e solo le persone che autorizzi potranno creare un gruppo:
 $ reactivegas serve --port 8080 --data gruppo.db --ask-at tu@example.org
 ```
 
-Gli altri trovano nella pagina un modulo, **Ask for a new group**. Scrivono il nome
+Gli altri trovano nella pagina un modulo, **Chiedi un nuovo gruppo**. Scrivono il nome
 del gruppo, chi sono, la sua storia, dove si trova e perché vogliono passare a
 questo sistema. La pagina apre allora un'email per te dal loro programma di posta:
 il server non la vede. L'email finisce con l'identificativo del primo
@@ -87,7 +87,7 @@ Quando vi siete parlati e siete d'accordo, autorizza quell'identificativo, sul s
 $ reactivegas founder allow IDENTIFICATIVO --data gruppo.db
 ```
 
-Quella persona preme nella pagina **They said yes: look again** e può ora creare un
+Quella persona preme nella pagina **Hanno detto sì: guarda di nuovo** e può ora creare un
 gruppo. `founder disallow` ritira un permesso non usato, e `founder list` mostra
 chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla. I
 permessi stanno in `gruppo.db.founders`, accanto al file dei gruppi: copia
