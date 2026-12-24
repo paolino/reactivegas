@@ -136,7 +136,9 @@ open; when it ends, its answer replaces the one not used yet, for that purchase
 or for that amount. An answer already used stays used: a new answer takes back
 neither the ready mark nor a payment, though a no given after the mark still
 lets an admin cancel a purchase that is not paid yet. The command can ask again
-after a yes; the page offers it only after a no.
+after a yes; the page offers it only after a no. A question withdrawn, or asked
+by an admin who then leaves or is removed, is not an answer: an unused earlier
+one stays.
 
 Only admins who are present can vote, and the number of answers needed is the
 group's threshold of the admins present now, never less than one. A vote already

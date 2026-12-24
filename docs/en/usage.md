@@ -50,7 +50,9 @@ cancelling is possible. The exception is a purchase the admins have voted down: 
 admin can then close it, and every pledge is returned, waiting ones too.
 
 When the admins are asked again, the earlier answer stands until the new vote
-ends. Then the new answer replaces it. A payment already made stays made. A no
+ends. Then the new answer replaces it. If the new question is dropped before
+that, because the admin who asked leaves or is removed, the earlier answer
+stays. A payment already made stays made. A no
 given after a purchase is marked ready still lets an admin cancel it, if it is
 not paid yet.
 
