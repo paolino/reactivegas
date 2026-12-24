@@ -76,6 +76,7 @@ it =
       , introduceNone: "nessuno"
       , introduceNote: "I responsabili del nuovo gruppo che sono anche in quello vedono che sei tu. Per loro i due identificativi sono allora una sola persona."
       , member: "sei un membro"
+      , elsewhere: \address -> "su " <> address
       , notMember: "non sei un membro"
       , unsent: "non ancora inviato al server"
       , name: "Un nome per questo gruppo, che vedi solo tu"
@@ -148,7 +149,7 @@ it =
       , putMoney: "Per avere denaro sul conto, dai dei contanti a un responsabile: li registra qui."
       , anotherRecords: "I tuoi contanti li registra un altro responsabile: nessuno registra i propri."
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
-      , silent: "Sei rimasto in silenzio: non conti nei voti finché non firmi qualcosa."
+      , silent: "Sei rimasto in silenzio: non conti nei voti finché non premi Ci sono."
       , present: "Ci sono"
       }
   , purchase:
@@ -170,9 +171,12 @@ it =
       , accept: "Accetta"
       , refuse: "Rifiuta"
       , ask: "Chiedi il voto ai responsabili"
-      , pay: "Paga il fornitore"
+      , pay: \total -> "Paga il fornitore: " <> total
       , close: "Chiudi e restituisci gli impegni"
       , cancel: "Annulla l'acquisto"
+      , votedOn: \voted now -> "I responsabili hanno votato su " <> voted <> ". Il totale adesso è " <> now <> "."
+      , changedYours: \by from to -> by <> " ha cambiato il tuo impegno da " <> from <> " a " <> to <> "."
+      , votedWithout: \names -> "Il voto è passato senza " <> names <> ", in silenzio da troppo tempo per contare."
       }
   , vote:
       { tally: \yes no -> "Sì: " <> yes <> ". No: " <> no <> "."
@@ -213,9 +217,10 @@ it =
       { title: "Proposte"
       , none: "Nessuna proposta aperta."
       , by: \name approvers -> "Proposta da " <> name <> ". Approvata da " <> approvers <> "."
-      , takesEffect: \time -> "Ha effetto tra " <> time <> " se nessuno di quelli in silenzio firma."
+      , takesEffect: \time -> "Ha effetto tra " <> time <> " se nessuno di quelli in silenzio torna."
       , approve: "Approva"
       , yoursCounts: "Adesso non la vota nessun altro: basta il tuo sì, premi Approva."
+      , waitsFor: \names -> "Aspetta l'approvazione di " <> names <> "."
       , remove: \name -> "Togliere " <> name <> " dal gruppo"
       , grant: \name -> "Nominare " <> name <> " responsabile"
       , revoke: \name -> "Revocare il ruolo di responsabile a " <> name
@@ -252,7 +257,8 @@ it =
       , sameIdentifier: "L'identificativo del gruppo è anche il tuo, che l'hai creato:"
       }
   , missing:
-      { pledgesWaiting: "Prima accetta o rifiuta gli impegni in attesa."
+      { pledgesWaiting: "Per pagare il fornitore, prima accetta o rifiuta gli impegni in attesa."
+      , cancelWaiting: "Per annullare l'acquisto, prima accetta o rifiuta gli impegni in attesa."
       , fundNegative: "Si aspetta una donazione: la cassa comune è sotto zero."
       , fundShort: \total -> "La cassa comune ha meno di " <> total <> ", quanto serve per darli a ogni membro."
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
@@ -266,7 +272,7 @@ it =
       { identifierCopied: "Identificativo copiato."
       , emailCopied: "Email copiata."
       , groupCopied: "Identificativo del gruppo copiato."
-      , savedToFile: "La tua identità è salvata in un file. Aprilo in un altro browser con la password."
+      , savedToFile: "La tua identità è salvata in un file. Aprilo in un altro browser con la password. La password non resta qui: per premere anche Lascia una copia sul server, scrivila di nuovo."
       , copyLeft: "Sul server c'è una copia chiusa. Aprila in un altro browser con quel nome e quella password."
       , copyDeleted: "La copia sul server è cancellata. La tua identità è ancora in questo browser."
       , olderSent: "Il server aveva una tua chiave vecchia in questo gruppo: quella nuova è stata mandata di nuovo."
@@ -274,7 +280,7 @@ it =
       , identityHere: "La tua identità è in questo browser."
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
       , canVote: "Ora i responsabili possono votare."
-      , paid: "Pagato con i contanti che tieni."
+      , paid: \total -> "Pagati " <> total <> " con i contanti che tieni."
       , pledgeAccepted: "Impegno accettato."
       , pledgeRefused: "Impegno rifiutato e restituito."
       , pledged: "Impegno registrato."
@@ -298,7 +304,7 @@ it =
       , downloaded: "Tutto il gruppo è in un file."
       , started: "Il gruppo è qui. I suoi membri continuano a questo indirizzo, ognuno con la sua identità."
       , alreadyHere: "Questo server ha già il gruppo."
-      , identityWaiting: "La tua identità è qui. Questo server non ne accetta ancora le chiavi: se il gruppo si è spostato qui, fallo ripartire dal suo file."
+      , identityWaiting: "La tua identità è qui. Questo server non ha ancora il tuo gruppo: se il gruppo si è spostato qui, fallo ripartire dal suo file."
       }
   , moved:
       { download: "Scarica tutto il gruppo"
@@ -323,6 +329,10 @@ it =
       , memberAlready: "Se sei già un membro di questo gruppo, per esempio perché si è spostato qui, apri il file della tua identità invece di crearne una nuova."
       , untakenTitle: "Questo server non accetta la tua chiave per questo gruppo"
       , untaken: "Se i responsabili hanno appena spostato qui il gruppo, va fatto ripartire qui dal suo file, qui sotto. Se hai sostituito la chiave altrove, porta qui quella nuova."
+      , notHereTitle: "Questo gruppo non è su questo server"
+      , notHere: "Se i responsabili l'hanno appena spostato qui, va fatto ripartire qui dal suo file, qui sotto."
+      , knownAt: \address -> "Questo browser lo conosce su " <> address <> "."
+      , keyReplaced: "Hai sostituito la chiave altrove. Porta qui quella nuova, da un file o dalla copia sul server."
       }
 
   , problem:

@@ -124,6 +124,7 @@ import KelGroups.Reading qualified as Reading (Stopped (NoKeyYet))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
+import Reactivegas.Changes qualified as Changes
 import Reactivegas.Identity (
     Purpose (..),
     holdsKey,
@@ -144,6 +145,7 @@ import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
+import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
 
 -- | A question that cannot be answered: a name and a sentence.
@@ -178,15 +180,22 @@ parse = withObject "question" $ \o -> do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 seen <- seenBy (readerOf who keys) asked kels group headDigest
                 let voted = Group.place (latest seen)
+                    steps = walk seen
+                    changes = Changes.changesOf who steps
                 unless (isNothing served || served == fmap addressText voted) $ Left moved
                 pure $
                     encodeGroup
                         seen
+                        steps
                         ( maybe
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
                             (mine :: Maybe Text)
                             <> ["movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)]
+                            <> [ "votedTotals" .= Changes.votedTotals changes
+                               , "votedWithout" .= Changes.votedWithout changes
+                               , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
+                               ]
                         )
         "place" -> do
             written <- o .: "written"
@@ -373,6 +382,13 @@ parse = withObject "question" $ \o -> do
         "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where
+    pledgeChange c =
+        object
+            [ "purchase" .= Changes.purchase c
+            , "by" .= Changes.changedBy c
+            , "from" .= Changes.was c
+            , "to" .= Changes.became c
+            ]
     seenBy me now kels group headDigest =
         first notRead (seeGroup me now kels group headDigest)
     notRead e = Trouble (notReadName e) (unreadable e)
@@ -469,8 +485,8 @@ wire =
     either error id . eitherDecode . encodingToLazyByteString . encodeSignedEvent
 
 -- | A group and its money at a time, for pages and scripts.
-encodeGroup :: Seen -> [Pair] -> Value
-encodeGroup seen@Seen{time, latest = g, money = m, notCounted, comesFrom} more =
+encodeGroup :: Seen -> [Step] -> [Pair] -> Value
+encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more =
     object $
         more
             <> [ "time" .= time
@@ -487,7 +503,7 @@ encodeGroup seen@Seen{time, latest = g, money = m, notCounted, comesFrom} more =
                , "over" .= map ended (over past)
                ]
   where
-    past = Movements.history seen
+    past = Movements.historyFrom steps
     movement Movement{movedAt, movedBy, cause, entries} =
         object $
             [ "time" .= movedAt

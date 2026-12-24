@@ -125,8 +125,8 @@ line to give them a name that only you see, with **Save**.
 | put a purchase to the vote | **Ask the admins to vote** |
 | vote | **Vote yes** or **Vote no** |
 | ask the admins again after a no | **Ask the admins to vote**, in the purchase |
-| pay the supplier, as the buyer | **Pay the supplier**, after a yes |
-| give up a purchase | the buyer presses **Cancel the purchase**; after a no, any admin presses **Close it and return the pledges** |
+| pay the supplier, as the buyer | **Pay the supplier**, after a yes: the button says how much |
+| give up a purchase | the buyer presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
 | add to the common fund | under **Common fund**, an amount and **Record a donation** |
 | share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
@@ -136,6 +136,17 @@ line to give them a name that only you see, with **Save**.
 | leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`.
+
+The page says what changed without you, and `group show` says the first three of
+these too:
+
+- When pledges change after the admins started voting, the purchase shows the total
+  they voted on beside the present one.
+- When the buyer changes your pledge, the purchase says who did, from what to what,
+  until you do something in the group.
+- When a vote passes because an admin had been silent too long to count, the
+  purchase names them.
+- A proposal you cannot approve says whose approval it waits for.
 
 Your secret is in that browser, for that address. Clearing the browser's data loses
 it, and an admin of each group then has to add your new identifier. See [your identity
@@ -399,11 +410,15 @@ Each member goes on with the identity they had, and everything is as it was:
 balances, open purchases, votes and admins. With the commands `group follow` does it.
 
 In the page, a browser keeps your identity for one address only. On the old page,
-save it to a file under **Your identity**. Then open the new address, where the old
-page links to, and open the file there: under **I already have an identity**, or,
+first save it to a file under **Your identity**. Then follow the old page's link to
+the new address, and open the file there: under **I already have an identity**, or,
 if that browser already has an identity there, under **Open a file or the copy on the
 server**. A copy of your identity left on the old server stays there: leave a new one
 on the new server.
+
+Until the group has been started there, the new address says that the group is not on
+that server. A group of yours that did not move stays where it was: under **Your
+groups** the new server lists it with the address it is on and a link to it.
 
 ### If the old server is gone
 

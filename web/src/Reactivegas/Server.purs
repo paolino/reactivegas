@@ -64,17 +64,19 @@ wrongKeys =
 -- | Sign a new challenge of the server with each key the identity could
 -- | have, until it takes one.
 signIn :: Array String -> Entry -> Aff (Either Trouble Actor)
-signIn secrets entry = go 0 >>= case _ of
+signIn secrets entry = go 0 wrongKeys.detail >>= case _ of
   -- Who waits to be added can lose the place to another: the first event,
   -- which asked to join, takes one again
   Left t
     | t.error == wrongKeys.error
     , Just { event, request: Just _, sent: true } <- entry.pending
-    , Right (json :: Json) <- parsed event -> offer json *> go 0
+    , Right (json :: Json) <- parsed event -> offer json *> go 0 wrongKeys.detail
   answer -> pure answer
   where
-  go :: Int -> Aff (Either Trouble Actor)
-  go attempt = do
+  -- What the server says of the keys it does not take is kept: that the
+  -- group is not there, or that one of them is a key used before
+  go :: Int -> String -> Aff (Either Trouble Actor)
+  go attempt word = do
     name <- liftEffect Browser.host
     map (_ >>= parsed) (request (Browser.post "/challenges" "{}"))
       >>>= \({ challenge } :: { challenge :: String }) ->
@@ -90,14 +92,16 @@ signIn secrets entry = go 0 >>= case _ of
           )
           >>>= (pure <<< decoded)
           >>>= \({ signature } :: { signature :: Maybe String }) -> case signature of
-            Nothing -> pure (Left wrongKeys)
+            Nothing -> pure (Left wrongKeys { detail = word })
             Just s -> do
               answer <- request $ Browser.post "/sessions"
                 (stringify (encodeJson { reader: entry.identity, challenge, signature: s }))
               case answer >>= parsed of
                 -- The first two keys are those of the newest secret
                 Right ({ session } :: { session :: String }) -> pure (Right { entry, secrets, session, older: attempt >= 2 })
-                Left { error: "notProven" } -> go (attempt + 1)
+                Left { error: "notProven", detail } -> go (attempt + 1)
+                  if detail == "notHere" || detail == "olderKey" then detail
+                  else word
                 Left t -> pure (Left t)
 
 get :: forall a. (String -> Either Trouble a) -> Actor -> String -> Aff (Either Trouble a)

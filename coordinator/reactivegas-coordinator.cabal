@@ -30,6 +30,7 @@ library
   import:          shared
   hs-source-dirs:  src
   exposed-modules:
+    Reactivegas.Changes
     Reactivegas.Identity
     Reactivegas.Json
     Reactivegas.Locked
@@ -40,6 +41,7 @@ library
     Reactivegas.Request
     Reactivegas.Rules
     Reactivegas.Sentences
+    Reactivegas.Walk
     Reactivegas.Whole
 
   build-depends:
@@ -171,6 +173,7 @@ executable reactivegas
     Reactivegas.Limits
     Reactivegas.Move
     Reactivegas.Options
+    Reactivegas.Proof
     Reactivegas.Report
     Reactivegas.Run
     Reactivegas.Serve

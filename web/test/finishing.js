@@ -12,6 +12,9 @@ async (page, past, loader, sweeping, people, T) => {
     await idle(w);
   };
   const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
+  // what is paid is part of the button and of the answer
+  const paying = new RegExp("^" + T.purchase.pay(""));
+  const paid = new RegExp("^" + T.done.paid("\n").split("\n")[0]);
   const again = (w) => press(w, card(w, T.group.title), T.group.readAgain);
   const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
@@ -187,8 +190,8 @@ async (page, past, loader, sweeping, people, T) => {
   await beans().getByText(T.purchase.voting).waitFor();
   await press(gina, beans(), T.vote.yes);
   await beans().getByText(T.purchase.votedYes).waitFor();
-  await press(gina, beans(), T.purchase.pay);
-  await said(gina, T.done.paid);
+  await press(gina, beans(), paying);
+  await said(gina, paid);
 
   check(problems.length === 0, JSON.stringify(problems));
   await close();

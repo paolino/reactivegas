@@ -23,6 +23,18 @@ export const under = (prefix) => () =>
     .filter((name) => name.startsWith(prefix))
     .map((name) => ({ key: name.slice(prefix.length), value: localStorage.getItem(name) }));
 
+// The server at an address that came from a file, a list or a server, as a
+// link may use it: only a web address. Nothing else becomes a link, or a
+// `javascript:` one would run here, with the keys.
+export const webOrigin = (address) => {
+  try {
+    const at = new URL(address);
+    return at.protocol === "http:" || at.protocol === "https:" ? at.origin : "";
+  } catch {
+    return "";
+  }
+};
+
 // The server's address, and the part of it a sign-in names.
 export const origin = () => location.origin;
 export const host = () => location.host;

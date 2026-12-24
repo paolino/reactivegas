@@ -17,6 +17,7 @@ module Reactivegas.Browser
   , pageAddress
   , copy
   , mailto
+  , webOrigin
   , nowExactly
   , plain
   , chosenFile
@@ -67,6 +68,9 @@ foreign import setLanguage :: String -> Effect Unit
 
 -- | The link that opens an email: to whom, about what, and its text.
 foreign import mailto :: String -> String -> String -> String
+
+-- | The server at this address, or nothing if it is not a web address.
+foreign import webOrigin :: String -> String
 
 -- | Milliseconds since 1970.
 foreign import nowExactly :: Effect Number

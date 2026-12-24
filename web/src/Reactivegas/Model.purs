@@ -87,6 +87,12 @@ type View =
   , rules :: { config :: Settings }
   , proposals :: Array Proposal
   , notCounted :: Array NotCounted
+  -- | What was accepted when the admins began voting on each purchase
+  , votedTotals :: Object Number
+  -- | The admins who did not count when a purchase's vote passed
+  , votedWithout :: Object (Array String)
+  -- | The reader's pledges another changed since the reader last signed
+  , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number }
   -- who let this person in, until somebody else signs what they saw too
   , comesFrom :: Maybe String
   -- | Where the group is opened now, if it has moved from this server

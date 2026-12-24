@@ -13,7 +13,7 @@ import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Traversable (for, traverse)
-import Data.Tuple (Tuple(..), snd)
+import Data.Tuple (Tuple(..), fst, snd)
 import Effect.Aff (attempt)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
@@ -54,7 +54,9 @@ type State =
   -- | The server says this person does not read the group in view
   , outside :: Boolean
   -- | It takes none of the keys kept for the group in view
-  , untaken :: Boolean
+  -- | Why this server takes none of one's keys for the group in view, in its
+  -- word, which can be none
+  , untaken :: Maybe String
   -- | The server the person is about to propose to move the group to
   , moving :: Maybe Moving.Place
   -- | Whom to ask before this server takes a group in
@@ -131,7 +133,7 @@ app = H.mkComponent
       , group: Nothing
       , loaded: Nothing
       , outside: false
-      , untaken: false
+      , untaken: Nothing
       , moving: Nothing
       , permission: Nothing
       , standings: Object.empty
@@ -281,7 +283,7 @@ act = case _ of
     look
   CloseGroup -> working do
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
-    H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, untaken = false, moving = Nothing, adding = Nothing, leaving = false }
+    H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, untaken = Nothing, moving = Nothing, adding = Nothing, leaving = false }
     look
   Refresh -> working do
     synced
@@ -357,8 +359,11 @@ act = case _ of
               signUnless (payable entry.identity p _.problem.nothingSent) (const "")
                 (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
             after <- H.get
+            let
+              held = maybe [] _.view.money.purchases after.loaded
+              total = accepted (fromMaybe p (Array.find (\x -> x.purchase == p.purchase) held))
             when (isNothing after.trouble) $
-              signUnless (payable entry.identity p _.problem.notPaid) _.done.paid
+              signUnless (payable entry.identity p _.problem.notPaid) (\w -> w.done.paid (w.amount total))
                 (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
   Copy what text -> do
     done <- liftAff (Browser.copy text)
@@ -366,6 +371,10 @@ act = case _ of
     else do
       complain _.problem.cannotCopy
       H.modify_ _ { uncopied = true }
+
+-- | What the accepted pledges of a purchase come to.
+accepted :: Purchase -> Number
+accepted p = Array.foldl (+) 0.0 (Object.values p.accepted)
 
 -- | Why this purchase cannot be paid by this person on this group, if it
 -- | cannot.
@@ -454,7 +463,7 @@ lookForStandings = do
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
-  H.modify_ _ { group = Just id, loaded = Nothing, outside = false, untaken = false, moving = Nothing, permission = Nothing, adding = Nothing, leaving = false }
+  H.modify_ _ { group = Just id, loaded = Nothing, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, leaving = false }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -465,7 +474,7 @@ inView = do
 
 refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
-  H.modify_ _ { untaken = false }
+  H.modify_ _ { untaken = Nothing }
   inView >>= case _ of
     Nothing -> arrived
     Just entry -> do
@@ -489,7 +498,7 @@ refresh = do
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
               H.modify_ _ { loaded = Nothing, outside = true }
         Left t -> do
-          H.modify_ _ { untaken = t.error == Server.wrongKeys.error }
+          H.modify_ _ { untaken = untakenBy t }
           failed t
 
 -- | There is no identity here for the group in view, but there may be one kept
@@ -512,8 +521,11 @@ arrived = do
               _ <- reload
               H.modify_ _ { loaded = Nothing, outside = true }
         Left t -> do
-          H.modify_ _ { loaded = Nothing, untaken = t.error == Server.wrongKeys.error }
+          H.modify_ _ { loaded = Nothing, untaken = untakenBy t }
           unless (t.error == Server.wrongKeys.error) (failed t)
+
+untakenBy :: Trouble -> Maybe String
+untakenBy t = if t.error == Server.wrongKeys.error then Just t.detail else Nothing
 
 -- | Give this server the file of a group its admins moved here.
 startFromFile :: forall o m. MonadAff m => Handler o m
@@ -849,11 +861,10 @@ forget = H.modify_ \s -> s
 -- | Keep here what a file or a copy has.
 take :: forall o m. MonadAff m => Kept -> Handler o m
 take what = do
-  server <- H.gets _.server
   names <- H.gets _.names
   liftEffect do
     Home.addSecrets what.secrets
-    Home.addPlaces (moved server what.identities)
+    Home.addPlaces what.identities
   let all = Object.union names what.names
   H.modify_ _ { names = all }
   keep "names" (encodeJson all)
@@ -866,29 +877,44 @@ moved server places =
   if Array.length (Array.nub (map _.server places)) == 1 then map (_ { server = server }) places
   else places
 
+refusedKeys :: forall a. Either Trouble a -> Boolean
+refusedKeys = either (eq Server.wrongKeys.error <<< _.error) (const false)
+
+-- | The server has no history of this identity: its group is not there.
+notHere :: forall a. Either Trouble a -> Boolean
+notHere = either (\t -> t.error == Server.wrongKeys.error && t.detail == "notHere") (const false)
+
 -- | Use here what was opened, beside what this browser has of it.
 settle :: forall o m. MonadAff m => Kept -> Handler o m
 settle what = do
   home <- reload
   server <- H.gets _.server
+  -- Each identity that may be of this server is asked of it. One whose group
+  -- is not here stays where it was, so that its link is kept
+  asked <- liftAff $ for (Array.zip what.identities (moved server what.identities)) \(Tuple kept p) ->
+    if p.server /= server then pure (Tuple kept Nothing)
+    else
+      Server.signIn what.secrets
+        { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
+        <#> \answer -> Tuple (if notHere answer then kept else p) (Just answer)
   let
-    onIt = Array.filter (\p -> p.server == server) (moved server what.identities)
+    places = map fst asked
+    tried = Array.mapMaybe snd asked
+    onIt = tried
     -- Kept for another address: this server may not have its group yet, so
     -- that it takes none of these keys does not show them old
-    elsewhere = Array.any (\p -> p.server /= server) what.identities
-  tried <- liftAff $ for onIt \p -> Server.signIn what.secrets
-    { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
-  let
-    refusedHere = Array.any (either (eq Server.wrongKeys.error <<< _.error) (const false)) tried
+    elsewhere = Array.any (\p -> p.server /= server) places
+    refusedHere = Array.any (\answer -> refusedKeys answer && not (notHere answer)) tried
+    usedBefore = Array.any (either (\t -> t.error == Server.wrongKeys.error && t.detail == "olderKey") (const false)) tried
     opened = Array.mapMaybe hush tried
     silent = Array.head (Array.mapMaybe (either Just (const Nothing)) tried)
     shared = Array.any (_ `Array.elem` home.secrets) what.secrets
   if not (Array.null home.entries) && not shared then complain _.problem.somebodyElse
-  else if refusedHere && Array.null opened && not elsewhere then failed { error: "oldKeys", detail: "" }
+  else if Array.null opened && (usedBefore || refusedHere && not elsewhere) then failed { error: "oldKeys", detail: "" }
   else case silent of
     Just t | Array.null opened && not (elsewhere && t.error == Server.wrongKeys.error) -> failed t
     _ -> do
-      take what
+      take what { identities = places }
       forget
       synced
       refresh
@@ -972,33 +998,51 @@ render st = HH.main_ $
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
 
 groupView :: forall m. State -> String -> Array (Html m)
-groupView st g
-  | st.untaken && isNothing st.loaded =
-      [ card st.words.moved.untakenTitle
-          [ note st.words.moved.untaken
-          , HH.code_ [ HH.text g ]
-          , row [ button st Refresh st.words.group.readAgain, button st CloseGroup st.words.group.another ]
-          ]
-      , startCard st
-      ]
-  | otherwise =
-      case Home.entryOf st.server g st.home, st.loaded of
-        Nothing, _ ->
-          [ card w.groups.joinTitle
-              ( [ note w.groups.joinExplain
-                , note w.moved.memberAlready
-                , HH.code_ [ HH.text g ]
-                ]
-                  <> introduceField st g
-                  <> [ row [ button st AskToJoin w.groups.ask, button st CloseGroup w.groups.title ] ]
-              )
-          ]
-        Just entry, Just l -> groupPage st entry.identity l
-        Just entry, Nothing
-          | st.outside -> [ outsideCard st entry ]
-          | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
-      where
-      w = st.words
+groupView st g = case st.untaken, st.loaded of
+  Just "notHere", Nothing ->
+    [ card st.words.moved.notHereTitle
+        ([ note st.words.moved.notHere ] <> known <> about)
+    , startCard st
+    ]
+  Just "olderKey", Nothing ->
+    [ card st.words.moved.untakenTitle ([ note st.words.moved.keyReplaced ] <> about) ]
+  Just _, Nothing ->
+    [ card st.words.moved.untakenTitle ([ note st.words.moved.untaken ] <> about)
+    , startCard st
+    ]
+  _, _ -> read
+  where
+  about =
+    [ HH.code_ [ HH.text g ]
+    , row [ button st Refresh st.words.group.readAgain, button st CloseGroup st.words.group.another ]
+    ]
+  w = st.words
+  known = maybe []
+    (\e -> [ note (w.moved.knownAt e.server), row [ thereLink w e.server e.group ] ])
+    (Array.find (\e -> e.group == g && e.server /= st.server) st.home.entries)
+  read =
+    case Home.entryOf st.server g st.home, st.loaded of
+      Nothing, _ ->
+        [ card w.groups.joinTitle
+            ( [ note w.groups.joinExplain
+              , note w.moved.memberAlready
+              , HH.code_ [ HH.text g ]
+              ]
+                <> introduceField st g
+                <> [ row [ button st AskToJoin w.groups.ask, button st CloseGroup w.groups.title ] ]
+            )
+        ]
+      Just entry, Just l -> groupPage st entry.identity l
+      Just entry, Nothing
+        | st.outside -> [ outsideCard st entry ]
+        | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
+
+-- | The way to the group on another server. The address was kept or received:
+-- | it is a link only if it is a web address.
+thereLink :: forall m. Words -> String -> String -> Html m
+thereLink w address group = case Browser.webOrigin address of
+  "" -> HH.text ""
+  server -> HH.a [ cls "button", HP.href (server <> "/#group=" <> group) ] [ HH.text w.moved.openThere ]
 
 outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
@@ -1197,8 +1241,8 @@ startRows st =
 -- | The person's groups on this server.
 groupsCard :: forall m. State -> Html m
 groupsCard st = card w.groups.title
-  if Array.null mine then [ note w.groups.none ]
-  else map
+  if Array.null mine && Array.null elsewhere then [ note w.groups.none ]
+  else (map elsewhereRow elsewhere <> _) $ map
     ( \e -> row
         [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
         , HH.span [ cls "note" ] [ HH.text (maybe "" standing (Object.lookup e.identity st.standings)) ]
@@ -1209,6 +1253,13 @@ groupsCard st = card w.groups.title
   where
   w = st.words
   mine = Home.here st.server st.home
+  elsewhere = Array.nubBy (comparing _.group)
+    (Array.filter (\e -> e.server /= st.server && not (Array.any (\m -> m.group == e.group) mine)) st.home.entries)
+  elsewhereRow e = row
+    [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
+    , HH.span [ cls "note" ] [ HH.text (w.groups.elsewhere e.server) ]
+    , thereLink w e.server e.group
+    ]
   standing = case _ of
     Member -> w.groups.member
     NotMember -> w.groups.notMember
@@ -1324,7 +1375,8 @@ settingsFields st =
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =
   [ HK.div_ $
-      maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
+      [ Tuple "title" (HH.h2 [ cls "group-name" ] [ HH.text (groupCalled st.names l.group) ]) ]
+        <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
         <> [ Tuple "me" mine ]
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
@@ -1361,9 +1413,9 @@ groupPage st reader l =
 
   movedCard url = card w.moved.title
     [ note (w.moved.gone url)
-    , row [ HH.a [ cls "button", HP.href (url <> "/#group=" <> l.group) ] [ HH.text w.moved.openThere ] ]
     , note w.moved.takeIdentity
     , note w.moved.notThereYet
+    , row [ thereLink w url l.group ]
     , row [ button st DownloadGroup w.moved.download ]
     ]
 
@@ -1393,7 +1445,7 @@ groupPage st reader l =
       paying = May.pay v me p
       closingIt = May.close v me p
       cancelling = if closingIt == Offered then NotYours else May.cancel v me p
-      total = Array.foldl (+) 0.0 (Object.values p.accepted)
+      total = accepted p
       outcome = decided v target
       questions = questionsOn v target
       event t = money (encodeJson { t, purchase: p.purchase })
@@ -1410,6 +1462,16 @@ groupPage st reader l =
                   else w.purchase.collecting
             )
         ]
+          <> Array.mapMaybe
+            ( \voted ->
+                if voted == total then Nothing
+                else Just (note (w.purchase.votedOn (w.amount voted) (w.amount total)))
+            )
+            (Array.fromFoldable (Object.lookup p.purchase v.votedTotals))
+          <> map (\silent -> note (w.purchase.votedWithout (voters silent)))
+            (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
+          <> map (\c -> note (w.purchase.changedYours (name c.by) (w.amount c.from) (w.amount c.to)))
+            (Array.filter (\c -> c.purchase == p.purchase) v.pledgesChanged)
           <> map
             ( \(Tuple u a) ->
                 if isOwner then
@@ -1435,7 +1497,7 @@ groupPage st reader l =
           <> (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (name p.referente)) ] else [])
           <> Array.concatMap (\q -> voting q.question q.yes q.no) questions
           <> offered (May.askVote v me p) [ row [ button st (AskVote ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
-          <> offered paying [ row [ button st (Pay p) w.purchase.pay ] ]
+          <> offered paying [ row [ button st (Pay p) (w.purchase.pay (w.amount total)) ] ]
           <> offered closingIt [ row [ button st (Sign _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
           <> offered cancelling [ row [ button st (Sign _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
           <> instead w [ pledging, accepting, paying, cancelling ]
@@ -1597,6 +1659,7 @@ groupPage st reader l =
       ( \p ->
           let
             may = May.approve v me p
+            waiting = Array.filter (\u -> u /= me && May.approve v u p) v.members
           in
             HH.div [ cls "proposal" ]
               [ HH.p_ [ HH.text (Tell.change w st.names p.change) ]
@@ -1605,6 +1668,7 @@ groupPage st reader l =
                       <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
                   )
               , if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
+              , if may || me == "" || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters waiting))
               , if may then row [ button st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
                 else HH.text ""
               ]
@@ -1642,13 +1706,14 @@ groupPage st reader l =
       ]
 
   groupCard = card w.group.title $
-    [ note w.group.share ] <> identifiers
+    (if isJust v.movedTo then [] else [ note w.group.share ]) <> identifiers
       <>
-        [ row
-            [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier
-            , button st Refresh w.group.readAgain
-            , button st CloseGroup w.group.another
-            ]
+        [ row $
+            (if isJust v.movedTo then [] else [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier ])
+              <>
+                [ button st Refresh w.group.readAgain
+                , button st CloseGroup w.group.another
+                ]
         ]
       <> offered (May.leave v me)
         ( if st.leaving then
@@ -1697,6 +1762,7 @@ instead w = map (note <<< lacking w) <<< May.missing
 lacking :: Words -> Missing -> String
 lacking w = case _ of
   PledgesWaiting -> w.missing.pledgesWaiting
+  CancelWaiting -> w.missing.cancelWaiting
   FundNegative -> w.missing.fundNegative
   FundShort total -> w.missing.fundShort (w.amount total)
   LastAdmin -> w.missing.lastAdmin

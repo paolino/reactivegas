@@ -82,6 +82,8 @@ type Words =
       , introduceNone :: String
       , introduceNote :: String
       , member :: String
+      -- the address of the other server
+      , elsewhere :: String -> String
       , notMember :: String
       , unsent :: String
       , name :: String
@@ -178,9 +180,16 @@ type Words =
       , accept :: String
       , refuse :: String
       , ask :: String
-      , pay :: String
+      -- the total it takes
+      , pay :: String -> String
       , close :: String
       , cancel :: String
+      -- the total voted on, and the one it is now
+      , votedOn :: String -> String -> String
+      -- who changed it, from what, to what
+      , changedYours :: String -> String -> String -> String
+      -- the admins who did not count
+      , votedWithout :: String -> String
       }
   , vote ::
       { tally :: String -> String -> String
@@ -224,6 +233,7 @@ type Words =
       , takesEffect :: String -> String
       , approve :: String
       , yoursCounts :: String
+      , waitsFor :: String -> String
       , remove :: String -> String
       , grant :: String -> String
       , revoke :: String -> String
@@ -263,6 +273,7 @@ type Words =
       }
   , missing ::
       { pledgesWaiting :: String
+      , cancelWaiting :: String
       , fundNegative :: String
       , fundShort :: String -> String
       , lastAdmin :: String
@@ -283,7 +294,7 @@ type Words =
       , identityHere :: String
       , identityOld :: String
       , canVote :: String
-      , paid :: String
+      , paid :: String -> String
       , pledgeAccepted :: String
       , pledgeRefused :: String
       , pledged :: String
@@ -334,6 +345,10 @@ type Words =
       , memberAlready :: String
       , untakenTitle :: String
       , untaken :: String
+      , notHereTitle :: String
+      , notHere :: String
+      , knownAt :: String -> String
+      , keyReplaced :: String
       }
   , problem ::
       { copyName :: String
@@ -501,6 +516,9 @@ refused words trouble
   -- where the group went is part of what is to be done about it
   | trouble.error == "movedAway" = words.problem.movedTo trouble.detail
   | trouble.error == "notMovedHere" && trouble.detail /= "" = words.problem.movedElsewhere trouble.detail
+  -- the server says which of the two it is, when it can
+  | trouble.error == "wrongKeys" && trouble.detail == "notHere" = words.moved.notHereTitle <> "."
+  | trouble.error == "wrongKeys" && trouble.detail == "olderKey" = words.refusals.notProven
   | otherwise =
       fromMaybe (words.problem.other trouble.error)
         (Object.lookup trouble.error (Object.fromHomogeneous words.refusals))

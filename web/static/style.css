@@ -48,6 +48,9 @@ summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 
 summary .who { font-weight: 600; overflow-wrap: anywhere; }
 summary .note { grid-column: 1 / -1; }
 .proposal { border-top: 1px solid var(--line); padding: .5rem 0; }
+.group-name { font-size: 1.3rem; margin: 0 0 .6rem; }
+/* a request is long and nobody reads it: it is copied with the button under it */
+code.request { max-height: 6rem; overflow-y: auto; }
 /* what moved the money, and the purchases that are over: one block a line */
 .past { list-style: none; margin: 0; padding: 0; }
 .past li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; border-top: 1px solid var(--line); padding: .5rem 0; }

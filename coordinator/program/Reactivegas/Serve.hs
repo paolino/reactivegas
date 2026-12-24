@@ -31,6 +31,7 @@ import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
 import Reactivegas.Limits (largest, upTo)
+import Reactivegas.Proof (sayWhy)
 import System.Directory (doesFileExist, makeAbsolute)
 import System.Environment (getExecutablePath)
 import System.Exit (die)
@@ -91,7 +92,7 @@ serve port listen db web contact given = do
     bracket (openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
-            handle cannotListen . Warp.runSettings settings . small . copies . asked $
+            handle cannotListen . Warp.runSettings settings . small . copies . asked . sayWhy kels $
                 kelApp access kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
   where
     -- Said for whoever starts the server; anything else is as it was

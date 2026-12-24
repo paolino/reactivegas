@@ -60,6 +60,7 @@ import Keri.Kel qualified as Keri
 import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Backup (backup)
+import Reactivegas.Changes (changesOf)
 import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
 import Reactivegas.Home (Home (..), Mine (..), changeHome, createHome, homeFolder, readHome)
@@ -102,6 +103,7 @@ import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, repor
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
+import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
 import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, isEOF, openBinaryTempFile, stderr, stdin)
@@ -921,8 +923,9 @@ inGroup folder h = \case
                 for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
                 for_ (Reading.comesFrom (within seen)) $ \who ->
                     T.putStrLn ("What you see here comes from " <> called h who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
+                let mine = changesOf (identity (held (me a))) (walk (within seen))
                 mapM_ T.putStrLn $
-                    report (called h) (within seen)
+                    report (called h) mine (within seen)
     List' -> listGroups folder h
     NameGroup name -> do
         m <- chosen h

@@ -565,6 +565,23 @@ main = hspec $
                            , "+10.00 10.00 deposit, recorded by me"
                            ]
 
+        it "shows what was voted beside what would be paid, and who changed a pledge" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "bruno" ["purchase", "pledge", "oil", "20"] "pledged"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
+            before <- output w "bruno" ["group", "show"]
+            before `shouldNotSatisfy` ("The admins voted on" `isInfixOf`)
+            says w "anna" ["purchase", "change", "oil", "23", "--member", "bruno"] "23.00"
+            says w "bruno" ["group", "show"] "The admins voted on 20.00. The total is now 23.00."
+            says w "bruno" ["group", "show"] "anna changed your pledge from 20.00 to 23.00."
+            other <- output w "anna" ["group", "show"]
+            other `shouldSatisfy` ("The admins voted on 20.00. The total is now 23.00." `isInfixOf`)
+            other `shouldNotSatisfy` ("changed your pledge" `isInfixOf`)
+
         it "sends nobody to another admin for an account they record cash for" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             bruno <- identifier w "bruno"

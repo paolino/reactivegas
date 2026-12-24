@@ -139,7 +139,7 @@ async (page, there, allow, people, T) => {
   await card(bruno, T.join.already).getByText(T.moved.memberAlready).waitFor();
   await openIdentity(bruno, brunos);
   await said(bruno, T.done.identityWaiting);
-  await card(bruno, T.moved.untakenTitle).waitFor();
+  await card(bruno, T.moved.notHereTitle).waitFor();
   await start(bruno, late);
   await said(bruno, T.done.started);
   await owns(bruno, bruno, 1000);
