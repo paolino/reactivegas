@@ -307,6 +307,86 @@ tuoi due identificativi sono allora una sola persona.
 in cui lavori, e `reactivegas group name` gli dà un nome che vedi solo tu. Chiedere
 di entrare in un altro gruppo non cambia quello in cui lavori.
 
+## Spostare un gruppo su un altro server
+
+Un gruppo non dipende dal server su cui sta. Ogni membro può prenderselo tutto, e i
+responsabili possono spostarlo.
+
+### Prendere una copia di tutto il gruppo
+
+Nella pagina premi **Scarica tutto il gruppo**, nel riquadro del gruppo. Con i
+comandi:
+
+```console
+$ reactivegas group download coro.group
+```
+
+Il file ha ogni azione firmata del gruppo. Chi ce l'ha può leggere il gruppo e farlo
+ripartire su un server; nessuno può firmare con esso, e non ci sono i nomi che hai
+dato agli altri. È quello da conservare nel caso il server vada perso, insieme alla
+[tua identità in un file](#la-tua-identita-in-piu-posti).
+
+### Spostarlo
+
+Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre
+**Sposta il gruppo su un altro server**, nel riquadro del gruppo, scrive il nuovo
+indirizzo, legge che cosa succederà e preme **Proponi lo spostamento**; i
+responsabili approvano sotto **Proposte**. Chi è l'unico responsabile attivo approva
+la propria proposta. Con i comandi, dove la proposta dell'unico responsabile attivo
+passa subito:
+
+```console
+$ reactivegas group move https://gas.example.org
+```
+
+Da quando passa, il vecchio server non registra più nulla per il gruppo, e dice ai
+membri dove è andato.
+
+### Farlo ripartire sul nuovo server
+
+Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, scegli
+il file sotto **Fai ripartire un gruppo dal suo file** e premi **Fai ripartire il
+gruppo qui**. Il file deve essere stato scaricato dopo il voto: il vecchio server lo
+dà ancora. Con i comandi lo fa il primo membro che segue il gruppo:
+
+```console
+$ reactivegas group follow
+```
+
+Se dopo il voto il vecchio server non c'è più, dai il file che hai scaricato dopo il
+voto: `reactivegas group follow --copy coro.group`.
+
+Un server che accoglie nuovi gruppi su richiesta accoglie allo stesso modo un gruppo
+che si sposta. Chiedi prima: manda a chi lo gestisce l'identificativo del gruppo e
+aspetta il suo sì. La pagina mostra l'indirizzo a cui scrivere quando premi **Fai
+ripartire il gruppo qui**.
+
+### Continuare là
+
+Ogni membro continua con l'identità che aveva, e tutto resta com'era: conti, acquisti
+aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
+
+Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
+pagina salvala in un file, sotto **La tua identità**. Poi apri il nuovo indirizzo, a
+cui porta il collegamento della vecchia pagina, e apri là il file: sotto **Ho già
+un'identità**, oppure, se quel browser ha già un'identità là, sotto **Apri un file o
+la copia sul server**. Una copia della tua identità lasciata sul vecchio server resta
+là: lasciane una nuova sul nuovo server.
+
+### Se il vecchio server non c'è più
+
+Nessun server fa ripartire un gruppo solo perché qualcuno gliene manda una copia: deve
+mandarcelo il voto dei responsabili. Senza quel voto, chi gestisce un server può far
+ripartire il gruppo da una copia, sul computer dove il server tiene il suo file:
+
+```console
+$ reactivegas recover coro.group --data gruppo.db --server http://localhost:8080
+```
+
+I membri continuano poi con `reactivegas group follow --server https://gas.example.org`,
+oppure aprono quell'indirizzo e il file della loro identità. Quello che è stato firmato
+dopo che la copia è stata scaricata non c'è.
+
 ## Quando la risposta è no
 
 Un'azione che le regole non permettono è rifiutata con il motivo e con che cosa si

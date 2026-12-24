@@ -56,6 +56,7 @@ and let the port itself be reached only from that web server:
 location / {
     proxy_pass http://127.0.0.1:8080;
     proxy_set_header Host $host;
+    client_max_body_size 64m;
 }
 ```
 
@@ -100,7 +101,15 @@ one group. `founder disallow` takes back a permission that was not used, and
 notice nothing. The permissions are in `group.db.founders`, beside the file of
 the groups: copy it too.
 
-A request to the server can be of 64 kilobytes at most. Each identity has one locked copy
+A group that [moves to your server](usage.md#moving-a-group-to-another-server) is let
+in the same way: they send you the identifier of the group, you allow it, and then
+they choose its file in the page or follow it with the command. A group whose old
+server is gone and whose admins did not move it starts only with
+`reactivegas recover`, which you run yourself.
+
+A request to the server can be of 64 kilobytes at most, and the file of a group that
+moves in of 64 megabytes: a web server in front must let that through, as
+`client_max_body_size` does above. Each identity has one locked copy
 at most, and the server keeps 1000 for people who never signed anything in a group. How many requests somebody
 can make in a minute is for the web server in front to limit.
 

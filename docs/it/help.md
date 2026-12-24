@@ -104,6 +104,24 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/group-leave.txt"
 ```
 
+## reactivegas group download
+
+```text
+--8<-- "coordinator/test/help/group-download.txt"
+```
+
+## reactivegas group move
+
+```text
+--8<-- "coordinator/test/help/group-move.txt"
+```
+
+## reactivegas group follow
+
+```text
+--8<-- "coordinator/test/help/group-follow.txt"
+```
+
 ## reactivegas money
 
 ```text
@@ -276,6 +294,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 
 ```text
 --8<-- "coordinator/test/help/serve.txt"
+```
+
+## reactivegas recover
+
+```text
+--8<-- "coordinator/test/help/recover.txt"
 ```
 
 ## reactivegas founder

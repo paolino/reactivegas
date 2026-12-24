@@ -58,6 +58,7 @@ la porta sia raggiungibile solo da quel server web:
 location / {
     proxy_pass http://127.0.0.1:8080;
     proxy_set_header Host $host;
+    client_max_body_size 64m;
 }
 ```
 
@@ -103,7 +104,15 @@ chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla.
 permessi stanno in `gruppo.db.founders`, accanto al file dei gruppi: copia
 anche quello.
 
-Una richiesta al server può essere al massimo di 64 kilobyte. Ogni identità ha al massimo
+Un gruppo che [si sposta sul tuo server](usage.md#spostare-un-gruppo-su-un-altro-server) viene
+accolto allo stesso modo: ti mandano l'identificativo del gruppo, lo autorizzi, e poi
+scelgono il suo file nella pagina o lo seguono con il comando. Un gruppo il cui vecchio
+server non c'è più e che i responsabili non hanno spostato riparte solo con
+`reactivegas recover`, che esegui tu.
+
+Una richiesta al server può essere al massimo di 64 kilobyte, e il file di un gruppo che si
+sposta di 64 megabyte: il server web che sta davanti deve lasciarlo passare, come fa
+`client_max_body_size` qui sopra. Ogni identità ha al massimo
 una copia chiusa, e il server ne tiene 1000 per chi non ha mai firmato nulla in un gruppo. Quante richieste si
 possono fare in un minuto lo limita il server web che sta davanti.
 
