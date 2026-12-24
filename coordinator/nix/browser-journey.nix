@@ -34,7 +34,7 @@ pkgs.writeShellApplication {
     reactivegas
   ];
   text = ''
-    export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
+    export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers-chromium}
     port=''${1:-18099}
     folder=$(mktemp -d)
     reactivegas serve --port "$port" --data "$folder/group.db" &

@@ -126,7 +126,7 @@ jobs:
       - name: Test the program
         run: nix --quiet flake check -L ./coordinator
 
-      - name: Go from election to refund in two browsers
+      - name: Go from election to refund in a browser
         run: nix --quiet run ./coordinator#browser-journey
 
       - name: Build in the development shell
