@@ -326,8 +326,24 @@ working go = do
   go
   H.modify_ _ { busy = false }
 
-withMe :: forall o m. (Identity -> Handler o m) -> Handler o m
-withMe go = H.gets _.me >>= \me -> for_ me (working <<< go)
+withMe :: forall o m. MonadAff m => (Identity -> Handler o m) -> Handler o m
+withMe go = H.gets _.me >>= \me -> for_ me \mine -> working (addKeys [] mine >>= go)
+
+-- | Add keys to those kept in this browser. Another tab may have kept some in
+-- | the meantime: none is ever written over.
+addKeys :: forall o m. MonadAff m => Array String -> Identity -> H.HalogenM State Action () o m Identity
+addKeys new me = do
+  me' <- liftEffect do
+    kept <- Browser.load "identity"
+    let
+      there = case kept >>= (hush <<< parsed) of
+        Just (i :: Identity) | i.identity == me.identity -> i.secrets
+        _ -> []
+      all = me { secrets = Array.nub (there <> me.secrets <> new) }
+    Browser.save "identity" (stringify (encodeJson all))
+    pure all
+  H.modify_ _ { me = Just me' }
+  pure me'
 
 -- | Put in use the next key and prepare another; nothing if it failed.
 rotate :: forall o m. MonadAff m => Identity -> H.HalogenM State Action () o m (Maybe Identity)
@@ -345,9 +361,7 @@ rotate me = do
     Left t -> failed t $> Nothing
     Right (made :: { secrets :: Array String, event :: Json, signed :: String }) -> do
       -- Kept before it is announced: no interruption can lose it.
-      let me' = me { secrets = made.secrets }
-      keep "identity" (encodeJson me')
-      H.modify_ _ { me = Just me' }
+      me' <- addKeys made.secrets me
       sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
       either (\t -> failed t $> Nothing) (const (pure (Just me'))) sent
 
