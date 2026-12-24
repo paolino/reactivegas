@@ -11,7 +11,7 @@ for, or is about to change the code. It says what the released program does. The
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
 | Who applies the rules? | The rules about members and admins: the server, and every reader again. The rules of the money: every reader, and not the server. |
 | What can the server do to me? | Refuse, stop answering, or show the group as it was earlier. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
-| What do I trust it for? | The web page it serves, which handles your keys in your browser, and showing the latest history. |
+| What do I trust it for? | The web page it serves, which handles your keys in your browser, showing the latest history, and telling nobody else who the members are. |
 
 ## The parts
 
@@ -41,8 +41,8 @@ The server also serves the web page. Whoever runs a server chooses which page it
 serves, and reading the histories back does not show what a page does with your
 keys. The command line is a program you install yourself.
 
-The server keeps each person's signed history: their keys and every action they
-signed, in order. No balance is kept as something to be believed. The group and
+A person has another identity in each group. The server keeps the signed history
+of each identity: its keys and every action it signed, in order. No balance is kept as something to be believed. The group and
 its money are what those actions give when they are replayed from the first one.
 
 The other two stores are not part of the group. A locked copy of an identity can
@@ -117,10 +117,14 @@ says how this is built, and what is proved about it.
 "You" is the page or the command line, acting for you. It opens and replays
 everything with the rules, and shows nothing that does not hold together.
 
+A server gives a group to its members only, so you first sign in: you prove with
+your key that you are one of them.
+
 ```mermaid
 sequenceDiagram
     participant R as You
     participant S as Server
+    R->>S: sign in as a member
     R->>S: what is new?
     S-->>R: signed histories
     Note over R: replay, open what is locked, check

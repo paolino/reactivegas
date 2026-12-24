@@ -383,7 +383,7 @@ send it there. Without that vote, whoever runs a server can start the group from
 copy, on the computer where the server keeps its file:
 
 ```console
-$ reactivegas recover choir.group --data group.db --server http://localhost:8080
+$ reactivegas recover choir.group --data group.db --server https://gas.example.org
 ```
 
 Members then go on with `reactivegas group follow --server https://gas.example.org`,

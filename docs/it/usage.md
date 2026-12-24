@@ -393,7 +393,7 @@ mandarcelo il voto dei responsabili. Senza quel voto, chi gestisce un server pu√
 ripartire il gruppo da una copia, sul computer dove il server tiene il suo file:
 
 ```console
-$ reactivegas recover coro.group --data gruppo.db --server http://localhost:8080
+$ reactivegas recover coro.group --data gruppo.db --server https://gas.example.org
 ```
 
 I membri continuano poi con `reactivegas group follow --server https://gas.example.org`,
