@@ -17,7 +17,7 @@
       url = "github:thomashoneyman/purescript-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    ghc-wasm-meta.url = "gitlab:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49?host=gitlab.haskell.org";
+    ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
       url = "github:paolino/kelgroups/7e023861f736f39b19dfda7a9f076ef51c43dd03";
       flake = false;
