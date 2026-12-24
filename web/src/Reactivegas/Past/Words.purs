@@ -60,8 +60,8 @@ en =
   , cancelledByVote: \purchase -> "Back from " <> purchase <> ", cancelled after the vote said no"
   , cancelledLeft: \purchase -> "Back from " <> purchase <> ", whose buyer left the group"
   , cancelledNotAdmin: \purchase -> "Back from " <> purchase <> ", whose buyer is no admin any more"
-  , cashOfGone: \who -> "The group's cash that " <> who <> " held, who left the group"
-  , cashOfNotAdmin: \who -> "The group's cash that " <> who <> " held, who is no admin any more"
+  , cashOfGone: \who -> "The group's cash held by " <> who <> ", who left the group"
+  , cashOfNotAdmin: \who -> "The group's cash held by " <> who <> ", who is no admin any more"
   , accountOfGone: \who -> "The account of " <> who <> ", who left the group"
   , overTitle: "Purchases that are over"
   , noneOver: "No purchase is over yet."
@@ -89,12 +89,12 @@ it =
   , pledge: \purchase -> "Impegno per " <> purchase
   , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by
   , refused: \purchase by -> "Impegno per " <> purchase <> " rifiutato da " <> by
-  , cancelledBy: \purchase by -> "Restituito da " <> purchase <> ", annullato da " <> by
-  , cancelledByVote: \purchase -> "Restituito da " <> purchase <> ", annullato dopo il no del voto"
-  , cancelledLeft: \purchase -> "Restituito da " <> purchase <> ": chi comprava ha lasciato il gruppo"
-  , cancelledNotAdmin: \purchase -> "Restituito da " <> purchase <> ": chi comprava non è più responsabile"
-  , cashOfGone: \who -> "I contanti del gruppo che teneva " <> who <> ", che ha lasciato il gruppo"
-  , cashOfNotAdmin: \who -> "I contanti del gruppo che teneva " <> who <> ", che non è più responsabile"
+  , cancelledBy: \purchase by -> "Impegno per " <> purchase <> " restituito: acquisto annullato da " <> by
+  , cancelledByVote: \purchase -> "Impegno per " <> purchase <> " restituito: acquisto annullato dopo il no del voto"
+  , cancelledLeft: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava ha lasciato il gruppo"
+  , cancelledNotAdmin: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava non è più responsabile"
+  , cashOfGone: \who -> "I contanti del gruppo tenuti da " <> who <> ", che ha lasciato il gruppo"
+  , cashOfNotAdmin: \who -> "I contanti del gruppo tenuti da " <> who <> ", che non è più responsabile"
   , accountOfGone: \who -> "Il conto di " <> who <> ", che ha lasciato il gruppo"
   , overTitle: "Acquisti conclusi"
   , noneOver: "Nessun acquisto è ancora concluso."
