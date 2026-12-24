@@ -12,7 +12,7 @@ in the theorem's statement closure (the constants its type reaches through
 definition bodies, never through proofs). CI re-runs every mutant on every
 change and fails when a claim here is not what Lean reports.
 
-Modules outside every half's namespace are counted and listed here: `KelTraceDriverV1` (driver), `TraceDriverV1` (driver).
+Modules outside every half's namespace are counted and listed here: `KelTraceDriverV1` (driver), `MoneyTraces` (production), `TraceDriverV1` (driver).
 
 - **KILLED** — the listed mutants each kill it.
 - **HELPER** — its statement names no production definition (computed).
@@ -25,8 +25,8 @@ Modules outside every half's namespace are counted and listed here: `KelTraceDri
 
 | | Reactivegas modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 1327 | 2095 |
-| EXCLUDED (generated) | 1021 | 1593 |
+| DISCOVERED theorem constants | 1342 | 2110 |
+| EXCLUDED (generated) | 1036 | 1608 |
 | HELPER | 5 | 6 |
 | REQUIRED (authored − HELPER) | 301 | 496 |
 | KILLED | 206 | 330 |
@@ -612,7 +612,7 @@ What a row here does not establish.
 
 Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem` command, produced it: the environment records no source declaration range of its own for it (equation, injectivity, sizeOf, auxiliary-proof and simp lemmas), or it is a structure projection (a `Prop` field of a structure); every other theorem constant is AUTHORED.
 
-<details><summary>1021 identities</summary>
+<details><summary>1036 identities</summary>
 
 - `AppEvent.acceptPledge.inj`
 - `AppEvent.acceptPledge.injEq`
@@ -765,6 +765,21 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `LiveAuth.mk.inj`
 - `LiveAuth.mk.injEq`
 - `LiveAuth.mk.sizeOf_spec`
+- `MoneyTraces.Move.added.inj`
+- `MoneyTraces.Move.added.injEq`
+- `MoneyTraces.Move.added.sizeOf_spec`
+- `MoneyTraces.Move.granted.inj`
+- `MoneyTraces.Move.granted.injEq`
+- `MoneyTraces.Move.granted.sizeOf_spec`
+- `MoneyTraces.Move.removed.inj`
+- `MoneyTraces.Move.removed.injEq`
+- `MoneyTraces.Move.removed.sizeOf_spec`
+- `MoneyTraces.Move.revoked.inj`
+- `MoneyTraces.Move.revoked.injEq`
+- `MoneyTraces.Move.revoked.sizeOf_spec`
+- `MoneyTraces.Move.signed.inj`
+- `MoneyTraces.Move.signed.injEq`
+- `MoneyTraces.Move.signed.sizeOf_spec`
 - `PSigma.casesOn._arg_pusher@TraceDriverV1`
 - `Pledge.mk.inj`
 - `Pledge.mk.injEq`
