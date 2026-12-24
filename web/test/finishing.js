@@ -60,7 +60,10 @@ async (page, past) => {
   const made = past("gone", "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
   const silentFrom = Date.now() + 70000;
   const orphans = made.trim().split("\n").pop();
-  for (const w of [bea, ciro]) past("gone", "group", "add", w.id);
+  const dora = await person("dora");
+  for (const w of [bea, ciro, dora]) past("gone", "group", "add", w.id);
+  // an admin who will be silent too, and here to see what a silent admin sees
+  past("gone", "group", "make-admin", dora.id);
 
   // a share of the common fund, asked, voted and paid: by one admin, then two
   const dina = await person("dina"), elio = await person("elio");
@@ -108,6 +111,19 @@ async (page, past) => {
   await row(bea, bea.id).locator("summary").click();
   await press(bea, row(bea, bea.id), "Propose as the new admin");
   same(await approve(bea).count(), 1, "Approve, with nobody else there");
+  // signing makes the signer present: a silent member can put themselves
+  // forward, and a silent admin can neither put anybody forward nor approve
+  const look = async (w) => {
+    await w.p.goto(`${url}/#group=${orphans}`);
+    await w.p.reload();
+    await idle(w);
+  };
+  await look(ciro);
+  await row(ciro, ciro.id).locator("summary").click();
+  same(await row(ciro, ciro.id).getByRole("button", { name: "Propose as the new admin" }).count(), 1, "a silent member proposing themselves");
+  await look(dora);
+  same(await card(dora, "Members").locator("button", { hasText: "Propose as the new admin" }).count(), 0, "a silent admin offered an election");
+  same(await approve(dora).count(), 0, "a silent admin offered an approval");
   await here(ciro);
   await again(bea);
   same(await approve(bea).count(), 0, "Approve on one's own, with another member there");

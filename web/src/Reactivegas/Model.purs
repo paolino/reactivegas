@@ -16,7 +16,7 @@ module Reactivegas.Model
   , sameTarget
   , closing
   , share
-  , questionOn
+  , questionsOn
   , decided
   , isAdmin
   , duration
@@ -139,9 +139,9 @@ closing p = { t: "purchase", purchase: Just p, amount: Nothing }
 share :: Number -> Target
 share v = { t: "share", purchase: Nothing, amount: Just v }
 
-questionOn :: View -> Target -> Maybe Question
-questionOn v target =
-  Array.find (\q -> map (sameTarget target) q.target == Just true) v.money.questions
+questionsOn :: View -> Target -> Array Question
+questionsOn v target =
+  Array.filter (\q -> map (sameTarget target) q.target == Just true) v.money.questions
 
 -- | "yes" or "no" once the vote on this is over and not yet used. A yes stands
 -- | over an earlier no: the admins were asked again.

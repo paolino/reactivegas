@@ -10,6 +10,8 @@
   journey,
   asking,
   finishing,
+  offers,
+  loader,
   carrying,
 }:
 let
@@ -20,6 +22,7 @@ let
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
+    const offers = eval(fs.readFileSync("${offers}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
@@ -40,6 +43,7 @@ let
         console.log(await carrying(await visit(open)));
         console.log(await asking(await visit(onRequest), allow));
         console.log(await finishing(await visit(open), past));
+        console.log(await offers(await visit(open), fs.readFileSync("${loader}", "utf8")));
       } finally {
         await browser.close();
       }

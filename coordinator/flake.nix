@@ -70,6 +70,8 @@
         journey = ../web/test/journey.js;
         asking = ../web/test/asking.js;
         finishing = ../web/test/finishing.js;
+        offers = ../web/test/offers.js;
+        loader = ../web/src/Reactivegas/Rules.js;
         carrying = ../web/test/carrying.js;
       };
       release = import ./nix/release.nix {

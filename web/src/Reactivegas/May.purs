@@ -1,0 +1,147 @@
+-- | What a person may do now: what the rules would accept from them if they
+-- | signed it on the group as it is read. A button is there when this says so.
+-- | Signing makes the signer present, so every question about who else is
+-- | there counts them in.
+module Reactivegas.May
+  ( Offer(..)
+  , Missing(..)
+  , missing
+  , owner
+  , pledge
+  , accept
+  , pay
+  , cancel
+  , close
+  , askVote
+  , giveBack
+  , returnShare
+  , leave
+  , elect
+  , approve
+  ) where
+
+import Prelude
+
+import Data.Array as Array
+import Data.Int (toNumber)
+import Data.Maybe (Maybe(..))
+import Foreign.Object as Object
+import Reactivegas.Model (Proposal, Purchase, View, at, closing, decided, isAdmin, questionsOn)
+
+-- | The button is there; or this is not for this person to do; or it would be,
+-- | and the page says what is missing in its place.
+data Offer
+  = Offered
+  | NotYours
+  | Lacking Missing
+
+data Missing
+  = PledgesWaiting
+  | FundNegative
+  | FundShort Number
+  | LastAdmin
+  | EmptyAccount
+
+derive instance Eq Offer
+derive instance Eq Missing
+
+-- | What a card has to say in place of the buttons it does not show.
+missing :: Array Offer -> Array Missing
+missing = Array.nubEq <<< Array.mapMaybe case _ of
+  Lacking m -> Just m
+  _ -> Nothing
+
+-- | The admin who opened the purchase.
+owner :: View -> String -> Purchase -> Boolean
+owner v me p = p.referente == me && isAdmin v me
+
+pledge :: View -> String -> Purchase -> Offer
+pledge v me p
+  | not (Array.elem me v.members) || Object.member me p.accepted || Object.member me p.pending = NotYours
+  | v.money.stalled = Lacking FundNegative
+  | at me v.money.accounts <= 0.0 = Lacking EmptyAccount
+  | otherwise = Offered
+
+accept :: View -> String -> Purchase -> Offer
+accept v me p
+  | not (owner v me p) || Object.isEmpty p.pending = NotYours
+  | v.money.stalled = Lacking FundNegative
+  | otherwise = Offered
+
+-- | Paying is two actions, the permission and the payment: what either needs
+-- | is asked before the first is sent.
+pay :: View -> String -> Purchase -> Offer
+pay v me p
+  | not (owner v me p && (p.permitted || decided v (closing p.purchase) == Just "yes")) = NotYours
+  | not (Object.isEmpty p.pending) = Lacking PledgesWaiting
+  | v.money.stalled = Lacking FundNegative
+  | otherwise = Offered
+
+cancel :: View -> String -> Purchase -> Offer
+cancel v me p
+  | not (owner v me p) = NotYours
+  | not (Object.isEmpty p.pending) = Lacking PledgesWaiting
+  | otherwise = Offered
+
+-- | After a no, any admin returns every pledge, the waiting ones too.
+close :: View -> String -> Purchase -> Offer
+close v me p =
+  if isAdmin v me && decided v (closing p.purchase) == Just "no" then Offered else NotYours
+
+-- | One question at a time on a purchase, and none once it may be paid.
+askVote :: View -> String -> Purchase -> Offer
+askVote v me p =
+  if isAdmin v me && Array.null (questionsOn v target) && decided v target /= Just "yes" && not p.permitted then Offered
+  else NotYours
+  where
+  target = closing p.purchase
+
+-- | Cash back to a member.
+giveBack :: View -> String -> Offer
+giveBack v me
+  | not (isAdmin v me) = NotYours
+  | v.money.stalled = Lacking FundNegative
+  | otherwise = Offered
+
+-- | The same amount to every member, the silent ones too.
+returnShare :: View -> String -> Number -> Offer
+returnShare v me each =
+  let
+    total = each * toNumber (Array.length v.members)
+  in
+    if not (isAdmin v me) then NotYours
+    else if v.money.commonFund < total then Lacking (FundShort total)
+    else Offered
+
+-- | A group with members keeps an admin.
+leave :: View -> String -> Offer
+leave v me
+  | not (Array.elem me v.members) = NotYours
+  | v.admins == [ me ] && v.members /= [ me ] = Lacking LastAdmin
+  | otherwise = Offered
+
+-- | The admins who count once this person has signed.
+presentAdmins :: View -> String -> Array String
+presentAdmins v me =
+  if isAdmin v me then Array.nub (Array.snoc v.presentAdmins me) else v.presentAdmins
+
+-- | When no admin is there, a member proposes one who is.
+elect :: View -> String -> String -> Boolean
+elect v me candidate =
+  Array.elem me v.members
+    && Array.elem candidate v.members
+    && not (isAdmin v candidate)
+    && (candidate == me || not (Array.elem candidate v.silent))
+    && Array.null (presentAdmins v me)
+
+-- | Admins decide, members elect; one's own proposal only when nobody else who
+-- | votes on it is there.
+approve :: View -> String -> Proposal -> Boolean
+approve v me p =
+  not (Array.elem me p.approvals) && (p.proposer /= me || Array.null others) &&
+    if election then Array.elem me v.members && Array.null (presentAdmins v me)
+    else isAdmin v me
+  where
+  election = map _.t p.change.mutation == Just "elect"
+  others = Array.delete me
+    (if election then Array.difference v.members v.silent else v.presentAdmins)
