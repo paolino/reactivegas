@@ -30,11 +30,14 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry (Kept, Opener)
 import Reactivegas.Carry as Carry
+import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Identity, Names, Purchase, Target, View, at, called, closing, decided, describe, duration, isAdmin, questionsOn, readAmount, settingsText, share, showAmount)
+import Reactivegas.Model (Identity, Names, Purchase, Target, View, at, called, closing, decided, isAdmin, questionsOn, readAmount, share, showAmount)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, history, parsed, request, (>>>=))
+import Reactivegas.Tell as Tell
+import Reactivegas.Words (Words, refused)
 
 type Loaded = { group :: String, head :: String, view :: View }
 
@@ -43,8 +46,10 @@ type State =
   , names :: Names
   , group :: Maybe String
   , loaded :: Maybe Loaded
-  , trouble :: Maybe Trouble
-  , said :: Maybe String
+  -- The language of the page, and what it last has to say, in any language
+  , words :: Words
+  , trouble :: Maybe (Words -> String)
+  , said :: Maybe (Words -> String)
   , founding :: Maybe Founding
   -- | Nothing until the server says
   , copied :: Maybe Boolean
@@ -68,8 +73,9 @@ data Action
   | Refresh
   | NameMember String
   | CreateGroup
-  | Sign String Json
-  | SignAmount String (Number -> Json) String
+  | Speak String
+  | Sign (Words -> String) Json
+  | SignAmount (Words -> String) (Number -> Json) String
   | AskVote String Target
   | Pay Purchase
   | NewKey
@@ -79,7 +85,7 @@ data Action
   | DeleteCopy
   | OpenCopy
   | OpenFile
-  | Copy String String
+  | Copy (Words -> String) String
 
 app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
@@ -88,6 +94,7 @@ app = H.mkComponent
       , names: Object.empty
       , group: Nothing
       , loaded: Nothing
+      , words: speaking "en"
       , trouble: Nothing
       , said: Nothing
       , founding: Nothing
@@ -207,6 +214,9 @@ type Handler o m = H.HalogenM State Action () o m Unit
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
 handleAction = case _ of
   Start -> do
+    chosen <- liftEffect (Browser.load "language")
+    browsers <- liftEffect Browser.language
+    speak (speaking (fromMaybe browsers chosen))
     me <- stored "identity"
     names <- stored "names"
     kept <- liftEffect (Browser.load "group")
@@ -216,6 +226,9 @@ handleAction = case _ of
     refresh
     lookForFounding
     lookForCopy
+  Speak code -> do
+    liftEffect (Browser.save "language" code)
+    speak (speaking code)
   Type key value -> H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
   Join -> working do
     -- The keys of an attempt that did not reach the server are used again
@@ -250,10 +263,7 @@ handleAction = case _ of
         there <- liftAff $ Carry.opener name password >>>= \by -> map (by <$ _) (Carry.thereIs by)
         case there of
           Right by -> replaceKey me (Just by)
-          Left { error: "noCopy" } -> failed
-            { error: "copyNotOpen"
-            , detail: "Your copy on the server must get the new key too. Write its name and its password under Your identity and press again, or delete the copy first. Your key was not replaced."
-            }
+          Left { error: "noCopy" } -> complain _.problem.copyNeedsKey
           Left t -> failed t
   SuggestPassword -> do
     words <- liftAff (attempt Browser.sixWords)
@@ -268,10 +278,10 @@ handleAction = case _ of
       Right text -> do
         liftEffect (Browser.saveFile ("reactivegas-" <> String.take 10 me.identity <> ".json") text)
         forget
-        say "Your identity was saved to a file. Open it in another browser with the password."
+        say _.done.savedToFile
   LeaveCopy -> withMe \me -> withPassword \password -> do
     name <- input "identity-name"
-    if String.trim name == "" then failed { error: "notFilled", detail: "Write a name for the copy: you open it with that name and the password." }
+    if String.trim name == "" then complain _.problem.copyName
     else do
       names <- H.gets _.names
       r <- liftAff $ Carry.opener name password >>>= \by ->
@@ -282,12 +292,12 @@ handleAction = case _ of
           void (addKeys kept.secrets me)
           H.modify_ _ { copied = Just true }
           forget
-          say "A locked copy is on the server. Open it in another browser with that name and password."
+          say _.done.copyLeft
   DeleteCopy -> withMe \me -> do
     r <- liftAff (Carry.deleteCopy me)
     case r of
       Left t -> failed t
-      Right _ -> H.modify_ _ { copied = Just false } *> say "The copy on the server was deleted. Your identity is still in this browser."
+      Right _ -> H.modify_ _ { copied = Just false } *> say _.done.copyDeleted
   OpenCopy -> working do
     name <- input "open-name"
     password <- input "open-password"
@@ -298,7 +308,7 @@ handleAction = case _ of
     text <- liftAff (attempt (Browser.chosenFile "open-file"))
     case text of
       Left e -> failed { error: "notAFile", detail: message e }
-      Right "" -> failed { error: "notFilled", detail: "Choose the file first." }
+      Right "" -> complain _.problem.chooseFile
       Right t -> liftAff (Carry.unlock password t) >>= either failed settle
   LookAgain -> working lookForFounding
   OpenGroup -> do
@@ -315,7 +325,7 @@ handleAction = case _ of
   CreateGroup -> withMe \me -> do
     config <- settings
     case config of
-      Nothing -> failed { error: "notFilled", detail: "Fill in the three rules with whole numbers." }
+      Nothing -> complain _.problem.threeRules
       Just c -> do
         r <- liftAff $ send me Nothing (encodeJson { t: "genesis", config: c })
         case r of
@@ -325,7 +335,7 @@ handleAction = case _ of
   SignAmount done make key -> do
     text <- input key
     case readAmount text of
-      Nothing -> failed { error: "notAnAmount", detail: "Write an amount like 12.50." }
+      Nothing -> complain _.problem.amount
       Just v -> do
         H.modify_ \s -> s { inputs = Object.delete key s.inputs }
         sign done (make v)
@@ -335,7 +345,7 @@ handleAction = case _ of
       let
         used = map _.question l.view.money.questions <> map _.question l.view.money.decisions
         free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
-      sign "The admins can vote now."
+      sign _.done.canVote
         (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
   Pay p -> withMe \me -> do
     -- Two actions: what both need is looked up on the group as it is now,
@@ -346,23 +356,23 @@ handleAction = case _ of
       Right l -> do
         H.modify_ _ { loaded = Just l }
         case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
-          Nothing -> nothingSent "This purchase is closed."
+          Nothing -> nothingSent _.problem.purchaseClosed
           Just now -> case May.pay l.view me.identity now of
             Offered -> do
               unless now.permitted $
-                sign "" (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
+                sign (const "") (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
               after <- H.get
               when (isNothing after.trouble) $
-                sign "Paid from your cash." (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
-            Lacking m -> nothingSent (lacking m)
-            NotYours -> nothingSent "This purchase cannot be paid now."
+                sign _.done.paid (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
+            Lacking m -> nothingSent \w -> lacking w m
+            NotYours -> nothingSent _.problem.cannotPay
     where
-    nothingSent why = failed { error: "notSent", detail: "Nothing was sent. " <> why }
+    nothingSent why = complain \w -> w.problem.nothingSent (why w)
   Copy what text -> do
     done <- liftAff (Browser.copy text)
-    if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just (what <> " copied.") }
+    if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just what }
     else do
-      failed { error: "notCopied", detail: "This browser cannot copy here: select the text and copy it yourself." }
+      complain _.problem.cannotCopy
       H.modify_ _ { uncopied = true }
 
 stored :: forall a o m. DecodeJson a => MonadAff m => String -> H.HalogenM State Action () o m (Maybe a)
@@ -382,11 +392,19 @@ rename i name = do
 input :: forall o m. String -> H.HalogenM State Action () o m String
 input key = fromMaybe "" <<< Object.lookup key <$> H.gets _.inputs
 
-failed :: forall o m. Trouble -> Handler o m
-failed t = H.modify_ _ { trouble = Just t, said = Nothing, busy = false }
+speak :: forall o m. MonadAff m => Words -> Handler o m
+speak words = do
+  liftEffect (Browser.setLanguage words.code)
+  H.modify_ _ { words = words }
 
-say :: forall o m. String -> Handler o m
-say text = H.modify_ _ { said = if text == "" then Nothing else Just text }
+failed :: forall o m. Trouble -> Handler o m
+failed t = complain \w -> refused w t
+
+complain :: forall o m. (Words -> String) -> Handler o m
+complain why = H.modify_ _ { trouble = Just why, said = Nothing, busy = false }
+
+say :: forall o m. (Words -> String) -> Handler o m
+say what = H.modify_ _ { said = Just what }
 
 working :: forall o m. Handler o m -> Handler o m
 working go = do
@@ -421,7 +439,7 @@ replaceKey me by = do
     Left t -> failed t
     Right _ -> do
       forget
-      say "Your key was replaced. The old one signs nothing any more, on any device."
+      say _.done.keyReplaced
       -- Another browser may have put another copy in its place meanwhile
       -- or the first one
       whole <- liftAff case by of
@@ -430,10 +448,7 @@ replaceKey me by = do
           Right there -> not there.copy
           Left _ -> false
       lookForCopy
-      unless whole $ failed
-        { error: "copyWithoutKey"
-        , detail: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
-        }
+      unless whole $ complain _.problem.copyWithoutKey
 
 -- | Put in use the next key and commit to the one given.
 rotate :: Identity -> String -> Aff (Either Trouble Unit)
@@ -455,8 +470,8 @@ withPassword :: forall o m. (String -> Handler o m) -> Handler o m
 withPassword go = do
   one <- input "identity-password"
   two <- input "identity-again"
-  if one == "" then failed { error: "notFilled", detail: "Write a password, or let the page suggest one." }
-  else if one /= two then failed { error: "notFilled", detail: "The two passwords are different." }
+  if one == "" then complain _.problem.writePassword
+  else if one /= two then complain _.problem.differentPasswords
   else go one
 
 -- | Passwords do not stay in the page.
@@ -469,8 +484,7 @@ settle :: forall o m. MonadAff m => { kept :: Kept, replaces :: Boolean } -> Han
 settle { kept, replaces } = do
   st <- H.get
   case st.me of
-    Just me | me.identity /= kept.identity -> failed
-      { error: "anotherIdentity", detail: "This is the identity of somebody else. Use another browser, or another profile of this one." }
+    Just me | me.identity /= kept.identity -> complain _.problem.somebodyElse
     _ -> do
       let
         names = Object.union st.names kept.names
@@ -483,9 +497,7 @@ settle { kept, replaces } = do
       refresh
       lookForFounding
       lookForCopy
-      say $ "Your identity is in this browser." <>
-        if replaces then ""
-        else " It signs, but it was saved while your key was being replaced, and cannot replace it. If you have a newer file or copy, open that too."
+      say if replaces then _.done.identityHere else _.done.identityOld
 
 -- | Whether there is a copy on the server.
 lookForCopy :: forall o m. MonadAff m => Handler o m
@@ -515,7 +527,7 @@ lookForFounding = do
   when (isNothing st.loaded) $ for_ st.me \me ->
     liftAff (founding me.identity) >>= either failed (\f -> H.modify_ _ { founding = Just f })
 
-sign :: forall o m. MonadAff m => String -> Json -> Handler o m
+sign :: forall o m. MonadAff m => (Words -> String) -> Json -> Handler o m
 sign done payload = withMe \me -> do
   st <- H.get
   r <- liftAff (send me st.loaded payload)
@@ -570,14 +582,21 @@ render :: forall m. State -> Html m
 render st = HH.main_ $
   [ HH.header_
       [ HH.h1_ [ HH.text "Reactivegas" ]
-      , if st.busy then HH.span [ cls "busy" ] [ HH.text "working…" ] else HH.text ""
+      , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ] else HH.text ""
+      , HH.select [ HP.name "language", HP.attr (HH.AttrName "aria-label") w.language, HE.onValueChange Speak ]
+          (map (\l -> HH.option [ HP.value l.code, HP.selected (l.code == w.code) ] [ HH.text l.own ]) languages)
       ]
-  , HH.div_ (maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text t.detail ] ]) st.trouble <> maybe [] (\s -> [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text s ] ]) st.said)
+  , HH.div_
+      ( maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text (t w) ] ]) st.trouble
+          <> maybe [] (\t -> if t w == "" then [] else [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text (t w) ] ]) st.said
+      )
   ]
     <> case st.me, st.loaded of
-      Nothing, _ -> [ welcome st, card "I already have an identity" (bring st) ] <> maybe [] (\l -> groupPage st "" l) st.loaded
+      Nothing, _ -> [ welcome st, card w.join.already (bring st) ] <> maybe [] (\l -> groupPage st "" l) st.loaded
       Just me, Just l -> groupPage st me.identity l <> [ yourIdentity st ]
       Just me, Nothing -> entrance st me <> [ yourIdentity st ]
+  where
+  w = st.words
 
 field :: forall m. State -> String -> String -> Html m
 field st key label = HH.label_
@@ -625,44 +644,44 @@ row :: forall m. Array (Html m) -> Html m
 row = HH.div [ cls "row" ]
 
 welcome :: forall m. State -> Html m
-welcome st = card "Take part"
-  [ note "Create your identity on this server. Its keys stay in this browser: whoever holds them signs as you. Afterwards you can use it in other browsers too."
-  , row [ button st Join "Create my identity" ]
+welcome st = card w.join.title
+  [ note w.join.explain
+  , row [ button st Join w.join.button ]
   ]
+  where
+  w = st.words
 
 -- | Where one's identity is, and the ways to have it elsewhere. Each is the
 -- | person's choice: the page says what it risks.
 yourIdentity :: forall m. State -> Html m
-yourIdentity st = card "Your identity"
-  [ note "It is in this browser, for this address. Clearing the browser's data loses it, and an admin must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
+yourIdentity st = card w.identity.title
+  [ note w.identity.whereIt
   , HH.p_
       [ HH.text case st.copied of
-          Just true -> "There is a copy on the server."
-          Just false -> "There is no copy on the server."
-          Nothing -> "The server did not say whether there is a copy."
+          Just true -> w.identity.copyThere
+          Just false -> w.identity.copyNotThere
+          Nothing -> w.identity.copyUnknown
       ]
-  , note "The file and the copy are locked with a password, here in your browser. Whoever gets the file, or the data of the server, can try passwords on it for as long as they like and you would not know: a short password is found, several random words are not. Nobody can recover a forgotten password."
-  , password st "identity-password" "Password"
-  , password st "identity-again" "The same password again"
+  , note w.identity.lockedHow
+  , password st "identity-password" w.identity.password
+  , password st "identity-again" w.identity.again
   , case Object.lookup "suggested" st.inputs of
-      Just w | Just w == Object.lookup "identity-password" st.inputs ->
-        HH.div_ [ note "Write these six words down, in this order. They are your password:", HH.code_ [ HH.text w ] ]
+      Just six | Just six == Object.lookup "identity-password" st.inputs ->
+        HH.div_ [ note w.identity.writeDown, HH.code_ [ HH.text six ] ]
       _ -> HH.text ""
-  , row [ button st SuggestPassword "Suggest a password", button st SaveFile "Save to a file" ]
-  , field st "identity-name" "A name for the copy on the server"
+  , row [ button st SuggestPassword w.identity.suggest, button st SaveFile w.identity.saveFile ]
+  , field st "identity-name" w.identity.copyName
   , row $
-      [ button st LeaveCopy (if there then "Update the copy on the server" else "Leave a copy on the server") ]
-        <> if there then [ button st DeleteCopy "Delete the copy on the server" ] else []
-  , folded "If you lost a device"
-  [ note
-      ( "Replace your key: the lost one signs nothing any more. A file saved before stops working: save a new one."
-          <> if there then " The copy on the server gets the new key: write its name and password above first." else ""
-      )
-      , row [ button st NewKey "Replace my key" ]
+      [ button st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
+        <> if there then [ button st DeleteCopy w.identity.deleteCopy ] else []
+  , folded w.identity.lost
+  [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
+      , row [ button st NewKey w.identity.replace ]
       ]
-  , folded "If you replaced your key in another browser" (bring st)
+  , folded w.identity.replaced (bring st)
   ]
   where
+  w = st.words
   there = st.copied == Just true
 
 -- | What is needed rarely: only its title shows until it is opened.
@@ -672,102 +691,109 @@ folded title = HH.details_ <<< Array.cons (HH.summary_ [ HH.text title ])
 -- | Opening a file or the copy on the server.
 bring :: forall m. State -> Array (Html m)
 bring st =
-  [ note "Open the copy you left on the server, or a file you saved."
-  , password st "open-password" "Its password"
-  , field st "open-name" "The name of the copy"
-  , row [ button st OpenCopy "Open the copy" ]
-  , HH.label_ [ HH.span_ [ HH.text "The file" ], HH.input [ HP.type_ HP.InputFile, HP.name "open-file" ] ]
-  , row [ button st OpenFile "Open the file" ]
+  [ note w.identity.bring
+  , password st "open-password" w.identity.itsPassword
+  , field st "open-name" w.identity.nameOfCopy
+  , row [ button st OpenCopy w.identity.openCopy ]
+  , HH.label_ [ HH.span_ [ HH.text w.identity.file ], HH.input [ HP.type_ HP.InputFile, HP.name "open-file" ] ]
+  , row [ button st OpenFile w.identity.openFile ]
   ]
+  where
+  w = st.words
 
 entrance :: forall m. State -> Identity -> Array (Html m)
 entrance st me =
-  [ card "You"
-      [ note "Give this identifier to an admin, who can add you to a group."
+  [ card w.entrance.you
+      [ note w.entrance.give
       , HH.code_ [ HH.text me.identity ]
-      , row [ button st (Copy "Identifier" me.identity) "Copy" ]
+      , row [ button st (Copy _.done.identifierCopied me.identity) w.entrance.copy ]
       ]
-  , card "Open a group you were added to"
-      [ field st "group" "Group identifier", row [ button st OpenGroup "Open" ] ]
+  , card w.entrance.openTitle
+      [ field st "group" w.entrance.groupIdentifier, row [ button st OpenGroup w.entrance.open ] ]
   ] <> case st.founding of
     Just { contact: Just address, allowed: false } -> [ letter st me address ]
     Just _ ->
-      [ card "Start a new group"
-          ( [ note "You will be its first admin. The admins can change these rules later by a vote." ]
+      [ card w.entrance.startTitle
+          ( [ note w.entrance.firstAdmin ]
               <> settingsFields st
-              <> [ row [ button st CreateGroup "Create the group" ] ]
+              <> [ row [ button st CreateGroup w.entrance.create ] ]
           )
       ]
     Nothing -> []
+  where
+  w = st.words
 
 -- | The email that asks for a new group. It goes from the person's own mail
 -- | program: the server never sees it.
 letter :: forall m. State -> Identity -> String -> Html m
-letter st me address = card "Ask for a new group" $
-  [ note "Whoever runs this server wants to know you before giving you a group. Introduce yourselves by email and talk about it. After a yes, you create the group here."
-  , field st "ask-name" "Name of the group"
-  , longField st "ask-who" "Who you are"
-  , longField st "ask-history" "The history of the group"
-  , longField st "ask-place" "Where the group is"
-  , longField st "ask-why" "Why you want to switch to this system"
+letter st me address = card w.letter.title $
+  [ note w.letter.explain
+  , field st "ask-name" w.letter.name
+  , longField st "ask-who" w.letter.who
+  , longField st "ask-history" w.letter.history
+  , longField st "ask-place" w.letter.place
+  , longField st "ask-why" w.letter.why
   ]
     <>
       if Array.any (eq "" <<< snd) told then
-        [ note "Fill in everything to write the email." ]
+        [ note w.letter.fillIn ]
       else
         [ row
-            [ HH.a [ cls "button", HP.href (Browser.mailto address subject body) ] [ HH.text "Write the email" ]
-            , button st (Copy "Email" body) "Copy the text"
+            [ HH.a [ cls "button", HP.href (Browser.mailto address subject body) ] [ HH.text w.letter.write ]
+            , button st (Copy _.done.emailCopied body) w.letter.copy
             ]
-        , note ("If your mail program does not open, copy the text and send it to " <> address <> ".")
+        , note (w.letter.otherwise address)
         , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
           else HH.text ""
         ]
     <>
-      [ row [ button st LookAgain "They said yes: look again" ]
+      [ row [ button st LookAgain w.letter.lookAgain ]
       , HH.p [ cls "note" ]
-          [ HH.text "You can also "
-          , HH.a [ HP.href "https://paolino.github.io/reactivegas/installation/" ] [ HH.text "run Reactivegas on your own server" ]
+          [ HH.text w.letter.also
+          , HH.a [ HP.href w.letter.ownServerAt ] [ HH.text w.letter.ownServer ]
           , HH.text "."
           ]
       ]
   where
+  w = st.words
   typed key = String.trim (fromMaybe "" (Object.lookup key st.inputs))
   told =
-    [ Tuple "The group" (typed "ask-name")
-    , Tuple "Who we are" (typed "ask-who")
-    , Tuple "Its history" (typed "ask-history")
-    , Tuple "Where it is" (typed "ask-place")
-    , Tuple "Why we want to switch" (typed "ask-why")
+    [ Tuple w.letter.theGroup (typed "ask-name")
+    , Tuple w.letter.whoWeAre (typed "ask-who")
+    , Tuple w.letter.itsHistory (typed "ask-history")
+    , Tuple w.letter.whereItIs (typed "ask-place")
+    , Tuple w.letter.whySwitch (typed "ask-why")
     ]
-  subject = "A new Reactivegas group: " <> typed "ask-name"
+  subject = w.letter.subject (typed "ask-name")
   body = String.joinWith "\n\n"
     ( map (\(Tuple what text) -> what <> ":\n" <> text) told
-        <> [ "The first admin:\n" <> me.identity ]
+        <> [ w.letter.firstAdmin <> ":\n" <> me.identity ]
     )
 
 settingsFields :: forall m. State -> Array (Html m)
 settingsFields st =
   [ HH.label_
-      [ HH.span_ [ HH.text "A purchase needs a yes from" ]
+      [ HH.span_ [ HH.text w.settings.needs ]
       , HH.select [ HP.name "majority", HE.onValueChange (Type "majority") ]
           ( Array.cons
-              (HH.option [ HP.value "" ] [ HH.text "choose…" ])
+              (HH.option [ HP.value "" ] [ HH.text w.choose ])
               ( map
                   ( \(Tuple v t) ->
                       HH.option [ HP.value v, HP.selected (Object.lookup "majority" st.inputs == Just v) ]
                         [ HH.text t ]
                   )
-                  [ Tuple "moreThanHalf" "more than half of the active admins"
-                  , Tuple "twoThirds" "at least two thirds of the active admins"
-                  , Tuple "everyone" "every active admin"
+                  [ Tuple "moreThanHalf" w.settings.moreThanHalf
+                  , Tuple "twoThirds" w.settings.twoThirds
+                  , Tuple "everyone" w.settings.everyone
                   ]
               )
           )
       ]
-  , field st "silence" "Days without signing before an admin stops counting"
-  , field st "wait" "Days a decision waits when it passes only because someone is silent"
+  , field st "silence" w.settings.silence
+  , field st "wait" w.settings.wait
   ]
+  where
+  w = st.words
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st me l =
@@ -782,24 +808,25 @@ groupPage st me l =
   ]
   where
   v = l.view
+  w = st.words
   name = called st.names
   member = Array.elem me v.members
   admin = isAdmin v me
   amountButton key label done make =
-    row [ field st key "Amount", button st (SignAmount done make key) label ]
+    row [ field st key w.purchase.amount, button st (SignAmount done make key) label ]
 
   stalled = HH.p [ cls "trouble" ]
-    [ HH.text "The common fund is negative: no money goes out until a donation." ]
+    [ HH.text w.account.stalled ]
 
-  outside = card "You are not a member of this group yet"
-    [ note "Give this identifier to an admin:", HH.code_ [ HH.text me ] ]
+  outside = card w.account.outside
+    [ note w.account.give, HH.code_ [ HH.text me ] ]
 
-  mine = card "Your account"
-    [ HH.p [ cls "big" ] [ HH.text (showAmount (at me v.money.accounts)) ]
-    , if admin then note ("You hold " <> showAmount (at me v.money.cashBoxes) <> " of the group's cash.") else HH.text ""
+  mine = card w.account.title
+    [ HH.p [ cls "big" ] [ HH.text (w.amount (at me v.money.accounts)) ]
+    , if admin then note (w.account.youHold (w.amount (at me v.money.cashBoxes))) else HH.text ""
     , if Array.elem me v.silent then row
-        [ note "You have been silent: you do not count in votes until you sign."
-        , button st (Sign "You are counted again." (encodeJson { t: "present" })) "I am here"
+        [ note w.account.silent
+        , button st (Sign _.done.present (encodeJson { t: "present" })) w.account.present
         ]
       else HH.text ""
     ]
@@ -822,49 +849,49 @@ groupPage st me l =
     in
       card p.purchase $
         [ note
-            ( "Opened by " <> name p.referente <> ". " <> showAmount total <> " pledged and accepted. "
-                <> if p.permitted || outcome == Just "yes" then "The vote said yes."
-                  else if not (Array.null questions) then "The admins are voting."
-                  else if outcome == Just "no" then "The vote said no."
-                  else "Collecting pledges."
+            ( w.purchase.openedBy (name p.referente) (w.amount total) <> " "
+                <> if p.permitted || outcome == Just "yes" then w.purchase.votedYes
+                  else if not (Array.null questions) then w.purchase.voting
+                  else if outcome == Just "no" then w.purchase.votedNo
+                  else w.purchase.collecting
             )
         ]
           <> map
             ( \(Tuple u a) ->
                 if isOwner then
                   row
-                    [ HH.span_ [ HH.text (name u <> ": " <> showAmount a) ]
-                    , field st ("accepted-" <> p.purchase <> "-" <> u) "New amount"
-                    , button st (SignAmount "Pledge changed." (\v -> corrected u v) ("accepted-" <> p.purchase <> "-" <> u)) "Change this pledge"
+                    [ HH.span_ [ HH.text (name u <> ": " <> w.amount a) ]
+                    , field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
+                    , button st (SignAmount _.done.pledgeChanged (\v -> corrected u v) ("accepted-" <> p.purchase <> "-" <> u)) w.purchase.changeThis
                     ]
-                else HH.p_ [ HH.text (name u <> ": " <> showAmount a) ]
+                else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
             )
             (pairs p.accepted)
           <> map
             ( \(Tuple u a) -> row $
-                [ HH.span_ [ HH.text (name u <> ": " <> showAmount a <> ", waiting to be accepted") ] ]
-                  <> offered accepting [ button st (Sign "Pledge accepted." (about "acceptPledge" u)) "Accept" ]
+                [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
+                  <> offered accepting [ button st (Sign _.done.pledgeAccepted (about "acceptPledge" u)) w.purchase.accept ]
                   <>
-                    if isOwner then [ button st (Sign "Pledge refused and returned." (about "refusePledge" u)) "Refuse" ]
+                    if isOwner then [ button st (Sign _.done.pledgeRefused (about "refusePledge" u)) w.purchase.refuse ]
                     else []
             )
             (pairs p.pending)
-          <> offered pledging [ amountButton ("pledge-" <> p.purchase) "Pledge" "Pledged." \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
-          <> (if Object.member me p.pending then [ amountButton ("change-" <> p.purchase) "Change my pledge (0 withdraws it)" "Pledge changed." \a -> money (encodeJson { t: "correctPledge", member: me, purchase: p.purchase, amount: a }) ] else [])
+          <> offered pledging [ amountButton ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
+          <> (if Object.member me p.pending then [ amountButton ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged \a -> money (encodeJson { t: "correctPledge", member: me, purchase: p.purchase, amount: a }) ] else [])
           <> Array.concatMap (\q -> voting q.question q.yes q.no) questions
-          <> offered (May.askVote v me p) [ row [ button st (AskVote ("purchase-" <> p.purchase) target) "Ask the admins to vote" ] ]
-          <> offered paying [ row [ button st (Pay p) "Pay the supplier" ] ]
-          <> offered closingIt [ row [ button st (Sign "Cancelled, every pledge returned." (event "denyPermission")) "Close it and return the pledges" ] ]
-          <> offered cancelling [ row [ button st (Sign "Cancelled, every pledge returned." (event "failPurchase")) "Cancel the purchase" ] ]
-          <> instead [ pledging, accepting, paying, cancelling ]
+          <> offered (May.askVote v me p) [ row [ button st (AskVote ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
+          <> offered paying [ row [ button st (Pay p) w.purchase.pay ] ]
+          <> offered closingIt [ row [ button st (Sign _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
+          <> offered cancelling [ row [ button st (Sign _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
+          <> instead w [ pledging, accepting, paying, cancelling ]
 
   voting question yes no =
-    [ note ("Yes: " <> voters yes <> ". No: " <> voters no <> ".") ]
+    [ note (w.vote.tally (voters yes) (voters no)) ]
       <>
         if admin then
           [ row
-              [ button st (Sign "You voted yes." (ballot "yes")) "Vote yes"
-              , button st (Sign "You voted no." (ballot "no")) "Vote no"
+              [ button st (Sign _.done.votedYes (ballot "yes")) w.vote.yes
+              , button st (Sign _.done.votedNo (ballot "no")) w.vote.no
               ]
           ]
         else []
@@ -872,27 +899,27 @@ groupPage st me l =
     ballot b = money (encodeJson { t: "vote", question, ballot: b })
 
   voters = case _ of
-    [] -> "nobody"
+    [] -> w.nobody
     some -> String.joinWith ", " (map name some)
 
-  newPurchase = card "Open a purchase"
-    [ field st "purchase" "Name"
+  newPurchase = card w.purchase.openTitle
+    [ field st "purchase" w.purchase.name
     , row
         [ button st
-            (Sign "Open for pledges." (money (encodeJson { t: "openPurchase", purchase: String.trim (typed "purchase") })))
-            "Open"
+            (Sign _.done.opened (money (encodeJson { t: "openPurchase", purchase: String.trim (typed "purchase") })))
+            w.purchase.open
         ]
     ]
 
   typed key = fromMaybe "" (Object.lookup key st.inputs)
 
-  membersCard = card "Members" $
+  membersCard = card w.members.title $
     [ HK.div_ (map (\i -> Tuple i (memberRow i)) v.members) ]
       <>
         if admin then
           [ row
-              [ field st "add" "Identifier of a new member"
-              , button st (Sign "Added." (encodeJson { t: "add", member: String.trim (typed "add") })) "Add"
+              [ field st "add" w.members.newMember
+              , button st (Sign _.done.added (encodeJson { t: "add", member: String.trim (typed "add") })) w.members.add
               ]
           ]
         else []
@@ -900,76 +927,76 @@ groupPage st me l =
   memberRow i = HH.details_
           [ HH.summary_
               [ HH.span [ cls "who" ] [ HH.text (name i) ]
-              , HH.span_ [ HH.text (showAmount (at i v.money.accounts)) ]
+              , HH.span_ [ HH.text (w.amount (at i v.money.accounts)) ]
               , HH.span [ cls "note" ]
                   [ HH.text
                       ( String.joinWith ", " $ Array.filter (_ /= "")
-                          [ if isAdmin v i then "admin" else ""
-                          , if at i v.money.cashBoxes /= 0.0 then "holds " <> showAmount (at i v.money.cashBoxes) else ""
-                          , if Array.elem i v.silent then "silent" else ""
+                          [ if isAdmin v i then w.members.admin else ""
+                          , if at i v.money.cashBoxes /= 0.0 then w.members.holds (w.amount (at i v.money.cashBoxes)) else ""
+                          , if Array.elem i v.silent then w.members.silent else ""
                           ]
                       )
                   ]
               ]
           , HH.code_ [ HH.text i ]
-          , row [ field st ("name-" <> i) "Name only you see", button st (NameMember i) "Save" ]
+          , row [ field st ("name-" <> i) w.members.name, button st (NameMember i) w.members.save ]
           , if admin && i /= me then HH.div_
               [ row
-                  [ button st (propose "remove" i) "Propose to remove"
-                  , if isAdmin v i then button st (propose "revoke" i) "Propose to end the admin role"
-                    else button st (propose "grant" i) "Propose as admin"
+                  [ button st (propose "remove" i) w.members.remove
+                  , if isAdmin v i then button st (propose "revoke" i) w.members.revoke
+                    else button st (propose "grant" i) w.members.grant
                   ]
               ]
             else HH.text ""
           , if May.elect v me i then
-              row [ button st (propose "elect" i) "Propose as the new admin" ]
+              row [ button st (propose "elect" i) w.members.elect ]
             else HH.text ""
           ]
 
   propose kind i =
-    Sign "Proposed. It needs the approval of the others." (encodeJson { t: "propose", mutation: { t: kind, member: i } })
+    Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
 
-  cashCard = card "Record cash" $
+  cashCard = card w.cash.title $
     [ HH.label_
-        [ HH.span_ [ HH.text "Member" ]
+        [ HH.span_ [ HH.text w.cash.member ]
         , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
-            ( Array.cons (HH.option [ HP.value "" ] [ HH.text "choose…" ])
+            ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
                 (map (\i -> HH.option [ HP.value i, HP.selected (typed "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
             )
         ]
-    , field st "cash" "Amount"
+    , field st "cash" w.purchase.amount
     , row
-        [ button st (SignAmount "Deposit recorded." (cash "deposit") "cash") "They gave me cash"
+        [ button st (SignAmount _.done.deposited (cash "deposit") "cash") w.cash.deposit
         , if May.giveBack v me == Offered then
-            button st (SignAmount "Withdrawal recorded." (cash "withdraw") "cash") "I gave them cash back"
+            button st (SignAmount _.done.withdrawn (cash "withdraw") "cash") w.cash.withdraw
           else HH.text ""
         , if isAdmin v (typed "cash-member") then
             button st
-              ( SignAmount "Cash collected."
+              ( SignAmount _.done.collected
                   (\a -> money (encodeJson { t: "transferCash", from: typed "cash-member", amount: a }))
                   "cash"
               )
-              "They handed me the group's cash"
+              w.cash.collect
           else HH.text ""
         ]
     ]
-      <> instead [ May.giveBack v me ]
+      <> instead w [ May.giveBack v me ]
 
   cash t a = money (encodeJson { t, member: typed "cash-member", amount: a })
 
-  fundCard = card "Common fund" $
-    [ HH.p [ cls "big" ] [ HH.text (showAmount v.money.commonFund) ] ]
+  fundCard = card w.fund.title $
+    [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ] ]
       <>
         ( if admin then
-          [ amountButton "donate" "Record a donation" "Added to the common fund." \a -> money (encodeJson { t: "donate", amount: a })
-          , row [ field st "share" "Return to each member", shareButton ]
+          [ amountButton "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
+          , row [ field st "share" w.fund.each, shareButton ]
           ]
         else []
         )
       <> Array.concatMap
         ( \q -> case q.target of
             Just { t: "share", amount: Just a } ->
-              [ HH.p_ [ HH.text ("Vote: return " <> showAmount a <> " to each member") ] ] <> voting q.question q.yes q.no
+              [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting q.question q.yes q.no
             _ -> []
         )
         v.money.questions
@@ -977,66 +1004,66 @@ groupPage st me l =
         ( \a -> case a.target of
             { t: "share", amount: Just x } | a.result == "yes" && admin ->
               [ row $
-                  [ HH.span_ [ HH.text ("The vote said yes to " <> showAmount x <> " each.") ] ]
-                    <> offered (May.returnShare v me x) [ button st (Sign "Returned to every member." (money (encodeJson { t: "shareOut", amount: x }))) "Return it now" ]
+                  [ HH.span_ [ HH.text (w.fund.saidYes (w.amount x)) ] ]
+                    <> offered (May.returnShare v me x) [ button st (Sign _.done.shared (money (encodeJson { t: "shareOut", amount: x }))) w.fund.returnIt ]
               ]
-                <> instead [ May.returnShare v me x ]
+                <> instead w [ May.returnShare v me x ]
             _ -> []
         )
         v.money.authorizations
 
   shareButton = case readAmount (typed "share") of
-    Just a -> button st (AskVote ("share-" <> showAmount a) (share a)) "Ask the admins to vote"
-    Nothing -> HH.button [ HP.disabled true ] [ HH.text "Ask the admins to vote" ]
+    Just a -> button st (AskVote ("share-" <> showAmount a) (share a)) w.purchase.ask
+    Nothing -> HH.button [ HP.disabled true ] [ HH.text w.purchase.ask ]
 
-  decisionsCard = card "Proposals" $
-    if Array.null v.proposals then [ note "None open." ]
+  decisionsCard = card w.proposals.title $
+    if Array.null v.proposals then [ note w.proposals.none ]
     else map
       ( \p ->
           let
             may = May.approve v me p
           in
             HH.div [ cls "proposal" ]
-              [ HH.p_ [ HH.text (describe st.names p.change) ]
+              [ HH.p_ [ HH.text (Tell.change w st.names p.change) ]
               , note
-                  ( "Proposed by " <> name p.proposer <> ". Approved by " <> voters p.approvals <> "."
-                      <> maybe "" (\d -> " Takes effect in " <> duration (max 0.0 (d - v.time)) <> " unless someone silent signs.") p.due
+                  ( w.proposals.by (name p.proposer) (voters p.approvals)
+                      <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
                   )
-              , if may then row [ button st (Sign "Approved." (encodeJson { t: "approve", proposal: p.proposal })) "Approve" ]
+              , if may then row [ button st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
                 else HH.text ""
               ]
       )
       v.proposals
 
-  rulesCard = card "Rules" $ map (\t -> HH.p_ [ HH.text t ]) (settingsText v.rules.config)
+  rulesCard = card w.rules.title $ map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
 
-  groupCard = card "This group" $
-    [ note "Share this page's address with the members."
+  groupCard = card w.group.title $
+    [ note w.group.share
     , HH.code_ [ HH.text l.group ]
     , row
-        [ button st (Copy "Group identifier" l.group) "Copy the identifier"
-        , button st Refresh "Read again"
-        , button st CloseGroup "Another group"
+        [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier
+        , button st Refresh w.group.readAgain
+        , button st CloseGroup w.group.another
         ]
     ]
-      <> offered (May.leave v me) [ row [ button st (Sign "You left the group." (encodeJson { t: "leave" })) "Leave the group" ] ]
-      <> instead [ May.leave v me ]
+      <> offered (May.leave v me) [ row [ button st (Sign _.done.left (encodeJson { t: "leave" })) w.group.leave ] ]
+      <> instead w [ May.leave v me ]
 
 -- | What is shown only where the rules would accept it.
 offered :: forall a. Offer -> Array a -> Array a
 offered offer what = if offer == Offered then what else []
 
 -- | In the place of the buttons that are missing, what they wait for.
-instead :: forall m. Array Offer -> Array (Html m)
-instead = map (note <<< lacking) <<< May.missing
+instead :: forall m. Words -> Array Offer -> Array (Html m)
+instead w = map (note <<< lacking w) <<< May.missing
 
-lacking :: Missing -> String
-lacking = case _ of
-  PledgesWaiting -> "Accept or refuse the waiting pledges first."
-  FundNegative -> "This waits for a donation: the common fund is negative."
-  FundShort total -> "The common fund holds less than " <> showAmount total <> ", which this takes for every member."
-  LastAdmin -> "You are the only admin: make another member an admin before you leave."
-  EmptyAccount -> "Your account is empty: give an admin some cash before you pledge."
+lacking :: Words -> Missing -> String
+lacking w = case _ of
+  PledgesWaiting -> w.missing.pledgesWaiting
+  FundNegative -> w.missing.fundNegative
+  FundShort total -> w.missing.fundShort (w.amount total)
+  LastAdmin -> w.missing.lastAdmin
+  EmptyAccount -> w.missing.emptyAccount
 
 pairs :: Object Number -> Array (Tuple String Number)
 pairs = Object.toUnfoldable

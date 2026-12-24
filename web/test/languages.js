@@ -1,0 +1,61 @@
+// The page speaks the browser's language, can be switched, and remembers the
+// choice; what it has already said changes with it; and no sentence is left
+// as it is in English. Run with a page of a browser that has opened the
+// server's address.
+async (page, words) => {
+  const url = new URL(page.url()).origin;
+  const browser = page.context().browser();
+  const { en, it } = words;
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const visit = async (locale) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale });
+    context.setDefaultTimeout(8000);
+    const p = await context.newPage();
+    await p.goto(url);
+    return p;
+  };
+  const speaks = async (p, T) => {
+    await p.getByRole("button", { name: T.join.button }).waitFor();
+    check((await p.evaluate(() => document.documentElement.lang)) === T.code, "the page does not say it is " + T.code);
+  };
+  const choose = (p, code) => p.locator("select[name=language]").selectOption(code);
+
+  const italian = await visit("it-IT");
+  await speaks(italian, it);
+  // written out, so that the words the other tests take from the page are Italian
+  await italian.getByRole("heading", { name: "Partecipa", exact: true }).waitFor();
+  await italian.getByRole("button", { name: "Crea la mia identità", exact: true }).waitFor();
+  const french = await visit("fr-FR");
+  await speaks(french, en);
+  await choose(french, "it");
+  await speaks(french, it);
+  await french.reload();
+  await speaks(french, it);
+
+  // a refusal on the page is said again in the language chosen
+  await italian.getByRole("button", { name: it.join.button }).click();
+  await italian.locator("input[name=group]").fill("nessuno");
+  await italian.getByRole("button", { name: it.entrance.open, exact: true }).click();
+  await italian.getByRole("alert").getByText(it.refusals.noSuchGroup).waitFor();
+  await choose(italian, "en");
+  await italian.getByRole("alert").getByText(en.refusals.noSuchGroup).waitFor();
+
+  // every sentence differs from the English one, unless it is the same word
+  const alike = ["identity.password"];
+  const say = (v) => (typeof v === "function" ? say(v(2)) : v);
+  const left = [];
+  const compare = (one, other, path) => {
+    for (const key of Object.keys(one)) {
+      const at = path ? path + "." + key : key;
+      if (typeof one[key] === "object") compare(one[key], other[key], at);
+      else if (say(one[key]) === say(other[key]) && !alike.includes(at)) left.push(at);
+    }
+  };
+  compare(en, it, "");
+  check(left.length === 0, "the same in Italian as in English: " + left.join(", "));
+
+  for (const p of [italian, french]) await p.context().close();
+  return "the browser's language, a switch that is remembered, and every sentence in both";
+}

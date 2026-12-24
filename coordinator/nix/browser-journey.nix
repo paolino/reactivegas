@@ -12,6 +12,7 @@
   finishing,
   offers,
   loader,
+  languages,
   carrying,
 }:
 let
@@ -23,6 +24,7 @@ let
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
     const offers = eval(fs.readFileSync("${offers}", "utf8"));
+    const languages = eval(fs.readFileSync("${languages}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
@@ -34,16 +36,33 @@ let
     (async () => {
       const browser = await chromium.launch({ channel: "chromium" });
       try {
-        const visit = async (address) => {
-          const page = await browser.newPage();
+        // the page's own words, to find what it shows
+        const source = await (await fetch(open + "words.js")).text();
+        const { speaking } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+        const visit = async (address, locale) => {
+          const context = await browser.newContext({ locale });
+          const page = await context.newPage();
           await page.goto(address);
           return page;
         };
-        console.log(JSON.stringify(await journey(await visit(open)), null, 2));
-        console.log(await carrying(await visit(open)));
-        console.log(await asking(await visit(onRequest), allow));
-        console.log(await finishing(await visit(open), past));
-        console.log(await offers(await visit(open), fs.readFileSync("${loader}", "utf8")));
+        // the same journeys in each language, side by side
+        const inLanguage = async (code) => {
+          const words = speaking(code);
+          const done = await Promise.all([
+            journey(await visit(open, code), words).then((r) => JSON.stringify(r)),
+            carrying(await visit(open, code), words),
+            asking(await visit(onRequest, code), allow, words),
+            finishing(await visit(open, code), past, words),
+            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), words),
+          ]);
+          return done.map((line) => code + ": " + line).join("\n");
+        };
+        const said = await Promise.all([
+          inLanguage("en"),
+          inLanguage("it"),
+          languages(await visit(open, "en"), { en: speaking("en"), it: speaking("it") }),
+        ]);
+        console.log(said.join("\n"));
       } finally {
         await browser.close();
       }

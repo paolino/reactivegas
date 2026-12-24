@@ -75,3 +75,11 @@ export const sixWordsImpl = later(async () => {
   if (words.length !== 2048) throw new Error("the words are missing");
   return Array.from(crypto.getRandomValues(new Uint16Array(6)), (n) => words[n % 2048]).join(" ");
 });
+
+// What the browser asks to be spoken to in.
+export const language = () => navigator.languages?.[0] ?? navigator.language;
+
+export const setLanguage = (code) => () => {
+  document.documentElement.lang = code;
+};
+

@@ -18,6 +18,8 @@ module Reactivegas.Browser
   , chosenFile
   , saveFile
   , sixWords
+  , language
+  , setLanguage
   ) where
 
 import Prelude
@@ -48,6 +50,10 @@ foreign import addressGroup :: Effect String
 foreign import setAddressGroup :: String -> Effect Unit
 foreign import pageAddress :: Effect String
 foreign import copyImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
+
+-- | The browser's language, such as @it-IT@.
+foreign import language :: Effect String
+foreign import setLanguage :: String -> Effect Unit
 
 -- | The link that opens an email: to whom, about what, and its text.
 foreign import mailto :: String -> String -> String -> String

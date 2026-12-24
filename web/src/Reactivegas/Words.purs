@@ -1,0 +1,348 @@
+-- | Everything the page says, as a type: a language that lacks a sentence does
+-- | not compile. A new language is a new module with one value of 'Words',
+-- | and its place in the list of languages.
+module Reactivegas.Words
+  ( Words
+  , Refusals
+  , refused
+  ) where
+
+import Prelude
+
+import Data.Maybe (fromMaybe)
+import Foreign.Object as Object
+import Reactivegas.Rules (Trouble)
+
+type Words =
+  { code :: String
+  , own :: String
+  , language :: String
+  , working :: String
+  , choose :: String
+  , amount :: Number -> String
+  , nobody :: String
+  , day :: Int -> String
+  , hour :: Int -> String
+  , minute :: Int -> String
+  , noTime :: String
+  , join ::
+      { title :: String
+      , explain :: String
+      , button :: String
+      , already :: String
+      }
+  , identity ::
+      { title :: String
+      , whereIt :: String
+      , copyThere :: String
+      , copyNotThere :: String
+      , copyUnknown :: String
+      , lockedHow :: String
+      , password :: String
+      , again :: String
+      , writeDown :: String
+      , suggest :: String
+      , saveFile :: String
+      , copyName :: String
+      , updateCopy :: String
+      , leaveCopy :: String
+      , deleteCopy :: String
+      , lost :: String
+      , replaceHow :: String
+      , replaceCopy :: String
+      , replace :: String
+      , replaced :: String
+      , bring :: String
+      , itsPassword :: String
+      , nameOfCopy :: String
+      , openCopy :: String
+      , file :: String
+      , openFile :: String
+      }
+  , entrance ::
+      { you :: String
+      , give :: String
+      , copy :: String
+      , openTitle :: String
+      , groupIdentifier :: String
+      , open :: String
+      , startTitle :: String
+      , firstAdmin :: String
+      , create :: String
+      }
+  , letter ::
+      { title :: String
+      , explain :: String
+      , name :: String
+      , who :: String
+      , history :: String
+      , place :: String
+      , why :: String
+      , fillIn :: String
+      , write :: String
+      , copy :: String
+      , otherwise :: String -> String
+      , lookAgain :: String
+      , also :: String
+      , ownServer :: String
+      , ownServerAt :: String
+      , theGroup :: String
+      , whoWeAre :: String
+      , itsHistory :: String
+      , whereItIs :: String
+      , whySwitch :: String
+      , firstAdmin :: String
+      , subject :: String -> String
+      }
+  , settings ::
+      { needs :: String
+      , moreThanHalf :: String
+      , twoThirds :: String
+      , everyone :: String
+      , silence :: String
+      , wait :: String
+      -- a threshold: more than, or at least, this fraction
+      , threshold :: Boolean -> String -> String
+      , aPurchaseNeeds :: String -> String
+      , silentAfter :: String -> String
+      , silentWaits :: String -> String
+      }
+  , account ::
+      { title :: String
+      , stalled :: String
+      , outside :: String
+      , give :: String
+      , youHold :: String -> String
+      , silent :: String
+      , present :: String
+      }
+  , purchase ::
+      { openTitle :: String
+      , name :: String
+      , open :: String
+      , openedBy :: String -> String -> String
+      , votedYes :: String
+      , voting :: String
+      , votedNo :: String
+      , collecting :: String
+      , waiting :: String -> String -> String
+      , amount :: String
+      , newAmount :: String
+      , pledge :: String
+      , changeMine :: String
+      , changeThis :: String
+      , onlyBuyer :: String -> String
+      , accept :: String
+      , refuse :: String
+      , ask :: String
+      , pay :: String
+      , close :: String
+      , cancel :: String
+      }
+  , vote ::
+      { tally :: String -> String -> String
+      , yes :: String
+      , no :: String
+      }
+  , members ::
+      { title :: String
+      , newMember :: String
+      , add :: String
+      , admin :: String
+      , holds :: String -> String
+      , silent :: String
+      , name :: String
+      , save :: String
+      , remove :: String
+      , revoke :: String
+      , grant :: String
+      , elect :: String
+      }
+  , cash ::
+      { title :: String
+      , member :: String
+      , deposit :: String
+      , withdraw :: String
+      , collect :: String
+      }
+  , fund ::
+      { title :: String
+      , donate :: String
+      , each :: String
+      , voteOn :: String -> String
+      , saidYes :: String -> String
+      , returnIt :: String
+      }
+  , proposals ::
+      { title :: String
+      , none :: String
+      , by :: String -> String -> String
+      , takesEffect :: String -> String
+      , approve :: String
+      , remove :: String -> String
+      , grant :: String -> String
+      , revoke :: String -> String
+      , elect :: String -> String
+      , configure :: String -> String
+      , unknown :: String
+      }
+  , rules :: { title :: String }
+  , group ::
+      { title :: String
+      , share :: String
+      , copyIdentifier :: String
+      , readAgain :: String
+      , another :: String
+      , leave :: String
+      , leaving :: String -> String
+      , leavingCash :: String -> String
+      , leaveNow :: String
+      , stay :: String
+      }
+  , missing ::
+      { pledgesWaiting :: String
+      , fundNegative :: String
+      , fundShort :: String -> String
+      , lastAdmin :: String
+      , emptyAccount :: String
+      }
+  , done ::
+      { identifierCopied :: String
+      , emailCopied :: String
+      , groupCopied :: String
+      , savedToFile :: String
+      , copyLeft :: String
+      , copyDeleted :: String
+      , keyReplaced :: String
+      , identityHere :: String
+      , identityOld :: String
+      , canVote :: String
+      , paid :: String
+      , pledgeAccepted :: String
+      , pledgeRefused :: String
+      , pledged :: String
+      , pledgeChanged :: String
+      , cancelled :: String
+      , opened :: String
+      , votedYes :: String
+      , votedNo :: String
+      , added :: String
+      , proposed :: String
+      , deposited :: String
+      , withdrawn :: String
+      , collected :: String
+      , donated :: String
+      , shared :: String
+      , approved :: String
+      , present :: String
+      , left :: String
+      }
+  , problem ::
+      { copyName :: String
+      , chooseFile :: String
+      , threeRules :: String
+      , writePassword :: String
+      , differentPasswords :: String
+      , amount :: String
+      , somebodyElse :: String
+      , cannotCopy :: String
+      , nothingSent :: String -> String
+      , purchaseClosed :: String
+      , cannotPay :: String
+      , copyNeedsKey :: String
+      , copyWithoutKey :: String
+      , other :: String -> String
+      }
+  , refusals :: Refusals
+  }
+
+-- | A sentence for every name a refusal can have, from the server or from the
+-- | rules: what is wrong, and what can be done.
+type Refusals =
+  { notAGroupAction :: String
+  , noSuchGroup :: String
+  , notAMember :: String
+  , prevNotHead :: String
+  , groupExists :: String
+  , timeBeforeLast :: String
+  , timeAhead :: String
+  , timeTooOld :: String
+  , invalidConfig :: String
+  , notAnAdmin :: String
+  , memberNotHosted :: String
+  , alreadyMember :: String
+  , targetNotMember :: String
+  , alreadyAdmin :: String
+  , targetNotAdmin :: String
+  , lastAdmin :: String
+  , noSuchProposal :: String
+  , alreadyApproved :: String
+  , ownProposal :: String
+  , adminPresent :: String
+  , candidateSilent :: String
+  , unexpectedEventKind :: String
+  , saidMismatch :: String
+  , prefixNotSaid :: String
+  , inceptionNotFirst :: String
+  , missingNextCommitment :: String
+  , thresholdOutOfRange :: String
+  , witnessesPresent :: String
+  , foreignPrefix :: String
+  , notTipSuccessor :: String
+  , commitmentNotRevealed :: String
+  , invalidSignatures :: String
+  , alreadyHosted :: String
+  , unhosted :: String
+  , notDecodable :: String
+  , badRequest :: String
+  , badQuery :: String
+  , tooLarge :: String
+  , notAllowed :: String
+  , noCopy :: String
+  , notAChange :: String
+  , notYours :: String
+  , wrongTime :: String
+  , nameTaken :: String
+  , olderChange :: String
+  , tooManyCopies :: String
+  , signerNotAdmin :: String
+  , signerNotReferente :: String
+  , signerNotOwner :: String
+  , signerIsSubject :: String
+  , purchaseExists :: String
+  , noSuchPurchase :: String
+  , noSuchPledge :: String
+  , alreadyPledged :: String
+  , amountNotPositive :: String
+  , amountNegative :: String
+  , balanceTooLow :: String
+  , commonFundTooLow :: String
+  , commonFundNegative :: String
+  , purchaseNotPermitted :: String
+  , pledgesPending :: String
+  , noAuthorization :: String
+  , questionIdUsed :: String
+  , voterNotAdmin :: String
+  , noSuchQuestion :: String
+  , voterNotDesignee :: String
+  , signerNotProposer :: String
+  , notAnEvent :: String
+  , notAQuestion :: String
+  , groupNotBelievable :: String
+  , historyNotBelievable :: String
+  , wrongKeys :: String
+  , wrongPassword :: String
+  , answerNotUnderstood :: String
+  , noAnswer :: String
+  , rulesFailed :: String
+  , notRecorded :: String
+  , notKnown :: String
+  , oldKeys :: String
+  , notAFile :: String
+  }
+
+-- | What the page says of a refusal.
+refused :: Words -> Trouble -> String
+refused words trouble =
+  fromMaybe (words.problem.other trouble.error)
+    (Object.lookup trouble.error (Object.fromHomogeneous words.refusals))
