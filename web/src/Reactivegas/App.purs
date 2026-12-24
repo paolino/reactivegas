@@ -49,6 +49,8 @@ type State =
   -- The language of the page, and what it last has to say, in any language
   , words :: Words
   , trouble :: Maybe (Words -> String)
+  -- Asked to leave: the page has said what happens and waits for the answer
+  , leaving :: Boolean
   , said :: Maybe (Words -> String)
   , founding :: Maybe Founding
   -- | Nothing until the server says
@@ -74,6 +76,7 @@ data Action
   | NameMember String
   | CreateGroup
   | Speak String
+  | Leaving Boolean
   | Sign (Words -> String) Json
   | SignAmount (Words -> String) (Number -> Json) String
   | AskVote String Target
@@ -96,6 +99,7 @@ app = H.mkComponent
       , loaded: Nothing
       , words: speaking "en"
       , trouble: Nothing
+      , leaving: false
       , said: Nothing
       , founding: Nothing
       , copied: Nothing
@@ -232,6 +236,7 @@ handleAction = case _ of
     refresh
     lookForFounding
     lookForCopy
+  Leaving asked -> H.modify_ _ { leaving = asked }
   Speak code -> do
     liftEffect (Browser.save "language" code)
     speak (speaking code)
@@ -322,7 +327,7 @@ handleAction = case _ of
     when (id /= "") (chooseGroup id *> refresh)
   CloseGroup -> do
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
-    H.modify_ _ { group = Nothing, loaded = Nothing }
+    H.modify_ _ { group = Nothing, loaded = Nothing, leaving = false }
     lookForFounding
   Refresh -> refresh *> lookForCopy
   NameMember i -> do
@@ -547,7 +552,7 @@ signUnless against done payload = withMe \me -> do
   r <- liftAff (send me st.loaded against payload)
   case r of
     Left why -> complain why *> reload
-    Right there -> H.modify_ _ { loaded = Just there } *> say done
+    Right there -> H.modify_ _ { loaded = Just there, leaving = false } *> say done
   where
   reload = do
     st <- H.get
@@ -831,6 +836,12 @@ groupPage st reader l =
   amountButton key label done make =
     row [ field st key w.purchase.amount, button st (SignAmount done make key) label ]
 
+  toTheFund = at me v.money.accounts + Array.foldl (+) 0.0
+    do
+      p <- Array.filter (\x -> admin && x.referente == me) v.money.purchases
+      pledges <- [ p.accepted, p.pending ]
+      pure (at me pledges)
+
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
 
@@ -894,6 +905,7 @@ groupPage st reader l =
             (pairs p.pending)
           <> offered pledging [ amountButton ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
           <> (if Object.member me p.pending then [ amountButton ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged \a -> money (encodeJson { t: "correctPledge", member: me, purchase: p.purchase, amount: a }) ] else [])
+          <> (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (name p.referente)) ] else [])
           <> Array.concatMap (\q -> voting q.question q.yes q.no) questions
           <> offered (May.askVote v me p) [ row [ button st (AskVote ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
           <> offered paying [ row [ button st (Pay p) w.purchase.pay ] ]
@@ -1064,7 +1076,18 @@ groupPage st reader l =
         , button st CloseGroup w.group.another
         ]
     ]
-      <> offered (May.leave v me) [ row [ button st (Sign _.done.left (encodeJson { t: "leave" })) w.group.leave ] ]
+      <> offered (May.leave v me)
+        ( if st.leaving then
+          [ note (w.group.leaving (w.amount toTheFund)) ]
+            <> (if at me v.money.cashBoxes /= 0.0 then [ note (w.group.leavingCash (w.amount (at me v.money.cashBoxes))) ] else [])
+            <>
+              [ row
+                  [ button st (Sign _.done.left (encodeJson { t: "leave" })) w.group.leaveNow
+                  , button st (Leaving false) w.group.stay
+                  ]
+              ]
+          else [ row [ button st (Leaving true) w.group.leave ] ]
+        )
       <> instead w [ May.leave v me ]
 
 -- | What is shown only where the rules would accept it.

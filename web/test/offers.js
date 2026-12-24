@@ -174,7 +174,14 @@ async (page, loader, sweeping, T) => {
   // an admin who holds cash leaves: the common fund goes negative
   await again(ada);
   await again(bo);
+  // leaving says first where the money goes, and asks
+  same(await posts(bo, () => button(bo, T.group.title, T.group.leave).click()), 0, "left without being asked");
+  await says(bo, T.group.title, T.group.leaving(T.amount(1000)), "what becomes of the account");
+  await says(bo, T.group.title, T.group.leavingCash(T.amount(3000)), "what becomes of the cash held");
+  await press(bo, T.group.title, T.group.stay);
+  same(await button(bo, T.group.title, T.group.leaveNow).count(), 0, "still asking after staying");
   await press(bo, T.group.title, T.group.leave);
+  await press(bo, T.group.title, T.group.leaveNow);
   await said(bo, T.done.left);
   same(await posts(ada, () => button(ada, "rice", T.purchase.pay).click()), 0, "actions sent with the fund negative");
   await ada.p.getByRole("alert").getByText(T.problem.nothingSent("")).waitFor();
@@ -227,6 +234,7 @@ async (page, loader, sweeping, T) => {
   await open(fay, "rice");
   await pledge(gus, "rice", "10");
   await press(gus, T.group.title, T.group.leave);
+  await press(gus, T.group.title, T.group.leaveNow);
   await gus.p.reload();
   await idle(gus);
   same(await sweep(gus, "a former member with a pledge waiting", stranger), 0, "buttons for a former member");

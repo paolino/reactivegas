@@ -27,7 +27,6 @@ module Reactivegas.Money (
     Authorization (..),
     Event (..),
     Refusal (..),
-    refusalText,
 
     -- * State
     Money (..),
@@ -555,35 +554,3 @@ applyEvent threshold view signer event s =
     vote ev st = case applyVoteEventChecked threshold view (votes st) signer ev of
         Left err -> Left (VoteRefused err)
         Right vs -> Right (installVotes vs st)
-
--- | A refusal as a sentence for people.
-refusalText :: Refusal -> Text
-refusalText = \case
-    SignerNotAdmin -> "Only an admin can do this."
-    SignerNotReferente ->
-        "Only the admin who opened the purchase can do this."
-    SignerNotOwner -> "Only the member who made the pledge can do this."
-    SignerIsSubject -> "You cannot do this on yourself."
-    NotAMember -> "This person is not a member of the group."
-    NotAnAdmin -> "This person is not an admin."
-    PurchaseExists -> "A purchase with this name is already open."
-    NoSuchPurchase -> "There is no open purchase with this name."
-    NoSuchPledge -> "This member has no such pledge in the purchase."
-    AlreadyPledged ->
-        "This member already pledged to the purchase; correct the pledge instead."
-    AmountNotPositive -> "The amount must be greater than zero."
-    AmountNegative -> "The amount cannot be negative."
-    BalanceTooLow -> "The member's account does not hold enough."
-    CommonFundTooLow -> "The common fund does not hold enough."
-    CommonFundNegative ->
-        "The common fund is negative: money moves again after a donation."
-    PurchaseNotPermitted -> "The group has not voted to close this purchase."
-    PledgesPending ->
-        "Some pledges are still waiting to be accepted or refused."
-    NoAuthorization -> "No vote of the group authorizes this."
-    QuestionIdUsed -> "A question with this name already exists."
-    VoteRefused e -> case e of
-        NotResponsabile -> "Only an admin can vote."
-        QuestionNotFound -> "There is no open question with this name."
-        NotDesignee -> "This question is addressed to someone else."
-        NotProposer -> "Only the admin who asked can withdraw the question."

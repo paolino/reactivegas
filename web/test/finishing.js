@@ -189,6 +189,8 @@ async (page, past, loader, sweeping, T) => {
   await again(hugo);
   same(await balance(hugo), T.amount(3500), "hugo after the pledge was changed");
   same(await card(hugo, "rice").getByRole("button", { name: T.purchase.changeThis }).count(), 0, "a member changes an accepted pledge");
+  // and the page says who can
+  await card(hugo, "rice").getByText(T.purchase.onlyBuyer("|").split("|")[0]).waitFor();
 
   // after a no the vote can be asked again, as on the command line, and the
   // purchase it passes can be paid

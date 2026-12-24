@@ -121,6 +121,43 @@ main = hspec $
             says w "bruno" ["group", "approve", carlasEnd] "Approved."
             refuses w "carla" ["group", "present"] ""
 
+        it "says what is wrong and what can be done when it refuses" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            -- by the group rules and by the money rules
+            refuses w "bruno" ["group", "add", snd carla] "Only an admin can do this. Ask one. (notAnAdmin)"
+            refuses w "bruno" ["money", "donate", "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
+            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
+            refuses w "bruno" ["purchase", "change", "oil", "10"] "Your pledge is accepted: only anna can change it."
+
+        it "tells the answer that counts after a second vote" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "no"] "said no"
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said no"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["group", "show"] "oil, opened by me: voting"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
+
+        it "says where the money goes when somebody leaves" $ withServer $ \w -> do
+            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
+            start w anna [bruno, carla]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "bruno", "30"] "30.00 deposited"
+            says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
+            says w "bruno" ["money", "deposit", "carla", "20"] "20.00 deposited"
+            says w "carla" ["group", "leave"] "25.00 from your account went to the common fund."
+            left <- output w "bruno" ["group", "leave"]
+            left `shouldSatisfy` ("30.00 from your account went to the common fund." `isInfixOf`)
+            left `shouldSatisfy` ("The 20.00 of the group's cash you held" `isInfixOf`)
+
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
             start w anna [bruno]

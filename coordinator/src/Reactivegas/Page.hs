@@ -10,6 +10,7 @@ The page fetches, stores and draws; everything that decides something is
 asked here, by one JSON question with one JSON answer. The answer is
 @{"ok": ..}@ or @{"error": <name>, "detail": <sentence>}@.
 
+> {"ask": "refusals"}
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n}
 > {"ask": "join", "random": [<64 hex>, <64 hex>]}
 > {"ask": "newKey", "history": [<event>], "secrets": [..], "random": [<64 hex>]}
@@ -104,6 +105,7 @@ import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), lock, open, opener, seal, signChange, unlock)
 import Reactivegas.Money (Money)
 import Reactivegas.Rules (moneyRules)
+import Reactivegas.Sentences (Own (..), ownName, sentences)
 
 -- | A question that cannot be answered: a name and a sentence.
 data Trouble = Trouble Text Text
@@ -111,9 +113,9 @@ data Trouble = Trouble Text Text
 answer :: ByteString -> ByteString
 answer question =
     encode $ case eitherDecode question of
-        Left e -> trouble (Trouble "notAQuestion" (T.pack e))
+        Left e -> trouble (Trouble (ownName NotAQuestion) (T.pack e))
         Right v -> case parseEither parse v of
-            Left e -> trouble (Trouble "notAQuestion" (T.pack e))
+            Left e -> trouble (Trouble (ownName NotAQuestion) (T.pack e))
             Right (Left t) -> trouble t
             Right (Right ok) -> object ["ok" .= ok]
   where
@@ -133,7 +135,7 @@ parse = withObject "question" $ \o -> do
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 state <-
-                    first (Trouble "groupNotBelievable" . T.pack . show) $
+                    first (Trouble (ownName GroupNotBelievable) . T.pack . show) $
                         replayGroup rules kels group headDigest
                 let now = max asked (lastTime (fst state))
                 pure $
@@ -253,13 +255,14 @@ parse = withObject "question" $ \o -> do
             pure $ do
                 kel <- historyOf who events
                 pure (object ["inUse" .= holdsKey secrets kel, "next" .= holdsNext secrets kel])
+        "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where
     rules = moneyRules :: AppRules Money
     wrongKeys =
-        Left (Trouble "wrongKeys" "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
+        Left (Trouble (ownName WrongKeys) "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
     wrongPassword =
-        Left (Trouble "wrongPassword" "This does not open: the password is another one, or the content is damaged.")
+        Left (Trouble (ownName WrongPassword) "This does not open: the password is another one, or the content is damaged.")
 
 bytes :: Text -> Parser B.ByteString
 bytes = either (const (fail "not random")) pure . convertFromBase Base16 . encodeUtf8
@@ -268,7 +271,7 @@ seed :: Text -> Parser Seed
 seed = maybe (fail "not a key") pure . readSeed
 
 history :: [Value] -> Either Trouble MemberKel
-history values = first (Trouble "historyNotBelievable" . T.pack) $ do
+history values = first (Trouble (ownName HistoryNotBelievable) . T.pack) $ do
     events <- traverse decodeSignedEvent values
     case events of
         [] -> Left "an empty history"
@@ -280,7 +283,7 @@ historyOf who values = do
     kel <- history values
     if kelPrefix kel == who
         then Right kel
-        else Left (Trouble "historyNotBelievable" "the history of somebody else")
+        else Left (Trouble (ownName HistoryNotBelievable) "the history of somebody else")
 
 digests :: MemberKel -> [Text]
 digests = map digest . kelEvents

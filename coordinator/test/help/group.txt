@@ -18,7 +18,7 @@ Available commands:
   change-rules   Propose new majority, silence and waiting times (admins vote)
   approve        Approve another admin's proposal (your own if alone)         
   present        Sign that you are still taking part                          
-  leave          Leave the group                                              
+  leave          Leave the group: your account goes to the common fund        
 
 Examples:
   reactivegas group show

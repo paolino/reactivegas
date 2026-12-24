@@ -2,7 +2,7 @@
 // choice; what it has already said changes with it; and no sentence is left
 // as it is in English. Run with a page of a browser that has opened the
 // server's address.
-async (page, words) => {
+async (page, words, sweeping, loader) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const { en, it } = words;
@@ -21,6 +21,15 @@ async (page, words) => {
     check((await p.evaluate(() => document.documentElement.lang)) === T.code, "the page does not say it is " + T.code);
   };
   const choose = (p, code) => p.locator("select[name=language]").selectOption(code);
+
+  // every name the rules and the server can refuse with has a sentence
+  const { rules } = await sweeping(page, url, loader, en);
+  const names = (await rules({ ask: "refusals" })).ok?.names ?? [];
+  check(names.length > 60, "the rules do not say what they refuse with: " + names.length);
+  for (const T of [en, it]) {
+    const none = names.filter((name) => !T.refusals[name]);
+    check(none.length === 0, "no sentence in " + T.code + " for: " + none.join(", "));
+  }
 
   const italian = await visit("it-IT");
   await speaks(italian, it);

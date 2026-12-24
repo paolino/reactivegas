@@ -58,8 +58,10 @@ import Reactivegas.Money (
     Authorization (..),
     Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash),
     Money (..),
+    Pledge (..),
     Purchase (..),
     Target (..),
+    commonFundKey,
  )
 import Reactivegas.Money qualified as Money
 import Reactivegas.Options (
@@ -77,6 +79,7 @@ import Reactivegas.Options (
 import Reactivegas.Options qualified as Options
 import Reactivegas.Report (describe, report)
 import Reactivegas.Rules (moneyRules)
+import Reactivegas.Sentences (sentenceFor)
 import Reactivegas.Serve (serve)
 import System.Directory (doesFileExist, doesPathExist)
 import System.IO (hFlush, hIsTerminalDevice, hSetEcho, stderr, stdin)
@@ -382,7 +385,7 @@ believed act =
     act >>= \case
         Right a -> pure a
         Left (Unreachable e) -> stop ("The server does not answer. " <> e)
-        Left (Refused name detail) -> stop ("Refused: " <> detail <> " (" <> name <> ")")
+        Left (Refused name detail) -> stop ("Refused: " <> sentenceFor name detail <> " (" <> name <> ")")
         Left (NotBelievable e) ->
             stop ("What the server shows does not hold together: " <> e)
 
@@ -571,9 +574,18 @@ inGroup folder h = \case
         T.putStrLn "You signed that you are taking part."
         waiting seen
     LeaveGroup -> do
-        _ <- sign h (const (pure Leave))
+        before <- seeInUse h
+        after <- sign h (const (pure Leave))
         keep folder $ \h' -> h'{group = Nothing}
-        T.putStrLn "You left the group."
+        let held = Map.findWithDefault 0 (identity h) (cashBoxes (money before))
+            -- what the common fund gained, the cash taken out of it aside
+            moved = fund after - fund before + held
+            fund = Map.findWithDefault 0 commonFundKey . accounts . money
+        T.putStrLn ("You left the group. " <> euros moved <> " from your account went to the common fund.")
+        when (held /= 0) . T.putStrLn $
+            "The "
+                <> euros held
+                <> " of the group's cash you held is taken out of the common fund, and the purchases you opened are cancelled."
   where
     propose who make = proposal (\seen -> make <$> somebody h seen who)
     proposal make = do
@@ -632,6 +644,23 @@ settings Rules{majority, silence, wait} =
 -- Money
 -- --------------------------------------------------------
 
+{- | An accepted pledge is changed by the buyer only: say that, rather than
+let the rules answer that one is no admin.
+-}
+buyerOnly :: Home -> Seen -> Text -> Text -> IO ()
+buyerOnly h seen p u =
+    case find ((== p) . purchaseId) (purchases (money seen)) of
+        Just c
+            | referente c /= identity h
+            , u `elem` map pledgeMember (accepted c) ->
+                stop
+                    ( (if u == identity h then "Your pledge" else "This pledge")
+                        <> " is accepted: only "
+                        <> called h (referente c)
+                        <> " can change it."
+                    )
+        _ -> pure ()
+
 -- | Sign one money event.
 event' :: Home -> (Seen -> IO Event) -> IO Seen
 event' h choose = sign h (fmap (App . encodeEvent) . choose)
@@ -663,6 +692,7 @@ inPurchase h = \case
     Change p v who -> do
         _ <- event' h $ \seen -> do
             u <- maybe (pure me) (somebody h seen) who
+            buyerOnly h seen p u
             pure (CorrectPledge u p v)
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
     Accept p who -> do

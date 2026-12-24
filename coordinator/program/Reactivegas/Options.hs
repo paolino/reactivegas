@@ -275,7 +275,7 @@ groupParser =
         , command "approve" "Approve another admin's proposal (your own if alone)" $
             Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
-        , command "leave" "Leave the group" $ pure LeaveGroup
+        , command "leave" "Leave the group: your account goes to the common fund" $ pure LeaveGroup
         ]
 
 rulesParser :: Parser Rules

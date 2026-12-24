@@ -62,7 +62,7 @@ let
         const said = await Promise.all([
           inLanguage("en"),
           inLanguage("it"),
-          languages(await visit(open, "en"), { en: speaking("en"), it: speaking("it") }),
+          languages(await visit(open, "en"), { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8")),
         ]);
         console.log(said.join("\n"));
       } finally {

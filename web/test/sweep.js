@@ -103,7 +103,13 @@ async (page, url, loader, T) => {
         sent.length = 0;
         await w.p.locator("main button").nth(index).click();
         const alert = w.p.getByRole("alert");
-        await alert.waitFor();
+        const confirm = w.p.getByRole("button", { name: T.group.leaveNow, exact: true });
+        await alert.or(confirm).first().waitFor();
+        // leaving asks first: what is sent is sent by the answer
+        if (await confirm.count()) {
+          await confirm.click();
+          await alert.waitFor();
+        }
         await idle(w);
         if (sent.length !== 1) {
           refused.set(key, "sent " + sent.length + ": " + (await alert.innerText()));
