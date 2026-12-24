@@ -29,8 +29,9 @@ file to make a backup. The server holds no keys and no passwords: it cannot act
 for a member, and whoever has the file can read the group but not change it.
 
 Members can leave [a locked copy of their identity](usage.md#your-identity-in-more-than-one-place)
-on the server. The copies are in `group.db.copies`, beside the file of the group: copy
-that too, or after a loss those members cannot open theirs. The server cannot read them,
+on the server. The copies are in `group.db.copies`, beside the file of the group, with the
+sealed list of each member's groups: copy that too, or after a loss those members
+cannot open theirs. The server cannot read them,
 but whoever has the file can try passwords on them: keep it as you would keep keys.
 
 The web page is served at the same address. For people outside your network, put
@@ -40,7 +41,16 @@ everything to the port:
 ```nginx
 location / {
     proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
 }
+```
+
+Then tell the server the name members reach it under, as it is in the address. It
+takes a sign-in only under a name it was given, and without one nobody can read a
+group:
+
+```console
+$ reactivegas serve --port 8080 --data group.db --name gas.example.org
 ```
 
 Every action carries the time of the device that signs it. The server refuses one

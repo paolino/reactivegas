@@ -2,11 +2,14 @@
 module Reactivegas.Browser
   ( Answer
   , get
+  , getAs
   , post
+  , postAs
+  , under
+  , origin
+  , host
   , load
   , save
-  , addKey
-  , keysOf
   , now
   , addressGroup
   , setAddressGroup
@@ -31,14 +34,17 @@ import Effect.Exception (Error)
 type Answer = { status :: Int, body :: String }
 
 foreign import fetchImpl
-  :: String -> String -> String -> (Error -> Effect Unit) -> (Answer -> Effect Unit) -> Effect Unit
+  :: String -> String -> String -> String -> (Error -> Effect Unit) -> (Answer -> Effect Unit) -> Effect Unit
 
 foreign import loadImpl :: String -> Effect String
 foreign import save :: String -> String -> Effect Unit
 
--- | Keep one more key of an identity. None is ever removed.
-foreign import addKey :: String -> String -> Effect Unit
-foreign import keysOf :: String -> Effect (Array String)
+-- | What is kept under names that begin with this, each with its own.
+foreign import under :: String -> Effect (Array { key :: String, value :: String })
+
+-- | The server's address, and its name as a sign-in writes it.
+foreign import origin :: Effect String
+foreign import host :: Effect String
 
 -- | Seconds since 1970.
 foreign import now :: Effect Number
@@ -73,16 +79,24 @@ chosenFile = later <<< chosenFileImpl
 sixWords :: Aff String
 sixWords = later sixWordsImpl
 
-request :: String -> String -> String -> Aff Answer
-request method url body = makeAff \done -> do
-  fetchImpl method url body (done <<< Left) (done <<< Right)
+request :: String -> String -> String -> String -> Aff Answer
+request method url session body = makeAff \done -> do
+  fetchImpl method url session body (done <<< Left) (done <<< Right)
   pure nonCanceler
 
 get :: String -> Aff Answer
-get url = request "GET" url ""
+get url = request "GET" url "" ""
+
+-- | Read as a signed-in member.
+getAs :: String -> String -> Aff Answer
+getAs session url = request "GET" url session ""
 
 post :: String -> String -> Aff Answer
-post = request "POST"
+post url = request "POST" url ""
+
+-- | Send as a signed-in member; with no session, as anybody.
+postAs :: String -> String -> String -> Aff Answer
+postAs session url = request "POST" url session
 
 load :: String -> Effect (Maybe String)
 load key = do

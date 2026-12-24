@@ -38,12 +38,12 @@ async (page) => {
 
   const computer = await visit(url);
   await press(computer, "Take part", "Create my identity");
-  const who = await computer.locator("code").first().innerText();
   await computer.locator("select[name=majority]").selectOption("moreThanHalf");
   await computer.locator("input[name=silence]").fill("14");
   await computer.locator("input[name=wait]").fill("3");
   await press(computer, "Start a new group", "Create the group");
   const group = computer.url();
+  const who = await computer.locator("code.mine").innerText();
 
   // a copy on the server, with the password the page suggests
   await press(computer, mine, "Suggest a password");
@@ -113,7 +113,8 @@ async (page) => {
   await refused(tablet, "This does not open");
   await file(now, "parola della nonna");
   await said(tablet, "Your identity is in this browser");
-  check((await tablet.locator("code").first().innerText()) === who, "somebody else came out of the file");
+  await press(tablet, "Your groups", "Open");
+  check((await tablet.locator("code.mine").innerText()) === who, "somebody else came out of the file");
 
   // a copy that cannot be read is not written over
   const leave = async (p) => {

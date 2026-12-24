@@ -9,13 +9,16 @@ async (page) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     context.setDefaultTimeout(8000);
     const p = await context.newPage();
-    p.on("console", (m) => m.type() === "error" && !m.text().includes("422") && problems.push(name + ": " + m.text()));
+    // refusals the page expects show here too: not signed in, not a member, not there
+    p.on("console", (m) => m.type() === "error" && !/status of (401|403|404|422)/.test(m.text()) && problems.push(name + ": " + m.text()));
     p.on("pageerror", (e) => problems.push(name + ": " + e.message));
     await p.goto(url);
     await p.getByRole("button", { name: "Create my identity" }).click();
-    await p.getByText("Give this identifier").waitFor();
-    const id = await p.locator("code").first().innerText();
-    return { name, p, id };
+    await p.getByRole("heading", { name: "Your groups" }).waitFor();
+    return { name, p };
+  };
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
   };
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
@@ -33,25 +36,60 @@ async (page) => {
     await press(w, card(w, "Your identity"), "Replace my key");
   };
   const row = (w, name) => card(w, "Members").locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
+  const outsider = "You are not a member of this group";
+  const reads = async (w) => (await card(w, "Members").count()) + (await card(w, "Your account").count());
+  // Follow the group's address: a change of its last part alone loads nothing
+  const follow = async (w, link) => {
+    await w.p.goto(link);
+    await w.p.reload();
+    await idle(w);
+  };
+  // Ask to join the group at this address; give back the request and keep the
+  // identifier it is for
+  const ask = async (w, link, introducer) => {
+    await follow(w, link);
+    check((await reads(w)) === 0, w.name + " reads a group before joining");
+    if (introducer) await w.p.locator("select[name=introduce]").selectOption(introducer);
+    await press(w, card(w, "Join this group"), "Ask to join");
+    const asked = card(w, outsider);
+    w.id = await asked.locator("code:not(.request)").innerText();
+    check((await reads(w)) === 0, w.name + " reads a group before being added");
+    return asked.locator("code.request").innerText();
+  };
+  const add = async (w, request, shown) => {
+    await w.p.locator("input[name=add]").fill(request);
+    await press(w, card(w, "Members"), "Add");
+    await card(w, "Members").getByText(shown).waitFor();
+    await press(w, card(w, "Members"), "Add them");
+    await said(w, "Added.");
+  };
+  const create = async (w) => {
+    await w.p.locator("select[name=majority]").selectOption("moreThanHalf");
+    await w.p.locator("input[name=silence]").fill("14");
+    await w.p.locator("input[name=wait]").fill("3");
+    await press(w, card(w, "Start a new group"), "Create the group");
+    await card(w, "This group").waitFor();
+    return w.p.url();
+  };
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
 
-  await anna.p.locator("select[name=majority]").selectOption("moreThanHalf");
-  await anna.p.locator("input[name=silence]").fill("14");
-  await anna.p.locator("input[name=wait]").fill("3");
-  await press(anna, card(anna, "Start a new group"), "Create the group");
-  const link = anna.p.url();
+  const link = await create(anna);
   for (const w of [bruno, carla]) {
-    await anna.p.locator("input[name=add]").fill(w.id);
-    await press(anna, card(anna, "Members"), "Add");
+    const request = await ask(w, link);
+    await add(anna, request, "No introduction");
     const r = row(anna, w.id.slice(0, 10));
     await r.locator("summary").click();
     await r.locator("input").fill(w.name);
     await press(anna, r, "Save");
-    await w.p.goto(link);
-    await w.p.reload();
-    await idle(w);
+    await press(w, card(w, outsider), "Read again");
+    check((await reads(w)) === 2, w.name + " does not read the group once added");
   }
+  // somebody who asked and was not added reads nothing
+  const dora = await person("dora");
+  await ask(dora, link);
+  await press(dora, card(dora, outsider), "Read again");
+  check((await reads(dora)) === 0, "a stranger reads the group");
 
   // election: one admin decides alone, then two decide together
   await press(anna, row(anna, "bruno"), "Propose as admin");
@@ -159,6 +197,37 @@ async (page) => {
   const want = { bruno: "30.00", carla: "70.50", anna: "0.00" };
   if (problems.length) throw new Error(JSON.stringify(problems));
   for (const k of Object.keys(want)) if (result[k] !== want[k]) throw new Error(JSON.stringify(result));
-  for (const w of [anna, bruno, carla]) await w.p.context().close();
+  // a second group: bruno asks to join it as the one anna knows in the first
+  const choir = new URLSearchParams(new URL(link).hash.slice(1)).get("group");
+  await anna.p.locator(`input[name="name-group ${choir}"]`).fill("choir");
+  await press(anna, card(anna, "This group"), "Save");
+  await press(anna, card(anna, "This group"), "Another group");
+  const club = await create(anna);
+  await add(anna, await ask(bruno, club, choir), "This is bruno, as you know them in the group choir (checked).");
+  await row(anna, "bruno").waitFor();
+  await press(bruno, card(bruno, outsider), "Read again");
+  // a removed member reads it no more
+  await add(anna, await ask(carla, club), "No introduction");
+  const gone = row(anna, carla.id.slice(0, 10));
+  await press(carla, card(carla, outsider), "Read again");
+  check((await reads(carla)) === 2, "carla does not read the second group");
+  await gone.locator("summary").click();
+  await press(anna, gone, "Propose to remove");
+  await press(anna, card(anna, "Proposals"), "Approve");
+  await said(anna, "Approved.");
+  await press(carla, card(carla, "This group"), "Read again");
+  await card(carla, outsider).waitFor();
+  check((await reads(carla)) === 0, "a removed member reads the group");
+  // a new key is in every group
+  await replace(bruno);
+  await said(bruno, "on any device");
+  await card(bruno, "Your groups").getByText("you are a member").nth(1).waitFor();
+  check((await bruno.p.getByRole("alert").count()) === 0, "replacing the key left something undone");
+  await follow(bruno, link);
+  await bruno.p.locator("input[name=donate]").fill("1");
+  await press(bruno, card(bruno, "Common fund"), "Record a donation");
+  await said(bruno, "Added to the common fund.");
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  for (const w of [anna, bruno, carla, dora]) await w.p.context().close();
   return result;
 }

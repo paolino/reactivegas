@@ -1,7 +1,9 @@
-export const fetchImpl = (method) => (url) => (body) => (fail) => (done) => () => {
+export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
+  const headers = { "Content-Type": "application/json" };
+  if (session !== "") headers.Authorization = "Bearer " + session;
   fetch(url, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: body === "" ? undefined : body,
   }).then(async (r) => {
     const text = await r.text();
@@ -13,17 +15,16 @@ export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
 
 export const save = (key) => (value) => () => localStorage.setItem(key, value);
 
-// Each key has an entry of its own, which is only ever added: two tabs at
-// once cannot undo each other.
-const entry = (identity) => `key:${identity}:`;
-
-export const addKey = (identity) => (key) => () =>
-  localStorage.setItem(entry(identity) + key, "");
-
-export const keysOf = (identity) => () =>
+// What is kept under names that begin alike. Each thing has an entry of its
+// own, so that two tabs at once cannot undo each other.
+export const under = (prefix) => () =>
   Object.keys(localStorage)
-    .filter((name) => name.startsWith(entry(identity)))
-    .map((name) => name.slice(entry(identity).length));
+    .filter((name) => name.startsWith(prefix))
+    .map((name) => ({ key: name.slice(prefix.length), value: localStorage.getItem(name) }));
+
+// The server's address, and the part of it a sign-in names.
+export const origin = () => location.origin;
+export const host = () => location.host;
 
 export const now = () => Math.floor(Date.now() / 1000);
 

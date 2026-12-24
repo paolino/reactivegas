@@ -1,0 +1,196 @@
+-- | Signing in as the identity of a group, reading what only its members
+-- | read, and sending what is signed.
+module Reactivegas.Server
+  ( Actor
+  , Loaded
+  , announce
+  , history
+  , look
+  , memberHistory
+  , see
+  , send
+  , signIn
+  , wrongKeys
+  ) where
+
+import Prelude
+
+import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
+import Data.Argonaut.Encode (encodeJson, (:=), (~>))
+import Data.Array as Array
+import Data.Either (Either(..))
+import Data.Maybe (Maybe(..), maybe)
+import Data.Traversable (traverse)
+import Data.Tuple (Tuple(..))
+import Effect.Aff (Aff)
+import Effect.Class (liftEffect)
+import Foreign.Object as Object
+import Reactivegas.Browser as Browser
+import Reactivegas.Home (Entry)
+import Reactivegas.Model (View)
+import Reactivegas.Rules (Trouble, ask)
+import Reactivegas.Talk (decoded, parsed, request, (>>>=))
+
+-- | An identity signed in, with the secrets its keys come from.
+type Actor = { entry :: Entry, secrets :: Array String, session :: String }
+
+type Loaded = { group :: String, head :: String, view :: View }
+
+wrongKeys :: Trouble
+wrongKeys =
+  { error: "wrongKeys"
+  , detail: "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server."
+  }
+
+-- | Sign a new challenge of the server with each key the identity could
+-- | have, until it takes one.
+signIn :: Array String -> Entry -> Aff (Either Trouble Actor)
+signIn secrets entry = go 0
+  where
+  go :: Int -> Aff (Either Trouble Actor)
+  go attempt = do
+    name <- liftEffect Browser.host
+    map (_ >>= parsed) (request (Browser.post "/challenges" "{}"))
+      >>>= \({ challenge } :: { challenge :: String }) ->
+        ask
+          ( "ask" := "prove"
+              ~> "secrets" := secrets
+              ~> "tag" := entry.tag
+              ~> "host" := name
+              ~> "reader" := entry.identity
+              ~> "challenge" := challenge
+              ~> "attempt" := attempt
+              ~> jsonEmptyObject
+          )
+          >>>= (pure <<< decoded)
+          >>>= \({ signature } :: { signature :: Maybe String }) -> case signature of
+            Nothing -> pure (Left wrongKeys)
+            Just s -> do
+              answer <- request $ Browser.post "/sessions"
+                (stringify (encodeJson { reader: entry.identity, challenge, signature: s }))
+              case answer >>= parsed of
+                Right ({ session } :: { session :: String }) -> pure (Right { entry, secrets, session })
+                Left { error: "notProven" } -> go (attempt + 1)
+                Left t -> pure (Left t)
+
+get :: forall a. (String -> Either Trouble a) -> Actor -> String -> Aff (Either Trouble a)
+get from actor url = map (_ >>= from) (request (Browser.getAs actor.session url))
+
+-- | One's own history.
+history :: Actor -> Aff (Either Trouble (Array Json))
+history actor = get parsed actor ("/kel/" <> actor.entry.identity)
+
+-- | The history of a member of one's group.
+memberHistory :: Actor -> String -> Aff (Either Trouble (Array Json))
+memberHistory actor prefix = get parsed actor ("/groups/" <> actor.entry.group <> "/kel/" <> prefix)
+
+holds :: Actor -> String -> Aff (Either Trouble Boolean)
+holds actor signed =
+  history actor >>>= \events ->
+    ask
+      ( "ask" := "holds"
+          ~> "identity" := actor.entry.identity
+          ~> "history" := events
+          ~> "signed" := signed
+          ~> jsonEmptyObject
+      )
+      >>>= (pure <<< decoded)
+      >>>= \(r :: { recorded :: Boolean }) -> pure (Right r.recorded)
+
+notThere :: Trouble
+notThere =
+  { error: "notRecorded"
+  , detail: "This is not in the signed history, whatever the server says. Look again before you repeat it."
+  }
+
+-- | Send a new identity or a new key. The history must hold it afterwards.
+announce :: Array String -> Entry -> { event :: Json, signed :: String } -> Aff (Either Trouble Unit)
+announce secrets entry { event, signed } = do
+  sent <- request (Browser.post "/kel" (stringify event))
+  held <- signIn secrets entry >>>= \actor -> holds actor signed
+  pure case sent, held of
+    _, Right true -> Right unit
+    Left t, _ -> Left t
+    _, Left t -> Left t
+    _, _ -> Left notThere
+
+-- | Read a group and let the rules rebuild it from its signed histories.
+see :: Actor -> Aff (Either Trouble Loaded)
+see actor = map _.loaded <$> look actor ""
+
+-- | The same, and whether a signed event, by its digest, is part of it.
+look :: Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+look actor signed =
+  get parsed actor ("/groups/" <> actor.entry.group)
+    >>>= \(index :: { head :: String, kels :: Array { prefix :: String } }) -> do
+      histories <- traverse (\k -> map (Tuple k.prefix) <$> memberHistory actor k.prefix) index.kels
+      now <- liftEffect Browser.now
+      case traverse identity histories of
+        Left t -> pure (Left t)
+        Right all -> do
+          let group = actor.entry.group
+          r <- ask
+            ( "ask" := "see"
+                ~> "group" := group
+                ~> "head" := index.head
+                ~> "histories" := Object.fromFoldable all
+                ~> "now" := now
+                ~> "signed" := signed
+                ~> jsonEmptyObject
+            )
+          pure do
+            json <- r
+            view <- decoded json
+            { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
+            pure { loaded: { group, head: index.head, view }, recorded }
+
+-- | Sign a payload on top of a group (or of nothing, to create one) and
+-- | send it. It is done when the histories, read again, hold it: the server's
+-- | answer alone is never reported. If somebody signed in between, try again
+-- | on the new group; a new attempt takes the place of the earlier ones in
+-- | one's history, so one press of a button is recorded once at most.
+-- |
+-- | The group afterwards, or nothing if the signer reads it no more.
+send :: Array String -> Entry -> Maybe Loaded -> Json -> Aff (Either Trouble (Maybe Loaded))
+send secrets entry loaded payload = go 5 [] loaded
+  where
+  go :: Int -> Array String -> Maybe Loaded -> Aff (Either Trouble (Maybe Loaded))
+  go n tried top =
+    signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
+      now <- liftEffect Browser.now
+      ask
+        ( "ask" := "sign"
+            ~> "history" := events
+            ~> "secrets" := secrets
+            ~> "tag" := entry.tag
+            ~> "time" := max now (maybe 0.0 _.view.time top)
+            ~> "place" := maybe jsonNull (\l -> encodeJson { group: l.group, head: l.head }) top
+            ~> "payload" := payload
+            ~> "tried" := tried
+            ~> jsonEmptyObject
+        )
+        >>>= (pure <<< decoded)
+        >>>= \(made :: { event :: Maybe Json, signed :: String }) -> do
+          sent <- case made.event of
+            Just event -> request (Browser.post "/actions" (stringify event))
+            Nothing -> pure (Right "")
+          after <- signIn secrets entry >>>= \a -> look a made.signed
+          case after, sent of
+            Right { recorded: true, loaded: there }, _ -> pure (Right (Just there))
+            Right { loaded: there }, Left t
+              | n > 1 && map _.group top == Just there.group && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
+                  go (n - 1) (Array.cons made.signed tried) (Just there)
+            Left { error: "notAMember" }, _ -> gone made.signed sent
+            _, Left t | t.error /= "noAnswer" -> pure (Left t)
+            Right _, _ -> pure (Left notThere)
+            Left _, _ -> pure (Left notKnown)
+  -- Who left, or was removed meanwhile, has only their own history to see
+  gone signed sent =
+    (signIn secrets entry >>>= \a -> holds a signed) <#> case _, sent of
+      Right true, _ -> Right Nothing
+      _, Left t | t.error /= "noAnswer" -> Left t
+      _, _ -> Left notKnown
+  notKnown =
+    { error: "notKnown"
+    , detail: "It is not known whether this was recorded. Read the group again before you repeat it."
+    }

@@ -30,7 +30,8 @@ non può agire al posto di un membro, e chi possiede il file può leggere il gru
 ma non cambiarlo.
 
 I membri possono lasciare sul server [una copia chiusa della loro identità](usage.md#la-tua-identita-in-piu-posti).
-Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo: copia anche quello, o
+Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo, con l'elenco
+sigillato dei gruppi di ogni membro: copia anche quello, o
 dopo una perdita quei membri non potranno aprire la loro. Il server non le può leggere, ma
 chi ha il file può provarci delle password: custodiscilo come si custodiscono le chiavi.
 
@@ -41,7 +42,16 @@ alla porta:
 ```nginx
 location / {
     proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
 }
+```
+
+Poi di' al server con quale nome lo raggiungono i membri, come sta nell'indirizzo.
+Accetta un accesso solo con un nome che gli è stato dato, e senza nessuno può
+leggere un gruppo:
+
+```console
+$ reactivegas serve --port 8080 --data gruppo.db --name gas.example.org
 ```
 
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel

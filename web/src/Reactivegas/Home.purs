@@ -1,0 +1,110 @@
+-- | What this browser keeps of the person: their secrets, oldest first, and
+-- | the identity they have in each group. Nothing is ever removed, and each
+-- | thing has an entry of its own, so two tabs cannot undo each other.
+module Reactivegas.Home
+  ( Entry
+  , Home
+  , Place
+  , Pending
+  , addSecrets
+  , addPlaces
+  , entryOf
+  , founding
+  , here
+  , keep
+  , place
+  , read
+  , together
+  ) where
+
+import Prelude
+
+import Data.Argonaut.Core (stringify)
+import Data.Argonaut.Encode (encodeJson)
+import Data.Array as Array
+import Data.Either (hush)
+import Data.Int as Int
+import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Traversable (for_)
+import Data.Tuple (Tuple(..), fst, snd)
+import Effect (Effect)
+import Reactivegas.Browser as Browser
+import Reactivegas.Talk (parsed)
+
+-- | The identity a person has in one group, as it moves between devices.
+type Place = { server :: String, group :: String, identity :: String, tag :: String }
+
+-- | The first event of an identity, kept to send it again, and the request an
+-- | admin needs, if it asked to join.
+type Pending = { event :: String, signed :: String, request :: Maybe String }
+
+type Entry =
+  { server :: String
+  , group :: String
+  , identity :: String
+  , tag :: String
+  , pending :: Maybe Pending
+  }
+
+type Home = { secrets :: Array String, entries :: Array Entry }
+
+place :: Entry -> Place
+place e = { server: e.server, group: e.group, identity: e.identity, tag: e.tag }
+
+-- | An identity that founds its group: they have one name.
+founding :: Entry -> Boolean
+founding e = e.group == e.identity
+
+-- | The entries on one server.
+here :: String -> Home -> Array Entry
+here server home = Array.filter (\e -> e.server == server) home.entries
+
+-- | The identity in a group of a server.
+entryOf :: String -> String -> Home -> Maybe Entry
+entryOf server group = Array.find (\e -> e.group == group) <<< here server
+
+-- | Both lists, each identity once, in the order they had.
+together :: Array Place -> Array Place -> Array Place
+together one two = Array.nubByEq (\a b -> a.identity == b.identity) (one <> two)
+
+type Ordered = { order :: Int, entry :: Entry }
+
+secretsKept :: Effect (Array (Tuple Int String))
+secretsKept = Browser.under "secret:" <#> \all ->
+  Array.sortWith fst (map (\e -> Tuple (fromMaybe 0 (Int.fromString e.value)) e.key) all)
+
+entriesKept :: Effect (Array Ordered)
+entriesKept = Browser.under "group:" <#> \all ->
+  Array.sortWith _.order (Array.mapMaybe (\e -> hush (parsed e.value)) all)
+
+read :: Effect Home
+read = do
+  secrets <- map snd <$> secretsKept
+  entries <- map _.entry <$> entriesKept
+  pure { secrets, entries }
+
+-- | Keep these secrets too, after the ones here, in the order given.
+addSecrets :: Array String -> Effect Unit
+addSecrets new = for_ new \s -> do
+  old <- secretsKept
+  unless (Array.elem s (map snd old)) do
+    let next = 1 + Array.foldl max 0 (map fst old)
+    Browser.save ("secret:" <> s) (show next)
+
+-- | Keep an identity, or what is new about one already here.
+keep :: Entry -> Effect Unit
+keep entry = do
+  old <- entriesKept
+  let
+    order = case Array.find (\o -> o.entry.identity == entry.identity) old of
+      Just o -> o.order
+      Nothing -> 1 + Array.foldl max 0 (map _.order old)
+  Browser.save ("group:" <> entry.identity) (stringify (encodeJson { order, entry }))
+
+-- | Keep the identities that are not here yet.
+addPlaces :: Array Place -> Effect Unit
+addPlaces places = do
+  home <- read
+  for_ places \p ->
+    unless (Array.any (\e -> e.identity == p.identity) home.entries) $
+      keep { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }

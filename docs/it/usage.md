@@ -20,12 +20,18 @@ Apri nel browser l'indirizzo del server: `http://localhost:8080` sul computer do
 gira `reactivegas serve --port 8080 --data group.db`, oppure l'indirizzo che ti
 hanno dato.
 
-1. Premi **Create my identity**. La pagina mostra il tuo identificativo.
+1. Premi **Create my identity**. Hai un solo segreto, tenuto in quel browser, e in
+   ogni gruppo di cui fai parte ricevi un identificativo diverso.
 2. La prima persona sceglie le tre regole sotto **Start a new group**, preme
    **Create the group** e manda agli altri l'indirizzo che la pagina ha adesso:
    contiene il gruppo.
-3. Gli altri aprono quell'indirizzo, creano la propria identità e danno il loro
-   identificativo a un responsabile, che lo scrive sotto **Members** e preme **Add**.
+3. Gli altri aprono quell'indirizzo, creano la propria identità e premono **Ask to
+   join**. La pagina scrive una richiesta: ognuno manda la sua a un responsabile.
+4. Il responsabile la incolla sotto **Members**, preme **Add**, guarda chi è e preme
+   **Add them**.
+
+Un gruppo lo leggono solo i suoi membri. Chi non lo è, o non lo è più, non ne vede
+nulla.
 
 | Per | Premi |
 | --- | --- |
@@ -36,35 +42,54 @@ hanno dato.
 | pagare un acquisto | il referente preme **Ask the admins to vote**, i responsabili **Vote yes** o **Vote no**, il referente **Pay the supplier** |
 | restituire gli impegni | **Close it and return the pledges**, dopo un no |
 | vedere cosa hanno fatto gli altri | **Read again** |
+| passare a un altro dei tuoi gruppi | **Open**, sotto **Your groups** |
 
-Le tue chiavi stanno in quel browser, per quell'indirizzo. Cancellare i dati del
-browser fa perdere l'identità, e un responsabile deve poi aggiungere quella nuova.
-Per evitarlo, e per usare la pagina da altri browser, vedi [la tua identità in più
-posti](#la-tua-identita-in-piu-posti).
+Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
+browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il tuo
+identificativo nuovo. Per evitarlo, e per usare la pagina da altri browser, vedi [la
+tua identità in più posti](#la-tua-identita-in-piu-posti).
 
 ## Con la riga di comando
 
-Ognuno crea la propria identità. Le chiavi restano sul suo computer.
+Ognuno prepara la propria identità. Il segreto resta sul suo computer.
 
 ```console
 $ reactivegas join --server https://gas.example.org
 ```
 
-Il comando stampa un identificativo: dallo a un responsabile, che ti aggiunge. La
-prima persona crea il gruppo e ne sceglie le tre regole:
+La prima persona crea il gruppo e ne sceglie le tre regole. Il comando stampa
+l'identificativo del gruppo:
 
 ```console
 $ reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
-$ reactivegas group add FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF
-$ reactivegas name FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF bruno
 ```
 
-Il nuovo membro apre il gruppo con l'identificativo stampato da `group create`:
+Chi vuole entrare lo chiede con quell'identificativo. Il comando stampa una
+richiesta, da mandare a un responsabile, che lo aggiunge con quella:
 
 ```console
-$ reactivegas group use FO_ySEdt7pGQY8r_jKot-BEzwtklGanuS-KpeGCjulb-
+$ reactivegas join --server https://gas.example.org --group FO_ySEdt7pGQY8r_jKot-BEzwtklGanuS-KpeGCjulb-
+$ reactivegas group add reactivegas-request:eyJldmVudCI6...
 $ reactivegas group show
 ```
+
+Il responsabile vede l'identificativo prima di aggiungere, e gli viene chiesta
+conferma. Può dargli un nome che vede solo lui, con `reactivegas name`.
+
+## Una persona, tanti gruppi
+
+In ogni gruppo hai un identificativo diverso: due gruppi non possono capire, da ciò
+che leggono, che sei la stessa persona. Il server tiene l'elenco dei tuoi gruppi,
+sigillato con il tuo segreto, così su un altro computer o browser ci sono tutti.
+
+Per farti riconoscere in un gruppo nuovo da chi sta in uno dei tuoi, dillo quando
+chiedi di entrare: nella pagina sceglilo sotto **A group of yours whose members
+should recognise you**, oppure aggiungi `--introduce GRUPPO`. Un responsabile del
+gruppo nuovo che sta anche in quello legge *This is Bruno, as you know them*. Per
+lui i tuoi due identificativi sono allora una sola persona.
+
+`reactivegas group list` mostra i tuoi gruppi, `reactivegas group use` sceglie quello
+in cui lavori, e `reactivegas group name` gli dà un nome che vedi solo tu.
 
 ## Dall'elezione al rimborso
 
@@ -138,16 +163,18 @@ cambia l'identità e non il gruppo.
 
 ## Le tue chiavi
 
-La tua identità è in un solo file, leggibile solo da te. Copialo in un posto
+Il tuo segreto è in un solo file, leggibile solo da te. Copialo in un posto
 sicuro: nessuno può restituirtelo. Se perdi un dispositivo o te lo rubano, usa la
-copia per sostituire la chiave:
+copia per sostituire le chiavi:
 
 ```console
 $ reactivegas new-key
 ```
 
-Da quel momento il dispositivo perso non firma più nulla. Copia di nuovo il file:
-nemmeno la copia di prima funziona più.
+Il comando sostituisce la tua chiave in ogni gruppo. Se in uno non ci riesce, per
+esempio perché il suo server non risponde, dice quale: ripetilo quando si può. Da
+quel momento il dispositivo perso non firma più nulla dove la chiave è stata
+sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più.
 
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }
 
@@ -174,22 +201,22 @@ $ reactivegas identity load anna.identity --server https://gas.example.org
 $ reactivegas identity download anna --server https://gas.example.org
 ```
 
-Continui come lo stesso membro, con i nomi che hai dato agli altri. Il gruppo si apre
-con il suo indirizzo, o con `group use`.
+Continui come lo stesso membro di tutti i tuoi gruppi, con i nomi che hai dato agli
+altri: i gruppi in cui sei entrato dopo aver salvato il file sono nell'elenco sul
+server.
 
-Quando sostituisci la chiave, anche la copia sul server riceve quella nuova: per
-questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un altro
-dispositivo cambia la copia e la chiave nuova non c'è, te lo diciamo, e la lasci di nuovo
-dal dispositivo dove hai sostituito la chiave.
-Un file non riceve mai la chiave nuova, e non funziona più: salvalo di nuovo. I tuoi altri
-browser devono aprire ancora una volta la copia, o il file nuovo.
+Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
+questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un
+altro dispositivo cambia la copia e il segreto nuovo non c'è, te lo diciamo, e la
+lasci di nuovo dal dispositivo dove hai sostituito le chiavi. Un file non riceve mai
+il segreto nuovo, e non funziona più: salvalo di nuovo. I tuoi altri browser devono
+aprire ancora una volta la copia, o il file nuovo.
 
 Per non usare più la copia, premi **Delete the copy on the server** (`identity
 delete-copy`): nessuno la può più aprire. I browser e i computer dove l'avevi già aperta,
 o dove hai aperto un file, continuano a firmare come te. Per tornare a un dispositivo
-solo, cancella la copia e i tuoi file, poi sostituisci la chiave sul dispositivo che
+solo, cancella la copia e i tuoi file, poi sostituisci le chiavi sul dispositivo che
 tieni: gli altri non firmano più nulla.
 
-La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
-ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di
-mostrarne uno che non torna.
+Il programma non si fida del server: ricostruisce ogni volta il gruppo dalle azioni
+firmate di tutti, e rifiuta di mostrarne uno che non torna.
