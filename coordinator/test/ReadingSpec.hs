@@ -42,10 +42,10 @@ spec = describe "a group read by its members" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
             greedy = cheats bruno moneyProgram{version = const (Just anything)} honest
             mistaken = cheats bruno moneyProgram{version = const (Just anything), print' = const "other accounts"} honest
-        forM_ [(greedy, "it breaks the rules of the money"), (mistaken, "whoever signed it saw other accounts")] $ \(w, reason) -> do
+        forM_ [(greedy, "it breaks the rules of the money"), (mistaken, "whoever signed it saw other accounts")] $ \(w, said) -> do
             forM_ [anna, bruno] $ \who -> do
                 moneyOf who w `shouldBe` moneyOf anna honest
-                fmap (map (\n -> (by n, why n)) . notCounted) (sees who w) `shouldBe` Right [(idOf bruno, reason)]
+                fmap (map (\n -> (by n, reason (why n))) . notCounted) (sees who w) `shouldBe` Right [(idOf bruno, said)]
             -- and the others go on
             fmap (balance (idOf bruno) . accounts) (moneyOf bruno (signs anna (Deposit (idOf bruno) 1) w))
                 `shouldBe` Right 701

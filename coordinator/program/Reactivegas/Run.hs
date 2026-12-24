@@ -929,7 +929,7 @@ inGroup folder h = \case
             , "admins" .= Group.admins (groupRoster (latest seen))
             , "silent" .= silentMembers (latest seen)
             , "money" .= encodeMoney (money seen)
-            , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.why n] | n <- Reading.notCounted (within seen)]
+            , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.reasonName (Reading.why n)] | n <- Reading.notCounted (within seen)]
             , "comesFrom" .= Reading.comesFrom (within seen)
             ]
 

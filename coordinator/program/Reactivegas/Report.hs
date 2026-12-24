@@ -28,7 +28,7 @@ import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Money
-import Reactivegas.Reading (NotCounted (..), Seen (..))
+import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 
 -- | The whole group as seen, with the reader's names for its members.
 report :: (Text -> Text) -> Seen -> [Text]
@@ -46,7 +46,7 @@ report name Seen{latest = g, money = m, time = now, notCounted} =
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showAmount
-    wrong NotCounted{by, at, why} = name by <> ", " <> ago (max 0 (now - at)) <> " ago: " <> why
+    wrong NotCounted{by, at, why} = name by <> ", " <> ago (max 0 (now - at)) <> " ago: " <> reason why
     negative
         | stalled m = "  (negative: no money goes out until a donation)"
         | otherwise = ""

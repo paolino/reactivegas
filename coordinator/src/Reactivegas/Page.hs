@@ -408,7 +408,7 @@ encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} more =
                , "rules" .= encodePayload (Genesis (config g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
-               , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= why] | NotCounted{by, at, why} <- notCounted]
+               , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
                , "comesFrom" .= comesFrom
                ]
   where

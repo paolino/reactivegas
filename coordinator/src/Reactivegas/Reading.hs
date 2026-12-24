@@ -18,6 +18,9 @@ module Reactivegas.Reading (
     readerOf,
     Seen (..),
     NotCounted (..),
+    Why (..),
+    reason,
+    reasonName,
     seeGroup,
     Unreadable (..),
     unreadable,
@@ -142,7 +145,7 @@ data Seen = Seen
 data NotCounted = NotCounted
     { by :: Text
     , at :: Integer
-    , why :: Text
+    , why :: Why
     }
 
 -- | Why a group cannot be shown.
@@ -184,7 +187,7 @@ seeGroup me now kels group digest = do
             , money
             , time
             , notCounted =
-                [ NotCounted (signer a) (moveTime (moveOf a)) (reason w)
+                [ NotCounted (signer a) (moveTime (moveOf a)) w
                 | (a, _, NotValid w) <- readShown reading
                 ]
             , comesFrom = alone (readerId me) [(a, s) | (a, _, s) <- readShown reading]
@@ -214,6 +217,13 @@ reason = \case
     NotReadable -> "it does not open with the key of the group"
     SawOther -> "whoever signed it saw other accounts"
     RulesRefused _ -> "it breaks the rules of the money"
+
+-- | For a program that has its own sentences.
+reasonName :: Why -> Text
+reasonName = \case
+    NotReadable -> "notReadable"
+    SawOther -> "sawOther"
+    RulesRefused _ -> "againstTheRules"
 
 {- | A new key and a new nonce from 56 random bytes, which are never used
 again.
