@@ -8,8 +8,10 @@ Emits the `reactivegas-integrated.trace` version-2 seed envelopes the economics
 simulator embeds. Every step is a signed action given to `Reactivegas.apply` —
 the same step the running system uses — so each recorded aggregate is what that
 step left: the roster and responsabili kelgroups computes from the chain, and
-the application state after the consequences of a membership action, hook-driven
-closures without any ballot included. Every history starts from the empty chain.
+the application state after the consequences of a membership change, hook-driven
+closures without any ballot included. A removal or a change of role is a
+proposal and approvals; its consequences run in the step of the approval that
+carries it. With three or more admins the admin concerned has no say. Every history starts from the empty chain.
 Nothing is derived from supplied views and nothing is hand-written.
 
 Reproduce from a clean checkout with:
@@ -19,8 +21,9 @@ cd lean && lake env lean TraceDriverV1.lean
 ```
 
 Each step is seeded with its expected outcome; any other outcome aborts with
-its index, so a broken seed never emits a usable-looking corpus. A refused step
-leaves the aggregate as it was: the next step's input is this step's input.
+its index, so a broken seed never emits a usable-looking corpus. An action that
+is not admitted leaves the aggregate as it was: the next step's input is this
+step's input.
 Trace A is the membership journey, trace B the closure-derived permissions
 (#76), trace C the closures a departure causes and the refusals (#81). Trace D
 is the membership refusals and a member's own leave, trace E the sole
@@ -61,34 +64,48 @@ def jsonAppEvent : AppEvent → Json
       Json.mkObj [("openBound", Json.mkObj
         [("questionId", toJson qid), ("kind", toJson kind), ("target", toJson target)])]
 
+/-- A proposal about the group, in the consumer's terms. -/
+inductive Proposal where
+  | remove (key : Key)
+  | grant (key : Key)
+  | revoke (key : Key)
+
 /-- What a signer does, in the consumer's terms: keys, not identities. -/
 inductive Ev where
   | genesis
   | add (key : Key)
-  | remove (key : Key)
-  | grant (key : Key)
-  | revoke (key : Key)
+  | propose (proposal : Proposal)
+  /-- Approve the newest open proposal. -/
+  | approve
   | leave
   | app (event : AppEvent)
 
-def jsonEvent : Ev → Json
-  | .genesis => Json.str "genesis"
-  | .leave => Json.str "leave"
-  | .add k => Json.mkObj [("add", Json.mkObj [("key", toJson k)])]
+def jsonProposal : Proposal → Json
   | .remove k => Json.mkObj [("remove", Json.mkObj [("key", toJson k)])]
   | .grant k => Json.mkObj [("grant", Json.mkObj [("key", toJson k)])]
   | .revoke k => Json.mkObj [("revoke", Json.mkObj [("key", toJson k)])]
+
+def jsonEvent : Ev → Json
+  | .genesis => Json.str "genesis"
+  | .approve => Json.str "approve"
+  | .leave => Json.str "leave"
+  | .add k => Json.mkObj [("add", Json.mkObj [("key", toJson k)])]
+  | .propose p => Json.mkObj [("propose", jsonProposal p)]
   | .app ae => Json.mkObj [("app", jsonAppEvent ae)]
 
 def keys : List Key := ["anna", "bruno", "carlo", "dora", "elena"]
 
-def payloadOf : Ev → Payload
-  | .genesis => .genesis
-  | .leave => .leave
-  | .add k => .add (identityOf keys k)
+def mutationOf : Proposal → KelGroups.Sovereign.Mutation
   | .remove k => .remove (identityOf keys k)
   | .grant k => .grant (identityOf keys k)
   | .revoke k => .revoke (identityOf keys k)
+
+def payloadOf : Ev → Payload
+  | .genesis => .genesis Fixtures.config
+  | .approve => Fixtures.approveNewest
+  | .leave => .leave
+  | .add k => .add (identityOf keys k)
+  | .propose p => .propose (mutationOf p)
   | .app ae => Fixtures.app ae
 
 /-- The page's backdonation veto (`TOY_AUTH` in economics-simulator-core.mjs):
@@ -101,10 +118,11 @@ def toyAuth : BackdonateAuth := fun _ _ => true
 computed from the chain, and the application state. -/
 def aggJson (gs : GroupState State) : Json :=
   let view := KelGroups.groupView
-    (integration (Fixtures.names keys) KelGroups.Vote.legacyThreshold toyAuth) gs
+    (integration (Fixtures.names keys) toyAuth concrete Fixtures.skew) gs
   Json.mkObj
     [ ("members", toJson view.members)
     , ("adminKeys", toJson view.adminKeys)
+    , ("presentKeys", toJson view.presentKeys)
     , ("payload", toJson gs.appFold) ]
 
 def changeJson : BaseChange → Json
@@ -112,24 +130,40 @@ def changeJson : BaseChange → Json
   | .memberRemoved k => Json.mkObj [("memberRemoved", toJson k)]
   | .adminGranted k => Json.mkObj [("adminGranted", toJson k)]
   | .adminRevoked k => Json.mkObj [("adminRevoked", toJson k)]
+  | .wentSilent k => Json.mkObj [("wentSilent", toJson k)]
+  | .cameBack k => Json.mkObj [("cameBack", toJson k)]
+  | .configured => Json.str "configured"
 
 /-- The outcome a seed expects. -/
 inductive Expect where
   | applied
-  /-- The application rules refuse the event. -/
-  | refused
-  /-- kelgroups does not admit the action. -/
+  /-- The action is not admitted: the group rules or the money rules refuse
+  it, and nothing is recorded. -/
   | notAdmitted
   deriving DecidableEq, Repr
 
 /-- One seeded signed action with its expected outcome. -/
 abbrev Seed := Key × Ev × Expect
 
+def actionOf (gs : GroupState State) (signer : Key) (ev : Ev) :
+    KelGroups.Sovereign.Action :=
+  Fixtures.actionOf (Fixtures.names keys) gs (identityOf keys signer)
+    (payloadOf ev)
+
 def step (gs : GroupState State) (signer : Key) (ev : Ev) :
     Option (GroupState State × Outcome StepError) :=
-  Reactivegas.apply (Fixtures.names keys) KelGroups.Vote.legacyThreshold toyAuth
-    concrete Fixtures.hosted gs
-    (Fixtures.actionOf (identityOf keys signer) (payloadOf ev))
+  let action := actionOf gs signer ev
+  Reactivegas.apply (Fixtures.names keys) toyAuth concrete Fixtures.skew
+    Fixtures.hosted action.time gs action
+
+/-- What one action changes about the group, by key and in order. -/
+def changesOf (gs : GroupState State) (signer : Key) (ev : Ev) :
+    List BaseChange :=
+  let s := KelGroups.stepped
+    (integration (Fixtures.names keys) toyAuth concrete Fixtures.skew)
+    gs.chain (actionOf gs signer ev)
+  (s.passed ++ s.caused).map
+    (fun happening => KelGroups.keyedChange (Fixtures.names keys) happening.change)
 
 /-- Fold seeds through the production step, recording for each its input
 aggregate and what the step left. -/
@@ -137,44 +171,62 @@ def runSeeds? (gs : GroupState State) (i : Nat) :
     List Seed → Except String (List Json)
   | [] => .ok []
   | (signer, ev, expected) :: rest =>
-      let applied (next : GroupState State) (change : Json) :=
-        Json.mkObj [("tag", "applied"), ("aggregate", aggJson next), ("change", change)]
-      let refused (error : String) :=
-        Json.mkObj [("tag", "refused"), ("error", toJson error)]
-      let (outcome, next, result) :=
+      let applied (next : GroupState State) (changes : List BaseChange) :=
+        Json.mkObj [("tag", "applied"), ("aggregate", aggJson next),
+          ("changes", Json.arr (changes.map changeJson).toArray)]
+      let refused :=
+        Json.mkObj [("tag", "refused"), ("error", Json.str "notAdmitted")]
+      let taken : Option (Expect × GroupState State × Json) :=
         match step gs signer ev with
-        | some (next, .applied) => (Expect.applied, next, applied next Json.null)
-        | some (next, .changed c) => (Expect.applied, next, applied next (changeJson c))
-        | some (next, .refused _) => (Expect.refused, next, refused "rejected")
-        | some (next, .unreadable) => (Expect.refused, next, refused "unreadable")
-        | none => (Expect.notAdmitted, gs, refused "notAdmitted")
-      if outcome ≠ expected then
-        .error s!"passo {i} ({signer}): atteso {repr expected}, ottenuto {repr outcome}"
-      else
-        match runSeeds? next (i + 1) rest with
-        | .ok tail =>
-            .ok (Json.mkObj
-              [("input", aggJson gs), ("signer", Json.str signer),
-               ("event", jsonEvent ev), ("result", result)] :: tail)
-        | .error e => .error e
+        | some (next, .applied) => some (.applied, next, applied next [])
+        | some (next, .changed) =>
+            some (.applied, next, applied next (changesOf gs signer ev))
+        | some (_, .refused _) => none
+        | some (_, .unreadable) => none
+        | none => some (.notAdmitted, gs, refused)
+      match taken with
+      | none => .error s!"passo {i} ({signer}): registrato un evento rifiutato"
+      | some (outcome, next, result) =>
+        if outcome ≠ expected then
+          .error s!"passo {i} ({signer}): atteso {repr expected}, ottenuto {repr outcome}"
+        else
+          match runSeeds? next (i + 1) rest with
+          | .ok tail =>
+              .ok (Json.mkObj
+                [("input", aggJson gs), ("signer", Json.str signer),
+                 ("event", jsonEvent ev), ("result", result)] :: tail)
+          | .error e => .error e
 
 def ok (signer : Key) (ev : Ev) : Seed := (signer, ev, .applied)
-def no (signer : Key) (ev : Ev) : Seed := (signer, ev, .refused)
-/-- An action kelgroups does not admit. -/
+/-- An application event the money rules refuse. -/
+def no (signer : Key) (ev : Ev) : Seed := (signer, ev, .notAdmitted)
+/-- An action the group rules do not admit. -/
 def out (signer : Key) (ev : Ev) : Seed := (signer, ev, .notAdmitted)
+
+/-- A proposal and the approvals that carry it. -/
+def carried (proposer : Key) (proposal : Proposal) (approvers : List Key) :
+    List Seed :=
+  ok proposer (.propose proposal) :: approvers.map (ok · .approve)
 
 /-- `anna` founds the group, then adds and grants each key. -/
 def founding (responsabili : List Key) : List Seed :=
   ok "anna" .genesis
-    :: responsabili.flatMap (fun k => [ok "anna" (.add k), ok "anna" (.grant k)])
+    :: (responsabili.foldl
+          (fun (made : List Key × List Seed) k =>
+            let approvers :=
+              if made.1.isEmpty then ["anna"]
+              else made.1.take ((made.1.length + 2) / 2)
+            (made.1 ++ [k],
+              made.2 ++ ok "anna" (.add k) :: carried "anna" (.grant k) approvers))
+          ([], [])).2
 
 /-- Trace A: the membership journey through the production step — admission, a
 grant, a deposit, a purchase with pledges in flight, a third responsabile so the
-threshold is 2, an open question at 1/2, and the one-action removal of the
-referente: wind-up of their open collections, refund of every pledge, absorption
+threshold is 2, an open question at 1/2, and the removal of the
+referente, carried by one approval: wind-up of their open collections, refund of every pledge, absorption
 of their account into the common fund, and the hook's vote sweep closing the open
 question at the new threshold without any further ballot — all inside the
-transition of that action. -/
+transition of that approval. -/
 def traceA : List Seed :=
   founding ["bruno"] ++
   [ ok "anna" (.app (.deposit "bruno" 100))
@@ -183,11 +235,11 @@ def traceA : List Seed :=
   , ok "bruno" (.app (.acceptPledge "bruno" 10))
   , ok "bruno" (.app (.openPurchase 11))
   , ok "bruno" (.app (.pledge "bruno" 11 20))
-  , ok "anna" (.add "elena")
-  , ok "anna" (.grant "elena")
-  , ok "anna" (.app (.openQuestion "q:sconto" .collective))
-  , ok "anna" (.app (.cast "q:sconto" .assent))
-  , ok "anna" (.remove "bruno") ]
+  , ok "anna" (.add "elena") ] ++
+  carried "anna" (.grant "elena") ["bruno"] ++
+  [ ok "anna" (.app (.openQuestion "q:sconto" .collective))
+  , ok "anna" (.app (.cast "q:sconto" .assent)) ] ++
+  carried "anna" (.remove "bruno") ["elena"]
 
 /-- Trace B: the economic journey with #76's closure-derived permissions,
 through the production step, with two responsabili (`legacyThreshold 2 = 1`,
@@ -215,8 +267,8 @@ affordable from the common fund); and `grantPermission 9` after the unbound
 closure bound to 9 and a positive one bound to 10 both live, `grantPermission
 9` and `denyPermission 10` are refused — each closure authorizes its own
 target under its own verdict only — and then `grantPermission 10` and
-`denyPermission 9` spend them. Then `anna` revokes `bruno`'s admin role, one
-action; their open collection 10 is wound up. -/
+`denyPermission 9` spend them. Then `bruno` loses the admin role on `anna`'s
+proposal; their open collection 10 is wound up. -/
 def traceB : List Seed :=
   founding ["bruno"] ++
   [
@@ -265,9 +317,9 @@ def traceB : List Seed :=
   no "anna" (.app (.grantPermission 9)),
   no "anna" (.app (.denyPermission 10)),
   ok "anna" (.app (.grantPermission 10)),
-  ok "anna" (.app (.denyPermission 9)),
-  ok "anna" (.revoke "bruno")
-]
+  ok "anna" (.app (.denyPermission 9))
+] ++
+  carried "anna" (.revoke "bruno") ["bruno"]
 
 /-- Trace C: the V-5 lifecycle and S-12 refusals (#81) through the production
 step, on the departure fixture of `Reactivegas.Lifecycle` (five
@@ -278,8 +330,8 @@ target is fixed before any ballot). `carlo`'s ballot on `dora`'s permission
 question addressed to `bruno` is refused (`notDesignee`), `anna`'s renounce of
 `dora`'s `qd1` is refused (`notProposer`); all three leave the aggregate
 unchanged. `carlo` renounces their own `qz`: it closes `.negative`/`.renounced`
-and every other open question stays as it stood. Then `anna` removes `dora`: in
-the transition of that one action `qd1` and `qd2` close
+and every other open question stays as it stood. Then `dora` is removed: in
+the transition of the approval that carries it, `qd1` and `qd2` close
 `.negative`/`.proposerDeparted`, and `anna`'s `qx`, whose stale tally (`anna`,
 `dora`) crosses the four-responsabile threshold, closes
 `.positive`/`.franchiseChange`; `bruno`'s `qy` stays open. Last, `dora` is no
@@ -304,10 +356,10 @@ def traceC : List Seed :=
   no "carlo" (.app (.cast "qd2" .assent)),
   no "anna" (.app (.renounce "qd1")),
   ok "carlo" (.app (.openQuestion "qz" .collective)),
-  ok "carlo" (.app (.renounce "qz")),
-  ok "anna" (.remove "dora"),
-  ("dora", .app (.cast "qy" .assent), .notAdmitted)
-]
+  ok "carlo" (.app (.renounce "qz"))
+] ++
+  carried "anna" (.remove "dora") ["bruno", "carlo"] ++
+  [ no "dora" (.app (.cast "qy" .assent)) ]
 
 /-- Trace D: the membership rules that refuse. `anna` is the only admin of
 three members, so kelgroups admits neither her leave nor her removal nor her
@@ -323,21 +375,21 @@ def traceD : List Seed :=
   , ok "anna" (.add "bruno")
   , ok "anna" (.add "carlo")
   , out "anna" .leave
-  , out "anna" (.remove "anna")
-  , out "anna" (.revoke "anna")
+  , out "anna" (.propose (.remove "anna"))
+  , out "anna" (.propose (.revoke "anna"))
   , out "bruno" (.add "dora")
   , out "anna" (.add "bruno")
-  , out "anna" (.grant "dora")
-  , out "anna" (.grant "anna")
-  , out "bruno" (.remove "carlo")
-  , out "anna" (.revoke "bruno")
-  , out "bruno" (.grant "carlo")
-  , out "anna" (.remove "dora")
+  , out "anna" (.propose (.grant "dora"))
+  , out "anna" (.propose (.grant "anna"))
+  , out "bruno" (.propose (.remove "carlo"))
+  , out "anna" (.propose (.revoke "bruno"))
+  , out "bruno" (.propose (.grant "carlo"))
+  , out "anna" (.propose (.remove "dora"))
   , out "dora" .genesis
-  , ok "carlo" .leave
-  , ok "anna" (.grant "bruno")
-  , ok "anna" (.add "carlo")
-  , out "carlo" (.revoke "bruno") ]
+  , ok "carlo" .leave ] ++
+  carried "anna" (.grant "bruno") ["anna"] ++
+  [ ok "anna" (.add "carlo")
+  , out "carlo" (.propose (.revoke "bruno")) ]
 
 /-- Trace E: the founder alone leaves, and the group is empty. -/
 def traceE : List Seed :=
@@ -367,16 +419,17 @@ def traceF : List Seed :=
   , ok "bruno" (.app (.grantPermission 2))
   , ok "carlo" (.app (.deposit "elena" 15))
   , ok "carlo" (.app (.openPurchase 3))
-  , ok "dora" (.app (.pledge "dora" 3 12))
-  , ok "bruno" (.revoke "anna")
-  , no "bruno" (.app (.withdraw "carlo" 1))
+  , ok "dora" (.app (.pledge "dora" 3 12)) ] ++
+  carried "bruno" (.revoke "anna") ["carlo"] ++
+  [ no "bruno" (.app (.withdraw "carlo" 1))
   , no "bruno" (.app (.pledge "bruno" 1 5))
   , no "bruno" (.app (.acceptPledge "carlo" 1))
   , no "bruno" (.app (.closePurchase 2))
-  , ok "bruno" (.revoke "carlo")
-  , ok "elena" .leave
-  , ok "bruno" (.remove "dora")
-  , ok "bruno" (.app (.donate 500))
+  ] ++
+  carried "bruno" (.revoke "carlo") ["carlo"] ++
+  [ ok "elena" .leave ] ++
+  carried "bruno" (.remove "dora") ["bruno"] ++
+  [ ok "bruno" (.app (.donate 500))
   , ok "bruno" (.app (.withdraw "carlo" 1))
   , ok "bruno" (.app (.pledge "bruno" 1 5))
   , ok "bruno" (.app (.acceptPledge "carlo" 1))
