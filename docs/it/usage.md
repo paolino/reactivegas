@@ -42,6 +42,7 @@ stateDiagram-v2
     no --> voting : un responsabile richiede
     yes --> paid : il referente paga
     collecting --> cancelled : il referente annulla
+    voting --> cancelled : il referente annulla
     yes --> cancelled : il referente annulla
     no --> cancelled : un responsabile lo chiude
     paid --> [*]
@@ -347,7 +348,10 @@ può tornare ed essere contato. `group show` dice fino a quando: tornare dopo no
 cambia nulla. I voti sugli acquisti non aspettano.
 
 Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo. Un membro ne
-propone uno attivo, anche se stesso (`me`), e gli altri approvano:
+propone uno attivo, anche se stesso, e gli altri approvano. Nella pagina si apre la
+riga di quella persona sotto **Membri**, si preme **Proponi come nuovo
+responsabile**, e gli altri premono **Approva** sotto **Proposte**. Con i comandi
+(`me` sei tu):
 
 ```console
 $ reactivegas group choose-admin carla

@@ -21,7 +21,9 @@ Reactivegas records who gave what to whom, and moves no money itself.
 
 Every person has keys of their own, kept in their browser or on their computer,
 and signs what they do. The server keeps those signed actions in one file. It
-holds no keys and no passwords, so it cannot act for anyone.
+holds no password and no key it can use: a member can leave a copy of theirs there,
+locked, which opens only with its password. The server also serves the web page, so
+whoever uses the page trusts it to serve the real one.
 
 ```mermaid
 flowchart TB

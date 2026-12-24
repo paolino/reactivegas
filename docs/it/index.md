@@ -20,8 +20,10 @@ quanto a chi, e non sposta denaro.
 ## Come stanno insieme le parti
 
 Ogni persona ha le sue chiavi, nel suo browser o sul suo computer, e firma ciò che
-fa. Il server conserva quelle azioni firmate in un file. Non ha chiavi né
-password, quindi non può agire al posto di nessuno.
+fa. Il server conserva quelle azioni firmate in un file. Non ha password né chiavi
+che possa usare: un membro può lasciarci una copia chiusa della sua, che si apre
+solo con la sua password. Il server dà anche la pagina web, quindi chi usa la pagina
+si fida che sia quella vera.
 
 ```mermaid
 flowchart TB
