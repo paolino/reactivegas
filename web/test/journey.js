@@ -10,6 +10,17 @@ async (page, people, T) => {
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
+  // Answer the next such request, and only that one. The interception stays:
+  // taken away while the page's next request is on its way, it can leave that
+  // request unanswered.
+  const once = async (w, pattern, answer) => {
+    let answered = false;
+    await w.p.route(pattern, (route) => {
+      if (answered) return route.fallback();
+      answered = true;
+      return answer(route);
+    });
+  };
   const refused = async (w, text) => w.p.getByRole("alert").getByText(text).waitFor({ timeout: 5000 });
   // In another language no English is left, identifiers aside
   const noEnglish = async (w) => {
@@ -140,12 +151,12 @@ async (page, people, T) => {
   await idle(slow);
   let read, go;
   const hasRead = new Promise((r) => (read = r)), goOn = new Promise((r) => (go = r));
-  await slow.p.route("**/kel/*", async (route) => {
+  await once(slow, "**/kel/*", async (route) => {
     const response = await route.fetch();
     read();
     await goOn;
     await route.fulfill({ response });
-  }, { times: 1 });
+  });
   await card(slow, T.identity.title).getByText(T.identity.lost).click();
   await card(slow, T.identity.title).getByRole("button", { name: T.identity.replace }).click();
   await hasRead;
@@ -213,7 +224,7 @@ async (page, people, T) => {
   check((await kept(emma)) === 0, "something is kept of a request for what is no group");
   // a server with no room: the request is kept, and sent again later
   await follow(emma, link);
-  await emma.p.route("**/kel", refusal(429, "tooManyWaiting", ""), { times: 1 });
+  await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
   await press(emma, T.groups.joinTitle, T.groups.ask);
   await refused(emma, T.refusals.tooManyWaiting);
   await noEnglish(emma);
@@ -221,7 +232,7 @@ async (page, people, T) => {
   // the person's list is brought up to date meanwhile, and then the server
   // refuses it for its group: nothing of it stays, here or in the list
   await follow(emma, link);
-  await emma.p.route("**/kel", refusal(410, "movedAway", moved), { times: 1 });
+  await once(emma, "**/kel", refusal(410, "movedAway", moved));
   await press(emma, T.account.outside, T.groups.sendAgain);
   await refused(emma, T.problem.movedTo(moved));
   await card(emma, T.groups.joinTitle).waitFor();
@@ -230,7 +241,7 @@ async (page, people, T) => {
   await card(emma, T.groups.joinTitle).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group came back from the list");
   // with room again it is sent, and sent again if it did not arrive
-  await emma.p.route("**/kel", refusal(429, "tooManyWaiting", ""), { times: 1 });
+  await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
   await press(emma, T.groups.joinTitle, T.groups.ask);
   await press(emma, T.account.outside, T.groups.sendAgain);
   await card(emma, T.account.outside).locator("code.request").waitFor();
