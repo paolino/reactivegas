@@ -18,14 +18,14 @@ module Reactivegas.Run (
 
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
-import Control.Exception (Exception, bracket_, onException, throwIO)
+import Control.Exception (Exception, bracket_, onException, throwIO, try)
 import Control.Monad (forM, unless, when)
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
-import Data.Foldable (for_)
+import Data.Foldable (foldl', for_)
 import Data.List (find, nub)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -91,6 +91,8 @@ import Reactivegas.Serve (serve)
 import System.Directory (doesFileExist, doesPathExist, removeFile, renameFile)
 import System.FilePath (takeDirectory, takeFileName)
 import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, openBinaryTempFile, stderr, stdin)
+import System.IO.Error (isAlreadyExistsError)
+import System.Posix.Files (createLink)
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -911,13 +913,24 @@ hasMoved :: Text -> Text
 hasMoved there = "This group has moved to " <> there <> ". Go on there with: reactivegas group follow"
 
 {- | Write a file that is there only when it is whole: what is left by a
-command that was stopped does not keep it from being written again.
+command that was stopped does not keep it from being written again. A file
+that came there meanwhile is not replaced.
 -}
 writeWhole :: FilePath -> LB.ByteString -> IO ()
 writeWhole file body = do
     (part, handle) <- openBinaryTempFile (takeDirectory file) (takeFileName file)
-    (LB.hPut handle body *> hClose handle *> renameFile part file)
+    (LB.hPut handle body *> hClose handle *> publish part)
         `onException` (hClose handle *> removeFile part)
+  where
+    publish part =
+        try (createLink part file) >>= \case
+            Right () -> removeFile part
+            Left e | isAlreadyExistsError e -> occupied
+            -- Not every disk has links
+            Left _ -> do
+                there <- doesPathExist file
+                if there then occupied else renameFile part file
+    occupied = stop (T.pack file <> " is already there.")
 
 -- | The copy of the group as it stands, replayed whole before it is used.
 wholeGroup :: Actor -> IO (Checked, LB.ByteString)
@@ -947,19 +960,22 @@ follow folder h to file = do
         whole <- either stop pure (checked clock body)
         unless (copyGroup (copy whole) == gid) $ stop (T.pack f <> " is a copy of another group.")
         pure (whole, body)
-    -- What is known of the group, without a file: what its server has
+    -- What is known of the group: what its server has, and the file
     here <- signedIn h m >>= either (pure . Left) look
-    known' <- case (given, here) of
-        (Just _, _) -> pure given
-        (_, Right _) -> Just <$> (actor h m >>= wholeGroup)
-        _ -> pure Nothing
-    let placed = known' >>= Group.place . fst . state . fst
-        arrived = fmap urlOf placed == Just (Locked.server (held m))
-    first' <- case (to, placed, here) of
-        (Just url, _, _) -> pure url
-        (_, Just there, _) -> pure (urlOf there)
-        (_, Nothing, Left e) -> stop (told e)
-        (_, Nothing, Right _) -> stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS"
+    served <- either (const (pure Nothing)) (const (Just <$> (actor h m >>= wholeGroup))) here
+    let known' = foldl' learn [] (catMaybes [served, given])
+        inUse = Locked.server (held m)
+        votedIn = fmap urlOf . Group.place . fst . state . fst
+        -- An older vote does not send away from a server that has the group
+        news = given >>= \g -> if any (Move.holds (latestOf (fst g)) . fst) served then Nothing else votedIn g
+    first' <- case (to, here) of
+        (Just url, _) -> pure url
+        (_, Left e) -> maybe (stop (told e)) pure (given >>= votedIn)
+        (_, Right seen)
+            | Just next <- moved seen -> pure (urlOf next)
+            | Just next <- news -> pure next
+            | isJust (served >>= votedIn) -> pure inUse
+            | otherwise -> stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS"
     let goOn n url known''
             | n == (0 :: Int) = stop "This group moved from server to server too many times. Say where it is, with --server."
             | otherwise =
@@ -969,22 +985,17 @@ follow folder h to file = do
                             case known'' of
                                 -- It comes back to a server it had left, or
                                 -- was moved to where it already was
-                                Just (whole, body)
-                                    | fmap urlOf (Group.place (fst (state whole))) == Just url
+                                k@(whole, body) : _
+                                    | votedIn k == Just url
                                     , Move.holds (headDigest seen) whole ->
                                         begin url body
                                 _ -> do
                                     whole <- actor h (mineAt url) >>= wholeGroup
-                                    goOn (n - 1) (urlOf next) (Just (newer known'' whole))
+                                    goOn (n - 1) (urlOf next) (learn known'' whole)
                         | otherwise -> pure (url, seen, known'')
                     Left e@(Unreachable _) -> stop (told e)
-                    Left e -> maybe (stop (told e)) (begin url . snd) known''
+                    Left e -> maybe (stop (told e)) (begin url . snd) (listToMaybe known'')
           where
-            -- What is known here is not lost for an older history, nor for
-            -- another one: that is said at the end
-            newer (Just k) whole
-                | not (Move.holds (latestOf (fst k)) (fst whole)) = k
-            newer _ whole = whole
             begin at body = do
                 there <- connect at
                 startHere there gid body >>= \case
@@ -1007,9 +1018,7 @@ follow folder h to file = do
                 for_ (moved seen) (stop . hasMoved . addressText)
                 pure (at, seen, known'')
     (url, seen, known'') <- goOn 10 first' known'
-    let older = case known'' of
-            Just (whole, _) -> not (recorded seen (latestOf whole))
-            Nothing -> False
+    let older = not (all (recorded seen . latestOf . fst) known'')
         missing = "What is on " <> url <> " is not the whole group as you have it: the last actions are missing."
     when (older && isJust given) $
         stop (missing <> " To go on with it all the same, leave --copy out.")
@@ -1017,10 +1026,15 @@ follow folder h to file = do
     _ <- synced folder url
     when older $ T.putStrLn missing
     T.putStrLn ("You go on with this group on " <> url <> ".")
-    unless arrived $
+    unless (url == inUse) $
         T.putStrLn "A copy of your identity left on the old server does not follow: leave a new one with reactivegas identity upload."
   where
     latestOf = Move.latest
+    -- What is known is not lost for an older history, nor for another one:
+    -- what the last server has not is said at the end
+    learn ks k
+        | any (Move.holds (latestOf (fst k)) . fst) ks = ks
+        | otherwise = k : filter (not . (`Move.holds` fst k) . latestOf . fst) ks
 
 {- | Start a group from a copy that its admins did not move here, for whoever
 runs the server. The running server does it: it alone writes its file.

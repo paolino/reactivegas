@@ -558,6 +558,19 @@ main = hspec $
             says new "bruno" ["group", "follow", "--copy", copy] ("on " <> address new)
             says new "anna" ["group", "follow", "--copy", copy] ("on " <> address new)
 
+        it "stays where the members went on, whatever was voted before" $ withServer $ \w -> withServer $ \new -> withServer $ \rescue -> do
+            let copy = folderOf w </> "copy"
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["group", "move", address new] "Proposed and approved."
+            says w "anna" ["group", "follow"] ("on " <> address new)
+            says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
+            says w "anna" ["group", "download", copy] "The whole group is in"
+            _ <- readProcess "reactivegas" (["recover", copy, "--data", folderOf rescue </> "group.db"] <> serverOf rescue) ""
+            says w "anna" (["group", "follow"] <> serverOf rescue) ("on " <> address rescue)
+            says w "anna" ["money", "deposit", "bruno", "7"] "deposited"
+            says w "anna" ["group", "follow"] ("on " <> address rescue)
+            says w "anna" ["group", "show"] "37.00"
+
         it "finishes a move that was stopped half way" $ withServer $ \w -> withServer $ \new -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
@@ -596,6 +609,9 @@ main = hspec $
                 says w "anna" ["money", "deposit", "bruno", "20"] "deposited"
                 says w "anna" ["group", "download", late] "The whole group is in"
             says w "bruno" ["group", "follow"] ("on " <> address new)
+            -- a file older than what the server in use has adds nothing to it
+            says w "anna" (["group", "follow"] <> serverOf w) ("on " <> address new)
+            says w "anna" ["group", "follow", "--copy", early] ("on " <> address new)
             -- through the old server, whose history is shorter than the copy
             refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf w) "the last actions are missing"
 
