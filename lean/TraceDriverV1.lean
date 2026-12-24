@@ -335,7 +335,7 @@ the transition of the approval that carries it, `qd1` and `qd2` close
 `.negative`/`.proposerDeparted`, and `anna`'s `qx`, whose stale tally (`anna`,
 `dora`) crosses the four-responsabile threshold, closes
 `.positive`/`.franchiseChange`; `bruno`'s `qy` stays open. Last, `dora` is no
-longer a member, so kelgroups does not admit their ballot. -/
+longer a member, so kelgroups does not admit their ballot, nor their leave. -/
 def traceC : List Seed :=
   founding ["bruno", "carlo", "dora", "elena"] ++
   [
@@ -359,7 +359,8 @@ def traceC : List Seed :=
   ok "carlo" (.app (.renounce "qz"))
 ] ++
   carried "anna" (.remove "dora") ["bruno", "carlo"] ++
-  [ no "dora" (.app (.cast "qy" .assent)) ]
+  [ no "dora" (.app (.cast "qy" .assent)),
+    no "dora" .leave ]
 
 /-- Trace D: the membership rules that refuse. `anna` is the only admin of
 three members, so kelgroups admits neither her leave nor her removal nor her
