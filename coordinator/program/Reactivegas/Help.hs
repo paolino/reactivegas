@@ -88,6 +88,10 @@ examples =
     , (["group", "approve"], ["FHwg0645wu"])
     , (["group", "present"], [])
     , (["group", "leave"], [])
+    , (["group", "download"], ["choir.group"])
+    , (["group", "move"], ["https://gas.example.org"])
+    , (["group", "follow"], [])
+    , (["group", "follow"], ["--server", "https://gas.example.org", "--copy", "choir.group"])
     , (["money", "deposit"], ["bruno", "50"])
     , (["money", "withdraw"], ["bruno", "12.50"])
     , (["money", "collect"], ["bruno", "100"])
@@ -117,6 +121,7 @@ examples =
     , (["founder", "allow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "disallow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "list"], ["--data", "group.db"])
+    , (["recover"], ["choir.group", "--data", "group.db", "--server", "http://localhost:8080"])
     ]
 
 -- | The command nearest to one that does not exist.

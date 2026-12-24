@@ -155,6 +155,7 @@ executable reactivegas
     Reactivegas.Help
     Reactivegas.Home
     Reactivegas.Limits
+    Reactivegas.Move
     Reactivegas.Options
     Reactivegas.Report
     Reactivegas.Run

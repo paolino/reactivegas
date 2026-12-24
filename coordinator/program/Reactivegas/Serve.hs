@@ -20,11 +20,12 @@ import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Access (defaultLimits, newAccess)
 import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
 import KelGroups.Server (kelApp)
+import Network.Wai (pathInfo, requestMethod)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
-import Reactivegas.Limits (upTo)
+import Reactivegas.Limits (largest, upTo)
 import Reactivegas.Rules (moneyRules)
 import System.Environment (getExecutablePath)
 import System.FilePath (takeDirectory, (</>))
@@ -40,6 +41,10 @@ serve port db web contact given = do
     let page = fromMaybe (takeDirectory (takeDirectory program) </> "share/reactivegas/web") web
         clock = floor <$> getPOSIXTime
         names = if null given then loopback else map T.toLower given
+        -- A copy of a group is measured where it is let in
+        small app req
+            | requestMethod req == "POST" && pathInfo req == ["groups"] = app req
+            | otherwise = upTo largest app req
         -- A browser and the commands leave port 80 out
         loopback =
             [ name
@@ -55,11 +60,5 @@ serve port db web contact given = do
     bracket (openMemberKels moneyRules clock db) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
-            Warp.runSettings settings . upTo largest . copies . asked $
+            Warp.runSettings settings . small . copies . asked $
                 kelApp access kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
-
-{- | A signed action is about one kilobyte. This leaves room for long names
-and many keys.
--}
-largest :: Int
-largest = 65536

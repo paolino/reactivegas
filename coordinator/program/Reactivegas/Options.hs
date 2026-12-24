@@ -36,6 +36,7 @@ data Options = Options
 data Command
     = Serve Int FilePath (Maybe FilePath) (Maybe Text) [Text]
     | InFounders FilePath FounderCommand
+    | Recovering FilePath FilePath Text
     | Joining Text (Maybe Text) (Maybe Text)
     | WhoAmI
     | NewKey
@@ -76,6 +77,9 @@ data GroupCommand
     | Approve Text
     | Present
     | LeaveGroup
+    | DownloadGroup FilePath
+    | Move Text
+    | Follow (Maybe Text) (Maybe FilePath)
     deriving stock (Show)
 
 data MoneyCommand
@@ -160,6 +164,11 @@ optionsParser =
                     InIdentity <$> identityParser
                 , command "serve" "Run a server, for any number of groups" serveParser
                 , command "founder" "Choose who can create a group on your server" founderParser
+                , command "recover" "Start a group on your server from a copy, if its old server is gone" $
+                    Recovering
+                        <$> setting [help "The file written by group download", reader str, argument, metavar "COPY"]
+                        <*> dataSetting "The file the server keeps, as given to serve"
+                        <*> serverSetting
                 ]
 
 serveParser :: Parser Command
@@ -219,7 +228,7 @@ dataSetting what =
 founderParser :: Parser Command
 founderParser =
     commands
-        [ command "allow" "Let somebody create one group" $
+        [ command "allow" "Let somebody create one group, or a group move here" $
             on (AllowFounder <$> who)
         , command "disallow" "Take back a permission that was not used" $
             on (DisallowFounder <$> who)
@@ -228,7 +237,7 @@ founderParser =
         ]
   where
     on c = flip InFounders <$> c <*> dataSetting "The file the server keeps, as given to serve"
-    who = text "IDENTIFIER" "The identifier they sent you"
+    who = text "IDENTIFIER" "The identifier they sent you, of the person or of the group"
 
 identityParser :: Parser IdentityCommand
 identityParser =
@@ -245,7 +254,6 @@ identityParser =
             pure DeleteCopy
         ]
   where
-    file what = setting [help what, reader str, argument, metavar "FILE"]
     copyName = text "NAME" "The name you open it with, together with the password"
 
 groupSetting :: String -> String -> Parser Text
@@ -303,6 +311,30 @@ groupParser =
             Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
         , command "leave" "Leave the group" $ pure LeaveGroup
+        , command "download" "Write the whole group to a file, to start it again on any server" $
+            DownloadGroup <$> file "The file to write; it must not exist"
+        , command "move" "Propose to move the group to another server (admins vote)" $
+            Move <$> text "ADDRESS" "The other server, for example https://gas.example.org"
+        , command "follow" "Go on with the group on the server it moved to" $
+            Follow
+                <$> optional
+                    ( setting
+                        [ help "Where the group is now, if its old server is gone (default: where the admins moved it)"
+                        , reader str
+                        , option
+                        , long "server"
+                        , metavar "URL"
+                        ]
+                    )
+                <*> optional
+                    ( setting
+                        [ help "A copy of the group, if its old server is gone (default: the one the old server gives)"
+                        , reader str
+                        , option
+                        , long "copy"
+                        , metavar "FILE"
+                        ]
+                    )
         ]
 
 rulesParser :: Parser Rules
@@ -378,6 +410,9 @@ shareParser =
         , command "pay" "Move the money after a yes vote (admins)" $
             PayShare <$> amount
         ]
+
+file :: String -> Parser FilePath
+file what = setting [help what, reader str, argument, metavar "FILE"]
 
 text :: String -> String -> Parser Text
 text name description =

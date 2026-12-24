@@ -36,6 +36,8 @@ import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
 import Data.Time.Clock.POSIX (getPOSIXTime)
+import KelGroups.Address (Address, addressText)
+import KelGroups.Copy (Copy (copyGroup))
 import KelGroups.Group (
     Config (Config),
     Group (groupRoster),
@@ -53,7 +55,7 @@ import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Client
-import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, withFounders)
+import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
 import Reactivegas.Home (Home (..), Mine (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent, encodeMoney)
@@ -67,10 +69,11 @@ import Reactivegas.Money (
     Target (..),
  )
 import Reactivegas.Money qualified as Money
+import Reactivegas.Move (Checked (..), checked, placeOf, urlOf)
 import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
-    GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, List', MakeAdmin, Show', UnmakeAdmin, Use),
+    GroupCommand (ChangeRules, ChooseAdmin, Create, DownloadGroup, Follow, LeaveGroup, List', MakeAdmin, Move, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
     MoneyCommand,
@@ -80,7 +83,7 @@ import Reactivegas.Options (
     ShareCommand (..),
  )
 import Reactivegas.Options qualified as Options
-import Reactivegas.Report (describe, report)
+import Reactivegas.Report (ago, describe, report)
 import Reactivegas.Request
 import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
@@ -104,6 +107,7 @@ run (Options folder' command) = do
     case command of
         Serve port db web contact reached -> serve port db web contact reached
         InFounders db c -> inFounders db c
+        Recovering file db at -> recover file db at
         Joining at Nothing Nothing -> setUp folder at
         Joining _ Nothing (Just _) -> stop "Say which group you ask to join, with --group."
         Joining at (Just gid) introduce -> askToJoin folder at gid introduce
@@ -124,7 +128,7 @@ inFounders db c = do
         AllowFounder i -> do
             unless (T.length i == 44) $ stop "An identifier has 44 letters and numbers: ask for the whole of it."
             new <- allow fs i
-            T.putStrLn $ i <> if new then " can create one group." else " was already allowed."
+            T.putStrLn $ i <> if new then " can create one group. If it is the identifier of a group, that group can move here." else " was already allowed."
         DisallowFounder i -> do
             gone <- disallow fs i
             unless gone $ stop (i <> " has no unused permission.")
@@ -218,6 +222,7 @@ told = \case
     Unreachable e -> "The server does not answer. " <> e
     Refused "notProven" _ -> replaced
     Refused "notSignedIn" _ -> replaced
+    Refused "movedAway" there -> hasMoved there
     Refused "notAMember" _ -> "You are not a member of this group: no admin has added you yet, or you are no longer in it. (notAMember)"
     Refused name detail -> "Refused: " <> detail <> " (" <> name <> ")"
     NotBelievable e -> "What the server shows does not hold together: " <> e
@@ -643,6 +648,8 @@ data Seen = Seen
     , gid :: Text
     , time :: Integer
     , histories :: Map Text MemberKel
+    , moved :: Maybe Address
+    -- ^ Where it is now, once the admins moved it
     , recorded :: Text -> Bool
     -- ^ Whether an event, by its digest, is in the histories replayed
     }
@@ -655,11 +662,11 @@ look a = do
     clock <- now
     fmap (shown clock) <$> fetchGroup (session a) (group (held (me a)))
   where
-    shown clock (kels, headDigest, state) =
+    shown clock (kels, headDigest, moved, state) =
         let time = max (Group.lastTime (fst state)) clock
             (latest, money) = advanceTo moneyRules time state
             recorded digest = any (holdsEvent digest) kels
-         in Seen{latest, money, headDigest, gid = group (held (me a)), time, histories = kels, recorded}
+         in Seen{latest, money, headDigest, gid = group (held (me a)), time, histories = kels, moved, recorded}
 
 {- | Sign what the given function chooses on the group as it stands, and
 send it. It is done when the histories, read again, hold it: the server's
@@ -784,6 +791,7 @@ inGroup folder h = \case
             then TL.putStrLn (encodeToLazyText (asValue seen))
             else do
                 T.putStrLn ("Group " <> gid seen <> "\n")
+                for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
                 mapM_ T.putStrLn $
                     report (called h) (time seen) (latest seen) (money seen)
     List' -> listGroups folder h
@@ -823,6 +831,17 @@ inGroup folder h = \case
         _ <- sign a (const (pure Leave))
         _ <- keep folder $ \k -> k{inUse = Nothing}
         T.putStrLn "You left the group."
+    DownloadGroup to -> do
+        there <- doesPathExist to
+        when there $ stop (T.pack to <> " is already there.")
+        (_, a) <- current h
+        body <- wholeGroup a
+        LB.writeFile to body
+        T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file can read the group and start it again on a server; nobody can sign with it.")
+    Move there -> do
+        voted <- either stop pure (placeOf there)
+        proposal (const (pure (Group.MoveTo voted)))
+    Follow to file -> follow folder h to file
   where
     propose who make = proposal (\seen -> make <$> somebody h seen who)
     proposal make = do
@@ -852,7 +871,8 @@ inGroup folder h = \case
             [p] -> pure p
             [] -> stop ("There is no open proposal " <> which <> ".")
             _ -> stop (which <> " fits more than one proposal; write more letters.")
-    waiting seen =
+    waiting seen = do
+        for_ (moved seen) (T.putStrLn . hasMoved . addressText)
         case Group.proposals (latest seen) of
             [] -> pure ()
             some -> do
@@ -864,11 +884,105 @@ inGroup folder h = \case
         object
             [ "group" .= gid seen
             , "time" .= time seen
+            , "movedTo" .= fmap addressText (moved seen)
             , "members" .= Group.members (groupRoster (latest seen))
             , "admins" .= Group.admins (groupRoster (latest seen))
             , "silent" .= silentMembers (latest seen)
             , "money" .= encodeMoney (money seen)
             ]
+
+-- --------------------------------------------------------
+-- Another server
+-- --------------------------------------------------------
+
+hasMoved :: Text -> Text
+hasMoved there = "This group has moved to " <> there <> ". Go on there with: reactivegas group follow"
+
+-- | The copy of the group as it stands, replayed whole before it is used.
+wholeGroup :: Actor -> IO LB.ByteString
+wholeGroup a = do
+    let gid = group (held (me a))
+    seen <- see a
+    body <- believed (downloadGroup (session a) gid)
+    clock <- now
+    Checked{copy, state} <- either (stop . ("The server gave no good copy. " <>)) pure (checked clock body)
+    unless (copyGroup copy == gid && Group.lastTime (fst state) >= Group.lastTime (latest seen)) $
+        stop "The server gave a copy that is not of this group as it stands."
+    pure body
+
+{- | Go on with the group in use on another server: where the admins moved
+it, or where somebody says it is. Whoever comes first takes the group there.
+-}
+follow :: FilePath -> Home -> Maybe Text -> Maybe FilePath -> IO ()
+follow folder h to file = do
+    m <- chosen h
+    let gid = group (held m)
+        mineThere url = m{held = (held m){Locked.server = url}}
+    given <- forM file $ \f -> do
+        body <- LB.readFile f
+        clock <- now
+        Checked{copy} <- either stop pure (checked clock body)
+        unless (copyGroup copy == gid) $ stop (T.pack f <> " is a copy of another group.")
+        pure body
+    url <- case to of
+        Just url -> pure url
+        Nothing -> do
+            seen <- actor h m >>= see
+            maybe
+                (stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS")
+                (pure . urlOf)
+                (moved seen)
+    already <- signedIn h (mineThere url) >>= either (pure . Left) look
+    case already of
+        Right _ -> pure ()
+        Left e@(Unreachable _) -> stop (told e)
+        Left _ -> do
+            body <- maybe (actor h m >>= wholeGroup) pure given
+            there <- connect url
+            startHere there gid body >>= \case
+                Right () -> pure ()
+                -- Somebody else came first
+                Left (Refused "stillServed" _) -> pure ()
+                Left (Refused "notMovedHere" voted) ->
+                    stop $
+                        ( if T.null voted
+                            then "The admins did not move this group"
+                            else "The admins moved this group to " <> voted
+                        )
+                            <> ". Whoever runs "
+                            <> url
+                            <> " can start it there from a copy, with: reactivegas recover"
+                Left (Refused "notAllowed" detail) ->
+                    stop (detail <> " The group: " <> gid <> " (notAllowed)")
+                Left e -> stop (told e)
+    _ <- actor h (mineThere url) >>= see
+    _ <- keep folder $ \k -> (remember (mineThere url) k){address = url}
+    _ <- synced folder url
+    T.putStrLn ("You go on with this group on " <> url <> ".")
+    T.putStrLn "A copy of your identity left on the old server does not follow: leave a new one with reactivegas identity upload."
+
+{- | Start a group from a copy that its admins did not move here, for whoever
+runs the server. The running server does it: it alone writes its file.
+-}
+recover :: FilePath -> FilePath -> Text -> IO ()
+recover file db at = do
+    ready <- doesFileExist db
+    unless ready $ stop ("There is no server file " <> T.pack db <> ".")
+    body <- LB.readFile file
+    clock <- now
+    Checked{copy, state = (g, _)} <- either stop pure (checked clock body)
+    let gid = copyGroup copy
+    to <- connect at
+    done <- withFounders db $ \fs -> recovering fs body (startHere to gid body)
+    case done of
+        Left (Refused "notMovedHere" _) ->
+            stop ("The server at " <> at <> " does not keep " <> T.pack db <> ".")
+        Left (Refused _ detail) -> stop detail
+        Left e -> stop (told e)
+        Right () -> do
+            T.putStrLn ("The group " <> gid <> " is on this server, with " <> T.pack (show (length (Group.members (groupRoster g)))) <> " members.")
+            T.putStrLn ("Its last action is of " <> ago (max 0 (clock - Group.lastTime g)) <> " ago: what came later is not in this copy.")
+            T.putStrLn ("Its members go on here with: reactivegas group follow --server " <> at)
 
 settings :: Rules -> Config
 settings Rules{majority, silence, wait} =

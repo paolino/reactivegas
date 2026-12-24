@@ -31,20 +31,25 @@ module Reactivegas.Client (
     changeCopy,
     fetchList,
     changeList,
+    downloadGroup,
+    startHere,
 ) where
 
 import Control.Exception (try)
-import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, object, withObject, (.:), (.=))
+import Control.Monad (unless)
+import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, object, withObject, (.:), (.:?), (.=))
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Char (isHexDigit)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import KelGroups.Group (Group)
+import KelGroups.Address (Address, addressText)
+import KelGroups.Group (Group (place))
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
@@ -208,24 +213,25 @@ historyAt Session{server, token} path prefix = do
 ownHistory :: Session -> IO (Either Problem MemberKel)
 ownHistory session@Session{reader} = historyAt session ("/kel/" <> reader) reader
 
-data Index = Index Text [Text]
+data Index = Index Text [Text] (Maybe Text)
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
-        Index <$> o .: "head" <*> (o .: "kels" >>= traverse (.: "prefix"))
+        Index <$> o .: "head" <*> (o .: "kels" >>= traverse (.: "prefix")) <*> o .:? "movedTo"
 
 {- | A group and its money, rebuilt from the histories of everyone who is or
-was in it, with those histories and the last action.
+was in it, with those histories, the last action, and the address it has moved
+to: the one its admins voted, if the server says that it is no longer there.
 -}
 fetchGroup ::
     Session ->
     Text ->
-    IO (Either Problem (Map Text MemberKel, Text, (Group, Money)))
+    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, (Group, Money)))
 fetchGroup session@Session{server, token} gid = do
     answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
-        Right (Index headDigest prefixes) -> do
+        Right (Index headDigest prefixes moved) -> do
             fetched <-
                 traverse
                     (\p -> historyAt session ("/groups/" <> gid <> "/kel/" <> p) p)
@@ -236,7 +242,10 @@ fetchGroup session@Session{server, token} gid = do
                 state <-
                     believe . first show $
                         replayGroup moneyRules known gid headDigest
-                pure (known, headDigest, state)
+                let voted = place (fst state)
+                unless (isNothing moved || moved == fmap addressText voted) $
+                    believe (Left "it says that the group has moved where its admins did not vote")
+                pure (known, headDigest, voted <* moved, state)
 
 -- | Whether a history holds an event, by its digest.
 holdsEvent :: Text -> MemberKel -> Bool
@@ -309,6 +318,15 @@ somebody who takes part writes it.
 changeList :: Server -> Maybe Session -> Value -> IO (Either Problem ())
 changeList at session change =
     fmap (const ()) <$> request at (token <$> session) "/lists" (Just (encode change))
+
+-- | The whole group in one value, as the server gives it to a member.
+downloadGroup :: Session -> Text -> IO (Either Problem ByteString)
+downloadGroup Session{server, token} gid =
+    request server (Just token) ("/groups/" <> gid <> "/copy") Nothing
+
+-- | Ask a server to go on with a group from its copy.
+startHere :: Server -> Text -> ByteString -> IO (Either Problem ())
+startHere at gid body = fmap (const ()) <$> request at Nothing ("/groups?group=" <> gid) (Just body)
 
 post :: Server -> Text -> SignedEvent -> IO (Either Problem ())
 post at path event =

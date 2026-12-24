@@ -14,17 +14,18 @@ Available settings:
   env: REACTIVEGAS_HOME DIR
 
 Available commands:
-  join       Set up here, and ask to join a group                       
-  group      Create a group, see it, and decide who is in it            
-  money      Deposits, withdrawals and donations                        
-  purchase   Open a purchase, pledge to it, vote on it, pay it          
-  share      Return part of the common fund to every member             
-  name       Give a member a name that only you see                     
-  whoami     Show your identifier in the group you work in              
-  new-key    Replace your keys in every group, say after losing a device
-  identity   Use your identities on another computer or browser too     
-  serve      Run a server, for any number of groups                     
-  founder    Choose who can create a group on your server               
+  join       Set up here, and ask to join a group                               
+  group      Create a group, see it, and decide who is in it                    
+  money      Deposits, withdrawals and donations                                
+  purchase   Open a purchase, pledge to it, vote on it, pay it                  
+  share      Return part of the common fund to every member                     
+  name       Give a member a name that only you see                             
+  whoami     Show your identifier in the group you work in                      
+  new-key    Replace your keys in every group, say after losing a device        
+  identity   Use your identities on another computer or browser too             
+  serve      Run a server, for any number of groups                             
+  founder    Choose who can create a group on your server                       
+  recover    Start a group on your server from a copy, if its old server is gone
 
 Examples:
   reactivegas serve --port 8080 --data group.db

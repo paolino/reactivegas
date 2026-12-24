@@ -20,6 +20,7 @@ import Data.Foldable (for_)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
+import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
@@ -456,6 +457,74 @@ main = hspec $
                     founder w ["disallow", bruno] >>= (`shouldContain` "no longer")
                     refused w "bruno"
 
+        it "moves to another server by the admins' vote, whole" $ withServer $ \w -> withServer $ \other -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "carla", "30"] "30.00 deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 pledged"
+            was <- output w "carla" ["group", "show", "--json"]
+            refuses w "carla" ["group", "follow"] "have not moved this group"
+            -- one admin alone does not move it, and before the vote it starts nowhere
+            says w "anna" ["group", "move", address other] "Proposed."
+            says w "carla" ["group", "download", folderOf w </> "early"] "The whole group is in"
+            refuses w "carla" (["group", "follow", "--copy", folderOf w </> "early"] <> serverOf other) "did not move this group"
+            proposal <- proposalOf w "move the group to"
+            says w "bruno" ["group", "approve", proposal] "has moved to"
+            -- the old server takes nothing more, and says where
+            refuses w "anna" ["money", "deposit", "carla", "1"] "has moved to"
+            says w "carla" ["group", "show"] "Go on there with: reactivegas group follow"
+            -- whoever comes first takes it there, no admin needed
+            for_ ["carla", "anna", "bruno"] $ \who ->
+                says w who ["group", "follow"] ("You go on with this group on " <> address other)
+            is <- output w "carla" ["group", "show", "--json"]
+            money is `shouldBe` money was
+            says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
+            says w "bruno" ["group", "show"] "10.00"
+            says w "bruno" ["group", "list"] "you are a member"
+            -- the same person elsewhere, who has the group from the old server
+            refuses w "bruno" ["group", "follow"] "have not moved this group"
+
+        it "starts again from a copy when its server is gone" $ withServer $ \w -> do
+            let copy = folderOf w </> "choir"
+                on db args = readProcessWithExitCode "reactivegas" (["recover"] <> args <> ["--data", folderOf db </> "group.db"] <> serverOf db) ""
+            withServer $ \gone -> do
+                _ <- start gone{folderOf = folderOf w} "anna" ["bruno"]
+                says w "anna" ["money", "deposit", "bruno", "7"] "7.00 deposited"
+                says w "bruno" ["group", "download", copy] "The whole group is in"
+                refuses w "bruno" ["group", "download", copy] "already there"
+            refuses w "bruno" ["group", "follow"] "nobody listens there"
+            refuses w "bruno" (["group", "follow", "--copy", copy] <> serverOf w) "reactivegas recover"
+            -- a copy with something changed or missing is refused, with the reason
+            whole <- LB.readFile copy
+            for_ (damaged whole) $ \(what, bytes) -> do
+                LB.writeFile (copy <> what) bytes
+                (code, _, err) <- on w [copy <> what]
+                (what, code) `shouldBe` (what, ExitFailure 1)
+                err `shouldSatisfy` ("This " `isInfixOf`)
+            (code, out, err) <- on w [copy]
+            (code, err) `shouldBe` (ExitSuccess, "")
+            out `shouldSatisfy` ("with 2 members" `isInfixOf`)
+            (_, _, twice) <- on w [copy]
+            twice `shouldSatisfy` ("already" `isInfixOf`)
+            for_ ["bruno", "anna"] $ \who ->
+                says w who (["group", "follow"] <> serverOf w) "You go on with this group"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "bruno" ["group", "show"] "8.00"
+
+        it "takes in a group only when whoever runs the server allows it" $ withServer $ \w ->
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                servingWith ["--ask-at", "friend@example.org"] port folder $ \other -> do
+                    _ <- start w "anna" ["bruno"]
+                    group <- groupOf w "anna"
+                    says w "anna" ["group", "move", address other] "Proposed and approved."
+                    refuses w "bruno" ["group", "follow"] ("The group: " <> group)
+                    _ <- readProcess "reactivegas" ["founder", "allow", group, "--data", folder </> "group.db"] ""
+                    says w "bruno" ["group", "follow"] "You go on with this group"
+                    says w "anna" ["group", "follow"] "You go on with this group"
+                    says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+
         it "keeps the group when the server starts again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
@@ -470,6 +539,13 @@ main = hspec $
                 code `shouldBe` ExitFailure 1
                 err `shouldSatisfy` ("nobody listens there" `isInfixOf`)
   where
+    damaged whole =
+        [ ("cut", LB.take (LB.length whole - 1) whole)
+        , ("amount", swapped "7" "8")
+        , ("other", LB.pack "{}")
+        ]
+      where
+        swapped a b = LB.fromStrict (T.encodeUtf8 (T.replace ("\"amount\":" <> a) ("\"amount\":" <> b) (T.decodeUtf8 (LB.toStrict whole))))
     money shown = Map.lookup "money" =<< (decode (LB.pack shown) :: Maybe (Map.Map String Value))
 
 data World = World
