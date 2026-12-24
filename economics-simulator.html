@@ -1071,7 +1071,7 @@ const EV = {
   // and only its closed verdict crosses the unproved bridge into this one;
   // the responsabile carrier required by Step.lean stays inside the adapter
   grantPermission:    { it: 'Assenso: permesso concesso', roles: ['coll'], external: true },
-  denyPermission:     { it: 'Dissenso: acquisto negato',  roles: ['coll'], external: true },
+  denyPermission:     { it: 'Diniego: acquisto negato',  roles: ['coll'], external: true },
   deposit:            { it: 'Accredito',               roles: ['user', 'author'], amount: true },
   withdraw:           { it: 'Prelievo',                roles: ['user', 'author'], amount: true },
   transferCassa:      { it: 'Giro di cassa',           roles: ['from', 'author'], amount: true },
@@ -1178,7 +1178,7 @@ const CLAIMS = {
   'vote-noexpiry':     { c: 'A elettorato invariato, un evento che lascia una domanda com’è la lascia aperta: non c’è una scadenza che la chiuda. Un cambio di elettorato può chiuderla senza nuove schede', k: 'teorema', d: 'KelGroups.Vote.no_expiry', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1023 },
   'vote-franchise':    { c: 'A gruppo invariato, ogni voto registrato fu espresso da un responsabile', k: 'teorema', d: 'KelGroups.Vote.franchise_of_tallies', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1284 },
   'vote-policyfree':   { c: 'Il verdetto dipende dalla soglia solo attraverso il suo valore alla dimensione attuale dell’elettorato', k: 'teorema', d: 'KelGroups.Vote.verdictOf_threshold_congr', f: 'lean/GroupContract/Vote/Invariants.lean', l: 389 },
-  'vote-verdict':      { c: 'Il verdetto è deciso in un solo punto: sì contro soglia, poi no contro la stessa soglia, altrimenti aperta', k: 'definizione', d: 'KelGroups.Vote.verdictOf', f: 'lean/GroupContract/Vote/State.lean', l: 93 },
+  'vote-verdict':      { c: 'Lo sweep decide una domanda collettiva sulle schede registrate, escluse quelle dei responsabili che tacciono: sì contro soglia, poi no contro la stessa soglia, altrimenti aperta, e aperta se tacciono tutti. Una domanda di permesso la decide la sola persona designata, con il suo sì o il suo no. La rinuncia e l’uscita di chi l’ha proposta chiudono senza passare di qui', k: 'definizione', d: 'KelGroups.Vote.verdictOf', f: 'lean/GroupContract/Vote/State.lean', l: 93 },
   'vote-threshold-exhibit': { c: 'La soglia scelta dal toy è l’esibizione legacy (n+1)/2 — parametro esplicito, mai un default, consultata solo per le domande collettive: con quattro votanti bastano due sì (o due no: il primo lato a soglia chiude). Una domanda di permesso la decide la sola persona designata', k: 'definizione', d: 'KelGroups.Vote.legacyThreshold', f: 'lean/GroupContract/Vote/Types.lean', l: 43 },
   'vote-place':        { c: 'Cambiare voto sposta la posizione; ripetere lo stesso voto non conta mai doppio', k: 'definizione', d: 'KelGroups.Vote.placeBallot', f: 'lean/GroupContract/Vote/Fold.lean', l: 50 },
   'vote-sweep':        { c: 'Dopo ogni evento di voto accettato lo sweep rivaluta ogni domanda aperta contro l’elettorato attuale e chiude ciò che è deciso; un evento rifiutato non lo esegue', k: 'definizione', d: 'KelGroups.Vote.sweepClosures', f: 'lean/GroupContract/Vote/Fold.lean', l: 73 },
@@ -2461,6 +2461,10 @@ const closedWhy = qid => {
     ? `chi doveva decidere ha detto ${yes ? 'sì' : 'no'}`
     : `${yes ? 'i sì' : 'i no'} hanno raggiunto la soglia`;
 };
+/* the claims behind a closure: the threshold decides only what the sweep
+   closes; renunciation and departure close on their own */
+const closureClaims = cause => ({ renounced: ['vote-renounce'],
+  proposerDeparted: ['vote-proposer-departed'] }[cause] || ['vote-verdict', 'vote-sweep']);
 /* #76: a grant spends a positive, a deny a negative closure of a question
    bound to the collection — ready exactly when one is live */
 const liveFor = (target, verdict) => pullLive(target, verdict, withAuth(state).live);
@@ -3269,7 +3273,7 @@ function taskDis(tag, ctx) {
     }
     case 'denyPermission': {
       // symmetric to the grant: the economic denial is reachable only through
-      // a NEGATIVE verdict of the vote machine (dissent is modeled), and the
+      // a NEGATIVE verdict of the vote machine (whatever closed it), and the
       // machine-to-machine bridge stays an unproved local join
       if (!admins().length) return B('AUTH', 'nessun responsabile');
       const col = cols.find(x => x.id === ctx.c);
@@ -3615,13 +3619,16 @@ function openAmountPop() {
 // stays internal.
 function openExternalConfirm() {
   const isGrant = flow.tag === 'grantPermission';
+  const qid = permQid(flow.params.c);
+  const closed = state.votes.closed.find(r => r.questionId === qid);
+  const why = closedWhy(qid);
+  const bySweep = !['renounced', 'proposerDeparted'].includes(closed.cause);
   const html = `<div class="pt">ponte voto → economia
       ${bridgeBadge('PROVATO NEL MODELLO')}
       <button type="button" class="xbtn2" data-x="1">✕</button></div>
     <div class="tiny">${esc(EV[flow.tag].it)} per «${esc(lbl(flow.params.c))}»</div>
-    <div class="tiny">La domanda è stata DELIBERATA nel gruppo di voto: verdetto
-      ${isGrant ? 'POSITIVO' : 'NEGATIVO'} deciso da
-      <span class="mono">KelGroups.Vote.verdictOf</span> ${pkGlyph(['vote-verdict'])}.
+    <div class="tiny">La domanda è CHIUSA ${isGrant ? 'POSITIVA' : 'NEGATIVA'} nel gruppo di voto:
+      ${why}${bySweep ? ' (<span class="mono">KelGroups.Vote.verdictOf</span>)' : ''} ${pkGlyph(closureClaims(closed.cause))}.
       L'applicazione al ${isGrant ? 'permesso' : 'diniego'} economico spende un’autorizzazione
       viva legata a questo acquisto: senza, la radice non lo applica (#76, provato nel modello).</div>
     <div class="ar2"><button type="button" class="primary" id="ext-apply">applica esito</button></div>`;
@@ -5395,7 +5402,7 @@ async function selftest() {
     'ponte senza marcatura di prova al punto d’uso');
   await click('#view [data-task="grantPermission"]');
   const conf = document.querySelector('#pop .pbox');
-  expect(conf && conf.innerText.includes('DELIBERATA') && conf.innerText.includes('PROVATO NEL MODELLO'),
+  expect(conf && conf.innerText.includes('CHIUSA POSITIVA') && conf.innerText.includes('PROVATO NEL MODELLO'),
     'conferma del ponte senza delibera o senza stato di prova');
   await click('#ext-apply');
   const ge = lastEntry();

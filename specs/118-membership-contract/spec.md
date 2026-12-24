@@ -18,8 +18,8 @@ Below, `Sovereign.` stands for `KelGroups.Sovereign.` in the kelgroups model.
 |---|---|
 | One admin adds a member, with no vote. | `Sovereign.admitted_admin_signer`, `Sovereign.member_gained_only_by_add` |
 | A member leaves by their own signature. The last admin cannot leave while other members remain. | `Sovereign.leave_admitted`, `Sovereign.leave_removes_signer`, `Sovereign.admin_guard`, `KelGroups.history_keeps_an_admin` |
-| Removing another member and giving or ending the admin role are proposed, and pass with a majority of the admins, half of them rounded up. The proposer's signature is not an approval, except when the proposer is the only admin. | `Sovereign.passesFull_needs`, `Sovereign.passesPresent_needs`, `Sovereign.majority` |
-| With three or more admins, the admin concerned by a removal or by the end of their admin role has no say and is not counted. While that admin is active, such a change therefore takes two other people. | `Sovereign.admin_concerned_cannot_decide` |
+| Removing another member and giving or ending the admin role are proposed. A proposal passes at once with the approvals of a majority of all the admins, half of them rounded up, or, after the wait, of a majority of the active ones. Proposing is not approving, and a proposer may approve their own proposal only when no other admin is active. | `Sovereign.passesFull_needs`, `Sovereign.passesPresent_needs`, `Sovereign.majority`, `Sovereign.membershipOk` |
+| With three or more admins, the admin concerned by a removal or by the end of their admin role has no say and is not counted. Such a change needs the approval of an active admin other than that one, whoever proposed it. | `Sovereign.admin_concerned_cannot_decide` |
 | Removing a member ends their admin role in the same step, with its money consequences. | `Reactivegas.economicCleanup`, `KelGroups.action_runs_hooks` |
 
 ## Time and silence
@@ -50,7 +50,7 @@ upper limit, so a very long silence period lets silent admins count for that lon
 |---|---|
 | An action the money rules refuse is refused by the server and not recorded. | `KelGroups.refused_event_not_recorded`, `KelGroups.recorded_event_applied` |
 | Leaving and removal work while the common fund is negative. The leaver's balance moves to the fund; a former admin's open collections are cancelled, their pledges refunded and the cash box charged to the fund, which may go further negative. | the consequences have no way to refuse (`Reactivegas.economicCleanup` returns a state); witnesses in `lean/Reactivegas/ContractTests.lean` |
-| With a negative fund, withdrawals, pledges, pledge acceptance and purchase closure are refused until a donation cures it. | `Reactivegas.step_withdraw_inv`, `step_accept_inv`, `step_close_inv`, `step_pledge_inv` |
+| While the fund is negative, withdrawals, pledges, pledge acceptance and purchase closure are refused. They are accepted again once it is no longer negative: a donation does that, and so can any other event that raises the fund, such as a member leaving with money in their account. | `Reactivegas.step_withdraw_inv`, `step_accept_inv`, `step_close_inv`, `step_pledge_inv` |
 | A deposit or a withdrawal of zero is refused. | `Reactivegas.step_deposit_inv`, `Reactivegas.step_withdraw_inv` |
 | No member account becomes negative. | `Reactivegas.member_accounts_never_negative` |
 | Cash boxes minus accounts minus escrow is zero. | `Reactivegas.history_conservation` |

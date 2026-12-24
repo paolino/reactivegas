@@ -642,7 +642,7 @@ const EV = {
   // and only its closed verdict crosses the unproved bridge into this one;
   // the responsabile carrier required by Step.lean stays inside the adapter
   grantPermission:    { it: 'Assenso: permesso concesso', roles: ['coll'], external: true },
-  denyPermission:     { it: 'Dissenso: acquisto negato',  roles: ['coll'], external: true },
+  denyPermission:     { it: 'Diniego: acquisto negato',  roles: ['coll'], external: true },
   deposit:            { it: 'Accredito',               roles: ['user', 'author'], amount: true },
   withdraw:           { it: 'Prelievo',                roles: ['user', 'author'], amount: true },
   transferCassa:      { it: 'Giro di cassa',           roles: ['from', 'author'], amount: true },
@@ -711,7 +711,7 @@ const CLAIMS = {
   'vote-noexpiry':     { c: 'A elettorato invariato, un evento che lascia una domanda com’è la lascia aperta: non c’è una scadenza che la chiuda. Un cambio di elettorato può chiuderla senza nuove schede', k: 'teorema', d: 'KelGroups.Vote.no_expiry', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1023 },
   'vote-franchise':    { c: 'A gruppo invariato, ogni voto registrato fu espresso da un responsabile', k: 'teorema', d: 'KelGroups.Vote.franchise_of_tallies', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1284 },
   'vote-policyfree':   { c: 'Il verdetto dipende dalla soglia solo attraverso il suo valore alla dimensione attuale dell’elettorato', k: 'teorema', d: 'KelGroups.Vote.verdictOf_threshold_congr', f: 'lean/GroupContract/Vote/Invariants.lean', l: 389 },
-  'vote-verdict':      { c: 'Il verdetto è deciso in un solo punto: sì contro soglia, poi no contro la stessa soglia, altrimenti aperta', k: 'definizione', d: 'KelGroups.Vote.verdictOf', f: 'lean/GroupContract/Vote/State.lean', l: 93 },
+  'vote-verdict':      { c: 'Lo sweep decide una domanda collettiva sulle schede registrate, escluse quelle dei responsabili che tacciono: sì contro soglia, poi no contro la stessa soglia, altrimenti aperta, e aperta se tacciono tutti. Una domanda di permesso la decide la sola persona designata, con il suo sì o il suo no. La rinuncia e l’uscita di chi l’ha proposta chiudono senza passare di qui', k: 'definizione', d: 'KelGroups.Vote.verdictOf', f: 'lean/GroupContract/Vote/State.lean', l: 93 },
   'vote-threshold-exhibit': { c: 'La soglia scelta dal toy è l’esibizione legacy (n+1)/2 — parametro esplicito, mai un default, consultata solo per le domande collettive: con quattro votanti bastano due sì (o due no: il primo lato a soglia chiude). Una domanda di permesso la decide la sola persona designata', k: 'definizione', d: 'KelGroups.Vote.legacyThreshold', f: 'lean/GroupContract/Vote/Types.lean', l: 43 },
   'vote-place':        { c: 'Cambiare voto sposta la posizione; ripetere lo stesso voto non conta mai doppio', k: 'definizione', d: 'KelGroups.Vote.placeBallot', f: 'lean/GroupContract/Vote/Fold.lean', l: 50 },
   'vote-sweep':        { c: 'Dopo ogni evento di voto accettato lo sweep rivaluta ogni domanda aperta contro l’elettorato attuale e chiude ciò che è deciso; un evento rifiutato non lo esegue', k: 'definizione', d: 'KelGroups.Vote.sweepClosures', f: 'lean/GroupContract/Vote/Fold.lean', l: 73 },
