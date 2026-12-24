@@ -506,6 +506,22 @@ server does not answer, it says which: run it again when it can. The lost device
 signs nothing from then on where the key was replaced. Copy the file again: the
 earlier copy no longer works either. In the web page the same is **Replace my key**.
 
+Do it at once. Whoever has a copy of your identity (the folder, the browser's data,
+or the file or the copy on the server with its password) can act as you, read what
+you read, and replace the key before you do. So replace it from any device you still
+have, as soon as you know.
+
+If somebody did it before you, you are told that the key was replaced elsewhere, and
+nothing you have signs any more. Ask an admin to remove the old member and to add you
+again with a new identity: with commands in a new folder (`--home`), in the page in
+another browser or another profile of this one. What is on an account goes to the
+common fund when its member is removed, so the admin first records it as given back,
+and then as received on the new account.
+
+An admin's identity is harder to remove. With three admins or more, the others can.
+With two, the other one can do it only after the stolen identity has been silent long
+enough to stop counting. A group's only admin cannot be removed while it keeps acting.
+
 ### Your identity in more than one place
 
 The same identity can be used from several computers and browsers. How is your

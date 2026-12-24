@@ -42,7 +42,7 @@ it =
       , leaveCopy: "Lascia una copia sul server"
       , deleteCopy: "Cancella la copia sul server"
       , lost: "Se hai perso un dispositivo"
-      , replaceHow: "Sostituisci la tua chiave, in ogni gruppo: il dispositivo perso non firma più nulla. Un file salvato prima non funziona più: salvane uno nuovo."
+      , replaceHow: "Fallo subito: chi ha la tua identità può sostituire la chiave prima di te, e allora un responsabile deve toglierti e aggiungerti di nuovo. Sostituisci la tua chiave, in ogni gruppo: il dispositivo perso non firma più nulla. Un file salvato prima non funziona più: salvane uno nuovo."
       , replaceCopy: " La copia sul server riceve la chiave nuova: scrivi prima qui sopra il suo nome e la sua password."
       , replace: "Sostituisci la mia chiave"
       , replaced: "Apri un file o la copia sul server"

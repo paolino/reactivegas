@@ -519,6 +519,24 @@ quel momento il dispositivo perso non firma più nulla dove la chiave è stata
 sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
 pagina web la stessa cosa è **Sostituisci la mia chiave**.
 
+Fallo subito. Chi ha una copia della tua identità (la cartella, i dati del browser,
+oppure il file o la copia sul server con la sua password) può agire al tuo posto,
+leggere quello che leggi tu e sostituire la chiave prima di te. Quindi sostituiscila
+da un dispositivo che hai ancora, appena lo sai.
+
+Se qualcuno l'ha fatto prima di te, ti viene detto che la chiave è stata sostituita
+altrove, e niente di quello che hai firma più. Chiedi a un responsabile di togliere
+il vecchio membro e di aggiungerti di nuovo con un'identità nuova: con i comandi in
+una cartella nuova (`--home`), nella pagina in un altro browser o in un altro
+profilo di questo. Quello che sta su un conto passa alla cassa comune quando il
+membro viene tolto, quindi il responsabile prima lo registra come restituito, e poi
+come ricevuto sul conto nuovo.
+
+L'identità di un responsabile è più difficile da togliere. Con tre responsabili o
+più, gli altri possono farlo. Con due, l'altro può farlo solo dopo che l'identità rubata ha
+taciuto abbastanza da non contare più. L'unico responsabile di un gruppo non si
+può togliere finché continua ad agire.
+
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }
 
 La stessa identità si può usare da più computer e browser. Il modo lo scegli tu, e

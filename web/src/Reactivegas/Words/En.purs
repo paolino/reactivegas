@@ -41,7 +41,7 @@ en =
       , leaveCopy: "Leave a copy on the server"
       , deleteCopy: "Delete the copy on the server"
       , lost: "If you lost a device"
-      , replaceHow: "Replace your key, in every group: the lost device signs nothing any more. A file saved before stops working: save a new one."
+      , replaceHow: "Do it at once: whoever holds your identity can replace the key before you, and then an admin has to remove you and add you again. Replace your key, in every group: the lost device signs nothing any more. A file saved before stops working: save a new one."
       , replaceCopy: " The copy on the server gets the new key: write its name and password above first."
       , replace: "Replace my key"
       , replaced: "Open a file or the copy on the server"
