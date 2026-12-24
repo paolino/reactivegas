@@ -36,7 +36,54 @@ export const setAddressGroup = (group) => () => {
 
 export const pageAddress = () => location.href;
 
-export const copy = (text) => () => navigator.clipboard?.writeText(text);
+// The clipboard is there only over https and on the same computer, and may
+// refuse: say whether the text is on it.
+export const copyImpl = (text) => (done) => () => {
+  if (!navigator.clipboard) return done(false)();
+  navigator.clipboard.writeText(text).then(() => done(true)(), () => done(false)());
+};
 
 export const mailto = (to) => (subject) => (body) =>
   `mailto:${encodeURIComponent(to).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;
+
+// Milliseconds since 1970.
+export const nowExactly = () => Date.now();
+
+// The same password typed on another keyboard is the same text.
+export const plain = (text) => text.normalize("NFKC");
+
+const later = (go) => (fail) => (done) => () => {
+  go().then((a) => done(a)(), (e) => fail(e)());
+};
+
+// The name of the file chosen in the input of this name, empty if none is.
+export const chosenName = (name) => () =>
+  document.querySelector(`input[type=file][name="${name}"]`)?.files[0]?.name ?? "";
+
+// The text of the file chosen in the input of this name; nothing if none is.
+export const chosenFileImpl = (name) => later(async () =>
+  (await document.querySelector(`input[type=file][name="${name}"]`)?.files[0]?.text()) ?? "");
+
+export const saveFile = (name) => (text) => () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+};
+
+// Six words of 2048: as hard to guess as eleven random letters and numbers.
+export const sixWordsImpl = later(async () => {
+  const language = navigator.language.startsWith("it") ? "it" : "en";
+  const words = (await (await fetch(`words/${language}.txt`)).text()).trim().split("\n");
+  if (words.length !== 2048) throw new Error("the words are missing");
+  return Array.from(crypto.getRandomValues(new Uint16Array(6)), (n) => words[n % 2048]).join(" ");
+});
+
+// What the browser asks to be spoken to in.
+export const language = () => navigator.languages?.[0] ?? navigator.language;
+
+export const setLanguage = (code) => () => {
+  document.documentElement.lang = code;
+};
+

@@ -22,6 +22,7 @@ Available commands:
   name       Give a member a name that only you see                     
   whoami     Show your identifier, to be added to a group               
   new-key    Replace your signing key, for example after losing a device
+  identity   Use your identity on another computer or browser too       
   serve      Run a server, for any number of groups                     
   founder    Choose who can create a group on your server               
 

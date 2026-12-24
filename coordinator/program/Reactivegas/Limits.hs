@@ -18,6 +18,7 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Network.HTTP.Types (Status, hContentType, status413)
 import Network.Wai
+import Reactivegas.Sentences (Own (TooLarge), ownName)
 
 {- | Refuse a request whose body is larger than this many bytes: unread when it
 says its length, otherwise as soon as it has gone past them.
@@ -40,7 +41,7 @@ upTo most app req respond = case requestBodyLength req of
             else if size' > most then pure Nothing else collect size' (chunk : chunks)
     tooLarge =
         respond $
-            refusal status413 "tooLarge" ("A request can be of " <> T.pack (show most) <> " bytes at most.")
+            refusal status413 TooLarge ("A request can be of " <> T.pack (show most) <> " bytes at most.")
 
 -- | The same request, with a body that was already read.
 replay :: [LB.ByteString] -> Request -> IO Request
@@ -51,7 +52,7 @@ replay body req = do
         c : cs -> (cs, c)
 
 -- | A stable name and a sentence, as every refusal of the server.
-refusal :: Status -> Text -> Text -> Response
-refusal status name detail =
+refusal :: Status -> Own -> Text -> Response
+refusal status own detail =
     responseLBS status [(hContentType, "application/json")] . encode $
-        object ["error" .= name, "detail" .= detail]
+        object ["error" .= ownName own, "detail" .= detail]

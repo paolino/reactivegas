@@ -1,0 +1,215 @@
+// One person in several browsers: a copy on the server, a file, and a key
+// replaced on one of them. Run with a page of a browser that has opened the
+// server's address, where anybody can create a group.
+async (page, T) => {
+  const url = new URL(page.url()).origin;
+  const browser = page.context().browser();
+  const visit = async (address) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
+    context.setDefaultTimeout(15000);
+    const p = await context.newPage();
+    await p.goto(address);
+    return p;
+  };
+  const card = (p, title) => p.locator("section").filter({ has: p.getByRole("heading", { name: title, exact: true }) });
+  const press = async (p, title, name) => {
+    await card(p, title).getByRole("button", { name, exact: true }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+  };
+  const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
+  const mine = T.identity.title, first = T.join.already;
+  // what is needed rarely is folded away
+  const unfold = (p) =>
+    card(p, mine).locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+  const said = (p, text) => p.getByRole("status").getByText(text).waitFor();
+  const refused = (p, text) => p.getByRole("alert").getByText(text).waitFor();
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const open = async (p, where, name, password) => {
+    await fill(p, where, "open-name", name);
+    await fill(p, where, "open-password", password);
+    await press(p, where, T.identity.openCopy);
+  };
+  const donate = async (p) => {
+    await p.locator("input[name=donate]").fill("1");
+    await press(p, T.fund.title, T.fund.donate);
+  };
+
+  const computer = await visit(url);
+  await press(computer, T.join.title, T.join.button);
+  const who = await computer.locator("code").first().innerText();
+  await computer.locator("select[name=majority]").selectOption("moreThanHalf");
+  await computer.locator("input[name=silence]").fill("14");
+  await computer.locator("input[name=wait]").fill("3");
+  await press(computer, T.entrance.startTitle, T.entrance.create);
+  const group = computer.url();
+
+  // a copy on the server, with the password the page suggests
+  await press(computer, mine, T.identity.suggest);
+  const words = await card(computer, mine).locator("code").innerText();
+  check(words.split(" ").length === 6, "suggested: " + words);
+  await fill(computer, mine, "identity-name", "Anna");
+  await press(computer, mine, T.identity.leaveCopy);
+  await said(computer, T.done.copyLeft);
+  check((await card(computer, mine).locator("input[name=identity-password]").inputValue()) === "", "the password stays in the page");
+  check(!(await computer.evaluate(() => JSON.stringify(localStorage))).includes(words.split(" ")[0]), "the password is kept");
+
+  // the phone
+  const phone = await visit(group);
+  await open(phone, first, "Anna", "another password");
+  await refused(phone, T.refusals.noCopy);
+  await open(phone, first, " anna", words);
+  await said(phone, T.done.identityHere);
+  await donate(phone);
+  await said(phone, T.done.donated);
+  await press(computer, T.group.title, T.group.readAgain);
+  await donate(computer);
+  await said(computer, T.done.donated);
+
+  // a file, saved before the key is replaced
+  await fill(computer, mine, "identity-password", "parola della nonna");
+  await fill(computer, mine, "identity-again", "parola del nonno");
+  await press(computer, mine, T.identity.saveFile);
+  await refused(computer, T.problem.differentPasswords);
+  await fill(computer, mine, "identity-again", "parola della nonna");
+  const save = async () => {
+    const saving = computer.waitForEvent("download");
+    await press(computer, mine, T.identity.saveFile);
+    return (await saving).path();
+  };
+  const old = await save();
+
+  // replaced on the phone: only with the password of the copy
+  await unfold(phone);
+  await press(phone, mine, T.identity.replace);
+  await refused(phone, T.problem.copyNeedsKey);
+  await fill(phone, mine, "identity-name", "Anna");
+  await fill(phone, mine, "identity-password", words);
+  await press(phone, mine, T.identity.replace);
+  await said(phone, T.done.keyReplaced);
+  await press(computer, T.group.title, T.group.readAgain);
+  await donate(computer);
+  await refused(computer, T.refusals.wrongKeys);
+  await unfold(computer);
+  await open(computer, mine, "Anna", words);
+  await said(computer, T.done.identityHere);
+  await donate(computer);
+  await said(computer, T.done.donated);
+
+  // the old file, a new one, a wrong password
+  const tablet = await visit(url);
+  // the file is chosen with the page's own words, not the browser's
+  const choosing = card(tablet, first).locator("input[name=open-file]");
+  await card(tablet, first).getByText(T.identity.chooseFile, { exact: true }).waitFor();
+  await card(tablet, first).getByText(T.identity.noFile, { exact: true }).waitFor();
+  const own = await choosing.boundingBox();
+  check(!own || own.width <= 1, "the browser's own file control shows");
+  const file = async (path, password) => {
+    await choosing.setInputFiles(path);
+    await card(tablet, first).getByText(path.split("/").pop()).waitFor();
+    await fill(tablet, first, "open-password", password);
+    await press(tablet, first, T.identity.openFile);
+  };
+  await file(old, "parola della nonna");
+  await refused(tablet, T.refusals.oldKeys);
+  await fill(computer, mine, "identity-password", "parola della nonna");
+  await fill(computer, mine, "identity-again", "parola della nonna");
+  const now = await save();
+  await file(now, "parola");
+  await refused(tablet, T.refusals.wrongPassword);
+  await file(now, "parola della nonna");
+  await said(tablet, T.done.identityHere);
+  check((await tablet.locator("code").first().innerText()) === who, "somebody else came out of the file");
+
+  // what the page says is chosen is what the browser holds
+  const agrees = async (p, when) => {
+    await unfold(p);
+    const input = p.locator("input[name=open-file]");
+    const held = await input.evaluate((i) => i.files[0]?.name ?? "");
+    const said = await input.locator("xpath=../../span").innerText();
+    check(said === (held || T.identity.noFile), when + ": the page says " + said + ", the browser holds " + (held || "nothing"));
+  };
+  await agrees(tablet, "after opening a file");
+  // a long name stays on a narrow screen, and is forgotten with its input
+  const narrow = await visit(url);
+  await narrow.setViewportSize({ width: 320, height: 800 });
+  await narrow.locator("input[name=open-file]").setInputFiles({ name: "IdentitaGruppoAcquistoDellaFamigliaRossi.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await narrow.getByText("IdentitaGruppoAcquistoDellaFamigliaRossi.json").waitFor();
+  const wide = await narrow.evaluate(() => document.documentElement.scrollWidth);
+  check(wide <= 320, "a long file name makes the page " + wide + " wide");
+  await press(narrow, T.join.title, T.join.button);
+  await agrees(narrow, "after creating an identity");
+
+  // a copy that cannot be read is not written over
+  const leave = async (p) => {
+    await fill(p, mine, "identity-name", "Anna");
+    await fill(p, mine, "identity-password", words);
+    await fill(p, mine, "identity-again", words);
+    await press(p, mine, T.identity.updateCopy);
+  };
+  let written = 0;
+  computer.on("request", (r) => (written += r.method() === "POST" && r.url().endsWith("/copies") ? 1 : 0));
+  const reading = /\/copies\/(?!of\/)/;
+  await computer.route(reading, (r) => r.fulfill({ status: 503 }));
+  await leave(computer);
+  await computer.getByRole("alert").waitFor();
+  check(written === 0, "a copy that was not read was written over");
+  await computer.unroute(reading);
+
+  // the phone changes the copy while the computer replaces the key: whoever
+  // opens it afterwards has the new key, and the one after it
+  let beaten = false;
+  await computer.route("**/copies", async (r) => {
+    if (!beaten) {
+      beaten = true;
+      await leave(phone);
+      await said(phone, T.done.copyLeft);
+    }
+    await r.continue();
+  });
+  await fill(computer, mine, "identity-name", "Anna");
+  await fill(computer, mine, "identity-password", words);
+  await press(computer, mine, T.identity.replace);
+  await said(computer, T.done.keyReplaced);
+  check(beaten && (await computer.getByRole("alert").count()) === 0, "the copy lost the new key");
+  const next = await visit(group);
+  await open(next, first, "Anna", words);
+  await said(next, T.done.identityHere);
+  await unfold(next);
+  await fill(next, mine, "identity-name", "Anna");
+  await fill(next, mine, "identity-password", words);
+  await press(next, mine, T.identity.replace);
+  await said(next, T.done.keyReplaced);
+  await open(computer, mine, "Anna", words);
+  await said(computer, T.done.identityHere);
+
+  // the copy is gone when it is deleted
+  await press(computer, mine, T.identity.deleteCopy);
+  await said(computer, T.done.copyDeleted);
+  const last = await visit(url);
+  await open(last, first, "Anna", words);
+  await refused(last, T.refusals.noCopy);
+  // the first copy, left by another browser while the key is replaced here
+  await press(next, T.group.title, T.group.readAgain);
+  let left = false;
+  await computer.route("**/kel", async (r) => {
+    if (!left) {
+      left = true;
+      await fill(next, mine, "identity-name", "Anna");
+      await fill(next, mine, "identity-password", words);
+      await fill(next, mine, "identity-again", words);
+      await press(next, mine, T.identity.leaveCopy);
+      await said(next, T.done.copyLeft);
+    }
+    await r.continue();
+  });
+  await press(computer, mine, T.identity.replace);
+  await refused(computer, T.problem.copyWithoutKey);
+  await leave(computer);
+  await said(computer, T.done.copyLeft);
+  await open(last, first, "Anna", words);
+  await said(last, T.done.identityHere);
+  for (const p of [computer, phone, tablet, next, last]) await p.context().close();
+  return "one identity, by the server and by a file";
+}

@@ -1,96 +1,294 @@
 # Uso
 
-Un gruppo d'acquisto mette insieme il denaro, lo impegna negli acquisti e decide
-con i voti dei suoi responsabili. Ogni azione è firmata da chi la compie. In un
-gruppo ognuno può usare la pagina web o la riga di comando. La pagina ha
-quello che un gruppo fa ogni giorno. Alcune azioni più rare, come proporre un cambio
-delle regole del gruppo, sono solo nella riga di comando. Il programma parla inglese.
+Questa pagina porta un gruppo di acquisto da zero a un acquisto pagato. Il gruppo
+mette insieme il denaro, lo impegna negli acquisti e decide con i voti dei suoi
+responsabili. Ogni azione è firmata da chi la compie.
+
+Serve l'indirizzo del server del gruppo: chiedilo a chi lo tiene, o
+[avviane uno](installation.md). Poi puoi usare la
+[pagina web](#con-la-pagina-web) o la [riga di comando](#con-la-riga-di-comando);
+i membri di uno stesso gruppo possono usare l'una o l'altra. La pagina ha quello
+che un gruppo fa ogni giorno. Cambiare le regole del gruppo si può solo dalla riga
+di comando.
+
+La pagina parla italiano o inglese: segue la lingua del browser, la puoi cambiare
+con la scelta in alto, e la scelta resta in quel browser. Qui i nomi dei pulsanti
+sono quelli della pagina in italiano. Il programma parla inglese.
 
 ## Chi è chi
 
-- Un **membro** (*member*) ha un conto presso il gruppo.
+- Un **membro** (*member*) ha un conto presso il gruppo: quanto il gruppo gli
+  deve.
 - Un **responsabile** (*admin*) è un membro che può anche tenere la cassa, aprire
   acquisti e votare.
-- Il **referente** di un acquisto è il responsabile che l'ha aperto: accetta gli
-  impegni e paga il fornitore.
+- Il **referente** (*buyer*) di un acquisto è il responsabile che l'ha aperto:
+  accetta gli impegni e paga il fornitore.
+
+## Un acquisto, dall'inizio alla fine
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    state "Raccolta degli impegni" as collecting
+    state "I responsabili votano" as voting
+    state "Il voto ha detto sì" as yes
+    state "Il voto ha detto no" as no
+    state "Pagato al fornitore" as paid
+    state "Annullato, impegni restituiti" as cancelled
+    [*] --> collecting : un responsabile lo apre
+    collecting --> voting : un responsabile chiede il voto
+    voting --> yes : abbastanza sì
+    voting --> no : i responsabili dicono no
+    no --> voting : un responsabile richiede
+    yes --> paid : il referente paga
+    collecting --> cancelled : il referente annulla
+    yes --> cancelled : il referente annulla
+    no --> cancelled : un responsabile lo chiude
+    paid --> [*]
+    cancelled --> [*]
+```
+
+I membri possono impegnare denaro finché l'acquisto non è pagato o annullato. Il
+referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
+attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai
+responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
+indietro, anche quelli in attesa.
 
 ## Con la pagina web
 
-Apri nel browser l'indirizzo del server: `http://localhost:8080` sul computer dove
-gira `reactivegas serve --port 8080 --data group.db`, oppure l'indirizzo che ti
-hanno dato.
+Apri nel browser l'indirizzo del server. Sul computer dove gira
+`reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
-1. Premi **Create my identity**. La pagina mostra il tuo identificativo.
-2. La prima persona sceglie le tre regole sotto **Start a new group**, preme
-   **Create the group** e manda agli altri l'indirizzo che la pagina ha adesso:
-   contiene il gruppo.
-3. Gli altri aprono quell'indirizzo, creano la propria identità e danno il loro
-   identificativo a un responsabile, che lo scrive sotto **Members** e preme **Add**.
+### Creare un gruppo
+
+1. Premi **Crea la mia identità**. La pagina mostra il tuo identificativo.
+2. Sotto **Crea un nuovo gruppo**, scegli chi deve dire sì a un acquisto, dopo quanti
+   giorni senza fare nulla un responsabile smette di contare, e quanti giorni
+   aspetta una decisione (vedi [Quando qualcuno sparisce](#quando-qualcuno-sparisce)).
+   Premi **Crea il gruppo**.
+3. Manda agli altri l'indirizzo che la pagina ha adesso: contiene il gruppo.
+
+Se il server dà un gruppo solo su richiesta, al suo posto trovi **Chiedi un nuovo
+gruppo**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **Hanno
+detto sì: guarda di nuovo**.
+
+### Far entrare le persone
+
+1. Ognuno apre l'indirizzo del gruppo e preme **Crea la mia identità**.
+2. Manda il proprio identificativo a un responsabile.
+3. Il responsabile lo scrive sotto **Membri**, in **Identificativo di un nuovo membro**, e
+   preme **Aggiungi**.
+4. Il nuovo membro preme **Rileggi**, in fondo alla pagina.
+
+La pagina non si aggiorna da sola: premi **Rileggi** per vedere che cosa hanno
+fatto gli altri. I membri compaiono con le prime lettere del loro identificativo.
+Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
+
+### Che cosa si preme
 
 | Per | Premi |
 | --- | --- |
-| nominare un responsabile | **Propose as admin** accanto al nome, poi **Approve** sotto **Proposals**: gli altri responsabili, o tu se sei l'unico |
-| mettere sul conto i contanti di un membro | **They gave me cash**, sotto **Record cash** |
-| aprire un acquisto | **Open**, sotto **Open a purchase** |
-| partecipare a un acquisto | **Pledge**; il referente risponde con **Accept** |
-| pagare un acquisto | il referente preme **Ask the admins to vote**, i responsabili **Vote yes** o **Vote no**, il referente **Pay the supplier** |
-| restituire gli impegni | **Close it and return the pledges**, dopo un no |
-| vedere cosa hanno fatto gli altri | **Read again** |
+| nominare un responsabile | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
+| registrare i contanti che un membro ti dà | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
+| restituire denaro a un membro | lo stesso, poi **Ho restituito contanti** |
+| prendere in consegna la cassa di un altro responsabile | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato la cassa del gruppo** |
+| aprire un acquisto | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
+| partecipare a un acquisto | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
+| rispondere a un impegno, da referente | **Accetta** o **Rifiuta** |
+| cambiare un impegno già accettato, da referente | nell'acquisto, la nuova cifra in **Nuova cifra** e **Cambia questo impegno** |
+| mettere ai voti un acquisto | **Chiedi il voto ai responsabili** |
+| votare | **Vota sì** o **Vota no** |
+| richiedere il voto dopo un no | **Chiedi il voto ai responsabili**, nell'acquisto |
+| pagare il fornitore, da referente | **Paga il fornitore**, dopo un sì |
+| rinunciare a un acquisto | il referente preme **Annulla l'acquisto**; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
+| dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
+| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
+| tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
+| lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
-Le tue chiavi stanno in quel browser, per quell'indirizzo. Un altro browser o un
-altro profilo è un'altra persona, e cancellare i dati del browser fa perdere
-l'identità: un responsabile deve poi aggiungere quella nuova.
+Le cifre si scrivono `12.50` o `12,50`.
+
+Le tue chiavi stanno in quel browser, per quell'indirizzo. Cancellare i dati del
+browser fa perdere l'identità, e un responsabile deve poi aggiungere quella nuova.
+Per evitarlo, e per usare la pagina da altri browser, vedi [la tua identità in più
+posti](#la-tua-identita-in-piu-posti).
 
 ## Con la riga di comando
 
-Ognuno crea la propria identità. Le chiavi restano sul suo computer.
+I comandi qui sotto seguono tre persone, Anna, Bruno e Carla, da un gruppo vuoto
+a un acquisto pagato. Puoi eseguirli tutti su un solo computer: `--home` dà a
+ognuno una cartella per le sue chiavi. Nell'uso vero ognuno esegue i propri
+comandi sul proprio computer, e `--home` non serve.
+
+Avvia il server in un terminale:
 
 ```console
-$ reactivegas join --server https://gas.example.org
+$ reactivegas serve --port 8080 --data gruppo.db
 ```
 
-Il comando stampa un identificativo: dallo a un responsabile, che ti aggiunge. La
-prima persona crea il gruppo e ne sceglie le tre regole:
+ed esegui il resto in un altro, in una cartella vuota.
+
+### Le identità e il gruppo
 
 ```console
-$ reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
-$ reactivegas group add FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF
-$ reactivegas name FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF bruno
+$ reactivegas --home anna join --server http://localhost:8080
+$ reactivegas --home bruno join --server http://localhost:8080
+$ reactivegas --home carla join --server http://localhost:8080
 ```
 
-Il nuovo membro apre il gruppo con l'identificativo stampato da `group create`:
+Ognuno stampa un identificativo, che `whoami` stampa di nuovo. Qui li mettiamo in
+variabili della shell:
 
 ```console
-$ reactivegas group use FO_ySEdt7pGQY8r_jKot-BEzwtklGanuS-KpeGCjulb-
-$ reactivegas group show
+$ anna=$(reactivegas --home anna whoami)
+$ bruno=$(reactivegas --home bruno whoami)
+$ carla=$(reactivegas --home carla whoami)
 ```
 
-## Dall'elezione al rimborso
+Anna crea il gruppo e ne sceglie le tre regole: quanti responsabili devono dire
+sì a un acquisto, dopo quanto tempo senza fare nulla un responsabile smette di
+contare, e quanto aspetta una decisione che passa solo perché qualcuno tace. I
+tempi sono in minuti, ore o giorni (`30m`, `12h`, `14d`), e devono essere tutti e
+due più di cinque minuti.
 
 ```console
-$ reactivegas group make-admin bruno       # se sei l'unico responsabile, è fatto
-
-$ reactivegas money deposit bruno 50       # un responsabile riceve i contanti di Bruno
-
-$ reactivegas purchase open oil            # un responsabile lo apre e ne è referente
-$ reactivegas purchase pledge oil 20       # i membri impegnano denaro del conto
-$ reactivegas purchase accept oil bruno    # il referente accetta ogni impegno
-
-$ reactivegas purchase ask oil             # il referente chiede l'assenso
-$ reactivegas purchase vote oil yes        # ogni responsabile vota
-$ reactivegas purchase pay oil             # pagato dalla cassa del referente
-
-$ reactivegas purchase cancel oil          # oppure: annullato, impegni restituiti
+$ group=$(reactivegas --home anna group create --majority more-than-1/2 --silence 14d --wait 3d | tail -n 1)
 ```
 
-Un'azione che le regole non permettono è rifiutata con il motivo e non resta
-registrata.
-
-Quando ci sono altri responsabili, `group make-admin` apre una proposta, che
-`group show` elenca. Un altro responsabile la approva dalle prime lettere:
+L'ultima riga che `group create` stampa è l'identificativo del gruppo: agli altri
+serve. Anna li aggiunge, dà loro nomi che vede solo lei, e loro aprono il gruppo:
 
 ```console
-$ reactivegas group approve FKq
+$ reactivegas --home anna group add $bruno
+$ reactivegas --home anna group add $carla
+$ reactivegas --home anna name $bruno bruno
+$ reactivegas --home anna name $carla carla
+$ reactivegas --home bruno group use $group
+$ reactivegas --home carla group use $group
+```
+
+Anna nomina Bruno responsabile. Finché è l'unica responsabile, è fatto subito:
+
+```console
+$ reactivegas --home anna group make-admin bruno
+```
+
+### Il denaro entra
+
+Un responsabile registra i contanti che un membro gli dà. Vanno sul conto del
+membro, e il responsabile tiene i contanti:
+
+```console
+$ reactivegas --home anna money deposit bruno 50
+$ reactivegas --home anna money deposit carla 100.50
+```
+
+Nessuno registra i propri contanti. Quelli di Anna li registra Bruno, che prima dà
+un nome agli altri:
+
+```console
+$ reactivegas --home bruno name $anna anna
+$ reactivegas --home bruno name $carla carla
+$ reactivegas --home bruno money deposit anna 30
+```
+
+### Un acquisto
+
+Anna lo apre e ne è referente. I membri impegnano denaro dal loro conto, e Anna
+accetta ogni impegno:
+
+```console
+$ reactivegas --home anna purchase open oil
+$ reactivegas --home bruno purchase pledge oil 20
+$ reactivegas --home carla purchase pledge oil 30
+$ reactivegas --home anna purchase accept oil bruno
+$ reactivegas --home anna purchase accept oil carla
+```
+
+Poi votano i responsabili. Con due responsabili, più della metà vuol dire tutti e
+due:
+
+```console
+$ reactivegas --home anna purchase ask oil
+$ reactivegas --home anna purchase vote oil yes
+$ reactivegas --home bruno purchase vote oil yes
+$ reactivegas --home anna purchase pay oil
+```
+
+L'acquisto si paga dalla cassa del referente. Anna prende poi in consegna i
+contanti che tiene Bruno:
+
+```console
+$ reactivegas --home anna money collect bruno 30
+```
+
+### Un acquisto a cui si rinuncia
+
+Il referente può annullare, e ogni impegno torna sul suo conto. Dopo un no, può
+farlo qualsiasi responsabile.
+
+```console
+$ reactivegas --home anna purchase open wine
+$ reactivegas --home carla purchase pledge wine 10
+$ reactivegas --home anna purchase accept wine carla
+$ reactivegas --home anna purchase cancel wine
+```
+
+### Vedere come stanno le cose
+
+```console
+$ reactivegas --home anna group show
+```
+
+Elenca i membri con i loro conti e i contanti che tiene ogni responsabile, la
+cassa comune, gli acquisti e le proposte aperte, e le regole del gruppo. Dopo i
+comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
+130.50 in contanti, che è la somma dei tre.
+
+### La cassa comune
+
+Il denaro dato al gruppo nel suo insieme va nella cassa comune. I responsabili
+possono votare di restituirne la stessa cifra a ogni membro.
+
+```console
+$ reactivegas --home anna money donate 6
+$ reactivegas --home anna share ask 2
+$ reactivegas --home anna share vote 2 yes
+$ reactivegas --home bruno share vote 2 yes
+$ reactivegas --home anna share pay 2
+```
+
+Per restituire in contanti a un membro denaro del suo conto:
+
+```console
+$ reactivegas --home anna money withdraw carla 10
+```
+
+### Le proposte
+
+Ora che i responsabili sono due, un cambiamento di membri o responsabili è una
+proposta che l'altro approva:
+
+```console
+$ reactivegas --home anna group make-admin carla
+```
+
+Il comando stampa le proposte aperte, ognuna con dieci lettere. Bruno approva con
+quelle, scritte al posto di `LETTERE`:
+
+```console
+$ reactivegas --home bruno group approve LETTERE
+```
+
+## Quando la risposta è no
+
+Un'azione che le regole non permettono è rifiutata con il motivo e con che cosa si
+può fare, e non resta registrata. La pagina lo dice nella sua lingua, il programma
+in inglese. Per esempio, un impegno più grande del conto:
+
+```text
+Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
 ```
 
 ## Come si decide
@@ -100,21 +298,44 @@ $ reactivegas group approve FKq
 - **Togliere** un membro, **nominare** o **revocare** un responsabile e **cambiare
   le regole** richiede l'approvazione di almeno metà dei responsabili: due su tre o
   su quattro, tre su cinque. Approvano gli altri: chi ha proposto può approvare solo
-  se nessun altro responsabile è attivo. Un responsabile tolto dal gruppo non è più
-  responsabile.
+  se nessun altro responsabile è attivo. Un responsabile unico approva da solo.
 - Con tre o più responsabili, **chi verrebbe tolto o revocato non decide su di sé**:
   la sua approvazione non conta, e deve approvare almeno metà degli altri
   responsabili. Con tre responsabili ne basta uno degli altri due, con quattro o
   cinque ne servono due. Come sempre, non chi ha proposto. Con due responsabili,
-  l'altro deve essere d'accordo.
+  l'altro deve essere d'accordo finché è attivo.
 - Una proposta aperta si giudica sui responsabili che il gruppo ha in quel momento.
-- **Pagare un acquisto** richiede la parte di responsabili scelta con `--majority`.
+- **Pagare un acquisto** e **dividere la cassa comune** richiedono la parte di
+  responsabili scelta con `--majority`.
+
+Le regole si cambiano con `group change-rules`, che prende le stesse tre scelte di
+`group create`.
+
+## Andarsene o essere tolti
+
+Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
+dicono quanto passa alla cassa comune e quali acquisti vengono annullati. Se nel
+frattempo le cifre cambiano, la pagina te le mostra di nuovo e chiede un'altra
+conferma.
+
+- Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
+  cassa comune. Restituiscilo prima con `money withdraw`.
+- Quando qualcuno smette di essere responsabile, gli acquisti che ha aperto sono
+  annullati, con tutti gli impegni restituiti, e i contanti che tiene ancora sono
+  tolti dalla cassa comune. Un altro responsabile deve prenderli in consegna prima,
+  con `money collect`. Se invece ha pagato di tasca sua, quel credito resta alla
+  cassa comune: prima di lasciare il ruolo si faccia consegnare i contanti da un
+  altro responsabile.
+- Finché la cassa comune è sotto zero non si possono fare né accettare impegni
+  nuovi, pagare acquisti o restituire denaro a un membro. Un impegno già fatto si
+  può ancora cambiare, anche al rialzo. Si possono ancora registrare contanti,
+  annullare acquisti e fare donazioni, ed è così che torna sopra zero.
 
 ## Quando qualcuno sparisce
 
 Un responsabile che non fa nulla nel gruppo per il tempo indicato con `--silence`
-smette di contare nei voti. Resta responsabile, il suo denaro non si tocca, e torna
-a contare appena fa qualcosa nel gruppo, anche solo questo:
+smette di contare nei voti. Resta responsabile, tiene i contanti che ha, e torna a
+contare appena fa qualcosa nel gruppo, anche solo questo:
 
 ```console
 $ reactivegas group present
@@ -125,28 +346,73 @@ tace aspetta il tempo indicato con `--wait` e cinque minuti in più, così chi t
 può tornare ed essere contato. `group show` dice fino a quando: tornare dopo non
 cambia nulla. I voti sugli acquisti non aspettano.
 
-Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo:
+Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo. Un membro ne
+propone uno attivo, anche se stesso (`me`), e gli altri approvano:
 
 ```console
 $ reactivegas group choose-admin carla
+$ reactivegas group approve LETTERE
 ```
 
-Passa con almeno metà dei membri attivi dopo la stessa attesa. Qualunque cosa un
-responsabile faccia nel gruppo nel frattempo la annulla. `new-key` non basta, perché
-cambia l'identità e non il gruppo.
+Serve l'approvazione di almeno metà dei membri attivi, e poi si aspetta allo
+stesso modo. Chi ha proposto approva solo se nessun altro membro è attivo.
+Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla. `new-key` non basta, perché cambia l'identità e non il gruppo.
 
 ## Le tue chiavi
 
-La tua identità è in un solo file, leggibile solo da te. Copialo in un posto
-sicuro: nessuno può restituirtelo. Se perdi un dispositivo o te lo rubano, usa la
-copia per sostituire la chiave:
+La tua identità è in un solo file, `identity.json`, leggibile solo da te. Sta in
+`~/.local/share/reactivegas`, o nella cartella indicata con `--home`. Copialo in un
+posto sicuro: nessuno può restituirtelo. Se perdi un dispositivo o te lo rubano,
+usa la copia per sostituire la chiave:
 
 ```console
 $ reactivegas new-key
 ```
 
 Da quel momento il dispositivo perso non firma più nulla. Copia di nuovo il file:
-nemmeno la copia di prima funziona più.
+nemmeno la copia di prima funziona più. Nella pagina web la stessa cosa è
+**Sostituisci la mia chiave**.
+
+### La tua identità in più posti { #la-tua-identita-in-piu-posti }
+
+La stessa identità si può usare da più computer e browser. Il modo lo scegli tu, e
+puoi cambiarlo quando vuoi. Nella pagina è tutto sotto **La tua identità**; i comandi
+fanno lo stesso, e aprono quello che ha scritto la pagina.
+
+| Dove | Come, nella pagina | Come, con i comandi | Che cosa rischi |
+|---|---|---|---|
+| solo qui | niente da fare | niente da fare | si perde con questo browser o computer |
+| in un file | **Salva in un file** | `identity save FILE` | chi ha il file può provarci delle password |
+| sul server | **Lascia una copia sul server** | `identity upload NAME` | chi ottiene i dati del server può provarci delle password |
+
+Il file e la copia vengono chiusi con una password prima di lasciare il tuo computer.
+Il server non può aprire la copia. Però su entrambi si possono provare password
+quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parole a
+caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
+dimentichi.
+
+Altrove, aprila sotto **Ho già un'identità**, oppure con:
+
+```console
+$ reactivegas identity load anna.identity --server https://gas.example.org
+$ reactivegas identity download anna --server https://gas.example.org
+```
+
+Continui come lo stesso membro, con i nomi che hai dato agli altri. Il gruppo si apre
+con il suo indirizzo, o con `group use`.
+
+Quando sostituisci la chiave, anche la copia sul server riceve quella nuova: per
+questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un altro
+dispositivo cambia la copia e la chiave nuova non c'è, te lo diciamo, e la lasci di nuovo
+dal dispositivo dove hai sostituito la chiave.
+Un file non riceve mai la chiave nuova, e non funziona più: salvalo di nuovo. I tuoi altri
+browser devono aprire ancora una volta la copia, o il file nuovo.
+
+Per non usare più la copia, premi **Cancella la copia sul server** (`identity
+delete-copy`): nessuno la può più aprire. I browser e i computer dove l'avevi già aperta,
+o dove hai aperto un file, continuano a firmare come te. Per tornare a un dispositivo
+solo, cancella la copia e i tuoi file, poi sostituisci la chiave sul dispositivo che
+tieni: gli altri non firmano più nulla.
 
 La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
 ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di

@@ -1,0 +1,10 @@
+Usage: reactivegas identity delete-copy 
+
+Delete the copy on the server; the one here stays
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas identity delete-copy

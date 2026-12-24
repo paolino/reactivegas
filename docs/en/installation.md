@@ -1,8 +1,10 @@
 # Installation
 
+This page is for whoever runs a group's server or wants to use the command line.
+Members who use the web page need only a browser and the server's address.
+
 One program is the server, the command line and the web page. It runs on Linux
-(x86-64) with nothing installed. You need it to run a group's server, or to use
-the command line; members who use the web page only need a browser.
+(x86-64) with nothing installed.
 
 ## Download
 
@@ -15,8 +17,14 @@ $ ./reactivegas/bin/reactivegas --version
 ```
 
 Keep the `reactivegas` folder whole: the program finds its libraries and the web
-page beside it. To check that an archive is the one of its release, see
-[Releases](releases.md).
+page beside it. The other pages write the command as `reactivegas`. To have it
+under that name in your terminal:
+
+```console
+$ export PATH="$PWD/reactivegas/bin:$PATH"
+```
+
+To check that an archive is the one of its release, see [Releases](releases.md).
 
 ## Run a server
 
@@ -24,19 +32,33 @@ page beside it. To check that an archive is the one of its release, see
 $ reactivegas serve --port 8080 --data group.db
 ```
 
+It runs until you stop it. Open `http://localhost:8080` on the same computer and
+you have the web page.
+
 Everything the group signs is kept in the file given with `--data`. Copy that
 file to make a backup. The server holds no keys and no passwords: it cannot act
 for a member, and whoever has the file can read the group but not change it.
 
-The web page is served at the same address. For people outside your network, put
-a web server with a certificate (nginx, Caddy, Traefik) in front, passing
-everything to the port:
+Members can leave [a locked copy of their identity](usage.md#your-identity-in-more-than-one-place)
+on the server. The copies are in `group.db.copies`, beside the file of the group: copy
+that too, or after a loss those members cannot open theirs. The server cannot read them,
+but whoever has the file can try passwords on them: keep it as you would keep keys.
+
+## Let others reach it
+
+The server listens on every network address of the computer, without
+encryption. For people outside your own computer, put a web server with a
+certificate (nginx, Caddy, Traefik) in front, passing everything to the port,
+and let the port itself be reached only from that web server:
 
 ```nginx
 location / {
     proxy_pass http://127.0.0.1:8080;
 }
 ```
+
+Members then open the `https://` address. Over plain `http://` from another
+computer, the page's **Copy** buttons cannot copy, and ask you to select the text.
 
 Every action carries the time of the device that signs it. The server refuses one
 that is in the future or more than five minutes old, so keep the clocks right.
@@ -50,30 +72,37 @@ and only the people you allow can create a group:
 $ reactivegas serve --port 8080 --data group.db --ask-at you@example.org
 ```
 
-Everybody else finds a form in the page, **Ask for a new group**. They write who they
-are, the history of the group, where it is and why they want to switch, and the page
-opens an email to you from their own mail program. The server does not see it. The
-email ends with the identifier of the first admin.
+Everybody else finds a form in the page, **Ask for a new group**. They write the
+group's name, who they are, the history of the group, where it is and why they
+want to switch. The page then opens an email to you from their own mail program;
+the server does not see it. The email ends with the identifier of the first
+admin.
 
 When you have talked and agreed, allow that identifier, on the server:
 
 ```console
-$ reactivegas founder allow <identifier> --data group.db
+$ reactivegas founder allow IDENTIFIER --data group.db
 ```
 
-That person can now create one group. `founder disallow` takes back a permission that
-was not used, and `founder list` shows who was allowed. The members of the groups
-already there notice nothing. The permissions are in `group.db.founders`, beside the
-file of the groups: copy both.
+That person presses **They said yes: look again** in the page and can now create
+one group. `founder disallow` takes back a permission that was not used, and
+`founder list` shows who was allowed. The members of the groups already there
+notice nothing. The permissions are in `group.db.founders`, beside the file of
+the groups: copy it too.
 
-A request to the server can be of 64 kilobytes at most. How many requests somebody
+A request to the server can be of 64 kilobytes at most. Each identity has one locked copy
+at most, and the server keeps 1000 for people who never signed anything in a group. How many requests somebody
 can make in a minute is for the web server in front to limit.
 
 ## Build from source
 
-With [Nix](https://nixos.org/download.html):
+With [Nix](https://nixos.org/download.html), with flakes enabled:
 
 ```console
-$ nix build 'github:paolino/reactivegas?dir=coordinator'
+$ nix build 'github:paolino/reactivegas?dir=coordinator' --accept-flake-config
 $ ./result/bin/reactivegas --help
 ```
+
+`--accept-flake-config` lets Nix use the project's cache of built programs.
+Without the cache the first build may compile a Haskell compiler, which takes a
+long time.

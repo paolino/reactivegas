@@ -27,7 +27,6 @@ module Reactivegas.Money (
     Authorization (..),
     Event (..),
     Refusal (..),
-    refusalText,
 
     -- * State
     Money (..),
@@ -38,6 +37,8 @@ module Reactivegas.Money (
     stalled,
     escrow,
     conserved,
+    Departure (..),
+    departure,
 
     -- * Steps
     applyChange,
@@ -504,6 +505,29 @@ withoutBallots k vs = vs{openQuestions = map (fmap without) (openQuestions vs)}
             , questionDissents = filter (/= k) (questionDissents q)
             }
 
+-- | What leaving the group does to somebody's money.
+data Departure = Departure
+    { departingAccount :: Integer
+    -- ^ Goes to the common fund, with the pledges that come back first
+    , departingCash :: Integer
+    {- ^ Taken out of the common fund with their cash box; below zero it is
+    what the group owed them, which stays in the fund
+    -}
+    , departingPurchases :: [PurchaseId]
+    -- ^ Opened by them: cancelled
+    }
+    deriving stock (Eq, Show)
+
+-- | As 'applyChange' would do it, on the group this view and money are of.
+departure :: GroupView -> Text -> Money -> Departure
+departure view k s
+    | hasAdmin k view =
+        Departure
+            (balance k (accounts (windUp k s)))
+            (balance k (cashBoxes s))
+            [purchaseId c | c <- purchases s, referente c == k]
+    | otherwise = Departure (balance k (accounts s)) 0 []
+
 absorb :: Text -> Money -> Money
 absorb k s =
     s
@@ -555,35 +579,3 @@ applyEvent threshold view signer event s =
     vote ev st = case applyVoteEventChecked threshold view (votes st) signer ev of
         Left err -> Left (VoteRefused err)
         Right vs -> Right (installVotes vs st)
-
--- | A refusal as a sentence for people.
-refusalText :: Refusal -> Text
-refusalText = \case
-    SignerNotAdmin -> "Only an admin can do this."
-    SignerNotReferente ->
-        "Only the admin who opened the purchase can do this."
-    SignerNotOwner -> "Only the member who made the pledge can do this."
-    SignerIsSubject -> "You cannot do this on yourself."
-    NotAMember -> "This person is not a member of the group."
-    NotAnAdmin -> "This person is not an admin."
-    PurchaseExists -> "A purchase with this name is already open."
-    NoSuchPurchase -> "There is no open purchase with this name."
-    NoSuchPledge -> "This member has no such pledge in the purchase."
-    AlreadyPledged ->
-        "This member already pledged to the purchase; correct the pledge instead."
-    AmountNotPositive -> "The amount must be greater than zero."
-    AmountNegative -> "The amount cannot be negative."
-    BalanceTooLow -> "The member's account does not hold enough."
-    CommonFundTooLow -> "The common fund does not hold enough."
-    CommonFundNegative ->
-        "The common fund is negative: money moves again after a donation."
-    PurchaseNotPermitted -> "The group has not voted to close this purchase."
-    PledgesPending ->
-        "Some pledges are still waiting to be accepted or refused."
-    NoAuthorization -> "No vote of the group authorizes this."
-    QuestionIdUsed -> "A question with this name already exists."
-    VoteRefused e -> case e of
-        NotResponsabile -> "Only an admin can vote."
-        QuestionNotFound -> "There is no open question with this name."
-        NotDesignee -> "This question is addressed to someone else."
-        NotProposer -> "Only the admin who asked can withdraw the question."
