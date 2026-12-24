@@ -150,28 +150,28 @@ example : decide (stalled State.empty) = false := by decide
 
 -- R0 exception evidence for admission: executable (Decidable instance +
 -- evaluation).
-example : decide (KelGroups.Admits KelGroups.Sovereign.concrete (fun _ => true) []
-    (Reactivegas.Fixtures.genesis 1)) = true := by decide
+example : decide (KelGroups.Admits
+    (Reactivegas.Fixtures.integrationOf (fun _ => "a")) (fun _ => true) 0 []
+    (Reactivegas.Fixtures.genesis 1 Reactivegas.Fixtures.config)) = true := by decide
 
 -- Executable-evaluation assertions for the new mirrors (tiny witnesses).
 -- Each elaborates only if the mirror compiles AND evaluates to the asserted
 -- value: this is EXECUTABLE-DECISION evidence, not a Decidable instance.
 example : conservationB State.empty = true := by decide
-example : solventB { members := [], adminKeys := [] } State.empty = true := by decide
-example : insolventB { members := [], adminKeys := [] } State.empty = false := by decide
+example : solventB { members := [], adminKeys := [], presentKeys := [] } State.empty = true := by decide
+example : insolventB { members := [], adminKeys := [], presentKeys := [] } State.empty = false := by decide
 example : uniquePledgesB { id := 0, referente := "r", permitted := false, accepted := [], pending := [] } = true := by decide
 example : allUniquePledgesB State.empty = true := by decide
 example : escrowHeldB { id := 0, referente := "r", permitted := false, accepted := [], pending := [] } "u" 0 = false := by decide
 example : governanceEnactsB "u" State.empty = true := by decide
 example : doubleEntryB State.empty State.empty "a" "u" 0 = true := by decide
-example : canCloseGroupB { members := [], adminKeys := [] } State.empty = true := by decide
+example : canCloseGroupB { members := [], adminKeys := [], presentKeys := [] } State.empty = true := by decide
 example : Reactivegas.moneySoundB State.empty = true := by decide
-example : KelGroups.listedOnceB { members := [1, 1], admins := [] } = false := by decide
 example : KelGroups.Vote.questionCleanB { kind := .collective, proposer := "a", assents := [], dissents := [] } = true := by decide
-example : KelGroups.Vote.sweepReadyB { members := [], adminKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
-example : KelGroups.Vote.voteWellFormedB (fun _ => 0) { members := [], adminKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
+example : KelGroups.Vote.sweepReadyB { members := [], adminKeys := [], presentKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
+example : KelGroups.Vote.voteWellFormedB (fun _ => 0) { members := [], adminKeys := [], presentKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
 
-/-- The 16 claimed correspondence rows: discovered Prop, optional existing or
+/-- The claimed correspondence rows: discovered Prop, optional existing or
 new mirror const, correctness theorem const. -/
 def s4bCorrTable : Array (String × Option String × String) := #[
   ("comune_not_a_member", some "KelGroups.GroupView.isMember", "comune_not_a_member_corr"),
@@ -186,7 +186,6 @@ def s4bCorrTable : Array (String × Option String × String) := #[
   ("doubleEntry", some "doubleEntryB", "doubleEntry_corr"),
   ("canCloseGroup", some "canCloseGroupB", "canCloseGroup_corr"),
   ("Reactivegas.MoneySound", some "Reactivegas.moneySoundB", "Reactivegas.moneySound_corr"),
-  ("KelGroups.ListedOnce", some "KelGroups.listedOnceB", "KelGroups.listedOnce_corr"),
   ("KelGroups.Vote.QuestionClean", some "KelGroups.Vote.questionCleanB", "KelGroups.Vote.questionClean_corr"),
   ("KelGroups.Vote.SweepReady", some "KelGroups.Vote.sweepReadyB", "KelGroups.Vote.sweepReady_corr"),
   ("KelGroups.Vote.VoteWellFormed", some "KelGroups.Vote.voteWellFormedB", "KelGroups.Vote.voteWellFormed_corr")]

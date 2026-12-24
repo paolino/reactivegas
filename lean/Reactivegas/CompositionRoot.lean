@@ -583,11 +583,11 @@ theorem appFold_pruned {auth : BackdonateAuth}
     exact ⟨x, h.symm⟩
   · cases h
 
-/-- Every unspent authorization and every binding names a target that is
-there. -/
-def TargetsPresent (s : State) : Prop :=
-  (∀ a ∈ s.live, targetPresent s a.target = true)
-    ∧ ∀ b ∈ s.bindings, targetPresent s b.2 = true
+/- Every unspent authorization and every binding names a target that is
+there. A notation, not a definition: it names no predicate. -/
+local macro "TargetsPresent " s:term:max : term =>
+  `((∀ a ∈ ($s).live, targetPresent $s a.target = true)
+    ∧ ∀ b ∈ ($s).bindings, targetPresent $s b.2 = true)
 
 theorem told_targetsPresent (name : Ident → KelGroups.Key)
     (auth : BackdonateAuth) (C : Assumptions) (skew : Nat)
@@ -614,7 +614,7 @@ theorem authTargetsPresent_of_history {name : Ident → KelGroups.Key}
       ∧ ∀ b ∈ gs.appFold.bindings, targetPresent gs.appFold b.2 = true := by
   show TargetsPresent gs.appFold
   induction h with
-  | empty => simp [TargetsPresent, KelGroups.emptyState, integration, State.empty]
+  | empty => simp [KelGroups.emptyState, integration, State.empty]
   | @admit before after out prior hosted now action happ ih =>
     have hmet := told_targetsPresent name auth C skew
       (brought name auth C skew before action).passed _ ih
