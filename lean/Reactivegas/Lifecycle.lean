@@ -1,18 +1,18 @@
-import Reactivegas.Invariants
+import Reactivegas.Fixtures
 
 /-!
-# V-5 lifecycle and S-12 refusals (#81) — executed witnesses and inversions
+# The lifecycle of a question and the refusals of the vote — executed rows
 
-Operator rulings V-5 (a proposer who renounces, or who leaves the group, closes
-their question **negatively**, the closure kept with its cause) and S-12 (a
-renounce by anyone but the proposer, and a ballot on a permission question by
-anyone but its designee, are refused and change nothing).
+A proposer who renounces, or who leaves the group, closes their question
+**negatively**, the closure kept with its cause. A renounce by anyone but the
+proposer, and a ballot on a permission question by anyone but its designee, are
+refused and change nothing of the application state.
 
-Every row of the #81 acceptance table is one Bool oracle over a `Machine`: the
-checked vote step, the vote-machine departure closure, and the integrated
-production root. `production` is the shipped machine; each can-fail mutant is a
-`Machine` that differs from production in exactly one named part, and the
-*same* oracle is evaluated on both. Both facts are theorems.
+Every row is one Bool oracle over a `Machine`: the checked vote step, the
+vote-machine departure closure, and the production step. `production` is the
+shipped machine; each can-fail mutant is a `Machine` that differs from
+production in exactly one named part, and the *same* oracle is evaluated on
+both. Both facts are theorems.
 
 Two production paths are exercised by every row:
 
@@ -20,9 +20,12 @@ Two production paths are exercised by every row:
   production fold `foldVote` produced (`foldVoteWith_production` binds the
   checked-step fold used below to `foldVote`), and
   `KelGroups.Vote.closeProposerQuestions` for departure;
-* the integrated root `Reactivegas.apply` — `appFold`/`voteApply` for vote
-  events, and the committed base transition that runs `baseHook` for departure,
-  from aggregates the production `foldIntegrated` produced.
+* the production step `Reactivegas.apply` — `appFold`/`voteApply` for vote
+  events, and the action that enacts a removal and so runs `baseHook` for
+  departure, from states production steps reached from the empty chain.
+
+A removal is a proposal and approvals; the departing step is the approval that
+carries it. A vote event the machine refuses is not admitted at all.
 
 Expected closure records are computed from the fixture's own pre-state by the
 production lookup (`lookupQuestion`) and sweep (`sweepStep`); the literals
@@ -30,8 +33,13 @@ production lookup (`lookupQuestion`) and sweep (`sweepStep`); the literals
 -/
 
 set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
 
 namespace Reactivegas.Lifecycle
+
+open Reactivegas.Fixtures (names hosted app runAll founding empty actionOf
+  approveNewest integrationOf)
+open KelGroups.Sovereign (Action Ident Payload concrete)
 
 open KelGroups.Vote (VoteState VoteEvent VoteError Threshold Question
   QuestionId ClosureRecord ClosureCause Verdict lookupQuestion sweepClosures
@@ -45,27 +53,47 @@ abbrev VoteStep :=
   Threshold → KelGroups.GroupView → VoteState → KelGroups.Key → VoteEvent →
     Except VoteError VoteState
 
-/-- The integrated production root's shape at the witnesses' threshold. -/
+/-- The production step's shape at the witnesses' naming. -/
 abbrev Root :=
-  KelGroups.GroupState State → KelGroups.Key →
-    KelGroups.IntegratedEvent Proposal AppEvent →
-      Except ProductionError (KelGroups.IntegratedResult State)
+  KelGroups.GroupState State → Ident → Payload →
+    Option (KelGroups.GroupState State × KelGroups.Outcome StepError)
 
 /-- One transition system under judgement: the checked vote step, the vote
-machine's departure closure, and the integrated root. -/
+machine's departure closure, and the production step. -/
 structure Machine where
   vote : VoteStep
   depart : KelGroups.Key → VoteState → VoteState
   root : Root
 
-/-- The witnesses' threshold: legacy `maggioranza`, as in S62-B. -/
-def θ : Threshold := s62bThreshold
+/-- The threshold of the witnesses' groups, as the vote machine takes it: half
+the admins rounded up, which is what their settings say. -/
+def θ : Threshold := KelGroups.Vote.legacyThreshold
+
+/-- Identities 1 to 9 and the keys they are named with. -/
+def keys : List KelGroups.Key :=
+  ["a", "b", "c", "d", "e", "m", "alice", "dora", "eve"]
+
+def name : Ident → KelGroups.Key := names keys
+
+/-- The identity named with a key. -/
+def idOf (key : KelGroups.Key) : Ident := keys.idxOf key + 1
+
+/-- The view of a state under the witnesses' naming. -/
+def viewOf (gs : KelGroups.GroupState State) : KelGroups.GroupView :=
+  KelGroups.groupView (integrationOf name) gs
 
 /-- The shipped machine. -/
 def production : Machine :=
   { vote := applyVoteEventChecked
     depart := closeProposerQuestions
-    root := Reactivegas.apply θ probeAuth }
+    root := Reactivegas.Fixtures.step name }
+
+/-- What the group rules say one action changes. -/
+def changesOf (gs : KelGroups.GroupState State) (signer : Ident)
+    (payload : Payload) : List KelGroups.BaseChange :=
+  (KelGroups.stepped (integrationOf name) gs.chain
+      (actionOf name gs signer payload)).caused.map
+    (fun happening => KelGroups.keyedChange name happening.change)
 
 /-! ## Folds over a machine's own step -/
 
@@ -106,9 +134,8 @@ def appOf : VoteEvent → AppEvent
   | .cast questionId ballot => .cast questionId ballot
   | .renounce questionId => .renounce questionId
 
-def asIntegrated (trace : List (KelGroups.Key × VoteEvent)) :
-    List (KelGroups.Key × KelGroups.IntegratedEvent Proposal AppEvent) :=
-  trace.map (fun signed => (signed.1, .app (appOf signed.2)))
+def asActions (trace : List (KelGroups.Key × VoteEvent)) : List (Ident × Payload) :=
+  trace.map (fun signed => (idOf signed.1, app (appOf signed.2)))
 
 /-! ## Fixture: renounce (three responsabili, one plain member)
 
@@ -117,12 +144,9 @@ closure log is non-empty before any V-5 closure; `q1` (two ballots) and `q2`
 (a permission question addressed to `c`) are `a`'s; `q3` is `b`'s. -/
 
 def v5RenounceGroup : KelGroups.GroupState State :=
-  s62bGroup
-    [ s62bMember "a" [s62bAdmin], s62bMember "b" [s62bAdmin]
-    , s62bMember "c" [s62bAdmin], s62bMember "m" [] ]
-    State.empty
+  runAll name empty (founding 1 [2, 3] [6])
 
-def v5RenounceView : KelGroups.GroupView := KelGroups.groupView v5RenounceGroup
+def v5RenounceView : KelGroups.GroupView := viewOf v5RenounceGroup
 
 def v5RenounceSetup : List (KelGroups.Key × VoteEvent) :=
   [ ("b", .openQuestion "qc" .collective), ("b", .cast "qc" .dissent)
@@ -135,10 +159,9 @@ def v5RenounceSetup : List (KelGroups.Key × VoteEvent) :=
 /-- Vote-machine pre-state: the production fold over the setup. -/
 def v5RenounceVotes : VoteState := foldVote θ v5RenounceView v5RenounceSetup
 
-/-- Integrated pre-state: the production integrated fold over the same setup. -/
+/-- Integrated pre-state: the production steps over the same setup. -/
 def v5RenouncePre : KelGroups.GroupState State :=
-  KelGroups.foldIntegrated (integration θ probeAuth) v5RenounceGroup
-    (asIntegrated v5RenounceSetup)
+  runAll name v5RenounceGroup (asActions v5RenounceSetup)
 
 /-! ## Fixture: departure (five responsabili)
 
@@ -149,17 +172,15 @@ setup. After `d` leaves, `qd1` and `qx` both cross the four-responsabile
 threshold on a stale tally, `qd2` and `qy` do not. -/
 
 def v5DepartGroup : KelGroups.GroupState State :=
-  s62bGroup
-    [ s62bMember "a" [s62bAdmin], s62bMember "b" [s62bAdmin]
-    , s62bMember "c" [s62bAdmin], s62bMember "d" [s62bAdmin]
-    , s62bMember "e" [s62bAdmin] ]
-    State.empty
+  runAll name empty (founding 1 [2, 3, 4, 5] [])
 
-def v5DepartView : KelGroups.GroupView := KelGroups.groupView v5DepartGroup
+def v5DepartView : KelGroups.GroupView := viewOf v5DepartGroup
 
-/-- The post-departure canonical view: the same relation without `d`. -/
+/-- The post-departure view: the same without `d`. -/
 def v5PostView : KelGroups.GroupView :=
-  { members := KelGroups.assocErase "d" v5DepartGroup.members }
+  { members := v5DepartView.members.filter (· != "d")
+    adminKeys := v5DepartView.adminKeys.filter (· != "d")
+    presentKeys := v5DepartView.presentKeys.filter (· != "d") }
 
 def v5DepartSetup : List (KelGroups.Key × VoteEvent) :=
   [ ("e", .openQuestion "qc" .collective), ("b", .cast "qc" .dissent)
@@ -173,15 +194,29 @@ def v5DepartSetup : List (KelGroups.Key × VoteEvent) :=
 
 def v5DepartVotes : VoteState := foldVote θ v5DepartView v5DepartSetup
 
+/-- After the questions, `a` proposes to remove `d`, and `d` and `b` approve:
+one approval short of the removal, whether or not `d`'s own approval counts. -/
 def v5DepartPre : KelGroups.GroupState State :=
-  KelGroups.foldIntegrated (integration θ probeAuth) v5DepartGroup
-    (asIntegrated v5DepartSetup)
+  runAll name v5DepartGroup
+    (asActions v5DepartSetup
+      ++ [(1, .propose (.remove 4)), (4, approveNewest), (2, approveNewest)])
 
-def departD : KelGroups.IntegratedEvent Proposal AppEvent :=
-  .propose (Proposal.departure "d")
+/-- The approval of `c` that carries the removal of `d`. -/
+def departD : Payload := approveNewest
 
-def approveD : KelGroups.IntegratedEvent Proposal AppEvent :=
-  .approve (proposalDigest (Proposal.departure "d"))
+/-! ## The franchise-only closure: a departure of a member who proposed nothing -/
+
+def v3Group : KelGroups.GroupState State :=
+  runAll name empty (founding 7 [8, 9] [])
+
+/-- `alice` opens a question and assents: one assent of the two that three
+admins require. -/
+def v3Pre : KelGroups.GroupState State :=
+  runAll name v3Group
+    (asActions [("alice", .openQuestion "q" .collective), ("alice", .cast "q" .assent)]
+      ++ [(7, .propose (.remove 9)), (9, approveNewest)])
+
+def v3Question : Option Question := lookupQuestion "q" v3Pre.appFold.votes
 
 /-! ## Expected values, from the fixture's own pre-state -/
 
@@ -221,18 +256,17 @@ def qxRecord : Option ClosureRecord :=
 def renounceVote (m : Machine) : Option VoteState :=
   (m.vote θ v5RenounceView v5RenounceVotes "a" (.renounce "q1")).toOption
 
-/-- The same renounce through the integrated root: a successful app event that
-moves nothing but the vote payload. -/
+/-- The same renounce through the production step: an applied application event
+that moves nothing but the vote payload. -/
 def renounceRoot (m : Machine) : Option VoteState :=
-  match m.root v5RenouncePre "a" (.app (.renounce "q1")) with
-  | .ok result =>
-      if result.change == none
-          && result.state.members == v5RenouncePre.members
-          && result.state.appFold
-              == { v5RenouncePre.appFold with votes := result.state.appFold.votes }
-      then some result.state.appFold.votes
+  match m.root v5RenouncePre 1 (app (.renounce "q1")) with
+  | some (next, .applied) =>
+      if viewOf next == viewOf v5RenouncePre
+          && next.appFold
+              == { v5RenouncePre.appFold with votes := next.appFold.votes }
+      then some next.appFold.votes
       else none
-  | .error _ => none
+  | _ => none
 
 /-- Two renounces by the proposer, then an attempt to re-open the first id,
 folded through the machine's own step (`foldVote` for production). -/
@@ -250,35 +284,22 @@ the sweep over the post view. -/
 def departVoteSwept (m : Machine) : VoteState :=
   sweepClosures θ v5PostView (departVote m)
 
-/-- The integrated departure: `a` proposes (not an assent), `b` and `c`
-approve (two of the three required at five responsabili), `e` approves and
-the base change is enacted. Returns the vote payload just before the enacting
-transition and the enacting result. -/
+/-- The departure through the production step: the vote payload just before the
+removal, the state after it and the changes it committed. -/
 def departRoot (m : Machine) :
-    Option (VoteState × KelGroups.IntegratedResult State) :=
-  match m.root v5DepartPre "a" departD with
-  | .error _ => none
-  | .ok proposed =>
-      match m.root proposed.state "b" approveD with
-      | .error _ => none
-      | .ok first =>
-          match m.root first.state "c" approveD with
-          | .error _ => none
-          | .ok approved =>
-              if first.change == none && approved.change == none then
-                match m.root approved.state "e" approveD with
-                | .error _ => none
-                | .ok enacted => some (approved.state.appFold.votes, enacted)
-              else none
+    Option (VoteState × KelGroups.GroupState State × List KelGroups.BaseChange) :=
+  match m.root v5DepartPre 3 departD with
+  | some (next, .changed) =>
+      some (v5DepartPre.appFold.votes, next, changesOf v5DepartPre 3 departD)
+  | _ => none
 
-/-- The enacting transition's vote payload, when it really is `d`'s departure
-committed against the post view. -/
+/-- The removal's vote payload, when it really is `d`'s departure committed
+against the post view. -/
 def departRootVotes (m : Machine) : Option VoteState :=
   match departRoot m with
-  | some (_, enacted) =>
-      if enacted.change == some (KelGroups.BaseChange.memberRemoved "d")
-          && KelGroups.groupView enacted.state == v5PostView
-      then some enacted.state.appFold.votes
+  | some (_, next, changes) =>
+      if changes == [KelGroups.BaseChange.memberRemoved "d"] && viewOf next == v5PostView
+      then some next.appFold.votes
       else none
   | none => none
 
@@ -313,7 +334,7 @@ def checkL2Vote (m : Machine) : Bool := departL2 (departVote m)
 `memberRemoved`, and the payload one step earlier still holds them open. -/
 def checkL2Root (m : Machine) : Bool :=
   match departRoot m, departRootVotes m with
-  | some (before, _), some post => before == v5DepartVotes && departL2 post
+  | some (before, _, _), some post => before == v5DepartVotes && departL2 post
   | _, _ => false
 
 /-- **L-2**: removing the proposer from the group closes every open question
@@ -455,13 +476,12 @@ def checkL6b (m : Machine) : Bool :=
     && renounceL6b v5RenouncePre.appFold.votes (renounceRoot m)
     && keeps v5RenounceVotes (renounceFold m) "q3"
 
-/-- The integrated refusal shape (INV81-REFUSAL-INERT): an error, never a
-successful identity. -/
+/-- The refusal shape of the production step: the event is not admitted, though
+the same signer can still act, so it is the event that is refused. -/
 private def rootRefuses (m : Machine) (signer : KelGroups.Key) (event : AppEvent) :
     Bool :=
-  match m.root v5RenouncePre signer (.app event) with
-  | .error (.integrated (.app StepError.rejected)) => true
-  | _ => false
+  (m.root v5RenouncePre (idOf signer) (app event)).isNone
+    && (m.root v5RenouncePre (idOf signer) .present).isSome
 
 private def voteRefuses (m : Machine) (signer : KelGroups.Key) (event : VoteEvent)
     (error : VoteError) : Bool :=
@@ -476,7 +496,7 @@ private def foldInert (m : Machine) (signer : KelGroups.Key) (event : VoteEvent)
 
 /-- **R-1**: a `renounce` by a responsabile who is not the proposer is refused
 with `notProposer`, reaches neither effect nor sweep, and the integrated path
-reports an error. The proposer's own renounce of the same question is
+does not admit it. The proposer's own renounce of the same question is
 admitted (no over-refusal). -/
 def checkR1 (m : Machine) : Bool :=
   voteRefuses m "b" (.renounce "q1") .notProposer
@@ -512,40 +532,32 @@ def checkOrder (m : Machine) : Bool :=
     && rootRefuses m "m" (.renounce "q1")
     && rootRefuses m "m" (.cast "q2" .assent)
 
-/-- **INV81-V3**: the post-base sweep still runs on a departure — the S62-B
-franchise-only closure, where the leaver proposed nothing, still closes.
-With three responsabili the proposer's signature is not an assent: `dora`'s
-approval pends and `eve`'s second assent enacts. -/
+/-- **INV81-V3**: the post-change sweep runs on a departure whose leaver
+proposed nothing: the question the smaller franchise carries closes. -/
 def checkV3 (m : Machine) : Bool :=
-  let approveEve : KelGroups.IntegratedEvent Proposal AppEvent :=
-    .approve (proposalDigest (Proposal.departure "eve"))
-  match m.root v3Group "alice" removeEve with
-  | .error _ => false
-  | .ok proposed =>
-      match m.root proposed.state "dora" approveEve with
-      | .error _ => false
-      | .ok approved =>
-          approved.change == none
-            && (match m.root approved.state "eve" approveEve with
-                | .error _ => false
-                | .ok enacted =>
-                    enacted.change == some (KelGroups.BaseChange.memberRemoved "eve")
-                      && enacted.state.appFold.votes.openQuestions == []
-                      && recordOf enacted.state.appFold.votes "q"
-                          == sweepStep θ (KelGroups.groupView enacted.state)
-                              ("q", v3Question)
-                      && (recordOf enacted.state.appFold.votes "q").isSome)
+  match v3Question, m.root v3Pre 8 approveNewest with
+  | some question, some (next, .changed) =>
+      changesOf v3Pre 8 approveNewest == [KelGroups.BaseChange.memberRemoved "eve"]
+        && next.appFold.votes.openQuestions == []
+        && recordOf next.appFold.votes "q" == sweepStep θ (viewOf next) ("q", question)
+        && (recordOf next.appFold.votes "q").isSome
+  | _, _ => false
 
 /-! ## Fixture and path agreement (production) -/
 
 /-- The fixtures are what the oracles assume, and the two paths agree on them:
-the integrated fold reaches the same vote payload as `foldVote`, members and
-economy untouched; proposers are the openers; `qc` closed by tally. -/
+the production steps reach the same vote payload as `foldVote`, members and
+money untouched; proposers are the openers; `qc` closed by tally. -/
 def checkFixtures : Bool :=
   v5RenouncePre.appFold.votes == v5RenounceVotes
-    && v5RenouncePre.members == v5RenounceGroup.members
+    && v5RenounceView.members.length == 4 && v5RenounceView.adminCount == 3
+    && viewOf v5RenouncePre == v5RenounceView
     && v5DepartPre.appFold.votes == v5DepartVotes
-    && v5DepartPre.members == v5DepartGroup.members
+    && v5DepartView.members.length == 5 && v5DepartView.adminCount == 5
+    && viewOf v5DepartPre == v5DepartView
+    && (viewOf v3Pre).adminCount == 3
+    && v3Question.map (fun question => (question.proposer, question.assents))
+        == some ("alice", ["alice"])
     && (recordOf v5RenounceVotes "qc").map (·.cause) == some ClosureCause.tally
     && (recordOf v5DepartVotes "qc").map (·.cause) == some ClosureCause.tally
     && ["q1", "q2"].all (fun questionId =>
@@ -557,23 +569,27 @@ def checkFixtures : Bool :=
     && (lookupQuestion "qy" v5DepartVotes).map (·.proposer) == some "b"
     && v5DepartVotes.openQuestions.length == 4
 
-/-- The two production paths agree on the closure: the integrated renounce's
-payload is the checked step's, and the integrated departure's payload is the
-vote machine's closure-then-sweep. -/
+/-- The two production paths agree on the closure: the renounce's payload is the
+checked step's, and a departure's payload is the vote machine's
+closure-then-sweep, whether `d` is removed or leaves. -/
 def checkPathsAgree : Bool :=
   (match renounceVote production, renounceRoot production with
    | some byVote, some byRoot => byVote == byRoot
    | _, _ => false)
     && departRootVotes production == some (departVoteSwept production)
+    && (match production.root v5DepartPre 4 .leave with
+        | some (next, .changed) =>
+            changesOf v5DepartPre 4 .leave == [KelGroups.BaseChange.memberRemoved "d"]
+              && next.appFold.votes == departVoteSwept production
+        | _ => false)
 
-/-- INV81-REFUSAL-INERT on the production integrated fold: folding the refused
-events leaves the whole aggregate unchanged. -/
+/-- INV81-REFUSAL-INERT on production steps: refused events change nothing,
+neither the chain nor the application state. -/
 def checkRefusalFoldInert : Bool :=
-  [ ("b", AppEvent.renounce "q1"), ("b", AppEvent.cast "q2" .assent)
-  , ("m", AppEvent.renounce "q1") ].all (fun signed =>
-    KelGroups.foldIntegrated (integration θ probeAuth) v5RenouncePre
-        [(signed.1, .app signed.2)]
-      == v5RenouncePre)
+  let after := runAll name v5RenouncePre
+    [ (2, app (.renounce "q1")), (2, app (.cast "q2" .assent))
+    , (6, app (.renounce "q1")) ]
+  after == v5RenouncePre
 
 /-! ## Mutation-only definitions (not production helpers)
 
@@ -614,44 +630,39 @@ def productionRenounce (gs : VoteState) (signer : KelGroups.Key)
   effectedState gs signer (.renounce questionId)
 
 abbrev VotesAfter :=
-  KelGroups.BaseChange → KelGroups.GroupView → VoteState → VoteState
+  KelGroups.BaseChange → KelGroups.GroupView → KelGroups.GroupView →
+    VoteState → VoteState
 
 /-- Mutation-only: the hook's vote half with a substituted departure closure. -/
 def votesAfterWith (depart : KelGroups.Key → VoteState → VoteState) : VotesAfter :=
-  fun change post votes =>
+  fun change pre post votes =>
     sweepClosures θ post
       (match change with
-       | .memberAdmitted _ => votes
-       | .memberRemoved key => depart key votes
-       | .rolesChanged _ => votes)
+       | .memberRemoved key => depart key (quietVotes key pre votes)
+       | .adminRevoked key => quietVotes key pre votes
+       | _ => votes)
 
-/-- Mutation-only: an integrated root with a substituted vote step and hook vote
-half; economic events, economic cleanup and the boundary are production's. -/
+/-- Mutation-only: a production step with a substituted vote step and hook vote
+half; economic events, economic cleanup and admission are production's. -/
 def rootWith (vote : VoteStep) (after : VotesAfter) : Root :=
-  fun gs signer event =>
-    let integ : KelGroups.Integration State AppEvent Proposal StepError :=
-      { integration θ probeAuth with
-        appFold := fun signer pre post s e =>
+  fun gs signer payload =>
+    let integ : KelGroups.Integration State AppEvent StepError :=
+      { integrationOf name with
+        appFold := fun threshold signer view s e =>
           let viaVote : VoteEvent → Except StepError State := fun ev =>
-            match vote θ pre s.votes signer ev with
+            match vote threshold.count view s.votes signer ev with
             | .error _ => .error StepError.rejected
-            | .ok votes => .ok { s with votes }
+            | .ok votes => .ok (pruneAuth (syncAuth s votes))
           match e with
           | .openQuestion questionId kind => viaVote (.openQuestion questionId kind)
           | .cast questionId ballot => viaVote (.cast questionId ballot)
           | .renounce questionId => viaVote (.renounce questionId)
-          | other => appFold θ probeAuth signer pre post s other
-        baseHook := fun change pre post s =>
-          match economicCleanup change pre post s with
-          | none => .error StepError.rejected
-          | some cleaned => .ok { cleaned with votes := after change post s.votes } }
-    if productionWellFormed gs then
-      match KelGroups.applyIntegratedEvent integ gs signer event with
-      | .ok result =>
-          if productionWellFormed result.state then .ok result
-          else .error ProductionError.comuneReserved
-      | .error err => .error (ProductionError.integrated err)
-    else .error ProductionError.comuneReserved
+          | other => Reactivegas.appFold probeAuth threshold signer view s other
+        baseHook := fun change pre post _ s =>
+          let cleaned := economicCleanup change pre post s
+          pruneAuth (syncAuth cleaned (after change pre post s.votes)) }
+    let action := actionOf name gs signer payload
+    KelGroups.admitAction integ hosted action.time gs action
 
 def voteMutant (vote : VoteStep) : Machine :=
   { vote, depart := closeProposerQuestions
@@ -729,25 +740,23 @@ def departShaped (key : KelGroups.Key) (gs : VoteState) : VoteState :=
 /-- Sweep first, then the departure closure: the leaver's question that the
 stale tally carries is closed by the sweep with the wrong cause. -/
 def votesAfterSweepFirst : VotesAfter :=
-  fun change post votes =>
+  fun change pre post votes =>
     match change with
     | .memberRemoved key => closeProposerQuestions key (sweepClosures θ post votes)
-    | .memberAdmitted _ => sweepClosures θ post votes
-    | .rolesChanged _ => sweepClosures θ post votes
+    | _ => votesAfterWith closeProposerQuestions change pre post votes
 
 /-- The sweep narrowed away on departure: only the V-5 closure runs. -/
 def votesAfterNoSweepOnDeparture : VotesAfter :=
-  fun change post votes =>
+  fun change pre post votes =>
     match change with
     | .memberRemoved key => closeProposerQuestions key votes
-    | .memberAdmitted _ => sweepClosures θ post votes
-    | .rolesChanged _ => sweepClosures θ post votes
+    | _ => votesAfterWith closeProposerQuestions change pre post votes
 
 /-- Both causes collapsed to one: every record a base change appends is
 re-labelled `.proposerDeparted`. -/
 def votesAfterCollapsed : VotesAfter :=
-  fun change post votes =>
-    let after := votesAfterWith closeProposerQuestions change post votes
+  fun change pre post votes =>
+    let after := votesAfterWith closeProposerQuestions change pre post votes
     { after with
       closed := votes.closed ++
         (after.closed.drop votes.closed.length).map
@@ -847,16 +856,16 @@ still open, and the next app event (`a` opens `qz`) closes it
 `.negative`/`.proposerDeparted` — the closure is late, not absent. -/
 def checkDeferredClosesLater : Bool :=
   match departRoot mutDeferredClosure with
-  | some (_, enacted) =>
-      (lookupQuestion "qd2" enacted.state.appFold.votes).isSome
-        && (match mutDeferredClosure.root enacted.state "a"
-              (.app (.openQuestion "qz" .collective)) with
-            | .ok later =>
-                lookupQuestion "qd2" later.state.appFold.votes == none
-                  && (recordOf later.state.appFold.votes "qd2").map
+  | some (_, next, _) =>
+      (lookupQuestion "qd2" next.appFold.votes).isSome
+        && (match mutDeferredClosure.root next 1
+              (app (.openQuestion "qz" .collective)) with
+            | some (later, .applied) =>
+                lookupQuestion "qd2" later.appFold.votes == none
+                  && (recordOf later.appFold.votes "qd2").map
                       (fun record => (record.verdict, record.cause))
                     == some (Verdict.negative, ClosureCause.proposerDeparted)
-            | .error _ => false)
+            | _ => false)
   | none => false
 def mutAnyRenouncer : Machine :=
   voteMutant (voteStepWith validateAnyRenouncer productionRenounce)
@@ -867,18 +876,22 @@ def mutIdentityFirst : Machine :=
 
 /-! ### Assembly control -/
 
-private def sameOutcome
-    (x y : Except ProductionError (KelGroups.IntegratedResult State)) : Bool :=
-  match x, y with
-  | .ok a, .ok b => a == b
-  | .error e, .error f => e == f
-  | _, _ => false
-
 private def sameVote (x y : Except VoteError VoteState) : Bool :=
   match x, y with
   | .ok a, .ok b => a == b
   | .error e, .error f => e == f
   | _, _ => false
+
+/-- A step's result apart from the chain. Admission writes the chain, the given
+one and the action, whatever the money rules and the hook are. -/
+private def besideChain
+    (result : Option (KelGroups.GroupState State × KelGroups.Outcome StepError)) :
+    Option (State × KelGroups.Outcome StepError) :=
+  result.map (fun r => (r.1.appFold, r.2))
+
+private def departureOf (m : Machine) :
+    Option (VoteState × State × List KelGroups.BaseChange) :=
+  (departRoot m).map (fun r => (r.1, r.2.1.appFold, r.2.2))
 
 /-- With production's parts plugged in, the mutation builders reproduce
 production on every fixture step the oracles take, and the production-shaped
@@ -886,25 +899,25 @@ closures built by `closeWith` equal the shipped ones. -/
 def checkAssembly : Bool :=
   let assembled := rootWith applyVoteEventChecked (votesAfterWith closeProposerQuestions)
   let step := voteStepWith validateVoteEvent productionRenounce
-  let roots :
-      List (KelGroups.GroupState State × KelGroups.Key ×
-        KelGroups.IntegratedEvent Proposal AppEvent) :=
-    [ (v5RenouncePre, "a", .app (.renounce "q1"))
-    , (v5RenouncePre, "b", .app (.renounce "q1"))
-    , (v5RenouncePre, "b", .app (.cast "q2" .assent))
-    , (v5RenouncePre, "m", .app (.renounce "q1"))
-    , (v5RenouncePre, "c", .app (.cast "q2" .assent))
-    , (v5DepartPre, "a", departD) ]
+  let roots : List (KelGroups.GroupState State × Ident × Payload) :=
+    [ (v5RenouncePre, 1, app (.renounce "q1"))
+    , (v5RenouncePre, 2, app (.renounce "q1"))
+    , (v5RenouncePre, 2, app (.cast "q2" .assent))
+    , (v5RenouncePre, 6, app (.renounce "q1"))
+    , (v5RenouncePre, 3, app (.cast "q2" .assent))
+    , (v5DepartPre, 3, departD)
+    , (v3Pre, 8, approveNewest) ]
   let votes : List (KelGroups.Key × VoteEvent) :=
     [ ("a", .renounce "q1"), ("b", .renounce "q1"), ("b", .cast "q2" .assent)
     , ("c", .cast "q2" .assent), ("m", .renounce "q1"), ("b", .renounce "zz") ]
-  roots.all (fun r => sameOutcome (assembled r.1 r.2.1 r.2.2)
-      (Reactivegas.apply θ probeAuth r.1 r.2.1 r.2.2))
+  roots.all (fun r => besideChain (assembled r.1 r.2.1 r.2.2)
+      == besideChain (production.root r.1 r.2.1 r.2.2))
     && votes.all (fun v => sameVote (step θ v5RenounceView v5RenounceVotes v.1 v.2)
       (applyVoteEventChecked θ v5RenounceView v5RenounceVotes v.1 v.2))
     && renounceShaped v5RenounceVotes "a" "q1" == productionRenounce v5RenounceVotes "a" "q1"
     && departShaped "d" v5DepartVotes == closeProposerQuestions "d" v5DepartVotes
-    && departRoot (hookMutant (votesAfterWith closeProposerQuestions)) == departRoot production
+    && departureOf (hookMutant (votesAfterWith closeProposerQuestions))
+      == departureOf production
 
 /-! ## The rows, decided -/
 

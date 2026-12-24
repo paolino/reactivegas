@@ -6,26 +6,32 @@ package reactivegas where
     ⟨`autoImplicit, false⟩
   ]
 
+-- The membership model: kelgroups at a pinned revision, resolved to an exact
+-- commit by the committed lake-manifest.json. It is imported, never copied.
+require kelgroups from git
+  "https://github.com/paolino/kelgroups" @ "e30907c62cceeca23016bb31246fcd6dda9251ed" / "lean"
+
 @[default_target]
 lean_lib Reactivegas where
   srcDir := "."
 
 @[default_target]
-lean_lib KelGroups where
+lean_lib GroupContract where
   srcDir := "."
+
+/-- Executed witnesses of the membership contract, outside the `Reactivegas`
+umbrella, whose export set is frozen. -/
+@[default_target]
+lean_lib ReactivegasContract where
+  srcDir := "."
+  roots := #[`Reactivegas.ContractTests, `Reactivegas.Digest,
+    `Reactivegas.FiniteHistory, `Reactivegas.Lifecycle,
+    `Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund,
+    `Reactivegas.CompositionRetention, `Reactivegas.CompositionTests,
+    `Reactivegas.Mirrors, `Reactivegas.VoteWitnesses]
 
 lean_exe corpusExport where
   root := `Reactivegas.CorpusExport
-
-/-- Vote-derived economic effects at the production root: the theorems and
-the executable oracle, and the refusals the root returns. Outside the
-`Reactivegas` umbrella; `lake build` elaborates all of them. -/
-@[default_target]
-lean_lib ReactivegasComposition where
-  srcDir := "."
-  roots := #[`Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund, `Reactivegas.CompositionRetention,
-    `Reactivegas.CompositionTests,
-    `Reactivegas.Refusals.Invariants]
 
 lean_lib TraceDriverV1 where
   srcDir := "."

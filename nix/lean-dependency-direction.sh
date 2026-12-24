@@ -15,9 +15,9 @@ scan_imports() {
     -- "${existing[@]}" 2>/dev/null || true
 }
 
-violations=$(scan_imports Reactivegas lean/KelGroups.lean lean/KelGroups)
+violations=$(scan_imports Reactivegas lean/GroupContract.lean lean/GroupContract)
 if [[ -n "$violations" ]]; then
-  printf '%s\n' "forbidden Reactivegas.* import below the KelGroups substrate:" >&2
+  printf '%s\n' "forbidden Reactivegas.* import below the GroupContract substrate:" >&2
   printf '%s\n' "$violations" >&2
   exit 1
 fi

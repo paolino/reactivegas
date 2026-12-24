@@ -1,5 +1,7 @@
 # Unconstrained theorems at the start of the statement-triage slice
 
+A record of that slice, as it stood at commit `1e2696c`: theorems, mutants and modules retired or renamed since are listed as they were then. The current ledger is `lean/mutants/ledger.json`.
+
 Base: master `d51d473`. Derived from `lean/mutants/ledger.json` at that commit: every OPEN row whose reason begins `unconstrained:`, that is, no attempted mutant of its statement closure breaks it, nor a theorem its proof uses. 83 rows, each with the one disposition it has in the ledger now:
 
 - **KILLED**: a catalogued mutant of its statement closure breaks it.
