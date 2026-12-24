@@ -1,0 +1,17 @@
+Usage: reactivegas founder COMMAND
+
+Choose who can create a group on your server
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  allow      Let somebody create one group               
+  disallow   Take back a permission that was not used    
+  list       Who was allowed, and who created their group
+
+Examples:
+  reactivegas founder allow FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl --data group.db
+  reactivegas founder disallow FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl --data group.db
+  reactivegas founder list --data group.db

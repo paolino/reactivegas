@@ -22,7 +22,8 @@ Available commands:
   name       Give a member a name that only you see                     
   whoami     Show your identifier, to be added to a group               
   new-key    Replace your signing key, for example after losing a device
-  serve      Run the server of one or more groups                       
+  serve      Run a server, for any number of groups                     
+  founder    Choose who can create a group on your server               
 
 Examples:
   reactivegas serve --port 8080 --data group.db

@@ -123,20 +123,18 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "host": "gitlab.haskell.org",
         "lastModified": 1775305067,
         "narHash": "sha256-KFWRYVYPgsXu51stX/7/416qc31HFltfQiHPc6nEmH0=",
         "owner": "haskell-wasm",
         "repo": "ghc-wasm-meta",
         "rev": "60098a5076557e327b326a1a3ba3b5fb4fec1e49",
-        "type": "gitlab"
+        "type": "github"
       },
       "original": {
-        "host": "gitlab.haskell.org",
         "owner": "haskell-wasm",
         "repo": "ghc-wasm-meta",
         "rev": "60098a5076557e327b326a1a3ba3b5fb4fec1e49",
-        "type": "gitlab"
+        "type": "github"
       }
     },
     "hackage": {
@@ -516,17 +514,17 @@
     "kelgroups": {
       "flake": false,
       "locked": {
-        "lastModified": 1798096303,
-        "narHash": "sha256-WBwP1z/su/Yx/Aw/13KE3la0a7DPHJd/izejxtfwNj0=",
+        "lastModified": 1798112775,
+        "narHash": "sha256-XtiFPDwBOJ2iEofqtD7TP97+GPwsLxhtGhuWA/Dx7RM=",
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "7e023861f736f39b19dfda7a9f076ef51c43dd03",
+        "rev": "e30907c62cceeca23016bb31246fcd6dda9251ed",
         "type": "github"
       },
       "original": {
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "7e023861f736f39b19dfda7a9f076ef51c43dd03",
+        "rev": "e30907c62cceeca23016bb31246fcd6dda9251ed",
         "type": "github"
       }
     },

@@ -14,8 +14,8 @@ import Data.Foldable (for_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
-import Data.Traversable (traverse)
-import Data.Tuple (Tuple(..))
+import Data.Traversable (traverse, traverse_)
+import Data.Tuple (Tuple(..), snd)
 import Effect.Aff (Aff, attempt)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
@@ -40,14 +40,20 @@ type State =
   , loaded :: Maybe Loaded
   , trouble :: Maybe Trouble
   , said :: Maybe String
+  , founding :: Maybe Founding
   , busy :: Boolean
   , inputs :: Object String
   }
+
+-- | How a group is created on this server: by anybody, or by those who asked
+-- | at an address and were allowed.
+type Founding = { contact :: Maybe String, allowed :: Boolean }
 
 data Action
   = Start
   | Type String String
   | Join
+  | LookAgain
   | OpenGroup
   | CloseGroup
   | Refresh
@@ -69,6 +75,7 @@ app = H.mkComponent
       , loaded: Nothing
       , trouble: Nothing
       , said: Nothing
+      , founding: Nothing
       , busy: false
       , inputs: Object.empty
       }
@@ -103,6 +110,12 @@ andThen go next = go >>= either (pure <<< Left) next
 
 history :: String -> Aff (Either Trouble (Array Json))
 history prefix = map (_ >>= parsed) (request (Browser.get ("/kel/" <> prefix)))
+
+founding :: String -> Aff (Either Trouble Founding)
+founding identity =
+  map (_ >>= parsed) (request (Browser.get "/new-groups")) >>>= \(how :: { contact :: Maybe String }) ->
+    map (_ >>= parsed) (request (Browser.get ("/new-groups/" <> identity))) >>>= \(may :: { allowed :: Boolean }) ->
+      pure (Right { contact: how.contact, allowed: may.allowed })
 
 -- | Send a new identity or a new key. The history must hold it afterwards.
 announce :: String -> { event :: Json, signed :: String } -> Aff (Either Trouble Unit)
@@ -208,6 +221,7 @@ handleAction = case _ of
     let group = if linked == "" then kept else Just linked
     H.modify_ _ { me = me, names = fromMaybe Object.empty names, group = group }
     refresh
+    lookForFounding
   Type key value -> H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
   Join -> working do
     -- The keys of an attempt that did not reach the server are used again
@@ -228,31 +242,19 @@ handleAction = case _ of
             H.modify_ _ { me = Just me }
             rename me.identity "me"
             refresh
-  NewKey -> withMe \me -> do
-    random <- liftEffect randomHex
-    r <- liftAff $ history me.identity >>>= \events ->
-      ask
-        ( "ask" := "newKey"
-            ~> "history" := events
-            ~> "secrets" := me.secrets
-            ~> "random" := [ random ]
-            ~> jsonEmptyObject
-        )
-    case r >>= decoded of
-      Left t -> failed t
-      Right (made :: { secrets :: Array String, event :: Json, signed :: String }) -> do
-        -- Kept before it is announced: no interruption can lose it.
-        let me' = me { secrets = made.secrets }
-        keep "identity" (encodeJson me')
-        H.modify_ _ { me = Just me' }
-        sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
-        either failed (const (say "Your key was replaced.")) sent
+            lookForFounding
+  -- A lost device holds the key in use and the one after it: the first
+  -- rotation puts in use the one it has, only the second one a new one.
+  NewKey -> withMe \me -> rotate me >>= traverse_ \me' -> rotate me' >>= traverse_ \_ ->
+    say "Your key was replaced. The old one signs nothing any more, on any device."
+  LookAgain -> working lookForFounding
   OpenGroup -> do
     id <- String.trim <$> input "group"
     when (id /= "") (chooseGroup id *> refresh)
   CloseGroup -> do
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
     H.modify_ _ { group = Nothing, loaded = Nothing }
+    lookForFounding
   Refresh -> refresh
   NameMember i -> do
     name <- String.trim <$> input ("name-" <> i)
@@ -324,8 +326,37 @@ working go = do
   go
   H.modify_ _ { busy = false }
 
-withMe :: forall o m. (Identity -> Handler o m) -> Handler o m
-withMe go = H.gets _.me >>= \me -> for_ me (working <<< go)
+withMe :: forall o m. MonadAff m => (Identity -> Handler o m) -> Handler o m
+withMe go = H.gets _.me >>= \me -> for_ me \mine -> working (addKeys [] mine >>= go)
+
+-- | Add keys to those kept in this browser, and use all of them: another tab
+-- | may have added some.
+addKeys :: forall o m. MonadAff m => Array String -> Identity -> H.HalogenM State Action () o m Identity
+addKeys new me = do
+  kept <- liftEffect (traverse_ (Browser.addKey me.identity) new *> Browser.keysOf me.identity)
+  let me' = me { secrets = Array.nub (me.secrets <> kept) }
+  H.modify_ _ { me = Just me' }
+  pure me'
+
+-- | Put in use the next key and prepare another; nothing if it failed.
+rotate :: forall o m. MonadAff m => Identity -> H.HalogenM State Action () o m (Maybe Identity)
+rotate me = do
+  random <- liftEffect randomHex
+  r <- liftAff $ history me.identity >>>= \events ->
+    ask
+      ( "ask" := "newKey"
+          ~> "history" := events
+          ~> "secrets" := me.secrets
+          ~> "random" := [ random ]
+          ~> jsonEmptyObject
+      )
+  case r >>= decoded of
+    Left t -> failed t $> Nothing
+    Right (made :: { secrets :: Array String, event :: Json, signed :: String }) -> do
+      -- Kept before it is announced: no interruption can lose it.
+      me' <- addKeys made.secrets me
+      sent <- liftAff $ announce me.identity { event: made.event, signed: made.signed }
+      either (\t -> failed t $> Nothing) (const (pure (Just me'))) sent
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
@@ -342,6 +373,13 @@ refresh = do
     case r of
       Left t -> failed t
       Right l -> H.modify_ _ { loaded = Just l }
+
+-- | Whether this person can create a group here. Asked only when it is shown.
+lookForFounding :: forall o m. MonadAff m => Handler o m
+lookForFounding = do
+  st <- H.get
+  when (isNothing st.loaded) $ for_ st.me \me ->
+    liftAff (founding me.identity) >>= either failed (\f -> H.modify_ _ { founding = Just f })
 
 sign :: forall o m. MonadAff m => String -> Json -> Handler o m
 sign done payload = withMe \me -> do
@@ -417,6 +455,17 @@ field st key label = HH.label_
       ]
   ]
 
+longField :: forall m. State -> String -> String -> Html m
+longField st key label = HH.label_
+  [ HH.span_ [ HH.text label ]
+  , HH.textarea
+      [ HP.value (fromMaybe "" (Object.lookup key st.inputs))
+      , HP.name key
+      , HP.rows 3
+      , HE.onValueInput (Type key)
+      ]
+  ]
+
 button :: forall m. State -> Action -> String -> Html m
 button st action label =
   HH.button [ HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
@@ -445,12 +494,60 @@ entrance st me =
       ]
   , card "Open a group you were added to"
       [ field st "group" "Group identifier", row [ button st OpenGroup "Open" ] ]
-  , card "Start a new group"
-      ( [ note "You will be its first admin. The admins can change these rules later by a vote." ]
-          <> settingsFields st
-          <> [ row [ button st CreateGroup "Create the group" ] ]
-      )
+  ] <> case st.founding of
+    Just { contact: Just address, allowed: false } -> [ letter st me address ]
+    Just _ ->
+      [ card "Start a new group"
+          ( [ note "You will be its first admin. The admins can change these rules later by a vote." ]
+              <> settingsFields st
+              <> [ row [ button st CreateGroup "Create the group" ] ]
+          )
+      ]
+    Nothing -> []
+
+-- | The email that asks for a new group. It goes from the person's own mail
+-- | program: the server never sees it.
+letter :: forall m. State -> Identity -> String -> Html m
+letter st me address = card "Ask for a new group" $
+  [ note "Whoever runs this server wants to know you before giving you a group. Introduce yourselves by email and talk about it. After a yes, you create the group here."
+  , field st "ask-name" "Name of the group"
+  , longField st "ask-who" "Who you are"
+  , longField st "ask-history" "The history of the group"
+  , longField st "ask-place" "Where the group is"
+  , longField st "ask-why" "Why you want to switch to this system"
   ]
+    <>
+      if Array.any (eq "" <<< snd) told then
+        [ note "Fill in everything to write the email." ]
+      else
+        [ row
+            [ HH.a [ cls "button", HP.href (Browser.mailto address subject body) ] [ HH.text "Write the email" ]
+            , button st (Copy "Email" body) "Copy the text"
+            ]
+        , note ("If your mail program does not open, copy the text and send it to " <> address <> ".")
+        ]
+    <>
+      [ row [ button st LookAgain "They said yes: look again" ]
+      , HH.p [ cls "note" ]
+          [ HH.text "You can also "
+          , HH.a [ HP.href "https://paolino.github.io/reactivegas/installation/" ] [ HH.text "run Reactivegas on your own server" ]
+          , HH.text "."
+          ]
+      ]
+  where
+  typed key = String.trim (fromMaybe "" (Object.lookup key st.inputs))
+  told =
+    [ Tuple "The group" (typed "ask-name")
+    , Tuple "Who we are" (typed "ask-who")
+    , Tuple "Its history" (typed "ask-history")
+    , Tuple "Where it is" (typed "ask-place")
+    , Tuple "Why we want to switch" (typed "ask-why")
+    ]
+  subject = "A new Reactivegas group: " <> typed "ask-name"
+  body = String.joinWith "\n\n"
+    ( map (\(Tuple what text) -> what <> ":\n" <> text) told
+        <> [ "The first admin:\n" <> me.identity ]
+    )
 
 settingsFields :: forall m. State -> Array (Html m)
 settingsFields st =

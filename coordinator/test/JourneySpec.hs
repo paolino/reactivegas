@@ -9,22 +9,25 @@ people, each with their own keys.
 -}
 module Main (main) where
 
-import Control.Concurrent (forkIO, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
+import Control.Concurrent (forkIO, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, finally, try)
 import Control.Monad (when)
 import Data.Aeson (Value, decode)
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
+import Data.Foldable (for_)
 import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
+import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (Status, status200, status409, status503)
+import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
 import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
+import System.Directory (copyFile, createDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -92,6 +95,32 @@ main = hspec $
             says w "bruno" ["group", "approve", proposal] "Approved."
             refuses w "carla" ["group", "present"] ""
 
+        it "decides a removal among the other admins, whatever the one concerned says" $ withServer $ \w -> do
+            [anna, bruno, carla, dora] <- mapM (member w) ["anna", "bruno", "carla", "dora"]
+            start w anna [bruno, carla, dora]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            let promote who = do
+                    says w "anna" ["group", "make-admin", who] "Proposed."
+                    proposal <- proposalOf w ("make " <> who)
+                    says w "bruno" ["group", "approve", proposal] "Approved."
+                removing who = do
+                    says w "anna" ["group", "remove", who] "Proposed."
+                    proposalOf w ("remove " <> who)
+            promote "carla"
+            says w "anna" ["group", "make-admin", "dora"] "Proposed."
+            fourth <- proposalOf w "make dora"
+            mapM_ (\who -> says w who ["group", "approve", fourth] "Approved.") ["bruno", "carla"]
+            -- Four admins: Dora's own approval is not one of the two needed
+            dorasEnd <- removing "dora"
+            mapM_ (\who -> says w who ["group", "approve", dorasEnd] "Approved.") ["dora", "bruno"]
+            says w "dora" ["group", "present"] ""
+            says w "carla" ["group", "approve", dorasEnd] "Approved."
+            refuses w "dora" ["group", "present"] ""
+            -- Three: the one other admin is enough
+            carlasEnd <- removing "carla"
+            says w "bruno" ["group", "approve", carlasEnd] "Approved."
+            refuses w "carla" ["group", "present"] ""
+
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
             start w anna [bruno]
@@ -99,6 +128,17 @@ main = hspec $
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "donate", "2"] "2.00 added"
+
+        it "stops a lost device when its key is replaced" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            createDirectory (folderOf w </> "lost")
+            copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "lost" </> "identity.json")
+            says w "lost" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["new-key"] "replaced"
+            refuses w "lost" ["money", "deposit", "bruno", "1"] "keys kept here are not the ones in use"
+            refuses w "lost" ["new-key"] "keys kept here are not the ones in use"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
 
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
@@ -156,6 +196,67 @@ main = hspec $
             says w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] ""
             refuses w "anna" ["join", "--server", address w] "already an identity"
 
+        it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
+            manager <- Http.newManager Http.defaultManagerSettings
+            let answered body = do
+                    req <- Http.parseRequest (address w <> "/kel")
+                    res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body} manager
+                    pure (statusCode (Http.responseStatus res), Http.responseBody res)
+                of' n = LB.replicate n 'x'
+                -- without saying how long it is
+                unsaid b = Http.RequestBodyStreamChunked $ \give -> do
+                    left <- newMVar (LB.toChunks b)
+                    give . modifyMVar left $ \case
+                        [] -> pure ([], "")
+                        c : cs -> pure (cs, c)
+            for_ [Http.RequestBodyLBS, unsaid] $ \send -> do
+                (large, said) <- answered (send (of' 65_537))
+                (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
+                -- at the limit it is read, and is no signed action
+                (read', _) <- answered (send (of' 65_536))
+                read' `shouldBe` 400
+            anna <- member w "anna"
+            start w anna []
+
+        it "lets only allowed people create a group, one each" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let public = servingWith ["--ask-at", "ada@example.org"] port folder
+                    create = ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+                    refused w who = refuses w who create "by email"
+                    founder w args = readProcess "reactivegas" (["founder"] <> args <> ["--data", folderOf w </> "group.db"]) ""
+                (anna, group) <- public $ \w -> do
+                    (_, anna) <- member w "anna"
+                    _ <- member w "bruno"
+                    refused w "anna"
+                    founder w ["allow", anna] >>= (`shouldContain` "can create one group")
+                    -- a yes to anna is not one to bruno
+                    refused w "bruno"
+                    group <- last . lines <$> output w "anna" create
+                    refused w "anna"
+                    founder w ["allow", anna] >>= (`shouldContain` "already")
+                    refused w "anna"
+                    pure (anna, group)
+                -- the same after the server starts again
+                public $ \w -> do
+                    refused w "anna"
+                    refused w "bruno"
+                    founder w ["list"] >>= (`shouldBe` (anna <> "  created " <> group <> "\n"))
+                    _ <- output w "anna" ["group", "show"]
+                    bruno <- concat . lines <$> output w "bruno" ["whoami"]
+                    founder w ["allow", bruno] >>= (`shouldContain` "can create one group")
+                    -- the rules refuse it: the yes still holds
+                    refuses w "bruno" ["group", "create", "--majority", "more-than-1/2", "--silence", "1m", "--wait", "1m"] ""
+                    founder w ["list"] >>= (`shouldContain` (bruno <> "  can create a group"))
+                -- the server stopped after writing a creation down and before doing it
+                withConnection (folder </> "group.db.founders") $ \c ->
+                    execute_ c "UPDATE founders SET created = 'FNeverCreated' WHERE created IS NULL"
+                public $ \w -> do
+                    bruno <- concat . lines <$> output w "bruno" ["whoami"]
+                    founder w ["list"] >>= (`shouldContain` (bruno <> "  can create a group"))
+                    founder w ["disallow", bruno] >>= (`shouldContain` "no longer")
+                    refused w "bruno"
+
         it "keeps the group when the server starts again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
@@ -183,9 +284,13 @@ withServer use =
 
 -- | A server that answers before the action starts.
 serving :: PortNumber -> FilePath -> (World -> IO a) -> IO a
-serving port folder use = do
+serving = servingWith []
+
+-- | The same, with more settings.
+servingWith :: [String] -> PortNumber -> FilePath -> (World -> IO a) -> IO a
+servingWith more port folder use = do
     let server =
-            (proc "reactivegas" ["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder])
+            (proc "reactivegas" (["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder] <> more))
                 { std_out = CreatePipe
                 }
     withCreateProcess server $ \_ _ _ running -> do

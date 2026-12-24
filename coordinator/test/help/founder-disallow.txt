@@ -1,0 +1,17 @@
+Usage: reactivegas founder disallow IDENTIFIER --data FILE
+
+Take back a permission that was not used
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The identifier they sent you
+  argument: IDENTIFIER
+
+  The file the server keeps, as given to serve
+  option: --data FILE
+  env: REACTIVEGAS_DATA FILE
+
+Examples:
+  reactivegas founder disallow FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl --data group.db

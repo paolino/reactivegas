@@ -1,6 +1,6 @@
-Usage: reactivegas serve [--port PORT] --data FILE [--web DIR]
+Usage: reactivegas serve [--port PORT] --data FILE [--web DIR] [--ask-at EMAIL]
 
-Run the server of one or more groups
+Run a server, for any number of groups
 
 Available settings:
   Show this help text
@@ -18,6 +18,10 @@ Available settings:
   Folder of the web page to serve (default: the one shipped with the program)
   option: --web DIR
   env: REACTIVEGAS_WEB DIR
+
+  Let only allowed people create a group, and tell the others to ask at this address (default: anyone can create one)
+  option: --ask-at EMAIL
+  env: REACTIVEGAS_ASK_AT EMAIL
 
 Examples:
   reactivegas serve --port 8080 --data group.db

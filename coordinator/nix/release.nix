@@ -1,22 +1,31 @@
-# The program as people get it: the web page beside it, the commit it was
-# built from written into it, and a folder that runs on any Linux of this
-# architecture with nothing installed.
+# The program as people get it: the web page beside it, its version and the
+# commit it was built from written into it, and a folder that runs on any Linux
+# of this architecture with nothing installed.
 {
   pkgs,
   program,
   page,
+  version,
   commit,
 }:
 let
   inherit (pkgs) lib;
-  placeholder = "@the-commit-goes-here-when-it-is-packed@";
+  # What stands in the program, and what is written over it, as long
+  write =
+    placeholder: text:
+    let
+      room = lib.stringLength placeholder - lib.stringLength text;
+    in
+    ''
+      LC_ALL=C grep -q '${placeholder}' reactivegas
+      LC_ALL=C sed -i 's/${placeholder}/${text}${lib.fixedWidthString room " " ""}/g' reactivegas
+    '';
   # Forty characters: changes that are not committed are said in the last six
   stamp =
     if lib.hasSuffix "-dirty" commit then
       "${builtins.substring 0 34 commit}-dirty"
     else
       builtins.substring 0 40 commit;
-  padded = stamp + lib.fixedWidthString (40 - lib.stringLength stamp) " " "";
 in
 rec {
   reactivegas =
@@ -26,12 +35,12 @@ rec {
       }
       ''
         mkdir -p $out/bin $out/share/reactivegas
-        LC_ALL=C grep -q '${placeholder}' ${program}/bin/reactivegas
-        LC_ALL=C sed 's/${placeholder}/${padded}/g' ${program}/bin/reactivegas \
-          > $out/bin/reactivegas
-        chmod +x $out/bin/reactivegas
+        cp --no-preserve=mode ${program}/bin/reactivegas .
+        ${write "@the-commit-goes-here-when-it-is-packed@" stamp}
+        ${write "@the-version-goes-here-when-it-is-packed@" version}
+        install -m 755 reactivegas $out/bin/reactivegas
         cp -rL ${page} $out/share/reactivegas/web
-        $out/bin/reactivegas --version | grep -F '(commit ${stamp})'
+        $out/bin/reactivegas --version | grep -Fx 'reactivegas ${version} (commit ${stamp})'
       '';
 
   # lib/ holds the program, the C library and its loader; bin/reactivegas
