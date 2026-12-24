@@ -162,6 +162,7 @@ executable reactivegas
   other-modules:
     Paths_reactivegas_coordinator
     Reactivegas.Amount
+    Reactivegas.Backup
     Reactivegas.Client
     Reactivegas.Copies
     Reactivegas.Founders

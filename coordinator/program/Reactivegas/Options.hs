@@ -35,7 +35,8 @@ data Options = Options
     deriving stock (Show)
 
 data Command
-    = Serve Int FilePath (Maybe FilePath) (Maybe Text) [Text]
+    = Serve Int (Maybe String) FilePath (Maybe FilePath) (Maybe Text) [Text]
+    | Backup FilePath FilePath
     | InFounders FilePath FounderCommand
     | Recovering FilePath FilePath Text
     | Joining Text (Maybe Text) (Maybe Text)
@@ -171,6 +172,16 @@ optionsParser =
                 , command "identity" "Use your identities on another computer or browser too" $
                     InIdentity <$> identityParser
                 , command "serve" "Run a server, for any number of groups" serveParser
+                , command "backup" "Copy everything your server keeps, while it runs" $
+                    Backup
+                        <$> dataSetting "The file the server keeps, as given to serve"
+                        <*> setting
+                            [ help "Folder to write the copy in, made if absent; an earlier copy is never written over"
+                            , reader str
+                            , option
+                            , long "to"
+                            , metavar "FOLDER"
+                            ]
                 , command "founder" "Choose who can create a group on your server" founderParser
                 , command "recover" "Start a group on your server from a copy, if its old server is gone" $
                     Recovering
@@ -191,6 +202,16 @@ serveParser =
             , metavar "PORT"
             , value 8080
             ]
+        <*> optional
+            ( setting
+                [ help "The address of this computer to listen on; 127.0.0.1 takes requests from this computer only (default: every address)"
+                , reader str
+                , option
+                , long "listen"
+                , env "REACTIVEGAS_LISTEN"
+                , metavar "ADDRESS"
+                ]
+            )
         <*> dataSetting "File holding every signed action; created if absent"
         <*> optional
             ( setting

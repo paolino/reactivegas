@@ -9,7 +9,7 @@ people, each with their own keys.
 -}
 module Main (main) where
 
-import Control.Concurrent (forkIO, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
+import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, finally, try)
 import Control.Monad (replicateM, replicateM_, when)
 import Data.Aeson (Value, decode, decodeFileStrict, withObject, (.:))
@@ -29,7 +29,7 @@ import KelGroups.Kel (kelPrefix)
 import Keri.Event (eventPrefix)
 import Keri.Kel qualified
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status410, status429, status503, statusCode)
+import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status410, status413, status429, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
@@ -39,6 +39,7 @@ import Stranger
 import System.Directory (copyFile, createDirectory, listDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
+import System.IO (hGetLine)
 import System.IO.Temp (withSystemTempDirectory)
 import System.Process
 import Test.Hspec
@@ -392,6 +393,120 @@ main = hspec $
             says w "anna" ["group", "show"] "oil, opened by me: voting"
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
             says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
+
+        it "waits for whoever reads the file, so that it can be copied while members sign" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            done <- newEmptyMVar
+            withConnection (folderOf w </> "group.db") $ \c -> do
+                execute_ c "BEGIN"
+                _ <- query c "SELECT count(*) FROM member_kel_events WHERE sn >= ?" (Only (0 :: Int)) :: IO [Only Int]
+                _ <- forkIO $ command w "anna" ["money", "deposit", "bruno", "1"] >>= putMVar done
+                threadDelay 2_000_000
+                waiting <- isEmptyMVar done
+                execute_ c "COMMIT"
+                waiting `shouldBe` True
+            (code, _, err) <- takeMVar done
+            (code, err) `shouldBe` (ExitSuccess, "")
+
+        it "backs up everything while members sign, and each backup serves the group" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let copy to = readProcessWithExitCode "reactivegas" ["backup", "--data", folder </> "group.db", "--to", to] ""
+                    numbered n = folder </> "backup-" <> show (n :: Int)
+                serving port folder $ \w -> do
+                    _ <- start w "anna" ["bruno"]
+                    signed <- newEmptyMVar
+                    _ <- forkIO $ replicateM 15 (command w "anna" ["money", "deposit", "bruno", "1"]) >>= putMVar signed
+                    for_ [1 .. 5] $ \n -> do
+                        (code, _, err) <- copy (numbered n)
+                        (code, err) `shouldBe` (ExitSuccess, "")
+                    results <- takeMVar signed
+                    [(code, err) | (code, _, err) <- results] `shouldBe` replicate 15 (ExitSuccess, "")
+                    (code, out, err) <- copy (folder </> "last")
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    lines out
+                        `shouldBe` [ "Copied to " <> folder </> "last" <> ":"
+                                   , "  group.db           the groups and everything signed"
+                                   , "  group.db.copies    the locked copies of identities"
+                                   , "  group.db.founders  who may create a group"
+                                   , "Each copy was opened and checked. What is signed from now on is not in them."
+                                   ]
+                    -- never over an earlier one
+                    (again, _, why) <- copy (folder </> "last")
+                    again `shouldBe` ExitFailure 1
+                    why `shouldSatisfy` ("already holds group.db" `isInfixOf`)
+                    (missing, _, none) <- readProcessWithExitCode "reactivegas" ["backup", "--data", folder </> "no.db", "--to", folder </> "none"] ""
+                    missing `shouldBe` ExitFailure 1
+                    none `shouldSatisfy` ("There is no server file" `isInfixOf`)
+                -- every one opens
+                for_ [1 .. 5] $ \n -> do
+                    other <- freePort
+                    serving other (numbered n) (const (pure ()))
+                -- and the last one is the group as it was
+                serving port (folder </> "last") $ \w ->
+                    says w{folderOf = folder} "bruno" ["group", "show"] "15.00"
+
+        it "says where the file is, and that a new one holds no group" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let shown = announced folder ["serve", "--port", show port, "--data", "group.db"]
+                    path = "Listening on port " <> show port <> ", keeping the group in " <> folder </> "group.db"
+                    new = "This file is new: the server starts with no group. If there should be some, stop it and give --data the file that holds them."
+                first <- shown
+                take 2 first `shouldBe` [path, new]
+                second <- shown
+                take 1 second `shouldBe` [path]
+                second `shouldSatisfy` notElem new
+
+        it "listens only where it is told to" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let reaches host =
+                        bracket (socket AF_INET Stream defaultProtocol) close $ \s ->
+                            either (const False) (const True)
+                                <$> (try (connect s (SockAddrInet port (tupleToHostAddress host))) :: IO (Either IOException ()))
+                    args more = ["serve", "--port", show port, "--data", folder </> "group.db"] <> more
+                _ <- announcedWith folder (args []) $ reaches (127, 0, 0, 2) >>= (`shouldBe` True)
+                said <- announcedWith folder (args ["--listen", "127.0.0.1"]) $ do
+                    reaches (127, 0, 0, 1) >>= (`shouldBe` True)
+                    reaches (127, 0, 0, 2) >>= (`shouldBe` False)
+                take 1 said `shouldSatisfy` all (("on port " <> show port <> " of 127.0.0.1 only") `isInfixOf`)
+                (code, _, err) <- readProcessWithExitCode "reactivegas" (args ["--listen", "203.0.113.7"]) ""
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` ("Cannot listen on 203.0.113.7" `isInfixOf`)
+
+        for_
+            [ (status429, "The server is busy or limits how often it is asked: wait a minute and try again.")
+            , (status503, "The server is busy or limits how often it is asked: wait a minute and try again.")
+            , (status413, "This is too large for the server, or for the web server in front of it.")
+            ]
+            $ \(status, sentence) ->
+                it ("says what a web server in front means by " <> show (statusCode status)) $ withServer $ \w ->
+                    standing (spare w) (\_ respond -> respond (responseLBS status [] "<html>no</html>")) $ \there -> do
+                        (code, _, err) <- command w "anna" ["join", "--server", there]
+                        code `shouldBe` ExitFailure 1
+                        err `shouldSatisfy` (sentence `isInfixOf`)
+                        err `shouldSatisfy` (not . ("hold together" `isInfixOf`))
+
+        it "says what became of a group the server did not take under its name" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let w = World folder ("http://127.0.0.1:" <> show port) port
+                    args more = ["serve", "--port", show port, "--data", folder </> "group.db"] <> more
+                    make = command w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+                _ <- announcedWith folder (args ["--name", "elsewhere.example"]) $ do
+                    member w "anna"
+                    (code, _, err) <- make
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` ("The group is not created" `isInfixOf`)
+                    err `shouldSatisfy` ("wrongServerName" `isInfixOf`)
+                    err `shouldSatisfy` ("run group create again" `isInfixOf`)
+                    says w "anna" ["group", "list"] "not created yet: The server does not answer to this address"
+                _ <- announcedWith folder (args []) $ do
+                    (code, _, err) <- make
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    says w "anna" ["group", "list"] "you are a member"
+                pure ()
 
         it "lists what moved each account, and the purchases that are over" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
@@ -1421,6 +1536,25 @@ standing port app use = do
         (forkIO (Warp.runSettings settings app))
         killThread
         (\_ -> takeMVar ready *> use ("http://127.0.0.1:" <> show port))
+
+{- | Run the server in this folder while the action runs, and give back what
+it said on starting.
+-}
+announcedWith :: FilePath -> [String] -> IO a -> IO [String]
+announcedWith folder args act =
+    withCreateProcess (proc "reactivegas" args){cwd = Just folder, std_out = CreatePipe} $ \_ out _ running -> do
+        handle <- maybe (fail "no output") pure out
+        let upTo = do
+                line <- hGetLine handle
+                if "Members reach it as" `isPrefixOf` line
+                    then pure [line]
+                    else (line :) <$> upTo
+        said <- upTo
+        _ <- act `finally` (terminateProcess running *> waitForProcess running)
+        pure said
+
+announced :: FilePath -> [String] -> IO [String]
+announced folder args = announcedWith folder args (pure ())
 
 -- | The headers a passer-on keeps.
 kept :: Request -> RequestHeaders

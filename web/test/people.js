@@ -19,7 +19,7 @@
     const p = await context.newPage();
     // refusals the page expects show here too
     p.on("console", (m) =>
-      m.type() === "error" && !/status of (401|403|404|409|410|422|429|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
+      m.type() === "error" && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
     p.on("pageerror", (e) => problems.push(name + ": " + e.message));
     await p.goto(at);
     return { name, p };

@@ -123,6 +123,8 @@ examples =
     , (["identity", "delete-copy"], [])
     , (["serve"], ["--port", "8080", "--data", "group.db"])
     , (["serve"], ["--port", "8080", "--data", "group.db", "--name", "gas.example.org"])
+    , (["serve"], ["--listen", "127.0.0.1", "--data", "group.db", "--name", "gas.example.org"])
+    , (["backup"], ["--data", "group.db", "--to", "backup-2026-12-24"])
     , (["founder", "allow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "disallow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "list"], ["--data", "group.db"])
