@@ -137,7 +137,7 @@ lean-money-histories-export:
     set -euo pipefail
     cd lean
     lake build Reactivegas.Step
-    lake env lean --run MoneyTraces.lean > ../coordinator/test/lean/money.jsonl
+    lake env lean MoneyTraces.lean > ../coordinator/test/lean/money.jsonl
 
 # The checked-in money histories are what the model says today
 lean-money-histories-verify:
@@ -145,7 +145,7 @@ lean-money-histories-verify:
     set -euo pipefail
     cd lean
     lake build Reactivegas.Step
-    lake env lean --run MoneyTraces.lean | cmp - ../coordinator/test/lean/money.jsonl
+    lake env lean MoneyTraces.lean | cmp - ../coordinator/test/lean/money.jsonl
 
 # Full CI pipeline
 # Every stage reports its invocation, exit and elapsed cost; nothing is

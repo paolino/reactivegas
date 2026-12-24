@@ -38,16 +38,22 @@ rec {
       }
       ''
         mkdir -p reactivegas/bin reactivegas/lib
-        ldd ${reactivegas}/bin/reactivegas | grep -o '/nix/store/[^ ]*' | sort -u \
+        # The program's own loader says which libraries it takes: loader and C
+        # library must be of the same version.
+        loader=$(patchelf --print-interpreter ${reactivegas}/bin/reactivegas)
+        "$loader" --list ${reactivegas}/bin/reactivegas \
+          | sed -n 's|.* => \(/nix/store/[^ ]*\).*|\1|p' | sort -u \
           | while read -r l; do cp -L "$l" reactivegas/lib/; done
+        cp -Lf "$loader" reactivegas/lib/ld-linux-x86-64.so.2
         chmod u+w reactivegas/lib/*
         cp ${reactivegas}/bin/reactivegas reactivegas/lib/reactivegas
         chmod u+w reactivegas/lib/reactivegas
         patchelf --remove-rpath reactivegas/lib/reactivegas
-        cp -r ${reactivegas}/share reactivegas/share
+        cp -r --no-preserve=mode ${reactivegas}/share reactivegas/share
         cat > reactivegas/bin/reactivegas <<'EOS'
         #!/bin/sh
-        here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd) || exit 1
+        me=$(readlink -f "$0" 2>/dev/null) || me=$0
+        here=$(cd "''${me%/*}/.." && pwd) || exit 1
         exec "$here/lib/ld-linux-x86-64.so.2" --library-path "$here/lib" "$here/lib/reactivegas" "$@"
         EOS
         chmod +x reactivegas/bin/reactivegas

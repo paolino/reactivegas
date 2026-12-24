@@ -13,7 +13,7 @@ Events and states are written as the program writes them. The generator prefers
 events that can be accepted in the state reached, and sometimes takes anything.
 
 ```sh
-cd lean && lake build Reactivegas && lake env lean --run MoneyTraces.lean
+cd lean && lake build Reactivegas && lake env lean MoneyTraces.lean
 ```
 
 One rule changed after this model was written and is left out: here a negative
@@ -256,12 +256,14 @@ def history : Nat → GroupView → State → Chance (List Json)
 def founders : GroupView :=
   { members := [person "anna" true, person "bruno" true, person "carla" true, person "dora" false] }
 
-end MoneyTraces
-
 /-- One history on each line. -/
-def main : IO Unit := do
+def histories : IO Unit := do
   let mut seed := 20261224
   for _ in List.range 40 do
-    let (steps, next) := (MoneyTraces.history 50 MoneyTraces.founders State.empty).run seed
+    let (steps, next) := (history 50 founders State.empty).run seed
     seed := next
     IO.println (Json.arr steps.toArray).compress
+
+end MoneyTraces
+
+#eval MoneyTraces.histories

@@ -11,7 +11,7 @@ let
     const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const journey = eval(fs.readFileSync("${script}", "utf8"));
     (async () => {
-      const browser = await chromium.launch();
+      const browser = await chromium.launch({ channel: "chromium" });
       try {
         const page = await browser.newPage();
         await page.goto(process.argv[2]);
