@@ -53,6 +53,8 @@ refused, not shown.
 - [Usage](usage.md): from an empty group to a paid purchase, in the page or by commands.
 - [Installation](installation.md): download the program and run a server.
 - [Commands](help.md): the help of every command.
+- [How the program works](design/program.md): what is stored, who checks what,
+  and what a server has to be trusted for.
 - [Releases](releases.md): what a release contains and how it is made.
 
 ## Where the code is

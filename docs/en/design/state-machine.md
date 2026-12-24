@@ -1,5 +1,8 @@
 # The reactivegas state machine
 
+This is a model, not the released program: for what the program does, and where
+it differs from this model, read [how the program works](program.md).
+
 This page describes the Lean model on `master`: the economic machine that
 manages a group's money, its purchases and its votes, and the way it sits on the
 group substrate. It is derived from the Lean sources under

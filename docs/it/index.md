@@ -54,6 +54,8 @@ mostrata.
 - [Uso](usage.md): da un gruppo vuoto a un acquisto pagato, nella pagina o con i comandi.
 - [Installazione](installation.md): scaricare il programma e avviare un server.
 - [Comandi](help.md): l'aiuto di ogni comando.
+- [How the program works](design/program.md): che cosa viene conservato, chi
+  controlla che cosa e per che cosa ci si deve fidare del server (in inglese).
 - [Releases](releases.md): che cosa contiene una versione e come si fa (in inglese).
 
 ## Dov'è il codice
