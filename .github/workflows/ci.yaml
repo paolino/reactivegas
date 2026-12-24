@@ -217,8 +217,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # What both kinds of check read. Contents are named by their git ids.
-          both=(lean scripts nix justfile flake.nix flake.lock .gitignore .gitattributes .github/workflows/ci.yaml)
+          # What both kinds of check read; the release scripts are not part of it.
+          # Contents are named by their git ids.
+          both=(lean scripts ':(exclude)scripts/release' nix justfile flake.nix flake.lock .gitignore .gitattributes .github/workflows/ci.yaml)
           sim_files=('economics-simulator*' "${both[@]}")
           files() { git ls-files -s --error-unmatch -- "$@"; }
           # The simulator gates require the commits they pin to be ancestors of
