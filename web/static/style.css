@@ -45,3 +45,9 @@ summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 
 summary .who { font-weight: 600; overflow-wrap: anywhere; }
 summary .note { grid-column: 1 / -1; }
 .proposal { border-top: 1px solid var(--line); padding: .5rem 0; }
+/* what moved the money, and the purchases that are over: one block a line */
+.past { list-style: none; margin: 0; padding: 0; }
+.past li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; border-top: 1px solid var(--line); padding: .5rem 0; }
+.past .what { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.past .amount { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.past .after { grid-column: 2; text-align: right; }

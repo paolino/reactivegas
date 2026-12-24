@@ -122,6 +122,7 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
 | dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
 | proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
+| vedere che cosa ha mosso il tuo denaro | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente, e **Acquisti conclusi** dice che cosa si è comprato e quanto ha pagato ciascuno; per la cassa comune, **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
 | passare a un altro dei tuoi gruppi | **Apri**, sotto **I tuoi gruppi** |
 | lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
@@ -266,6 +267,19 @@ Elenca i membri con i loro conti e i contanti che tiene ogni responsabile, la
 cassa comune, gli acquisti e le proposte aperte, e le regole del gruppo. Dopo i
 comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
 130.50 in contanti, che è la somma dei tre.
+
+### Che cosa ha mosso il denaro
+
+```console
+$ reactivegas --home bruno money history
+$ reactivegas --home bruno purchase history
+```
+
+Il primo elenca che cosa ha mosso il conto di Bruno, dal più recente: il
+giorno, la cifra, il conto dopo e che cosa è successo. Aggiungi il nome di un
+membro per il suo, o `--fund` per la cassa comune. Il secondo elenca gli
+acquisti pagati o annullati, con quanto ha pagato o riavuto ciascuno. Tutto si
+ricava dalla storia firmata che ogni membro legge già.
 
 ### La cassa comune
 

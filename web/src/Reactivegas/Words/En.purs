@@ -3,6 +3,7 @@ module Reactivegas.Words.En (en) where
 import Prelude
 
 import Reactivegas.Model (showAmount)
+import Reactivegas.Past.Words as Past
 import Reactivegas.Words (Words)
 
 en :: Words
@@ -12,6 +13,7 @@ en =
   , language: "Language"
   , working: "working…"
   , choose: "choose…"
+  , past: Past.en
   , amount: showAmount
   , nobody: "nobody"
   , day: \n -> counted n "day" "days"

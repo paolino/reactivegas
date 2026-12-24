@@ -137,6 +137,9 @@ import Reactivegas.Identity (
  )
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
+import Reactivegas.Money (Pledge (..))
+import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
+import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
@@ -467,7 +470,7 @@ wire =
 
 -- | A group and its money at a time, for pages and scripts.
 encodeGroup :: Seen -> [Pair] -> Value
-encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} more =
+encodeGroup seen@Seen{time, latest = g, money = m, notCounted, comesFrom} more =
     object $
         more
             <> [ "time" .= time
@@ -480,8 +483,54 @@ encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} more =
                , "money" .= encodeMoney m
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
                , "comesFrom" .= comesFrom
+               , "movements" .= map movement (movements past)
+               , "over" .= map ended (over past)
                ]
   where
+    past = Movements.history seen
+    movement Movement{movedAt, movedBy, cause, entries} =
+        object $
+            [ "time" .= movedAt
+            , "by" .= movedBy
+            , "lines" .= [object ["account" .= account, "amount" .= amount, "after" .= balanceAfter] | Line{account, amount, balanceAfter} <- entries]
+            ]
+                <> happened cause
+    -- the names by which the page says what happened
+    happened = \case
+        Deposited -> named "deposit" Nothing Nothing Nothing
+        Withdrawn -> named "withdrawal" Nothing Nothing Nothing
+        Donated -> named "donation" Nothing Nothing Nothing
+        Shared -> named "share" Nothing Nothing Nothing
+        Pledged p -> named "pledge" (Just p) Nothing Nothing
+        PledgeChanged p -> named "pledgeChanged" (Just p) Nothing Nothing
+        PledgeRefused p -> named "pledgeRefused" (Just p) Nothing Nothing
+        PurchaseCancelled p why -> named "cancelled" (Just p) (Just (cancelledBy why)) Nothing
+        CashTaken who how -> named "cashTaken" Nothing (Just (lost how)) (Just who)
+        AccountToFund who -> named "accountToFund" Nothing Nothing (Just who)
+    named what purchase why who =
+        [ "what" .= (what :: Text)
+        , "purchase" .= (purchase :: Maybe Text)
+        , "why" .= (why :: Maybe Text)
+        , "who" .= (who :: Maybe Text)
+        ]
+    cancelledBy = \case
+        ByBuyer -> "buyer"
+        ByVote -> "vote"
+        BuyerGone how -> lost how
+    lost = \case
+        LeftGroup -> "left"
+        NotAdminAnyMore -> "notAdmin"
+    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
+        object
+            [ "purchase" .= overPurchase
+            , "buyer" .= boughtBy
+            , "time" .= overAt
+            , "by" .= overBy
+            , "why" .= case outcome of
+                Paid -> Nothing
+                Cancelled why -> Just (cancelledBy why :: Text)
+            , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
+            ]
     proposal Proposal{proposalId, proposer, mutation, approvals, due} =
         object
             [ "proposal" .= proposalId

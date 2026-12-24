@@ -76,6 +76,7 @@
         people = ../web/test/people.js;
             moving = ../web/test/moving.js;
         waiting = ../web/test/waiting.js;
+        moved = ../web/test/moved.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;

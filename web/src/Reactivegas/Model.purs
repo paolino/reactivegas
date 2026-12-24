@@ -36,6 +36,7 @@ import Data.Number as Number
 import Data.String as String
 import Foreign.Object (Object)
 import Foreign.Object as Object
+import Reactivegas.Past as Past
 
 type Target = { t :: String, purchase :: Maybe String, amount :: Maybe Number }
 
@@ -90,6 +91,8 @@ type View =
   , comesFrom :: Maybe String
   -- | Where the group is opened now, if it has moved from this server
   , movedTo :: Maybe String
+  , movements :: Array Past.Movement
+  , over :: Array Past.Over
   , money ::
       { commonFund :: Number
       , stalled :: Boolean
