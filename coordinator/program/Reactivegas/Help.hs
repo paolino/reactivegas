@@ -1,0 +1,128 @@
+{- |
+Module      : Reactivegas.Help
+Description : What the program says about itself
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+The option parser prints the commands and their options. This adds what it
+does not know: the identity of the build, examples, exit statuses, and the
+command somebody probably meant.
+-}
+module Reactivegas.Help
+    ( identityLine
+    , epilogue
+    , suggestion
+    ) where
+
+import Data.List (isPrefixOf, minimumBy)
+import Data.Ord (comparing)
+import Data.Version (Version, showVersion)
+
+identityLine :: Version -> String
+identityLine v = "reactivegas " <> showVersion v <> " (commit " <> shown <> ")"
+  where
+    shown = if "@" `isPrefixOf` commit then "unknown, built by hand" else commit
+
+{- | Forty bytes the packaging overwrites with the commit it builds, so that
+a new commit does not recompile the program.
+-}
+commit :: String
+commit = "@the-commit-goes-here-when-it-is-packed@"
+{-# NOINLINE commit #-}
+
+-- | What follows the options in the help of a command.
+epilogue :: [String] -> [String]
+epilogue path = case path of
+    [] ->
+        [ "Examples:"
+        , "  reactivegas serve --port 8080 --data group.db"
+        , "  reactivegas join --server https://gas.example.org"
+        , "  reactivegas group --help"
+        , ""
+        , "Exit status:"
+        , "  0  done"
+        , "  1  refused by the group's rules or by the server, or no answer"
+        , "  2  the command was not understood"
+        ]
+    _ | null found -> []
+    _ -> "Examples:" : map ("  reactivegas " <>) found
+  where
+    found = [unwords (p <> e) | (p, e) <- examples, path `isPrefixOf` p]
+
+examples :: [([String], [String])]
+examples =
+    [ (["join"], ["--server", "https://gas.example.org"])
+    , (["group", "show"], [])
+    , (["group", "show"], ["--json"])
+    , (["group", "create"], ["--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"])
+    , (["group", "use"], ["FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE"])
+    , (["group", "add"], ["FIQoTLVdsjynrf993UQ0nOBTTSAOFkaUOsM-b5dUA9Sl"])
+    , (["group", "remove"], ["bruno"])
+    , (["group", "make-admin"], ["bruno"])
+    , (["group", "unmake-admin"], ["bruno"])
+    , (["group", "choose-admin"], ["carla"])
+    , (["group", "change-rules"], ["--majority", "at-least-2/3", "--silence", "30d", "--wait", "7d"])
+    , (["group", "approve"], ["FHwg0645wu"])
+    , (["group", "present"], [])
+    , (["group", "leave"], [])
+    , (["money", "deposit"], ["bruno", "50"])
+    , (["money", "withdraw"], ["bruno", "12.50"])
+    , (["money", "collect"], ["bruno", "100"])
+    , (["money", "donate"], ["5"])
+    , (["purchase", "open"], ["oil"])
+    , (["purchase", "pledge"], ["oil", "20"])
+    , (["purchase", "change"], ["oil", "15"])
+    , (["purchase", "accept"], ["oil", "bruno"])
+    , (["purchase", "refuse"], ["oil", "bruno"])
+    , (["purchase", "ask"], ["oil"])
+    , (["purchase", "vote"], ["oil", "yes"])
+    , (["purchase", "pay"], ["oil"])
+    , (["purchase", "cancel"], ["oil"])
+    , (["share", "ask"], ["2"])
+    , (["share", "vote"], ["2", "yes"])
+    , (["share", "pay"], ["2"])
+    , (["name"], ["FIQoTLVdsj", "bruno"])
+    , (["whoami"], [])
+    , (["new-key"], [])
+    , (["serve"], ["--port", "8080", "--data", "group.db"])
+    ]
+
+-- | The command nearest to one that does not exist.
+suggestion :: [String] -> Maybe String
+suggestion = go [] . filter (not . ("-" `isPrefixOf`))
+  where
+    go _ [] = Nothing
+    go before (word : rest)
+        | null known = Nothing
+        | word `elem` known = go (before <> [word]) rest
+        | distance word nearest <= 1 + length nearest `div` 3 =
+            Just (unwords ("reactivegas" : before <> [nearest]))
+        | otherwise = Nothing
+      where
+        known = [p !! n | (p, _) <- examples, length p > n, take n p == before]
+        n = length before
+        nearest = minimumBy (comparing (distance word)) known
+
+-- | How many letters to insert, delete, change or swap with the next.
+distance :: String -> String -> Int
+distance a b = at (length a) (length b)
+  where
+    at i j
+        | i == 0 = j
+        | j == 0 = i
+        | otherwise = table !! i !! j
+    table = [[cost i j | j <- [0 .. length b]] | i <- [0 .. length a]]
+    cost 0 j = j
+    cost i 0 = i
+    cost i j =
+        minimum $
+            [ at (i - 1) j + 1
+            , at i (j - 1) + 1
+            , at (i - 1) (j - 1) + (if a !! (i - 1) == b !! (j - 1) then 0 else 1)
+            ]
+                <> [ at (i - 2) (j - 2) + 1
+                   | i > 1
+                   , j > 1
+                   , a !! (i - 1) == b !! (j - 2)
+                   , a !! (i - 2) == b !! (j - 1)
+                   ]

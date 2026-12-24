@@ -86,6 +86,7 @@ executable reactivegas
     Paths_reactivegas_coordinator
     Reactivegas.Amount
     Reactivegas.Client
+    Reactivegas.Help
     Reactivegas.Home
     Reactivegas.Options
     Reactivegas.Report
