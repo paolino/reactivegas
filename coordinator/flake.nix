@@ -75,6 +75,7 @@
         languages = ../web/test/languages.js;
         people = ../web/test/people.js;
             moving = ../web/test/moving.js;
+            newcomer = ../web/test/newcomer.js;
         waiting = ../web/test/waiting.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;

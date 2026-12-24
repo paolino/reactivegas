@@ -42,6 +42,8 @@ data Missing
   | FundShort Number
   | LastAdmin
   | EmptyAccount
+  | EmptyAccountAdmin
+  | EmptyAccountOnlyAdmin
   | NobodyElse
   | NothingHeld
 
@@ -62,8 +64,16 @@ pledge :: View -> String -> Purchase -> Offer
 pledge v me p
   | not (Array.elem me v.members) || Object.member me p.accepted || Object.member me p.pending = NotYours
   | v.money.stalled = Lacking FundNegative
-  | at me v.money.accounts <= 0.0 = Lacking EmptyAccount
+  | at me v.money.accounts <= 0.0 = Lacking (emptied v me)
   | otherwise = Offered
+
+-- | Nobody records their own cash: what an empty account needs depends on who
+-- | has it.
+emptied :: View -> String -> Missing
+emptied v me
+  | not (isAdmin v me) = EmptyAccount
+  | v.admins == [ me ] = EmptyAccountOnlyAdmin
+  | otherwise = EmptyAccountAdmin
 
 accept :: View -> String -> Purchase -> Offer
 accept v me p

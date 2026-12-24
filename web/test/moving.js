@@ -28,7 +28,11 @@ async (page, there, allow, people, T) => {
     return Buffer.concat(chunks);
   };
   const given = (name, buffer) => ({ name, mimeType: "application/json", buffer });
+  // what restores or restarts is closed on the first screen
+  const unfold = (w, title) =>
+    card(w, title).locator("details:not([open]) > summary").evaluateAll((all) => all.forEach((one) => one.click()));
   const start = async (w, bytes) => {
+    await unfold(w, T.moved.startTitle);
     await w.p.locator("input[name=group-file]").setInputFiles(given("group.json", bytes));
     await press(w, T.moved.startTitle, T.moved.start);
   };
@@ -40,6 +44,7 @@ async (page, there, allow, people, T) => {
   };
   // on the page of somebody this browser does not know yet
   const openIdentity = async (w, bytes) => {
+    await unfold(w, T.join.already);
     await w.p.locator("input[name=open-file]").setInputFiles(given("identity.json", bytes));
     await w.p.locator("input[name=open-password]").fill(password);
     await press(w, T.join.already, T.identity.openFile);

@@ -85,6 +85,7 @@ type Words =
       , name :: String
       , yourIdentifier :: String
       , sendRequest :: String
+      , willBeAsked :: String
       , copyRequest :: String
       , notAdded :: String
       , notSent :: String
@@ -117,6 +118,7 @@ type Words =
       , otherwise :: String -> String
       , identifier :: String
       , lookAgain :: String
+      , notYet :: String
       , also :: String
       , ownServer :: String
       , ownServerAt :: String
@@ -135,6 +137,9 @@ type Words =
       , everyone :: String
       , silence :: String
       , wait :: String
+      , needsHelp :: String
+      , silenceHelp :: String
+      , waitHelp :: String
       -- a threshold: more than, or at least, this fraction
       , threshold :: Boolean -> String -> String
       , aPurchaseNeeds :: String -> String
@@ -146,6 +151,9 @@ type Words =
       , stalled :: String
       , outside :: String
       , youHold :: String -> String
+      , putMoney :: String
+      , anotherRecords :: String
+      , secondAdmin :: String
       , silent :: String
       , present :: String
       }
@@ -205,6 +213,7 @@ type Words =
       , voteOn :: String -> String
       , saidYes :: String -> String
       , returnIt :: String
+      , whose :: String
       }
   , proposals ::
       { title :: String
@@ -212,6 +221,7 @@ type Words =
       , by :: String -> String -> String
       , takesEffect :: String -> String
       , approve :: String
+      , yoursCounts :: String
       , remove :: String -> String
       , grant :: String -> String
       , revoke :: String -> String
@@ -246,6 +256,8 @@ type Words =
       , leaveChanged :: String
       , leaveNow :: String
       , stay :: String
+      , leavingNothing :: String
+      , sameIdentifier :: String
       }
   , missing ::
       { pledgesWaiting :: String
@@ -253,6 +265,8 @@ type Words =
       , fundShort :: String -> String
       , lastAdmin :: String
       , emptyAccount :: String
+      , emptyAccountAdmin :: String
+      , emptyAccountOnlyAdmin :: String
       , nobodyElse :: String
       , nothingHeld :: String
       }

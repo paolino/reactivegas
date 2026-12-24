@@ -47,7 +47,7 @@ mostrata.
 | Parola | Nel programma | Significato |
 | --- | --- | --- |
 | membro | member | chi ha un conto nel gruppo |
-| responsabile | admin | un membro che può anche tenere la cassa, aprire acquisti e votare |
+| responsabile | admin | un membro che può anche tenere i contanti del gruppo, aprire acquisti e votare |
 | referente | buyer | il responsabile che ha aperto un acquisto |
 | conto | account | quanto il gruppo ti deve |
 | impegno | pledge | la parte del tuo conto messa da parte per un acquisto |

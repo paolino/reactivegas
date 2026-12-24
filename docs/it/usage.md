@@ -19,10 +19,14 @@ sono quelli della pagina in italiano. Il programma parla inglese.
 
 - Un **membro** (*member*) ha un conto presso il gruppo: quanto il gruppo gli
   deve.
-- Un **responsabile** (*admin*) è un membro che può anche tenere la cassa, aprire
-  acquisti e votare.
+- Un **responsabile** (*admin*) è un membro che può anche tenere i contanti del
+  gruppo, aprire acquisti e votare.
 - Il **referente** (*buyer*) di un acquisto è il responsabile che l'ha aperto:
   accetta gli impegni e paga il fornitore.
+
+Ci sono due cose da non confondere. I **contanti del gruppo** sono quelli che un
+responsabile tiene in mano per gli altri. La **cassa comune** è denaro di tutto il
+gruppo, non di un membro.
 
 ## Un acquisto, dall'inizio alla fine
 
@@ -86,6 +90,16 @@ modulo c'è il tuo identificativo: manda quello.
    persona**.
 4. Il nuovo membro preme **Rileggi**.
 
+Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
+identificativo, che vede sullo schermo insieme alla richiesta.
+
+### I tuoi contanti
+
+Nessuno registra i propri contanti: quelli di un responsabile li registra un altro
+responsabile. Se sei l'unico, prima nomina responsabile un membro: apri la sua riga
+sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
+**Proposte**. Poi dai a lui i tuoi contanti.
+
 Un gruppo lo leggono solo i suoi membri. A chi non lo è, o non lo è più, il server
 non dà nulla. Ciò che si scrive sul denaro è chiuso con una chiave, quindi non lo
 legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
@@ -93,7 +107,7 @@ proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
 [chi legge che cosa](design/program.md#who-reads-what)).
 
 Un nuovo membro legge tutto dall'inizio. Finché non firma qualcosa un membro diverso
-da voi due, la pagina dice: "Quello che vedi qui viene solo da Anna, finché qualcun
+da voi due, la pagina dice, per cominciare: "Quello che vedi qui viene solo da Anna, finché qualcun
 altro non firma qualcosa.", e `group show` lo dice in inglese. Tutta la storia te
 l'ha data chi ti ha fatto entrare, e nessun altro l'ha ancora confermata. In un
 gruppo di due la frase resta.
@@ -109,7 +123,7 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | nominare un responsabile | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
 | registrare i contanti che un membro ti dà | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
 | restituire denaro a un membro | lo stesso, poi **Ho restituito contanti** |
-| prendere in consegna la cassa di un altro responsabile | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato la cassa del gruppo** |
+| prendere in consegna i contanti di un altro responsabile | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
 | aprire un acquisto | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
 | partecipare a un acquisto | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Accetta** o **Rifiuta** |
@@ -237,7 +251,7 @@ $ reactivegas --home bruno purchase vote oil yes
 $ reactivegas --home anna purchase pay oil
 ```
 
-L'acquisto si paga dalla cassa del referente. Anna prende poi in consegna i
+L'acquisto si paga con i contanti che tiene il referente. Anna prende poi in consegna i
 contanti che tiene Bruno:
 
 ```console
@@ -408,7 +422,7 @@ può fare, e non resta registrata. La pagina lo dice nella sua lingua, il progra
 in inglese. Per esempio, un impegno più grande del conto:
 
 ```text
-Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
+Refused: The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it. A group's only admin first makes a second one, with reactivegas group make-admin NAME (balanceTooLow)
 ```
 
 ### Registrato, ma non conta
