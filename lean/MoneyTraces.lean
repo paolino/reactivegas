@@ -785,6 +785,13 @@ def directed : List Directed :=
           ++ [ (1, .money "anna" (.openBound "r" .collective (.permission 0)))
              , (1, .money "anna" (.cast "r" .dissent))
              , (1, .money "anna" (.grantPermission 0)) ] }
+  , { shows := "a question asked again and withdrawn takes the earlier yes back"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.renounce "r"))
+             , (1, .money "anna" (.grantPermission 0)) ] }
   , { shows := "after a no, the buyer can still pay a purchase already ready"
     , moves :=
         pledged
