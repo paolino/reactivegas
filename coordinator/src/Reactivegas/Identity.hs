@@ -26,9 +26,15 @@ module Reactivegas.Identity (
     inception,
     rotation,
     interaction,
+
+    -- * Other texts
+    holdsKey,
+    holdsNext,
+    signText,
+    signedText,
 ) where
 
-import Control.Monad ((>=>))
+import Control.Monad (guard, (>=>))
 import Crypto.Error (maybeCryptoError)
 import Crypto.PubKey.Ed25519 qualified as Ed
 import Crypto.Random (getRandomBytes)
@@ -41,10 +47,11 @@ import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text.Encoding qualified as TE
 import KelGroups.Kel (MemberKel, currentKeys, kelEvents, kelPrefix, tip)
+import Keri.Cesr.Decode qualified as Cesr
 import Keri.Cesr.DerivationCode (DerivationCode (..))
 import Keri.Cesr.Encode qualified as Cesr
 import Keri.Cesr.Primitive (Primitive (..))
-import Keri.Crypto.Ed25519 (KeyPair (..), publicKeyBytes, sign)
+import Keri.Crypto.Ed25519 (KeyPair (..), publicKeyBytes, publicKeyFromBytes, sign, verify)
 import Keri.Event (
     Event (..),
     InceptionData (..),
@@ -94,20 +101,28 @@ commitment :: Seed -> Text
 commitment = either error id . commitKey . publicKeyText
 
 signed :: Seed -> Event -> SignedEvent
-signed (Seed kp) event =
-    SignedEvent
-        { event
-        , signatures =
-            [
-                ( 0
-                , Cesr.encode
-                    Primitive
-                        { code = Ed25519Sig
-                        , raw = sign kp (serializeEvent event)
-                        }
-                )
-            ]
-        }
+signed seed event =
+    SignedEvent{event, signatures = [(0, signature seed (serializeEvent event))]}
+
+signature :: Seed -> ByteString -> Text
+signature (Seed kp) text =
+    Cesr.encode Primitive{code = Ed25519Sig, raw = sign kp text}
+
+-- | Sign with the key in use, if it is among these.
+signText :: [Seed] -> ByteString -> MemberKel -> Maybe Text
+signText seeds text kel = (`signature` text) <$> find (isCurrent kel) seeds
+
+-- | Whether the key a history has in use signed this.
+signedText :: MemberKel -> ByteString -> Text -> Bool
+signedText kel text given = fromMaybe False $ do
+    [key] <- Just (fst (currentKeys kel))
+    Primitive{code = Ed25519PubKey, raw = public} <- right (Cesr.decode key)
+    Primitive{code = Ed25519Sig, raw = bytes} <- right (Cesr.decode given)
+    verified <- right (publicKeyFromBytes public)
+    guard (verify verified text bytes)
+    pure True
+  where
+    right = either (const Nothing) Just
 
 -- | The first event of an identity, committing to the key after it.
 inception :: Seed -> Seed -> SignedEvent
@@ -155,6 +170,16 @@ interaction seeds anchor kel = do
                 , ixPriorDigest = tip kel
                 , ixAnchors = [anchor]
                 }
+
+-- | Whether the key in use is among these.
+holdsKey :: [Seed] -> MemberKel -> Bool
+holdsKey seeds kel = any (isCurrent kel) seeds
+
+{- | Whether the key after it is too. A copy made while a key was being
+replaced can lack it: it signs, and cannot replace the key.
+-}
+holdsNext :: [Seed] -> MemberKel -> Bool
+holdsNext seeds kel = any ((== committed kel) . pure . commitment) seeds
 
 isCurrent :: MemberKel -> Seed -> Bool
 isCurrent kel seed = fst (currentKeys kel) == [publicKeyText seed]

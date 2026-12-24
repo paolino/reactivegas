@@ -1,0 +1,13 @@
+Usage: reactivegas identity save FILE
+
+Write it to a file, locked with a password
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The file to write; it must not exist
+  argument: FILE
+
+Examples:
+  reactivegas identity save anna.identity

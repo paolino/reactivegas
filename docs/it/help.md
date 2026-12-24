@@ -224,6 +224,42 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/new-key.txt"
 ```
 
+## reactivegas identity
+
+```text
+--8<-- "coordinator/test/help/identity.txt"
+```
+
+## reactivegas identity save
+
+```text
+--8<-- "coordinator/test/help/identity-save.txt"
+```
+
+## reactivegas identity load
+
+```text
+--8<-- "coordinator/test/help/identity-load.txt"
+```
+
+## reactivegas identity upload
+
+```text
+--8<-- "coordinator/test/help/identity-upload.txt"
+```
+
+## reactivegas identity download
+
+```text
+--8<-- "coordinator/test/help/identity-download.txt"
+```
+
+## reactivegas identity delete-copy
+
+```text
+--8<-- "coordinator/test/help/identity-delete-copy.txt"
+```
+
 ## reactivegas serve
 
 ```text

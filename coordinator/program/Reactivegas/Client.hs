@@ -19,10 +19,14 @@ module Reactivegas.Client (
     announce,
     submit,
     holdsEvent,
+    fetchCopy,
+    CopyState (..),
+    copyState,
+    changeCopy,
 ) where
 
 import Control.Exception (try)
-import Data.Aeson (FromJSON (..), eitherDecode, withObject, (.:))
+import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, withObject, (.:))
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
@@ -175,6 +179,34 @@ action is not in the histories afterwards.
 -}
 submit :: Server -> SignedEvent -> IO (Either Problem ())
 submit server = post server "/actions"
+
+newtype Copy = Copy Text
+
+instance FromJSON Copy where
+    parseJSON = withObject "copy" $ \o -> Copy <$> o .: "copy"
+
+-- | The locked identity left in a place, if any.
+fetchCopy :: Server -> Text -> IO (Either Problem (Maybe Text))
+fetchCopy server place = do
+    answer <- request server ("/copies/" <> place) Nothing
+    pure $ case answer of
+        Left (Refused "noCopy" _) -> Right Nothing
+        _ -> answer >>= believe . eitherDecode >>= \(Copy c) -> Right (Just c)
+
+-- | Whether a member left a copy, and when it was last changed (0 if never).
+data CopyState = CopyState {hasCopy :: Bool, changedAt :: Integer}
+
+instance FromJSON CopyState where
+    parseJSON = withObject "copy" $ \o -> CopyState <$> o .: "copy" <*> o .: "time"
+
+copyState :: Server -> Text -> IO (Either Problem CopyState)
+copyState server who = do
+    answer <- request server ("/copies/of/" <> who) Nothing
+    pure $ answer >>= believe . eitherDecode
+
+-- | Send a signed change of one's own copy.
+changeCopy :: Server -> Value -> IO (Either Problem ())
+changeCopy server change = fmap (const ()) <$> request server "/copies" (Just (encode change))
 
 post :: Server -> Text -> SignedEvent -> IO (Either Problem ())
 post server path event =

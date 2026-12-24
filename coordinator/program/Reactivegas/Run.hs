@@ -16,18 +16,21 @@ module Reactivegas.Run (
 ) where
 
 import Control.Concurrent (threadDelay)
-import Control.Exception (Exception, throwIO)
-import Control.Monad (replicateM_, unless, when)
-import Data.Aeson (object, (.=))
+import Control.Exception (Exception, bracket_, throwIO)
+import Control.Monad (mfilter, unless, when, (>=>))
+import Crypto.Random (getRandomBytes)
+import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
+import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (for_)
-import Data.List (find)
+import Data.List (find, nub)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
+import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Group (
     Config (Config),
@@ -47,8 +50,10 @@ import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, withFounders)
 import Reactivegas.Home (Home (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Home qualified as Home
-import Reactivegas.Identity (inception, interaction, newSeed, rotation)
+import Reactivegas.Identity (holdsKey, holdsNext, inception, interaction, newSeed, rotation)
 import Reactivegas.Json (encodeEvent, encodeMoney)
+import Reactivegas.Locked (Kept (Kept, secrets), Opener (place), lock, open, opener, seal, signChange, unlock)
+import Reactivegas.Locked qualified as Locked
 import Reactivegas.Money (
     Authorization (..),
     Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash),
@@ -61,6 +66,7 @@ import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
     GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, MakeAdmin, Show', UnmakeAdmin, Use),
+    IdentityCommand (..),
     Majority (..),
     MoneyCommand,
     Options (Options),
@@ -72,7 +78,8 @@ import Reactivegas.Options qualified as Options
 import Reactivegas.Report (describe, report)
 import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
-import System.Directory (doesFileExist)
+import System.Directory (doesFileExist, doesPathExist)
+import System.IO (hFlush, hIsTerminalDevice, hSetEcho, stderr, stdin)
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -101,6 +108,7 @@ run (Options folder' command) = do
             i <- if T.length who == 44 then pure who else resolve h others who
             keep folder $ \h' -> h'{names = Map.insert i name (names h')}
             T.putStrLn (name <> " is " <> i)
+        InIdentity c -> inIdentity folder c
         InGroup c -> known folder >>= \h -> inGroup folder h c
         InMoney c -> known folder >>= (`inMoney` c)
         InPurchase c -> known folder >>= (`inPurchase` c)
@@ -174,22 +182,200 @@ keep folder change =
 
 {- | Replace the key in use and the one after it. A lost device holds both:
 the first rotation puts in use the one it has, only the second one a new one.
+Nor does it hold the password of the copy on the server, which gets the new
+keys: that is asked for each time, and kept nowhere.
 -}
 changeKey :: FilePath -> Home -> IO ()
 changeKey folder h = do
     server <- connect (Home.server h)
-    replicateM_ 2 (rotate server)
+    (first, second) <- (,) <$> newSeed <*> newSeed
+    let rotate known' next = do
+            kel <- believed (fetchHistory server (identity h))
+            maybe wrongKeys pure (rotation (seeds known') next kel)
+    _ <- rotate h first
+    copied <- hasCopy <$> believed (copyState server (identity h))
+    by <- if copied then Just <$> openerOfCopy server else pure Nothing
+    -- Saved, here and in the copy, before they are announced: no interruption
+    -- can lose them.
+    keep folder $ \h' -> h'{seeds = seeds h' <> [first, second]}
+    saved <- known folder
+    for_ by $ \o -> putCopy saved o
+    for_ [first, second] $ rotate saved >=> believed . announce server
     T.putStrLn "Your key was replaced. The old one signs nothing any more, on any device."
+    T.putStrLn "A file saved before no longer works: write a new one with identity save."
+    -- Another device may have put another copy in its place meanwhile
+    whole <- case by of
+        Just o ->
+            either (const False) (maybe False (\k -> all (`elem` secrets k) [first, second]) . (>>= open o))
+                <$> fetchCopy server (place o)
+        -- or the first one
+        Nothing -> either (const False) (not . hasCopy) <$> copyState server (identity h)
+    unless whole $
+        stop "But a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again with identity upload."
   where
-    rotate server = do
-        kel <- believed (fetchHistory server (identity h))
-        fresh <- newSeed
-        -- Read again: the first of the two saved a key
-        saved <- seeds <$> known folder
-        event <- maybe (stop "The keys kept here are not the ones in use.") pure $ rotation saved fresh kel
-        -- Saved before it is announced: no interruption can lose it.
-        keep folder $ \h' -> h'{seeds = seeds h' <> [fresh]}
-        believed (announce server event)
+    openerOfCopy server = do
+        T.putStrLn "Your copy on the server gets the new key too."
+        name <- askLine "Its name: "
+        password <- askPassword "Its password: "
+        by <- maybe wrongPassword pure (opener (normalize NFKC name) password)
+        found <- believed (fetchCopy server (place by))
+        when (isNothing found) $
+            stop
+                "There is no copy for this name and password, and your key was not replaced. Try again, or delete the copy first with identity delete-copy."
+        pure by
+
+wrongKeys :: IO a
+wrongKeys =
+    stop
+        "Your key was replaced on another computer or browser. Bring the new one here with identity download, or identity load."
+
+-- --------------------------------------------------------
+-- The identity on other computers and browsers
+-- --------------------------------------------------------
+
+inIdentity :: FilePath -> IdentityCommand -> IO ()
+inIdentity folder = \case
+    Save file -> do
+        h <- known folder
+        there <- doesPathExist file
+        when there $ stop (T.pack file <> " is already there.")
+        password <- newPassword
+        salt <- getRandomBytes 16
+        nonce <- getRandomBytes 24
+        locked <- maybe (stop "The identity could not be locked.") pure (lock salt nonce password (kept h))
+        LB.writeFile file (encode locked)
+        T.putStrLn ("Your identity is in " <> T.pack file <> ". Whoever has this file and the password signs as you.")
+        T.putStrLn "Nobody can recover the password."
+    Load address file -> do
+        content <- LB.readFile file
+        value <- maybe (stop (T.pack file <> " is not a locked identity.")) pure (decode content)
+        password <- askPassword "Password: "
+        k <- maybe wrongPassword pure (unlock password value)
+        settle folder address k
+    Upload name -> do
+        h <- known folder
+        password <- newPassword
+        by <- maybe wrongPassword pure (opener (normalize NFKC name) password)
+        putCopy h by
+        T.putStrLn "A locked copy of your identity is on the server. Open it anywhere with this name and password."
+        T.putStrLn "Nobody can recover the password."
+    Download address name -> do
+        server <- connect address
+        password <- askPassword "Password: "
+        by <- maybe wrongPassword pure (opener (normalize NFKC name) password)
+        found <- believed (fetchCopy server (place by))
+        sealed <- maybe (stop "There is no copy for this name and password.") pure found
+        k <- maybe wrongPassword pure (open by sealed)
+        settle folder address k
+    DeleteCopy -> do
+        h <- known folder
+        server <- connect (Home.server h)
+        there <- believed (copyState server (identity h))
+        unless (hasCopy there) $ stop "You have no copy on the server."
+        changeMyCopy h (changedAt there) "" Nothing >>= believed . pure
+        T.putStrLn "The copy on the server is deleted. Your identity is still here."
+  where
+    newPassword = do
+        one <- askPassword "Password (several words are better than one): "
+        when (T.null one) $ stop "No password was given."
+        two <- askPassword "The same again: "
+        unless (one == two) $ stop "The two are different."
+        pure one
+
+kept :: Home -> Kept
+kept Home{identity, seeds, names} = Kept{Locked.identity = identity, secrets = seeds, Locked.names = names}
+
+-- | Use here an identity that was opened, beside what is already here of it.
+settle :: FilePath -> Text -> Kept -> IO ()
+settle folder address k = do
+    server <- connect address
+    kel <- believed (fetchHistory server (Locked.identity k))
+    unless (holdsKey (secrets k) kel) $
+        stop "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
+    new <-
+        createHome
+            folder
+            Home
+                { server = address
+                , identity = Locked.identity k
+                , seeds = secrets k
+                , group = Nothing
+                , names = Locked.names k
+                }
+    unless new $ do
+        h <- known folder
+        unless (identity h == Locked.identity k) $
+            stop ("There is another identity in " <> T.pack folder <> ". Use another --home for this one.")
+        keep folder $ \h' ->
+            h'
+                { server = address
+                , seeds = nub (seeds h' <> secrets k)
+                , names = names h' <> Locked.names k
+                }
+    T.putStrLn "Your identity is here:"
+    T.putStrLn (Locked.identity k)
+    unless (holdsNext (secrets k) kel) $
+        T.putStrLn "It signs, but it was saved while your key was being replaced, and cannot replace it. If you have a newer file or copy, open that too."
+
+{- | Leave a copy, or bring it up to date. What other devices put there, keys
+and names, stays: if one of them changes it meanwhile, start again from that.
+-}
+putCopy :: Home -> Opener -> IO ()
+putCopy h by = go (5 :: Int)
+  where
+    go tries = do
+        server <- connect (Home.server h)
+        before <- believed (copyState server (identity h))
+        there <- believed (fetchCopy server (place by))
+        let mine = mfilter ((== identity h) . Locked.identity) (there >>= open by)
+            h' =
+                h
+                    { names = names h <> maybe Map.empty Locked.names mine
+                    , seeds = nub (seeds h <> maybe [] secrets mine)
+                    }
+        nonce <- getRandomBytes 24
+        sealed <- maybe (stop "The identity could not be locked.") pure (seal nonce by (kept h'))
+        changeMyCopy h' (changedAt before) (place by) (Just sealed) >>= \case
+            Left (Refused "olderChange" _) | tries > 1 -> go (tries - 1)
+            r -> believed (pure r)
+
+changeMyCopy :: Home -> Integer -> Text -> Maybe Text -> IO (Either Problem ())
+changeMyCopy h after where' sealed = do
+    server <- connect (Home.server h)
+    kel <- believed (fetchHistory server (identity h))
+    -- Later than the change before, also when that device's clock is ahead
+    time <- max (after + 1) . floor . (* 1000) <$> getPOSIXTime
+    change <-
+        maybe wrongKeys pure . signChange (seeds h) kel $
+            Locked.Change
+                { Locked.changeIdentity = identity h
+                , Locked.changeTime = time
+                , Locked.changeAfter = after
+                , Locked.changePlace = where'
+                , Locked.changeCopy = sealed
+                }
+    changeCopy server change
+
+wrongPassword :: IO a
+wrongPassword = stop "This does not open: the password is another one, or the content is damaged."
+
+askLine :: Text -> IO Text
+askLine prompt = do
+    typed <- hIsTerminalDevice stdin
+    when typed $ T.hPutStr stderr prompt >> hFlush stderr
+    T.hGetLine stdin
+
+{- | A password, not shown while it is typed.
+| The same letters can be typed in more than one way: the page and the
+commands write them in one.
+-}
+askPassword :: Text -> IO Text
+askPassword prompt = do
+    typed <- hIsTerminalDevice stdin
+    normalize NFKC
+        <$> if typed
+            then bracket_ (hSetEcho stdin False) (hSetEcho stdin True >> T.hPutStrLn stderr "") (askLine prompt)
+            else askLine prompt
 
 believed :: IO (Either Problem a) -> IO a
 believed act =
@@ -313,7 +499,7 @@ send h tried time place payload = do
         Just digest -> pure (digest, Right ())
         Nothing -> do
             event <-
-                maybe (stop "The keys kept here are not the ones in use.") pure $
+                maybe wrongKeys pure $
                     interaction (seeds h) (actionAnchor time place payload) kel
             (,) (eventDigest (Keri.event event)) <$> submit server event
 
@@ -417,9 +603,9 @@ inGroup folder h = \case
     waiting seen =
         case Group.proposals (latest seen) of
             [] -> pure ()
-            open -> do
+            some -> do
                 T.putStrLn "Open proposals:"
-                mapM_ (T.putStrLn . ("  " <>) . line) open
+                mapM_ (T.putStrLn . ("  " <>) . line) some
     line p =
         T.take 10 (Group.proposalId p) <> "  " <> describe (called h) (Group.mutation p)
     asValue seen =
