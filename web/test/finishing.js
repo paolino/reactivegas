@@ -162,7 +162,22 @@ async (page, past) => {
   same(await balance(hugo), "35.00", "hugo after the pledge was changed");
   same(await card(hugo, "rice").getByRole("button", { name: "Change this pledge" }).count(), 0, "a member changes an accepted pledge");
 
+  // after a no the vote can be asked again, as on the command line, and the
+  // purchase it passes can be paid
+  await open("beans");
+  await pledge("beans", "5");
+  const beans = () => card(gina, "beans");
+  await press(gina, beans(), "Ask the admins to vote");
+  await press(gina, beans(), "Vote no");
+  await beans().getByText("The vote said no.").waitFor();
+  await press(gina, beans(), "Ask the admins to vote");
+  await beans().getByText("The admins are voting.").waitFor();
+  await press(gina, beans(), "Vote yes");
+  await beans().getByText("The vote said yes.").waitFor();
+  await press(gina, beans(), "Pay the supplier");
+  await said(gina, "Paid from your cash.");
+
   check(problems.length === 0, JSON.stringify(problems));
   for (const c of contexts) await c.close();
-  return "a share of the common fund returned by one admin and by two; an election approved by the others; Copy told the truth; an accepted pledge changed by the buyer";
+  return "a share of the common fund returned by one admin and by two; an election approved by the others; Copy told the truth; an accepted pledge changed by the buyer; a purchase voted again after a no";
 }

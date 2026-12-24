@@ -631,8 +631,8 @@ groupPage st me l =
         [ note
             ( "Opened by " <> name p.referente <> ". " <> showAmount total <> " pledged and accepted. "
                 <> if p.permitted || outcome == Just "yes" then "The vote said yes."
-                  else if outcome == Just "no" then "The vote said no."
                   else if isJust question then "The admins are voting."
+                  else if outcome == Just "no" then "The vote said no."
                   else "Collecting pledges."
             )
         ]
@@ -662,7 +662,7 @@ groupPage st me l =
           <> (if Object.member me p.pending then [ amountButton ("change-" <> p.purchase) "Change my pledge (0 withdraws it)" "Pledge changed." \a -> money (encodeJson { t: "correctPledge", member: me, purchase: p.purchase, amount: a }) ] else [])
           <> maybe [] (\q -> voting q.question q.yes q.no) question
           <>
-            ( if admin && isNothing question && isNothing outcome && not p.permitted then
+            ( if admin && isNothing question && outcome /= Just "yes" && not p.permitted then
                 [ row [ button st (AskVote ("purchase-" <> p.purchase) target) "Ask the admins to vote" ] ]
               else []
             )

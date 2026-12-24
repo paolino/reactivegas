@@ -143,10 +143,12 @@ questionOn :: View -> Target -> Maybe Question
 questionOn v target =
   Array.find (\q -> map (sameTarget target) q.target == Just true) v.money.questions
 
--- | "yes" or "no" once the vote on this is over and not yet used.
+-- | "yes" or "no" once the vote on this is over and not yet used. A yes stands
+-- | over an earlier no: the admins were asked again.
 decided :: View -> Target -> Maybe String
-decided v target =
-  _.result <$> Array.find (sameTarget target <<< _.target) v.money.authorizations
+decided v target = if Array.elem "yes" results then Just "yes" else Array.head results
+  where
+  results = map _.result (Array.filter (sameTarget target <<< _.target) v.money.authorizations)
 
 isAdmin :: View -> String -> Boolean
 isAdmin v i = Array.elem i v.admins
