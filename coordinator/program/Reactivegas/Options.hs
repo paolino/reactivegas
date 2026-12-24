@@ -7,17 +7,17 @@ License     : BSD-3-Clause
 Every setting is declared once, with its option, its environment variable
 and its description; the help pages come from these declarations.
 -}
-module Reactivegas.Options
-    ( Options (..)
-    , Command (..)
-    , GroupCommand (..)
-    , MoneyCommand (..)
-    , PurchaseCommand (..)
-    , ShareCommand (..)
-    , Rules (..)
-    , Majority (..)
-    , optionsParser
-    ) where
+module Reactivegas.Options (
+    Options (..),
+    Command (..),
+    GroupCommand (..),
+    MoneyCommand (..),
+    PurchaseCommand (..),
+    ShareCommand (..),
+    Rules (..),
+    Majority (..),
+    optionsParser,
+) where
 
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -333,7 +333,7 @@ readDuration s = case span (`elem` ['0' .. '9']) s of
 readMajority :: String -> Either String Majority
 readMajority s =
     maybe (Left wrong) Right $
-        parse MoreThan "more-than-" `orElse` parse AtLeast "at-least-"
+        parse MoreThan "more-than-" <|> parse AtLeast "at-least-"
   where
     parse make prefix = do
         part <- T.stripPrefix prefix (T.pack s)
@@ -343,6 +343,5 @@ readMajority s =
                 d <- readMaybe (T.unpack b)
                 if n >= 0 && d > 0 && n <= d then Just (make n d) else Nothing
             _ -> Nothing
-    orElse a b = maybe b Just a
     wrong =
         "not a majority: " <> show s <> " (write it like more-than-1/2 or at-least-2/3)"

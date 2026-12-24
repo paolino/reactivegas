@@ -10,16 +10,16 @@ The server says where to look and nothing more. Everything shown or
 signed here is rebuilt from the members' signed histories with the same
 rules the server runs.
 -}
-module Reactivegas.Client
-    ( Server
-    , connect
-    , Problem (..)
-    , fetchHistory
-    , fetchGroup
-    , announce
-    , submit
-    , holdsEvent
-    ) where
+module Reactivegas.Client (
+    Server,
+    connect,
+    Problem (..),
+    fetchHistory,
+    fetchGroup,
+    announce,
+    submit,
+    holdsEvent,
+) where
 
 import Control.Exception (try)
 import Data.Aeson (FromJSON (..), eitherDecode, withObject, (.:))
@@ -37,17 +37,17 @@ import KelGroups.Replay (replayGroup)
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
-import Network.HTTP.Client
-    ( HttpException (..)
-    , HttpExceptionContent (..)
-    , Manager
-    , Request (..)
-    , RequestBody (..)
-    , Response (..)
-    , httpLbs
-    , newManager
-    , parseRequest
-    )
+import Network.HTTP.Client (
+    HttpException (..),
+    HttpExceptionContent (..),
+    Manager,
+    Request (..),
+    RequestBody (..),
+    Response (..),
+    httpLbs,
+    newManager,
+    parseRequest,
+ )
 import Network.HTTP.Client.TLS (tlsManagerSettings)
 import Network.HTTP.Types (statusCode)
 import Reactivegas.Money (Money)
@@ -135,10 +135,10 @@ instance FromJSON Index where
 {- | A group and its money, rebuilt from the histories of everyone who
 ever signed in it, with those histories and the last action.
 -}
-fetchGroup
-    :: Server
-    -> Text
-    -> IO (Either Problem (Map Text MemberKel, Text, (Group, Money)))
+fetchGroup ::
+    Server ->
+    Text ->
+    IO (Either Problem (Map Text MemberKel, Text, (Group, Money)))
 fetchGroup server gid = do
     answer <- request server ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of

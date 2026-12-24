@@ -25,21 +25,21 @@ signed event to be posted and its digest as @signed@.
 
 @holds@ says, as @recorded@, whether one member's history has an event.
 -}
-module Reactivegas.Page
-    ( answer
-    , encodeGroup
-    ) where
+module Reactivegas.Page (
+    answer,
+    encodeGroup,
+) where
 
-import Data.Aeson
-    ( Value
-    , eitherDecode
-    , encode
-    , object
-    , withObject
-    , (.:)
-    , (.:?)
-    , (.=)
-    )
+import Data.Aeson (
+    Value,
+    eitherDecode,
+    encode,
+    object,
+    withObject,
+    (.:),
+    (.:?),
+    (.=),
+ )
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Types (Pair, Parser, parseEither)
 import Data.Bifunctor (first)
@@ -49,31 +49,31 @@ import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRules)
-import KelGroups.Group
-    ( Group (..)
-    , Roster (..)
-    , Payload (..)
-    , Proposal (..)
-    , actionAnchor
-    , decodePayload
-    , encodePayload
-    , presentAdmins
-    , silentMembers
-    )
+import KelGroups.Group (
+    Group (..),
+    Payload (..),
+    Proposal (..),
+    Roster (..),
+    actionAnchor,
+    decodePayload,
+    encodePayload,
+    presentAdmins,
+    silentMembers,
+ )
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.Replay (advanceTo, replayGroup)
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
-import Reactivegas.Identity
-    ( Seed
-    , inception
-    , interaction
-    , readSeed
-    , rotation
-    , seedText
-    )
+import Reactivegas.Identity (
+    Seed,
+    inception,
+    interaction,
+    readSeed,
+    rotation,
+    seedText,
+ )
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Money (Money)
 import Reactivegas.Rules (moneyRules)
@@ -110,7 +110,9 @@ parse = withObject "question" $ \o -> do
                         replayGroup rules kels group headDigest
                 let now = max asked (lastTime (fst state))
                 pure $
-                    encodeGroup now (advanceTo rules now state)
+                    encodeGroup
+                        now
+                        (advanceTo rules now state)
                         ( maybe
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
@@ -149,8 +151,11 @@ parse = withObject "question" $ \o -> do
             secrets <- o .: "secrets" >>= traverse seed
             time <- o .: "time"
             place <-
-                o .:? "place" >>= traverse (withObject "place" $ \p ->
-                    (,) <$> p .: "group" <*> p .: "head")
+                o .:? "place"
+                    >>= traverse
+                        ( withObject "place" $ \p ->
+                            (,) <$> p .: "group" <*> p .: "head"
+                        )
             payload <- o .: "payload" >>= either fail pure . decodePayload
             pure $ do
                 kel <- history events
@@ -208,16 +213,16 @@ wire =
 encodeGroup :: Integer -> (Group, Money) -> [Pair] -> Value
 encodeGroup now (g, m) more =
     object $
-        more <>
-        [ "time" .= now
-        , "members" .= members (groupRoster g)
-        , "admins" .= admins (groupRoster g)
-        , "silent" .= silentMembers g
-        , "presentAdmins" .= presentAdmins g
-        , "rules" .= encodePayload (Genesis (config g))
-        , "proposals" .= map proposal (proposals g)
-        , "money" .= encodeMoney m
-        ]
+        more
+            <> [ "time" .= now
+               , "members" .= members (groupRoster g)
+               , "admins" .= admins (groupRoster g)
+               , "silent" .= silentMembers g
+               , "presentAdmins" .= presentAdmins g
+               , "rules" .= encodePayload (Genesis (config g))
+               , "proposals" .= map proposal (proposals g)
+               , "money" .= encodeMoney m
+               ]
   where
     proposal Proposal{proposalId, proposer, mutation, approvals, due} =
         object

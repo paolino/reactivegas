@@ -8,11 +8,11 @@ The option parser prints the commands and their options. This adds what it
 does not know: the identity of the build, examples, exit statuses, and the
 command somebody probably meant.
 -}
-module Reactivegas.Help
-    ( identityLine
-    , epilogue
-    , suggestion
-    ) where
+module Reactivegas.Help (
+    identityLine,
+    epilogue,
+    suggestion,
+) where
 
 import Data.List (isPrefixOf, minimumBy)
 import Data.Ord (comparing)

@@ -62,6 +62,7 @@ in
   rules = parts.exes.rules;
   program = parts.exes.reactivegas;
   money = project.hsPkgs.reactivegas-coordinator.checks.money;
+  member = project.hsPkgs.reactivegas-coordinator.checks.member;
   journey = project.hsPkgs.reactivegas-coordinator.checks.journey;
   help = project.hsPkgs.reactivegas-coordinator.checks.help;
 }

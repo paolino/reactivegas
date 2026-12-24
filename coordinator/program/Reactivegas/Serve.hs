@@ -8,9 +8,9 @@ The kelgroups server with the money rules: it hosts the members' signed
 histories, admits an action only if the group and the money rules allow
 it, and serves the web page.
 -}
-module Reactivegas.Serve
-    ( serve
-    ) where
+module Reactivegas.Serve (
+    serve,
+) where
 
 import Control.Exception (bracket)
 import Data.Maybe (fromMaybe)

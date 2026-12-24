@@ -11,13 +11,13 @@ replaced whole, by renaming a finished copy over it, and every change is
 made to what the file holds at that moment: two commands at once cannot
 undo each other.
 -}
-module Reactivegas.Home
-    ( Home (..)
-    , homeFolder
-    , readHome
-    , createHome
-    , changeHome
-    ) where
+module Reactivegas.Home (
+    Home (..),
+    homeFolder,
+    readHome,
+    createHome,
+    changeHome,
+) where
 
 import Control.Exception (bracket_)
 import Control.Monad (unless)
@@ -27,13 +27,13 @@ import Data.Map.Strict (Map)
 import Data.Text (Text)
 import GHC.IO.Handle.Lock (LockMode (ExclusiveLock), hLock, hUnlock)
 import Reactivegas.Identity (Seed, readSeed, seedText)
-import System.Directory
-    ( XdgDirectory (XdgData)
-    , createDirectoryIfMissing
-    , doesFileExist
-    , getXdgDirectory
-    , renameFile
-    )
+import System.Directory (
+    XdgDirectory (XdgData),
+    createDirectoryIfMissing,
+    doesFileExist,
+    getXdgDirectory,
+    renameFile,
+ )
 import System.FilePath ((</>))
 import System.IO (IOMode (AppendMode), withFile)
 import System.Posix.Files (setFileCreationMask, setFileMode)
@@ -82,14 +82,15 @@ createHome folder home = alone folder $ do
 
 -- | Change what the file holds now; the changed home is returned.
 changeHome :: FilePath -> (Home -> Home) -> IO (Either String Home)
-changeHome folder change = alone folder $
-    readHome folder >>= \case
-        Nothing -> pure (Left "it is gone")
-        Just (Left e) -> pure (Left e)
-        Just (Right home) -> do
-            let changed = change home
-            writeHome folder changed
-            pure (Right changed)
+changeHome folder change =
+    alone folder $
+        readHome folder >>= \case
+            Nothing -> pure (Left "it is gone")
+            Just (Left e) -> pure (Left e)
+            Just (Right home) -> do
+                let changed = change home
+                writeHome folder changed
+                pure (Right changed)
 
 -- | Nobody else changes the file during the action.
 alone :: FilePath -> IO a -> IO a

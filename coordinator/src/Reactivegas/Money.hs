@@ -18,31 +18,31 @@ The Lean step answers a refusal without a reason. Here each guard has
 its own 'Refusal', so a person can be told why; a refusal changes
 nothing in either.
 -}
-module Reactivegas.Money
-    ( -- * Vocabulary
-      Purchase (..)
-    , PurchaseId
-    , Pledge (..)
-    , Target (..)
-    , Authorization (..)
-    , Event (..)
-    , Refusal (..)
-    , refusalText
+module Reactivegas.Money (
+    -- * Vocabulary
+    Purchase (..),
+    PurchaseId,
+    Pledge (..),
+    Target (..),
+    Authorization (..),
+    Event (..),
+    Refusal (..),
+    refusalText,
 
-      -- * State
-    , Money (..)
-    , noMoney
-    , balance
-    , commonFund
-    , commonFundKey
-    , stalled
-    , escrow
-    , conserved
+    -- * State
+    Money (..),
+    noMoney,
+    balance,
+    commonFund,
+    commonFundKey,
+    stalled,
+    escrow,
+    conserved,
 
-      -- * Steps
-    , applyChange
-    , applyEvent
-    ) where
+    -- * Steps
+    applyChange,
+    applyEvent,
+) where
 
 import Data.List (find, partition)
 import Data.Map.Strict (Map)
@@ -50,34 +50,34 @@ import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, mapMaybe)
 import Data.Text (Text)
 import KelGroups.App (Change (..), Happening (..))
-import KelGroups.GroupView
-    ( GroupView
-    , hasAdmin
-    , isAdmin
-    , isMember
-    , members
-    , silentAdmins
-    )
+import KelGroups.GroupView (
+    GroupView,
+    hasAdmin,
+    isAdmin,
+    isMember,
+    members,
+    silentAdmins,
+ )
 import KelGroups.Vote.Event (VoteEvent (..))
-import KelGroups.Vote.Fold
-    ( applyVoteEventChecked
-    , closeProposerQuestions
-    , sweepClosures
-    )
-import KelGroups.Vote.State
-    ( ClosureRecord (..)
-    , Question (..)
-    , VoteState (..)
-    , emptyVoteState
-    , lookupQuestion
-    )
-import KelGroups.Vote.Types
-    ( Ballot
-    , QuestionId
-    , QuestionKind (Collective)
-    , Threshold
-    , Verdict (..)
-    )
+import KelGroups.Vote.Fold (
+    applyVoteEventChecked,
+    closeProposerQuestions,
+    sweepClosures,
+ )
+import KelGroups.Vote.State (
+    ClosureRecord (..),
+    Question (..),
+    VoteState (..),
+    emptyVoteState,
+    lookupQuestion,
+ )
+import KelGroups.Vote.Types (
+    Ballot,
+    QuestionId,
+    QuestionKind (Collective),
+    Threshold,
+    Verdict (..),
+ )
 import KelGroups.Vote.Validate (VoteError (..))
 
 -- | Name of an open purchase (Lean @CollId@).
@@ -529,8 +529,8 @@ windUp k s =
 {- | One event signed by a member, or the reason it is refused
 (Lean @appFold@).
 -}
-applyEvent
-    :: Threshold -> GroupView -> Text -> Event -> Money -> Either Refusal Money
+applyEvent ::
+    Threshold -> GroupView -> Text -> Event -> Money -> Either Refusal Money
 applyEvent threshold view signer event s =
     prune <$> case event of
         AskQuestion q kind -> vote (OpenQuestion q kind) s

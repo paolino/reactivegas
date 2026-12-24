@@ -15,7 +15,7 @@ import Reactivegas.Help (epilogue, identityLine, suggestion)
 import Reactivegas.Options (Options)
 import Reactivegas.Run (run)
 import System.Environment (getArgs, withArgs)
-import System.Exit (ExitCode (..), exitFailure, exitWith)
+import System.Exit (ExitCode (..), exitFailure, exitSuccess, exitWith)
 import System.IO (hPutStrLn, stderr)
 
 main :: IO ()
@@ -31,7 +31,7 @@ main = do
 
 parsed :: [String] -> IO Options
 parsed args
-    | "--version" `elem` args = putStrLn (identityLine version) *> exitWith ExitSuccess
+    | "--version" `elem` args = putStrLn (identityLine version) *> exitSuccess
     | null args = helpFor [] ["--help"]
     | any (`elem` args) ["--help", "-h"] = helpFor (takeWhile (not . isPrefixOf "-") args) args
     | otherwise =
@@ -41,7 +41,7 @@ parsed args
                 for_ (suggestion args) $ \s -> hPutStrLn stderr ("Did you mean: " <> s)
                 hPutStrLn stderr "See reactivegas --help, or --help after a command."
                 exitWith (ExitFailure 2)
-            Left ExitSuccess -> exitWith ExitSuccess
+            Left ExitSuccess -> exitSuccess
   where
     parser =
         runSettingsParser
@@ -54,5 +54,5 @@ parsed args
         case done of
             Left ExitSuccess -> do
                 mapM_ putStrLn (epilogue path)
-                exitWith ExitSuccess
+                exitSuccess
             _ -> exitWith (ExitFailure 2)

@@ -1,6 +1,6 @@
 module MoneySpec (spec) where
 
-import Data.Either (isLeft, isRight)
+import Data.Either (fromRight, isLeft, isRight)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text, pack)
 import KelGroups.App (Change (..), Happening (..))
@@ -226,7 +226,8 @@ spec = do
     describe "the wire form" $
         it "reads back every event" $
             property $
-                forAll genEvent $ \e -> decodeEvent (encodeEvent e) === Right e
+                forAll genEvent $
+                    \e -> decodeEvent (encodeEvent e) === Right e
 
 -- | A signed event, a change of who is silent, or somebody leaving.
 data Move = Signed Text Event | Silent [Text] | Gone Text | Demoted Text
@@ -243,7 +244,7 @@ viewed (World ms as qs _) = viewOf ms as qs
 
 move :: World -> Move -> World
 move w@(World ms as qs s) = \case
-    Signed who e -> World ms as qs (either (const s) id (judged w who e))
+    Signed who e -> World ms as qs (fromRight s (judged w who e))
     Silent quiet -> changed (WentSilent quiet) (World ms as quiet)
     Gone who
         | as /= [who] -> changed (Removed who) (World (without who ms) (without who as) (without who qs))
@@ -322,13 +323,12 @@ genMove (World ms as _ s) =
                 <> [Signed (referente c) (AskBound (free name) (ClosePermission name))]
                 <> [Signed (referente c) (ClosePurchase name) | permitted c, _ <- voters]
     free stem =
-        case
-            [ q
-            | n <- [1 :: Int ..]
-            , let q = stem <> pack (show n)
-            , q `notElem` map fst (openQuestions (votes s))
-            , q `notElem` map closureQuestionId (closed (votes s))
-            ] of
+        case [ q
+             | n <- [1 :: Int ..]
+             , let q = stem <> pack (show n)
+             , q `notElem` map fst (openQuestions (votes s))
+             , q `notElem` map closureQuestionId (closed (votes s))
+             ] of
             q : _ -> q
             [] -> stem
     spending (ClosePermission c) Positive = GrantPermission c

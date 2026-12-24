@@ -4,9 +4,9 @@ Description : The money rules as an application of kelgroups
 Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 -}
-module Reactivegas.Rules
-    ( moneyRules
-    ) where
+module Reactivegas.Rules (
+    moneyRules,
+) where
 
 import Data.Text qualified as T
 import KelGroups.App (AppRefusal (..), AppRules (..))

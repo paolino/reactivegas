@@ -11,9 +11,9 @@ histories, then signs the action on top of it and sends it. Whether the
 action is allowed is decided by the rules on the server; a refusal is
 shown as it comes.
 -}
-module Reactivegas.Run
-    ( run
-    ) where
+module Reactivegas.Run (
+    run,
+) where
 
 import Control.Exception (Exception, throwIO)
 import Control.Monad (unless, when)
@@ -27,13 +27,13 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Time.Clock.POSIX (getPOSIXTime)
-import KelGroups.Group
-    ( Config (Config)
-    , Group (..)
-    , Payload (App, Genesis, Leave, Propose)
-    , actionAnchor
-    , silentMembers
-    )
+import KelGroups.Group (
+    Config (Config),
+    Group (..),
+    Payload (App, Genesis, Leave, Propose),
+    actionAnchor,
+    silentMembers,
+ )
 import KelGroups.Group qualified as Group
 import KelGroups.Replay (advanceTo)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
@@ -46,24 +46,24 @@ import Reactivegas.Home (Home (..), changeHome, createHome, homeFolder, readHome
 import Reactivegas.Home qualified as Home
 import Reactivegas.Identity (inception, interaction, newSeed, rotation)
 import Reactivegas.Json (encodeEvent, encodeMoney)
-import Reactivegas.Money
-    ( Authorization (..)
-    , Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash)
-    , Money (..)
-    , Purchase (..)
-    , Target (..)
-    )
+import Reactivegas.Money (
+    Authorization (..),
+    Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash),
+    Money (..),
+    Purchase (..),
+    Target (..),
+ )
 import Reactivegas.Money qualified as Money
-import Reactivegas.Options
-    ( Command (..)
-    , GroupCommand (Create, Use, Show', MakeAdmin, UnmakeAdmin, ChooseAdmin, ChangeRules, LeaveGroup)
-    , Majority (..)
-    , MoneyCommand
-    , Options (Options)
-    , PurchaseCommand (Open, Change, Accept, Refuse, Ask, Vote, Pay, Cancel)
-    , Rules (..)
-    , ShareCommand (..)
-    )
+import Reactivegas.Options (
+    Command (..),
+    GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, MakeAdmin, Show', UnmakeAdmin, Use),
+    Majority (..),
+    MoneyCommand,
+    Options (Options),
+    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Pay, Refuse, Vote),
+    Rules (..),
+    ShareCommand (..),
+ )
 import Reactivegas.Options qualified as Options
 import Reactivegas.Report (describe, report)
 import Reactivegas.Rules (moneyRules)
@@ -243,12 +243,12 @@ confirmed h gid digest answer = do
             stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
 
 -- | Sign a payload and send it; the digest names what was signed.
-send
-    :: Home
-    -> Integer
-    -> Maybe (Text, Text)
-    -> Payload
-    -> IO (Text, Either Problem ())
+send ::
+    Home ->
+    Integer ->
+    Maybe (Text, Text) ->
+    Payload ->
+    IO (Text, Either Problem ())
 send h time place payload = do
     server <- connect (Home.server h)
     kel <- believed (fetchHistory server (identity h))

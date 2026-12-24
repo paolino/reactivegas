@@ -15,18 +15,18 @@ signs is read from the hosted history, not remembered here: a new seed is
 saved before the rotation that announces it is sent, so whatever
 interrupts a rotation leaves a usable identity.
 -}
-module Reactivegas.Identity
-    ( Seed
-    , seedFromBytes
-    , newSeed
-    , seedText
-    , readSeed
+module Reactivegas.Identity (
+    Seed,
+    seedFromBytes,
+    newSeed,
+    seedText,
+    readSeed,
 
-      -- * Events
-    , inception
-    , rotation
-    , interaction
-    ) where
+    -- * Events
+    inception,
+    rotation,
+    interaction,
+) where
 
 import Control.Monad ((>=>))
 import Crypto.Error (maybeCryptoError)
@@ -37,7 +37,7 @@ import Data.ByteArray (convert)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
 import Data.List (find)
-import Data.Maybe (mapMaybe)
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text.Encoding qualified as TE
 import KelGroups.Kel (MemberKel, currentKeys, kelEvents, kelPrefix, tip)
@@ -45,12 +45,12 @@ import Keri.Cesr.DerivationCode (DerivationCode (..))
 import Keri.Cesr.Encode qualified as Cesr
 import Keri.Cesr.Primitive (Primitive (..))
 import Keri.Crypto.Ed25519 (KeyPair (..), publicKeyBytes, sign)
-import Keri.Event
-    ( Event (..)
-    , InceptionData (..)
-    , RotationData (..)
-    , eventSequenceNumber
-    )
+import Keri.Event (
+    Event (..),
+    InceptionData (..),
+    RotationData (..),
+    eventSequenceNumber,
+ )
 import Keri.Event.Inception (InceptionConfig (..), mkInception)
 import Keri.Event.Interaction (InteractionConfig (..), mkInteraction)
 import Keri.Event.Rotation (RotationConfig (..), mkRotation)
@@ -162,9 +162,7 @@ isCurrent kel seed = fst (currentKeys kel) == [publicKeyText seed]
 -- | What the last inception or rotation committed to.
 committed :: MemberKel -> [Text]
 committed kel =
-    case mapMaybe (next . event) (reverse (kelEvents kel)) of
-        ks : _ -> ks
-        [] -> []
+    foldl (\before e -> fromMaybe before (next (event e))) [] (kelEvents kel)
   where
     next = \case
         Inception InceptionData{nextKeys} -> Just nextKeys

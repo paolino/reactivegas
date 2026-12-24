@@ -14,23 +14,23 @@ checked over the canonical bytes, where every key appears once.
 Amounts are JSON integers no larger than 'largestAmount', far below the
 point where a reader using floating-point numbers would round them.
 -}
-module Reactivegas.Json
-    ( encodeEvent
-    , decodeEvent
-    , encodeMoney
-    , largestAmount
-    , refusalName
-    ) where
+module Reactivegas.Json (
+    encodeEvent,
+    decodeEvent,
+    encodeMoney,
+    largestAmount,
+    refusalName,
+) where
 
 import Control.Monad (unless)
-import Data.Aeson
-    ( Object
-    , Value (..)
-    , object
-    , withObject
-    , (.:)
-    , (.=)
-    )
+import Data.Aeson (
+    Object,
+    Value (..),
+    object,
+    withObject,
+    (.:),
+    (.=),
+ )
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (Pair, Parser, parseEither)
@@ -38,17 +38,17 @@ import Data.List (sort)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
-import KelGroups.Vote.State
-    ( ClosureRecord (..)
-    , Question (..)
-    , VoteState (..)
-    )
-import KelGroups.Vote.Types
-    ( Ballot (..)
-    , ClosureCause (..)
-    , QuestionKind (..)
-    , Verdict (..)
-    )
+import KelGroups.Vote.State (
+    ClosureRecord (..),
+    Question (..),
+    VoteState (..),
+ )
+import KelGroups.Vote.Types (
+    Ballot (..),
+    ClosureCause (..),
+    QuestionKind (..),
+    Verdict (..),
+ )
 import KelGroups.Vote.Validate (VoteError (..))
 import Reactivegas.Money
 
@@ -164,7 +164,8 @@ parseTarget = withObject "target" $ \o -> do
     case t :: Text of
         "purchase" ->
             exactly o ["purchase"] *> (ClosePermission <$> o .: "purchase")
-        "share" -> exactly o ["amount"]
+        "share" ->
+            exactly o ["amount"]
                 *> (EqualShare <$> (o .: "amount" >>= bounded))
         other -> fail ("unknown target " <> show other)
 
@@ -194,35 +195,32 @@ encodeMoney s@Money{accounts, cashBoxes, purchases, votes, bindings} =
         , "accounts" .= Map.delete commonFundKey accounts
         , "cashBoxes" .= cashBoxes
         , "purchases" .= map encodePurchase purchases
-        , "questions"
-            .= [ object $
-                    [ "question" .= q
-                    , "proposer" .= questionProposer x
-                    , "yes" .= questionAssents x
-                    , "no" .= questionDissents x
-                    ]
-                        <> encodeKind (questionKind x)
-                        <> ["target" .= encodeTarget t | Just t <- [lookup q bindings]]
-               | (q, x) <- openQuestions votes
-               ]
-        , "decisions"
-            .= [ object
-                    [ "question" .= closureQuestionId r
-                    , "result" .= verdictName (closureVerdict r)
-                    , "reason" .= causeName (closureCause r)
-                    ]
-               | r <- closed votes
-               ]
-        , "authorizations"
-            .= [ object
-                    [ "question" .= authorizationQuestion a
-                    , "target" .= encodeTarget (authorizationTarget a)
-                    , "result" .= verdictName (authorizationVerdict a)
-                    ]
-               | a <- authorizations s
-               ]
+        , "questions" .= map question (openQuestions votes)
+        , "decisions" .= map decision (closed votes)
+        , "authorizations" .= map authorization (authorizations s)
         ]
   where
+    question (q, x) =
+        object $
+            [ "question" .= q
+            , "proposer" .= questionProposer x
+            , "yes" .= questionAssents x
+            , "no" .= questionDissents x
+            ]
+                <> encodeKind (questionKind x)
+                <> maybe [] (\t -> ["target" .= encodeTarget t]) (lookup q bindings)
+    decision r =
+        object
+            [ "question" .= closureQuestionId r
+            , "result" .= verdictName (closureVerdict r)
+            , "reason" .= causeName (closureCause r)
+            ]
+    authorization a =
+        object
+            [ "question" .= authorizationQuestion a
+            , "target" .= encodeTarget (authorizationTarget a)
+            , "result" .= verdictName (authorizationVerdict a)
+            ]
     encodePurchase c =
         object
             [ "purchase" .= purchaseId c

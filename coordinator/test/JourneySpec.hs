@@ -12,11 +12,11 @@ module Main (main) where
 import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, finally, try)
 import Data.Aeson (Value, decode)
-import Data.List (isInfixOf)
+import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
+import Data.List (isInfixOf)
 import Data.Map.Strict qualified as Map
-import Data.ByteString.Char8 qualified as B
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Network.HTTP.Client qualified as Http
@@ -133,7 +133,7 @@ main = hspec $
             start w anna [bruno]
             done <- newEmptyMVar
             let atOnce =
-                    [ ["new-key"] ]
+                    [["new-key"]]
                         <> [["name", snd bruno, "bruno" <> show n] | n <- [1 .. 6 :: Int]]
             mapM_ (\args -> forkIO (command w "anna" args >>= putMVar done)) atOnce
             results <- mapM (const (takeMVar done)) atOnce

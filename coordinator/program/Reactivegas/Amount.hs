@@ -6,10 +6,10 @@ License     : BSD-3-Clause
 
 The rules count cents; people write @12.50@.
 -}
-module Reactivegas.Amount
-    ( readAmount
-    , showAmount
-    ) where
+module Reactivegas.Amount (
+    readAmount,
+    showAmount,
+) where
 
 import Data.Char (isDigit)
 

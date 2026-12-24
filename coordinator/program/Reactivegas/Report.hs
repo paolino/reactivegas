@@ -6,23 +6,23 @@ Description : A group as a page of text
 Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 -}
-module Reactivegas.Report
-    ( report
-    , describe
-    , ago
-    ) where
+module Reactivegas.Report (
+    report,
+    describe,
+    ago,
+) where
 
 import Data.Text (Text)
 import Data.Text qualified as T
-import KelGroups.Group
-    ( Config (..)
-    , Group (..)
-    , Mutation (..)
-    , Roster (..)
-    , Proposal (..)
-    , ThresholdRule (..)
-    , silentMembers
-    )
+import KelGroups.Group (
+    Config (..),
+    Group (..),
+    Mutation (..),
+    Proposal (..),
+    Roster (..),
+    ThresholdRule (..),
+    silentMembers,
+ )
 import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
