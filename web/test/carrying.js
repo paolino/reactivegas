@@ -164,6 +164,26 @@ async (page) => {
   const last = await visit(url);
   await open(last, first, "Anna", words);
   await refused(last, "no copy for this name and password");
+  // the first copy, left by another browser while the key is replaced here
+  await press(next, "This group", "Read again");
+  let left = false;
+  await computer.route("**/kel", async (r) => {
+    if (!left) {
+      left = true;
+      await fill(next, mine, "identity-name", "Anna");
+      await fill(next, mine, "identity-password", words);
+      await fill(next, mine, "identity-again", words);
+      await press(next, mine, "Leave a copy on the server");
+      await said(next, "A locked copy is on the server");
+    }
+    await r.continue();
+  });
+  await press(computer, mine, "Replace my key");
+  await refused(computer, "Leave it again");
+  await leave(computer);
+  await said(computer, "A locked copy is on the server");
+  await open(last, first, "Anna", words);
+  await said(last, "Your identity is in this browser.");
   for (const p of [computer, phone, tablet, next, last]) await p.context().close();
   return "one identity, by the server and by a file";
 }

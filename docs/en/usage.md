@@ -171,12 +171,16 @@ opened by its address, or with `group use`.
 
 When you replace your key, the copy on the server gets the new one too: that is why
 its name and password are asked for. If another device changes the copy in the same
-moment and the new key is not in it, you are told, and leave it again. A file never gets
+moment and the new key is not in it, you are told, and leave it again from the device
+where you replaced the key. A file never gets
 the new key, and no longer works: save it again. Your other browsers must open the copy,
 or the new file, once more.
 
-To go back to one place only, press **Delete the copy on the server** (`identity
-delete-copy`) and delete your files. The identity stays where you are.
+To stop using the copy, press **Delete the copy on the server** (`identity
+delete-copy`): nobody can open it any more. The browsers and computers where you had
+already opened it, or a file, keep signing as you. To go back to one device only,
+delete the copy and your files, then replace your key on the device you keep: the
+others sign nothing any more.
 
 The web page keeps its own keys in the browser. The program does not believe the
 server: it rebuilds the group from everybody's signed actions each time, and

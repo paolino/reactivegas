@@ -400,7 +400,13 @@ replaceKey me by = do
       forget
       say "Your key was replaced. The old one signs nothing any more, on any device."
       -- Another browser may have put another copy in its place meanwhile
-      whole <- liftAff (maybe (pure true) (\b -> Carry.hasBoth b new) by)
+      -- or the first one
+      whole <- liftAff case by of
+        Just b -> Carry.hasBoth b new
+        Nothing -> Carry.copyState me.identity <#> case _ of
+          Right there -> not there.copy
+          Left _ -> false
+      lookForCopy
       unless whole $ failed
         { error: "copyWithoutKey"
         , detail: "Your key was replaced, but the copy on the server was changed from another device meanwhile and may not have the new key. Leave it again."

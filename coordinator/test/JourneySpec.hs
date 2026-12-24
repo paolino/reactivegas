@@ -171,12 +171,31 @@ main = hspec $
             for_ [True, False] $ \early -> do
                 let phone = if early then "phone" else "tablet"
                 done (download "desk" (address w)) "here"
-                beside w early (upload "desk") $ \there -> do
+                beside w "/copies" early (upload "desk") $ \there -> do
                     done (download phone there) "here"
                     done (commandWith "anna\na b c\n" w phone ["new-key"]) "replaced"
                 let new = if early then "sofa" else "train"
                 done (download new (address w)) "here"
                 done (commandWith "anna\na b c\n" w new ["new-key"]) "replaced"
+            -- There is no copy, and the bench leaves the first one while the
+            -- lamp replaces the key: the lamp says it has not the new key
+            for_ [True, False] $ \early -> do
+                let at who = who <> if early then "1" else "2"
+                    file = folderOf w </> at "file"
+                    from = if early then "train" else "rug1"
+                    load who there = done (typed who "f" ["identity", "load", file, "--server", there]) "here"
+                says w from ["identity", "delete-copy"] "is deleted"
+                done (typed from "f" ["identity", "save", file]) "signs as you"
+                load (at "bench") (address w)
+                beside w "/kel" early (upload (at "bench")) $ \there -> do
+                    load (at "lamp") there
+                    (code, out, err) <- command w (at "lamp") ["new-key"]
+                    code `shouldBe` ExitFailure 1
+                    out `shouldSatisfy` ("replaced" `isInfixOf`)
+                    err `shouldSatisfy` ("Leave it again" `isInfixOf`)
+                    upload (at "lamp")
+                done (download (at "rug") (address w)) "here"
+                done (commandWith "anna\na b c\n" w (at "rug") ["new-key"]) "replaced"
 
         it "keeps a limited number of copies for people who take part in nothing" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
@@ -419,18 +438,18 @@ lyingThen reading w forward (status, body) use = do
         T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
     file = folderOf w </> "anna" </> "identity.json"
 
-{- | The server seen through somebody who does something the first time a copy
-is changed, before passing the change on or after.
+{- | The server seen through somebody who does something the first time something
+is posted to the path, before passing it on or after.
 -}
-beside :: World -> Bool -> IO () -> (String -> IO a) -> IO a
-beside w early act use = do
+beside :: World -> B.ByteString -> Bool -> IO () -> (String -> IO a) -> IO a
+beside w path early act use = do
     manager <- Http.newManager Http.defaultManagerSettings
     first' <- newMVar True
     let app req respond = do
             body <- strictRequestBody req
             to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
             let onward = Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body} manager
-                changes = requestMethod req == "POST" && rawPathInfo req == "/copies"
+                changes = requestMethod req == "POST" && rawPathInfo req == path
             now <- if changes then swapMVar first' False else pure False
             when (now && early) act
             r <- onward

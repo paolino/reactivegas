@@ -174,12 +174,16 @@ con il suo indirizzo, o con `group use`.
 
 Quando sostituisci la chiave, anche la copia sul server riceve quella nuova: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un altro
-dispositivo cambia la copia e la chiave nuova non c'è, te lo diciamo, e la lasci di nuovo.
+dispositivo cambia la copia e la chiave nuova non c'è, te lo diciamo, e la lasci di nuovo
+dal dispositivo dove hai sostituito la chiave.
 Un file non riceve mai la chiave nuova, e non funziona più: salvalo di nuovo. I tuoi altri
 browser devono aprire ancora una volta la copia, o il file nuovo.
 
-Per tornare a un posto solo, premi **Delete the copy on the server** (`identity
-delete-copy`) e cancella i tuoi file. L'identità resta dove sei.
+Per non usare più la copia, premi **Delete the copy on the server** (`identity
+delete-copy`): nessuno la può più aprire. I browser e i computer dove l'avevi già aperta,
+o dove hai aperto un file, continuano a firmare come te. Per tornare a un dispositivo
+solo, cancella la copia e i tuoi file, poi sostituisci la chiave sul dispositivo che
+tieni: gli altri non firmano più nulla.
 
 La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
 ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di
