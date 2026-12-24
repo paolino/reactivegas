@@ -20,7 +20,10 @@ p { margin: .35rem 0; overflow-wrap: anywhere; }
 section { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
 .note, .busy { color: var(--soft); font-size: .92rem; }
 .big { font-size: 1.8rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0; }
-.trouble, .said { padding: .6rem .8rem; border-radius: .5rem; position: sticky; top: .5rem; z-index: 1; }
+.answers { position: sticky; top: .5rem; z-index: 1; max-height: 33vh; overflow-y: auto; }
+/* scrolled past: it stays where it stood, at the top of the page */
+.answers.passed { position: static; max-height: none; }
+.trouble, .said { padding: .6rem .8rem; border-radius: .5rem; }
 .trouble { background: var(--bad-paper); color: var(--bad); }
 .said { background: var(--good-paper); }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-top: .6rem; }

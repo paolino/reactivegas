@@ -913,7 +913,7 @@ inGroup folder h = \case
                 T.putStrLn ("Group " <> gid seen <> "\n")
                 for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
                 for_ (Reading.comesFrom (within seen)) $ \who ->
-                    T.putStrLn ("What you see here comes from " <> called h who <> " alone, until somebody else signs something.\n")
+                    T.putStrLn ("What you see here comes from " <> called h who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
                 mapM_ T.putStrLn $
                     report (called h) (within seen)
     List' -> listGroups folder h
@@ -959,7 +959,12 @@ inGroup folder h = \case
         _ <- keep folder $ \k -> k{inUse = Nothing}
         -- What this leaving did, whatever else was recorded around it
         let Departure account cash cancelled = departure (viewOf (latest on)) (identity (held (me a))) (money on)
-        T.putStrLn ("You left the group. " <> euros account <> " from your account went to the common fund.")
+        T.putStrLn
+            ( "You left the group. "
+                <> if account > 0
+                    then euros account <> " from your account went to the common fund."
+                    else "Your account was empty: nothing went to the common fund."
+            )
         when (cash > 0) . T.putStrLn $
             "The " <> euros cash <> " of the group's cash you held is taken out of the common fund."
         when (cash < 0) . T.putStrLn $
@@ -1316,7 +1321,7 @@ add folder h a who yes = do
     -- The name of who asks, when the introduction shows it
     introducedBy asked = case introduction asked of
         Nothing -> do
-            T.putStrLn "No introduction comes with this request: compare the identifier with them before adding."
+            T.putStrLn "Nothing in this request says who it is from. Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match."
             pure Nothing
         Just i -> case find (\m -> group (held m) == fromGroup i && Locked.server (held m) == Locked.server (held (me a))) (mine h) of
             Nothing -> unchecked "you are not in the group it comes from"
@@ -1334,7 +1339,7 @@ add folder h a who yes = do
                                         T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
                                         pure (Map.lookup (introducer i) (names h))
     unchecked why = do
-        T.putStrLn ("The introduction could not be checked: " <> why <> ". Compare the identifier with them before adding.")
+        T.putStrLn ("The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match.")
         pure Nothing
 
 -- --------------------------------------------------------

@@ -159,7 +159,17 @@ app = H.mkComponent
 type Handler o m = H.HalogenM State Action () o m Unit
 
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
-handleAction action = act action *> matchCaption
+handleAction action = do
+  -- the answer to the last button goes when the next one is pressed
+  when (pressed action) $ H.modify_ _ { trouble = Nothing, said = Nothing }
+  act action *> matchCaption
+  where
+  pressed = case _ of
+    Start -> false
+    Type _ _ -> false
+    FileChosen -> false
+    Speak _ -> false
+    _ -> true
 
 -- | The file named beside the file choice is the one the browser holds: the
 -- | input is replaced, or keeps its file, as the page changes around it.
@@ -177,6 +187,7 @@ act = case _ of
     chosen <- liftEffect (Browser.load "language")
     browsers <- liftEffect Browser.language
     speak (speaking (fromMaybe browsers chosen))
+    liftEffect Browser.letAnswersGo
     server <- liftEffect Browser.origin
     names <- stored "names"
     kept <- liftEffect (Browser.load "group")
@@ -258,7 +269,12 @@ act = case _ of
       Left e -> failed { error: "notAFile", detail: message e }
       Right "" -> complain _.problem.chooseFile
       Right t -> liftAff (Carry.unlock secret t) >>= either failed settle
-  LookAgain -> working look
+  LookAgain -> working do
+    look
+    st <- H.get
+    case st.founding of
+      Just { allowed: false } | isNothing st.trouble -> say _.letter.notYet
+      _ -> pure unit
   OpenGroup id -> working do
     chooseGroup id
     refresh
@@ -464,7 +480,11 @@ refresh = do
           liftAff (Server.signIn home.secrets entry)
         answer -> pure answer
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
-        Right l -> H.modify_ _ { loaded = Just l, outside = false }
+        Right l -> do
+          H.modify_ _ { loaded = Just l, outside = false }
+          when (isJust (entry.pending >>= _.request)) do
+            liftEffect (Home.keep entry { pending = Nothing })
+            void reload
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
               H.modify_ _ { loaded = Nothing, outside = true }
@@ -933,14 +953,17 @@ render st = HH.main_ $
       , HH.select [ HP.name "language", HP.attr (HH.AttrName "aria-label") w.language, HE.onValueChange Speak ]
           (map (\l -> HH.option [ HP.value l.code, HP.selected (l.code == w.code) ] [ HH.text l.own ]) languages)
       ]
-  , HH.div_
+  , HH.div [ cls "answers" ]
       ( maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text (t w) ] ]) st.trouble
           <> maybe [] (\t -> if t w == "" then [] else [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text (t w) ] ]) st.said
       )
   ]
     <>
       if Array.null st.home.secrets then
-        [ welcome st, card w.join.already (memberAlready <> bring st), startCard st ]
+        [ welcome st
+        , card w.join.already (memberAlready <> [ folded w.identity.replaced (bring st) ])
+        , card w.moved.startTitle [ folded w.moved.file (startRows st) ]
+        ]
       else case st.group of
         Nothing -> entrance st <> [ yourIdentity st ]
         Just g -> groupView st g <> [ yourIdentity st ]
@@ -988,6 +1011,7 @@ outsideCard st entry =
       [ note w.groups.sendRequest
       , HH.code [ cls "request" ] [ HH.text asked ]
       , row [ button st (Copy _.done.requestCopied asked) w.groups.copyRequest ]
+      , note w.groups.willBeAsked
       , note w.groups.yourIdentifier
       , HH.code_ [ HH.text entry.identity ]
       , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
@@ -995,7 +1019,11 @@ outsideCard st entry =
     Nothing -> card w.account.outside
       [ note w.groups.notAdded
       , HH.code_ [ HH.text entry.identity ]
-      , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
+      , row
+          [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
+          , button st Refresh w.group.readAgain
+          , button st CloseGroup w.group.another
+          ]
       ]
   where
   w = st.words
@@ -1138,7 +1166,10 @@ entrance st =
 -- | Start here a group its admins moved to this server, from its file. Where
 -- | a group moves in on request, it says whom to ask.
 startCard :: forall m. State -> Html m
-startCard st = card w.moved.startTitle $
+startCard st = card st.words.moved.startTitle (startRows st)
+
+startRows :: forall m. State -> Array (Html m)
+startRows st =
   [ note w.moved.startExplain
   , HH.div [ cls "row" ]
       [ HH.label [ cls "button" ]
@@ -1281,8 +1312,11 @@ settingsFields st =
               )
           )
       ]
+  , note w.settings.needsHelp
   , field st "silence" w.settings.silence
+  , note w.settings.silenceHelp
   , field st "wait" w.settings.wait
+  , note w.settings.waitHelp
   ]
   where
   w = st.words
@@ -1333,7 +1367,7 @@ groupPage st reader l =
     , row [ button st DownloadGroup w.moved.download ]
     ]
 
-  mine = card w.account.title
+  mine = card w.account.title $
     [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
     , if isAdmin v reader then note (w.account.youHold (w.amount (at reader v.money.cashBoxes))) else HH.text ""
     , if Array.elem me v.silent then row
@@ -1341,7 +1375,14 @@ groupPage st reader l =
         , button st (Sign _.done.present (encodeJson { t: "present" })) w.account.present
         ]
       else HH.text ""
-    ]
+    ] <> howMoneyGetsThere
+
+  -- On an empty account with nothing open, or the purchase says it
+  howMoneyGetsThere
+    | me == "" || at me v.money.accounts > 0.0 || not (Array.null v.money.purchases) = []
+    | not admin = [ note w.account.putMoney ]
+    | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
+    | otherwise = [ note w.account.anotherRecords ]
 
   purchaseCard p =
     let
@@ -1481,31 +1522,33 @@ groupPage st reader l =
     Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
 
   cashCard = card w.cash.title $
-    [ HH.label_
-        [ HH.span_ [ HH.text w.cash.member ]
-        , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
-            ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
-                (map (\i -> HH.option [ HP.value i, HP.selected (typed "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
-            )
+    (if Array.null howMoneyGetsThere then [ note w.account.anotherRecords ] else [])
+      <>
+        [ HH.label_
+            [ HH.span_ [ HH.text w.cash.member ]
+            , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
+                ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
+                    (map (\i -> HH.option [ HP.value i, HP.selected (typed "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
+                )
+            ]
+        , field st "cash" w.purchase.amount
+        , row
+            [ if May.deposit v me == Offered then
+                button st (SignAmount _.done.deposited (cash "deposit") "cash") w.cash.deposit
+              else HH.text ""
+            , if May.giveBack v me == Offered then
+                button st (SignAmount _.done.withdrawn (cash "withdraw") "cash") w.cash.withdraw
+              else HH.text ""
+            , if isAdmin v (typed "cash-member") then
+                button st
+                  ( SignAmount _.done.collected
+                      (\a -> money (encodeJson { t: "transferCash", from: typed "cash-member", amount: a }))
+                      "cash"
+                  )
+                  w.cash.collect
+              else HH.text ""
+            ]
         ]
-    , field st "cash" w.purchase.amount
-    , row
-        [ if May.deposit v me == Offered then
-            button st (SignAmount _.done.deposited (cash "deposit") "cash") w.cash.deposit
-          else HH.text ""
-        , if May.giveBack v me == Offered then
-            button st (SignAmount _.done.withdrawn (cash "withdraw") "cash") w.cash.withdraw
-          else HH.text ""
-        , if isAdmin v (typed "cash-member") then
-            button st
-              ( SignAmount _.done.collected
-                  (\a -> money (encodeJson { t: "transferCash", from: typed "cash-member", amount: a }))
-                  "cash"
-              )
-              w.cash.collect
-          else HH.text ""
-        ]
-    ]
       <> instead w [ May.deposit v me, May.giveBack v me ]
 
   cash t a = money (encodeJson { t, member: typed "cash-member", amount: a })
@@ -1514,7 +1557,9 @@ groupPage st reader l =
   commonFund = "comune"
 
   fundCard = card w.fund.title $
-    [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ] ]
+    [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ]
+    , note w.fund.whose
+    ]
       <>
         ( if admin then
             [ amountButton "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
@@ -1559,6 +1604,7 @@ groupPage st reader l =
                   ( w.proposals.by (name p.proposer) (voters p.approvals)
                       <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
                   )
+              , if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
               , if may then row [ button st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
                 else HH.text ""
               ]
@@ -1580,24 +1626,36 @@ groupPage st reader l =
       )
       v.notCounted
 
-  groupCard = card w.group.title $
-    [ note w.group.share
-    , HH.code_ [ HH.text l.group ]
-    , row
-        [ field st ("name-" <> groupKey l.group) w.groups.name
-        , button st (NameMember (groupKey l.group)) w.members.save
-        ]
-    , note w.groups.yourIdentifier
-    , HH.code [ cls "mine" ] [ HH.text reader ]
-    , row
-        [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier
-        , button st Refresh w.group.readAgain
-        , button st CloseGroup w.group.another
-        ]
+  groupName = row
+    [ field st ("name-" <> groupKey l.group) w.groups.name
+    , button st (NameMember (groupKey l.group)) w.members.save
     ]
+
+  identifiers =
+    if l.group == reader then
+      [ note w.group.sameIdentifier, HH.code [ cls "mine" ] [ HH.text reader ], groupName ]
+    else
+      [ HH.code_ [ HH.text l.group ]
+      , groupName
+      , note w.groups.yourIdentifier
+      , HH.code [ cls "mine" ] [ HH.text reader ]
+      ]
+
+  groupCard = card w.group.title $
+    [ note w.group.share ] <> identifiers
+      <>
+        [ row
+            [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier
+            , button st Refresh w.group.readAgain
+            , button st CloseGroup w.group.another
+            ]
+        ]
       <> offered (May.leave v me)
         ( if st.leaving then
-            [ note (w.group.leaving (w.amount going.account)) ]
+            [ note
+                if going.account > 0.0 then w.group.leaving (w.amount going.account)
+                else w.group.leavingNothing
+            ]
               <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
               <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
               <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
@@ -1643,6 +1701,8 @@ lacking w = case _ of
   FundShort total -> w.missing.fundShort (w.amount total)
   LastAdmin -> w.missing.lastAdmin
   EmptyAccount -> w.missing.emptyAccount
+  EmptyAccountAdmin -> w.missing.emptyAccountAdmin
+  EmptyAccountOnlyAdmin -> w.missing.emptyAccountOnlyAdmin
   NobodyElse -> w.missing.nobodyElse
   NothingHeld -> w.missing.nothingHeld
 

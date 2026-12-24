@@ -245,7 +245,7 @@ main = hspec $
             says w "carla" ["group", "add", unknown, "--yes"] "could not be checked: you are not in the group it comes from"
             _ <- member w "dora"
             plain <- request w "dora" garden []
-            says w "carla" ["group", "add", plain, "--yes"] "No introduction"
+            says w "carla" ["group", "add", plain, "--yes"] "Nothing in this request says who it is from."
             refuses w "anna" ["group", "add", plain, "--yes"] "another group"
             refuses w "carla" ["group", "add", "reactivegas-request:nonsense", "--yes"] "not a request"
 
@@ -447,6 +447,25 @@ main = hspec $
                 `shouldBe` [ "-10.00 0.00 to the common fund, on leaving the group"
                            , "+10.00 10.00 deposit, recorded by me"
                            ]
+
+        it "sends nobody to another admin for an account they record cash for" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            bruno <- identifier w "bruno"
+            says w "anna" ["money", "deposit", bruno, "5"] "5.00"
+            refuses w "anna" ["money", "withdraw", bruno, "50"] "record more of their cash"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "bruno" ["purchase", "pledge", "oil", "2"] "2.00 pledged"
+            says w "anna" ["purchase", "accept", "oil", bruno] "accepted"
+            refuses w "anna" ["purchase", "change", "oil", "50", "--member", bruno] "record more of their cash"
+
+        it "tells an only admin who records her cash, and says nothing of nothing" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            anna <- identifier w "anna"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            refuses w "anna" ["purchase", "pledge", "oil", "5"] "an admin other than yourself"
+            refuses w "anna" ["purchase", "pledge", "oil", "5"] "group make-admin"
+            refuses w "anna" ["money", "deposit", anna, "5"] "group make-admin"
+            says w "bruno" ["group", "leave"] "Your account was empty: nothing went to the common fund."
 
         it "says where the money goes when somebody leaves" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]

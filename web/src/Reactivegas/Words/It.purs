@@ -81,16 +81,17 @@ it =
       , name: "Un nome per questo gruppo, che vedi solo tu"
       , yourIdentifier: "Il tuo identificativo in questo gruppo:"
       , sendRequest: "Se hai appena chiesto di entrare, manda questa richiesta a uno dei responsabili, che con essa ti aggiunge. Il gruppo compare qui quando ti hanno aggiunto."
+      , willBeAsked: "Chi ti aggiunge può chiederti i primi caratteri del tuo identificativo, qui sotto."
       , copyRequest: "Copia la richiesta"
-      , notAdded: "Nessun responsabile ti ha aggiunto, o non sei più nel gruppo. Il tuo identificativo in questo gruppo:"
+      , notAdded: "Nessun responsabile ti ha aggiunto, o non sei più nel gruppo. Per entrare, manda a un responsabile il tuo identificativo in questo gruppo:"
       , notSent: "La tua richiesta non è ancora arrivata al server."
       , sendAgain: "Mandala di nuovo"
       }
   , adding:
       { who: "Chi chiede di essere aggiunto:"
-      , noIntroduction: "Con questa richiesta non c'è nessuna presentazione: confronta l'identificativo con la persona prima di aggiungerla."
+      , noIntroduction: "La richiesta non dice chi è la persona. Chiedile di leggerti i primi caratteri del suo identificativo in questo gruppo, che vede sul suo schermo, e aggiungila solo se sono questi."
       , checked: \name group -> "È " <> name <> ", che conosci nel gruppo " <> group <> " (verificato)."
-      , unchecked: \why -> "Non è stato possibile verificare la presentazione: " <> why <> ". Confronta l'identificativo con la persona prima di aggiungerla."
+      , unchecked: \why -> "La richiesta porta una firma di un altro gruppo per dire chi è la persona, ma non si è potuto verificarla: " <> why <> ". Chiedile di leggerti i primi caratteri del suo identificativo, e aggiungila solo se sono questi."
       , notInThatGroup: "non sei nel gruppo da cui viene"
       , notOfThisRequest: "non è stata fatta per questa richiesta"
       , notAMemberThere: "chi l'ha firmata non è un membro di quel gruppo"
@@ -112,6 +113,7 @@ it =
       , otherwise: \address -> "Se il tuo programma di posta non si apre, copia il testo e mandalo a " <> address <> "."
       , identifier: "Il tuo identificativo. Nell'email è in fondo; se vi parlate in un altro modo, manda loro questo."
       , lookAgain: "Hanno detto sì: guarda di nuovo"
+      , notYet: "Non ancora: chi gestisce questo server non ha autorizzato il tuo identificativo. Chiedilo, poi guarda di nuovo."
       , also: "Puoi anche "
       , ownServer: "far girare Reactivegas su un tuo server"
       , ownServerAt: "https://paolino.github.io/reactivegas/it/installation/"
@@ -130,6 +132,9 @@ it =
       , everyone: "tutti"
       , silence: "Giorni senza firmare dopo i quali un responsabile non conta più"
       , wait: "Giorni di attesa per una decisione che passa solo perché qualcuno tace"
+      , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Con cinque responsabili attivi, più della metà sono tre, almeno due terzi sono quattro, tutti sono cinque."
+      , silenceHelp: "Con 14, un responsabile che non fa nulla nel gruppo per due settimane non conta più nei voti, finché non fa di nuovo qualcosa. Guardare non basta. Se tacciono tutti, i membri ne scelgono un altro."
+      , waitHelp: "Per membri, responsabili e regole: un cambiamento che passa solo perché qualcuno tace aspetta questi giorni, così chi tace può tornare ed essere contato. Con 3, tre giorni. I voti sugli acquisti non aspettano."
       , threshold: \strict fraction -> (if strict then "più di " else "almeno ") <> fraction
       , aPurchaseNeeds: \part -> "Per un acquisto serve " <> part <> " dei responsabili attivi."
       , silentAfter: \time -> "Un responsabile non conta più dopo " <> time <> " senza firmare."
@@ -139,7 +144,10 @@ it =
       { title: "Il tuo conto"
       , stalled: "La cassa comune è sotto zero: nessun denaro esce fino a una donazione."
       , outside: "Non sei un membro di questo gruppo"
-      , youHold: \cash -> "Tieni " <> cash <> " della cassa del gruppo."
+      , youHold: \cash -> "Tieni " <> cash <> " di contanti del gruppo: banconote che hai in mano per gli altri."
+      , putMoney: "Per avere denaro sul conto, dai dei contanti a un responsabile: li registra qui."
+      , anotherRecords: "I tuoi contanti li registra un altro responsabile: nessuno registra i propri."
+      , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
       , silent: "Sei rimasto in silenzio: non conti nei voti finché non firmi qualcosa."
       , present: "Ci sono"
       }
@@ -190,7 +198,7 @@ it =
       , member: "Membro"
       , deposit: "Mi ha dato contanti"
       , withdraw: "Ho restituito contanti"
-      , collect: "Mi ha consegnato la cassa del gruppo"
+      , collect: "Mi ha consegnato i contanti del gruppo"
       }
   , fund:
       { title: "Cassa comune"
@@ -199,6 +207,7 @@ it =
       , voteOn: \amount -> "Voto: restituire " <> amount <> " a ogni membro"
       , saidYes: \amount -> "Il voto ha detto sì a " <> amount <> " a testa."
       , returnIt: "Restituisci ora"
+      , whose: "Questo denaro è di tutto il gruppo, non di un membro."
       }
   , proposals:
       { title: "Proposte"
@@ -206,6 +215,7 @@ it =
       , by: \name approvers -> "Proposta da " <> name <> ". Approvata da " <> approvers <> "."
       , takesEffect: \time -> "Ha effetto tra " <> time <> " se nessuno di quelli in silenzio firma."
       , approve: "Approva"
+      , yoursCounts: "Adesso non la vota nessun altro: basta il tuo sì, premi Approva."
       , remove: \name -> "Togliere " <> name <> " dal gruppo"
       , grant: \name -> "Nominare " <> name <> " responsabile"
       , revoke: \name -> "Revocare il ruolo di responsabile a " <> name
@@ -216,7 +226,7 @@ it =
       }
   , rules: { title: "Regole" }
   , unproven:
-      { comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa."
+      { comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
       , title: "Registrato, ma non conta"
       , explain: "Sono state firmate, e non cambiano niente per nessuno. Chiedi a chi le ha firmate: il suo programma non è come dovrebbe."
       , signed: \name time why -> name <> ", " <> time <> " fa: " <> why
@@ -232,12 +242,14 @@ it =
       , another: "Un altro gruppo"
       , leave: "Lascia il gruppo"
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
-      , leavingCash: \cash -> "Tieni " <> cash <> " della cassa del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
-      , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se vai via restano nella cassa comune. Prima fatti consegnare la cassa da un altro responsabile."
+      , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
+      , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se vai via restano nella cassa comune. Prima fatti consegnare i contanti del gruppo da un altro responsabile."
       , leavingPurchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
       , leaveChanged: "Nel frattempo è cambiato quello che succede se lasci il gruppo. Leggi le nuove cifre e conferma di nuovo."
       , leaveNow: "Sì, lascio"
       , stay: "Resto"
+      , leavingNothing: "Sul tuo conto non c'è niente: andando via non passa nulla alla cassa comune."
+      , sameIdentifier: "L'identificativo del gruppo è anche il tuo, che l'hai creato:"
       }
   , missing:
       { pledgesWaiting: "Prima accetta o rifiuta gli impegni in attesa."
@@ -245,6 +257,8 @@ it =
       , fundShort: \total -> "La cassa comune ha meno di " <> total <> ", quanto serve per darli a ogni membro."
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
       , emptyAccount: "Il tuo conto è vuoto: dai dei contanti a un responsabile prima di impegnare."
+      , emptyAccountAdmin: "Il tuo conto è vuoto: dai dei contanti a un altro responsabile, che li registra, prima di impegnare."
+      , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (la sua riga sotto Membri, poi Approva sotto Proposte) e dai i contanti a lui."
       , nobodyElse: "Non c'è nessun altro da cui prendere contanti o a cui darli: prima aggiungi un membro."
       , nothingHeld: "Nessun altro membro ha denaro sul conto: non ci sono contanti da restituire."
       }
@@ -260,7 +274,7 @@ it =
       , identityHere: "La tua identità è in questo browser."
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
       , canVote: "Ora i responsabili possono votare."
-      , paid: "Pagato dalla tua cassa."
+      , paid: "Pagato con i contanti che tieni."
       , pledgeAccepted: "Impegno accettato."
       , pledgeRefused: "Impegno rifiutato e restituito."
       , pledged: "Impegno registrato."
@@ -273,7 +287,7 @@ it =
       , proposed: "Proposta fatta: ora va approvata."
       , deposited: "Contanti registrati."
       , withdrawn: "Restituzione registrata."
-      , collected: "Cassa presa in consegna."
+      , collected: "Contanti presi in consegna."
       , donated: "Aggiunti alla cassa comune."
       , shared: "Restituiti a ogni membro."
       , approved: "Approvato."
@@ -387,14 +401,15 @@ it =
       , signerNotAdmin: "Lo può fare solo un responsabile. Chiedi a uno di loro."
       , signerNotReferente: "Lo può fare solo il responsabile che ha aperto l'acquisto. Chiedi a lui."
       , signerNotOwner: "Lo può fare solo il membro che ha fatto l'impegno."
-      , signerIsSubject: "Non puoi farlo su te stesso: chiedi a un altro responsabile."
+      , signerIsSubject: "Non puoi farlo su te stesso: chiedi a un altro responsabile. Se sei l'unico, nominane un altro dalla sua riga sotto Membri."
       , purchaseExists: "C'è già un acquisto aperto con questo nome. Scegline un altro."
       , noSuchPurchase: "Non c'è un acquisto aperto con questo nome. Rileggi il gruppo."
       , noSuchPledge: "In questo acquisto non c'è un impegno così. Rileggi il gruppo."
       , alreadyPledged: "Questo membro si è già impegnato nell'acquisto. Cambia quell'impegno."
       , amountNotPositive: "La cifra deve essere maggiore di zero."
       , amountNegative: "La cifra non può essere minore di zero."
-      , balanceTooLow: "Il conto non basta. Usa una cifra più piccola, o prima dai altri contanti a un responsabile."
+      , memberBalanceTooLow: "Sul conto di quel membro non c'è abbastanza. Usa una cifra più piccola, o registra prima altri suoi contanti."
+      , balanceTooLow: "Il conto non basta. Usa una cifra più piccola, o fai prima registrare sul conto altri contanti da un responsabile che non sia tu."
       , commonFundTooLow: "La cassa comune non basta per tutti i membri. Chiedi una cifra più piccola, o aspetta una donazione."
       , commonFundNegative: "La cassa comune è sotto zero: il denaro si muove di nuovo dopo una donazione."
       , purchaseNotPermitted: "I responsabili non hanno detto sì al pagamento. Chiedi il voto."

@@ -80,16 +80,17 @@ en =
       , name: "A name for this group, only you see it"
       , yourIdentifier: "Your identifier in this group:"
       , sendRequest: "If you have just asked to join, send this request to one of its admins, who adds you with it. The group shows here once you are added."
+      , willBeAsked: "Whoever adds you may ask you for the first characters of your identifier, below."
       , copyRequest: "Copy the request"
-      , notAdded: "No admin has added you, or you are no longer in it. Your identifier in this group:"
+      , notAdded: "No admin has added you, or you are no longer in the group. To be added, send an admin your identifier in this group:"
       , notSent: "Your request has not reached the server yet."
       , sendAgain: "Send it again"
       }
   , adding:
       { who: "Who asks to be added:"
-      , noIntroduction: "No introduction comes with this request: compare the identifier with them before adding."
+      , noIntroduction: "Nothing in this request says who it is from. Ask them to read you the first characters of their identifier in this group, on their screen, and add them only if they match."
       , checked: \name group -> "This is " <> name <> ", as you know them in the group " <> group <> " (checked)."
-      , unchecked: \why -> "The introduction could not be checked: " <> why <> ". Compare the identifier with them before adding."
+      , unchecked: \why -> "The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier, and add them only if they match."
       , notInThatGroup: "you are not in the group it comes from"
       , notOfThisRequest: "it was not made for this request"
       , notAMemberThere: "who signed it is not a member of that group"
@@ -111,6 +112,7 @@ en =
       , otherwise: \address -> "If your mail program does not open, copy the text and send it to " <> address <> "."
       , identifier: "Your identifier. The email has it at the end; if you talk with them in another way, send them this."
       , lookAgain: "They said yes: look again"
+      , notYet: "Not yet: whoever runs this server has not allowed your identifier. Ask them, then look again."
       , also: "You can also "
       , ownServer: "run Reactivegas on your own server"
       , ownServerAt: "https://paolino.github.io/reactivegas/installation/"
@@ -129,6 +131,9 @@ en =
       , everyone: "all of them"
       , silence: "Days without signing before an admin stops counting"
       , wait: "Days a decision waits when it passes only because someone is silent"
+      , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. With five active admins, more than half is three, at least two thirds is four, everyone is five."
+      , silenceHelp: "With 14, an admin who does nothing in the group for two weeks no longer counts in votes, until they do something again. Looking is not enough. If every admin is silent, the members choose another."
+      , waitHelp: "For members, admins and rules: a change that passes only because someone is silent waits this long, so that they can come back and be counted. With 3, three days. Votes on purchases do not wait."
       , threshold: \strict fraction -> (if strict then "more than " else "at least ") <> fraction
       , aPurchaseNeeds: \part -> "A purchase needs " <> part <> " of the active admins."
       , silentAfter: \time -> "An admin stops counting after " <> time <> " without signing."
@@ -138,7 +143,10 @@ en =
       { title: "Your account"
       , stalled: "The common fund is negative: no money goes out until a donation."
       , outside: "You are not a member of this group"
-      , youHold: \cash -> "You hold " <> cash <> " of the group's cash."
+      , youHold: \cash -> "You hold " <> cash <> " of the group's cash: money in your hands for the others."
+      , putMoney: "To have money on your account, give cash to an admin: they record it here."
+      , anotherRecords: "Your own cash is recorded by another admin: nobody records their own."
+      , secondAdmin: "You are the only admin. To have a second one, open a member's line under Members, press Propose as admin, then Approve under Proposals."
       , silent: "You have been silent: you do not count in votes until you sign."
       , present: "I am here"
       }
@@ -198,6 +206,7 @@ en =
       , voteOn: \amount -> "Vote: return " <> amount <> " to each member"
       , saidYes: \amount -> "The vote said yes to " <> amount <> " each."
       , returnIt: "Return it now"
+      , whose: "This money belongs to the whole group, not to one member."
       }
   , proposals:
       { title: "Proposals"
@@ -205,6 +214,7 @@ en =
       , by: \name approvers -> "Proposed by " <> name <> ". Approved by " <> approvers <> "."
       , takesEffect: \time -> "Takes effect in " <> time <> " unless someone silent signs."
       , approve: "Approve"
+      , yoursCounts: "Nobody else votes on it now: yours is enough, press Approve."
       , remove: \name -> "Remove " <> name
       , grant: \name -> "Make " <> name <> " an admin"
       , revoke: \name -> "End the admin role of " <> name
@@ -215,7 +225,7 @@ en =
       }
   , rules: { title: "Rules" }
   , unproven:
-      { comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something."
+      { comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
       , title: "Recorded and not counted"
       , explain: "These were signed, and change nothing for anybody. Ask who signed them: their program is not as it should be."
       , signed: \name time why -> name <> ", " <> time <> " ago: " <> why
@@ -237,6 +247,8 @@ en =
       , leaveChanged: "What leaving does has changed since you read it. Read the new figures and confirm again."
       , leaveNow: "Yes, leave"
       , stay: "Stay"
+      , leavingNothing: "Your account is empty: nothing goes to the common fund."
+      , sameIdentifier: "The group's identifier is yours too, as its founder:"
       }
   , missing:
       { pledgesWaiting: "Accept or refuse the waiting pledges first."
@@ -244,6 +256,8 @@ en =
       , fundShort: \total -> "The common fund holds less than " <> total <> ", which this takes for every member."
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
       , emptyAccount: "Your account is empty: give an admin some cash before you pledge."
+      , emptyAccountAdmin: "Your account is empty: give some cash to another admin, who records it, before you pledge."
+      , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (their line under Members, then Approve under Proposals) and give your cash to them."
       , nobodyElse: "There is nobody else to take cash from or give it to: add a member first."
       , nothingHeld: "No other member has money on their account, so there is no cash to give back."
       }
@@ -386,14 +400,15 @@ en =
       , signerNotAdmin: "Only an admin can do this. Ask one."
       , signerNotReferente: "Only the admin who opened the purchase can do this. Ask them."
       , signerNotOwner: "Only the member who made the pledge can do this."
-      , signerIsSubject: "You cannot do this on yourself: ask another admin."
+      , signerIsSubject: "You cannot do this on yourself: ask another admin. If you are the only one, make a member an admin from their line under Members."
       , purchaseExists: "A purchase with this name is already open. Choose another name."
       , noSuchPurchase: "There is no open purchase with this name. Read the group again."
       , noSuchPledge: "There is no such pledge in the purchase. Read the group again."
       , alreadyPledged: "This member has already pledged to the purchase. Change that pledge instead."
       , amountNotPositive: "The amount must be greater than zero."
       , amountNegative: "The amount cannot be less than zero."
-      , balanceTooLow: "The account does not hold enough. Use a smaller amount, or give an admin more cash first."
+      , memberBalanceTooLow: "That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it."
+      , balanceTooLow: "The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it."
       , commonFundTooLow: "The common fund does not hold enough for every member. Ask for a smaller amount, or wait for a donation."
       , commonFundNegative: "The common fund is negative: money moves again after a donation."
       , purchaseNotPermitted: "The admins have not said yes to paying this purchase. Ask them to vote."

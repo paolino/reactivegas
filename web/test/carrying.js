@@ -19,14 +19,15 @@ async (page, T) => {
   const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
   const mine = T.identity.title, first = T.join.already;
   // what is needed rarely is folded away
-  const unfold = (p) =>
-    card(p, mine).locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+  const unfold = (p, title = mine) =>
+    card(p, title).locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
   const said = (p, text) => p.getByRole("status").getByText(text).waitFor();
   const refused = (p, text) => p.getByRole("alert").getByText(text).waitFor();
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
   const open = async (p, where, name, password) => {
+    await unfold(p, where);
     await fill(p, where, "open-name", name);
     await fill(p, where, "open-password", password);
     await press(p, where, T.identity.openCopy);
@@ -100,6 +101,7 @@ async (page, T) => {
   const tablet = await visit(url);
   // the file is chosen with the page's own words, not the browser's
   const choosing = card(tablet, first).locator("input[name=open-file]");
+  await unfold(tablet, first);
   await card(tablet, first).getByText(T.identity.chooseFile, { exact: true }).waitFor();
   await card(tablet, first).getByText(T.identity.noFile, { exact: true }).waitFor();
   const own = await choosing.boundingBox();
@@ -134,6 +136,7 @@ async (page, T) => {
   // a long name stays on a narrow screen, and is forgotten with its input
   const narrow = await visit(url);
   await narrow.setViewportSize({ width: 320, height: 800 });
+  await unfold(narrow, first);
   await narrow.locator("input[name=open-file]").setInputFiles({ name: "IdentitaGruppoAcquistoDellaFamigliaRossi.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await narrow.getByText("IdentitaGruppoAcquistoDellaFamigliaRossi.json").waitFor();
   const wide = await narrow.evaluate(() => document.documentElement.scrollWidth);

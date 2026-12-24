@@ -18,6 +18,10 @@ only in the command line.
 - The **buyer** of a purchase is the admin who opened it: they accept the pledges
   and pay the supplier.
 
+There are two kinds of money to tell apart. The **group's cash** is what an admin
+holds in their hands for the others. The **common fund** belongs to the whole
+group, not to one member.
+
 ## A purchase, from start to end
 
 ```mermaid
@@ -80,6 +84,16 @@ your identifier is under the form: send them that.
    identifier**, presses **Add**, looks at who it is and presses **Add them**.
 4. The new member presses **Read again**.
 
+Before adding somebody, ask them to read you the first characters of their
+identifier, which their screen shows with the request.
+
+### Your own cash
+
+Nobody records their own cash: an admin's is recorded by another admin. If you are
+the only admin, make a member an admin first: open their line under **Members**,
+press **Propose as admin**, then **Approve** under **Proposals**. Then give them
+your cash.
+
 Only the members of a group can read it. Whoever is not one, or no longer is, is
 given nothing by the server. What is written about money is locked, so whoever
 runs the server cannot read it either: they see who the members and admins are,
@@ -87,7 +101,7 @@ the proposals about members and rules, and who signed when (see
 [who reads what](design/program.md#who-reads-what)).
 
 A new member reads everything from the start. Until a member other than the two of
-you signs something, the page and `group show` say: "What you see here comes from
+you signs something, the page and `group show` say, to begin with: "What you see here comes from
 Anna alone, until somebody else signs something." The whole history was handed to
 you by the one who let you in, and nobody else has confirmed it yet. In a group of
 two the sentence stays.
@@ -412,7 +426,14 @@ and is not recorded. The page says it in its language, the program in English.
 For example, a pledge larger than the account:
 
 ```text
-Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
+Refused: The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it. A group's only admin first makes a second one, with reactivegas group make-admin NAME (balanceTooLow)
+```
+
+Money given back, or an accepted pledge raised, past what is on another member's
+account says instead:
+
+```text
+Refused: That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it, with reactivegas money deposit NAME AMOUNT (memberBalanceTooLow)
 ```
 
 ### Recorded and not counted
