@@ -10,10 +10,12 @@ License     : BSD-3-Clause
 A member is a KERI identity: a history of signed events that the server
 hosts and the member alone can extend. The keys never leave this side.
 
-The secrets are kept as every seed ever made, oldest first. Which one
-signs is read from the hosted history, not remembered here: a new seed is
-saved before the rotation that announces it is sent, so whatever
-interrupts a rotation leaves a usable identity.
+A person has one secret, and one identity for each group they take part in,
+told apart by a random tag: nothing joins two of them but the secret.
+Replacing the keys takes a new secret. Every secret ever made is kept,
+oldest first. Which key signs is read from the hosted history, not
+remembered here: a new secret is saved before the rotations that announce
+its keys are sent, so whatever interrupts them leaves a usable identity.
 -}
 module Reactivegas.Identity (
     Seed,
@@ -22,7 +24,22 @@ module Reactivegas.Identity (
     seedText,
     readSeed,
 
+    -- * The person's secret
+    Secret,
+    newSecret,
+    secretFromBytes,
+    secretText,
+    readSecret,
+    keysFor,
+    derived,
+
+    -- * One identity
+    identityFor,
+    keysInTurn,
+    replacement,
+
     -- * Events
+    Purpose (..),
     inception,
     rotation,
     interaction,
@@ -31,17 +48,21 @@ module Reactivegas.Identity (
     holdsKey,
     holdsNext,
     signText,
+    signWith,
     signedText,
 ) where
 
 import Control.Monad (guard, (>=>))
 import Crypto.Error (maybeCryptoError)
+import Crypto.Hash.Algorithms (SHA256)
+import Crypto.MAC.HMAC (HMAC, hmac)
 import Crypto.PubKey.Ed25519 qualified as Ed
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (Value)
+import Data.Aeson (Value, object, (.=))
 import Data.ByteArray (convert)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
+import Data.ByteString qualified as B
 import Data.List (find)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
@@ -92,6 +113,49 @@ readSeed =
     either (const Nothing) Just . convertFromBase Base16 . TE.encodeUtf8
         >=> seedFromBytes
 
+{- | The one secret of a person. The keys of every identity of theirs, one
+for each group, come from it. It has no 'Show': it is never printed.
+-}
+newtype Secret = Secret ByteString
+
+instance Eq Secret where
+    a == b = secretText a == secretText b
+
+newSecret :: IO Secret
+newSecret = Secret <$> getRandomBytes 32
+
+-- | Any 32 random bytes are a secret.
+secretFromBytes :: ByteString -> Maybe Secret
+secretFromBytes bytes = Secret bytes <$ guard (B.length bytes == 32)
+
+-- | The form kept in the person's file.
+secretText :: Secret -> Text
+secretText (Secret s) = TE.decodeUtf8 (convertToBase Base16 s)
+
+readSecret :: Text -> Maybe Secret
+readSecret =
+    either (const Nothing) Just . convertFromBase Base16 . TE.encodeUtf8
+        >=> secretFromBytes
+
+{- | The keys of one identity, told apart from the others by its tag: two
+of each of the person's secrets, oldest first. Two, because a secret taken
+up in place of another gives the key in use and the one after it.
+-}
+keysFor :: [Secret] -> Text -> [Seed]
+keysFor secrets tag =
+    [ seed
+    | secret <- secrets
+    , n <- ["0", "1"]
+    , Just seed <- [seedFromBytes (derived secret ("reactivegas identity 1\n" <> tag <> "\n" <> n))]
+    ]
+
+-- | 32 bytes of their own for each purpose a secret serves.
+derived :: Secret -> Text -> ByteString
+derived (Secret s) purpose = convert (hmac s (TE.encodeUtf8 purpose) :: HMAC SHA256)
+
+-- | What an identity is made for: to found a group, or to join one.
+data Purpose = Found | Join Text
+
 publicKeyText :: Seed -> Text
 publicKeyText (Seed kp) =
     Cesr.encode
@@ -124,9 +188,11 @@ signedText kel text given = fromMaybe False $ do
   where
     right = either (const Nothing) Just
 
--- | The first event of an identity, committing to the key after it.
-inception :: Seed -> Seed -> SignedEvent
-inception current next =
+{- | The first event of an identity, committing to the key after it. The
+introduction is the digest of what shows who this is, if anything does.
+-}
+inception :: Purpose -> Maybe Text -> Seed -> Seed -> SignedEvent
+inception purpose introduction current next =
     signed current $
         mkInception
             InceptionConfig
@@ -135,8 +201,15 @@ inception current next =
                 , icNextKeys = [commitment next]
                 , icNextThreshold = 1
                 , icConfig = []
-                , icAnchors = []
+                , icAnchors = [anchor]
                 }
+  where
+    anchor =
+        object $
+            case purpose of
+                Found -> ["t" .= ("found" :: Text)]
+                Join group -> ["t" .= ("join" :: Text), "group" .= group]
+                <> ["introduction" .= d | Just d <- [introduction]]
 
 {- | Move to the key the history committed to, and commit to the given new
 one. The seeds may hold others, of rotations that were never announced.
@@ -196,3 +269,40 @@ committed kel =
 
 nextNumber :: MemberKel -> Int
 nextNumber = (+ 1) . eventSequenceNumber . event . last . kelEvents
+
+-- | Sign a text with one key, whichever the history has in use.
+signWith :: Seed -> ByteString -> Text
+signWith = signature
+
+-- | The pair of the newest secret: the key in use and the one after it.
+newestKeys :: [Secret] -> Text -> Maybe (Seed, Seed)
+newestKeys secrets tag = case keysFor (take 1 (reverse secrets)) tag of
+    [current, next] -> Just (current, next)
+    _ -> Nothing
+
+-- | The first event of the identity with this tag, on the newest secret.
+identityFor :: Purpose -> Maybe Text -> [Secret] -> Text -> Maybe SignedEvent
+identityFor purpose introduction secrets tag =
+    uncurry (inception purpose introduction) <$> newestKeys secrets tag
+
+{- | Every key the identity could have in use, the likeliest first. Before
+signing in its history cannot be read, so each is tried in turn.
+-}
+keysInTurn :: [Secret] -> Text -> [Seed]
+keysInTurn secrets tag = concatMap (\s -> keysFor [s] tag) (reverse secrets)
+
+{- | The next rotation that moves an identity to the keys of the newest
+secret: two are needed, and whatever was interrupted before, two are
+enough. Just Nothing once it is there; Nothing without the key in use or
+the one after it.
+-}
+replacement :: [Secret] -> Text -> MemberKel -> Maybe (Maybe SignedEvent)
+replacement secrets tag kel = do
+    (current, next) <- newestKeys secrets tag
+    let keys = keysFor secrets tag
+    guard (holdsKey keys kel)
+    if isCurrent kel current && committed kel == [commitment next]
+        then pure Nothing
+        else
+            let after = if committed kel == [commitment current] then next else current
+             in Just <$> rotation keys after kel

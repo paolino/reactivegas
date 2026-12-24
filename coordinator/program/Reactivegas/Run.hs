@@ -50,7 +50,7 @@ import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, withFounders)
 import Reactivegas.Home (Home (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Home qualified as Home
-import Reactivegas.Identity (holdsKey, holdsNext, inception, interaction, newSeed, rotation)
+import Reactivegas.Identity (Purpose (Found), holdsKey, holdsNext, inception, interaction, newSeed, rotation)
 import Reactivegas.Json (encodeEvent, encodeMoney)
 import Reactivegas.Locked (Kept (Kept, secrets), Opener (place), lock, open, opener, seal, signChange, unlock)
 import Reactivegas.Locked qualified as Locked
@@ -149,10 +149,10 @@ join folder address = do
             Nothing -> do
                 first <- newSeed
                 second <- newSeed
-                pure ([first, second], inception first second)
+                pure ([first, second], inception Found Nothing first second)
             -- A join that did not reach the server is finished by the next one
             Just (Right Home{seeds = [first, second], group = Nothing}) ->
-                pure ([first, second], inception first second)
+                pure ([first, second], inception Found Nothing first second)
             Just _ ->
                 stop ("There is already an identity in " <> T.pack folder <> ". Use another --home for a second one.")
     server <- connect address

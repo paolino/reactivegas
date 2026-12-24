@@ -1,6 +1,6 @@
 {- |
 Module      : MemberSpec
-Description : A member's keys and what the web page accepts as history
+Description : A person's secret, identities and requests, and what the web page accepts as history
 Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 -}
@@ -19,139 +19,220 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Data.Word (Word8)
-import KelGroups.Kel (MemberKel, currentKeys, replayKel, rotate)
-import KelGroups.Kel.Codec (decodeSignedEvent)
+import KelGroups.Kel (MemberKel, currentKeys, kelHome, kelIntroduction, kelPrefix, replayKel, rotate)
+import Keri.Event (eventPrefix)
+import Keri.Kel (SignedEvent (event, signatures))
 import Reactivegas.Identity
-import Reactivegas.Locked (Change (..), signedChange)
+import Reactivegas.Locked
 import Reactivegas.Page (answer)
+import Reactivegas.Request
 import Test.Hspec
 import Test.QuickCheck
 
 main :: IO ()
 main = hspec $ do
-    describe "replacing a key" $ do
-        it "works again and again, whatever was interrupted before" $
-            property $ \interruptions -> do
-                -- Before each rotation that is announced, some new keys were
-                -- saved for one that never was.
-                let steps = zip [10 ..] (take 6 interruptions)
-                (_, final) <- foldlM step ([key 1, key 2], started) steps
-                length (fst (currentKeys final)) `shouldBe` 1
-        it "is refused with keys of somebody else" $
-            isNothing (rotation [key 7, key 8] (key 9) started) `shouldBe` True
+    describe "the identities of a person" $ do
+        let founder = made Found anna "aa"
+            founded = prefixOf founder
+        it "come from the secret: the same again, another for another tag or secret" $ do
+            prefixOf (made Found anna "aa") `shouldBe` founded
+            prefixOf (made Found anna "bb") `shouldNotBe` founded
+            prefixOf (made Found bruno "aa") `shouldNotBe` founded
+        it "of a founder are for the group named after them" $
+            kelHome (replayed [founder]) `shouldBe` founded
+        it "of somebody joining are for that group, introduced or not" $ do
+            let plain = replayed [made (Join founded) bruno "cc"]
+                known = replayed [fromJust (identityFor (Join founded) (Just founded) bruno "cc")]
+            (kelHome plain, kelIntroduction plain) `shouldBe` (founded, Nothing)
+            (kelHome known, kelIntroduction known) `shouldBe` (founded, Just founded)
 
-    describe "a locked identity" $ do
-        it "opens with its password, and with no other" $ do
-            let file = whole (asked "lock" ["password" .= pass, "kept" .= annaKept, "random" .= [hex 40, hex 41]])
-                open p f = asked "unlock" ["password" .= (p :: Text), "file" .= f]
-            open pass file `shouldBe` object ["ok" .= annaKept]
-            field "error" (open "caffe con latte" file) `shouldBe` Just "wrongPassword"
-            field "error" (open (pass <> " ") file) `shouldBe` Just "wrongPassword"
-            T.isInfixOf (hex 1) (written file) `shouldBe` False
-        it "is refused with any part of it changed" $ do
-            let file = whole (asked "lock" ["password" .= pass, "kept" .= annaKept, "random" .= [hex 40, hex 41]])
+    describe "replacing the keys" $ do
+        let started = replayed [made Found anna "aa"]
+        it "takes two rotations to the new secret, and then there is nothing to do" $ do
+            let both = anna <> bruno
+            (kel, taken) <- replaced both "aa" started
+            taken `shouldBe` 2
+            holdsKey (keysFor bruno "aa") kel `shouldBe` True
+            holdsNext (keysFor bruno "aa") kel `shouldBe` True
+            holdsKey (keysFor anna "aa") kel `shouldBe` False
+        it "gets there again and again, however often it was interrupted" $
+            property $ \stops -> do
+                let step (secrets, kel) (n, Small k) = do
+                        let now = secrets <> [secretOf n]
+                        (kel', _) <- replacedUpTo (abs k `mod` 3) now "aa" kel
+                        pure (now, kel')
+                (secrets, interrupted) <- foldlM step (anna, started) (zip [10 ..] (take 6 (stops :: [Small Int])))
+                (kel, _) <- replaced (secrets <> [secretOf 99]) "aa" interrupted
+                holdsKey (keysFor [secretOf 99] "aa") kel `shouldBe` True
+                holdsNext (keysFor [secretOf 99] "aa") kel `shouldBe` True
+                length (fst (currentKeys kel)) `shouldBe` 1
+        it "is refused with somebody else's secret" $
+            isNothing (replacement bruno "aa" started) `shouldBe` True
+        it "signs in with whichever key is in use, the newest tried first" $ do
+            let both = anna <> bruno
+            (kel, _) <- replacedUpTo 1 both "aa" started
+            any (\s -> signedText kel "a challenge" (signWith s "a challenge")) (keysInTurn both "aa")
+                `shouldBe` True
+            any (\s -> signedText kel "a challenge" (signWith s "a challenge")) (keysInTurn bruno "aa")
+                `shouldBe` False
+
+    describe "a request to join" $ do
+        let founder = made Found anna "aa"
+            choir = prefixOf founder
+            club = prefixOf (made Found carla "aa")
+            brunoInChoir = made (Join choir) bruno "bb"
+            choirKel = replayed [brunoInChoir]
+            vouching = Vouching{voucherGroup = choir, voucher = choirKel, voucherSeeds = keysFor bruno "bb", nonce = "n1"}
+            request = fromJust (requestToJoin club bruno "cc" (Just vouching))
+            members = [choir, prefixOf brunoInChoir]
+        it "is read back as it was written, and names who asks" $ do
+            let line = writeRequest request
+            readRequest ("  " <> line <> "\n") `shouldBe` Right request
+            newcomer club request `shouldBe` Right (prefixOf (requestEvent request))
+            kelHome (replayed [requestEvent request]) `shouldBe` club
+        it "is refused if it is for another group, or is no request" $ do
+            newcomer choir request `shouldSatisfy` isLeft'
+            -- the group it says is not the one its identity is for
+            newcomer choir request{requestGroup = choir} `shouldSatisfy` isLeft'
+            newcomer choir request{requestEvent = brunoInChoir} `shouldSatisfy` isLeft'
+            readRequest "hello" `shouldSatisfy` isLeft'
+            readRequest (T.dropEnd 5 (writeRequest request)) `shouldSatisfy` isLeft'
+        it "is refused if its identity is not signed by its own keys" $ do
+            let signedBy = requestEvent (fromJust (requestToJoin club carla "cc" Nothing))
+                forged = request{requestEvent = (requestEvent request){signatures = signatures signedBy}}
+            newcomer club forged `shouldSatisfy` isLeft'
+        it "shows who it is when a member of that group signed it with their present key" $
+            checkIntroduction choirKel members request `shouldBe` Right ()
+        it "shows nothing without an introduction" $ do
+            let plain = fromJust (requestToJoin club bruno "cc" Nothing)
+            introduction plain `shouldBe` Nothing
+            checkIntroduction choirKel members plain `shouldBe` Left NotOfThisRequest
+        it "does not show who it is when who signed is not a member there" $
+            checkIntroduction choirKel [choir] request `shouldBe` Left NotAMemberThere
+        it "does not show who it is when the key that signed was replaced" $ do
+            (now, _) <- replaced (bruno <> [secretOf 50]) "bb" choirKel
+            checkIntroduction now members request `shouldBe` Left NotSignedByThem
+        it "does not show who it is with another's history" $
+            checkIntroduction (replayed [founder]) (choir : members) request `shouldBe` Left NotOfThisRequest
+        it "does not show who it is with any part of the introduction changed" $ do
+            let i = fromJust (introduction request)
+                changed = [i{nonceOf = "n2"}, i{fromGroup = club}, i{introducedKeys = []}]
+            forM_ changed $ \c ->
+                checkIntroduction choirKel members request{introduction = Just c}
+                    `shouldBe` Left NotOfThisRequest
+        it "does not take an introduction made for somebody else's identity" $ do
+            -- Carla copies Bruno's signed introduction into an identity of hers
+            let i = fromJust (introduction request)
+                hers = fromJust (identityFor (Join club) (Just (introductionDigest i)) carla "cc")
+            checkIntroduction choirKel members (Request club hers (Just i)) `shouldBe` Left NotOfThisRequest
+        it "does not take an introduction made to join another group" $ do
+            let i = fromJust (introduction request)
+                there = fromJust (identityFor (Join choir) (Just (introductionDigest i)) bruno "cc")
+            checkIntroduction choirKel members (Request choir there (Just i)) `shouldBe` Left NotOfThisRequest
+
+    describe "what a person keeps" $ do
+        let groups = [GroupIdentity "group one" "identity one" "aa", GroupIdentity "group two" "identity two" "bb"]
+            kept = Kept{secrets = anna, identities = groups, names = mempty}
+        it "is locked in a file that opens with its password, and with no other" $ do
+            let file = fromJust (lock (BS.replicate 16 1) (BS.replicate 24 2) pass kept)
+            unlock pass file == Just kept `shouldBe` True
+            isNothing (unlock "caffe con latte" file) `shouldBe` True
+            isNothing (unlock (pass <> " ") file) `shouldBe` True
+            forM_ (anna <> []) $ \s -> T.isInfixOf (secretText s) (written file) `shouldBe` False
             forM_ ["salt", "sealed"] $ \piece ->
-                field "error" (asked "unlock" ["password" .= pass, "file" .= altered piece file])
-                    `shouldBe` Just "wrongPassword"
-    describe "a copy on the server" $ do
-        let by = asked "opener" ["name" .= ("Anna" :: Text), "password" .= pass]
-            sealed :: Maybe Value -> Value -> Int -> Value
-            sealed kept secrets time =
-                asked "seal" $
-                    [ "opener" .= whole by
-                    , "history" .= annaEvents
-                    , "secrets" .= secrets
-                    , "time" .= time
-                    , "after" .= (6 :: Int)
-                    , "random" .= [hex 42]
-                    ]
-                        <> ["kept" .= k | Just k <- [kept]]
-            change = whole (sealed (Just annaKept) (ok "secrets" annaKeys) 7)
-            annaNow = kelOf annaEvents
-            valid kel v = maybe False (($ kel) . snd) (parseMaybe signedChange v)
-        it "opens with the same name and password, however the name is written" $ do
-            let by' = asked "opener" ["name" .= (" anna " :: Text), "password" .= pass]
-            asked "open" ["opener" .= whole by', "copy" .= part "copy" change]
-                `shouldBe` object ["ok" .= annaKept]
-        it "is in another place, and closed, for another name or password" $
+                isNothing (unlock pass (altered piece file)) `shouldBe` True
+        it "is copied to a place that the name and password make" $ do
+            let by = fromJust (opener "Anna" pass)
+                copy = fromJust (seal (BS.replicate 24 3) by kept)
+            open (fromJust (opener " anna " pass)) copy == Just kept `shouldBe` True
             forM_ [("anna", "caffe con latte"), ("bruno", pass)] $ \(n, p) -> do
-                let other = asked "opener" ["name" .= (n :: Text), "password" .= (p :: Text)]
-                ok "place" other `shouldNotBe` ok "place" by
-                field "error" (asked "open" ["opener" .= whole other, "copy" .= part "copy" change])
-                    `shouldBe` Just "wrongPassword"
-        it "changes only by the key in use, and only as it was signed" $ do
-            valid annaNow change `shouldBe` True
-            valid (kelOf brunoEvents) change `shouldBe` False
+                let other = fromJust (opener n p)
+                place other `shouldNotBe` place by
+                isNothing (open other copy) `shouldBe` True
+        it "lists the groups where only the secret finds and opens them" $ do
+            let s = secretOf 1
+                sealed = fromJust (sealList (BS.replicate 24 4) s groups)
+            openList s sealed `shouldBe` Just groups
+            isNothing (openList ((secretOf 2)) sealed) `shouldBe` True
+            listPlace s `shouldNotBe` listPlace ((secretOf 2))
+            T.isInfixOf "group one" sealed `shouldBe` False
+        it "keeps every group when two lists are put together" $
+            together groups [GroupIdentity "group three" "identity three" "cc", GroupIdentity "group one" "identity one" "aa"]
+                `shouldBe` groups <> [GroupIdentity "group three" "identity three" "cc"]
+
+    describe "a change kept by the server" $ do
+        let kel = replayed [made Found anna "aa"]
+            change = Change (kelPrefix kel) 7 6 "a place" (Just "a copy")
+            sent book = fromJust (signChange book (keysFor anna "aa") kel change)
+            valid book by v = maybe False ((flip snd by)) (parseMaybe (signedChange book) v)
+        it "is taken only as signed by the key in use, for what it was signed" $ do
+            valid Copies kel (sent Copies) `shouldBe` True
+            valid Lists kel (sent Lists) `shouldBe` True
+            valid Lists kel (sent Copies) `shouldBe` False
+            valid Copies kel (sent Lists) `shouldBe` False
+            valid Copies (replayed [made Found bruno "aa"]) (sent Copies) `shouldBe` False
             forM_ [("time", Number 8), ("after", Number 5), ("copy", Null), ("place", "elsewhere"), ("identity", "somebody")] $ \(k, v) ->
-                valid annaNow (with k v change) `shouldBe` False
-            field "error" (sealed (Just annaKept) (ok "secrets" brunoKeys) 7) `shouldBe` Just "wrongKeys"
-        it "can be deleted by its owner" $ do
-            let gone = whole (sealed Nothing (ok "secrets" annaKeys) 9)
-            valid annaNow gone `shouldBe` True
-            fst <$> parseMaybe signedChange gone
-                `shouldBe` Just (Change (text (ok "identity" annaKeys)) 9 6 (text (ok "place" by)) Nothing)
+                valid Copies kel (with k v (sent Copies)) `shouldBe` False
+            isNothing (signChange Copies (keysFor bruno "aa") kel change) `shouldBe` True
 
     describe "a group shown by the web page" $ do
         it "is refused when a history is somebody else's" $ do
-            let there = see [(anna, annaEvents), (bruno, brunoEvents)] 5
-                swapped = see [(anna, annaEvents), (bruno, carlaEvents)] 5
-                missing = see [(anna, annaEvents)] 5
+            let there = see [(annaHere, annaEvents), (brunoHere, brunoEvents)] 5
+                swapped = see [(annaHere, annaEvents), (brunoHere, carlaEvents)] 5
+                missing = see [(annaHere, annaEvents)] 5
             field "ok" there `shouldSatisfy` (/= Nothing)
             field "error" swapped `shouldBe` Just "historyNotBelievable"
             field "error" missing `shouldBe` Just "groupNotBelievable"
         it "is never dated before its last action" $ do
-            let at n = field "ok" (see [(anna, annaEvents), (bruno, brunoEvents)] n) >>= field "time"
+            let at n = field "ok" (see [(annaHere, annaEvents), (brunoHere, brunoEvents)] n) >>= field "time"
             at 5 `shouldBe` Just (Number 2000)
             at 3000 `shouldBe` Just (Number 3000)
         it "holds one of two attempts at the same action, never both" $ do
-            let first = attempt [] annaEvents
-                retry = attempt [text (ok "signed" first)]
-                second = retry annaEvents
-                shown new = field "ok" (see [(anna, annaEvents <> map (ok "event") new), (bruno, brunoEvents)] 5000)
-            shown [first] `shouldNotBe` Nothing
-            shown [second] `shouldNotBe` Nothing
-            shown [first, second] `shouldBe` Nothing
-            retry (annaEvents <> [ok "event" first])
-                `shouldBe` object ["ok" .= object ["event" .= Null, "signed" .= ok "signed" first]]
+            let one = attempt [] annaEvents
+                retry = attempt [text (ok "signed" one)]
+                two = retry annaEvents
+                shown new = field "ok" (see [(annaHere, annaEvents <> map (ok "event") new), (brunoHere, brunoEvents)] 5000)
+            shown [one] `shouldNotBe` Nothing
+            shown [two] `shouldNotBe` Nothing
+            shown [one, two] `shouldBe` Nothing
+            retry (annaEvents <> [ok "event" one])
+                `shouldBe` object ["ok" .= object ["event" .= Null, "signed" .= ok "signed" one]]
         it "says whether a signed event is in it" $ do
             let recorded d =
-                    field "ok" (seeAbout [("signed", String d)] [(anna, annaEvents), (bruno, brunoEvents)] 3000)
+                    field "ok" (seeAbout [("signed", String d)] [(annaHere, annaEvents), (brunoHere, brunoEvents)] 3000)
                         >>= field "recorded"
             recorded addDigest `shouldBe` Just (Bool True)
             recorded "EsomethingElse" `shouldBe` Just (Bool False)
   where
-    started = replayed [inception (key 1) (key 2)]
-    replayed (e : es) = either (error . show) id (replayKel e es)
-    replayed [] = error "no events"
+    anna = [secretOf 1]
+    bruno = [secretOf 2]
+    carla = [secretOf 3]
+    pass = "sei parole a caso" :: Text
 
-    step :: ([Seed], MemberKel) -> (Word8, Small Int) -> IO ([Seed], MemberKel)
-    step (seeds, kel) (n, Small lost) = do
-        let abandoned = [key2 n (fromIntegral i) | i <- [1 .. abs lost `mod` 3]]
-            saved = seeds <> abandoned
-            fresh = key n
-        event <- maybe (fail "no key to go on with") pure (rotation saved fresh kel)
-        kel' <- either (fail . show) pure (rotate kel event)
-        pure (saved <> [fresh], kel')
-
-    -- Three people; Anna creates a group and adds Bruno.
-    joined n = ask [("ask", "join"), ("random", toJSON [hex n, hex (n + 1)])]
-    (annaKeys, brunoKeys, carlaKeys) = (joined 1, joined 3, joined 5)
-    who j = text (ok "identity" j)
-    (anna, bruno) = (who annaKeys, who brunoKeys)
-    brunoEvents = [ok "event" brunoKeys]
-    carlaEvents = [ok "event" carlaKeys]
+    -- Anna creates a group and adds Bruno, as the page would.
+    identified secrets tag joining =
+        ask
+            [ ("ask", "identity")
+            , ("secrets", toJSON (map secretText secrets))
+            , ("tag", String tag)
+            , ("group", joining)
+            ]
+    founderAsked = identified anna "aa" Null
+    annaHere = text (ok "identity" founderAsked)
+    group = annaHere
+    brunoAsked = identified bruno "bb" (String group)
+    brunoHere = text (ok "identity" brunoAsked)
+    brunoEvents = [ok "event" brunoAsked]
+    carlaEvents = [ok "event" (identified carla "cc" (String group))]
     genesis =
-        signAs [ok "event" annaKeys] 1000 Null $
-            object
-                [ "t" .= ("genesis" :: Text)
-                , "config" .= rules
-                ]
-    group = text (ok "signed" genesis)
+        signAs [ok "event" founderAsked] 1000 Null $
+            object ["t" .= ("genesis" :: Text), "config" .= rules]
+    genesisDigest = text (ok "signed" genesis)
     added =
-        signAs [ok "event" annaKeys, ok "event" genesis] 2000 (object ["group" .= group, "head" .= group]) $
-            object ["t" .= ("add" :: Text), "member" .= bruno]
+        signAs [ok "event" founderAsked, ok "event" genesis] 2000 (object ["group" .= group, "head" .= genesisDigest]) $
+            object ["t" .= ("add" :: Text), "member" .= brunoHere]
     addDigest = text (ok "signed" added)
-    annaEvents = [ok "event" annaKeys, ok "event" genesis, ok "event" added]
+    annaEvents = [ok "event" founderAsked, ok "event" genesis, ok "event" added]
     signAs = signAgain []
     -- Two attempts differ by their time, as after a conflict
     attempt tried events =
@@ -163,7 +244,8 @@ main = hspec $ do
             [ ("ask", "sign")
             , ("tried", toJSON tried)
             , ("history", toJSON events)
-            , ("secrets", ok "secrets" annaKeys)
+            , ("secrets", toJSON (map secretText anna))
+            , ("tag", "aa")
             , ("time", toJSON time)
             , ("place", place)
             , ("payload", payload)
@@ -184,18 +266,10 @@ main = hspec $ do
             , "wait" .= (3600 :: Int)
             , "threshold" .= object ["t" .= ("moreThan" :: Text), "num" .= (1 :: Int), "den" .= (2 :: Int)]
             ]
-
-    pass = "sei parole a caso" :: Text
-    annaKept =
-        object
-            [ "identity" .= anna
-            , "secrets" .= ok "secrets" annaKeys
-            , "names" .= object [Key.fromText anna .= ("Anna" :: Text), Key.fromText bruno .= ("Bruno" :: Text)]
-            ]
-    kelOf = replayed . map (either error id . decodeSignedEvent)
-    asked what fields = ask (("ask", String what) : fields)
-    whole v = fromJust (field "ok" v)
-    part name = fromJust . field name
+    ask fields = fromJust (decode (answer (encode (KeyMap.fromList fields))))
+    ok name v = maybe (error (show v)) id (field "ok" v >>= field name)
+    text (String t) = t
+    text v = error (show v)
     with name value = \case
         Object o -> Object (KeyMap.insert name value o)
         v -> v
@@ -205,21 +279,35 @@ main = hspec $ do
         _ -> error (show v)
     written = TE.decodeUtf8 . LB.toStrict . encode
 
-    ask fields = fromJust (decode (answer (encode (KeyMap.fromList fields))))
-    ok name v = maybe (error (show v)) id (field "ok" v >>= field name)
-    text (String t) = t
-    text v = error (show v)
+    -- Rotate towards the newest secret, at most so many times
+    replacedUpTo :: Int -> [Secret] -> Text -> MemberKel -> IO (MemberKel, Int)
+    replacedUpTo most secrets tag = go 0
+      where
+        go n kel = case replacement secrets tag kel of
+            Nothing -> fail "these secrets hold no key of this history"
+            Just Nothing -> pure (kel, n)
+            Just (Just e)
+                | n >= most -> pure (kel, n)
+                | otherwise -> either (fail . show) (go (n + 1)) (rotate kel e)
+    replaced = replacedUpTo 10
 
 field :: Key -> Value -> Maybe Value
 field name = \case
     Object o -> KeyMap.lookup name o
     _ -> Nothing
 
-key :: Word8 -> Seed
-key n = key2 n 0
+isLeft' :: Either a b -> Bool
+isLeft' = either (const True) (const False)
 
-key2 :: Word8 -> Word8 -> Seed
-key2 n i = fromJust (seedFromBytes (BS.pack (n : i : replicate 30 0)))
+secretOf :: Word8 -> Secret
+secretOf n = fromJust (secretFromBytes (BS.pack (n : replicate 31 7)))
 
-hex :: Word8 -> Text
-hex = seedText . key
+made :: Purpose -> [Secret] -> Text -> SignedEvent
+made purpose secrets tag = fromJust (identityFor purpose Nothing secrets tag)
+
+replayed :: [SignedEvent] -> MemberKel
+replayed (e : es) = either (error . show) id (replayKel e es)
+replayed [] = error "no events"
+
+prefixOf :: SignedEvent -> Text
+prefixOf = eventPrefix . event
