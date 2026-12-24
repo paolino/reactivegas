@@ -1,8 +1,10 @@
 # Installazione
 
+Questa pagina è per chi tiene il server di un gruppo o vuole usare la riga di
+comando. A chi usa la pagina web bastano un browser e l'indirizzo del server.
+
 Un solo programma fa da server, da riga di comando e da pagina web. Gira su Linux
-(x86-64) senza installare altro. Serve a chi tiene il server del gruppo o vuole
-usare la riga di comando; a chi usa la pagina web basta un browser.
+(x86-64) senza installare altro. Il programma e la pagina parlano inglese.
 
 ## Scaricare
 
@@ -15,14 +17,24 @@ $ ./reactivegas/bin/reactivegas --version
 ```
 
 La cartella `reactivegas` va tenuta intera: il programma trova lì accanto le sue
-librerie e la pagina web. Per verificare che un archivio sia quello della sua
-versione, vedi [Releases](../en/releases.md) (in inglese).
+librerie e la pagina web. Le altre pagine scrivono il comando come `reactivegas`.
+Per averlo con quel nome nel terminale:
+
+```console
+$ export PATH="$PWD/reactivegas/bin:$PATH"
+```
+
+Per verificare che un archivio sia quello della sua versione, vedi
+[Releases](releases.md) (in inglese).
 
 ## Avviare un server
 
 ```console
 $ reactivegas serve --port 8080 --data gruppo.db
 ```
+
+Resta in funzione finché non lo fermi. Apri `http://localhost:8080` sullo stesso
+computer e hai la pagina web.
 
 Tutto ciò che il gruppo firma sta nel file indicato con `--data`. Per farne una
 copia di sicurezza basta copiare quel file. Il server non ha chiavi né password:
@@ -34,15 +46,22 @@ Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo: copia anche q
 dopo una perdita quei membri non potranno aprire la loro. Il server non le può leggere, ma
 chi ha il file può provarci delle password: custodiscilo come si custodiscono le chiavi.
 
-La pagina web è allo stesso indirizzo. Per chi sta fuori dalla tua rete, mettici
-davanti un server web con un certificato (nginx, Caddy, Traefik) che passi tutto
-alla porta:
+## Farlo raggiungere dagli altri
+
+Il server risponde su tutti gli indirizzi di rete del computer, senza cifratura.
+Per chi sta fuori dal tuo computer, mettici davanti un server web con un
+certificato (nginx, Caddy, Traefik) che passi tutto alla porta, e fai in modo che
+la porta sia raggiungibile solo da quel server web:
 
 ```nginx
 location / {
     proxy_pass http://127.0.0.1:8080;
 }
 ```
+
+I membri aprono poi l'indirizzo `https://`. Con un semplice `http://` da un altro
+computer, i pulsanti **Copy** della pagina non possono copiare, e chiedono di
+selezionare il testo.
 
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
 futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
@@ -56,21 +75,23 @@ email, e solo le persone che autorizzi potranno creare un gruppo:
 $ reactivegas serve --port 8080 --data gruppo.db --ask-at tu@example.org
 ```
 
-Gli altri trovano nella pagina un modulo, **Ask for a new group**. Scrivono chi sono,
-la storia del gruppo, dove si trova e perché vogliono passare a questo sistema, e la
-pagina apre un'email per te dal loro programma di posta. Il server non la vede.
-L'email finisce con l'identificativo del primo responsabile.
+Gli altri trovano nella pagina un modulo, **Ask for a new group**. Scrivono il nome
+del gruppo, chi sono, la sua storia, dove si trova e perché vogliono passare a
+questo sistema. La pagina apre allora un'email per te dal loro programma di posta:
+il server non la vede. L'email finisce con l'identificativo del primo
+responsabile.
 
 Quando vi siete parlati e siete d'accordo, autorizza quell'identificativo, sul server:
 
 ```console
-$ reactivegas founder allow <identificativo> --data gruppo.db
+$ reactivegas founder allow IDENTIFICATIVO --data gruppo.db
 ```
 
-Quella persona può ora creare un gruppo. `founder disallow` ritira un permesso non
-usato, e `founder list` mostra chi è stato autorizzato. I membri dei gruppi che ci
-sono già non notano nulla. I permessi stanno in `gruppo.db.founders`, accanto al file
-dei gruppi: copia anche quello.
+Quella persona preme nella pagina **They said yes: look again** e può ora creare un
+gruppo. `founder disallow` ritira un permesso non usato, e `founder list` mostra
+chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla. I
+permessi stanno in `gruppo.db.founders`, accanto al file dei gruppi: copia
+anche quello.
 
 Una richiesta al server può essere al massimo di 64 kilobyte. Ogni identità ha al massimo
 una copia chiusa, e il server ne tiene 1000 per chi non ha mai firmato nulla in un gruppo. Quante richieste si
@@ -78,9 +99,13 @@ possono fare in un minuto lo limita il server web che sta davanti.
 
 ## Costruire dai sorgenti
 
-Con [Nix](https://nixos.org/download.html):
+Con [Nix](https://nixos.org/download.html), con i flake abilitati:
 
 ```console
-$ nix build 'github:paolino/reactivegas?dir=coordinator'
+$ nix build 'github:paolino/reactivegas?dir=coordinator' --accept-flake-config
 $ ./result/bin/reactivegas --help
 ```
+
+`--accept-flake-config` lascia che Nix usi la cache del progetto con i programmi
+già compilati. Senza la cache la prima compilazione può dover compilare un
+compilatore Haskell, e ci vuole molto tempo.

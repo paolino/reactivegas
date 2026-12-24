@@ -1,41 +1,106 @@
 # Usage
 
-A buying group puts money together, pledges it to purchases, and decides by the
-votes of its admins. Every action is signed by the person who does it. Members of
-one group can use the web page or the command line. The page has
-what a group does every day. Some rarer actions, such as proposing a change of the
-group's rules, are only in the command line.
+This page takes a buying group from nothing to a paid purchase. The group puts
+money together, pledges it to purchases, and decides by the votes of its admins.
+Every action is signed by the person who does it.
+
+You need the address of the group's server: ask whoever runs it, or
+[run one](installation.md). You can then use the [web page](#with-the-web-page)
+or the [command line](#with-the-command-line); members of one group can use
+either. The page has what a group does every day. Changing the group's rules is
+only in the command line.
 
 ## Who is who
 
-- A **member** has an account with the group.
+- A **member** has an account with the group: what the group owes them.
 - An **admin** is a member who can also hold the group's cash, open purchases
   and vote.
 - The **buyer** of a purchase is the admin who opened it: they accept the pledges
   and pay the supplier.
 
+## A purchase, from start to end
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    state "Collecting pledges" as collecting
+    state "The admins are voting" as voting
+    state "The vote said yes" as yes
+    state "The vote said no" as no
+    state "Paid to the supplier" as paid
+    state "Cancelled, pledges returned" as cancelled
+    [*] --> collecting : an admin opens it
+    collecting --> voting : an admin asks for a vote
+    voting --> yes : enough admins say yes
+    voting --> no : the admins say no
+    no --> voting : an admin asks again
+    yes --> paid : the buyer pays
+    collecting --> cancelled : the buyer cancels
+    yes --> cancelled : the buyer cancels
+    no --> cancelled : an admin closes it
+    paid --> [*]
+    cancelled --> [*]
+```
+
+Members can pledge until the purchase is paid or cancelled. The buyer has to
+accept or refuse every pledge first: while one is waiting, neither paying nor
+cancelling is possible. The exception is a purchase the admins have voted down: any
+admin can then close it, and every pledge is returned, waiting ones too.
+
 ## With the web page
 
-Open the server's address in a browser: `http://localhost:8080` on the computer
-that runs `reactivegas serve --port 8080 --data group.db`, or the address you were
-given.
+Open the server's address in a browser. On the computer that runs
+`reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
+
+### Start a group
 
 1. Press **Create my identity**. The page shows your identifier.
-2. The first person chooses the three rules under **Start a new group**, presses
-   **Create the group**, and sends the others the address the page has now: it
-   contains the group.
-3. The others open that address, create their identity, and give their identifier
-   to an admin, who writes it under **Members** and presses **Add**.
+2. Under **Start a new group**, choose who has to say yes to a purchase, after
+   how many days without doing anything an admin stops counting, and how many
+   days a decision waits (see [When somebody disappears](#when-somebody-disappears)).
+   Press **Create the group**.
+3. Send the others the address the page has now: it contains the group.
+
+If the server gives groups only on request, you find **Ask for a new group**
+instead: fill in the form, send the email it writes, and after a yes press
+**They said yes: look again**.
+
+### Bring people in
+
+1. Each person opens the group's address and presses **Create my identity**.
+2. They send their identifier to an admin.
+3. The admin writes it under **Members**, in **Identifier of a new member**, and
+   presses **Add**.
+4. The new member presses **Read again**, at the bottom of the page.
+
+The page does not update by itself: press **Read again** to see what the others
+did. Members appear by the first letters of their identifier. Press a member's
+line to give them a name that only you see, with **Save**.
+
+### What you press
 
 | To | Press |
 | --- | --- |
-| make a member an admin | **Propose as admin** beside their name, then **Approve** under **Proposals**: the other admins, or you when you are the only one |
-| put a member's cash on their account | **They gave me cash**, under **Record cash** |
-| start a purchase | **Open**, under **Open a purchase** |
-| take part in a purchase | **Pledge**; the buyer answers with **Accept** |
-| pay for a purchase | the buyer presses **Ask the admins to vote**, the admins **Vote yes** or **Vote no**, the buyer **Pay the supplier** |
-| give the pledges back | **Close it and return the pledges**, after a no |
-| see what the others did | **Read again** |
+| make a member an admin | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
+| record cash a member gave you | choose the member under **Record cash**, write the amount, **They gave me cash** |
+| give a member money back | the same, then **I gave them cash back** |
+| take over cash another admin holds | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
+| start a purchase | write its name under **Open a purchase**, then **Open** |
+| take part in a purchase | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
+| answer a pledge, as the buyer | **Accept** or **Refuse** |
+| change an accepted pledge, as the buyer | in the purchase, a **New amount** and **Change this pledge** |
+| put a purchase to the vote | **Ask the admins to vote** |
+| vote | **Vote yes** or **Vote no** |
+| ask the admins again after a no | **Ask the admins to vote**, in the purchase |
+| pay the supplier, as the buyer | **Pay the supplier**, after a yes |
+| give up a purchase | the buyer presses **Cancel the purchase**; after a no, any admin presses **Close it and return the pledges** |
+| add to the common fund | under **Common fund**, an amount and **Record a donation** |
+| share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
+| propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
+| count again after being silent | **I am here**, under **Your account** |
+| leave the group | **Leave the group** (read [Leaving or being removed](#leaving-or-being-removed) first) |
+
+Amounts are written like `12.50` or `12,50`.
 
 Your keys are in that browser, for that address. Clearing the browser's data loses
 the identity, and an admin then has to add your new one. See [your identity in more
@@ -44,53 +109,178 @@ page from other browsers.
 
 ## With the command line
 
-Each person creates their own identity. The keys stay on their computer.
+The commands below follow three people, Anna, Bruno and Carla, from an empty
+group to a paid purchase. You can run them all on one computer: `--home` gives
+each person a folder for their keys. In real use each person runs their own
+commands on their own computer, and leaves `--home` out.
+
+Start a server in one terminal:
 
 ```console
-$ reactivegas join --server https://gas.example.org
+$ reactivegas serve --port 8080 --data group.db
 ```
 
-It prints an identifier. Give yours to an admin, who adds you. The first person
-creates the group and chooses its three rules:
+and run the rest in another, in an empty folder.
+
+### Identities and the group
 
 ```console
-$ reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
-$ reactivegas group add FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF
-$ reactivegas name FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF bruno
+$ reactivegas --home anna join --server http://localhost:8080
+$ reactivegas --home bruno join --server http://localhost:8080
+$ reactivegas --home carla join --server http://localhost:8080
 ```
 
-The new member opens the group with the identifier that `group create` printed:
+Each one prints an identifier, and `whoami` prints it again. Here they are kept
+in variables of the shell:
 
 ```console
-$ reactivegas group use FO_ySEdt7pGQY8r_jKot-BEzwtklGanuS-KpeGCjulb-
-$ reactivegas group show
+$ anna=$(reactivegas --home anna whoami)
+$ bruno=$(reactivegas --home bruno whoami)
+$ carla=$(reactivegas --home carla whoami)
 ```
 
-## From election to refund
+Anna creates the group and chooses its three rules: how many of the admins have
+to say yes to a purchase, after how long without doing anything an admin stops
+counting, and how long a decision waits when it passes only because somebody is
+silent. Times are in minutes, hours or days (`30m`, `12h`, `14d`), and both must
+be more than five minutes.
 
 ```console
-$ reactivegas group make-admin bruno       # while you are the only admin it is done
-
-$ reactivegas money deposit bruno 50       # an admin takes Bruno's cash
-
-$ reactivegas purchase open oil            # an admin opens it and is its buyer
-$ reactivegas purchase pledge oil 20       # members pledge from their account
-$ reactivegas purchase accept oil bruno    # the buyer accepts each pledge
-
-$ reactivegas purchase ask oil             # the buyer asks the admins to vote
-$ reactivegas purchase vote oil yes        # each admin votes
-$ reactivegas purchase pay oil             # paid from the buyer's cash
-
-$ reactivegas purchase cancel oil          # or: cancelled, every pledge returned
+$ group=$(reactivegas --home anna group create --majority more-than-1/2 --silence 14d --wait 3d | tail -n 1)
 ```
+
+The last line that `group create` prints is the group's identifier: the others
+need it. Anna adds them, gives them names that only she sees, and they open the
+group:
+
+```console
+$ reactivegas --home anna group add $bruno
+$ reactivegas --home anna group add $carla
+$ reactivegas --home anna name $bruno bruno
+$ reactivegas --home anna name $carla carla
+$ reactivegas --home bruno group use $group
+$ reactivegas --home carla group use $group
+```
+
+Anna makes Bruno an admin. While she is the only admin, it is done at once:
+
+```console
+$ reactivegas --home anna group make-admin bruno
+```
+
+### Money in
+
+An admin records the cash a member hands over. It goes on the member's account,
+and the admin holds the cash:
+
+```console
+$ reactivegas --home anna money deposit bruno 50
+$ reactivegas --home anna money deposit carla 100.50
+```
+
+Nobody records their own cash. Anna's is recorded by Bruno, who names the others
+for himself first:
+
+```console
+$ reactivegas --home bruno name $anna anna
+$ reactivegas --home bruno name $carla carla
+$ reactivegas --home bruno money deposit anna 30
+```
+
+### A purchase
+
+Anna opens it and is its buyer. Members pledge from their accounts, and Anna
+accepts each pledge:
+
+```console
+$ reactivegas --home anna purchase open oil
+$ reactivegas --home bruno purchase pledge oil 20
+$ reactivegas --home carla purchase pledge oil 30
+$ reactivegas --home anna purchase accept oil bruno
+$ reactivegas --home anna purchase accept oil carla
+```
+
+Then the admins vote. With two admins, more than half is both:
+
+```console
+$ reactivegas --home anna purchase ask oil
+$ reactivegas --home anna purchase vote oil yes
+$ reactivegas --home bruno purchase vote oil yes
+$ reactivegas --home anna purchase pay oil
+```
+
+The purchase is paid from the buyer's cash. Anna then takes over the cash Bruno
+holds:
+
+```console
+$ reactivegas --home anna money collect bruno 30
+```
+
+### A purchase that is given up
+
+The buyer can cancel, and every pledge goes back to its account. After a no
+vote, any admin can.
+
+```console
+$ reactivegas --home anna purchase open wine
+$ reactivegas --home carla purchase pledge wine 10
+$ reactivegas --home anna purchase accept wine carla
+$ reactivegas --home anna purchase cancel wine
+```
+
+### See where things stand
+
+```console
+$ reactivegas --home anna group show
+```
+
+It lists the members with their accounts and the cash each admin holds, the
+common fund, the open purchases and proposals, and the group's rules. After the
+commands above, Bruno has 30.00 on his account, Carla 70.50, Anna 30.00, and
+Anna holds 130.50 in cash, which is the sum of the three.
+
+### The common fund
+
+Money given to the group as a whole goes to the common fund. The admins can vote
+to return the same amount of it to every member.
+
+```console
+$ reactivegas --home anna money donate 6
+$ reactivegas --home anna share ask 2
+$ reactivegas --home anna share vote 2 yes
+$ reactivegas --home bruno share vote 2 yes
+$ reactivegas --home anna share pay 2
+```
+
+To give a member money from their account back in cash:
+
+```console
+$ reactivegas --home anna money withdraw carla 10
+```
+
+### Proposals
+
+Now that there are two admins, a change to members or admins is a proposal that
+the other one approves:
+
+```console
+$ reactivegas --home anna group make-admin carla
+```
+
+It prints the open proposals, each with ten letters. Bruno approves with those,
+written in place of `LETTERS`:
+
+```console
+$ reactivegas --home bruno group approve LETTERS
+```
+
+## When the answer is no
 
 An action the rules do not allow is refused with its reason and is not recorded.
+For example, a pledge larger than the account:
 
-Once there are other admins, `group make-admin` opens a proposal, and
-`group show` lists it. Another admin approves it by its first letters:
-
-```console
-$ reactivegas group approve FKq
+```text
+Refused: The member's account does not hold enough. (balanceTooLow)
 ```
 
 ## How decisions are made
@@ -100,19 +290,39 @@ $ reactivegas group approve FKq
 - **Removing** a member, **making** or **unmaking** an admin and **changing the
   rules** need the approval of at least half of the admins: two of three or of
   four, three of five. The others approve: the person who proposed can approve
-  only when no other admin is active. A removed admin is no longer an admin.
+  only when no other admin is active. A sole admin approves alone.
 - With three or more admins, **the admin who would be removed or unmade has no say**
   on it: their approval does not count, and at least half of the other admins must
-  approve. Of three admins that is one of the two others, of four or five it is two.
-  As always, not the one who proposed it. With two admins, the other one must agree.
+  approve. Of three admins that is one of the two others, of four or five it is
+  two. As always, not the one who proposed it. With two admins, the other one
+  must agree while they are active.
 - An open proposal is judged against the admins the group has at that moment.
-- **Paying for a purchase** needs the part of the admins chosen with `--majority`.
+- **Paying for a purchase** and **sharing out the common fund** need the part of
+  the admins chosen with `--majority`.
+
+The rules are changed with `group change-rules`, which takes the same three
+choices as `group create`.
+
+## Leaving or being removed
+
+Settle the money first:
+
+- Whatever is left on a member's account when they leave or are removed goes to
+  the common fund. Give it back with `money withdraw` before that.
+- When somebody stops being an admin, the purchases they opened are cancelled,
+  with every pledge returned, and the cash they still hold is taken out of the
+  common fund. Another admin should take it over with `money collect` before
+  that.
+- While the common fund is below zero, no new pledge can be made or accepted, no
+  purchase can be paid, and no money can be given back to a member. A pledge
+  already made can still be changed, upwards too. Cash can still be recorded,
+  purchases cancelled, and donations made, which is how it comes back above zero.
 
 ## When somebody disappears
 
 An admin who does nothing in the group for the time given with `--silence` stops
-counting in votes. They stay an admin and keep their money, and count again as
-soon as they do anything in the group, if only this:
+counting in votes. They stay an admin and keep the cash they hold, and count
+again as soon as they do anything in the group, if only this:
 
 ```console
 $ reactivegas group present
@@ -123,28 +333,33 @@ silent waits for the time given with `--wait` and five minutes more, so that the
 can come back and be counted. `group show` says until when; coming back later than
 that changes nothing. Votes on purchases do not wait.
 
-If every admin is silent, the members choose a new one:
+If every admin is silent, the members choose a new one. Any member proposes one
+who is active, themselves included (`me`), and the others approve:
 
 ```console
 $ reactivegas group choose-admin carla
+$ reactivegas group approve LETTERS
 ```
 
-This passes with at least half of the active members after the same wait. Anything
-an admin does in the group in the meantime cancels it. `new-key` is not such an
-action, because it changes the identity and not the group.
+It needs the approval of at least half of the active members, and then waits in
+the same way. The person who proposed approves only when no other member is
+active. Anything an admin does in the group in the meantime cancels it.
+`new-key` is not such an action, because it changes the identity and not the
+group.
 
 ## Your keys
 
-Your identity is in one file, readable by you alone. Copy it to a safe place:
-nobody can give it back to you. If a device is lost or stolen, use the copy to
-replace the key:
+Your identity is in one file, `identity.json`, readable by you alone. It is in
+`~/.local/share/reactivegas`, or in the folder given with `--home`. Copy it to a
+safe place: nobody can give it back to you. If a device is lost or stolen, use
+the copy to replace the key:
 
 ```console
 $ reactivegas new-key
 ```
 
 The lost device signs nothing from then on. Copy the file again: the earlier copy
-no longer works either.
+no longer works either. In the web page the same is **Replace my key**.
 
 ### Your identity in more than one place
 
