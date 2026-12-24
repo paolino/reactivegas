@@ -6,10 +6,11 @@ for, or is about to change the code. It says what the released program does. The
 
 | You want to know | Short answer |
 | --- | --- |
-| Where are my keys? | In your browser or in a folder on your computer. The server never has them. |
+| Where are my keys? | In your browser or in a folder on your computer. The signed histories hold public keys only. A server gets your private keys only as a copy you choose to leave there, locked with a password. |
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
 | Who applies the rules? | The server when it accepts an action, and every reader again. |
-| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier. It cannot sign for you. |
+| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier. It cannot sign for you, as long as the page or command you use does what this page says. |
+| What do I trust it for? | The web page it serves, which handles your keys in your browser, and showing the latest history. |
 
 ## The parts
 
@@ -34,13 +35,19 @@ admins, proposals and silence come from the
 the votes on them are in the program's own rules, in the `coordinator` folder.
 The page is in the `web` folder.
 
+The server also serves the web page. Whoever runs a server chooses which page it
+serves, and reading the histories back does not show what a page does with your
+keys. The command line is a program you install yourself.
+
 The server keeps each person's signed history: their keys and every action they
 signed, in order. No balance is kept as something to be believed. The group and
 its money are what those actions give when they are replayed from the first one.
 
-The other two stores are not part of the group. A locked copy of an identity is
-kept for its owner, who alone can open it. The list of allowed founders exists
-only on a server that gives groups on request. Losing either loses no group.
+The other two stores are not part of the group. A locked copy of an identity can
+be opened by whoever has the name of the copy and its password; whoever holds the
+server's files can try passwords against it. Every server keeps a list of allowed
+founders, and only one that gives groups on request obeys it. Losing either loses
+no group.
 
 ## One action
 
@@ -69,7 +76,11 @@ step: the second is refused, reads again and signs again on its own.
 
 The time in an action must not be before the group's last action, nor after the
 server's clock, nor more than five minutes old. Silences and deadlines that fell
-before that time are applied first. Nothing is decided while nobody acts.
+before that time are applied first.
+
+So the history records a silence or a passed deadline only with the next action.
+A reader does not wait for it: it works them out up to its own clock, and can
+show somebody as silent, or a vote as decided, before anything has recorded it.
 
 A reader checks signatures and rules. It does not remember what it saw before, so
 it cannot tell that a server is showing the group as it was earlier.
@@ -82,6 +93,7 @@ stateDiagram-v2
     state "Pledging" as collecting
     state "Voting" as voting
     state "Said yes" as yes
+    state "Ready to be paid" as ready
     state "Said no" as no
     state "Paid" as paid
     state "Cancelled" as cancelled
@@ -90,22 +102,28 @@ stateDiagram-v2
     voting --> yes : yes
     voting --> no : no
     no --> voting : ask again
-    yes --> paid : pay
+    yes --> ready : use the yes
+    ready --> paid : pay
     collecting --> cancelled : cancel
+    voting --> cancelled : cancel
     yes --> cancelled : cancel
+    ready --> cancelled : cancel
     no --> cancelled : close
     paid --> [*]
     cancelled --> [*]
 ```
 
 An admin opens a purchase and is its buyer. Any admin asks for the vote; the
-buyer pays or cancels; after a no, any admin closes it. A cancelled purchase
-returns its pledges.
+buyer pays, and can cancel at any point before that, a running vote included;
+after a no, any admin can close it. A cancelled purchase returns its pledges.
 
 A vote moves no money. When it ends it leaves one permission, for that purchase
-and that answer, and a later action spends it: paying after a yes, closing after
-a no. The same holds for sharing out the common fund: the vote fixes the amount
-for each member, and a second action returns it.
+and that answer, and a later action spends it. After a no, that action closes the
+purchase. After a yes, paying takes two recorded actions: any admin uses the yes,
+which marks the purchase ready, and the buyer pays, which moves the cash. The
+page and `purchase pay` send both. If the second is refused, the first stays, and
+the next attempt needs no new vote. The same holds for sharing out the common
+fund: the vote fixes the amount for each member, and a second action returns it.
 
 The buyer can pay or cancel only when no pledge is waiting for an answer. Closing
 after a no returns every pledge, waiting ones included.
@@ -113,8 +131,11 @@ after a no returns every pledge, waiting ones included.
 One known fault: a later vote does not replace the result of an earlier one
 ([issue 136](https://github.com/paolino/reactivegas/issues/136)).
 
-Only admins who are present vote, and the group's threshold is taken from their
-number.
+Only admins who are present can vote, and the number of answers needed is the
+group's threshold of the admins present now, never less than one. A vote already
+cast keeps counting when the one who cast it stops being an admin or leaves. The
+votes of a silent admin are not counted until they return, and while every admin
+is silent the question stays open.
 
 ## When the members or admins change
 
@@ -122,20 +143,25 @@ The money rules are told of every change and cannot refuse it.
 
 ```mermaid
 flowchart TB
-    gone["A member leaves<br/>or is removed"]
-    admin{"Were they<br/>an admin?"}
-    lost["An admin loses<br/>the role"]
-    wind["Purchases cancelled,<br/>pledges returned,<br/>their cash charged<br/>to the common fund"]
+    gone["Leaves or is removed"]
+    admin{"An admin?"}
+    wind["Their purchases cancelled,<br/>their cash charged to<br/>the common fund"]
     account["Their account goes<br/>to the common fund"]
+    lost["Loses the role,<br/>stays a member"]
+    same["Their purchases cancelled,<br/>their cash charged to<br/>the common fund"]
+    kept["Their account<br/>stays theirs"]
     gone --> admin
     admin -- "yes" --> wind
-    wind -- "then" --> account
+    wind --> account
     admin -- "no" --> account
-    lost -- "the same, for the role" --> wind
+    lost --> same
+    same --> kept
 ```
 
-After any change the open votes are counted again, so a vote can end although
-nobody voted, because the number of admins changed.
+A cancelled purchase returns its pledges. After any change the open votes are
+counted again, so one can end without a new vote being cast: with fewer admins
+present, the votes already there can be enough. With none cast it stays open. An
+admin who is silent when they lose the role loses the votes they had cast.
 Somebody who leaves also has the questions they asked closed as refused.
 
 The common fund can go below zero this way. While it is below zero no pledge is
@@ -164,4 +190,4 @@ The model and the program differ here:
 | Silent admins, waiting decisions, electing an admin when all are silent | yes | not modelled |
 | Removing an admin among three or more | the one concerned has no say | they count as any other |
 | Leaving | the member signs it alone | a removal the admins vote |
-| A refusal | has a name and a reason | has no reason |
+| Reasons for a refusal | each has a name, which the person is told | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |
