@@ -79,7 +79,7 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
                 _ -> (money2, [])
             (money4, caused') = told now (Just who) (stepGroup stepped) money3 (caused stepped)
             took old new = Step now (Just who) (stepGroup stepped) old new
-        in  ( (stepGroup stepped, money4)
+         in ( (stepGroup stepped, money4)
             , waitedFirst
                 <> passedBy
                 <> [took money2 money2 (Signed who)]
@@ -99,13 +99,13 @@ waiting t start@(initial, _) = concat <$> mapAccumL one start instants
         let instant = max d (lastTime group)
             (group', happened) = advance instant group
             (money', steps) = told instant Nothing group' money happened
-        in  ((group'{lastTime = instant}, money'), steps)
+         in ((group'{lastTime = instant}, money'), steps)
 
 -- | Tell the money of what happened to the members, one change at a time.
-told
-    :: Integer -> Maybe Text -> Group -> Money -> [Happening] -> (Money, [Step])
+told ::
+    Integer -> Maybe Text -> Group -> Money -> [Happening] -> (Money, [Step])
 told now who group = mapAccumL one
   where
     one money happening =
         let money' = applyChange happening money
-        in  (money', Step now who group money money' (Told happening))
+         in (money', Step now who group money money' (Told happening))

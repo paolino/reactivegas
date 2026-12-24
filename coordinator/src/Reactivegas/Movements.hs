@@ -120,7 +120,7 @@ history = historyFrom . walk
 historyFrom :: [Step] -> History
 historyFrom steps =
     let final = foldl' record (History [] [] noMoney) steps
-    in  final
+     in final
             { movements = reverse (movements final)
             , over = reverse (over final)
             }
@@ -144,10 +144,10 @@ changed at who happening before sofar =
                 Removed _ -> LeftGroup
                 _ -> NotAdminAnyMore
             moved c = moves at who c money money' h
-        in  case consequence of
+         in case consequence of
                 Money.PurchaseDropped purchase ->
                     let why = BuyerGone lost
-                    in  ( ended at who (Cancelled why) purchase $
+                     in ( ended at who (Cancelled why) purchase $
                             moved (PurchaseCancelled (purchaseId purchase) why)
                         , money'
                         )
@@ -155,8 +155,8 @@ changed at who happening before sofar =
                 Money.AccountClosed k -> (moved (AccountToFund k), money')
 
 -- | What one event a member signed, and that counted, did to it.
-signedEvent
-    :: Text -> Integer -> Event -> Money -> Money -> History -> History
+signedEvent ::
+    Text -> Integer -> Event -> Money -> Money -> History -> History
 signedEvent who at event before after sofar =
     let moved c = moves at (Just who) c before after sofar
         gone c how =
@@ -164,7 +164,7 @@ signedEvent who at event before after sofar =
                 find ((== c) . purchaseId) (purchases before)
         cancelled c why =
             gone c (Cancelled why) (moved (PurchaseCancelled c why))
-    in  case event of
+     in case event of
             Deposit _ _ -> moved Deposited
             Withdraw _ _ -> moved Withdrawn
             Donate _ -> moved Donated

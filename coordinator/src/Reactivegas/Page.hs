@@ -142,10 +142,10 @@ import Reactivegas.Money (Pledge (..))
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading
-import Reactivegas.Walk (Step, walk)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
+import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
 
 -- | A question that cannot be answered: a name and a sentence.

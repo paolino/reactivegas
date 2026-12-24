@@ -52,7 +52,7 @@ changesOf reader = snd . foldl' note (Map.empty, Changes Map.empty Map.empty [])
                     | who == reader -> (asked, found{pledgesChanged = []})
                 Did who event -> signed asked found who before event
                 _ -> (asked, found)
-        in  (asked', noticed group before after found')
+         in (asked', noticed group before after found')
 
     signed asked found who money = \case
         OpenPurchase p -> (asked, forget p found)
