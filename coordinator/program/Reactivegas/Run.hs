@@ -970,7 +970,7 @@ follow folder h to file = do
         news = do
             g <- given
             s <- served
-            guard (Move.holds (latestOf (fst s)) (fst g) && votedIn g /= votedIn s)
+            guard (Move.movedSince (latestOf (fst s)) (fst g))
             votedIn g
     first' <- case (to, here) of
         (Just url, _) -> pure url

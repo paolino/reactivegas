@@ -590,6 +590,24 @@ main = hspec $
             says w "bruno" ["group", "follow", "--copy", copy] ("on " <> address last')
             says w "bruno" ["group", "show"] "30.00"
 
+        it "goes on where the group came back to, by a copy" $ withServer $ \w -> withServer $ \rescue -> do
+            let early = folderOf w </> "early"
+                late = folderOf w </> "late"
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["group", "download", early] "The whole group is in"
+            withServer $ \away -> do
+                says w "anna" ["group", "move", address away] "Proposed and approved."
+                says w "anna" ["group", "follow"] ("on " <> address away)
+                says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
+                says w "anna" ["group", "move", address w] "Proposed and approved."
+                says w "anna" ["group", "download", late] "The whole group is in"
+                says w "anna" ["group", "follow"] ("on " <> address w)
+            -- Bruno went on elsewhere, with what was known before
+            _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf rescue </> "group.db"] <> serverOf rescue) ""
+            says w "bruno" (["group", "follow"] <> serverOf rescue) ("on " <> address rescue)
+            says w "bruno" ["group", "follow", "--copy", late] ("on " <> address w)
+            says w "bruno" ["group", "show"] "30.00"
+
         it "finishes a move that was stopped half way" $ withServer $ \w -> withServer $ \new -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
