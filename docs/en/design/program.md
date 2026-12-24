@@ -44,22 +44,25 @@ only on a server that gives groups on request. Losing either loses no group.
 
 ## One action
 
+"You" is the page or the command line, acting for you. It replays everything
+with the rules and shows nothing that does not hold together. A refused action
+comes back with a name and a reason, and nothing is recorded.
+
 ```mermaid
 sequenceDiagram
-    participant R as Page or command line
+    participant R as You
     participant S as Server
-    R->>S: ask for the group and everyone's histories
-    S-->>R: the latest action and the signed histories
-    Note over R: replays everything with the rules,<br/>and shows nothing that does not hold together
-    R->>S: a signed action, naming the one it follows and the time
-    Note over S: signature, time, order,<br/>group rules, money rules
-    alt accepted
-        S-->>R: recorded
-        R->>S: read again, to see it is there
-    else refused
-        S-->>R: a name and a reason, nothing recorded
-    end
+    R->>S: what is new?
+    S-->>R: signed histories
+    Note over R: replay and check
+    R->>S: a signed action
+    Note over S: check it
+    S-->>R: recorded, or refused
+    R->>S: read again
 ```
+
+The server checks the signature, the time, the order, the group rules and the
+money rules.
 
 Every action names the one before it, so two people cannot both write the next
 step: the second is refused, reads again and signs again on its own.
@@ -76,24 +79,28 @@ it cannot tell that a server is showing the group as it was earlier.
 ```mermaid
 stateDiagram-v2
     direction TB
-    state "Collecting pledges" as collecting
-    state "The admins vote" as voting
-    state "Voted yes, not paid" as yes
-    state "Voted no, not closed" as no
+    state "Pledging" as collecting
+    state "Voting" as voting
+    state "Said yes" as yes
+    state "Said no" as no
     state "Paid" as paid
-    state "Cancelled, pledges returned" as cancelled
-    [*] --> collecting : an admin opens it and is its buyer
-    collecting --> voting : an admin asks
-    voting --> yes : enough admins say yes
-    voting --> no : enough admins say no
-    no --> voting : an admin asks again
-    yes --> paid : the buyer pays
-    collecting --> cancelled : the buyer cancels
-    yes --> cancelled : the buyer cancels
-    no --> cancelled : any admin closes it
+    state "Cancelled" as cancelled
+    [*] --> collecting : opened
+    collecting --> voting : ask
+    voting --> yes : yes
+    voting --> no : no
+    no --> voting : ask again
+    yes --> paid : pay
+    collecting --> cancelled : cancel
+    yes --> cancelled : cancel
+    no --> cancelled : close
     paid --> [*]
     cancelled --> [*]
 ```
+
+An admin opens a purchase and is its buyer. Any admin asks for the vote; the
+buyer pays or cancels; after a no, any admin closes it. A cancelled purchase
+returns its pledges.
 
 A vote moves no money. When it ends it leaves one permission, for that purchase
 and that answer, and a later action spends it: paying after a yes, closing after
@@ -118,7 +125,7 @@ flowchart TB
     gone["A member leaves<br/>or is removed"]
     admin{"Were they<br/>an admin?"}
     lost["An admin loses<br/>the role"]
-    wind["Their purchases are cancelled,<br/>pledges returned, and the cash they hold<br/>is taken out of the common fund"]
+    wind["Purchases cancelled,<br/>pledges returned,<br/>their cash charged<br/>to the common fund"]
     account["Their account goes<br/>to the common fund"]
     gone --> admin
     admin -- "yes" --> wind
