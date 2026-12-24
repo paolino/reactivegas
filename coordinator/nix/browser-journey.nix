@@ -1,5 +1,5 @@
-# Three people in three browser profiles, from election to refund, and one who
-# asks for a group on a server that gives them on request, against the program
+# Three people in three browser profiles, from election to refund, one person
+# with one identity in several browsers, and one who asks for a group on a server that gives them on request, against the program
 # as it is released: the one built here, or the one named in
 # REACTIVEGAS.
 {
@@ -7,6 +7,7 @@
   reactivegas,
   journey,
   asking,
+  carrying,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
@@ -15,6 +16,7 @@ let
     const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
+    const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const [open, onRequest, program, data] = process.argv.slice(2);
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
@@ -27,6 +29,7 @@ let
           return page;
         };
         console.log(JSON.stringify(await journey(await visit(open)), null, 2));
+        console.log(await carrying(await visit(open)));
         console.log(await asking(await visit(onRequest), allow));
       } finally {
         await browser.close();

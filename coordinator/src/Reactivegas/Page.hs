@@ -27,6 +27,22 @@ history, which can never hold both.
 > {"ask": "holds", "identity": .., "history": [<event>], "signed": <digest>}
 
 @holds@ says, as @recorded@, whether one member's history has an event.
+
+An identity (@kept@) is an object of @identity@, @secrets@ and @names@. It is
+locked in a file, or in a copy for the server, see "Reactivegas.Locked":
+
+> {"ask": "lock", "password": .., "kept": .., "random": [<64 hex>, <64 hex>]}
+> {"ask": "unlock", "password": .., "file": ..}
+> {"ask": "opener", "name": .., "password": ..}
+> {"ask": "seal", "opener": .., "kept": .. | null, "history": [<event>],
+>  "secrets": [..], "time": n, "after": n, "random": [<64 hex>]}
+> {"ask": "open", "opener": .., "copy": ..}
+
+> {"ask": "inUse", "identity": .., "history": [<event>], "secrets": [..]}
+
+@inUse@ says, as @inUse@, whether the key in use is among the secrets: those
+of an old file are not; and, as @next@, whether the one after it is. @seal@ answers with the signed change to send; without @kept@ it deletes the
+copy.
 -}
 module Reactivegas.Page (
     answer,
@@ -34,6 +50,7 @@ module Reactivegas.Page (
 ) where
 
 import Data.Aeson (
+    ToJSON (toJSON),
     Value (Null),
     eitherDecode,
     encode,
@@ -46,11 +63,15 @@ import Data.Aeson (
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Types (Pair, Parser, parseEither)
 import Data.Bifunctor (first)
+import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
+import Data.ByteString qualified as B
 import Data.ByteString.Lazy (ByteString)
+import Data.List (uncons)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding (encodeUtf8)
 import KelGroups.App (AppRules)
 import KelGroups.Group (
     Group (..),
@@ -71,6 +92,8 @@ import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Reactivegas.Identity (
     Seed,
+    holdsKey,
+    holdsNext,
     inception,
     interaction,
     readSeed,
@@ -78,6 +101,7 @@ import Reactivegas.Identity (
     seedText,
  )
 import Reactivegas.Json (encodeMoney)
+import Reactivegas.Locked (Change (..), Opener (..), lock, open, opener, seal, signChange, unlock)
 import Reactivegas.Money (Money)
 import Reactivegas.Rules (moneyRules)
 
@@ -181,11 +205,64 @@ parse = withObject "question" $ \o -> do
             pure $ do
                 kel <- historyOf who events
                 pure (object ["recorded" .= ((mine :: Text) `elem` digests kel)])
+        "lock" -> do
+            password <- o .: "password"
+            kept <- o .: "kept"
+            random <- o .: "random" >>= traverse bytes
+            case random of
+                [one, two] ->
+                    pure . maybe wrongPassword Right $
+                        lock (B.take 16 one) (B.take 24 two) password kept
+                _ -> fail "random: two are needed"
+        "unlock" -> do
+            password <- o .: "password"
+            file <- o .: "file"
+            pure (maybe wrongPassword (Right . toJSON) (unlock password file))
+        "opener" -> do
+            name <- o .: "name"
+            password <- o .: "password"
+            pure (maybe wrongPassword (Right . toJSON) (opener name password))
+        "seal" -> do
+            by <- o .: "opener"
+            kept <- o .:? "kept"
+            events <- o .: "history"
+            secrets <- o .: "secrets" >>= traverse seed
+            time <- o .: "time"
+            after <- o .: "after"
+            random <- o .: "random" >>= traverse bytes
+            nonce <- maybe (fail "random: one is needed") (pure . B.take 24 . fst) (uncons random)
+            pure $ do
+                kel <- history events
+                copy <- traverse (maybe wrongPassword Right . seal nonce by) kept
+                maybe wrongKeys Right . signChange secrets kel $
+                    Change
+                        { changeIdentity = kelPrefix kel
+                        , changeTime = time
+                        , changeAfter = after
+                        , changePlace = place by
+                        , changeCopy = copy
+                        }
+        "open" -> do
+            by <- o .: "opener"
+            copy <- o .: "copy"
+            pure (maybe wrongPassword (Right . toJSON) (open by copy))
+        "inUse" -> do
+            who <- o .: "identity"
+            events <- o .: "history"
+            secrets <- o .: "secrets" >>= traverse seed
+            pure $ do
+                kel <- historyOf who events
+                pure (object ["inUse" .= holdsKey secrets kel, "next" .= holdsNext secrets kel])
         other -> fail ("unknown question " <> show other)
   where
     rules = moneyRules :: AppRules Money
     wrongKeys =
-        Left (Trouble "wrongKeys" "The keys kept here are not the ones in use.")
+        Left (Trouble "wrongKeys" "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
+    wrongPassword =
+        Left (Trouble "wrongPassword" "This does not open: the password is another one, or the content is damaged.")
+
+bytes :: Text -> Parser B.ByteString
+bytes = either (const (fail "not random")) pure . convertFromBase Base16 . encodeUtf8
 
 seed :: Text -> Parser Seed
 seed = maybe (fail "not a key") pure . readSeed

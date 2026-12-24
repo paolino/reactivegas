@@ -1,0 +1,13 @@
+Usage: reactivegas identity upload NAME
+
+Leave a copy on the server, locked with a password
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The name you open it with, together with the password
+  argument: NAME
+
+Examples:
+  reactivegas identity upload anna

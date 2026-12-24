@@ -1,0 +1,17 @@
+Usage: reactivegas identity download --server URL NAME
+
+Bring it here from the copy on the server
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Address of the server, for example https://gas.example.org
+  option: --server URL
+  env: REACTIVEGAS_SERVER URL
+
+  The name you open it with, together with the password
+  argument: NAME
+
+Examples:
+  reactivegas identity download anna --server https://gas.example.org

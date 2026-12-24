@@ -39,6 +39,11 @@ Everything the group signs is kept in the file given with `--data`. Copy that
 file to make a backup. The server holds no keys and no passwords: it cannot act
 for a member, and whoever has the file can read the group but not change it.
 
+Members can leave [a locked copy of their identity](usage.md#your-identity-in-more-than-one-place)
+on the server. The copies are in `group.db.copies`, beside the file of the group: copy
+that too, or after a loss those members cannot open theirs. The server cannot read them,
+but whoever has the file can try passwords on them: keep it as you would keep keys.
+
 ## Let others reach it
 
 The server listens on every network address of the computer, without
@@ -83,9 +88,10 @@ That person presses **They said yes: look again** in the page and can now create
 one group. `founder disallow` takes back a permission that was not used, and
 `founder list` shows who was allowed. The members of the groups already there
 notice nothing. The permissions are in `group.db.founders`, beside the file of
-the groups: copy both.
+the groups: copy it too.
 
-A request to the server can be of 64 kilobytes at most. How many requests somebody
+A request to the server can be of 64 kilobytes at most. Each identity has one locked copy
+at most, and the server keeps 1000 for people who never signed anything in a group. How many requests somebody
 can make in a minute is for the web server in front to limit.
 
 ## Build from source

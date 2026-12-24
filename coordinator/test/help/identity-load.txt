@@ -1,0 +1,17 @@
+Usage: reactivegas identity load --server URL FILE
+
+Bring it here from a file
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Address of the server, for example https://gas.example.org
+  option: --server URL
+  env: REACTIVEGAS_SERVER URL
+
+  The file written by save, or by the web page
+  argument: FILE
+
+Examples:
+  reactivegas identity load anna.identity --server https://gas.example.org
