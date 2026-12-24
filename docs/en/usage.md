@@ -264,8 +264,9 @@ $ reactivegas --home anna money withdraw carla 10
 
 ### Proposals
 
-Now that there are two admins, a change to members or admins is a proposal that
-the other one approves:
+Now that there are two admins, removing a member, making or unmaking an admin and
+changing the rules are proposals that the other one approves. Adding a member and
+leaving still need nobody else. Here Anna proposes Carla as an admin:
 
 ```console
 $ reactivegas --home anna group make-admin carla

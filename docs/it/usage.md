@@ -268,8 +268,10 @@ $ reactivegas --home anna money withdraw carla 10
 
 ### Le proposte
 
-Ora che i responsabili sono due, un cambiamento di membri o responsabili è una
-proposta che l'altro approva:
+Ora che i responsabili sono due, togliere un membro, nominare o revocare un
+responsabile e cambiare le regole sono proposte che l'altro approva. Per aggiungere
+un membro, e per andarsene, non serve nessun altro. Qui Anna propone Carla come
+responsabile:
 
 ```console
 $ reactivegas --home anna group make-admin carla
