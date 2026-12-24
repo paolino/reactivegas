@@ -13,6 +13,18 @@ export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
 
 export const save = (key) => (value) => () => localStorage.setItem(key, value);
 
+// Each key has an entry of its own, which is only ever added: two tabs at
+// once cannot undo each other.
+const entry = (identity) => `key:${identity}:`;
+
+export const addKey = (identity) => (key) => () =>
+  localStorage.setItem(entry(identity) + key, "");
+
+export const keysOf = (identity) => () =>
+  Object.keys(localStorage)
+    .filter((name) => name.startsWith(entry(identity)))
+    .map((name) => name.slice(entry(identity).length));
+
 export const now = () => Math.floor(Date.now() / 1000);
 
 export const addressGroup = () =>

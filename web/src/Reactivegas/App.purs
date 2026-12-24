@@ -371,19 +371,12 @@ working go = do
 withMe :: forall o m. MonadAff m => (Identity -> Handler o m) -> Handler o m
 withMe go = H.gets _.me >>= \me -> for_ me \mine -> working (addKeys [] mine >>= go)
 
--- | Add keys to those kept in this browser. Another tab may have kept some in
--- | the meantime: none is ever written over.
+-- | Add keys to those kept in this browser, and use all of them: another tab
+-- | may have added some.
 addKeys :: forall o m. MonadAff m => Array String -> Identity -> H.HalogenM State Action () o m Identity
 addKeys new me = do
-  me' <- liftEffect do
-    kept <- Browser.load "identity"
-    let
-      there = case kept >>= (hush <<< parsed) of
-        Just (i :: Identity) | i.identity == me.identity -> i.secrets
-        _ -> []
-      all = me { secrets = Array.nub (there <> me.secrets <> new) }
-    Browser.save "identity" (stringify (encodeJson all))
-    pure all
+  kept <- liftEffect (traverse_ (Browser.addKey me.identity) new *> Browser.keysOf me.identity)
+  let me' = me { secrets = Array.nub (me.secrets <> kept) }
   H.modify_ _ { me = Just me' }
   pure me'
 
