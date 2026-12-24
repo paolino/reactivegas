@@ -5,6 +5,7 @@ module Reactivegas.Server
   , Loaded
   , Stopped(..)
   , announce
+  , offer
   , answered
   , history
   , look
@@ -118,6 +119,11 @@ notThere =
   { error: "notRecorded"
   , detail: "This is not in the signed history, whatever the server says. Look again before you repeat it."
   }
+
+-- | Send the first event of who asked to be added. What the server answers
+-- | does not matter: the addition says whether it knows them.
+offer :: Json -> Aff Unit
+offer event = void (request (Browser.post "/kel" (stringify event)))
 
 -- | Send a new identity or a new key. The history must hold it afterwards.
 announce :: Array String -> Entry -> { event :: Json, signed :: String } -> Aff (Either Trouble Unit)

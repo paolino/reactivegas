@@ -7,7 +7,7 @@
 // group there, and the words of the page.
 async (page, there, allow, people, T) => {
   const problems = [];
-  const { card, idle, press, said, visitor, person, follow, create, join, close } =
+  const { card, idle, press, said, visitor, person, follow, create, ask, add, join, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -59,6 +59,9 @@ async (page, there, allow, people, T) => {
   const link = await create(anna);
   const group = anna.id;
   await join(anna, bruno);
+  // somebody asks to join, and is not added before the group moves
+  const carla = await person("carla");
+  const asked = await ask(carla, link);
   await deposit(anna, bruno, "10");
 
   // any member takes the whole group
@@ -144,6 +147,10 @@ async (page, there, allow, people, T) => {
   await deposit(anna, bruno, "5");
   await press(bruno, T.group.title, T.group.readAgain);
   await owns(bruno, bruno, 1500);
+  // the server it moved to never heard of who had asked: the request brings
+  // what it needs
+  await add(anna, asked, T.adding.noIntroduction);
+  await owns(anna, carla, 0);
 
   // its file given again changes nothing
   await start(dora, late);

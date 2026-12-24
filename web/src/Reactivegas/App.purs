@@ -82,7 +82,8 @@ type State =
 type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry }
 
 -- | Somebody who asks to be added, and what their introduction shows.
-type Adding = { identity :: String, shown :: Words -> String, name :: Maybe String }
+-- | Who asks to be added, with the first event their request brings.
+type Adding = { identity :: String, event :: Json, shown :: Words -> String, name :: Maybe String }
 
 data Action
   = Start
@@ -291,6 +292,8 @@ act = case _ of
   CreateGroup -> working createGroup
   AskAdd -> working askAdd
   ConfirmAdd -> H.gets _.adding >>= traverse_ \adding -> do
+    -- The server may have given their place to another since they asked
+    liftAff (Server.offer adding.event)
     sign _.done.added (encodeJson { t: "add", member: adding.identity })
     after <- H.get
     when (isNothing after.trouble) do
@@ -614,11 +617,11 @@ askAdd = do
         >>>= (pure <<< decoded)
       case r of
         Left t -> failed t
-        Right (asked :: { identity :: String, introducedBy :: Maybe { identity :: String, group :: String } }) -> do
+        Right (asked :: { identity :: String, event :: Json, introducedBy :: Maybe { identity :: String, group :: String } }) -> do
           shown <- case asked.introducedBy of
             Nothing -> pure { shown: _.adding.noIntroduction, name: Nothing }
             Just by -> introduced text by
-          H.modify_ _ { adding = Just { identity: asked.identity, shown: shown.shown, name: shown.name } }
+          H.modify_ _ { adding = Just { identity: asked.identity, event: asked.event, shown: shown.shown, name: shown.name } }
 
 -- | What the introduction of a request shows, checked here against the group
 -- | it comes from.

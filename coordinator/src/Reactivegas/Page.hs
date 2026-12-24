@@ -49,6 +49,9 @@ An admin reads a request to join, and checks its introduction:
 > {"ask": "asked", "request": .., "group": ..}
 > {"ask": "introduced", "request": .., "history": [<event>], "members": [..]}
 
+@asked@ gives back the request's first event too, which is sent before adding:
+the server may have given its place to another since.
+
 > {"ask": "holds", "identity": .., "history": [<event>], "signed": <digest>}
 
 @holds@ says, as @recorded@, whether one member's history has an event.
@@ -239,6 +242,7 @@ parse = withObject "question" $ \o -> do
                 pure $
                     object
                         [ "identity" .= who
+                        , "event" .= wire (requestEvent asked)
                         , "introducedBy"
                             .= fmap
                                 ( \i ->
