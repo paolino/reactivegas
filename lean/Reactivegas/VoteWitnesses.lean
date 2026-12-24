@@ -5,8 +5,9 @@ import GroupContract.Vote.Invariants
 # Executed witnesses: votes and money across membership actions
 
 Every group is reached from the empty chain by the production step, and every
-row runs that step. A membership change is one action: kelgroups admits it and
-the consequences run in the same step.
+row runs that step. A removal or a change of role is a proposal and approvals;
+the consequences run in the step of the approval that carries it. An event the
+money rules refuse is not admitted at all.
 
 Identities 1 to 4 are alice, bob, dora and eve; 9 is a stranger.
 -/
@@ -31,31 +32,54 @@ def stranger : Ident := 9
 
 abbrev θ : KelGroups.Vote.Threshold := KelGroups.Vote.legacyThreshold
 
-def stepAt (threshold : KelGroups.Vote.Threshold) (gs : Root) (signer : Ident)
-    (payload : Payload) : Res :=
-  Fixtures.step name threshold gs signer payload
-
 def step (gs : Root) (signer : Ident) (payload : Payload) : Res :=
-  stepAt θ gs signer payload
+  Fixtures.step name gs signer payload
 
 def act (gs : Root) (signer : Ident) (event : AppEvent) : Res :=
   step gs signer (Fixtures.app event)
 
-def runAt (threshold : KelGroups.Vote.Threshold) (gs : Root)
-    (actions : List (Ident × Payload)) : Root :=
-  Fixtures.runAll name threshold gs actions
+def runAll (gs : Root) (actions : List (Ident × Payload)) : Root :=
+  Fixtures.runAll name gs actions
 
 def founded (admins members : List Ident) : Root :=
-  runAt θ Fixtures.empty (Fixtures.founding alice admins members)
+  runAll Fixtures.empty (Fixtures.founding alice admins members)
+
+/-- The same founding in a group whose settings carry another threshold. -/
+def foundedUnder (rule : KelGroups.Sovereign.ThresholdRule)
+    (admins members : List Ident) : Root :=
+  runAll Fixtures.empty
+    ((alice, .genesis { Fixtures.config with threshold := rule })
+      :: (Fixtures.founding alice admins members).drop 1)
 
 def view (gs : Root) : KelGroups.GroupView :=
-  KelGroups.groupView (integration name θ probeAuth) gs
+  KelGroups.groupView (Fixtures.integrationOf name) gs
 
-/-- A member action that the fold refused, leaving the application state. -/
-def refusedOn (gs : Root) : Res → Bool
-  | some (next, .refused .rejected) =>
-      next.appFold == gs.appFold && next.chain.length == gs.chain.length + 1
-  | _ => false
+/-- What the group rules say one action changes. -/
+def changesOf (gs : Root) (signer : Ident) (payload : Payload) :
+    List KelGroups.BaseChange :=
+  (KelGroups.stepped (Fixtures.integrationOf name) gs.chain
+      (Fixtures.actionOf name gs signer payload)).caused.map
+    (fun happening => KelGroups.keyedChange name happening.change)
+
+/-- A member's event is not admitted, though the same member can still act. -/
+def refusedOn (gs : Root) (signer : Ident) (event : AppEvent) : Bool :=
+  (act gs signer event).isNone && (step gs signer .present).isSome
+
+/-- The state on which one more approval carries the proposal: alice has
+proposed it and `first` have approved. -/
+def pending (gs : Root) (mutation : KelGroups.Sovereign.Mutation)
+    (first : List Ident) : Root :=
+  runAll gs
+    ((alice, .propose mutation) :: first.map (·, Fixtures.approveNewest))
+
+/-- The approval by `last` carries the proposal and makes these changes. -/
+def carries (gs : Root) (last : Ident) (changes : List KelGroups.BaseChange) :
+    Option Root :=
+  match step gs last Fixtures.approveNewest with
+  | some (next, .changed) =>
+      if changesOf gs last Fixtures.approveNewest == changes then some next
+      else none
+  | _ => none
 
 /-- One responsabile and one plain member. -/
 def mixedGroup : Root := founded [] [bob]
@@ -78,12 +102,13 @@ def v3Question : KelGroups.Vote.Question :=
 /-- One open collective question carrying a single assent among three
 responsabili: the majority is two, so it is open. -/
 def v3Group : Root :=
-  runAt θ threeResponsabili
+  runAll threeResponsabili
     [ (alice, Fixtures.app (.openQuestion "q" .collective))
     , (alice, Fixtures.app (.cast "q" .assent)) ]
 
-/-- Removing the third responsabile. -/
-def v3Removed : Res := step v3Group alice (.remove eve)
+/-- The removal of the third responsabile, carried by dora's approval. -/
+def v3Removed : Option Root :=
+  carries (pending v3Group (.remove eve) [eve]) dora [.memberRemoved "eve"]
 
 /-- No ballot is cast and no vote event occurs: the one removal moves the
 verdict of the unchanged tallies from open to positive and writes the
@@ -92,9 +117,8 @@ def checkV3BaseReachable : Bool :=
   (KelGroups.assocLookup "q" v3Group.appFold.votes.openQuestions == some v3Question)
     && (KelGroups.Vote.verdictOf θ (view v3Group) v3Question == KelGroups.Vote.Verdict.open)
     && (match v3Removed with
-        | some (next, .changed (.memberRemoved key)) =>
-            key == "eve"
-              && next.appFold.votes.openQuestions == []
+        | some next =>
+            next.appFold.votes.openQuestions == []
               && (match next.appFold.votes.closed with
                   | [record] =>
                       record.questionId == "q"
@@ -107,7 +131,7 @@ def checkV3BaseReachable : Bool :=
 before it under the new view, and the recomputation moved it. -/
 def checkBaseRecomputeReachable : Bool :=
   match v3Removed with
-  | some (next, .changed _) =>
+  | some next =>
       (next.appFold.votes
         == KelGroups.Vote.sweepClosures θ (view next) v3Group.appFold.votes)
         && !(next.appFold.votes == v3Group.appFold.votes)
@@ -117,12 +141,12 @@ def checkBaseRecomputeReachable : Bool :=
 
 def v3SweptOnce : KelGroups.Vote.VoteState :=
   match v3Removed with
-  | some (next, _) => next.appFold.votes
+  | some next => next.appFold.votes
   | none => KelGroups.Vote.emptyVoteState
 
 def v3PostView : KelGroups.GroupView :=
   match v3Removed with
-  | some (next, _) => view next
+  | some next => view next
   | none => view v3Group
 
 /-- A second sweep under the same threshold and view changes nothing, and the
@@ -143,12 +167,11 @@ def checkSweepIdempotentMutant : Bool :=
 /-- A plain member with a credit of 40 is removed: the credit goes to the
 common fund and the accounts keep their total. -/
 def checkMemberDepartureCleanup : Bool :=
-  let gs := runAt θ mixedGroup [(alice, Fixtures.app (.deposit "bob" 40))]
-  match step gs alice (.remove bob) with
-  | some (next, .changed (.memberRemoved key)) =>
+  let gs := runAll mixedGroup [(alice, Fixtures.app (.deposit "bob" 40))]
+  match carries (pending gs (.remove bob) []) alice [.memberRemoved "bob"] with
+  | some next =>
       let s := next.appFold
-      key == "bob"
-        && !KelGroups.GroupView.isMember "bob" (view next)
+      !KelGroups.GroupView.isMember "bob" (view next)
         && bal gs.appFold.conti "bob" == 40
         && bal s.conti "bob" == 0
         && comuneBal s == 40
@@ -158,7 +181,7 @@ def checkMemberDepartureCleanup : Bool :=
 /-- A responsabile holding a cash box and an open collection with an accepted
 pledge. -/
 def busyResponsabile : Root :=
-  runAt θ (founded [dora] [bob])
+  runAll (founded [dora] [bob])
     [ (dora, Fixtures.app (.deposit "bob" 30))
     , (dora, Fixtures.app (.openPurchase 1))
     , (bob, Fixtures.app (.pledge "bob" 1 20))
@@ -169,11 +192,11 @@ cash box to the common fund, which goes negative; money is conserved. -/
 def checkAdminDepartureCleanup : Bool :=
   (bal busyResponsabile.appFold.conti "bob" == 10)
     && (bal busyResponsabile.appFold.casse "dora" == 30)
-    && (match step busyResponsabile alice (.remove dora) with
-        | some (next, .changed (.memberRemoved key)) =>
+    && (match carries (pending busyResponsabile (.remove dora) []) dora
+          [.memberRemoved "dora"] with
+        | some next =>
             let s := next.appFold
-            key == "dora"
-              && !KelGroups.GroupView.isMember "dora" (view next)
+            !KelGroups.GroupView.isMember "dora" (view next)
               && s.collections == []
               && bal s.conti "bob" == 30
               && bal s.casse "dora" == 0
@@ -183,11 +206,11 @@ def checkAdminDepartureCleanup : Bool :=
 
 /-- Demoting them winds up the same things and keeps them a member. -/
 def checkRoleChangeReachable : Bool :=
-  match step busyResponsabile alice (.revoke dora) with
-  | some (next, .changed (.adminRevoked key)) =>
+  match carries (pending busyResponsabile (.revoke dora) []) dora
+      [.adminRevoked "dora"] with
+  | some next =>
       let s := next.appFold
-      key == "dora"
-        && KelGroups.GroupView.isMember "dora" (view next)
+      KelGroups.GroupView.isMember "dora" (view next)
         && !KelGroups.GroupView.isAdmin "dora" (view next)
         && s.collections == []
         && bal s.conti "bob" == 30
@@ -215,13 +238,15 @@ def economyMutantCaught : Bool :=
 /-- The step with an authorization that admits a backdonation; the fixtures'
 probe refuses every one. -/
 def backdonate (gs : Root) (signer : Ident) (share : Int) : Res :=
-  Reactivegas.apply name θ (fun _ _ => true) concrete Fixtures.hosted gs
-    (Fixtures.actionOf signer (Fixtures.app (.backdonate share)))
+  let action :=
+    Fixtures.actionOf name gs signer (Fixtures.app (.backdonate share))
+  Reactivegas.apply name (fun _ _ => true) concrete Fixtures.skew Fixtures.hosted
+    action.time gs action
 
 /-- A backdonation of one share, voted and then applied, credits each listed
 member once and debits the common fund by the number of them. -/
 def checkCanonicalEconomy : Bool :=
-  let gs := runAt θ mixedGroup
+  let gs := runAll mixedGroup
     [ (alice, Fixtures.app (.donate 100))
     , (alice, Fixtures.app (.openBound "share" .collective (.backdonation 1)))
     , (alice, Fixtures.app (.cast "share" .assent)) ]
@@ -258,7 +283,7 @@ def voteApplyDuplicate (threshold : KelGroups.Vote.Threshold)
       | .error _ => .error StepError.rejected
 
 def checkVoteApplyBypassCaught : Bool :=
-  refusedOn mixedGroup (act mixedGroup bob (.openQuestion "q-byp" .collective))
+  refusedOn mixedGroup bob (.openQuestion "q-byp" .collective)
     && (match voteApplyBypass θ (view mixedGroup) mixedGroup.appFold "bob"
           (.openQuestion "q-byp" .collective) with
         | .ok s => (KelGroups.assocLookup "q-byp" s.votes.openQuestions).isSome
@@ -274,11 +299,11 @@ def checkVoteApplyDuplicateCaught : Bool :=
       (KelGroups.assocLookup "q-dup" production.votes.openQuestions).isSome
   | _, _ => false
 
-/-- A stranger's action is refused by kelgroups and a member's refused vote
-leaves the application state: one decision stands before effect and sweep. -/
+/-- A stranger's action and a member's refused vote are both not admitted: one
+decision stands before effect and sweep. -/
 def checkI57Boundary : Bool :=
   (act mixedGroup stranger (.donate 1)).isNone
-    && refusedOn mixedGroup (act mixedGroup bob (.openQuestion "q-b1" .collective))
+    && refusedOn mixedGroup bob (.openQuestion "q-b1" .collective)
     && (match act mixedGroup alice (.openQuestion "q-b1" .collective) with
         | some (next, .applied) =>
             (KelGroups.assocLookup "q-b1" next.appFold.votes.openQuestions).isSome
@@ -298,17 +323,14 @@ def checkI57Exhaustive : Bool :=
 def checkI57Noop : Bool :=
   checkI57Boundary
     && (step mixedGroup bob (.add eve)).isNone
-    && (match act mixedGroup bob (.openQuestion "q-noop" .collective) with
-        | some (next, .refused .rejected) =>
-            next.appFold == mixedGroup.appFold && view next == view mixedGroup
-        | _ => false)
+    && refusedOn mixedGroup bob (.openQuestion "q-noop" .collective)
 
 /-- A member who is not a responsabile is inert for every vote event. -/
 def checkI57Auth : Bool :=
   [ AppEvent.openQuestion "q-auth" .collective
   , .cast "q-auth" .assent
   , .renounce "q-auth" ].all
-    (fun event => refusedOn mixedGroup (act mixedGroup bob event))
+    (fun event => refusedOn mixedGroup bob event)
 
 /-- A stranger's ballot cannot change an open question. -/
 def checkI57R45 : Bool :=
@@ -319,7 +341,7 @@ def checkI57R45 : Bool :=
 closed. -/
 def checkI57Partition : Bool :=
   match v3Removed with
-  | some (next, _) =>
+  | some next =>
       let opens := next.appFold.votes.openQuestions.map Prod.fst
       let closeds := next.appFold.votes.closed.map (·.questionId)
       opens.all (fun qid => !closeds.contains qid)
@@ -329,7 +351,7 @@ def checkI57Partition : Bool :=
 
 /-- A switched ballot leaves the voter on one side only. -/
 def checkI57Disjoint : Bool :=
-  let gs := runAt θ threeAndOne
+  let gs := runAll threeAndOne
     [ (alice, Fixtures.app (.openQuestion "qd" .collective))
     , (alice, Fixtures.app (.cast "qd" .assent))
     , (alice, Fixtures.app (.cast "qd" .dissent)) ]
@@ -359,13 +381,13 @@ def checkI57NoStale : Bool :=
   checkV3BaseReachable && checkBaseRecomputeReachable
 
 def franchiseOpened : Root :=
-  runAt θ threeAndOne [(alice, Fixtures.app (.openQuestion "qf" .collective))]
+  runAll threeAndOne [(alice, Fixtures.app (.openQuestion "qf" .collective))]
 
 /-- A ballot counts only from a responsabile. -/
 def checkI57Franchise : Bool :=
   let afterAlice :=
-    runAt θ franchiseOpened [(alice, Fixtures.app (.cast "qf" .assent))]
-  refusedOn afterAlice (act afterAlice bob (.cast "qf" .assent))
+    runAll franchiseOpened [(alice, Fixtures.app (.cast "qf" .assent))]
+  refusedOn afterAlice bob (.cast "qf" .assent)
     && (match KelGroups.assocLookup "qf" afterAlice.appFold.votes.openQuestions with
         | some q =>
             q.assents == ["alice"]
@@ -396,13 +418,13 @@ def checkI57FranchiseMutant : Bool :=
     && checkI57Franchise
 
 /-- The same ballots close a question or leave it open according to the
-threshold the caller supplies. -/
+threshold in the group's settings. -/
 def checkI57PolicyFree : Bool :=
   let ballots :=
     [ (alice, Fixtures.app (.openQuestion "qp" .collective))
     , (alice, Fixtures.app (.cast "qp" .assent)) ]
-  let atLegacy := runAt θ threeAndOne ballots
-  let atOne := runAt (fun _ => 1) threeAndOne ballots
+  let atLegacy := runAll threeAndOne ballots
+  let atOne := runAll (foundedUnder (.atLeast 1 4) [dora, eve] [bob]) ballots
   (KelGroups.assocLookup "qp" atLegacy.appFold.votes.openQuestions).isSome
     && (KelGroups.assocLookup "qp" atOne.appFold.votes.openQuestions).isNone
     && atOne.appFold.votes.closed.any (fun r =>
@@ -416,7 +438,7 @@ def voteApplyHardPolicy (groupView : KelGroups.GroupView) (s : State)
 
 def checkI57PolicyFreeMutant : Bool :=
   let opened :=
-    runAt θ threeAndOne [(alice, Fixtures.app (.openQuestion "qp" .collective))]
+    runAll threeAndOne [(alice, Fixtures.app (.openQuestion "qp" .collective))]
   let ev := KelGroups.Vote.VoteEvent.cast "qp" .assent
   match voteApply (fun _ => 1) (view opened) opened.appFold "alice" ev,
         voteApplyHardPolicy (view opened) opened.appFold "alice" ev,
