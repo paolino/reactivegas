@@ -53,19 +53,19 @@ def closesAbout (pre post : State) (event : Option AppEvent)
     !(pre.votes.closed.any (fun p => p.questionId == r.questionId))
       && (bindingsAt pre event).any (fun b => decide (b = (r.questionId, t))))
 
-/-- Nothing that closed between `pre` and `post` was bound to `t` in
-`bindings`. -/
-def NothingClosedAbout (t : EconomicTarget)
-    (bindings : List (KelGroups.Vote.QuestionId × EconomicTarget))
-    (pre post : KelGroups.Vote.VoteState) : Prop :=
-  ∀ r ∈ post.closed, (∀ p ∈ pre.closed, p.questionId ≠ r.questionId) →
-    (r.questionId, t) ∉ bindings
+/- Nothing that closed between `pre` and `post` was bound to `t` in
+`bindings`. A notation, not a definition: it names no predicate; `closesAbout`
+is the executable form. -/
+local macro "NothingClosedAbout " t:term:max ppSpace bindings:term:max ppSpace
+    pre:term:max ppSpace post:term:max : term =>
+  `(∀ r ∈ ($post).closed, (∀ p ∈ ($pre).closed, p.questionId ≠ r.questionId) →
+      (r.questionId, $t) ∉ $bindings)
 
 theorem closesAbout_false_iff (pre post : State) (event : Option AppEvent)
     (t : EconomicTarget) :
     closesAbout pre post event t = false ↔
       NothingClosedAbout t (bindingsAt pre event) pre.votes post.votes := by
-  unfold closesAbout NothingClosedAbout
+  unfold closesAbout
   rw [List.any_eq_false]
   constructor
   · intro h r hr hfresh hmem
