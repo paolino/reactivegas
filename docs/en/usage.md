@@ -79,8 +79,17 @@ instead: fill in the form, send the email it writes, and after a yes press
    identifier**, presses **Add**, looks at who it is and presses **Add them**.
 4. The new member presses **Read again**.
 
-Only the members of a group can read it. Whoever is not one, or no longer is, sees
-nothing of it.
+Only the members of a group can read it. Whoever is not one, or no longer is, is
+given nothing by the server. What is written about money is locked, so whoever
+runs the server cannot read it either: they see who the members and admins are,
+the proposals about members and rules, and who signed when (see
+[who reads what](design/program.md#who-reads-what)).
+
+A new member reads everything from the start. Until a member other than the two of
+you signs something, the page and `group show` say: "What you see here comes from
+Anna alone, until somebody else signs something." The whole history was handed to
+you by the one who let you in, and nobody else has confirmed it yet. In a group of
+two the sentence stays.
 
 The page does not update by itself: press **Read again** to see what the others
 did. Members appear by the first letters of their identifier. Press a member's
@@ -312,6 +321,23 @@ For example, a pledge larger than the account:
 Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
 ```
 
+### Recorded and not counted
+
+Now and then the page and `group show` have a section called **Recorded and not
+counted**. Each line says who signed an action, how long ago, and what is wrong
+with it: it does not open with the key of the group, whoever signed it saw other
+accounts, or it breaks the rules of the money. For example:
+
+```text
+Recorded and not counted
+  bruno, less than a minute ago: it breaks the rules of the money
+```
+
+Such an action changes nothing, for anybody, and the accounts you see are right
+without it. A program that works as it should never signs one. Ask the person
+named: they reload the page, or get the latest version of the program, and do the
+action again if it was meant.
+
 ## How decisions are made
 
 - One admin alone can **add** a member. A member can **leave** alone, but the last
@@ -333,6 +359,9 @@ The rules are changed with `group change-rules`, which takes the same three
 choices as `group create`.
 
 ## Leaving or being removed
+
+Somebody who left or was removed reads nothing that is written afterwards. What
+was written before, they could read, and may have kept.
 
 Settle the money first. The page, before it asks you to confirm, and `group leave`
 say how much goes to the common fund and which purchases are cancelled. If the

@@ -6,10 +6,11 @@ for, or is about to change the code. It says what the released program does. The
 
 | You want to know | Short answer |
 | --- | --- |
+| Who can read the money? | The members of the group. The server cannot. |
 | Where are my keys? | In your browser or in a folder on your computer. The signed histories hold public keys only. A server gets your private keys only as a copy you choose to leave there, locked with a password. |
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
-| Who applies the rules? | The server when it accepts an action, and every reader again. |
-| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier. It cannot sign for you, as long as the page or command you use does what this page says. |
+| Who applies the rules? | The rules about members and admins: the server, and every reader again. The rules of the money: every reader, and not the server. |
+| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
 | What do I trust it for? | The web page it serves, which handles your keys in your browser, and showing the latest history. |
 
 ## The parts
@@ -18,7 +19,7 @@ for, or is about to change the code. It says what the released program does. The
 flowchart TB
     page["Web page<br/>keys in the browser"]
     cli["Command line<br/>keys in a folder"]
-    server["Server<br/>checks every action"]
+    server["Server<br/>checks who signs, when,<br/>and the rules about members"]
     histories[("Signed histories")]
     aside[("Locked identity copies,<br/>allowed founders")]
     page -- "reads histories, sends actions" --> server
@@ -28,12 +29,13 @@ flowchart TB
     server -. "serves" .-> page
 ```
 
-The rules are written once, in Haskell. The server and the command line run them
-natively, and the page runs the same code compiled to WebAssembly. Membership,
-admins, proposals and silence come from the
-[kelgroups](https://github.com/paolino/kelgroups) library; money, purchases and
-the votes on them are in the program's own rules, in the `coordinator` folder.
-The page is in the `web` folder.
+The rules of the money are written once, in Haskell. The command line runs them
+natively and the page runs the same code compiled to WebAssembly. The server does
+not run them. Membership, admins, proposals, silence and the key of the group
+come from the [kelgroups](https://github.com/paolino/kelgroups) library, which the
+server runs too. The money, the purchases and the votes on them are in the
+program's own rules, in the `coordinator` folder. The page is in the `web`
+folder.
 
 The server also serves the web page. Whoever runs a server chooses which page it
 serves, and reading the histories back does not show what a page does with your
@@ -49,13 +51,71 @@ server's files can try passwords against it. Every server keeps a list of allowe
 founders, and only one that gives groups on request obeys it. Losing either loses
 no group.
 
+## Who reads what
+
+What the members write about money is locked with a key of the group that only
+the members have: amounts, purchases, pledges, the votes on purchases and on the
+common fund, and who asked for them. The rest is open to whoever holds the
+server's file.
+
+| | The members | The server, and whoever has its file |
+| --- | --- | --- |
+| Amounts, purchases, pledges, votes on them | yes | no |
+| Who the members and admins are | yes | yes |
+| Proposals about members and rules, and the rules | yes | yes |
+| Who signed, when, and in which order | yes | yes |
+| Roughly how long each action is | yes | yes |
+
+The server answers only members, but whoever runs it has the file, which is why
+the table speaks of the file.
+
+## The key of the group
+
+A new group has a key. It is kept in the history itself, locked once for each
+member, and each member's page or command opens its own copy with the member's
+key. There is no other password, and nothing more to back up.
+
+```mermaid
+sequenceDiagram
+    participant A as Anna, admin
+    participant S as Server
+    participant C as Carla, new
+    A->>S: add Carla, with a new key locked once for each member
+    Note over S: one copy for each member, and for nobody else?
+    C->>S: the history, please
+    S-->>C: every action, money still locked
+    Note over C: open her copy, then each earlier key, back to the first action
+```
+
+A new key is made after somebody comes, leaves, is removed or replaces their own
+key. Whoever signs next brings it, whatever the action is; when a member is
+added, that action is the addition itself. Nothing already written is locked
+again: each key opens the one before it.
+
+So a newcomer reads everything, from the first action. Somebody who left or was
+removed can still read what was written before, if they kept it or get the
+server's file, and cannot read what is written after. A key that was replaced
+reads nothing written from the next action on.
+
+A copy is made from the group's key by a fixed recipe, so whoever opens theirs
+can make the others again and see whether they are right. A new key with a wrong
+copy counts for nobody who can open their own. A newcomer whose copy is wrong
+reads nothing until somebody else signs, which brings another key. The server
+cannot make this check, because it has no key.
+
+A newcomer has only the word of whoever let them in for the history they open:
+the page and `group show` say "What you see here comes from Anna alone, until
+somebody else signs something" until a member other than the two has signed. In a
+group of two it stays.
+
+The library's page on
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/370ca73fc3079ae618d7f0150bf7529f185ca381/docs/docs/locked-groups.md)
+says how this is built, and what is proved about it.
+
 ## One action
 
-"You" is the page or the command line, acting for you. It replays everything
-with the rules and shows nothing that does not hold together. A refused action
-records nothing, and the server answers with a name and a detail. For the money
-rules the detail is a sentence saying why; for the group rules it can be only a
-code. The page and the command line may put their own words for a name.
+"You" is the page or the command line, acting for you. It opens and replays
+everything with the rules, and shows nothing that does not hold together.
 
 ```mermaid
 sequenceDiagram
@@ -63,15 +123,45 @@ sequenceDiagram
     participant S as Server
     R->>S: what is new?
     S-->>R: signed histories
-    Note over R: replay and check
-    R->>S: a signed action
-    Note over S: check it
+    Note over R: replay, open what is locked, check
+    Note over R: allowed by the money rules?
+    R->>S: a signed action, the money part locked
+    Note over S: signer, time, order, members' rules, key
     S-->>R: recorded, or refused
     R->>S: read again
 ```
 
-The server checks the signature, the time, the order, the group rules and the
-money rules.
+An action the rules of the money do not allow is not signed, and you are told
+why. The server checks the signature, the time, the order, the rules about
+members and admins, and that a new key comes with a copy for each member. It takes
+nothing about money that is not locked, and it cannot judge what is.
+
+So a program that was changed, or is faulty, can get an action recorded that
+breaks the rules of the money. Every reader finds this by itself: the action
+stays in the history, counts for nothing for anybody, and is shown under
+"Recorded and not counted" with who signed it. Each action also carries, locked,
+a fingerprint of the accounts its signer saw: one signed on other accounts counts
+for nothing too.
+
+```mermaid
+flowchart TB
+    recorded["Action recorded<br/>by the server"]
+    opens{"Opens with the<br/>group's key?"}
+    saw{"Signer saw the<br/>same accounts?"}
+    rules{"Allowed by the<br/>money rules?"}
+    counts["Counts"]
+    not["Recorded and<br/>not counted"]
+    recorded --> opens
+    opens -- "yes" --> saw
+    opens -- "no" --> not
+    saw -- "yes" --> rules
+    saw -- "no" --> not
+    rules -- "yes" --> counts
+    rules -- "no" --> not
+```
+
+The rules of the money have a version, voted like the other settings. A program
+that does not have the version in force says so and shows no accounts.
 
 Every action names the one before it, so two people cannot both write the next
 step: the second is refused, reads again and signs again on its own.
@@ -86,6 +176,9 @@ show somebody as silent, or a vote as decided, before anything has recorded it.
 
 A reader checks signatures and rules. It does not remember what it saw before, so
 it cannot tell that a server is showing the group as it was earlier.
+
+A group made by a version from before the money was locked is not read: its
+server file is not opened, and the group has to start again.
 
 ## A purchase
 
@@ -175,7 +268,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/e30907c62cceeca23016bb31246fcd6dda9251ed/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/370ca73fc3079ae618d7f0150bf7529f185ca381/docs/docs/group-rules.md),
 at the version this program is built with.
 
 ## Where the Lean model differs
@@ -192,4 +285,4 @@ The model and the program differ here:
 | Silent admins, waiting decisions, electing an admin when all are silent | yes | not modelled |
 | Removing an admin among three or more | the one concerned has no say | they count as any other |
 | Leaving | the member signs it alone | a removal the admins vote |
-| Reasons for a refusal | the server answers with a name and a detail, which for the group rules can be only a code | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |
+| Reasons for a refusal | a name and a sentence or a code, from your program for the money and from the server for the rest | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |
