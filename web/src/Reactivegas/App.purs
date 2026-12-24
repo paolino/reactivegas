@@ -42,6 +42,8 @@ type State =
   , said :: Maybe String
   , founding :: Maybe Founding
   , busy :: Boolean
+  -- The email could not be copied: it is shown, to be selected
+  , uncopied :: Boolean
   , inputs :: Object String
   }
 
@@ -77,6 +79,7 @@ app = H.mkComponent
       , said: Nothing
       , founding: Nothing
       , busy: false
+      , uncopied: false
       , inputs: Object.empty
       }
   , render
@@ -291,8 +294,11 @@ handleAction = case _ of
     when (isNothing st.trouble) $
       sign "Paid from your cash." (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
   Copy what text -> do
-    liftEffect (Browser.copy text)
-    say (what <> " copied.")
+    done <- liftAff (Browser.copy text)
+    if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just (what <> " copied.") }
+    else do
+      failed { error: "notCopied", detail: "This browser cannot copy here: select the text and copy it yourself." }
+      H.modify_ _ { uncopied = true }
 
 decoded :: forall a. DecodeJson a => Json -> Either Trouble a
 decoded = lmap (\e -> { error: "rulesFailed", detail: printJsonDecodeError e }) <<< decodeJson
@@ -525,6 +531,8 @@ letter st me address = card "Ask for a new group" $
             , button st (Copy "Email" body) "Copy the text"
             ]
         , note ("If your mail program does not open, copy the text and send it to " <> address <> ".")
+        , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
+          else HH.text ""
         ]
     <>
       [ row [ button st LookAgain "They said yes: look again" ]

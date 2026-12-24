@@ -114,7 +114,26 @@ async (page, past) => {
   await press(ciro, card(ciro, "Proposals"), "Approve");
   await card(ciro, "Proposals").getByText("Takes effect in").waitFor();
 
+  // copy says it copied only when it did: the clipboard is there, absent (as
+  // on plain http from another computer) or refusing
+  const identifier = (w) => press(w, card(w, "You"), "Copy");
+  const fede = await person("fede");
+  await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  await identifier(fede);
+  await said(fede, "Identifier copied.");
+  same(await fede.p.evaluate(() => navigator.clipboard.readText()), fede.id, "the clipboard");
+  for (const [how, clipboard] of [
+    ["absent", () => Object.defineProperty(navigator, "clipboard", { value: undefined })],
+    ["refusing", () => (navigator.clipboard.writeText = () => Promise.reject(new Error("no")))],
+  ]) {
+    const w = await person(how);
+    await w.p.evaluate(clipboard);
+    await identifier(w);
+    await w.p.getByRole("alert").getByText("select the text").waitFor({ timeout: 5000 });
+    same(await w.p.getByText("copied.").count(), 0, "said copied, clipboard " + how);
+  }
+
   check(problems.length === 0, JSON.stringify(problems));
   for (const c of contexts) await c.close();
-  return "a share of the common fund returned by one admin and by two; an election approved by the others";
+  return "a share of the common fund returned by one admin and by two; an election approved by the others; Copy told the truth";
 }
