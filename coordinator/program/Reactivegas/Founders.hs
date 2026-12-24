@@ -23,8 +23,8 @@ module Reactivegas.Founders (
 ) where
 
 import Control.Concurrent.MVar (newMVar, withMVar)
-import Control.Exception (bracket)
-import Control.Monad (unless, when)
+import Control.Exception (bracket, finally)
+import Control.Monad (when)
 import Data.Aeson (eitherDecode, encode, object, (.=))
 import Data.Text (Text)
 import Database.SQLite.Simple
@@ -79,6 +79,8 @@ groups are made here: by anyone, or by asking at this email address.
 -}
 onlyFounders :: Maybe Text -> Founders -> MemberKels s -> IO Middleware
 onlyFounders contact fs@(Founders c) kels = do
+    -- What was interrupted when the program stopped
+    founders fs >>= mapM_ (settle . identity)
     lock <- newMVar ()
     pure $ \app req respond -> case (requestMethod req, pathInfo req) of
         ("GET", ["new-groups"]) -> respond (answer ["contact" .= contact])
@@ -95,10 +97,7 @@ onlyFounders contact fs@(Founders c) kels = do
                         withMVar lock $ \() -> do
                             can <- mayCreate signer gid
                             if can
-                                then app again $ \r -> do
-                                    -- What the rules refused used nothing
-                                    when (responseStatus r /= status200) (unmake signer)
-                                    respond r
+                                then app again respond `finally` settle signer
                                 else respond notAllowed
                 _ -> app again respond
         _ -> app req respond
@@ -109,11 +108,11 @@ onlyFounders contact fs@(Founders c) kels = do
             status403
             "notAllowed"
             "On this server a new group is asked for by email. Create it when you are told that you can."
-    -- A creation that the rules refused, or that was interrupted, used nothing
     unused Founder{created} = maybe (pure True) (fmap null . lookupGroup kels) created
-    unmake signer = do
-        made <- maybe (pure True) (fmap not . unused) =<< find fs signer
-        unless made $ execute c "UPDATE founders SET created = NULL WHERE identity = ?" (Only signer)
+    -- A creation that the rules refused, or that was interrupted, used nothing
+    settle who = do
+        nothing <- maybe (pure False) unused =<< find fs who
+        when nothing $ execute c "UPDATE founders SET created = NULL WHERE identity = ?" (Only who)
     {- The group is written down before it is created, so that a program that
     stops in between never lets a second one through. The same creation sent
     again passes: it is answered as the first time. -}

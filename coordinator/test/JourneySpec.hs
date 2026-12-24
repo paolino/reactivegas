@@ -21,6 +21,7 @@ import Data.List (isInfixOf, isPrefixOf)
 import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
+import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
 import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
@@ -204,7 +205,19 @@ main = hspec $
                     refused w "bruno"
                     founder w ["list"] >>= (`shouldBe` (anna <> "  created " <> group <> "\n"))
                     _ <- output w "anna" ["group", "show"]
-                    pure ()
+                    bruno <- concat . lines <$> output w "bruno" ["whoami"]
+                    founder w ["allow", bruno] >>= (`shouldContain` "can create one group")
+                    -- the rules refuse it: the yes still holds
+                    refuses w "bruno" ["group", "create", "--majority", "more-than-1/2", "--silence", "1m", "--wait", "1m"] ""
+                    founder w ["list"] >>= (`shouldContain` (bruno <> "  can create a group"))
+                -- the server stopped after writing a creation down and before doing it
+                withConnection (folder </> "group.db.founders") $ \c ->
+                    execute_ c "UPDATE founders SET created = 'FNeverCreated' WHERE created IS NULL"
+                public $ \w -> do
+                    bruno <- concat . lines <$> output w "bruno" ["whoami"]
+                    founder w ["list"] >>= (`shouldContain` (bruno <> "  can create a group"))
+                    founder w ["disallow", bruno] >>= (`shouldContain` "no longer")
+                    refused w "bruno"
 
         it "keeps the group when the server starts again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do

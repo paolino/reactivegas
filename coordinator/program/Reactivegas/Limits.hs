@@ -19,8 +19,8 @@ import Data.Text qualified as T
 import Network.HTTP.Types (Status, hContentType, status413)
 import Network.Wai
 
-{- | Refuse a request whose body is larger than this many bytes, without
-reading past them.
+{- | Refuse a request whose body is larger than this many bytes: unread when it
+says its length, otherwise as soon as it has gone past them.
 -}
 upTo :: Int -> Middleware
 upTo most app req respond = case requestBodyLength req of
