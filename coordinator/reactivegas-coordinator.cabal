@@ -38,6 +38,7 @@ library
     Reactivegas.Request
     Reactivegas.Rules
     Reactivegas.Sentences
+    Reactivegas.Whole
 
   build-depends:
     , aeson           >=2.1  && <2.3
