@@ -11,6 +11,7 @@ module Reactivegas.Options (
     Options (..),
     Command (..),
     FounderCommand (..),
+    IdentityCommand (..),
     GroupCommand (..),
     MoneyCommand (..),
     PurchaseCommand (..),
@@ -39,6 +40,7 @@ data Command
     | WhoAmI
     | NewKey
     | Name Text Text
+    | InIdentity IdentityCommand
     | InGroup GroupCommand
     | InMoney MoneyCommand
     | InPurchase PurchaseCommand
@@ -49,6 +51,15 @@ data FounderCommand
     = AllowFounder Text
     | DisallowFounder Text
     | ListFounders
+    deriving stock (Show)
+
+-- | Where else one's identity is.
+data IdentityCommand
+    = Save FilePath
+    | Load Text FilePath
+    | Upload Text
+    | Download Text Text
+    | DeleteCopy
     deriving stock (Show)
 
 data GroupCommand
@@ -141,6 +152,8 @@ optionsParser =
                     pure WhoAmI
                 , command "new-key" "Replace your signing key, for example after losing a device" $
                     pure NewKey
+                , command "identity" "Use your identity on another computer or browser too" $
+                    InIdentity <$> identityParser
                 , command "serve" "Run a server, for any number of groups" serveParser
                 , command "founder" "Choose who can create a group on your server" founderParser
                 ]
@@ -203,6 +216,24 @@ founderParser =
   where
     on c = flip InFounders <$> c <*> dataSetting "The file the server keeps, as given to serve"
     who = text "IDENTIFIER" "The identifier they sent you"
+
+identityParser :: Parser IdentityCommand
+identityParser =
+    commands
+        [ command "save" "Write it to a file, locked with a password" $
+            Save <$> file "The file to write; it must not exist"
+        , command "load" "Bring it here from a file" $
+            Load <$> serverSetting <*> file "The file written by save, or by the web page"
+        , command "upload" "Leave a copy on the server, locked with a password" $
+            Upload <$> copyName
+        , command "download" "Bring it here from the copy on the server" $
+            Download <$> serverSetting <*> copyName
+        , command "delete-copy" "Delete the copy on the server; the one here stays" $
+            pure DeleteCopy
+        ]
+  where
+    file what = setting [help what, reader str, argument, metavar "FILE"]
+    copyName = text "NAME" "The name you open it with, together with the password"
 
 serverSetting :: Parser Text
 serverSetting =

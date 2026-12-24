@@ -1,0 +1,21 @@
+Usage: reactivegas identity COMMAND
+
+Use your identity on another computer or browser too
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  save          Write it to a file, locked with a password        
+  load          Bring it here from a file                         
+  upload        Leave a copy on the server, locked with a password
+  download      Bring it here from the copy on the server         
+  delete-copy   Delete the copy on the server; the one here stays 
+
+Examples:
+  reactivegas identity save anna.identity
+  reactivegas identity load anna.identity --server https://gas.example.org
+  reactivegas identity upload anna
+  reactivegas identity download anna --server https://gas.example.org
+  reactivegas identity delete-copy

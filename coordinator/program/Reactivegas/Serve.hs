@@ -20,6 +20,7 @@ import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
 import KelGroups.Server (kelApp)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
+import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
 import Reactivegas.Limits (upTo)
 import Reactivegas.Rules (moneyRules)
@@ -37,9 +38,9 @@ serve port db web contact = do
                 putStrLn ("Listening on port " <> show port <> ", keeping the group in " <> db)
                 hFlush stdout
     bracket (openMemberKels moneyRules clock db) closeMemberKels $ \kels ->
-        withFounders db $ \allowed -> do
+        withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
-            Warp.runSettings settings . upTo largest . asked $
+            Warp.runSettings settings . upTo largest . copies . asked $
                 kelApp kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
 
 {- | A signed action is about one kilobyte. This leaves room for long names

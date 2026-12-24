@@ -26,6 +26,12 @@ async (page) => {
   const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
   const refused = async (w, text) => w.p.getByRole("alert").getByText(text).waitFor({ timeout: 5000 });
   const again = (w) => press(w, card(w, "This group"), "Read again");
+  // folded away until it is needed
+  const replace = async (w) => {
+    const part = card(w, "Your identity").locator("details:not([open]) > summary", { hasText: "If you lost a device" });
+    if (await part.count()) await part.click();
+    await press(w, card(w, "Your identity"), "Replace my key");
+  };
   const row = (w, name) => card(w, "Members").locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
@@ -112,7 +118,7 @@ async (page) => {
   const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState() })).newPage() };
   lost.p.setDefaultTimeout(8000);
   await lost.p.goto(link);
-  await press(bruno, card(bruno, "This group"), "Replace my key");
+  await replace(bruno);
   await said(bruno, "on any device");
   await lost.p.locator("input[name=donate]").fill("9");
   await press(lost, card(lost, "Common fund"), "Record a donation");
@@ -131,16 +137,17 @@ async (page) => {
     await goOn;
     await route.fulfill({ response });
   }, { times: 1 });
-  await card(slow, "This group").getByRole("button", { name: "Replace my key" }).click();
+  await card(slow, "Your identity").getByText("If you lost a device").click();
+  await card(slow, "Your identity").getByRole("button", { name: "Replace my key" }).click();
   await hasRead;
-  await press(bruno, card(bruno, "This group"), "Replace my key");
+  await replace(bruno);
   await said(bruno, "on any device");
   go();
   await slow.p.getByRole("alert").waitFor();
   await slow.p.close();
   await bruno.p.reload();
   await idle(bruno);
-  await press(bruno, card(bruno, "This group"), "Replace my key");
+  await replace(bruno);
   await said(bruno, "on any device");
   await bruno.p.locator("input[name=donate]").fill("5");
   await press(bruno, card(bruno, "Common fund"), "Record a donation");

@@ -1,6 +1,7 @@
-# Three people in three browser profiles, from election to refund, one who
-# asks for a group on a server that gives them on request, and what the page
-# must be able to finish, against the program
+# Three people in three browser profiles, from election to refund; one person
+# with one identity in several browsers; one who asks for a group on a server
+# that gives them on request; and what the page must be able to finish: against
+# the program
 # as it is released: the one built here, or the one named in
 # REACTIVEGAS.
 {
@@ -9,6 +10,7 @@
   journey,
   asking,
   finishing,
+  carrying,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
@@ -18,6 +20,7 @@ let
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
+    const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -34,6 +37,7 @@ let
           return page;
         };
         console.log(JSON.stringify(await journey(await visit(open)), null, 2));
+        console.log(await carrying(await visit(open)));
         console.log(await asking(await visit(onRequest), allow));
         console.log(await finishing(await visit(open), past));
       } finally {

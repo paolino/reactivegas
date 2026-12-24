@@ -25,7 +25,7 @@ import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
 import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
 import Network.Socket
-import Network.Wai (rawPathInfo, requestMethod, responseLBS, strictRequestBody)
+import Network.Wai (Request, rawPathInfo, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp (testWithApplication)
 import System.Directory (copyFile, createDirectory)
 import System.Exit (ExitCode (..))
@@ -129,6 +129,130 @@ main = hspec $
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "donate", "2"] "2.00 added"
 
+        it "follows its owner to another computer, and back after a new key" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            let typed who password args = commandWith (unlines [password, password]) w who args
+                done r want = do
+                    (code, out, err) <- r
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    out `shouldSatisfy` (want `isInfixOf`)
+                stopped r want = do
+                    (code, _, err) <- r
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` (want `isInfixOf`)
+                at = ["--server", address w]
+                here = "Your identity is here"
+            done (typed "anna" "a b c" ["identity", "upload", "Anna"]) "on the server"
+            stopped (typed "phone" "a b d" (["identity", "download", "anna"] <> at)) "no copy for this name and password"
+            done (typed "phone" "a b c" (["identity", "download", "anna"] <> at)) here
+            -- The group is not in the copy; the names are
+            group <- (!! 1) . words <$> output w "anna" ["group", "show"]
+            says w "phone" ["group", "use", group] ""
+            says w "phone" ["money", "deposit", "bruno", "1"] "1.00 deposited by bruno"
+            says w "anna" ["money", "deposit", "bruno", "2"] "2.00 deposited by bruno"
+            -- A key replaced on one is brought to the other
+            stopped (typed "phone" "a b c" ["new-key"]) "your key was not replaced"
+            says w "phone" ["money", "deposit", "bruno", "3"] "3.00 deposited by bruno"
+            done (commandWith "anna\na b c\n" w "phone" ["new-key"]) "replaced"
+            refuses w "anna" ["money", "donate", "2"] "replaced on another computer"
+            done (typed "anna" "a b c" (["identity", "download", "anna"] <> at)) here
+            says w "anna" ["money", "donate", "2"] "2.00 added"
+            -- Another password: the old one opens nothing, and is not put back
+            done (typed "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
+            stopped (typed "tablet" "a b c" (["identity", "download", "anna"] <> at)) "no copy"
+            done (typed "tablet" "d e f" (["identity", "download", "anna"] <> at)) here
+            -- Nobody else takes the same name and password, or her place
+            stopped (typed "bruno" "d e f" ["identity", "upload", "anna"]) "another name"
+            stopped (typed "bruno" "d e f" (["identity", "download", "anna"] <> at)) "another identity"
+            says w "anna" ["identity", "delete-copy"] "is deleted"
+            stopped (typed "desk" "d e f" (["identity", "download", "anna"] <> at)) "no copy"
+            -- By file
+            let file = folderOf w </> "anna.identity"
+            done (typed "anna" "g" ["identity", "save", file]) "signs as you"
+            stopped (typed "anna" "g" ["identity", "save", file]) "already there"
+            stopped (typed "desk" "h" (["identity", "load", file] <> at)) "does not open"
+            done (typed "desk" "g" (["identity", "load", file] <> at)) here
+            says w "desk" ["whoami"] (snd anna)
+            -- Two ways of typing the same letter are one password
+            done (typed "anna" "caff\232" ["identity", "upload", "Niccol\242"]) "on the server"
+            done (typed "sofa" "caffe\768" (["identity", "download", "niccolo\768"] <> at)) here
+            says w "anna" ["identity", "delete-copy"] "is deleted"
+            says w "anna" ["new-key"] "replaced"
+            stopped (typed "sofa" "g" (["identity", "load", file] <> at)) "no longer works"
+
+        it "keeps in the copy what two devices put there at once" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            let typed who password args = commandWith (unlines [password, password]) w who args
+                done r want = do
+                    (code, out, err) <- r
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    out `shouldSatisfy` (want `isInfixOf`)
+                download who from = typed who "a b c" ["identity", "download", "anna", "--server", from]
+                upload who = done (typed who "a b c" ["identity", "upload", "anna"]) "on the server"
+            upload "anna"
+            -- While the phone replaces the key, the desk updates the copy, just
+            -- before the phone's is received and just after
+            for_ [True, False] $ \early -> do
+                let phone = if early then "phone" else "tablet"
+                done (download "desk" (address w)) "here"
+                beside w "/copies" early (upload "desk") $ \there -> do
+                    done (download phone there) "here"
+                    done (commandWith "anna\na b c\n" w phone ["new-key"]) "replaced"
+                let new = if early then "sofa" else "train"
+                done (download new (address w)) "here"
+                done (commandWith "anna\na b c\n" w new ["new-key"]) "replaced"
+            -- There is no copy, and the bench leaves the first one while the
+            -- lamp replaces the key: the lamp says it has not the new key
+            for_ [True, False] $ \early -> do
+                let at who = who <> if early then "1" else "2"
+                    file = folderOf w </> at "file"
+                    from = if early then "train" else "rug1"
+                    load who there = done (typed who "f" ["identity", "load", file, "--server", there]) "here"
+                says w from ["identity", "delete-copy"] "is deleted"
+                done (typed from "f" ["identity", "save", file]) "signs as you"
+                load (at "bench") (address w)
+                beside w "/kel" early (upload (at "bench")) $ \there -> do
+                    load (at "lamp") there
+                    (code, out, err) <- command w (at "lamp") ["new-key"]
+                    code `shouldBe` ExitFailure 1
+                    out `shouldSatisfy` ("replaced" `isInfixOf`)
+                    err `shouldSatisfy` ("leave it again" `isInfixOf`)
+                    upload (at "lamp")
+                done (download (at "rug") (address w)) "here"
+                done (commandWith "anna\na b c\n" w (at "rug") ["new-key"]) "replaced"
+
+        it "says when it cannot know whether the copy has the new key" $ withServer $ \w -> do
+            _ <- member w "anna"
+            let file = folderOf w </> "file"
+            (saved, _, _) <- commandWith "f\nf\n" w "anna" ["identity", "save", file]
+            saved `shouldBe` ExitSuccess
+            asked <- newMVar (0 :: Int)
+            -- The server says there is no copy, and later says nothing
+            let quiet req
+                    | "/copies/of/" `B.isPrefixOf` rawPathInfo req = modifyMVar asked (\n -> pure (n + 1, n > 0))
+                    | otherwise = pure False
+            through w quiet (const (pure ())) (const (pure ())) $ \there -> do
+                (loaded, _, _) <- commandWith "f\n" w "phone" ["identity", "load", file, "--server", there]
+                loaded `shouldBe` ExitSuccess
+                (code, out, err) <- command w "phone" ["new-key"]
+                code `shouldBe` ExitFailure 1
+                out `shouldSatisfy` ("replaced" `isInfixOf`)
+                err `shouldSatisfy` ("leave it again" `isInfixOf`)
+
+        it "keeps a limited number of copies for people who take part in nothing" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            let upload who = commandWith "a b c\na b c\n" w who ["identity", "upload", who]
+            withConnection (folderOf w </> "group.db.copies") $ \c ->
+                execute_ c "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) INSERT INTO copies SELECT 'stranger ' || i, 1, 'place ' || i, 'copy', 1 FROM n"
+            (code, _, err) <- upload "bruno"
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` ("no more copies" `isInfixOf`)
+            (code', _, _) <- upload "anna"
+            code' `shouldBe` ExitSuccess
+
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
             start w anna [bruno]
@@ -136,8 +260,8 @@ main = hspec $
             copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "lost" </> "identity.json")
             says w "lost" ["money", "deposit", "bruno", "1"] "1.00 deposited"
             says w "anna" ["new-key"] "replaced"
-            refuses w "lost" ["money", "deposit", "bruno", "1"] "keys kept here are not the ones in use"
-            refuses w "lost" ["new-key"] "keys kept here are not the ones in use"
+            refuses w "lost" ["money", "deposit", "bruno", "1"] "replaced on another computer"
+            refuses w "lost" ["new-key"] "replaced on another computer"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
 
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
@@ -358,6 +482,36 @@ lyingThen reading w forward (status, body) use = do
         T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
     file = folderOf w </> "anna" </> "identity.json"
 
+{- | The server seen through somebody who does something the first time something
+is posted to the path, before passing it on or after.
+-}
+beside :: World -> B.ByteString -> Bool -> IO () -> (String -> IO a) -> IO a
+beside w path early act use = do
+    first' <- newMVar True
+    let once now req
+            | now && requestMethod req == "POST" && rawPathInfo req == path = do
+                yes <- swapMVar first' False
+                when yes act
+            | otherwise = pure ()
+    through w (const (pure False)) (once early) (once (not early)) use
+
+-- | The server behind somebody who answers some requests with nothing.
+through :: World -> (Request -> IO Bool) -> (Request -> IO ()) -> (Request -> IO ()) -> (String -> IO a) -> IO a
+through w quiet before' after' use = do
+    manager <- Http.newManager Http.defaultManagerSettings
+    let app req respond = do
+            body <- strictRequestBody req
+            to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+            silent <- quiet req
+            if silent
+                then respond (responseLBS status503 [] "")
+                else do
+                    before' req
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body} manager
+                    after' req
+                    respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+    testWithApplication (pure app) $ \port -> use ("http://127.0.0.1:" <> show port)
+
 freePort :: IO PortNumber
 freePort = do
     s <- socket AF_INET Stream defaultProtocol
@@ -367,8 +521,12 @@ freePort = do
     pure p
 
 command :: World -> String -> [String] -> IO (ExitCode, String, String)
-command w who args =
-    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) ""
+command = commandWith ""
+
+-- | The same, with something typed.
+commandWith :: String -> World -> String -> [String] -> IO (ExitCode, String, String)
+commandWith typed w who args =
+    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) typed
 
 output :: World -> String -> [String] -> IO String
 output w who args = do

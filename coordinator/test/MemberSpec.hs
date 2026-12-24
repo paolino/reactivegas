@@ -6,16 +6,23 @@ License     : BSD-3-Clause
 -}
 module Main (main) where
 
+import Control.Monad (forM_)
 import Data.Aeson
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
+import Data.Aeson.Types (parseMaybe)
 import Data.ByteString qualified as BS
+import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (foldlM)
 import Data.Maybe (fromJust, isNothing)
 import Data.Text (Text)
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import Data.Word (Word8)
 import KelGroups.Kel (MemberKel, currentKeys, replayKel, rotate)
+import KelGroups.Kel.Codec (decodeSignedEvent)
 import Reactivegas.Identity
+import Reactivegas.Locked (Change (..), signedChange)
 import Reactivegas.Page (answer)
 import Test.Hspec
 import Test.QuickCheck
@@ -32,6 +39,57 @@ main = hspec $ do
                 length (fst (currentKeys final)) `shouldBe` 1
         it "is refused with keys of somebody else" $
             isNothing (rotation [key 7, key 8] (key 9) started) `shouldBe` True
+
+    describe "a locked identity" $ do
+        it "opens with its password, and with no other" $ do
+            let file = whole (asked "lock" ["password" .= pass, "kept" .= annaKept, "random" .= [hex 40, hex 41]])
+                open p f = asked "unlock" ["password" .= (p :: Text), "file" .= f]
+            open pass file `shouldBe` object ["ok" .= annaKept]
+            field "error" (open "caffe con latte" file) `shouldBe` Just "wrongPassword"
+            field "error" (open (pass <> " ") file) `shouldBe` Just "wrongPassword"
+            T.isInfixOf (hex 1) (written file) `shouldBe` False
+        it "is refused with any part of it changed" $ do
+            let file = whole (asked "lock" ["password" .= pass, "kept" .= annaKept, "random" .= [hex 40, hex 41]])
+            forM_ ["salt", "sealed"] $ \piece ->
+                field "error" (asked "unlock" ["password" .= pass, "file" .= altered piece file])
+                    `shouldBe` Just "wrongPassword"
+    describe "a copy on the server" $ do
+        let by = asked "opener" ["name" .= ("Anna" :: Text), "password" .= pass]
+            sealed :: Maybe Value -> Value -> Int -> Value
+            sealed kept secrets time =
+                asked "seal" $
+                    [ "opener" .= whole by
+                    , "history" .= annaEvents
+                    , "secrets" .= secrets
+                    , "time" .= time
+                    , "after" .= (6 :: Int)
+                    , "random" .= [hex 42]
+                    ]
+                        <> ["kept" .= k | Just k <- [kept]]
+            change = whole (sealed (Just annaKept) (ok "secrets" annaKeys) 7)
+            annaNow = kelOf annaEvents
+            valid kel v = maybe False (($ kel) . snd) (parseMaybe signedChange v)
+        it "opens with the same name and password, however the name is written" $ do
+            let by' = asked "opener" ["name" .= (" anna " :: Text), "password" .= pass]
+            asked "open" ["opener" .= whole by', "copy" .= part "copy" change]
+                `shouldBe` object ["ok" .= annaKept]
+        it "is in another place, and closed, for another name or password" $
+            forM_ [("anna", "caffe con latte"), ("bruno", pass)] $ \(n, p) -> do
+                let other = asked "opener" ["name" .= (n :: Text), "password" .= (p :: Text)]
+                ok "place" other `shouldNotBe` ok "place" by
+                field "error" (asked "open" ["opener" .= whole other, "copy" .= part "copy" change])
+                    `shouldBe` Just "wrongPassword"
+        it "changes only by the key in use, and only as it was signed" $ do
+            valid annaNow change `shouldBe` True
+            valid (kelOf brunoEvents) change `shouldBe` False
+            forM_ [("time", Number 8), ("after", Number 5), ("copy", Null), ("place", "elsewhere"), ("identity", "somebody")] $ \(k, v) ->
+                valid annaNow (with k v change) `shouldBe` False
+            field "error" (sealed (Just annaKept) (ok "secrets" brunoKeys) 7) `shouldBe` Just "wrongKeys"
+        it "can be deleted by its owner" $ do
+            let gone = whole (sealed Nothing (ok "secrets" annaKeys) 9)
+            valid annaNow gone `shouldBe` True
+            fst <$> parseMaybe signedChange gone
+                `shouldBe` Just (Change (text (ok "identity" annaKeys)) 9 6 (text (ok "place" by)) Nothing)
 
     describe "a group shown by the web page" $ do
         it "is refused when a history is somebody else's" $ do
@@ -56,11 +114,11 @@ main = hspec $ do
             retry (annaEvents <> [ok "event" first])
                 `shouldBe` object ["ok" .= object ["event" .= Null, "signed" .= ok "signed" first]]
         it "says whether a signed event is in it" $ do
-            let asked d =
+            let recorded d =
                     field "ok" (seeAbout [("signed", String d)] [(anna, annaEvents), (bruno, brunoEvents)] 3000)
                         >>= field "recorded"
-            asked addDigest `shouldBe` Just (Bool True)
-            asked "EsomethingElse" `shouldBe` Just (Bool False)
+            recorded addDigest `shouldBe` Just (Bool True)
+            recorded "EsomethingElse" `shouldBe` Just (Bool False)
   where
     started = replayed [inception (key 1) (key 2)]
     replayed (e : es) = either (error . show) id (replayKel e es)
@@ -96,15 +154,15 @@ main = hspec $ do
     annaEvents = [ok "event" annaKeys, ok "event" genesis, ok "event" added]
     signAs = signAgain []
     -- Two attempts differ by their time, as after a conflict
-    attempt tried history =
-        signAgain tried history (if null tried then 3000 else 3001) (object ["group" .= group, "head" .= addDigest]) $
+    attempt tried events =
+        signAgain tried events (if null tried then 3000 else 3001) (object ["group" .= group, "head" .= addDigest]) $
             object ["t" .= ("present" :: Text)]
     signAgain :: [Text] -> [Value] -> Integer -> Value -> Value -> Value
-    signAgain tried history time place payload =
+    signAgain tried events time place payload =
         ask
             [ ("ask", "sign")
             , ("tried", toJSON tried)
-            , ("history", toJSON history)
+            , ("history", toJSON events)
             , ("secrets", ok "secrets" annaKeys)
             , ("time", toJSON time)
             , ("place", place)
@@ -126,6 +184,26 @@ main = hspec $ do
             , "wait" .= (3600 :: Int)
             , "threshold" .= object ["t" .= ("moreThan" :: Text), "num" .= (1 :: Int), "den" .= (2 :: Int)]
             ]
+
+    pass = "sei parole a caso" :: Text
+    annaKept =
+        object
+            [ "identity" .= anna
+            , "secrets" .= ok "secrets" annaKeys
+            , "names" .= object [Key.fromText anna .= ("Anna" :: Text), Key.fromText bruno .= ("Bruno" :: Text)]
+            ]
+    kelOf = replayed . map (either error id . decodeSignedEvent)
+    asked what fields = ask (("ask", String what) : fields)
+    whole v = fromJust (field "ok" v)
+    part name = fromJust . field name
+    with name value = \case
+        Object o -> Object (KeyMap.insert name value o)
+        v -> v
+    -- One digit of it is another
+    altered name v = case field name v of
+        Just (String t) -> with name (String (T.map (\c -> if c == '0' then '1' else c) (T.take 40 t) <> T.drop 40 t)) v
+        _ -> error (show v)
+    written = TE.decodeUtf8 . LB.toStrict . encode
 
     ask fields = fromJust (decode (answer (encode (KeyMap.fromList fields))))
     ok name v = maybe (error (show v)) id (field "ok" v >>= field name)

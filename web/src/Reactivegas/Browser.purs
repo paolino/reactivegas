@@ -13,6 +13,11 @@ module Reactivegas.Browser
   , pageAddress
   , copy
   , mailto
+  , nowExactly
+  , plain
+  , chosenFile
+  , saveFile
+  , sixWords
   ) where
 
 import Prelude
@@ -46,6 +51,27 @@ foreign import copyImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 
 -- | The link that opens an email: to whom, about what, and its text.
 foreign import mailto :: String -> String -> String -> String
+
+-- | Milliseconds since 1970.
+foreign import nowExactly :: Effect Number
+
+-- | One form of a text that can be typed in several.
+foreign import plain :: String -> String
+
+foreign import chosenFileImpl :: String -> (Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit
+foreign import saveFile :: String -> String -> Effect Unit
+foreign import sixWordsImpl :: (Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit
+
+later :: ((Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit) -> Aff String
+later go = makeAff \done -> go (done <<< Left) (done <<< Right) $> nonCanceler
+
+-- | The text of the file chosen in the input of this name, or nothing in it.
+chosenFile :: String -> Aff String
+chosenFile = later <<< chosenFileImpl
+
+-- | Random words for a password, in the reader's language.
+sixWords :: Aff String
+sixWords = later sixWordsImpl
 
 request :: String -> String -> String -> Aff Answer
 request method url body = makeAff \done -> do
