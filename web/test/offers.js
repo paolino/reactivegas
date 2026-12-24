@@ -94,6 +94,8 @@ async (page, loader, sweeping, T) => {
   check(await offered(bo, T.group.title, T.group.leave, leave), "a member may not leave");
   await row(ada, bo.id).locator("summary").click();
   await press(ada, T.members.title, T.members.grant);
+  // the only admin is not told to wait for the others
+  same(await ada.p.getByRole("status").getByText(/others|altri/).count(), 0, "the only admin told to wait for the others");
   await press(ada, T.proposals.title, T.proposals.approve);
   check(await offered(ada, T.group.title, T.group.leave, leave), "one of two admins may not leave");
 
@@ -181,6 +183,13 @@ async (page, loader, sweeping, T) => {
   await press(bo, T.group.title, T.group.stay);
   same(await button(bo, T.group.title, T.group.leaveNow).count(), 0, "still asking after staying");
   await press(bo, T.group.title, T.group.leave);
+  // cash is recorded for bo after the warning was read: what was confirmed is
+  // not what would happen, so it is asked again
+  await again(ada);
+  await cash(ada, bo, "5");
+  same(await posts(bo, () => button(bo, T.group.title, T.group.leaveNow).click()), 1, "actions sent when what leaving does had changed");
+  await bo.p.getByRole("alert").getByText(T.group.leaveChanged).waitFor();
+  await says(bo, T.group.title, T.group.leaving(T.amount(1500)), "the account as it is now");
   await press(bo, T.group.title, T.group.leaveNow);
   await said(bo, T.done.left);
   same(await posts(ada, () => button(ada, "rice", T.purchase.pay).click()), 0, "actions sent with the fund negative");
@@ -292,6 +301,28 @@ async (page, loader, sweeping, T) => {
   await press(pia, "jam", T.purchase.refuse);
   await press(pia, "jam", T.purchase.pay);
   await said(pia, T.done.paid);
+
+  // leaving says what else goes with it, also to an admin who holds nothing
+  await row(pia, quin.id).locator("summary").click();
+  await press(pia, T.members.title, T.members.grant);
+  await press(pia, T.proposals.title, T.proposals.approve);
+  await again(quin);
+  await open(quin, "figs");
+  await press(quin, T.group.title, T.group.leave);
+  await says(quin, T.group.title, T.group.leavingPurchases("figs"), "what becomes of the purchases");
+  await press(quin, T.group.title, T.group.stay);
+  // and to one who paid a supplier from their own pocket
+  await pledge(rob, "figs", "5");
+  await again(quin);
+  await press(quin, "figs", T.purchase.accept);
+  await press(quin, "figs", T.purchase.ask);
+  await press(quin, "figs", T.vote.yes);
+  await again(pia);
+  await press(pia, "figs", T.vote.yes);
+  await again(quin);
+  await press(quin, "figs", T.purchase.pay);
+  await press(quin, T.group.title, T.group.leave);
+  await says(quin, T.group.title, T.group.leavingOwed(T.amount(500)), "what becomes of what the group owes");
 
   check(problems.length === 0, problems.join("\n"));
   for (const context of contexts) await context.close();

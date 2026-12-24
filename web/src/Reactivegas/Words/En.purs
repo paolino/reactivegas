@@ -50,6 +50,8 @@ en =
       , nameOfCopy: "The name of the copy"
       , openCopy: "Open the copy"
       , file: "The file"
+      , chooseFile: "Choose a file"
+      , noFile: "No file chosen"
       , openFile: "Open the file"
       }
   , entrance:
@@ -88,10 +90,10 @@ en =
       , subject: \name -> "A new Reactivegas group: " <> name
       }
   , settings:
-      { needs: "A purchase needs a yes from"
-      , moreThanHalf: "more than half of the active admins"
-      , twoThirds: "at least two thirds of the active admins"
-      , everyone: "every active admin"
+      { needs: "A purchase needs, of the active admins, a yes from"
+      , moreThanHalf: "more than half"
+      , twoThirds: "at least two thirds"
+      , everyone: "all of them"
       , silence: "Days without signing before an admin stops counting"
       , wait: "Days a decision waits when it passes only because someone is silent"
       , threshold: \strict fraction -> (if strict then "more than " else "at least ") <> fraction
@@ -187,7 +189,10 @@ en =
       , another: "Another group"
       , leave: "Leave the group"
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."
-      , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: leaving, it is taken out of the common fund, and the purchases you opened are cancelled. Hand the cash to another admin first."
+      , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: if you leave, it is taken out of the common fund. Hand it to another admin first."
+      , leavingOwed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you leave, it stays in the common fund. Have another admin hand you the cash first."
+      , leavingPurchases: \names -> "The purchases you opened are cancelled and their pledges returned: " <> names <> "."
+      , leaveChanged: "What leaving does has changed since you read it. Read the new figures and confirm again."
       , leaveNow: "Yes, leave"
       , stay: "Stay"
       }
@@ -221,7 +226,7 @@ en =
       , votedYes: "You voted yes."
       , votedNo: "You voted no."
       , added: "Added."
-      , proposed: "Proposed. It needs the approval of the others."
+      , proposed: "Proposed. Now it needs approving."
       , deposited: "Deposit recorded."
       , withdrawn: "Withdrawal recorded."
       , collected: "Cash collected."
@@ -257,7 +262,7 @@ en =
       , timeBeforeLast: "This device's clock is behind the group's last action. Set the clock right and try again."
       , timeAhead: "This device's clock is ahead. Set the clock right and try again."
       , timeTooOld: "This device's clock is more than five minutes behind. Set the clock right and try again."
-      , invalidConfig: "These rules are not possible: each time must be more than five minutes, and the part of the admins a possible one. Change them and try again."
+      , invalidConfig: "These rules are not possible: each time must be more than five minutes, and a purchase must need at least one admin and at most all of them. Change them and try again."
       , notAnAdmin: "Only an admin can do this. Ask one."
       , memberNotHosted: "This server does not know this identifier. Ask the person to create their identity on this server, and check what you copied."
       , alreadyMember: "This person is already a member."

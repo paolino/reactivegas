@@ -57,6 +57,8 @@ type Words =
       , nameOfCopy :: String
       , openCopy :: String
       , file :: String
+      , chooseFile :: String
+      , noFile :: String
       , openFile :: String
       }
   , entrance ::
@@ -196,6 +198,9 @@ type Words =
       , leave :: String
       , leaving :: String -> String
       , leavingCash :: String -> String
+      , leavingOwed :: String -> String
+      , leavingPurchases :: String -> String
+      , leaveChanged :: String
       , leaveNow :: String
       , stay :: String
       }

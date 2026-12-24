@@ -51,6 +51,8 @@ it =
       , nameOfCopy: "Il nome della copia"
       , openCopy: "Apri la copia"
       , file: "Il file"
+      , chooseFile: "Scegli un file"
+      , noFile: "Nessun file scelto"
       , openFile: "Apri il file"
       }
   , entrance:
@@ -89,10 +91,10 @@ it =
       , subject: \name -> "Un nuovo gruppo Reactivegas: " <> name
       }
   , settings:
-      { needs: "Per pagare un acquisto serve il sì di"
-      , moreThanHalf: "più della metà dei responsabili attivi"
-      , twoThirds: "almeno due terzi dei responsabili attivi"
-      , everyone: "tutti i responsabili attivi"
+      { needs: "Per pagare un acquisto serve il sì, tra i responsabili attivi, di"
+      , moreThanHalf: "più della metà"
+      , twoThirds: "almeno due terzi"
+      , everyone: "tutti"
       , silence: "Giorni senza firmare dopo i quali un responsabile non conta più"
       , wait: "Giorni di attesa per una decisione che passa solo perché qualcuno tace"
       , threshold: \strict fraction -> (if strict then "più di " else "almeno ") <> fraction
@@ -188,7 +190,10 @@ it =
       , another: "Un altro gruppo"
       , leave: "Lascia il gruppo"
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
-      , leavingCash: \cash -> "Tieni " <> cash <> " della cassa del gruppo: andando via vengono tolti dalla cassa comune, e gli acquisti che hai aperto sono annullati. Prima consegna la cassa a un altro responsabile."
+      , leavingCash: \cash -> "Tieni " <> cash <> " della cassa del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
+      , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se vai via restano nella cassa comune. Prima fatti consegnare la cassa da un altro responsabile."
+      , leavingPurchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
+      , leaveChanged: "Nel frattempo è cambiato quello che succede se lasci il gruppo. Leggi le nuove cifre e conferma di nuovo."
       , leaveNow: "Sì, lascio"
       , stay: "Resto"
       }
@@ -222,7 +227,7 @@ it =
       , votedYes: "Hai votato sì."
       , votedNo: "Hai votato no."
       , added: "Aggiunto."
-      , proposed: "Proposta fatta. Serve l'approvazione degli altri."
+      , proposed: "Proposta fatta: ora va approvata."
       , deposited: "Contanti registrati."
       , withdrawn: "Restituzione registrata."
       , collected: "Cassa presa in consegna."
@@ -258,7 +263,7 @@ it =
       , timeBeforeLast: "L'orologio di questo dispositivo è indietro rispetto all'ultima azione del gruppo. Regolalo e riprova."
       , timeAhead: "L'orologio di questo dispositivo è avanti. Regolalo e riprova."
       , timeTooOld: "L'orologio di questo dispositivo è indietro di più di cinque minuti. Regolalo e riprova."
-      , invalidConfig: "Queste regole non sono possibili: ogni tempo deve superare i cinque minuti, e la parte dei responsabili deve essere possibile. Cambiale e riprova."
+      , invalidConfig: "Queste regole non sono possibili: ogni tempo deve superare i cinque minuti, e per un acquisto deve servire almeno un responsabile e al massimo tutti. Cambiale e riprova."
       , notAnAdmin: "Lo può fare solo un responsabile. Chiedi a uno di loro."
       , memberNotHosted: "Questo server non conosce l'identificativo. Chiedi alla persona di creare la sua identità su questo server, e controlla di averlo copiato bene."
       , alreadyMember: "Questa persona è già un membro."

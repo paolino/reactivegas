@@ -63,7 +63,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("timeBeforeLast", "The clock of this computer is behind the group's last action. Set it right and try again.")
         , ("timeAhead", "The clock of this computer is ahead. Set it right and try again.")
         , ("timeTooOld", "The clock of this computer is more than five minutes behind. Set it right and try again.")
-        , ("invalidConfig", "These rules are not possible: each time must be more than five minutes, and the part of the admins a possible one.")
+        , ("invalidConfig", "These rules are not possible: each time must be more than five minutes, and a purchase must need at least one admin and at most all of them.")
         , ("notAnAdmin", "Only an admin can do this. Ask one.")
         , ("memberNotHosted", "This server does not know this identifier. Ask the person to join this server, and check what you copied.")
         , ("alreadyMember", "This person is already a member.")

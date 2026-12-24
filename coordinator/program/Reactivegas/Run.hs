@@ -25,7 +25,7 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (for_)
 import Data.List (find, nub)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust, isNothing)
+import Data.Maybe (fromMaybe, isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
@@ -38,6 +38,7 @@ import KelGroups.Group (
     Payload (App, Genesis, Leave, Propose),
     actionAnchor,
     silentMembers,
+    viewOf,
  )
 import KelGroups.Group qualified as Group
 import KelGroups.Replay (advanceTo)
@@ -56,12 +57,13 @@ import Reactivegas.Locked (Kept (Kept, secrets), Opener (place), lock, open, ope
 import Reactivegas.Locked qualified as Locked
 import Reactivegas.Money (
     Authorization (..),
+    Departure (..),
     Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash),
     Money (..),
     Pledge (..),
     Purchase (..),
     Target (..),
-    commonFundKey,
+    departure,
  )
 import Reactivegas.Money qualified as Money
 import Reactivegas.Options (
@@ -443,17 +445,24 @@ sign h choose = snd <$> signed h choose
 
 -- | The same, with the digest of what was signed.
 signed :: Home -> (Seen -> IO Payload) -> IO (Text, Seen)
-signed h choose = go (5 :: Int) []
+signed h choose = do
+    (digest, _, there) <- signedOn h choose
+    pure (digest, there)
+
+-- | The same, with the group it was signed on: what it did is what it does there.
+signedOn :: Home -> (Seen -> IO Payload) -> IO (Text, Seen, Seen)
+signedOn h choose = go (5 :: Int) []
   where
     go n tried = do
         seen <- seeInUse h
         payload <- choose seen
-        (digest, answer) <- send h tried (time seen) (Just (gid seen, headDigest seen)) payload
+        (digest, answer) <- send h (map fst tried) (time seen) (Just (gid seen, headDigest seen)) payload
         after <- confirmed h (gid seen) digest answer
         case after of
-            Right there -> pure (digest, there)
+            -- An earlier attempt may be the one recorded
+            Right there -> pure (digest, fromMaybe seen (lookup digest tried), there)
             Left (Refused name _)
-                | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1) (digest : tried)
+                | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1) ((digest, seen) : tried)
             Left e -> believed (pure (Left e))
 
 {- | The group after something was sent, if it is recorded there. A group that
@@ -574,18 +583,21 @@ inGroup folder h = \case
         T.putStrLn "You signed that you are taking part."
         waiting seen
     LeaveGroup -> do
-        before <- seeInUse h
-        after <- sign h (const (pure Leave))
+        (_, on, _) <- signedOn h (const (pure Leave))
         keep folder $ \h' -> h'{group = Nothing}
-        let held = Map.findWithDefault 0 (identity h) (cashBoxes (money before))
-            -- what the common fund gained, the cash taken out of it aside
-            moved = fund after - fund before + held
-            fund = Map.findWithDefault 0 commonFundKey . accounts . money
-        T.putStrLn ("You left the group. " <> euros moved <> " from your account went to the common fund.")
-        when (held /= 0) . T.putStrLn $
-            "The "
-                <> euros held
-                <> " of the group's cash you held is taken out of the common fund, and the purchases you opened are cancelled."
+        -- What this leaving did, whatever else was recorded around it
+        let Departure account cash cancelled = departure (viewOf (latest on)) (identity h) (money on)
+        T.putStrLn ("You left the group. " <> euros account <> " from your account went to the common fund.")
+        when (cash > 0) . T.putStrLn $
+            "The " <> euros cash <> " of the group's cash you held is taken out of the common fund."
+        when (cash < 0) . T.putStrLn $
+            "The group owed you "
+                <> euros (negate cash)
+                <> ", which you had paid from your own pocket: it stays in the common fund."
+        unless (null cancelled) . T.putStrLn $
+            "The purchases you opened are cancelled and their pledges returned: "
+                <> T.intercalate ", " cancelled
+                <> "."
   where
     propose who make = proposal (\seen -> make <$> somebody h seen who)
     proposal make = do

@@ -56,6 +56,10 @@ const later = (go) => (fail) => (done) => () => {
   go().then((a) => done(a)(), (e) => fail(e)());
 };
 
+// The name of the file chosen in the input of this name, empty if none is.
+export const chosenName = (name) => () =>
+  document.querySelector(`input[type=file][name="${name}"]`)?.files[0]?.name ?? "";
+
 // The text of the file chosen in the input of this name; nothing if none is.
 export const chosenFileImpl = (name) => later(async () =>
   (await document.querySelector(`input[type=file][name="${name}"]`)?.files[0]?.text()) ?? "");

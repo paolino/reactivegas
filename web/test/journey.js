@@ -14,6 +14,8 @@ async (page, T) => {
     await p.goto(url);
     await p.getByRole("button", { name: T.join.button }).click();
     await p.getByText(T.entrance.give).waitFor();
+    // the page knows at once that there is no copy of the new identity
+    await p.getByText(T.identity.copyNotThere).waitFor();
     const id = await p.locator("code").first().innerText();
     return { name, p, id };
   };

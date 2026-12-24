@@ -16,6 +16,7 @@ module Reactivegas.Browser
   , nowExactly
   , plain
   , chosenFile
+  , chosenName
   , saveFile
   , sixWords
   , language
@@ -70,6 +71,8 @@ foreign import sixWordsImpl :: (Error -> Effect Unit) -> (String -> Effect Unit)
 
 later :: ((Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit) -> Aff String
 later go = makeAff \done -> go (done <<< Left) (done <<< Right) $> nonCanceler
+
+foreign import chosenName :: String -> Effect String
 
 -- | The text of the file chosen in the input of this name, or nothing in it.
 chosenFile :: String -> Aff String

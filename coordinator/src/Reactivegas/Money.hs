@@ -37,6 +37,8 @@ module Reactivegas.Money (
     stalled,
     escrow,
     conserved,
+    Departure (..),
+    departure,
 
     -- * Steps
     applyChange,
@@ -502,6 +504,29 @@ withoutBallots k vs = vs{openQuestions = map (fmap without) (openQuestions vs)}
             { questionAssents = filter (/= k) (questionAssents q)
             , questionDissents = filter (/= k) (questionDissents q)
             }
+
+-- | What leaving the group does to somebody's money.
+data Departure = Departure
+    { departingAccount :: Integer
+    -- ^ Goes to the common fund, with the pledges that come back first
+    , departingCash :: Integer
+    {- ^ Taken out of the common fund with their cash box; below zero it is
+    what the group owed them, which stays in the fund
+    -}
+    , departingPurchases :: [PurchaseId]
+    -- ^ Opened by them: cancelled
+    }
+    deriving stock (Eq, Show)
+
+-- | As 'applyChange' would do it, on the group this view and money are of.
+departure :: GroupView -> Text -> Money -> Departure
+departure view k s
+    | hasAdmin k view =
+        Departure
+            (balance k (accounts (windUp k s)))
+            (balance k (cashBoxes s))
+            [purchaseId c | c <- purchases s, referente c == k]
+    | otherwise = Departure (balance k (accounts s)) 0 []
 
 absorb :: Text -> Money -> Money
 absorb k s =

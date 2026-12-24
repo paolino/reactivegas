@@ -19,6 +19,8 @@ module Reactivegas.Model
   , questionsOn
   , decided
   , isAdmin
+  , Departure
+  , departure
   ) where
 
 import Prelude
@@ -149,3 +151,18 @@ decided v target = if Array.elem "yes" results then Just "yes" else Array.head r
 
 isAdmin :: View -> String -> Boolean
 isAdmin v i = Array.elem i v.admins
+
+-- | What leaving does to somebody's money, as the rules would do it (the
+-- | rules' `departure`): what goes from their account to the common fund, the
+-- | cash taken out of it with them, and the purchases cancelled.
+type Departure = { account :: Number, cash :: Number, purchases :: Array String }
+
+departure :: View -> String -> Departure
+departure v me =
+  { account: at me v.money.accounts + Array.foldl (+) 0.0 (opened >>= \p -> [ at me p.accepted, at me p.pending ])
+  , cash: if admin then at me v.money.cashBoxes else 0.0
+  , purchases: map _.purchase opened
+  }
+  where
+  admin = isAdmin v me
+  opened = Array.filter (\p -> admin && p.referente == me) v.money.purchases

@@ -33,7 +33,7 @@ import Reactivegas.Carry as Carry
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Identity, Names, Purchase, Target, View, at, called, closing, decided, isAdmin, questionsOn, readAmount, share, showAmount)
+import Reactivegas.Model (Departure, Identity, Names, Purchase, Target, View, at, called, closing, decided, departure, isAdmin, questionsOn, readAmount, share, showAmount)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, history, parsed, request, (>>>=))
 import Reactivegas.Tell as Tell
@@ -59,6 +59,7 @@ type State =
   -- The email could not be copied: it is shown, to be selected
   , uncopied :: Boolean
   , inputs :: Object String
+  , chosen :: Maybe String
   }
 
 -- | How a group is created on this server: by anybody, or by those who asked
@@ -77,6 +78,8 @@ data Action
   | CreateGroup
   | Speak String
   | Leaving Boolean
+  | LeaveNow Departure
+  | FileChosen
   | Sign (Words -> String) Json
   | SignAmount (Words -> String) (Number -> Json) String
   | AskVote String Target
@@ -106,6 +109,7 @@ app = H.mkComponent
       , busy: false
       , uncopied: false
       , inputs: Object.empty
+      , chosen: Nothing
       }
   , render
   , eval: H.mkEval H.defaultEval { handleAction = handleAction, initialize = Just Start }
@@ -237,6 +241,17 @@ handleAction = case _ of
     lookForFounding
     lookForCopy
   Leaving asked -> H.modify_ _ { leaving = asked }
+  -- Confirmed is what was read: on a group where leaving would do something
+  -- else, it is asked again
+  LeaveNow shown -> do
+    me <- H.gets _.me
+    for_ me \mine -> signUnless
+      (\l -> if departure l.view mine.identity == shown then Nothing else Just _.group.leaveChanged)
+      _.done.left
+      (encodeJson { t: "leave" })
+  FileChosen -> do
+    name <- liftEffect (Browser.chosenName "open-file")
+    H.modify_ _ { chosen = if name == "" then Nothing else Just name }
   Speak code -> do
     liftEffect (Browser.save "language" code)
     speak (speaking code)
@@ -261,6 +276,7 @@ handleAction = case _ of
             rename me.identity "me"
             refresh
             lookForFounding
+            lookForCopy
   -- A lost device holds the key in use and the one after it: the first
   -- rotation puts in use the one it has, only the second one a new one.
   NewKey -> withMe \me -> do
@@ -508,7 +524,7 @@ settle { kept, replaces } = do
       when (isNothing st.me) (keep "identity" (encodeJson me))
       _ <- addKeys kept.secrets me
       keep "names" (encodeJson names)
-      H.modify_ _ { names = names }
+      H.modify_ _ { names = names, chosen = Nothing }
       forget
       refresh
       lookForFounding
@@ -714,7 +730,15 @@ bring st =
   , password st "open-password" w.identity.itsPassword
   , field st "open-name" w.identity.nameOfCopy
   , row [ button st OpenCopy w.identity.openCopy ]
-  , HH.label_ [ HH.span_ [ HH.text w.identity.file ], HH.input [ HP.type_ HP.InputFile, HP.name "open-file" ] ]
+  -- the browser's own file control speaks the browser's language: it is kept
+  -- for the keyboard and the file chooser, out of sight
+  , HH.div [ cls "row" ]
+      [ HH.label [ cls "button" ]
+          [ HH.text w.identity.chooseFile
+          , HH.input [ HP.type_ HP.InputFile, HP.name "open-file", cls "unseen", HP.attr (HH.AttrName "aria-label") w.identity.file, HE.onChange \_ -> FileChosen ]
+          ]
+      , HH.span [ cls "note" ] [ HH.text (fromMaybe w.identity.noFile st.chosen) ]
+      ]
   , row [ button st OpenFile w.identity.openFile ]
   ]
   where
@@ -836,11 +860,7 @@ groupPage st reader l =
   amountButton key label done make =
     row [ field st key w.purchase.amount, button st (SignAmount done make key) label ]
 
-  toTheFund = at me v.money.accounts + Array.foldl (+) 0.0
-    do
-      p <- Array.filter (\x -> admin && x.referente == me) v.money.purchases
-      pledges <- [ p.accepted, p.pending ]
-      pure (at me pledges)
+  going = departure v me
 
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
@@ -1078,11 +1098,13 @@ groupPage st reader l =
     ]
       <> offered (May.leave v me)
         ( if st.leaving then
-          [ note (w.group.leaving (w.amount toTheFund)) ]
-            <> (if at me v.money.cashBoxes /= 0.0 then [ note (w.group.leavingCash (w.amount (at me v.money.cashBoxes))) ] else [])
+          [ note (w.group.leaving (w.amount going.account)) ]
+            <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
+            <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
+            <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
             <>
               [ row
-                  [ button st (Sign _.done.left (encodeJson { t: "leave" })) w.group.leaveNow
+                  [ button st (LeaveNow going) w.group.leaveNow
                   , button st (Leaving false) w.group.stay
                   ]
               ]

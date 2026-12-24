@@ -99,8 +99,15 @@ async (page, T) => {
 
   // the old file, a new one, a wrong password
   const tablet = await visit(url);
+  // the file is chosen with the page's own words, not the browser's
+  const choosing = card(tablet, first).locator("input[name=open-file]");
+  await card(tablet, first).getByText(T.identity.chooseFile, { exact: true }).waitFor();
+  await card(tablet, first).getByText(T.identity.noFile, { exact: true }).waitFor();
+  const own = await choosing.boundingBox();
+  check(!own || own.width <= 1, "the browser's own file control shows");
   const file = async (path, password) => {
-    await card(tablet, first).locator("input[name=open-file]").setInputFiles(path);
+    await choosing.setInputFiles(path);
+    await card(tablet, first).getByText(path.split("/").pop()).waitFor();
     await fill(tablet, first, "open-password", password);
     await press(tablet, first, T.identity.openFile);
   };
