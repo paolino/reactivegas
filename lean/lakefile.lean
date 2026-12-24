@@ -29,6 +29,7 @@ lean_lib ReactivegasContract where
   -- Lifecycle, CompositionRoot, CompositionRefund, CompositionRetention,
   -- CompositionTests and VoteWitnesses are not.
   roots := #[`Reactivegas.ContractTests, `Reactivegas.Digest, `Reactivegas.PolicyCheck,
+    `Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund,
     `Reactivegas.Mirrors]
 
 lean_exe corpusExport where
