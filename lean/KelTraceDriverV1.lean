@@ -71,7 +71,8 @@ structure Seed where
 payload records no membership — the view is handed to every step. -/
 def theView : GroupView :=
   { members := ["anna", "bruno", "elena", "carlo"]
-    adminKeys := ["anna", "bruno", "elena", "carlo"] }
+    adminKeys := ["anna", "bruno", "elena", "carlo"]
+    presentKeys := ["anna", "bruno", "elena", "carlo"] }
 
 /-- The seed journey (see module docstring). -/
 def seeds : List Seed := [
