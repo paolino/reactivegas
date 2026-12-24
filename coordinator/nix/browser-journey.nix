@@ -12,6 +12,7 @@
   finishing,
   offers,
   loader,
+  sweep,
   carrying,
 }:
 let
@@ -23,6 +24,7 @@ let
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
     const offers = eval(fs.readFileSync("${offers}", "utf8"));
+    const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
@@ -39,11 +41,15 @@ let
           await page.goto(address);
           return page;
         };
-        console.log(JSON.stringify(await journey(await visit(open)), null, 2));
-        console.log(await carrying(await visit(open)));
-        console.log(await asking(await visit(onRequest), allow));
-        console.log(await finishing(await visit(open), past));
-        console.log(await offers(await visit(open), fs.readFileSync("${loader}", "utf8")));
+        // the journeys share no group: side by side
+        const said = await Promise.all([
+          journey(await visit(open)).then((r) => JSON.stringify(r, null, 2)),
+          carrying(await visit(open)),
+          asking(await visit(onRequest), allow),
+          finishing(await visit(open), past, fs.readFileSync("${loader}", "utf8"), sweep),
+          offers(await visit(open), fs.readFileSync("${loader}", "utf8"), sweep),
+        ]);
+        console.log(said.join("\n"));
       } finally {
         await browser.close();
       }
