@@ -55,8 +55,8 @@ location / {
 ```
 
 I membri aprono poi l'indirizzo `https://`. Con un semplice `http://` da un altro
-computer, i pulsanti **Copy** della pagina dicono di aver copiato ma non copiano
-niente.
+computer, i pulsanti **Copy** della pagina non possono copiare, e chiedono di
+selezionare il testo.
 
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
 futuro o più vecchie di cinque minuti: tieni giusti gli orologi.

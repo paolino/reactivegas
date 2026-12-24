@@ -53,7 +53,7 @@ location / {
 ```
 
 Members then open the `https://` address. Over plain `http://` from another
-computer, the page's **Copy** buttons say they copied but copy nothing.
+computer, the page's **Copy** buttons cannot copy, and ask you to select the text.
 
 Every action carries the time of the device that signs it. The server refuses one
 that is in the future or more than five minutes old, so keep the clocks right.

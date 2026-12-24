@@ -8,9 +8,9 @@ Serve l'indirizzo del server del gruppo: chiedilo a chi lo tiene, o
 [avviane uno](installation.md). Poi puoi usare la
 [pagina web](#con-la-pagina-web) o la [riga di comando](#con-la-riga-di-comando);
 i membri di uno stesso gruppo possono usare l'una o l'altra. La pagina ha quello
-che un gruppo fa ogni giorno. Cambiare le regole del gruppo e dividere la cassa
-comune si fa solo dalla riga di comando. Il programma e la pagina parlano inglese:
-qui i nomi dei pulsanti e dei comandi sono quelli che vedi.
+che un gruppo fa ogni giorno. Cambiare le regole del gruppo si può solo dalla riga
+di comando. Il programma e la pagina parlano inglese: qui i nomi dei pulsanti e
+dei comandi sono quelli che vedi.
 
 ## Chi è chi
 
@@ -36,6 +36,7 @@ stateDiagram-v2
     collecting --> voting : un responsabile chiede il voto
     voting --> yes : abbastanza sì
     voting --> no : i responsabili dicono no
+    no --> voting : un responsabile richiede
     yes --> paid : il referente paga
     collecting --> cancelled : il referente annulla
     yes --> cancelled : il referente annulla
@@ -89,20 +90,19 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Save**.
 | aprire un acquisto | scrivine il nome sotto **Open a purchase**, poi **Open** |
 | partecipare a un acquisto | nell'acquisto, una cifra e **Pledge**; **Change my pledge (0 withdraws it)** finché è in attesa |
 | rispondere a un impegno, da referente | **Accept** o **Refuse** |
+| cambiare un impegno già accettato, da referente | nell'acquisto, la nuova cifra in **New amount** e **Change this pledge** |
 | mettere ai voti un acquisto | **Ask the admins to vote** |
 | votare | **Vote yes** o **Vote no** |
+| richiedere il voto dopo un no | **Ask the admins to vote**, nell'acquisto |
 | pagare il fornitore, da referente | **Pay the supplier**, dopo un sì |
 | rinunciare a un acquisto | il referente preme **Cancel the purchase**; dopo un no, un responsabile qualsiasi preme **Close it and return the pledges** |
 | dare alla cassa comune | sotto **Common fund**, una cifra e **Record a donation** |
+| dividere parte della cassa comune fra tutti | una cifra in **Return to each member**, **Ask the admins to vote**, poi **Vote yes**, poi **Return it now** |
 | proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Members**; gli altri premono **Approve** |
 | tornare a contare dopo un silenzio | **I am here**, sotto **Your account** |
 | lasciare il gruppo | **Leave the group** (prima leggi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
-
-In questa versione la pagina non può portare a termine una divisione della cassa
-comune: può chiedere il voto, ma non ha i pulsanti per votare né per pagare. Un
-gruppo che vuole dividerla deve avere i responsabili sulla riga di comando.
 
 Le tue chiavi stanno in quel browser, per quell'indirizzo. Un altro browser o un
 altro profilo è un'altra persona, e cancellare i dati del browser fa perdere

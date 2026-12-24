@@ -7,8 +7,8 @@ Every action is signed by the person who does it.
 You need the address of the group's server: ask whoever runs it, or
 [run one](installation.md). You can then use the [web page](#with-the-web-page)
 or the [command line](#with-the-command-line); members of one group can use
-either. The page has what a group does every day. Changing the group's rules and
-sharing out the common fund are done only with the command line.
+either. The page has what a group does every day. Changing the group's rules is
+only in the command line.
 
 ## Who is who
 
@@ -33,6 +33,7 @@ stateDiagram-v2
     collecting --> voting : an admin asks for a vote
     voting --> yes : enough admins say yes
     voting --> no : the admins say no
+    no --> voting : an admin asks again
     yes --> paid : the buyer pays
     collecting --> cancelled : the buyer cancels
     yes --> cancelled : the buyer cancels
@@ -86,20 +87,19 @@ line to give them a name that only you see, with **Save**.
 | start a purchase | write its name under **Open a purchase**, then **Open** |
 | take part in a purchase | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Accept** or **Refuse** |
+| change an accepted pledge, as the buyer | in the purchase, a **New amount** and **Change this pledge** |
 | put a purchase to the vote | **Ask the admins to vote** |
 | vote | **Vote yes** or **Vote no** |
+| ask the admins again after a no | **Ask the admins to vote**, in the purchase |
 | pay the supplier, as the buyer | **Pay the supplier**, after a yes |
 | give up a purchase | the buyer presses **Cancel the purchase**; after a no, any admin presses **Close it and return the pledges** |
 | add to the common fund | under **Common fund**, an amount and **Record a donation** |
+| share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
 | count again after being silent | **I am here**, under **Your account** |
 | leave the group | **Leave the group** (read [Leaving or being removed](#leaving-or-being-removed) first) |
 
 Amounts are written like `12.50` or `12,50`.
-
-In this version the page cannot finish a share-out of the common fund: it can ask
-for the vote, but has no buttons to vote on it or to pay it. A group that wants to
-share out needs its admins on the command line.
 
 Your keys are in that browser, for that address. Another browser or another
 profile is another person, and clearing the browser's data loses the identity: an
