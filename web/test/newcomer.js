@@ -83,6 +83,30 @@ async (page, asking, people, T) => {
   await must("a refusal is off the screen", () => onScreen(anna, anna.p.getByRole("alert").getByText(T.problem.amount)));
   await low("1");
   await must("what went well is off the screen", () => onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated)));
+  // and it does not stay over what is read next
+  await must("the answer stays over the page after scrolling on", async () => {
+    await anna.p.evaluate(() => scrollBy(0, 300));
+    await anna.p.waitForTimeout(300);
+    const bottom = await anna.p.getByRole("status").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
+    if (bottom > 0) throw new Error("its end is " + bottom + " down the screen");
+  });
+  // however much there is to say
+  await low("1");
+  await must("the answers take more than a third of the screen", async () => {
+    const taken = await anna.p.locator(".answers").evaluate((answers) => {
+      const long = "a long sentence about what did not go well. ".repeat(12);
+      const added = ["trouble", "said"].map((kind) => {
+        const one = document.createElement("p");
+        one.className = kind;
+        one.textContent = long;
+        return answers.appendChild(one);
+      });
+      const height = answers.getBoundingClientRect().height;
+      added.forEach((one) => one.remove());
+      return [Math.round(height), innerHeight];
+    });
+    if (taken[0] > taken[1] / 3) throw new Error(taken.join(" of "));
+  });
 
   // Somebody asks, is added, and has no money yet
   const bruno = await person("bruno");
@@ -110,11 +134,31 @@ async (page, asking, people, T) => {
   await must("an admin with another admin is not told to give them the cash", () =>
     shows(anna, "oil", T.missing.emptyAccountAdmin));
 
+  // Another member's account is short: the one who reads can record more of it
+  const short = () => anna.p.getByRole("alert").getByText(T.refusals.memberBalanceTooLow).waitFor({ timeout: 3000 });
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("10");
+  await press(anna, T.cash.title, T.cash.deposit);
+  await anna.p.locator("input[name=cash]").fill("500");
+  await press(anna, T.cash.title, T.cash.withdraw);
+  await must("giving back more than a member has sends the admin to another admin", short);
+  await press(bruno, T.group.title, T.group.readAgain);
+  await card(bruno, "oil").locator("input[name^=pledge]").fill("5");
+  await press(bruno, "oil", T.purchase.pledge);
+  await press(anna, T.group.title, T.group.readAgain);
+  await press(anna, "oil", T.purchase.accept);
+  await card(anna, "oil").locator("input[name^=accepted]").fill("500");
+  await press(anna, "oil", T.purchase.changeThis);
+  await must("raising a pledge past a member's account sends the buyer to another admin", short);
+
   // Somebody leaves with nothing on their account
   const carla = await person("carla");
   await add(anna, await ask(carla, link), T.adding.noIntroduction);
   await admitted(carla);
+  await press(carla, T.group.title, T.group.copyIdentifier);
   await press(carla, T.group.title, T.group.leave);
+  await must("the answer to the last button stays when the next is pressed", () =>
+    gone(carla.p.getByRole("status"), "still there"));
   await must("an empty account is said to go to the common fund", async () => {
     await shows(carla, T.group.title, T.group.leavingNothing);
     await gone(card(carla, T.group.title).getByText(T.group.leaving(T.amount(0))), "said");

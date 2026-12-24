@@ -89,3 +89,21 @@ export const setLanguage = (code) => () => {
   document.documentElement.lang = code;
 };
 
+
+export const letAnswersGo = () => {
+  let from = scrollY;
+  const pin = () => {
+    for (const answers of document.querySelectorAll(".answers")) answers.classList.remove("passed");
+    // read now: a scroll made just before the answer is reported after it
+    from = scrollY;
+  };
+  new MutationObserver((changes) => {
+    const answered = changes.some(({ target }) =>
+      (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest(".answers"));
+    if (answered) pin();
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  addEventListener("scroll", () => {
+    if (Math.abs(scrollY - from) > 80)
+      for (const answers of document.querySelectorAll(".answers")) answers.classList.add("passed");
+  }, { passive: true });
+};

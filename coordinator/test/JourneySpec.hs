@@ -393,6 +393,16 @@ main = hspec $
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
             says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
 
+        it "sends nobody to another admin for an account they record cash for" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            bruno <- identifier w "bruno"
+            says w "anna" ["money", "deposit", bruno, "5"] "5.00"
+            refuses w "anna" ["money", "withdraw", bruno, "50"] "record more of their cash"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "bruno" ["purchase", "pledge", "oil", "2"] "2.00 pledged"
+            says w "anna" ["purchase", "accept", "oil", bruno] "accepted"
+            refuses w "anna" ["purchase", "change", "oil", "50", "--member", bruno] "record more of their cash"
+
         it "tells an only admin who records her cash, and says nothing of nothing" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             anna <- identifier w "anna"

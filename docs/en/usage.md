@@ -415,6 +415,13 @@ For example, a pledge larger than the account:
 Refused: The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it. A group's only admin first makes a second one, with reactivegas group make-admin NAME (balanceTooLow)
 ```
 
+Money given back, or an accepted pledge raised, past what is on another member's
+account says instead:
+
+```text
+Refused: That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it, with reactivegas money deposit NAME AMOUNT (memberBalanceTooLow)
+```
+
 ### Recorded and not counted
 
 Now and then the page and `group show` have a section called **Recorded and not

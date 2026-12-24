@@ -130,6 +130,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("alreadyPledged", "This member has already pledged to the purchase. Change that pledge instead.")
         , ("amountNotPositive", "The amount must be greater than zero.")
         , ("amountNegative", "The amount cannot be less than zero.")
+        , ("memberBalanceTooLow", "That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it, with reactivegas money deposit NAME AMOUNT")
         , ("balanceTooLow", "The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it. A group's only admin first makes a second one, with reactivegas group make-admin NAME")
         , ("commonFundTooLow", "The common fund does not hold enough for every member. Ask for a smaller amount, or wait for a donation.")
         , ("commonFundNegative", "The common fund is negative: money moves again after a donation.")

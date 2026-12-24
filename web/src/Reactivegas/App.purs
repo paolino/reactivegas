@@ -158,7 +158,17 @@ app = H.mkComponent
 type Handler o m = H.HalogenM State Action () o m Unit
 
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
-handleAction action = act action *> matchCaption
+handleAction action = do
+  -- the answer to the last button goes when the next one is pressed
+  when (pressed action) $ H.modify_ _ { trouble = Nothing, said = Nothing }
+  act action *> matchCaption
+  where
+  pressed = case _ of
+    Start -> false
+    Type _ _ -> false
+    FileChosen -> false
+    Speak _ -> false
+    _ -> true
 
 -- | The file named beside the file choice is the one the browser holds: the
 -- | input is replaced, or keeps its file, as the page changes around it.
@@ -176,6 +186,7 @@ act = case _ of
     chosen <- liftEffect (Browser.load "language")
     browsers <- liftEffect Browser.language
     speak (speaking (fromMaybe browsers chosen))
+    liftEffect Browser.letAnswersGo
     server <- liftEffect Browser.origin
     names <- stored "names"
     kept <- liftEffect (Browser.load "group")

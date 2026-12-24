@@ -25,6 +25,7 @@ module Reactivegas.Browser
   , sixWords
   , language
   , setLanguage
+  , letAnswersGo
   ) where
 
 import Prelude
@@ -119,3 +120,7 @@ load :: String -> Effect (Maybe String)
 load key = do
   v <- loadImpl key
   pure if v == "" then Nothing else Just v
+
+-- | An answer is pinned in view where the person stands, and let go once they
+-- | scroll on.
+foreign import letAnswersGo :: Effect Unit

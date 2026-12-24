@@ -425,6 +425,13 @@ in inglese. Per esempio, un impegno più grande del conto:
 Refused: The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it. A group's only admin first makes a second one, with reactivegas group make-admin NAME (balanceTooLow)
 ```
 
+Restituire, o alzare un impegno accettato, oltre quello che c'è sul conto di un altro
+membro dà invece:
+
+```text
+Refused: That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it, with reactivegas money deposit NAME AMOUNT (memberBalanceTooLow)
+```
+
 ### Registrato, ma non conta
 
 Può capitare che la pagina abbia una sezione **Registrato, ma non conta**, e

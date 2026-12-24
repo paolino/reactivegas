@@ -423,6 +423,7 @@ type Refusals =
   , amountNotPositive :: String
   , amountNegative :: String
   , balanceTooLow :: String
+  , memberBalanceTooLow :: String
   , commonFundTooLow :: String
   , commonFundNegative :: String
   , purchaseNotPermitted :: String

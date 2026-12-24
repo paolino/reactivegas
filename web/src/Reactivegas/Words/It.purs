@@ -406,6 +406,7 @@ it =
       , alreadyPledged: "Questo membro si è già impegnato nell'acquisto. Cambia quell'impegno."
       , amountNotPositive: "La cifra deve essere maggiore di zero."
       , amountNegative: "La cifra non può essere minore di zero."
+      , memberBalanceTooLow: "Sul conto di quel membro non c'è abbastanza. Usa una cifra più piccola, o registra prima altri suoi contanti."
       , balanceTooLow: "Il conto non basta. Usa una cifra più piccola, o fai prima registrare sul conto altri contanti da un responsabile che non sia tu."
       , commonFundTooLow: "La cassa comune non basta per tutti i membri. Chiedi una cifra più piccola, o aspetta una donazione."
       , commonFundNegative: "La cassa comune è sotto zero: il denaro si muove di nuovo dopo una donazione."
