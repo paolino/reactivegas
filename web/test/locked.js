@@ -41,9 +41,9 @@ async (page, people, T) => {
   await press(anna, T.cash.title, T.cash.deposit);
   await said(anna, T.done.deposited);
   await again(bruno);
-  await bruno.p.locator("input[name=donate]").fill("1");
-  await press(bruno, T.fund.title, T.fund.donate);
-  await said(bruno, T.done.donated);
+  await bruno.p.locator("input[name=pledge-strawberries]").fill("1");
+  await press(bruno, "strawberries", T.purchase.pledge);
+  await said(bruno, T.done.pledged);
   await again(carla);
   check(!(await alone(carla)), "a newcomer is still told the accounts come from one person");
 

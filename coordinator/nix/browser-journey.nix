@@ -40,6 +40,12 @@ let
         "--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
+    // All of them end before the browsers close: a failure is told as it was
+    const all = async (journeys) => {
+      const ended = await Promise.allSettled(journeys);
+      for (const one of ended) if (one.status === "rejected") throw one.reason;
+      return ended.map((one) => one.value);
+    };
     (async () => {
       // a browser each: two runs sharing one would share its clipboard
       const browsers = {};
@@ -57,7 +63,7 @@ let
         // the journeys share no group: the same ones in each language, side by side
         const inLanguage = async (code) => {
           const words = speaking(code);
-          const done = await Promise.all([
+          const done = await all([
             journey(await visit(open, code), people, words).then((r) => JSON.stringify(r)),
             carrying(await visit(open, code), words),
             locked(await visit(open, code), people, words),
@@ -67,7 +73,7 @@ let
           ]);
           return done.map((line) => code + ": " + line).join("\n");
         };
-        const said = await Promise.all([
+        const said = await all([
           inLanguage("en"),
           inLanguage("it"),
           languages(await visit(open, "en"), { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8")),

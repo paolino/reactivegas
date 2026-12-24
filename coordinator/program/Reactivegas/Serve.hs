@@ -12,7 +12,8 @@ module Reactivegas.Serve (
     serve,
 ) where
 
-import Control.Exception (bracket)
+import Control.Exception (bracket, catch, throwIO)
+import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -28,8 +29,10 @@ import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
 import Reactivegas.Limits (largest, upTo)
 import System.Environment (getExecutablePath)
+import System.Exit (die)
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hFlush, stdout)
+import System.IO.Error (ioeGetErrorString)
 
 {- | Serve the groups of one file. A member signs the name they reach the
 server under, and only these names are taken: the ones given, or else the
@@ -57,8 +60,15 @@ serve port db web contact given = do
                 putStrLn ("Members reach it as " <> T.unpack (T.intercalate ", " names))
                 hFlush stdout
     access <- newAccess defaultLimits (`elem` names) clock
-    bracket (openMemberKels nothingInClear clock db) closeMemberKels $ \kels ->
+    bracket (openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
             Warp.runSettings settings . small . copies . asked $
                 kelApp access kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
+  where
+    -- Said for whoever starts the server; anything else is as it was
+    notRead e
+        | "refuses to open" `isInfixOf` show e =
+            die $
+                db <> " is not read by this version: an older one made it, or it is damaged. Start with a new file (--data), or go on with the version that made it. (" <> ioeGetErrorString e <> ")"
+        | otherwise = throwIO (e :: IOError)

@@ -43,7 +43,7 @@ leggere chi sono i membri e i responsabili e chi ha firmato quando, ma non le ci
 né gli acquisti, e non può firmare al posto di un membro.
 
 Un file fatto da una versione di prima che il denaro fosse chiuso non viene letto:
-il server non si avvia, e dice `member KEL store refuses to open`. Si parte con un
+il server non si avvia, e dice `is not read by this version`. Si parte con un
 file nuovo: il gruppo deve ricominciare. La riga di comando non accetta nemmeno il
 file dell'identità tenuto da quella versione, e chiede un'altra cartella
 (`--home`).

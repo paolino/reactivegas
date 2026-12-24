@@ -42,7 +42,7 @@ and admins are and who signed when, but not the amounts or the purchases, and
 cannot sign for a member.
 
 A file made by a version from before the money was locked is not read: the server
-does not start on it, and says `member KEL store refuses to open`. Start with a new
+does not start on it, and says `is not read by this version`. Start with a new
 file: the group has to start again. The command line does not take an identity
 file kept by that version either, and asks for another folder (`--home`).
 
