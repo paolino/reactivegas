@@ -31,6 +31,13 @@ async (page, allow) => {
   for (const text of Object.values(told))
     check(body.includes(text.replace("\n", "\r\n")), "the email lacks: " + text);
 
+  // Where the browser cannot copy, the text is shown to be selected
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }));
+  await press("Copy the text");
+  await page.getByRole("alert").getByText("select the text").waitFor();
+  const shown = await page.locator("textarea[name=email-text]").inputValue();
+  check(shown === body.replace(/\r\n/g, "\n"), "shown to be copied: " + shown);
+
   // The page has looked, and shown what it found, before the owner says yes
   const answered = page.waitForResponse((r) => r.url().includes("/new-groups/"));
   await press("They said yes: look again");

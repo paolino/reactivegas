@@ -1,5 +1,7 @@
-# Three people in three browser profiles, from election to refund, one person
-# with one identity in several browsers, and one who asks for a group on a server that gives them on request, against the program
+# Three people in three browser profiles, from election to refund; one person
+# with one identity in several browsers; one who asks for a group on a server
+# that gives them on request; and what the page must be able to finish: against
+# the program
 # as it is released: the one built here, or the one named in
 # REACTIVEGAS.
 {
@@ -7,6 +9,10 @@
   reactivegas,
   journey,
   asking,
+  finishing,
+  offers,
+  loader,
+  sweep,
   carrying,
 }:
 let
@@ -16,8 +22,15 @@ let
     const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
+    const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
+    const offers = eval(fs.readFileSync("${offers}", "utf8"));
+    const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
-    const [open, onRequest, program, data] = process.argv.slice(2);
+    const [open, onRequest, program, data, folder] = process.argv.slice(2);
+    // The command line as of almost five minutes ago: the oldest the server takes
+    const past = (who, ...args) =>
+      execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
     (async () => {
@@ -28,9 +41,15 @@ let
           await page.goto(address);
           return page;
         };
-        console.log(JSON.stringify(await journey(await visit(open)), null, 2));
-        console.log(await carrying(await visit(open)));
-        console.log(await asking(await visit(onRequest), allow));
+        // the journeys share no group: side by side
+        const said = await Promise.all([
+          journey(await visit(open)).then((r) => JSON.stringify(r, null, 2)),
+          carrying(await visit(open)),
+          asking(await visit(onRequest), allow),
+          finishing(await visit(open), past, fs.readFileSync("${loader}", "utf8"), sweep),
+          offers(await visit(open), fs.readFileSync("${loader}", "utf8"), sweep),
+        ]);
+        console.log(said.join("\n"));
       } finally {
         await browser.close();
       }
@@ -45,6 +64,7 @@ pkgs.writeShellApplication {
   runtimeInputs = [
     pkgs.coreutils
     pkgs.curl
+    pkgs.libfaketime
     pkgs.nodejs_20
     reactivegas
   ];
@@ -62,7 +82,7 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    timeout 120 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
-      "$program" "$folder/asked.db"
+    timeout 240 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+      "$program" "$folder/asked.db" "$folder"
   '';
 }

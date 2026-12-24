@@ -47,7 +47,7 @@ foreign import now :: Effect Number
 foreign import addressGroup :: Effect String
 foreign import setAddressGroup :: String -> Effect Unit
 foreign import pageAddress :: Effect String
-foreign import copy :: String -> Effect Unit
+foreign import copyImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 
 -- | The link that opens an email: to whom, about what, and its text.
 foreign import mailto :: String -> String -> String -> String
@@ -83,6 +83,12 @@ get url = request "GET" url ""
 
 post :: String -> String -> Aff Answer
 post = request "POST"
+
+-- | Put a text on the clipboard, and say whether it is there.
+copy :: String -> Aff Boolean
+copy text = makeAff \done -> do
+  copyImpl text (done <<< Right)
+  pure nonCanceler
 
 load :: String -> Effect (Maybe String)
 load key = do

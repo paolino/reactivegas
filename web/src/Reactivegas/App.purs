@@ -30,7 +30,9 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry (Kept, Opener)
 import Reactivegas.Carry as Carry
-import Reactivegas.Model (Identity, Names, Purchase, Target, View, at, called, closing, decided, describe, duration, isAdmin, questionOn, readAmount, settingsText, share, showAmount)
+import Reactivegas.May (Missing(..), Offer(..))
+import Reactivegas.May as May
+import Reactivegas.Model (Identity, Names, Purchase, Target, View, at, called, closing, decided, describe, duration, isAdmin, questionsOn, readAmount, settingsText, share, showAmount)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, history, parsed, request, (>>>=))
 
@@ -47,6 +49,8 @@ type State =
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
+  -- The email could not be copied: it is shown, to be selected
+  , uncopied :: Boolean
   , inputs :: Object String
   }
 
@@ -89,6 +93,7 @@ app = H.mkComponent
       , founding: Nothing
       , copied: Nothing
       , busy: false
+      , uncopied: false
       , inputs: Object.empty
       }
   , render
@@ -157,12 +162,15 @@ look group signed =
 -- | answer alone is never reported. If somebody signed in between, try again
 -- | on the new group; a new attempt takes the place of the earlier ones in
 -- | one's history, so one press of a button is recorded once at most.
-send :: Identity -> Maybe Loaded -> Json -> Aff (Either Trouble Loaded)
-send me loaded payload = go 5 [] loaded
+-- | @against@ says why it must not be signed on a group, and is asked of every
+-- | group it is about to be signed on, the ones read for another attempt too.
+send :: Identity -> Maybe Loaded -> (Loaded -> Maybe Trouble) -> Json -> Aff (Either Trouble Loaded)
+send me loaded against payload = go 5 [] loaded
   where
   go :: Int -> Array String -> Maybe Loaded -> Aff (Either Trouble Loaded)
-  go n tried place =
-    history me.identity >>>= \events -> do
+  go n tried place = case place >>= against of
+    Just t -> pure (Left t)
+    Nothing -> history me.identity >>>= \events -> do
       now <- liftEffect Browser.now
       ask
         ( "ask" := "sign"
@@ -312,7 +320,7 @@ handleAction = case _ of
     case config of
       Nothing -> failed { error: "notFilled", detail: "Fill in the three rules with whole numbers." }
       Just c -> do
-        r <- liftAff $ send me Nothing (encodeJson { t: "genesis", config: c })
+        r <- liftAff $ send me Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
         case r of
           Left t -> failed t
           Right there -> chooseGroup there.group *> H.modify_ _ { loaded = Just there }
@@ -332,15 +340,38 @@ handleAction = case _ of
         free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
       sign "The admins can vote now."
         (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
-  Pay p -> do
-    unless p.permitted $
-      sign "" (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
+  Pay p -> withMe \me -> do
+    -- Two actions: what both need is looked up on the group before the first
+    -- is sent, and again on every group either of them is about to be signed on
     st <- H.get
-    when (isNothing st.trouble) $
-      sign "Paid from your cash." (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
+    for_ st.group \g -> liftAff (see g) >>= case _ of
+      Left t -> failed t
+      Right l -> do
+        H.modify_ _ { loaded = Just l }
+        case payable me "notSent" "Nothing was sent. " l of
+          Just t -> failed t
+          Nothing -> do
+            unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
+              signUnless (payable me "notSent" "Nothing was sent. ") ""
+                (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
+            after <- H.get
+            when (isNothing after.trouble) $
+              signUnless (payable me "notPaid" "The supplier was not paid. ") "Paid from your cash."
+                (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
+    where
+    payable me error what l =
+      map (\why -> { error, detail: what <> why }) case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
+        Nothing -> Just "This purchase is closed."
+        Just now -> case May.pay l.view me.identity now of
+          Offered -> Nothing
+          Lacking m -> Just (lacking m)
+          NotYours -> Just "This purchase cannot be paid now."
   Copy what text -> do
-    liftEffect (Browser.copy text)
-    say (what <> " copied.")
+    done <- liftAff (Browser.copy text)
+    if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just (what <> " copied.") }
+    else do
+      failed { error: "notCopied", detail: "This browser cannot copy here: select the text and copy it yourself." }
+      H.modify_ _ { uncopied = true }
 
 stored :: forall a o m. DecodeJson a => MonadAff m => String -> H.HalogenM State Action () o m (Maybe a)
 stored key = do
@@ -493,9 +524,12 @@ lookForFounding = do
     liftAff (founding me.identity) >>= either failed (\f -> H.modify_ _ { founding = Just f })
 
 sign :: forall o m. MonadAff m => String -> Json -> Handler o m
-sign done payload = withMe \me -> do
+sign = signUnless (const Nothing)
+
+signUnless :: forall o m. MonadAff m => (Loaded -> Maybe Trouble) -> String -> Json -> Handler o m
+signUnless against done payload = withMe \me -> do
   st <- H.get
-  r <- liftAff (send me st.loaded payload)
+  r <- liftAff (send me st.loaded against payload)
   case r of
     Left t -> failed t *> reload
     Right there -> H.modify_ _ { loaded = Just there } *> say done
@@ -697,6 +731,8 @@ letter st me address = card "Ask for a new group" $
             , button st (Copy "Email" body) "Copy the text"
             ]
         , note ("If your mail program does not open, copy the text and send it to " <> address <> ".")
+        , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
+          else HH.text ""
         ]
     <>
       [ row [ button st LookAgain "They said yes: look again" ]
@@ -745,7 +781,7 @@ settingsFields st =
   ]
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
-groupPage st me l =
+groupPage st reader l =
   [ HK.div_ $
       [ Tuple "me" (if member then mine else outside) ]
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
@@ -758,9 +794,10 @@ groupPage st me l =
   where
   v = l.view
   name = called st.names
-  member = Array.elem me v.members
+  member = Array.elem reader v.members
+  -- Who is no member signs nothing here: every card below is drawn for nobody
+  me = if member then reader else ""
   admin = isAdmin v me
-  alone = v.admins == [ me ] || (admin && v.presentAdmins == [ me ])
   amountButton key label done make =
     row [ field st key "Amount", button st (SignAmount done make key) label ]
 
@@ -768,7 +805,7 @@ groupPage st me l =
     [ HH.text "The common fund is negative: no money goes out until a donation." ]
 
   outside = card "You are not a member of this group yet"
-    [ note "Give this identifier to an admin:", HH.code_ [ HH.text me ] ]
+    [ note "Give this identifier to an admin:", HH.code_ [ HH.text reader ] ]
 
   mine = card "Your account"
     [ HH.p [ cls "big" ] [ HH.text (showAmount (at me v.money.accounts)) ]
@@ -783,51 +820,56 @@ groupPage st me l =
   purchaseCard p =
     let
       target = closing p.purchase
-      owner = p.referente == me && admin
-      myPledge = Object.member me p.accepted || Object.member me p.pending
+      isOwner = May.owner v me p
+      pledging = May.pledge v me p
+      accepting = May.accept v me p
+      paying = May.pay v me p
+      closingIt = May.close v me p
+      cancelling = if closingIt == Offered then NotYours else May.cancel v me p
       total = Array.foldl (+) 0.0 (Object.values p.accepted)
       outcome = decided v target
-      question = questionOn v target
+      questions = questionsOn v target
       event t = money (encodeJson { t, purchase: p.purchase })
       about t u = money (encodeJson { t, member: u, purchase: p.purchase })
+      corrected u v = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: v })
     in
       card p.purchase $
         [ note
             ( "Opened by " <> name p.referente <> ". " <> showAmount total <> " pledged and accepted. "
                 <> if p.permitted || outcome == Just "yes" then "The vote said yes."
+                  else if not (Array.null questions) then "The admins are voting."
                   else if outcome == Just "no" then "The vote said no."
-                  else if isJust question then "The admins are voting."
                   else "Collecting pledges."
             )
         ]
-          <> map (\(Tuple u a) -> HH.p_ [ HH.text (name u <> ": " <> showAmount a) ]) (pairs p.accepted)
+          <> map
+            ( \(Tuple u a) ->
+                if isOwner then
+                  row
+                    [ HH.span_ [ HH.text (name u <> ": " <> showAmount a) ]
+                    , field st ("accepted-" <> p.purchase <> "-" <> u) "New amount"
+                    , button st (SignAmount "Pledge changed." (\v -> corrected u v) ("accepted-" <> p.purchase <> "-" <> u)) "Change this pledge"
+                    ]
+                else HH.p_ [ HH.text (name u <> ": " <> showAmount a) ]
+            )
+            (pairs p.accepted)
           <> map
             ( \(Tuple u a) -> row $
                 [ HH.span_ [ HH.text (name u <> ": " <> showAmount a <> ", waiting to be accepted") ] ]
+                  <> offered accepting [ button st (Sign "Pledge accepted." (about "acceptPledge" u)) "Accept" ]
                   <>
-                    if owner then
-                      [ button st (Sign "Pledge accepted." (about "acceptPledge" u)) "Accept"
-                      , button st (Sign "Pledge refused and returned." (about "refusePledge" u)) "Refuse"
-                      ]
+                    if isOwner then [ button st (Sign "Pledge refused and returned." (about "refusePledge" u)) "Refuse" ]
                     else []
             )
             (pairs p.pending)
-          <> (if member && not myPledge then [ amountButton ("pledge-" <> p.purchase) "Pledge" "Pledged." \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ] else [])
+          <> offered pledging [ amountButton ("pledge-" <> p.purchase) "Pledge" "Pledged." \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
           <> (if Object.member me p.pending then [ amountButton ("change-" <> p.purchase) "Change my pledge (0 withdraws it)" "Pledge changed." \a -> money (encodeJson { t: "correctPledge", member: me, purchase: p.purchase, amount: a }) ] else [])
-          <> maybe [] (\q -> voting q.question q.yes q.no) question
-          <>
-            ( if admin && isNothing question && isNothing outcome && not p.permitted then
-                [ row [ button st (AskVote ("purchase-" <> p.purchase) target) "Ask the admins to vote" ] ]
-              else []
-            )
-          <> (if owner && (p.permitted || outcome == Just "yes") then [ row [ button st (Pay p) "Pay the supplier" ] ] else [])
-          <>
-            ( if outcome == Just "no" && admin then
-                [ row [ button st (Sign "Cancelled, every pledge returned." (event "denyPermission")) "Close it and return the pledges" ] ]
-              else if owner then
-                [ row [ button st (Sign "Cancelled, every pledge returned." (event "failPurchase")) "Cancel the purchase" ] ]
-              else []
-            )
+          <> Array.concatMap (\q -> voting q.question q.yes q.no) questions
+          <> offered (May.askVote v me p) [ row [ button st (AskVote ("purchase-" <> p.purchase) target) "Ask the admins to vote" ] ]
+          <> offered paying [ row [ button st (Pay p) "Pay the supplier" ] ]
+          <> offered closingIt [ row [ button st (Sign "Cancelled, every pledge returned." (event "denyPermission")) "Close it and return the pledges" ] ]
+          <> offered cancelling [ row [ button st (Sign "Cancelled, every pledge returned." (event "failPurchase")) "Cancel the purchase" ] ]
+          <> instead [ pledging, accepting, paying, cancelling ]
 
   voting question yes no =
     [ note ("Yes: " <> voters yes <> ". No: " <> voters no <> ".") ]
@@ -892,7 +934,7 @@ groupPage st me l =
                   ]
               ]
             else HH.text ""
-          , if member && Array.null v.presentAdmins && not (isAdmin v i) && not (Array.elem i v.silent) then
+          , if May.elect v me i then
               row [ button st (propose "elect" i) "Propose as the new admin" ]
             else HH.text ""
           ]
@@ -910,8 +952,12 @@ groupPage st me l =
         ]
     , field st "cash" "Amount"
     , row
-        [ button st (SignAmount "Deposit recorded." (cash "deposit") "cash") "They gave me cash"
-        , button st (SignAmount "Withdrawal recorded." (cash "withdraw") "cash") "I gave them cash back"
+        [ if May.deposit v me == Offered then
+            button st (SignAmount "Deposit recorded." (cash "deposit") "cash") "They gave me cash"
+          else HH.text ""
+        , if May.giveBack v me == Offered then
+            button st (SignAmount "Withdrawal recorded." (cash "withdraw") "cash") "I gave them cash back"
+          else HH.text ""
         , if isAdmin v (typed "cash-member") then
             button st
               ( SignAmount "Cash collected."
@@ -922,17 +968,19 @@ groupPage st me l =
           else HH.text ""
         ]
     ]
+      <> instead [ May.deposit v me, May.giveBack v me ]
 
   cash t a = money (encodeJson { t, member: typed "cash-member", amount: a })
 
   fundCard = card "Common fund" $
     [ HH.p [ cls "big" ] [ HH.text (showAmount v.money.commonFund) ] ]
       <>
-        if admin then
+        ( if admin then
           [ amountButton "donate" "Record a donation" "Added to the common fund." \a -> money (encodeJson { t: "donate", amount: a })
           , row [ field st "share" "Return to each member", shareButton ]
           ]
         else []
+        )
       <> Array.concatMap
         ( \q -> case q.target of
             Just { t: "share", amount: Just a } ->
@@ -943,11 +991,11 @@ groupPage st me l =
       <> Array.concatMap
         ( \a -> case a.target of
             { t: "share", amount: Just x } | a.result == "yes" && admin ->
-              [ row
-                  [ HH.span_ [ HH.text ("The vote said yes to " <> showAmount x <> " each.") ]
-                  , button st (Sign "Returned to every member." (money (encodeJson { t: "shareOut", amount: x }))) "Return it now"
-                  ]
+              [ row $
+                  [ HH.span_ [ HH.text ("The vote said yes to " <> showAmount x <> " each.") ] ]
+                    <> offered (May.returnShare v me x) [ button st (Sign "Returned to every member." (money (encodeJson { t: "shareOut", amount: x }))) "Return it now" ]
               ]
+                <> instead [ May.returnShare v me x ]
             _ -> []
         )
         v.money.authorizations
@@ -961,9 +1009,7 @@ groupPage st me l =
     else map
       ( \p ->
           let
-            election = map _.t p.change.mutation == Just "elect"
-            may = (if election then member else admin) && not (Array.elem me p.approvals)
-              && (p.proposer /= me || alone || election)
+            may = May.approve v me p
           in
             HH.div [ cls "proposal" ]
               [ HH.p_ [ HH.text (describe st.names p.change) ]
@@ -979,7 +1025,7 @@ groupPage st me l =
 
   rulesCard = card "Rules" $ map (\t -> HH.p_ [ HH.text t ]) (settingsText v.rules.config)
 
-  groupCard = card "This group"
+  groupCard = card "This group" $
     [ note "Share this page's address with the members."
     , HH.code_ [ HH.text l.group ]
     , row
@@ -987,8 +1033,27 @@ groupPage st me l =
         , button st Refresh "Read again"
         , button st CloseGroup "Another group"
         ]
-    , if member then row [ button st (Sign "You left the group." (encodeJson { t: "leave" })) "Leave the group" ] else HH.text ""
     ]
+      <> offered (May.leave v me) [ row [ button st (Sign "You left the group." (encodeJson { t: "leave" })) "Leave the group" ] ]
+      <> instead [ May.leave v me ]
+
+-- | What is shown only where the rules would accept it.
+offered :: forall a. Offer -> Array a -> Array a
+offered offer what = if offer == Offered then what else []
+
+-- | In the place of the buttons that are missing, what they wait for.
+instead :: forall m. Array Offer -> Array (Html m)
+instead = map (note <<< lacking) <<< May.missing
+
+lacking :: Missing -> String
+lacking = case _ of
+  PledgesWaiting -> "Accept or refuse the waiting pledges first."
+  FundNegative -> "This waits for a donation: the common fund is negative."
+  FundShort total -> "The common fund holds less than " <> showAmount total <> ", which this takes for every member."
+  LastAdmin -> "You are the only admin: make another member an admin before you leave."
+  EmptyAccount -> "Your account is empty: give an admin some cash before you pledge."
+  NobodyElse -> "There is nobody else to take cash from or give it to: add a member first."
+  NothingHeld -> "No other member has money on their account, so there is no cash to give back."
 
 pairs :: Object Number -> Array (Tuple String Number)
 pairs = Object.toUnfoldable
