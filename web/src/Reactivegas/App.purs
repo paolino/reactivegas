@@ -1208,18 +1208,7 @@ letter st me address = card w.letter.title $
   , longField st "ask-place" w.letter.place
   , longField st "ask-why" w.letter.why
   ]
-    <>
-      if Array.any (eq "" <<< snd) told then
-        [ note w.letter.fillIn ]
-      else
-        [ row
-            [ HH.a [ cls "button", HP.href (Browser.mailto address subject body) ] [ HH.text w.letter.write ]
-            , button st (Copy _.done.emailCopied body) w.letter.copy
-            ]
-        , note (w.letter.otherwise address)
-        , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
-          else HH.text ""
-        ]
+    <> email
     <>
       [ note w.letter.identifier
       , HH.code_ [ HH.text me ]
@@ -1243,6 +1232,17 @@ letter st me address = card w.letter.title $
     , Tuple w.letter.whereItIs (typed "ask-place")
     , Tuple w.letter.whySwitch (typed "ask-why")
     ]
+  email =
+    if Array.any (eq "" <<< snd) told then [ note w.letter.fillIn ]
+    else
+      [ row
+          [ HH.a [ cls "button", HP.href (Browser.mailto address subject body) ] [ HH.text w.letter.write ]
+          , button st (Copy _.done.emailCopied body) w.letter.copy
+          ]
+      , note (w.letter.otherwise address)
+      , if st.uncopied then HH.textarea [ HP.name "email-text", HP.value body, HP.readOnly true, HP.rows 10 ]
+        else HH.text ""
+      ]
   subject = w.letter.subject (typed "ask-name")
   body = String.joinWith "\n\n"
     ( map (\(Tuple what text) -> what <> ":\n" <> text) told
