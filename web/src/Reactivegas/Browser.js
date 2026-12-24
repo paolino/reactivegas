@@ -36,7 +36,12 @@ export const setAddressGroup = (group) => () => {
 
 export const pageAddress = () => location.href;
 
-export const copy = (text) => () => navigator.clipboard?.writeText(text);
+// The clipboard is there only over https and on the same computer, and may
+// refuse: say whether the text is on it.
+export const copyImpl = (text) => (done) => () => {
+  if (!navigator.clipboard) return done(false)();
+  navigator.clipboard.writeText(text).then(() => done(true)(), () => done(false)());
+};
 
 export const mailto = (to) => (subject) => (body) =>
   `mailto:${encodeURIComponent(to).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;

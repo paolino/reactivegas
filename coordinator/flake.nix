@@ -69,6 +69,10 @@
         inherit (release) reactivegas;
         journey = ../web/test/journey.js;
         asking = ../web/test/asking.js;
+        finishing = ../web/test/finishing.js;
+        offers = ../web/test/offers.js;
+        loader = ../web/src/Reactivegas/Rules.js;
+        sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
       };
       release = import ./nix/release.nix {
