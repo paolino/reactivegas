@@ -36,13 +36,15 @@ let
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
     (async () => {
-      const browser = await chromium.launch({ channel: "chromium" });
+      // a browser each: two runs sharing one would share its clipboard
+      const browsers = {};
       try {
+        for (const code of ["en", "it"]) browsers[code] = await chromium.launch({ channel: "chromium" });
         // the page's own words, to find what it shows
         const source = await (await fetch(open + "words.js")).text();
         const { speaking } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
         const visit = async (address, locale) => {
-          const context = await browser.newContext({ locale });
+          const context = await browsers[locale].newContext({ locale });
           const page = await context.newPage();
           await page.goto(address);
           return page;
@@ -66,7 +68,7 @@ let
         ]);
         console.log(said.join("\n"));
       } finally {
-        await browser.close();
+        await Promise.all(Object.values(browsers).map((browser) => browser.close()));
       }
     })().catch((e) => {
       console.error(e);
