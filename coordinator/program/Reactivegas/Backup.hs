@@ -6,20 +6,23 @@ License     : BSD-3-Clause
 
 A server keeps three databases, and a plain file copy of one that is being
 written does not open. Each is copied by SQLite itself, which reads it as
-it was at one moment and keeps who writes waiting meanwhile.
+it was at one moment and keeps who writes waiting meanwhile. A backup is
+its owner's alone: whoever reads a copy of the identities can try
+passwords on them.
 -}
 module Reactivegas.Backup (
     backup,
 ) where
 
-import Control.Exception (SomeException, onException, try)
+import Control.Exception (SomeException, bracket, onException, try)
 import Control.Monad (filterM, forM, forM_, unless, when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Database.SQLite.Simple (Only (..), execute, execute_, query_, withConnection)
-import System.Directory (createDirectoryIfMissing, doesFileExist, removeFile, renameFile)
+import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist, removeFile, renameFile)
 import System.Exit (die)
 import System.FilePath (takeFileName, (</>))
+import System.Posix.Files (ownerModes, ownerReadMode, ownerWriteMode, setFileCreationMask, setFileMode, unionFileModes)
 
 -- | What is kept beside the server file, and what each file is.
 kept :: [(String, String)]
@@ -34,10 +37,13 @@ copy is never written over. A file has its own name only once every file is
 copied and opens.
 -}
 backup :: FilePath -> FilePath -> IO ()
-backup db folder = do
+backup db folder = forTheOwner $ do
     there <- doesFileExist db
     unless there $ die ("There is no server file " <> db <> ".")
+    made <- not <$> doesDirectoryExist folder
     createDirectoryIfMissing True folder
+    -- A folder that was there already is left as its owner has it
+    when made $ setFileMode folder ownerModes
     let name suffix = takeFileName db <> suffix
     forM_ kept $ \(suffix, _) -> do
         taken <- doesFileExist (folder </> name suffix)
@@ -53,6 +59,7 @@ backup db folder = do
             forM present $ \(suffix, what) -> do
                 clear suffix
                 copy (db <> suffix) (part suffix)
+                setFileMode (part suffix) (unionFileModes ownerReadMode ownerWriteMode)
                 pure (suffix, what)
     case copied of
         Left (e :: SomeException) -> die ("The backup was not made: " <> show e)
@@ -63,6 +70,10 @@ backup db folder = do
             forM_ done $ \(suffix, what) ->
                 putStrLn ("  " <> name suffix <> replicate (width - length (name suffix) + 2) ' ' <> what)
             T.putStrLn "Each copy was opened and checked. What is signed from now on is not in them."
+
+-- | Nothing made meanwhile can be read by another user of the computer.
+forTheOwner :: IO a -> IO a
+forTheOwner act = bracket (setFileCreationMask 0o077) setFileCreationMask (const act)
 
 -- | One database, as it is now, and checked.
 copy :: FilePath -> FilePath -> IO ()

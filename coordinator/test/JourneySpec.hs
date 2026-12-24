@@ -18,7 +18,7 @@ import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
-import Data.List (isInfixOf, isPrefixOf)
+import Data.List (isInfixOf, isPrefixOf, sort)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
 import Data.Text qualified as T
@@ -41,6 +41,7 @@ import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO (hGetLine)
 import System.IO.Temp (withSystemTempDirectory)
+import System.Posix.Files (accessModes, fileMode, getFileStatus, intersectFileModes, ownerModes, ownerReadMode, ownerWriteMode, unionFileModes)
 import System.Process
 import Test.Hspec
 
@@ -445,6 +446,21 @@ main = hspec $
                 -- and the last one is the group as it was
                 serving port (folder </> "last") $ \w ->
                     says w{folderOf = folder} "bruno" ["group", "show"] "15.00"
+
+        it "keeps a backup for its owner alone, whatever the computer's settings" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                serving port folder $ \w -> () <$ start w "anna" []
+                let to = folder </> "kept"
+                    modeOf path = (`intersectFileModes` accessModes) . fileMode <$> getFileStatus path
+                    open = "umask 022 && exec reactivegas backup --data \"$0\" --to \"$1\""
+                (code, _, err) <- readProcessWithExitCode "sh" ["-c", open, folder </> "group.db", to] ""
+                (code, err) `shouldBe` (ExitSuccess, "")
+                modeOf to >>= (`shouldBe` ownerModes)
+                files <- sort <$> listDirectory to
+                files `shouldBe` ["group.db", "group.db.copies", "group.db.founders"]
+                for_ files $ \file ->
+                    modeOf (to </> file) >>= (`shouldBe` unionFileModes ownerReadMode ownerWriteMode)
 
         it "says where the file is, and that a new one holds no group" $
             withSystemTempDirectory "reactivegas" $ \folder -> do

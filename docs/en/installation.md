@@ -59,7 +59,11 @@ $ sudo tar -xzf reactivegas-<version>-linux-x86_64.tar.gz -C /opt
 $ sudo useradd --system reactivegas
 $ sudo mkdir -p /var/lib/reactivegas /var/backups/reactivegas
 $ sudo chown reactivegas: /var/lib/reactivegas /var/backups/reactivegas
+$ sudo chmod 700 /var/lib/reactivegas /var/backups/reactivegas
 ```
+
+Both folders are for that user alone: whoever can read the
+[locked copies of identities](#what-to-keep) can try passwords on them.
 
 Write this as `/etc/systemd/system/reactivegas.service`, with your own name after
 `--name`:
@@ -72,6 +76,7 @@ Wants=network-online.target
 
 [Service]
 User=reactivegas
+UMask=0077
 ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/group.db --name gas.example.org
 Restart=on-failure
 RestartSec=5
@@ -83,7 +88,7 @@ WantedBy=multi-user.target
 ```console
 $ sudo systemctl daemon-reload
 $ sudo systemctl enable --now reactivegas
-$ journalctl -u reactivegas -n 5
+$ sudo journalctl -u reactivegas -n 5
 ```
 
 The last command shows what the server said on starting: check the path of the
@@ -231,7 +236,8 @@ $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas backup \
 ```
 
 It writes the three files into the folder, opens each one to check it, and says
-what it wrote. It never writes over an earlier backup. Do not copy the files of a
+what it wrote. The files, and the folder it makes, can be read only by the user
+who runs it. It never writes over an earlier backup. Do not copy the files of a
 running server yourself: such a copy can fail to open.
 
 To do it every night, write this line in `/etc/cron.d/reactivegas-backup`:
@@ -241,7 +247,7 @@ To do it every night, write this line in `/etc/cron.d/reactivegas-backup`:
 ```
 
 Keep a copy of the backups on another computer: a backup on the same disk goes
-with it.
+with it. Take the copy with `sudo`, and keep it where only you can read it.
 
 ## Restore a backup
 
@@ -253,9 +259,9 @@ given again.
 ```console
 $ sudo systemctl stop reactivegas
 $ sudo mkdir /var/lib/reactivegas/before-restore
-$ sudo mv /var/lib/reactivegas/group.db* /var/lib/reactivegas/before-restore/
-$ sudo cp /var/backups/reactivegas/2026-12-24/* /var/lib/reactivegas/
-$ sudo chown reactivegas: /var/lib/reactivegas/group.db*
+$ sudo sh -c 'mv /var/lib/reactivegas/group.db* /var/lib/reactivegas/before-restore/'
+$ sudo sh -c 'cp /var/backups/reactivegas/2026-12-24/* /var/lib/reactivegas/'
+$ sudo sh -c 'chown reactivegas: /var/lib/reactivegas/group.db*'
 $ sudo systemctl start reactivegas
 ```
 
@@ -276,7 +282,7 @@ the group shows what you expect.
     $ sudo mv /opt/reactivegas /opt/reactivegas.old
     $ sudo tar -xzf reactivegas-<version>-linux-x86_64.tar.gz -C /opt
     $ sudo systemctl start reactivegas
-    $ journalctl -u reactivegas -n 5
+    $ sudo journalctl -u reactivegas -n 5
     ```
 
 4. The server should say it listens, with the path of your file and nothing about
@@ -287,6 +293,7 @@ the group shows what you expect.
 Keep the old folder until members have signed something with the new version.
 Members reload the page.
 
+## Build from source
 
 With [Nix](https://nixos.org/download.html), with flakes enabled:
 

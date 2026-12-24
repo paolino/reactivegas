@@ -61,7 +61,11 @@ $ sudo tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz -C /opt
 $ sudo useradd --system reactivegas
 $ sudo mkdir -p /var/lib/reactivegas /var/backups/reactivegas
 $ sudo chown reactivegas: /var/lib/reactivegas /var/backups/reactivegas
+$ sudo chmod 700 /var/lib/reactivegas /var/backups/reactivegas
 ```
+
+Le due cartelle sono solo di quell'utente: chi può leggere le
+[copie chiuse delle identità](#che-cosa-conservare) può provarci delle password.
 
 Scrivi questo in `/etc/systemd/system/reactivegas.service`, con il tuo nome dopo
 `--name`:
@@ -74,6 +78,7 @@ Wants=network-online.target
 
 [Service]
 User=reactivegas
+UMask=0077
 ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org
 Restart=on-failure
 RestartSec=5
@@ -85,7 +90,7 @@ WantedBy=multi-user.target
 ```console
 $ sudo systemctl daemon-reload
 $ sudo systemctl enable --now reactivegas
-$ journalctl -u reactivegas -n 5
+$ sudo journalctl -u reactivegas -n 5
 ```
 
 L'ultimo comando mostra ciò che il server ha detto all'avvio: controlla il
@@ -233,7 +238,8 @@ $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas backup \
 ```
 
 Scrive i tre file nella cartella, apre ognuno per controllarlo e dice che cosa ha
-scritto. Non scrive mai sopra una copia precedente. Non copiare da te i file di un
+scritto. I file, e la cartella che crea, li può leggere solo
+l'utente che lo esegue. Non scrive mai sopra una copia precedente. Non copiare da te i file di un
 server in funzione: una copia così può non aprirsi.
 
 Per farla ogni notte, scrivi questa riga in `/etc/cron.d/reactivegas-backup`:
@@ -243,7 +249,8 @@ Per farla ogni notte, scrivi questa riga in `/etc/cron.d/reactivegas-backup`:
 ```
 
 Tieni una copia delle copie di sicurezza su un altro computer: una copia sullo
-stesso disco se ne va con lui.
+stesso disco se ne va con lui. Prendi la copia con `sudo` e tienila dove puoi
+leggerla solo tu.
 
 ## Ripristinare una copia di sicurezza
 
@@ -255,9 +262,9 @@ gruppo vanno dati di nuovo.
 ```console
 $ sudo systemctl stop reactivegas
 $ sudo mkdir /var/lib/reactivegas/prima-del-ripristino
-$ sudo mv /var/lib/reactivegas/gruppo.db* /var/lib/reactivegas/prima-del-ripristino/
-$ sudo cp /var/backups/reactivegas/2026-12-24/* /var/lib/reactivegas/
-$ sudo chown reactivegas: /var/lib/reactivegas/gruppo.db*
+$ sudo sh -c 'mv /var/lib/reactivegas/gruppo.db* /var/lib/reactivegas/prima-del-ripristino/'
+$ sudo sh -c 'cp /var/backups/reactivegas/2026-12-24/* /var/lib/reactivegas/'
+$ sudo sh -c 'chown reactivegas: /var/lib/reactivegas/gruppo.db*'
 $ sudo systemctl start reactivegas
 ```
 
@@ -278,7 +285,7 @@ la pagina e controlla che il gruppo mostri ciò che ti aspetti.
     $ sudo mv /opt/reactivegas /opt/reactivegas.old
     $ sudo tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz -C /opt
     $ sudo systemctl start reactivegas
-    $ journalctl -u reactivegas -n 5
+    $ sudo journalctl -u reactivegas -n 5
     ```
 
 4. Il server deve dire che è in ascolto, con il percorso del tuo file e nulla sul
@@ -289,6 +296,7 @@ la pagina e controlla che il gruppo mostri ciò che ti aspetti.
 Tieni la cartella vecchia finché i membri non hanno firmato qualcosa con la
 versione nuova. I membri ricaricano la pagina.
 
+## Costruire dai sorgenti
 
 Con [Nix](https://nixos.org/download.html), con i flake abilitati:
 
