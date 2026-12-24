@@ -131,7 +131,7 @@ main = hspec $ do
             checkIntroduction choirKel members (Request choir there (Just i)) `shouldBe` Left NotOfThisRequest
 
     describe "what a person keeps" $ do
-        let groups = [GroupIdentity "group one" "identity one" "aa", GroupIdentity "group two" "identity two" "bb"]
+        let groups = [GroupIdentity "here" "group one" "identity one" "aa", GroupIdentity "here" "group two" "identity two" "bb"]
             kept = Kept{secrets = anna, identities = groups, names = mempty}
         it "is locked in a file that opens with its password, and with no other" $ do
             let file = fromJust (lock (BS.replicate 16 1) (BS.replicate 24 2) pass kept)
@@ -157,8 +157,12 @@ main = hspec $ do
             listPlace s `shouldNotBe` listPlace ((secretOf 2))
             T.isInfixOf "group one" sealed `shouldBe` False
         it "keeps every group when two lists are put together" $
-            together groups [GroupIdentity "group three" "identity three" "cc", GroupIdentity "group one" "identity one" "aa"]
-                `shouldBe` groups <> [GroupIdentity "group three" "identity three" "cc"]
+            together groups [GroupIdentity "there" "group three" "identity three" "cc", GroupIdentity "moved" "group one" "identity one" "aa"]
+                `shouldBe` groups <> [GroupIdentity "there" "group three" "identity three" "cc"]
+        it "takes the address given for the one server its groups are on" $ do
+            movedTo "now" groups `shouldBe` [GroupIdentity "now" "group one" "identity one" "aa", GroupIdentity "now" "group two" "identity two" "bb"]
+            let two = [GroupIdentity "here" "group one" "identity one" "aa", GroupIdentity "there" "group two" "identity two" "bb"]
+            movedTo "now" two `shouldBe` two
 
     describe "a change of a copy on the server" $ do
         let kel = replayed [made Found anna "aa"]

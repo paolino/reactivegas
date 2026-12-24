@@ -55,6 +55,7 @@ epilogue path = case path of
         [ "Examples:"
         , "  reactivegas serve --port 8080 --data group.db"
         , "  reactivegas join --server https://gas.example.org"
+        , "  reactivegas group list"
         , "  reactivegas group --help"
         , ""
         , "Exit status:"
@@ -70,11 +71,15 @@ epilogue path = case path of
 examples :: [([String], [String])]
 examples =
     [ (["join"], ["--server", "https://gas.example.org"])
+    , (["join"], ["--server", "https://gas.example.org", "--group", "FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE"])
+    , (["join"], ["--server", "https://gas.example.org", "--group", "FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE", "--introduce", "choir"])
+    , (["group", "list"], [])
     , (["group", "show"], [])
     , (["group", "show"], ["--json"])
     , (["group", "create"], ["--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"])
     , (["group", "use"], ["FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE"])
-    , (["group", "add"], ["FIQoTLVdsjynrf993UQ0nOBTTSAOFkaUOsM-b5dUA9Sl"])
+    , (["group", "add"], ["reactivegas-request:eyJldmVudCI6..."])
+    , (["group", "add"], ["reactivegas-request:eyJldmVudCI6...", "--yes"])
     , (["group", "remove"], ["bruno"])
     , (["group", "make-admin"], ["bruno"])
     , (["group", "unmake-admin"], ["bruno"])
@@ -108,6 +113,7 @@ examples =
     , (["identity", "download"], ["anna", "--server", "https://gas.example.org"])
     , (["identity", "delete-copy"], [])
     , (["serve"], ["--port", "8080", "--data", "group.db"])
+    , (["serve"], ["--port", "8080", "--data", "group.db", "--name", "gas.example.org"])
     , (["founder", "allow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "disallow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "list"], ["--data", "group.db"])

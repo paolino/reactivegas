@@ -9,12 +9,18 @@ License     : BSD-3-Clause
 The server says where to look and nothing more. Everything shown or
 signed here is rebuilt from the members' signed histories with the same
 rules the server runs.
+
+A group answers only its members, so every reading is done with a session:
+a challenge of the server signed with the key of one identity, for the
+name the server is reached under.
 -}
 module Reactivegas.Client (
     Server,
     connect,
     Problem (..),
-    fetchHistory,
+    Session,
+    signIn,
+    ownHistory,
     fetchGroup,
     announce,
     submit,
@@ -23,22 +29,27 @@ module Reactivegas.Client (
     CopyState (..),
     copyState,
     changeCopy,
+    fetchList,
+    changeList,
 ) where
 
 import Control.Exception (try)
-import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, withObject, (.:))
+import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, object, withObject, (.:), (.=))
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
+import Data.Char (isHexDigit)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import KelGroups.Group (Group)
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
+import KelGroups.ReadProof (readProof)
 import KelGroups.Replay (replayGroup)
-import Keri.Event (eventDigest, eventPrefix)
+import Keri.Event (eventDigest)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Network.HTTP.Client (
@@ -54,18 +65,19 @@ import Network.HTTP.Client (
  )
 import Network.HTTP.Client.TLS (tlsManagerSettings)
 import Network.HTTP.Types (statusCode)
+import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Money (Money)
 import Reactivegas.Rules (moneyRules)
 
 data Server = Server
     { manager :: Manager
-    , address :: Text
+    , base :: Text
     }
 
 connect :: Text -> IO Server
 connect address = do
     manager <- newManager tlsManagerSettings
-    pure Server{manager, address = T.dropWhileEnd (== '/') address}
+    pure Server{manager, base = T.dropWhileEnd (== '/') address}
 
 data Problem
     = -- | No answer
@@ -83,15 +95,21 @@ instance FromJSON Refusal where
     parseJSON = withObject "refusal" $ \o ->
         Refusal <$> o .: "error" <*> o .: "detail"
 
-request :: Server -> Text -> Maybe ByteString -> IO (Either Problem ByteString)
-request Server{manager, address} path body = do
+-- | A request, with a session when it reads.
+request :: Server -> Maybe Text -> Text -> Maybe ByteString -> IO (Either Problem ByteString)
+request Server{manager, base} session path body = do
     answer <- try $ do
-        req <- parseRequest (T.unpack (address <> path))
+        plain <- parseRequest (T.unpack (base <> path))
+        let held =
+                plain
+                    { requestHeaders =
+                        [("Authorization", "Bearer " <> TE.encodeUtf8 s) | Just s <- [session]]
+                    }
         flip httpLbs manager $ case body of
-            Nothing -> req
-            Just b -> req{method = "POST", requestBody = RequestBodyLBS b}
+            Nothing -> held
+            Just b -> held{method = "POST", requestBody = RequestBodyLBS b}
     pure $ case answer of
-        Left e -> Left (Unreachable (address <> ": " <> whyNot e))
+        Left e -> Left (Unreachable (base <> ": " <> whyNot e))
         Right res
             | statusCode (responseStatus res) == 200 -> Right (responseBody res)
             | Right (Refusal name detail) <- eitherDecode (responseBody res) ->
@@ -116,10 +134,66 @@ whyNot = \case
 believe :: Either String a -> Either Problem a
 believe = first (NotBelievable . T.pack)
 
--- | One member's history, checked from its first event.
-fetchHistory :: Server -> Text -> IO (Either Problem MemberKel)
-fetchHistory server prefix = do
-    answer <- request server ("/kel/" <> prefix) Nothing
+-- | An identity signed in to a server.
+data Session = Session
+    { server :: Server
+    , reader :: Text
+    , token :: Text
+    }
+
+newtype Challenge = Challenge Text
+
+instance FromJSON Challenge where
+    parseJSON = withObject "challenge" $ \o -> Challenge <$> o .: "challenge"
+
+newtype Opened = Opened Text
+
+instance FromJSON Opened where
+    parseJSON = withObject "session" $ \o -> Opened <$> o .: "session"
+
+{- | The name the server is reached under, as the address the user gave has
+it: the port only when it is not the usual one. It is what is signed, so it
+is never one the server says.
+-}
+hostName :: Text -> IO Text
+hostName address = do
+    r <- parseRequest (T.unpack address)
+    let usual = if secure r then 443 else 80
+        named = T.toLower (TE.decodeUtf8Lenient (host r))
+    pure $ if port r == usual then named else named <> ":" <> T.pack (show (port r))
+
+{- | Sign in as an identity, with whichever of these keys the server takes.
+Its history cannot be read before, so they are tried in turn.
+-}
+signIn :: Server -> Text -> [Seed] -> IO (Either Problem Session)
+signIn at who = go
+  where
+    go [] = pure (Left (Refused "notProven" "none of the keys kept here is in use"))
+    go (seed : others) =
+        request at Nothing "/challenges" (Just "{}") >>= \answer ->
+            case answer >>= believe . eitherDecode of
+                Left e -> pure (Left e)
+                Right (Challenge challenge)
+                    | T.length challenge > 128 || not (T.all isHexDigit challenge) ->
+                        pure (Left (NotBelievable "it asks to sign something that is no challenge"))
+                    | otherwise -> do
+                        name <- hostName (base at)
+                        let proof =
+                                object
+                                    [ "reader" .= who
+                                    , "challenge" .= challenge
+                                    , "signature" .= signWith seed (readProof name who challenge)
+                                    ]
+                        opened <- request at Nothing "/sessions" (Just (encode proof))
+                        case opened >>= believe . eitherDecode of
+                            Right (Opened s) -> pure (Right (Session at who s))
+                            Left (Refused "notProven" _) -> go others
+                            Left e -> pure (Left e)
+
+-- | A history checked from its first event, of this identity.
+historyAt :: Session -> Text -> Text -> IO (Either Problem MemberKel)
+historyAt Session{server, token} path prefix = do
+    answer <- request server (Just token) path Nothing
     pure $ do
         body <- answer
         events <- believe (eitherDecode body >>= traverse decodeSignedEvent)
@@ -130,25 +204,32 @@ fetchHistory server prefix = do
             then Right kel
             else believe (Left "the history of somebody else")
 
+-- | The history of the identity signed in.
+ownHistory :: Session -> IO (Either Problem MemberKel)
+ownHistory session@Session{reader} = historyAt session ("/kel/" <> reader) reader
+
 data Index = Index Text [Text]
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
         Index <$> o .: "head" <*> (o .: "kels" >>= traverse (.: "prefix"))
 
-{- | A group and its money, rebuilt from the histories of everyone who
-ever signed in it, with those histories and the last action.
+{- | A group and its money, rebuilt from the histories of everyone who is or
+was in it, with those histories and the last action.
 -}
 fetchGroup ::
-    Server ->
+    Session ->
     Text ->
     IO (Either Problem (Map Text MemberKel, Text, (Group, Money)))
-fetchGroup server gid = do
-    answer <- request server ("/groups/" <> gid) Nothing
+fetchGroup session@Session{server, token} gid = do
+    answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
         Right (Index headDigest prefixes) -> do
-            fetched <- traverse (fetchHistory server) prefixes
+            fetched <-
+                traverse
+                    (\p -> historyAt session ("/groups/" <> gid <> "/kel/" <> p) p)
+                    prefixes
             pure $ do
                 kels <- sequence fetched
                 let known = Map.fromList [(kelPrefix k, k) | k <- kels]
@@ -162,12 +243,13 @@ holdsEvent :: Text -> MemberKel -> Bool
 holdsEvent digest = any ((== digest) . eventDigest . Keri.event) . kelEvents
 
 {- | Send a new identity or a new key. The server's word is not taken for
-it: the history is read again and must hold the event.
+it: the identity signs in and its history must hold the event. The keys are
+those it could have in use.
 -}
-announce :: Server -> SignedEvent -> IO (Either Problem ())
-announce server event = do
-    sent <- post server "/kel" event
-    after <- fetchHistory server (eventPrefix (Keri.event event))
+announce :: Server -> Text -> [Seed] -> SignedEvent -> IO (Either Problem ())
+announce at who keys event = do
+    sent <- post at "/kel" event
+    after <- signIn at who keys >>= either (pure . Left) ownHistory
     pure $ case (sent, after) of
         (_, Right kel) | holdsEvent (eventDigest (Keri.event event)) kel -> Right ()
         (Left e, _) -> Left e
@@ -178,7 +260,7 @@ announce server event = do
 action is not in the histories afterwards.
 -}
 submit :: Server -> SignedEvent -> IO (Either Problem ())
-submit server = post server "/actions"
+submit at = post at "/actions"
 
 newtype Copy = Copy Text
 
@@ -187,28 +269,48 @@ instance FromJSON Copy where
 
 -- | The locked identity left in a place, if any.
 fetchCopy :: Server -> Text -> IO (Either Problem (Maybe Text))
-fetchCopy server place = do
-    answer <- request server ("/copies/" <> place) Nothing
+fetchCopy at place = do
+    answer <- request at Nothing ("/copies/" <> place) Nothing
     pure $ case answer of
         Left (Refused "noCopy" _) -> Right Nothing
         _ -> answer >>= believe . eitherDecode >>= \(Copy c) -> Right (Just c)
 
--- | Whether a member left a copy, and when it was last changed (0 if never).
+-- | Whether an identity holds a copy, and when it was last changed (0 if never).
 data CopyState = CopyState {hasCopy :: Bool, changedAt :: Integer}
 
 instance FromJSON CopyState where
     parseJSON = withObject "copy" $ \o -> CopyState <$> o .: "copy" <*> o .: "time"
 
 copyState :: Server -> Text -> IO (Either Problem CopyState)
-copyState server who = do
-    answer <- request server ("/copies/of/" <> who) Nothing
+copyState at who = do
+    answer <- request at Nothing ("/copies/of/" <> who) Nothing
     pure $ answer >>= believe . eitherDecode
 
 -- | Send a signed change of one's own copy.
 changeCopy :: Server -> Value -> IO (Either Problem ())
-changeCopy server change = fmap (const ()) <$> request server "/copies" (Just (encode change))
+changeCopy at change = fmap (const ()) <$> request at Nothing "/copies" (Just (encode change))
+
+data List = List Text Integer
+
+instance FromJSON List where
+    parseJSON = withObject "list" $ \o -> List <$> o .: "list" <*> o .: "time"
+
+-- | The locked list of groups left in a place, with when it was changed.
+fetchList :: Server -> Text -> IO (Either Problem (Maybe (Text, Integer)))
+fetchList at place = do
+    answer <- request at Nothing ("/lists/" <> place) Nothing
+    pure $ case answer of
+        Left (Refused "noList" _) -> Right Nothing
+        _ -> answer >>= believe . eitherDecode >>= \(List l t) -> Right (Just (l, t))
+
+{- | Send a signed change of the list. With a session, the server knows that
+somebody who takes part writes it.
+-}
+changeList :: Server -> Maybe Session -> Value -> IO (Either Problem ())
+changeList at session change =
+    fmap (const ()) <$> request at (token <$> session) "/lists" (Just (encode change))
 
 post :: Server -> Text -> SignedEvent -> IO (Either Problem ())
-post server path event =
+post at path event =
     fmap (const ())
-        <$> request server path (Just (encodingToLazyByteString (encodeSignedEvent event)))
+        <$> request at Nothing path (Just (encodingToLazyByteString (encodeSignedEvent event)))

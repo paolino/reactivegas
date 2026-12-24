@@ -1,6 +1,6 @@
 Usage: reactivegas whoami 
 
-Show your identifier, to be added to a group
+Show your identifier in the group you work in
 
 Available settings:
   Show this help text

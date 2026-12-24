@@ -8,9 +8,10 @@ Available settings:
 
 Available commands:
   show           Members, money, purchases and open decisions                 
+  list           Your groups on the server, and where you are a member        
   create         Start a group with you as its first admin                    
-  use            Work in a group you were added to                            
-  add            Add a member (any admin)                                     
+  use            Choose the group you work in, among yours                    
+  add            Add a member who sent you a request (any admin)              
   remove         Propose to remove a member (admins vote)                     
   make-admin     Propose to make a member an admin (admins vote)              
   unmake-admin   Propose to end an admin's role (admins vote)                 
@@ -21,11 +22,13 @@ Available commands:
   leave          Leave the group                                              
 
 Examples:
+  reactivegas group list
   reactivegas group show
   reactivegas group show --json
   reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
   reactivegas group use FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE
-  reactivegas group add FIQoTLVdsjynrf993UQ0nOBTTSAOFkaUOsM-b5dUA9Sl
+  reactivegas group add reactivegas-request:eyJldmVudCI6...
+  reactivegas group add reactivegas-request:eyJldmVudCI6... --yes
   reactivegas group remove bruno
   reactivegas group make-admin bruno
   reactivegas group unmake-admin bruno

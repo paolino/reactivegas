@@ -1,6 +1,6 @@
-Usage: reactivegas join --server URL
+Usage: reactivegas join --server URL [--group GROUP] [--introduce GROUP]
 
-Create your identity on a group's server
+Set up here, and ask to join a group
 
 Available settings:
   Show this help text
@@ -10,5 +10,13 @@ Available settings:
   option: --server URL
   env: REACTIVEGAS_SERVER URL
 
+  The group to ask to join; its admins get the request this prints
+  option: --group GROUP
+
+  A group of yours whose members should recognise you
+  option: --introduce GROUP
+
 Examples:
   reactivegas join --server https://gas.example.org
+  reactivegas join --server https://gas.example.org --group FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE
+  reactivegas join --server https://gas.example.org --group FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE --introduce choir

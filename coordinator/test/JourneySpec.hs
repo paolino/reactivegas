@@ -9,8 +9,8 @@ people, each with their own keys.
 -}
 module Main (main) where
 
-import Control.Concurrent (forkIO, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
-import Control.Exception (IOException, finally, try)
+import Control.Concurrent (forkIO, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
+import Control.Exception (IOException, bracket, finally, try)
 import Control.Monad (when)
 import Data.Aeson (Value, decode)
 import Data.ByteString.Char8 qualified as B
@@ -23,10 +23,10 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (Status, status200, status409, status503, statusCode)
+import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status503, statusCode)
 import Network.Socket
-import Network.Wai (Request, rawPathInfo, requestMethod, responseLBS, strictRequestBody)
-import Network.Wai.Handler.Warp (testWithApplication)
+import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
+import Network.Wai.Handler.Warp qualified as Warp
 import System.Directory (copyFile, createDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
@@ -38,8 +38,7 @@ main :: IO ()
 main = hspec $
     describe "a buying group" $ do
         it "elects, collects, pledges, votes, buys and refunds" $ withServer $ \w -> do
-            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
-            start w anna [bruno, carla]
+            _ <- start w "anna" ["bruno", "carla"]
 
             -- election
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
@@ -84,9 +83,95 @@ main = hspec $
             words shown `shouldContain` ["bruno", "30.00"]
             words shown `shouldContain` ["holds", "cash", "100.50"]
 
+        it "keeps out a stranger and a removed member" $ withServer $ \w -> do
+            [_, _, _] <- start w "anna" ["bruno", "carla"]
+            group <- groupOf w "anna"
+            _ <- member w "dora"
+            _ <- request w "dora" group []
+            refuses w "dora" ["group", "show"] "notAMember"
+            refuses w "dora" ["money", "deposit", "bruno", "1"] "notAMember"
+            says w "dora" ["group", "list"] "you are not a member"
+            says w "anna" ["group", "remove", "carla"] "Proposed and approved."
+            refuses w "carla" ["group", "show"] "notAMember"
+            refuses w "carla" ["group", "present"] "notAMember"
+            says w "carla" ["group", "list"] "you are not a member"
+            says w "bruno" ["group", "list"] "you are a member"
+
+        it "has an identity for each group, and finds them all with the secret" $ withServer $ \w -> do
+            [anna, _] <- start w "anna" ["bruno"]
+            choir <- groupOf w "anna"
+            done (typed w "anna" "a b c" ["identity", "upload", "anna"]) "on the server"
+            done (typed w "tablet" "a b c" (["identity", "download", "anna"] <> serverOf w)) "here"
+            -- After the copy was left: the list on the server has it
+            _ <- member w "carla"
+            club <- create w "carla"
+            asked <- request w "anna" club []
+            says w "carla" ["group", "add", asked, "--yes"] "is a member"
+            inClub <- identifier w "anna"
+            inClub `shouldNotBe` snd anna
+            says w "anna" ["group", "use", choir] "You are a member"
+            identifier w "anna" >>= (`shouldBe` snd anna)
+            shown <- output w "tablet" ["group", "list"]
+            [l | l <- lines shown, choir `isInfixOf` l, "you are a member" `isInfixOf` l] `shouldNotBe` []
+            [l | l <- lines shown, club `isInfixOf` l, "you are a member" `isInfixOf` l] `shouldNotBe` []
+            says w "tablet" ["group", "use", club] "You are a member"
+            identifier w "tablet" >>= (`shouldBe` inClub)
+
+        it "shows an admin who asks, when the introduction can be checked" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            choir <- groupOf w "anna"
+            club <- create w "anna"
+            _ <- output w "anna" ["name", choir, "choir"]
+            asked <- request w "bruno" club ["--introduce", choir]
+            (code, out, _) <- commandWith "no\n" w "anna" ["group", "add", asked]
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` ("This is bruno, as you know them in the group choir (checked)." `isInfixOf`)
+            says w "anna" ["group", "add", asked, "--yes"] "bruno is a member."
+            says w "anna" ["group", "show"] "bruno"
+            -- Somebody who is not in the choir cannot check it
+            _ <- member w "carla"
+            garden <- create w "carla"
+            unknown <- request w "bruno" garden ["--introduce", choir]
+            says w "carla" ["group", "add", unknown, "--yes"] "could not be checked: you are not in the group it comes from"
+            _ <- member w "dora"
+            plain <- request w "dora" garden []
+            says w "carla" ["group", "add", plain, "--yes"] "No introduction"
+            refuses w "anna" ["group", "add", plain, "--yes"] "another group"
+            refuses w "carla" ["group", "add", "reactivegas-request:nonsense", "--yes"] "not a request"
+
+        it "replaces the key in every group, and says where it could not" $ withServer $ \w ->
+            withSystemTempDirectory "reactivegas" $ \elsewhere -> do
+                port <- freePort
+                _ <- start w "anna" []
+                here <- groupOf w "anna"
+                there <- serving port elsewhere $ \v -> do
+                    _ <- member v "bruno"
+                    g <- create v "bruno"
+                    -- Anna's home is with the first server's
+                    let both = w{address = address v}
+                    asked <- request both "anna" g []
+                    says v "bruno" ["group", "add", asked, "--yes"] "is a member"
+                    says w "anna" ["group", "use", here] ""
+                    pure g
+                (code, out, err) <- command w "anna" ["new-key"]
+                code `shouldBe` ExitFailure 1
+                out `shouldSatisfy` ("not in every group" `isInfixOf`)
+                err `shouldSatisfy` (("In group " <> take 10 there <> " it could not be replaced") `isInfixOf`)
+                serving port elsewhere $ \_ -> do
+                    says w "anna" ["new-key"] "replaced in every group"
+                    says w "anna" ["group", "use", there] "You are a member"
+                    says w "anna" ["group", "present"] ""
+                says w "anna" ["group", "use", here] "You are a member"
+                says w "anna" ["group", "present"] ""
+
+        it "takes only the names it is reached under" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            unnamed w $ \other -> do
+                _ <- output w "bruno" ["join", "--server", other]
+                refuses w "bruno" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] "wrongServerName"
+
         it "removes a member only with the approval of another admin" $ withServer $ \w -> do
-            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
-            start w anna [bruno, carla]
+            _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["group", "remove", "carla"] "Proposed."
             shownBefore <- output w "carla" ["group", "show"]
@@ -96,8 +181,7 @@ main = hspec $
             refuses w "carla" ["group", "present"] ""
 
         it "decides a removal among the other admins, whatever the one concerned says" $ withServer $ \w -> do
-            [anna, bruno, carla, dora] <- mapM (member w) ["anna", "bruno", "carla", "dora"]
-            start w anna [bruno, carla, dora]
+            _ <- start w "anna" ["bruno", "carla", "dora"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             let promote who = do
                     says w "anna" ["group", "make-admin", who] "Proposed."
@@ -122,75 +206,57 @@ main = hspec $
             refuses w "carla" ["group", "present"] ""
 
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
-            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-            start w anna [bruno]
+            _ <- start w "anna" ["bruno"]
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "donate", "2"] "2.00 added"
 
         it "follows its owner to another computer, and back after a new key" $ withServer $ \w -> do
-            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-            start w anna [bruno]
-            let typed who password args = commandWith (unlines [password, password]) w who args
-                done r want = do
-                    (code, out, err) <- r
-                    (code, err) `shouldBe` (ExitSuccess, "")
-                    out `shouldSatisfy` (want `isInfixOf`)
-                stopped r want = do
-                    (code, _, err) <- r
-                    code `shouldBe` ExitFailure 1
-                    err `shouldSatisfy` (want `isInfixOf`)
-                at = ["--server", address w]
-                here = "Your identity is here"
-            done (typed "anna" "a b c" ["identity", "upload", "Anna"]) "on the server"
-            stopped (typed "phone" "a b d" (["identity", "download", "anna"] <> at)) "no copy for this name and password"
-            done (typed "phone" "a b c" (["identity", "download", "anna"] <> at)) here
-            -- The group is not in the copy; the names are
-            group <- (!! 1) . words <$> output w "anna" ["group", "show"]
+            [anna, _] <- start w "anna" ["bruno"]
+            let here = "Your identity is here"
+            done (typed w "anna" "a b c" ["identity", "upload", "Anna"]) "on the server"
+            stopped (typed w "phone" "a b d" (["identity", "download", "anna"] <> serverOf w)) "no copy for this name and password"
+            done (typed w "phone" "a b c" (["identity", "download", "anna"] <> serverOf w)) here
+            -- The group and the names are in the copy
+            group <- groupOf w "anna"
             says w "phone" ["group", "use", group] ""
             says w "phone" ["money", "deposit", "bruno", "1"] "1.00 deposited by bruno"
             says w "anna" ["money", "deposit", "bruno", "2"] "2.00 deposited by bruno"
             -- A key replaced on one is brought to the other
-            stopped (typed "phone" "a b c" ["new-key"]) "your key was not replaced"
+            stopped (typed w "phone" "a b c" ["new-key"]) "your key was not replaced"
             says w "phone" ["money", "deposit", "bruno", "3"] "3.00 deposited by bruno"
             done (commandWith "anna\na b c\n" w "phone" ["new-key"]) "replaced"
             refuses w "anna" ["money", "donate", "2"] "replaced on another computer"
-            done (typed "anna" "a b c" (["identity", "download", "anna"] <> at)) here
+            done (typed w "anna" "a b c" (["identity", "download", "anna"] <> serverOf w)) here
             says w "anna" ["money", "donate", "2"] "2.00 added"
             -- Another password: the old one opens nothing, and is not put back
-            done (typed "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
-            stopped (typed "tablet" "a b c" (["identity", "download", "anna"] <> at)) "no copy"
-            done (typed "tablet" "d e f" (["identity", "download", "anna"] <> at)) here
+            done (typed w "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
+            stopped (typed w "tablet" "a b c" (["identity", "download", "anna"] <> serverOf w)) "no copy"
+            done (typed w "tablet" "d e f" (["identity", "download", "anna"] <> serverOf w)) here
             -- Nobody else takes the same name and password, or her place
-            stopped (typed "bruno" "d e f" ["identity", "upload", "anna"]) "another name"
-            stopped (typed "bruno" "d e f" (["identity", "download", "anna"] <> at)) "another identity"
+            stopped (typed w "bruno" "d e f" ["identity", "upload", "anna"]) "another name"
+            stopped (typed w "bruno" "d e f" (["identity", "download", "anna"] <> serverOf w)) "another identity"
             says w "anna" ["identity", "delete-copy"] "is deleted"
-            stopped (typed "desk" "d e f" (["identity", "download", "anna"] <> at)) "no copy"
+            stopped (typed w "desk" "d e f" (["identity", "download", "anna"] <> serverOf w)) "no copy"
             -- By file
             let file = folderOf w </> "anna.identity"
-            done (typed "anna" "g" ["identity", "save", file]) "signs as you"
-            stopped (typed "anna" "g" ["identity", "save", file]) "already there"
-            stopped (typed "desk" "h" (["identity", "load", file] <> at)) "does not open"
-            done (typed "desk" "g" (["identity", "load", file] <> at)) here
+            done (typed w "anna" "g" ["identity", "save", file]) "signs as you"
+            stopped (typed w "anna" "g" ["identity", "save", file]) "already there"
+            stopped (typed w "desk" "h" (["identity", "load", file] <> serverOf w)) "does not open"
+            done (typed w "desk" "g" (["identity", "load", file] <> serverOf w)) here
             says w "desk" ["whoami"] (snd anna)
             -- Two ways of typing the same letter are one password
-            done (typed "anna" "caff\232" ["identity", "upload", "Niccol\242"]) "on the server"
-            done (typed "sofa" "caffe\768" (["identity", "download", "niccolo\768"] <> at)) here
+            done (typed w "anna" "caff\232" ["identity", "upload", "Niccol\242"]) "on the server"
+            done (typed w "sofa" "caffe\768" (["identity", "download", "niccolo\768"] <> serverOf w)) here
             says w "anna" ["identity", "delete-copy"] "is deleted"
             says w "anna" ["new-key"] "replaced"
-            stopped (typed "sofa" "g" (["identity", "load", file] <> at)) "no longer works"
+            stopped (typed w "sofa" "g" (["identity", "load", file] <> serverOf w)) "no longer works"
 
         it "keeps in the copy what two devices put there at once" $ withServer $ \w -> do
-            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-            start w anna [bruno]
-            let typed who password args = commandWith (unlines [password, password]) w who args
-                done r want = do
-                    (code, out, err) <- r
-                    (code, err) `shouldBe` (ExitSuccess, "")
-                    out `shouldSatisfy` (want `isInfixOf`)
-                download who from = typed who "a b c" ["identity", "download", "anna", "--server", from]
-                upload who = done (typed who "a b c" ["identity", "upload", "anna"]) "on the server"
+            _ <- start w "anna" ["bruno"]
+            let download who from = typed w who "a b c" ["identity", "download", "anna", "--server", from]
+                upload who = done (typed w who "a b c" ["identity", "upload", "anna"]) "on the server"
             upload "anna"
             -- While the phone replaces the key, the desk updates the copy, just
             -- before the phone's is received and just after
@@ -209,9 +275,9 @@ main = hspec $
                 let at who = who <> if early then "1" else "2"
                     file = folderOf w </> at "file"
                     from = if early then "train" else "rug1"
-                    load who there = done (typed who "f" ["identity", "load", file, "--server", there]) "here"
+                    load who there = done (typed w who "f" ["identity", "load", file, "--server", there]) "here"
                 says w from ["identity", "delete-copy"] "is deleted"
-                done (typed from "f" ["identity", "save", file]) "signs as you"
+                done (typed w from "f" ["identity", "save", file]) "signs as you"
                 load (at "bench") (address w)
                 beside w "/kel" early (upload (at "bench")) $ \there -> do
                     load (at "lamp") there
@@ -224,7 +290,7 @@ main = hspec $
                 done (commandWith "anna\na b c\n" w (at "rug") ["new-key"]) "replaced"
 
         it "says when it cannot know whether the copy has the new key" $ withServer $ \w -> do
-            _ <- member w "anna"
+            _ <- start w "anna" []
             let file = folderOf w </> "file"
             (saved, _, _) <- commandWith "f\nf\n" w "anna" ["identity", "save", file]
             saved `shouldBe` ExitSuccess
@@ -242,8 +308,7 @@ main = hspec $
                 err `shouldSatisfy` ("leave it again" `isInfixOf`)
 
         it "keeps a limited number of copies for people who take part in nothing" $ withServer $ \w -> do
-            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-            start w anna [bruno]
+            _ <- start w "anna" ["bruno"]
             let upload who = commandWith "a b c\na b c\n" w who ["identity", "upload", who]
             withConnection (folderOf w </> "group.db.copies") $ \c ->
                 execute_ c "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) INSERT INTO copies SELECT 'stranger ' || i, 1, 'place ' || i, 'copy', 1 FROM n"
@@ -254,8 +319,7 @@ main = hspec $
             code' `shouldBe` ExitSuccess
 
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
-            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-            start w anna [bruno]
+            _ <- start w "anna" ["bruno"]
             createDirectory (folderOf w </> "lost")
             copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "lost" </> "identity.json")
             says w "lost" ["money", "deposit", "bruno", "1"] "1.00 deposited"
@@ -265,8 +329,7 @@ main = hspec $
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
 
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
-            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-            start w anna [bruno]
+            _ <- start w "anna" ["bruno"]
             let deposit = ["money", "deposit", "bruno", "7"]
                 balance n = do
                     shown <- output w "bruno" ["group", "show"]
@@ -290,8 +353,7 @@ main = hspec $
             balance "28.00"
 
         it "approves its own proposal and no other" $ withServer $ \w -> do
-            [anna, bruno, carla] <- mapM (member w) ["anna", "bruno", "carla"]
-            start w anna [bruno, carla]
+            _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["group", "remove", "carla"] "Proposed."
             says w "bruno" ["group", "leave"] "You left the group."
@@ -300,25 +362,30 @@ main = hspec $
             words shown `shouldContain` ["me", "0.00"]
 
         it "keeps every change when commands run at once" $ withServer $ \w -> do
-            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-            start w anna [bruno]
-            done <- newEmptyMVar
+            _ <- start w "anna" ["bruno"]
+            bruno <- identifier w "bruno"
+            finished <- newEmptyMVar
             let atOnce =
                     [["new-key"]]
-                        <> [["name", snd bruno, "bruno" <> show n] | n <- [1 .. 6 :: Int]]
-            mapM_ (\args -> forkIO (command w "anna" args >>= putMVar done)) atOnce
-            results <- mapM (const (takeMVar done)) atOnce
+                        <> [["name", bruno, "bruno" <> show n] | n <- [1 .. 6 :: Int]]
+            mapM_ (\args -> forkIO (command w "anna" args >>= putMVar finished)) atOnce
+            results <- mapM (const (takeMVar finished)) atOnce
             [err | (code, _, err) <- results, code /= ExitSuccess] `shouldBe` []
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "donate", "1"] "1.00 added"
 
         it "finishes a join that did not reach the server" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
             port <- freePort
-            refuses w{address = "http://127.0.0.1:" <> show port} "anna" ["join", "--server", "http://127.0.0.1:" <> show port] "nobody listens there"
-            mine <- output w "anna" ["whoami"]
-            says w "anna" ["join", "--server", address w] mine
-            says w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] ""
-            refuses w "anna" ["join", "--server", address w] "already an identity"
+            let nowhere = "http://127.0.0.1:" <> show port
+            refuses w "bruno" ["join", "--server", nowhere, "--group", group] "nobody listens there"
+            asked <- request w "bruno" group []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            shown <- output w "bruno" ["group", "list"]
+            length (filter (group `isInfixOf`) (lines shown)) `shouldBe` 1
+            says w "bruno" ["group", "show"] group
 
         it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
             manager <- Http.newManager Http.defaultManagerSettings
@@ -339,24 +406,32 @@ main = hspec $
                 -- at the limit it is read, and is no signed action
                 (read', _) <- answered (send (of' 65_536))
                 read' `shouldBe` 400
-            anna <- member w "anna"
-            start w anna []
+            _ <- start w "anna" []
+            pure ()
 
         it "lets only allowed people create a group, one each" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
                 let public = servingWith ["--ask-at", "ada@example.org"] port folder
-                    create = ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
-                    refused w who = refuses w who create "by email"
+                    creating = ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+                    refused w who = refuses w who creating "by email"
+                    -- A creation not allowed says which identifier to send
+                    asking w who = do
+                        (code, _, err) <- command w who creating
+                        code `shouldBe` ExitFailure 1
+                        err `shouldSatisfy` ("by email" `isInfixOf`)
+                        -- the identifier comes just before the refusal's name
+                        pure (concat (take 1 (drop 1 (reverse (words err)))))
                     founder w args = readProcess "reactivegas" (["founder"] <> args <> ["--data", folderOf w </> "group.db"]) ""
                 (anna, group) <- public $ \w -> do
-                    (_, anna) <- member w "anna"
-                    _ <- member w "bruno"
-                    refused w "anna"
+                    member w "anna"
+                    member w "bruno"
+                    anna <- asking w "anna"
                     founder w ["allow", anna] >>= (`shouldContain` "can create one group")
                     -- a yes to anna is not one to bruno
-                    refused w "bruno"
-                    group <- last . lines <$> output w "anna" create
+                    other <- asking w "bruno"
+                    other `shouldNotBe` anna
+                    group <- last . lines <$> output w "anna" creating
                     refused w "anna"
                     founder w ["allow", anna] >>= (`shouldContain` "already")
                     refused w "anna"
@@ -365,7 +440,7 @@ main = hspec $
                 public $ \w -> do
                     refused w "anna"
                     refused w "bruno"
-                    founder w ["list"] >>= (`shouldBe` (anna <> "  created " <> group <> "\n"))
+                    founder w ["list"] >>= (`shouldContain` (anna <> "  created " <> group <> "\n"))
                     _ <- output w "anna" ["group", "show"]
                     bruno <- concat . lines <$> output w "bruno" ["whoami"]
                     founder w ["allow", bruno] >>= (`shouldContain` "can create one group")
@@ -385,20 +460,26 @@ main = hspec $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
                 shown <- serving port folder $ \w -> do
-                    [anna, bruno] <- mapM (member w) ["anna", "bruno"]
-                    start w anna [bruno]
+                    _ <- start w "anna" ["bruno"]
                     says w "anna" ["money", "deposit", "bruno", "7"] "7.00 deposited"
                     output w "anna" ["group", "show", "--json"]
                 again <- serving port folder $ \w -> output w "anna" ["group", "show", "--json"]
                 money again `shouldBe` money shown
                 money shown `shouldNotBe` Nothing
-                (code, _, err) <- command (World folder ("http://127.0.0.1:" <> show port)) "anna" ["group", "show"]
+                (code, _, err) <- command (World folder ("http://127.0.0.1:" <> show port) 0) "anna" ["group", "show"]
                 code `shouldBe` ExitFailure 1
                 err `shouldSatisfy` ("nobody listens there" `isInfixOf`)
   where
     money shown = Map.lookup "money" =<< (decode (LB.pack shown) :: Maybe (Map.Map String Value))
 
-data World = World {folderOf :: FilePath, address :: String}
+data World = World
+    { folderOf :: FilePath
+    , address :: String
+    , spare :: PortNumber
+    {- ^ Where somebody can stand between the people and the server, under a
+    name the server takes
+    -}
+    }
 
 withServer :: (World -> IO a) -> IO a
 withServer use =
@@ -413,13 +494,15 @@ serving = servingWith []
 -- | The same, with more settings.
 servingWith :: [String] -> PortNumber -> FilePath -> (World -> IO a) -> IO a
 servingWith more port folder use = do
-    let server =
-            (proc "reactivegas" (["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder] <> more))
+    other <- freePort
+    let named p = ["--name", "127.0.0.1:" <> show p]
+        server =
+            (proc "reactivegas" (["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder] <> named port <> named other <> more))
                 { std_out = CreatePipe
                 }
     withCreateProcess server $ \_ _ _ running -> do
         answering (100 :: Int)
-        use (World folder ("http://127.0.0.1:" <> show port))
+        use (World folder ("http://127.0.0.1:" <> show port) other)
             `finally` (terminateProcess running *> waitForProcess running)
   where
     answering n = do
@@ -446,7 +529,7 @@ data Reading = Fresh | Fails | Stale
 
 lyingThen :: Reading -> World -> Bool -> (Status, ByteString) -> (World -> IO a) -> IO a
 lyingThen reading w forward (status, body) use = do
-    readings <- newMVar (1 :: Int)
+    readings <- newMVar (2 :: Int)
     old <- newMVar Map.empty
     manager <- Http.newManager Http.defaultManagerSettings
     let app req respond = do
@@ -454,7 +537,7 @@ lyingThen reading w forward (status, body) use = do
             let passed = B.unpack (rawPathInfo req)
                 onward = do
                     r <- Http.parseRequest (address w <> passed)
-                    Http.httpLbs r{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = []} manager
+                    Http.httpLbs r{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
                 answerOf r = responseLBS (Http.responseStatus r) [] (Http.responseBody r)
             if passed == "/actions"
                 then do
@@ -464,7 +547,7 @@ lyingThen reading w forward (status, body) use = do
                 else do
                     -- A reading starts with the group and goes on with the
                     -- members' histories
-                    when ("/groups/" `isPrefixOf` passed) $ modifyMVar_ readings (pure . (+ 1))
+                    when ("/groups/" `isPrefixOf` passed && not ("/kel/" `isInfixOf` passed)) $ modifyMVar_ readings (pure . (+ 1))
                     n <- readMVar readings
                     earlier <- Map.lookup passed <$> readMVar old
                     case (if n == 1 then reading else Fresh, earlier) of
@@ -474,8 +557,7 @@ lyingThen reading w forward (status, body) use = do
                             r <- onward
                             modifyMVar_ old (pure . Map.insert passed r)
                             respond (answerOf r)
-    testWithApplication (pure app) $ \port -> do
-        let there = "http://127.0.0.1:" <> show port
+    standing (spare w) app $ \there ->
         moved (address w) there *> use w{address = there} <* moved there (address w)
   where
     moved old new =
@@ -507,10 +589,30 @@ through w quiet before' after' use = do
                 then respond (responseLBS status503 [] "")
                 else do
                     before' req
-                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body} manager
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = kept req} manager
                     after' req
                     respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
-    testWithApplication (pure app) $ \port -> use ("http://127.0.0.1:" <> show port)
+    standing (spare w) app use
+
+-- | The server behind a name it was not given.
+unnamed :: World -> (String -> IO a) -> IO a
+unnamed w use = do
+    port <- freePort
+    through w{spare = port} (const (pure False)) (const (pure ())) (const (pure ())) use
+
+-- | Somebody standing at a port, while the action runs.
+standing :: PortNumber -> Application -> (String -> IO a) -> IO a
+standing port app use = do
+    ready <- newEmptyMVar
+    let settings = Warp.setPort (fromIntegral port) (Warp.setBeforeMainLoop (putMVar ready ()) Warp.defaultSettings)
+    bracket
+        (forkIO (Warp.runSettings settings app))
+        killThread
+        (\_ -> takeMVar ready *> use ("http://127.0.0.1:" <> show port))
+
+-- | The headers a passer-on keeps.
+kept :: Request -> RequestHeaders
+kept = filter ((`notElem` ["Content-Length", "Transfer-Encoding"]) . fst) . requestHeaders
 
 freePort :: IO PortNumber
 freePort = do
@@ -525,8 +627,8 @@ command = commandWith ""
 
 -- | The same, with something typed.
 commandWith :: String -> World -> String -> [String] -> IO (ExitCode, String, String)
-commandWith typed w who args =
-    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) typed
+commandWith input w who args =
+    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) input
 
 output :: World -> String -> [String] -> IO String
 output w who args = do
@@ -543,26 +645,46 @@ refuses w who args want = do
     code `shouldBe` ExitFailure 1
     err `shouldSatisfy` (want `isInfixOf`)
 
--- | Join, and give back the name and the identifier.
-member :: World -> String -> IO (String, String)
-member w name = do
-    _ <- output w name ["join", "--server", address w]
-    i <- output w name ["whoami"]
-    pure (name, concat (lines i))
+-- | Set up on the server of this world.
+member :: World -> String -> IO ()
+member w name = () <$ output w name ["join", "--server", address w]
 
--- | The first creates a group, adds the others, and everybody names everybody.
-start :: World -> (String, String) -> [(String, String)] -> IO ()
-start w first@(founder, _) others = do
-    out <- output w founder ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
-    let group = last (lines out)
-    mapM_ (\(_, i) -> output w founder ["group", "add", i]) others
-    mapM_ (\(o, _) -> output w o ["group", "use", group]) others
+-- | Create a group, and give back its identifier.
+create :: World -> String -> IO String
+create w who =
+    last . lines <$> output w who ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+
+-- | Ask to join a group, and give back the request.
+request :: World -> String -> String -> [String] -> IO String
+request w who group more =
+    last . lines <$> output w who (["join", "--server", address w, "--group", group] <> more)
+
+-- | One's identifier in the group in use.
+identifier :: World -> String -> IO String
+identifier w who = concat . lines <$> output w who ["whoami"]
+
+groupOf :: World -> String -> IO String
+groupOf w who = (!! 1) . words <$> output w who ["group", "show"]
+
+{- | The first creates a group, adds the others, and everybody names
+everybody. Gives back each name with its identifier in the group.
+-}
+start :: World -> String -> [String] -> IO [(String, String)]
+start w founder others = do
+    member w founder
+    group <- create w founder
+    for_ others $ \o -> do
+        member w o
+        asked <- request w o group []
+        says w founder ["group", "add", asked, "--yes"] "is a member"
+    people <- mapM (\p -> (,) p <$> identifier w p) (founder : others)
     sequence_
         [ output w who ["name", i, name]
-        | (who, _) <- first : others
-        , (name, i) <- first : others
+        | (who, _) <- people
+        , (name, i) <- people
         , name /= who
         ]
+    pure people
 
 proposalOf :: World -> String -> IO String
 proposalOf w what = do
@@ -570,3 +692,20 @@ proposalOf w what = do
     case [p | line <- lines shown, what `isInfixOf` line, p : _ <- [words line]] of
         [p] -> pure p
         found -> fail ("proposals to " <> what <> ": " <> show found)
+
+-- | Something done with a password typed twice.
+typed :: World -> String -> String -> [String] -> IO (ExitCode, String, String)
+typed w who password = commandWith (unlines [password, password]) w who
+
+done, stopped :: IO (ExitCode, String, String) -> String -> Expectation
+done r want = do
+    (code, out, err) <- r
+    (code, err) `shouldBe` (ExitSuccess, "")
+    out `shouldSatisfy` (want `isInfixOf`)
+stopped r want = do
+    (code, _, err) <- r
+    code `shouldBe` ExitFailure 1
+    err `shouldSatisfy` (want `isInfixOf`)
+
+serverOf :: World -> [String]
+serverOf w = ["--server", address w]

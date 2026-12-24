@@ -20,6 +20,7 @@ module Reactivegas.Locked (
     Kept (..),
     GroupIdentity (..),
     together,
+    movedTo,
 
     -- * The list of groups
     listPlace,
@@ -57,7 +58,7 @@ import Data.ByteArray.Encoding (Base (Base16), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
-import Data.List (nubBy)
+import Data.List (nub, nubBy)
 import Data.Map.Strict (Map)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
@@ -66,28 +67,37 @@ import Data.Text.Encoding qualified as TE
 import KelGroups.Kel (MemberKel)
 import Reactivegas.Identity (Secret, Seed, derived, publicKeyText, readSecret, secretText, seedFromBytes, signText, signWith, signedByKey, signedText)
 
-{- | The identity a person has in one group: the group, the identifier, and
-the tag its keys come from. A group being founded is named already: it is
-named after its founder.
+{- | The identity a person has in one group: the server of the group, the
+group, the identifier, and the tag its keys come from. A group being founded
+is named already: it is named after its founder.
 -}
 data GroupIdentity = GroupIdentity
-    { group :: Text
+    { server :: Text
+    , group :: Text
     , identity :: Text
     , tag :: Text
     }
     deriving stock (Eq, Show)
 
 instance ToJSON GroupIdentity where
-    toJSON GroupIdentity{group, identity, tag} =
-        object ["group" .= group, "identity" .= identity, "tag" .= tag]
+    toJSON GroupIdentity{server, group, identity, tag} =
+        object ["server" .= server, "group" .= group, "identity" .= identity, "tag" .= tag]
 
 instance FromJSON GroupIdentity where
     parseJSON = withObject "identity in a group" $ \o ->
-        GroupIdentity <$> o .: "group" <*> o .: "identity" <*> o .: "tag"
+        GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag"
 
 -- | Both lists, each identity once, in the order they had.
 together :: [GroupIdentity] -> [GroupIdentity] -> [GroupIdentity]
 together one two = nubBy (\a b -> identity a == identity b) (one <> two)
+
+{- | The groups of a file or a copy, opened with the address of a server: if
+they are all on one server, that is its address now.
+-}
+movedTo :: Text -> [GroupIdentity] -> [GroupIdentity]
+movedTo address groups
+    | length (nub (map server groups)) == 1 = [g{server = address} | g <- groups]
+    | otherwise = groups
 
 -- | What moves: the secrets, the groups and the names given to members.
 data Kept = Kept

@@ -1,12 +1,12 @@
 Usage: reactivegas group use GROUP
 
-Work in a group you were added to
+Choose the group you work in, among yours
 
 Available settings:
   Show this help text
   switch: -h|--help
 
-  The group's identifier
+  The group's identifier, its name, or its first letters
   argument: GROUP
 
 Examples:

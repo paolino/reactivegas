@@ -1,13 +1,18 @@
-Usage: reactivegas group add MEMBER
+Usage: reactivegas group add REQUEST [--yes]
 
-Add a member (any admin)
+Add a member who sent you a request (any admin)
 
 Available settings:
   Show this help text
   switch: -h|--help
 
-  A name you gave, or the first letters of an identifier
-  argument: MEMBER
+  The request they sent, or their identifier
+  argument: REQUEST
+
+  Add without asking again
+  switch: --yes
+  default: False
 
 Examples:
-  reactivegas group add FIQoTLVdsjynrf993UQ0nOBTTSAOFkaUOsM-b5dUA9Sl
+  reactivegas group add reactivegas-request:eyJldmVudCI6...
+  reactivegas group add reactivegas-request:eyJldmVudCI6... --yes
