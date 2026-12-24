@@ -97,7 +97,7 @@ happened r m = case m.what of
   "donation" -> w.donation by
   "share" -> w.shared by
   "pledge" -> w.pledge purchase
-  "pledgeChanged" -> w.changed purchase
+  "pledgeChanged" -> w.changed purchase by
   "pledgeRefused" -> w.refused purchase by
   "cancelled" -> case m.why of
     Just "vote" -> w.cancelledByVote purchase

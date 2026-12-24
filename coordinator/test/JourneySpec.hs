@@ -408,6 +408,7 @@ main = hspec $
             says w "anna" ["purchase", "open", "flour"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "flour", "2"] "pledged"
             says w "anna" ["purchase", "accept", "flour", "bruno"] "accepted"
+            says w "anna" ["purchase", "change", "flour", "3", "--member", "bruno"] "3.00"
             says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
             says w "anna" ["money", "withdraw", "bruno", "1"] "given back"
             says w "anna" ["money", "donate", "7"] "common fund"
@@ -418,7 +419,8 @@ main = hspec $
             take 1 (lines own) `shouldBe` ["Your account: 4.00"]
             rows own
                 `shouldBe` [ "-1.00 4.00 cash given back, recorded by anna"
-                           , "+2.00 5.00 pledge back: flour was cancelled by anna"
+                           , "+3.00 5.00 pledge back: flour was cancelled by anna"
+                           , "-1.00 2.00 pledge to flour changed by anna"
                            , "-2.00 3.00 pledge to flour"
                            , "-25.00 5.00 pledge to oil"
                            , "+30.00 30.00 deposit, recorded by anna"
@@ -436,7 +438,7 @@ main = hspec $
             over <- output w "bruno" ["purchase", "history"]
             map (unwords . words . withoutDay) (lines over)
                 `shouldBe` [ "flour, opened by anna: cancelled by anna on"
-                           , "me 2.00, returned"
+                           , "me 3.00, returned"
                            , "oil, bought by anna: paid 25.00 on"
                            , "me 25.00"
                            ]

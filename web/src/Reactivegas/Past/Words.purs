@@ -21,7 +21,7 @@ type Words =
   , donation :: String -> String
   , shared :: String -> String
   , pledge :: String -> String
-  , changed :: String -> String
+  , changed :: String -> String -> String
   , refused :: String -> String -> String
   , cancelledBy :: String -> String -> String
   , cancelledByVote :: String -> String
@@ -54,14 +54,14 @@ en =
   , donation: \by -> "Donation, recorded by " <> by
   , shared: \by -> "Share of the common fund, recorded by " <> by
   , pledge: \purchase -> "Pledge to " <> purchase
-  , changed: \purchase -> "Pledge to " <> purchase <> " changed"
+  , changed: \purchase by -> "Pledge to " <> purchase <> " changed by " <> by
   , refused: \purchase by -> "Pledge to " <> purchase <> " refused by " <> by
   , cancelledBy: \purchase by -> "Back from " <> purchase <> ", cancelled by " <> by
   , cancelledByVote: \purchase -> "Back from " <> purchase <> ", cancelled after the vote said no"
   , cancelledLeft: \purchase -> "Back from " <> purchase <> ", whose buyer left the group"
   , cancelledNotAdmin: \purchase -> "Back from " <> purchase <> ", whose buyer is no admin any more"
-  , cashOfGone: \who -> "The cash " <> who <> " held, on leaving the group"
-  , cashOfNotAdmin: \who -> "The cash " <> who <> " held, no admin any more"
+  , cashOfGone: \who -> "The group's cash that " <> who <> " held, who left the group"
+  , cashOfNotAdmin: \who -> "The group's cash that " <> who <> " held, who is no admin any more"
   , accountOfGone: \who -> "The account of " <> who <> ", who left the group"
   , overTitle: "Purchases that are over"
   , noneOver: "No purchase is over yet."
@@ -87,14 +87,14 @@ it =
   , donation: \by -> "Donazione, registrata da " <> by
   , shared: \by -> "Quota della cassa comune, registrata da " <> by
   , pledge: \purchase -> "Impegno per " <> purchase
-  , changed: \purchase -> "Impegno per " <> purchase <> " cambiato"
+  , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by
   , refused: \purchase by -> "Impegno per " <> purchase <> " rifiutato da " <> by
-  , cancelledBy: \purchase by -> "Reso da " <> purchase <> ", annullato da " <> by
-  , cancelledByVote: \purchase -> "Reso da " <> purchase <> ", annullato dopo il no del voto"
-  , cancelledLeft: \purchase -> "Reso da " <> purchase <> ": chi comprava ha lasciato il gruppo"
-  , cancelledNotAdmin: \purchase -> "Reso da " <> purchase <> ": chi comprava non è più responsabile"
-  , cashOfGone: \who -> "I contanti che " <> who <> " teneva, lasciando il gruppo"
-  , cashOfNotAdmin: \who -> "I contanti che " <> who <> " teneva, non più responsabile"
+  , cancelledBy: \purchase by -> "Restituito da " <> purchase <> ", annullato da " <> by
+  , cancelledByVote: \purchase -> "Restituito da " <> purchase <> ", annullato dopo il no del voto"
+  , cancelledLeft: \purchase -> "Restituito da " <> purchase <> ": chi comprava ha lasciato il gruppo"
+  , cancelledNotAdmin: \purchase -> "Restituito da " <> purchase <> ": chi comprava non è più responsabile"
+  , cashOfGone: \who -> "I contanti del gruppo che teneva " <> who <> ", che ha lasciato il gruppo"
+  , cashOfNotAdmin: \who -> "I contanti del gruppo che teneva " <> who <> ", che non è più responsabile"
   , accountOfGone: \who -> "Il conto di " <> who <> ", che ha lasciato il gruppo"
   , overTitle: "Acquisti conclusi"
   , noneOver: "Nessun acquisto è ancora concluso."
@@ -104,5 +104,5 @@ it =
   , byVote: "annullato dopo il no del voto"
   , whenLeft: \buyer -> "annullato quando " <> buyer <> " ha lasciato il gruppo"
   , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
-  , returned: \name amount -> name <> ": " <> amount <> " resi"
+  , returned: \name amount -> name <> ": " <> amount <> " restituiti"
   }

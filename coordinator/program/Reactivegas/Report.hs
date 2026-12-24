@@ -189,10 +189,10 @@ accountHistory name day k h = case rows of
         Donated -> "donation" <> recorded
         Shared -> "share of the common fund" <> recorded
         Pledged p -> "pledge to " <> p
-        PledgeChanged p -> "pledge to " <> p <> " changed"
+        PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
         PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
         PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
-        CashTaken x lost -> "cash held by " <> name x <> ", who " <> gone lost
+        CashTaken x lost -> "the group's cash that " <> name x <> " held, who " <> gone lost
         AccountToFund x
             | x == who -> "to the common fund, on leaving the group"
             | otherwise -> "the account of " <> name x <> ", who left the group"

@@ -59,6 +59,10 @@ async (page, people, T) => {
   await press(anna, "oil", T.purchase.pay);
   await said(anna, T.done.paid);
   await purchase("flour", "2");
+  // the buyer changes what was accepted: the line says who did
+  await anna.p.locator(`input[name="accepted-flour-${bruno.id}"]`).fill("3");
+  await press(anna, "flour", T.purchase.changeThis);
+  await said(anna, T.done.pledgeChanged);
   await press(anna, "flour", T.purchase.cancel);
   await said(anna, T.done.cancelled);
   await cash(bruno, "1", T.cash.withdraw, T.done.withdrawn);
@@ -77,18 +81,19 @@ async (page, people, T) => {
   // bruno's own, latest first: the last five show, the older ones are folded
   await again(bruno);
   await call(bruno, anna, "anna");
-  same(await lines(bruno, T.past.title, ".amount"), [100, 100, -100, 200, -200, -2500, 3000].map(signed), "bruno's amounts");
-  same(await lines(bruno, T.past.title, ".after"), [600, 500, 400, 500, 300, 500, 3000].map((c) => T.past.after(T.amount(c))), "bruno's account after each");
-  same((await lines(bruno, T.past.title, ".what")).slice(2, 7), [
+  same(await lines(bruno, T.past.title, ".amount"), [100, 100, -100, 300, -100, -200, -2500, 3000].map(signed), "bruno's amounts");
+  same(await lines(bruno, T.past.title, ".after"), [600, 500, 400, 500, 200, 300, 500, 3000].map((c) => T.past.after(T.amount(c))), "bruno's account after each");
+  same((await lines(bruno, T.past.title, ".what")).slice(2, 8), [
     T.past.withdrawal("anna"),
     T.past.cancelledBy("flour")("anna"),
+    T.past.changed("flour")("anna"),
     T.past.pledge("flour"),
     T.past.pledge("oil"),
     T.past.deposit("anna"),
   ], "what moved bruno's account");
   check((await card(bruno, T.past.title).locator("li:visible").count()) === 5, "the older ones are not folded");
   await card(bruno, T.past.title).locator("summary").click();
-  check((await card(bruno, T.past.title).locator("li:visible").count()) === 7, "the older ones do not open");
+  check((await card(bruno, T.past.title).locator("li:visible").count()) === 8, "the older ones do not open");
   same(await card(bruno, T.account.title).locator(".big").innerText(), T.amount(600), "bruno's account");
 
   // the purchases that are over, for everybody alike
@@ -97,7 +102,7 @@ async (page, people, T) => {
   const flour = await over.nth(0).innerText(), oil = await over.nth(1).innerText();
   // the page writes one's own name as "me"
   const me = "me";
-  for (const part of ["flour", T.past.byBuyer("anna"), T.past.returned(me)(T.amount(200))])
+  for (const part of ["flour", T.past.byBuyer("anna"), T.past.returned(me)(T.amount(300))])
     check(flour.includes(part), "flour lacks " + part + ": " + flour);
   for (const part of ["oil", me + ": " + T.amount(2500)])
     check(oil.includes(part), "oil lacks " + part + ": " + oil);
