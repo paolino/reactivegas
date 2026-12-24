@@ -11,11 +11,10 @@ reads the committed bytes of the vote corpus and its replay context, decodes the
 corpus into a supplied history of production steps, and validates that history
 with the validator `historyRefusal` of `Reactivegas.FiniteHistory`:
 
-* the threshold is the table of the sidecar, validated by `parseContext`
-  (schema, version, corpus digest, authorization token, table rules) and applied
-  through `tableThreshold`; no Lean threshold constant is consulted. A query
-  outside the table's domain is a refusal to validate, never a verdict;
-* the authorization is the always-refuse authorization the sidecar names;
+* the side file is checked by `parseContext` (schema, version, corpus digest,
+  authorization token); the voting threshold is the one the corpus's founding
+  action sets;
+* the authorization is the always-refuse authorization the side file names;
 * three kinds of defect are then planted in that same decoded history and each
   must be refused for its own reason at the step it was planted in: a planted
   post-state, a flipped `accepted`, and an initial aggregate that is not that of
@@ -29,31 +28,28 @@ does not cover it.
 
 namespace Reactivegas.CorpusHistory
 
-/-- The corpus step the validator reads. -/
-def ofVoteStep (st : VoteTraceStep) : HistoryStep :=
-  corpusHistoryStep voteKeys st.signer st.event st.accepted st.state st.change
+/-- The corpus steps the validator reads, each after the state before it. -/
+def ofVoteSteps (prior : KelGroups.GroupState State) :
+    List VoteTraceStep → List HistoryStep
+  | [] => []
+  | st :: rest =>
+      corpusHistoryStep voteKeys prior st.signer st.event st.accepted st.state st.changes
+        :: ofVoteSteps st.state rest
 
-/-- Validate under the sidecar's table. The first size queried outside the
-table's domain is returned beside the verdict. -/
-def validateUnderTable (table : Array Nat) (h : History) :
-    IO (Option HistoryRefusal × Option Nat) := do
-  let firstOut ← IO.mkRef (none : Option Nat)
-  let θ := tableThreshold table firstOut
-  let refusal ← IO.lazyPure (fun _ =>
-    historyRefusal (Fixtures.names voteKeys) θ probeAuth KelGroups.Sovereign.concrete h)
-  return (refusal, ← firstOut.get)
+def validate (h : History) : Option HistoryRefusal :=
+  historyRefusal (Fixtures.names voteKeys) probeAuth KelGroups.Sovereign.concrete
+    Fixtures.skew h
 
 def report (name : String) (pass : Bool) (detail : String) : IO Bool := do
   IO.println s!"HISTORY-VERIFY {name} {if pass then "PASS" else "FAIL"} {detail}"
   return pass
 
 /-- A control passes when the validator refuses the planted history with
-exactly the expected reason and never queried outside the table. -/
-def control (table : Array Nat) (name : String) (planted : History)
-    (expected : HistoryRefusal) : IO Bool := do
-  let (got, out) ← validateUnderTable table planted
-  report name (got == some expected && out.isNone)
-    s!"expected {repr expected}, got {repr got}, outside-table query {out}"
+exactly the expected reason. -/
+def control (name : String) (planted : History) (expected : HistoryRefusal) :
+    IO Bool := do
+  let got := validate planted
+  report name (got == some expected) s!"expected {repr expected}, got {repr got}"
 
 def setAt {α : Type} (i : Nat) (f : α → α) : List α → List α
   | [] => []
@@ -62,40 +58,40 @@ def setAt {α : Type} (i : Nat) (f : α → α) : List α → List α
 def run (corpusBytes sidecarBytes : String) : IO Bool := do
   match parseContext corpusBytes sidecarBytes with
   | .error r => report "validated-vote-corpus" false s!"sidecar refused: {r.1} {r.2}"
-  | .ok table =>
+  | .ok () =>
     match decodeVoteFile corpusBytes with
     | .error e => report "validated-vote-corpus" false s!"corpus does not decode: {e}"
     | .ok (initial, voteSteps) =>
-      let h : History := { initial, steps := voteSteps.map ofVoteStep }
+      let h : History := { initial, steps := ofVoteSteps initial voteSteps }
       let accepted := h.steps.filter (·.accepted)
       let refused := h.steps.filter (fun st => !st.accepted)
-      let (verdict, out) ← validateUnderTable table h
+      let verdict := validate h
       let mut ok ← report "validated-vote-corpus"
-        (verdict.isNone && out.isNone && !accepted.isEmpty && !refused.isEmpty)
-        s!"steps={h.steps.length} accepted={accepted.length} refused={refused.length} domain=0..{table.size - 1} refusal={repr verdict} outside-table-query={out}"
+        (verdict.isNone && !accepted.isEmpty && !refused.isEmpty)
+        s!"steps={h.steps.length} accepted={accepted.length} refused={refused.length} refusal={repr verdict}"
       match h.steps.findIdx? (·.accepted), h.steps.findIdx? (fun st => !st.accepted) with
       | some a, some r =>
-        ok := (← control table "control-planted-post-state"
+        ok := (← control "control-planted-post-state"
           { h with steps := setAt a (fun st =>
               { st with state := { st.state with chain := st.state.chain.tail } }) h.steps }
           (.postStateDiffers a)) && ok
-        ok := (← control table "control-flipped-accepted-true"
+        ok := (← control "control-flipped-accepted-true"
           { h with steps := setAt a (fun st => { st with accepted := false }) h.steps }
           (.appliedButStoredRefused a)) && ok
-        ok := (← control table "control-flipped-accepted-false"
+        ok := (← control "control-flipped-accepted-false"
           { h with steps := setAt r (fun st => { st with accepted := true }) h.steps }
           (.refusedButStoredAccepted r)) && ok
       | _, _ =>
         ok ← report "control-planted-steps" false "the corpus has no accepted or no refused step to plant into"
-      ok := (← control table "control-non-genesis-chain"
+      ok := (← control "control-non-genesis-chain"
         { h with initial := { h.initial with
-            chain := [Fixtures.genesis (identityOf voteKeys "anna")] } }
+            chain := [Fixtures.genesis (identityOf voteKeys "anna") Fixtures.config] } }
         .initialNotEmpty) && ok
-      ok := (← control table "control-non-genesis-live"
+      ok := (← control "control-non-genesis-live"
         { h with initial := { h.initial with appFold := { h.initial.appFold with
             live := [{ questionId := "forged", target := .permission 1, verdict := .positive }] } } }
         .initialNotEmpty) && ok
-      ok := (← control table "control-non-genesis-fund"
+      ok := (← control "control-non-genesis-fund"
         { h with initial := { h.initial with appFold := { h.initial.appFold with
             conti := [(comuneId, 1)] } } }
         .initialNotEmpty) && ok

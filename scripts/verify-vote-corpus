@@ -18,10 +18,10 @@
 #   coverage-discovered    vote-check-coverage-discovered,
 #                          coverage-added-constructor-control
 #   replay-context-sidecar emit-and-compare-sidecar, manifest-lists-sidecar,
-#                          sidecar-shape, provenance-consistent, replay-row-1 .. replay-row-11 (incl. 4b)
-#   policy-rederived-and-witnessed
-#                          policy-witness, policy-rederived,
-#                          policy-rederived-control
+#                          sidecar-shape, provenance-consistent, replay-row-*
+#   founding-rules-witnessed
+#                          founding-rules, vote-check-rule-witness,
+#                          vote-check-live-binding-other-rule
 #   source-inputs-honest   digest-recomputed, projection-committed,
 #                          hermetic-regeneration, added-input-control,
 #                          dependency-input-control, tree-unchanged
@@ -36,6 +36,7 @@ lean=$root/lean
 corpus=$lean/corpus
 exe=$lean/.lake/build/bin/corpusExport
 vote=$corpus/vote.json
+other=$corpus/vote.more-than-half.json
 ctx=$corpus/vote.context.json
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/vote-verify.XXXXXX")
@@ -95,32 +96,35 @@ digest_of() {
 
 # ---- A. vote-corpus-emitted --------------------------------------------------
 mkdir -p "$tmp/emit"
-"$exe" vote emit "$tmp/emit/vote.json" >"$tmp/emit.log" 2>&1
+"$exe" vote emit "$tmp/emit/vote.json" "$tmp/emit/vote.more-than-half.json" >"$tmp/emit.log" 2>&1
 emit_rc=$?
-if [ $emit_rc -ne 0 ] || [ ! -s "$tmp/emit/vote.json" ]; then
+if [ $emit_rc -ne 0 ] || [ ! -s "$tmp/emit/vote.json" ] || [ ! -s "$tmp/emit/vote.more-than-half.json" ]; then
     bad emit-and-compare "exporter 'vote emit' rc=$emit_rc, files written: $(ls "$tmp/emit" | wc -l): $(first_line <"$tmp/emit.log")"
 elif ! cmp -s "$tmp/emit/vote.json" "$vote"; then
     bad emit-and-compare "re-emitted vote.json differs from the committed lean/corpus/vote.json"
+elif ! cmp -s "$tmp/emit/vote.more-than-half.json" "$other"; then
+    bad emit-and-compare "re-emitted vote.more-than-half.json differs from the committed file"
 else
-    ok emit-and-compare "vote.json re-emitted byte-identical to the committed file"
+    ok emit-and-compare "both vote corpora re-emitted byte-identical to the committed files"
 fi
 
 if [ -f "$corpus/corpus.sha256" ] \
     && [ "$(grep -c -E '  corpus/vote\.json$' "$corpus/corpus.sha256")" -eq 1 ] \
+    && [ "$(grep -c -E '  corpus/vote\.more-than-half\.json$' "$corpus/corpus.sha256")" -eq 1 ] \
     && (cd "$lean" && sha256sum -c corpus/corpus.sha256 >"$tmp/manifest.log" 2>&1); then
-    ok manifest-lists-vote-files "$(wc -l <"$corpus/corpus.sha256") manifest lines verified, corpus/vote.json listed"
+    ok manifest-lists-vote-files "$(wc -l <"$corpus/corpus.sha256") manifest lines verified, both vote corpora listed"
 else
-    bad manifest-lists-vote-files "manifest does not list and verify corpus/vote.json"
+    bad manifest-lists-vote-files "manifest does not list and verify both vote corpora"
 fi
 
 # The exporter's own live checks, one tagged line each. A mode that prints
 # nothing passes nothing: every required tag must be present and PASS.
 required_checks=(
-    live-binding wrapper-context nonzero-extent
+    live-binding live-binding-other-rule rule-witness wrapper-context nonzero-extent
     V1-vote-route-observable V2-closure-with-economics V3-franchise-closure-while-active
     journey-lifted lifecycle-rows vote-error-identity-observed coverage-discovered
 )
-"$exe" vote check "$vote" >"$tmp/vote-check.log" 2>&1
+"$exe" vote check "$vote" "$other" >"$tmp/vote-check.log" 2>&1
 check_rc=$?
 for t in "${required_checks[@]}"; do
     if grep -q "^VOTE-CHECK $t PASS" "$tmp/vote-check.log"; then
@@ -131,15 +135,31 @@ for t in "${required_checks[@]}"; do
 done
 [ $check_rc -eq 0 ] || bad vote-check-exit "'vote check' exited $check_rc"
 
-if [ -f "$vote" ] && jq -e '
-      (keys == ["auth","initial","steps"]) and
-      ((.steps | length) > 0) and
-      ([.steps[] | keys] | all(. == ["accepted","change","event","signer","state","voteError"])) and
-      ([.steps[] | select(.accepted == true) | .voteError] | all(. == null))
-    ' "$vote" >/dev/null 2>&1; then
-    ok key-sets "exact key sets on the bytes: wrapper and $(jq '.steps | length' "$vote") steps"
+for f in "$vote" "$other"; do
+    name=$(basename "$f" .json)
+    if [ -f "$f" ] && jq -e '
+          (keys == ["auth","initial","steps"]) and
+          ((.steps | length) > 0) and
+          ([.steps[] | keys] | all(. == ["accepted","changes","event","signer","state","voteError"])) and
+          ([.steps[] | select(.accepted == true) | .voteError] | all(. == null))
+        ' "$f" >/dev/null 2>&1; then
+        ok "key-sets-$name" "exact key sets on the bytes: wrapper and $(jq '.steps | length' "$f") steps"
+    else
+        bad "key-sets-$name" "$f missing or its exact key sets differ"
+    fi
+done
+
+# The two files read without Lean: they are founded with different rules, carry
+# the same later payloads and do not come to the same results.
+results='[.steps[] | [.accepted, [.state.appFold.votes.closed[] | [.questionId, .verdict, .cause]], [.state.appFold.votes.openQuestions[][0]]]]'
+if [ -s "$vote" ] && [ -s "$other" ] \
+    && [ "$(jq -c '.steps[0].event.genesis.threshold' "$vote")" = '{"atLeast":{"den":2,"num":1}}' ] \
+    && [ "$(jq -c '.steps[0].event.genesis.threshold' "$other")" = '{"moreThan":{"den":2,"num":1}}' ] \
+    && [ "$(jq -c '[.steps[1:][] | [.signer, .event]]' "$vote")" = "$(jq -c '[.steps[1:][] | [.signer, .event]]' "$other")" ] \
+    && [ "$(jq -c "$results" "$vote")" != "$(jq -c "$results" "$other")" ]; then
+    ok founding-rules "half of the admins against more than half: same $(jq '.steps | length - 1' "$vote") later payloads, different results"
 else
-    bad key-sets "lean/corpus/vote.json missing or its exact key sets differ"
+    bad founding-rules "the two corpora do not differ in founding rule and results alone"
 fi
 
 # Byte control: one mutated byte must be rejected by each of the three
@@ -149,7 +169,7 @@ vote_legs() { # file -> sets leg_cmp leg_sha leg_check to 0 (accepts) or 1 (reje
     cmp -s "$f" "$tmp/emit/vote.json" && leg_cmp=0 || leg_cmp=1
     want=$(awk '$2 == "corpus/vote.json" { print $1 }' "$corpus/corpus.sha256" 2>/dev/null)
     [ -n "$want" ] && [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$want" ] && leg_sha=0 || leg_sha=1
-    "$exe" vote check "$f" >/dev/null 2>&1 && leg_check=0 || leg_check=1
+    "$exe" vote check "$f" "$other" >/dev/null 2>&1 && leg_check=0 || leg_check=1
 }
 if [ -s "$vote" ]; then
     mkdir -p "$tmp/bc"
@@ -190,24 +210,8 @@ else
     bad coverage-added-constructor-control "rc=$cov_rc: $(first_line <"$tmp/cov-control.log")"
 fi
 
-# ---- D1. policy witness (precondition of every policy control) --------------
-witness_ok=0
-nw=
-sw=
-"$exe" vote witness "$vote" >"$tmp/witness.log" 2>&1
-wit_rc=$?
-if [ $wit_rc -eq 0 ] && line=$(grep '^POLICY-WITNESS step=' "$tmp/witness.log" | head -n 1) \
-    && sw=$(sed -nE 's/.*step=([0-9]+).*/\1/p' <<<"$line") \
-    && nw=$(sed -nE 's/.* n=([0-9]+).*/\1/p' <<<"$line") \
-    && [ -n "$sw" ] && [ -n "${nw:-}" ] && [ "$nw" -ge 1 ]; then
-    witness_ok=1
-    ok policy-witness "$line"
-else
-    bad policy-witness "no collective query at n >= 1 where legacyThreshold and zeroThreshold differ (rc=$wit_rc): $(first_line <"$tmp/witness.log")"
-fi
-
 # ---- C. replay-context-sidecar ----------------------------------------------
-"$exe" vote emit-context "$vote" "$tmp/emit/vote.context.json" "$root" >"$tmp/emit-ctx.log" 2>&1
+"$exe" vote emit-context "$vote" "$other" "$tmp/emit/vote.context.json" "$root" >"$tmp/emit-ctx.log" 2>&1
 emit_ctx_rc=$?
 if [ $emit_ctx_rc -ne 0 ] || [ ! -s "$tmp/emit/vote.context.json" ]; then
     bad emit-and-compare-sidecar "exporter 'vote emit-context' rc=$emit_ctx_rc: $(first_line <"$tmp/emit-ctx.log")"
@@ -224,20 +228,14 @@ else
     bad manifest-lists-sidecar "manifest does not list and verify corpus/vote.context.json"
 fi
 
-if [ -f "$ctx" ] && jq -e --arg h "$(sha256sum "$vote" 2>/dev/null | cut -d' ' -f1)" '
-      (keys == ["corpus","generatedFrom","policies","schema","version"]) and
-      (.schema == "reactivegas.replay-context") and (.version == 1) and
-      (.corpus | keys == ["contentSha256","path"]) and
-      (.corpus.path == "corpus/vote.json") and (.corpus.contentSha256 == $h) and
-      (.policies | keys == ["backdonateAuth","threshold"]) and
-      (.policies.threshold | keys == ["label","source","table"]) and
-      (.policies.threshold.label == "legacyThreshold") and
-      (.policies.threshold.source.declaration == "KelGroups.Vote.legacyThreshold") and
-      (.policies.threshold.table as $t
-        | ($t | length) > 0
-        and ([$t[] | length == 2 and (.[0] | type == "number") and (.[1] | type == "number")
-                     and (.[0] >= 0) and (.[1] >= 0) and (.[0] == (.[0] | floor)) and (.[1] == (.[1] | floor))] | all)
-        and ([$t[] | .[0]] == [range(0; $t | length)])) and
+if [ -f "$ctx" ] && jq -e --arg h "$(sha256sum "$vote" 2>/dev/null | cut -d' ' -f1)" \
+    --arg o "$(sha256sum "$other" 2>/dev/null | cut -d' ' -f1)" '
+      (keys == ["corpora","generatedFrom","policies","schema","version"]) and
+      (.schema == "reactivegas.replay-context") and (.version == 2) and
+      ([.corpora[] | keys] | all(. == ["contentSha256","path"])) and
+      (.corpora == [{path: "corpus/vote.json", contentSha256: $h},
+                    {path: "corpus/vote.more-than-half.json", contentSha256: $o}]) and
+      (.policies | keys == ["backdonateAuth"]) and
       (.policies.backdonateAuth.semantics == "always-refuse") and
       (.policies.backdonateAuth.label == "probeAuth") and
       (.policies.backdonateAuth.source.declaration == "Reactivegas.probeAuth") and
@@ -245,7 +243,7 @@ if [ -f "$ctx" ] && jq -e --arg h "$(sha256sum "$vote" 2>/dev/null | cut -d' ' -
       (.generatedFrom.exporter == "Reactivegas.CorpusExport") and
       (.generatedFrom.sourceInputDigest | test("^[0-9a-f]{64}$"))
     ' "$ctx" >/dev/null 2>&1; then
-    ok sidecar-shape "schema, keys, contentSha256 binding and canonical table per the replay-context contract"
+    ok sidecar-shape "schema, keys and both contentSha256 bindings per the replay-context contract"
 else
     bad sidecar-shape "lean/corpus/vote.context.json missing or not the contract's sidecar"
 fi
@@ -253,7 +251,7 @@ fi
 # Provenance is never evidence, but a stale one misleads: each recorded Git blob
 # id must be what git computes for the recorded path in the working tree.
 prov_bad=
-for decl in threshold backdonateAuth; do
+for decl in backdonateAuth; do
     p=$(jq -r ".policies.$decl.source.path // empty" "$ctx" 2>/dev/null)
     oid=$(jq -r ".policies.$decl.source.gitBlobOid // empty" "$ctx" 2>/dev/null)
     [ -n "$p" ] && [ -n "$oid" ] && [ "$(git -C "$root" hash-object -- "$p" 2>/dev/null)" = "$oid" ] \
@@ -265,14 +263,14 @@ else
     bad provenance-consistent "recorded Git blob id differs from the file for:$prov_bad"
 fi
 
-# replay_row <n> <sidecar> <expected rc> <required tag> [required text]
+# replay_row <n> <corpus> <sidecar> <expected rc> <required tag> [required text]
 replay_row() {
-    local n=$1 file=$2 want_rc=$3 tag=$4 text=${5:-} out rc
-    if [ ! -s "$file" ]; then
-        bad "replay-row-$n" "no context file to replay with"
+    local n=$1 corpus_file=$2 file=$3 want_rc=$4 tag=$5 text=${6:-} out rc
+    if [ ! -s "$file" ] || [ ! -s "$corpus_file" ]; then
+        bad "replay-row-$n" "no corpus or context file to replay with"
         return
     fi
-    out=$("$exe" vote replay "$vote" "$file" 2>&1)
+    out=$("$exe" vote replay "$corpus_file" "$file" 2>&1)
     rc=$?
     printf '%s\n' "$out" >"$tmp/replay-$n.log"
     if [ $rc -eq "$want_rc" ] && grep -q "$tag" "$tmp/replay-$n.log" \
@@ -282,103 +280,72 @@ replay_row() {
         bad "replay-row-$n" "expected exit $want_rc with '$tag'${text:+ and '$text'}; got exit $rc: $(first_line <"$tmp/replay-$n.log")"
     fi
 }
-# mutate <name> <jq filter | sed expression> -> $tmp/ctx/<name>.json, refusing a no-op
+# mutate <name> <jq filter> -> $tmp/ctx/<name>.json, refusing a no-op
 mutate() {
-    local name=$1 mode=$2 expr=$3
+    local name=$1 expr=$2
     mkdir -p "$tmp/ctx"
     if [ ! -s "$ctx" ]; then : >"$tmp/ctx/$name.json"; return; fi
-    if [ "$mode" = jq ]; then
-        jq -c "$expr" "$ctx" >"$tmp/ctx/$name.json" 2>/dev/null || : >"$tmp/ctx/$name.json"
-    else
-        sed -E "$expr" "$ctx" >"$tmp/ctx/$name.json"
-    fi
+    jq -c "$expr" "$ctx" >"$tmp/ctx/$name.json" 2>/dev/null || : >"$tmp/ctx/$name.json"
     if cmp -s "$ctx" "$tmp/ctx/$name.json"; then
         : >"$tmp/ctx/$name.json"
         echo "mutation $name did not apply" >&2
     fi
 }
-
-# Row 1: no mutation.
-replay_row 1 "$ctx" 0 '^REPLAY OK'
-
-# Row 2: the table becomes zeroThreshold over the same domain.
-mutate row2 jq '.policies.threshold.table |= map([.[0], 0])'
-if [ $witness_ok -eq 1 ]; then
-    replay_row 2 "$tmp/ctx/row2.json" 12 '^CONFORMANCE MISMATCH' "step=$sw"
-else
-    bad replay-row-2 "blocked: corpus inadequate as a policy witness"
-fi
-
-# Row 3: one character of contentSha256 corrupted.
-mutate row3 jq '.corpus.contentSha256 |= ((if .[0:1] == "0" then "1" else "0" end) + .[1:])'
-replay_row 3 "$tmp/ctx/row3.json" 10 '^PRE-REPLAY REFUSAL' 'digest'
-
-# Row 4: truncate to a valid prefix {0..n-1} strictly below the witnessed n.
-if [ $witness_ok -eq 1 ]; then
-    mutate row4 jq ".policies.threshold.table |= .[0:$nw]"
-    out=$("$exe" vote replay "$vote" "$tmp/ctx/row4.json" 2>&1)
-    rc=$?
-    printf '%s\n' "$out" >"$tmp/replay-4.log"
-    valid_line=$(grep -n '^CONTEXT VALID' "$tmp/replay-4.log" | head -n 1 | cut -d: -f1)
-    abort_line=$(grep -n '^RUNTIME ABORT' "$tmp/replay-4.log" | head -n 1 | cut -d: -f1)
-    if [ $rc -eq 11 ] && [ -n "$valid_line" ] && [ -n "$abort_line" ] && [ "$valid_line" -lt "$abort_line" ] \
-        && grep -q "^RUNTIME ABORT.* n=$nw[ ,]" "$tmp/replay-4.log" \
-        && grep -q 'no full-conformance claim' "$tmp/replay-4.log" \
-        && ! grep -q -e '^PRE-REPLAY REFUSAL' -e '^REPLAY OK' "$tmp/replay-4.log"; then
-        ok replay-row-4 "context valid, then abort at the point of query n=$nw (witness step $sw), exit 11: $(grep '^RUNTIME ABORT' "$tmp/replay-4.log" | first_line)"
-    else
-        bad replay-row-4 "expected CONTEXT VALID then RUNTIME ABORT at n=$nw, exit 11; got exit $rc: $(first_line <"$tmp/replay-4.log")"
+# founding <name> <sed expression> -> a copy of vote.json whose founding action
+# was rewritten, and a side file bound to its bytes, so the digest check stays
+# out of the way of what is being judged
+founding() {
+    local name=$1 expr=$2 h
+    mkdir -p "$tmp/ctx"
+    sed "$expr" "$vote" >"$tmp/ctx/$name.corpus.json"
+    if cmp -s "$vote" "$tmp/ctx/$name.corpus.json"; then
+        : >"$tmp/ctx/$name.corpus.json"
+        echo "mutation $name did not apply" >&2
     fi
-else
-    bad replay-row-4 "blocked: corpus inadequate as a policy witness"
-fi
+    h=$(sha256sum "$tmp/ctx/$name.corpus.json" | cut -d' ' -f1)
+    jq -c --arg h "$h" '.corpora[0].contentSha256 = $h' "$ctx" >"$tmp/ctx/$name.json" 2>/dev/null \
+        || : >"$tmp/ctx/$name.json"
+}
 
+# Row 1: no mutation, both corpora.
+replay_row 1 "$vote" "$ctx" 0 '^REPLAY OK'
+replay_row 1-other-rule "$other" "$ctx" 0 '^REPLAY OK'
 
-# Row 4b: the same truncation at a size first reached after step 0 (the franchise
-# grew by an admission). Every earlier step stays inside the domain, so the abort
-# must report that later step and a non-empty checked prefix; a check made on the
-# initial state alone would abort at step 0 instead.
-late_line=$(grep '^POLICY-LATE-QUERY step=' "$tmp/witness.log" | head -n 1)
-ls_=$(sed -nE 's/.*step=([0-9]+).*/\1/p' <<<"$late_line")
-ln_=$(sed -nE 's/.* n=([0-9]+).*/\1/p' <<<"$late_line")
-if [ $witness_ok -eq 1 ] && [ -n "$ls_" ] && [ -n "$ln_" ] && [ "$ls_" -ge 1 ] && [ "$ln_" -ge 1 ]; then
-    mutate row4b jq ".policies.threshold.table |= .[0:$ln_]"
-    out=$("$exe" vote replay "$vote" "$tmp/ctx/row4b.json" 2>&1)
-    rc=$?
-    printf '%s\n' "$out" >"$tmp/replay-4b.log"
-    if [ $rc -eq 11 ] && grep -q '^CONTEXT VALID' "$tmp/replay-4b.log" \
-        && grep -q "^RUNTIME ABORT.* n=$ln_[ ,].* at step $ls_;" "$tmp/replay-4b.log" \
-        && grep -q "the $ls_ steps before it" "$tmp/replay-4b.log" \
-        && grep -q 'no full-conformance claim' "$tmp/replay-4b.log" \
-        && ! grep -q -e '^PRE-REPLAY REFUSAL' -e '^REPLAY OK' "$tmp/replay-4b.log"; then
-        ok replay-row-4b "abort at the later query n=$ln_ at step $ls_ with a checked prefix of $ls_ steps, exit 11"
-    else
-        bad replay-row-4b "expected RUNTIME ABORT at n=$ln_ at step $ls_ (prefix $ls_ steps), exit 11; got exit $rc: $(grep '^RUNTIME ABORT' "$tmp/replay-4b.log" | first_line)"
-    fi
-else
-    bad replay-row-4b "corpus exhibits no collective query first reached after step 0: inadequate for the point-of-query control (${late_line:-no POLICY-LATE-QUERY line})"
-fi
-# Row 5: a duplicated key.
-mutate row5 jq '.policies.threshold.table |= (.[0:2] + [.[1]] + .[2:])'
-replay_row 5 "$tmp/ctx/row5.json" 10 '^PRE-REPLAY REFUSAL' 'duplicate-key'
+# Row 2: the founding action of the stored steps carries the other rule.
+founding row2 '0,/"atLeast":{"den":2,"num":1}/s//"moreThan":{"den":2,"num":1}/'
+replay_row 2 "$tmp/ctx/row2.corpus.json" "$tmp/ctx/row2.json" 12 '^CONFORMANCE MISMATCH' 'step=0'
 
-# Row 6: one table value written as a float.
-mutate row6 sed 's/\[3,2\]/[3,2.0]/'
-replay_row 6 "$tmp/ctx/row6.json" 10 '^PRE-REPLAY REFUSAL' 'non-integer'
+# Row 3: one character of a contentSha256 corrupted.
+mutate row3 '.corpora[0].contentSha256 |= ((if .[0:1] == "0" then "1" else "0" end) + .[1:])'
+replay_row 3 "$vote" "$tmp/ctx/row3.json" 10 '^PRE-REPLAY REFUSAL' 'digest'
+
+# Rows 4 and 4b truncated a threshold table. There is no table: the founding
+# rule has a value for every number of voters. In their place, a founding rule of
+# no known kind is refused before the first step.
+founding row4 '0,/"atLeast":{"den":2,"num":1}/s//"exactly":{"den":2,"num":1}/'
+replay_row 4 "$tmp/ctx/row4.corpus.json" "$tmp/ctx/row4.json" 10 '^PRE-REPLAY REFUSAL' 'rule=founding-rule .*not a known rule'
+
+# Row 5: a founding rule that asks for more approvals than there are voters.
+founding row5 '0,/"atLeast":{"den":2,"num":1}/s//"atLeast":{"den":2,"num":3}/'
+replay_row 5 "$tmp/ctx/row5.corpus.json" "$tmp/ctx/row5.json" 10 '^PRE-REPLAY REFUSAL' 'rule=founding-rule .*not a rule a group can have'
+
+# Row 6: a whole number of a founding rule written as a float.
+founding row6 '0,/"atLeast":{"den":2,"num":1}/s//"atLeast":{"den":2.0,"num":1}/'
+replay_row 6 "$tmp/ctx/row6.corpus.json" "$tmp/ctx/row6.json" 10 '^PRE-REPLAY REFUSAL' 'rule=founding-rule .*whole numbers'
 
 # Row 7: an auth semantics token the replayer does not implement.
-mutate row7 jq '.policies.backdonateAuth.semantics = "sometimes-refuse"'
-replay_row 7 "$tmp/ctx/row7.json" 10 '^PRE-REPLAY REFUSAL' 'semantics'
+mutate row7 '.policies.backdonateAuth.semantics = "sometimes-refuse"'
+replay_row 7 "$vote" "$tmp/ctx/row7.json" 10 '^PRE-REPLAY REFUSAL' 'semantics'
 
 # Row 8: label only: it has no operative force.
-mutate row8 jq '.policies.threshold.label = "zeroThreshold"'
-replay_row 8 "$tmp/ctx/row8.json" 0 '^REPLAY OK'
+mutate row8 '.policies.backdonateAuth.label = "renamed"'
+replay_row 8 "$vote" "$tmp/ctx/row8.json" 0 '^REPLAY OK'
 
 # Row 9: restore byte-identical.
 if [ -s "$ctx" ]; then
     cp "$ctx" "$tmp/ctx/row9.json"
     if cmp -s "$ctx" "$tmp/ctx/row9.json"; then
-        replay_row 9 "$tmp/ctx/row9.json" 0 '^REPLAY OK'
+        replay_row 9 "$vote" "$tmp/ctx/row9.json" 0 '^REPLAY OK'
     else
         bad replay-row-9 "restored copy is not byte-identical"
     fi
@@ -387,53 +354,11 @@ else
 fi
 
 # Rows 10 and 11 (taxonomy, not contract rows): unrecognised schema and version.
-mutate row10 jq '.schema = "reactivegas.other"'
-replay_row 10 "$tmp/ctx/row10.json" 10 '^PRE-REPLAY REFUSAL' 'schema'
-mutate row11 jq '.version = 2'
-replay_row 11 "$tmp/ctx/row11.json" 10 '^PRE-REPLAY REFUSAL' 'version'
+mutate row10 '.schema = "reactivegas.other"'
+replay_row 10 "$vote" "$tmp/ctx/row10.json" 10 '^PRE-REPLAY REFUSAL' 'schema'
+mutate row11 '.version = 3'
+replay_row 11 "$vote" "$tmp/ctx/row11.json" 10 '^PRE-REPLAY REFUSAL' 'version'
 
-# ---- D2. policy re-derived from the live declaration ------------------------
-"$exe" vote policy "$ctx" >"$tmp/policy.log" 2>&1
-pol_rc=$?
-if [ $pol_rc -eq 0 ] && grep -q '^POLICY-REDERIVED' "$tmp/policy.log"; then
-    ok policy-rederived "$(grep '^POLICY-REDERIVED' "$tmp/policy.log" | first_line)"
-else
-    bad policy-rederived "rc=$pol_rc: $(first_line <"$tmp/policy.log")"
-fi
-# Every domain point read from the sidecar bytes, mutated in turn (value + 1, the
-# table staying canonical, label and provenance as written), must be rejected by
-# the re-derivation alone and the rejection must name that point. The quantifier
-# refuses an empty extent, and that refusal is itself shown on a sidecar whose
-# table is empty.
-policy_points_control() { # sidecar -> 0 only when every point was rejected at its own index
-    local file=$1 k i out rc
-    k=$(jq -r '.policies.threshold.table | length' "$file" 2>/dev/null) || return 1
-    [ -n "$k" ] && [ "$k" -ge 1 ] 2>/dev/null || { echo "extent=0"; return 1; }
-    mkdir -p "$tmp/pts"
-    for ((i = 0; i < k; i++)); do
-        jq -c ".policies.threshold.table[$i][1] += 1" "$file" >"$tmp/pts/p$i.json" 2>/dev/null || { echo "point $i: mutation failed"; return 1; }
-        cmp -s "$file" "$tmp/pts/p$i.json" && { echo "point $i: mutation did not apply"; return 1; }
-        out=$("$exe" vote policy "$tmp/pts/p$i.json" 2>&1)
-        rc=$?
-        if [ $rc -eq 0 ] || ! grep -q "^POLICY-MISMATCH n=$i " <<<"$out"; then
-            echo "point $i not rejected at n=$i (rc=$rc): $(first_line <<<"$out")"
-            return 1
-        fi
-    done
-    echo "points=$k"
-}
-if [ -s "$ctx" ]; then
-    ctl_out=$(policy_points_control "$ctx"); ctl_rc=$?
-    jq -c '.policies.threshold.table = []' "$ctx" >"$tmp/ctx/policy-empty.json" 2>/dev/null
-    empty_out=$(policy_points_control "$tmp/ctx/policy-empty.json"); empty_rc=$?
-    if [ $ctl_rc -eq 0 ] && [ $empty_rc -ne 0 ] && [ $pol_rc -eq 0 ]; then
-        ok policy-rederived-control "each of the ${ctl_out#points=} domain points mutated in turn is rejected at its own index; the unchanged table is accepted; an empty extent is refused ($empty_out)"
-    else
-        bad policy-rederived-control "real sidecar: rc=$ctl_rc ${ctl_out}; emptied table: rc=$empty_rc ${empty_out}; unchanged table rc=$pol_rc"
-    fi
-else
-    bad policy-rederived-control "no sidecar to mutate"
-fi
 # ---- E. source-inputs-honest -------------------------------------------------
 shell_digest=$(digest_of "$root" 2>"$tmp/digest.err") || shell_digest=
 lean_digest=$("$exe" vote digest "$root" 2>"$tmp/digest-lean.err") || lean_digest=
@@ -487,16 +412,19 @@ hermetic() {
         lake build corpusExport >"$h/build.log" 2>&1) || { echo "hermetic: build failed: $(tail -n 3 "$h/build.log" | tr '\n' ' ')" >&2; return 2; }
     (cd "$h/lean" \
         && env -i PATH="$PATH" HOME="$h/home" \
-            ./.lake/build/bin/corpusExport vote emit "$h/out/vote.json" >"$h/emit.log" 2>&1 \
+            ./.lake/build/bin/corpusExport vote emit "$h/out/vote.json" "$h/out/vote.more-than-half.json" >"$h/emit.log" 2>&1 \
         && env -i PATH="$PATH" HOME="$h/home" \
-            ./.lake/build/bin/corpusExport vote emit-context "$h/out/vote.json" "$h/out/vote.context.json" "$h" \
+            ./.lake/build/bin/corpusExport vote emit-context "$h/out/vote.json" "$h/out/vote.more-than-half.json" "$h/out/vote.context.json" "$h" \
             >>"$h/emit.log" 2>&1) \
         || { echo "hermetic: emit failed: $(first_line <"$h/emit.log")" >&2; return 2; }
-    cmp -s "$h/out/vote.json" "$expected/vote.json" && cmp -s "$h/out/vote.context.json" "$expected/vote.context.json"
+    cmp -s "$h/out/vote.json" "$expected/vote.json" \
+        && cmp -s "$h/out/vote.more-than-half.json" "$expected/vote.more-than-half.json" \
+        && cmp -s "$h/out/vote.context.json" "$expected/vote.context.json"
 }
 
 mkdir -p "$tmp/committed"
 cp "$vote" "$tmp/committed/vote.json" 2>/dev/null
+cp "$other" "$tmp/committed/vote.more-than-half.json" 2>/dev/null
 cp "$ctx" "$tmp/committed/vote.context.json" 2>/dev/null
 hermetic_real_ok=0
 if hermetic "$root" "$tmp/committed" 2>"$tmp/hermetic.err"; then
@@ -526,8 +454,8 @@ added_input() { # name, input file relative to lean/, what the input is
             stage=emit
             mkdir -p "$ctl/full"
             if (cd "$ctl/lean" \
-                && ./.lake/build/bin/corpusExport vote emit "$ctl/full/vote.json" >"$ctl/full.log" 2>&1 \
-                && ./.lake/build/bin/corpusExport vote emit-context "$ctl/full/vote.json" "$ctl/full/vote.context.json" "$ctl" \
+                && ./.lake/build/bin/corpusExport vote emit "$ctl/full/vote.json" "$ctl/full/vote.more-than-half.json" >"$ctl/full.log" 2>&1 \
+                && ./.lake/build/bin/corpusExport vote emit-context "$ctl/full/vote.json" "$ctl/full/vote.more-than-half.json" "$ctl/full/vote.context.json" "$ctl" \
                     >>"$ctl/full.log" 2>&1) \
                 && grep -q 'an input the projection does not name' "$ctl/full/vote.json"; then
                 stage=hermetic

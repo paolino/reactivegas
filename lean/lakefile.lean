@@ -25,10 +25,10 @@ umbrella, whose export set is frozen. -/
 lean_lib ReactivegasContract where
   srcDir := "."
   -- While the witnesses move to the group rules, only the ported ones are
-  -- built. To restore: Digest, PolicyCheck, Mirrors are ported; FiniteHistory,
+  -- built. To restore: Digest and Mirrors are ported; FiniteHistory,
   -- Lifecycle, CompositionRoot, CompositionRefund, CompositionRetention,
   -- CompositionTests and VoteWitnesses are not.
-  roots := #[`Reactivegas.ContractTests, `Reactivegas.Digest, `Reactivegas.PolicyCheck,
+  roots := #[`Reactivegas.ContractTests, `Reactivegas.Digest,
     `Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund,
     `Reactivegas.Mirrors]
 

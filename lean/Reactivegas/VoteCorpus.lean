@@ -15,13 +15,14 @@ lifted onto it with the same question names where they carry over.
 
 ## Refusal identity
 
-At the production step every refused vote event is `StepError.rejected`
-(`voteApply`), so the identity of the refusal is not observable there. Each step
+A vote event the money rules refuse is refused by the server and not recorded,
+and every such refusal is `StepError.rejected` (`voteApply`). Each step
 therefore records `voteError`: the `VoteError` that
 `KelGroups.Vote.applyVoteEventChecked` returns on the arguments `voteApply`
-receives for that step (view before the step, the payload's votes, the signer,
-the vote event). A refusal that never reaches the vote machine (a signer
-kelgroups refuses, an `openBound` that cannot be bound) records `none`.
+receives for that step: the view the signer acts in, the votes after what had
+passed by then, the signer, the vote event and the threshold of the group's
+settings. A refusal that never reaches the vote machine (a signer who is not a
+member, an `openBound` that cannot be bound) records `none`.
 
 ## Coverage over discovered extents
 
@@ -40,23 +41,30 @@ deriving instance Lean.ToJson, Lean.FromJson for KelGroups.Vote.VoteError
 /-! ## Steps -/
 
 /-- One stored step: the signed payload, whether it was accepted, the complete
-aggregate after it, the membership change, and the `VoteError` the vote machine
+aggregate after it, the membership changes, and the `VoteError` the vote machine
 returned when it refused a vote event. -/
 structure VoteTraceStep where
   signer : KelGroups.Key
   event : KelGroups.Sovereign.Payload
   accepted : Bool
   state : KelGroups.GroupState State
-  change : Option KelGroups.BaseChange
+  changes : List KelGroups.BaseChange
   voteError : Option KelGroups.Vote.VoteError
 deriving Repr, DecidableEq, BEq, Lean.ToJson, Lean.FromJson
 
 def voteKeys : List KelGroups.Key :=
   ["anna", "bruno", "elena", "dora", "carlo", "zed"]
 
-def voteView (θ : KelGroups.Vote.Threshold) (gs : KelGroups.GroupState State) :
-    KelGroups.GroupView :=
-  KelGroups.groupView (integration (Fixtures.names voteKeys) θ probeAuth) gs
+def voteIntegration : KelGroups.Integration State AppEvent StepError :=
+  Fixtures.integrationOf (Fixtures.names voteKeys)
+
+/-- The view of the group as of its last recorded action. -/
+def voteView (gs : KelGroups.GroupState State) : KelGroups.GroupView :=
+  KelGroups.groupView voteIntegration gs
+
+/-- The threshold of the group's settings. -/
+def voteThreshold (gs : KelGroups.GroupState State) : KelGroups.Vote.Threshold :=
+  (KelGroups.groupOf voteIntegration gs.chain).config.threshold.count
 
 /-- The application event a payload carries, if it carries one. -/
 def appOf : KelGroups.Sovereign.Payload → Option AppEvent
@@ -76,41 +84,47 @@ def voteEventOfApp (s : State) : AppEvent → Option KelGroups.Vote.VoteEvent
   | _ => none
 
 /-- The vote machine's refusal for this step, on the exact arguments
-`voteApply` receives: only an application event of a current member reaches
+`voteApply` would receive: only an application event of a current member reaches
 it. -/
-def voteErrorOf (θ : KelGroups.Vote.Threshold) (gs : KelGroups.GroupState State)
-    (signer : KelGroups.Key) (event : KelGroups.Sovereign.Payload) :
-    Option KelGroups.Vote.VoteError :=
+def voteErrorOf (gs : KelGroups.GroupState State) (signer : KelGroups.Key)
+    (event : KelGroups.Sovereign.Payload) : Option KelGroups.Vote.VoteError :=
   match appOf event with
   | some event =>
-      if KelGroups.GroupView.isMember signer (voteView θ gs) then
-        match voteEventOfApp gs.appFold event with
+      let action := corpusAction voteKeys gs signer (Fixtures.app event)
+      let brought := KelGroups.stepped voteIntegration gs.chain action
+      let view := KelGroups.keyedView voteIntegration.name brought.view
+      let s := KelGroups.told voteIntegration brought.passed gs.appFold
+      if KelGroups.GroupView.isMember signer view then
+        match voteEventOfApp s event with
         | some voteEvent =>
-            match KelGroups.Vote.applyVoteEventChecked θ (voteView θ gs)
-                gs.appFold.votes signer voteEvent with
+            match KelGroups.Vote.applyVoteEventChecked brought.threshold.count view
+                s.votes signer voteEvent with
             | .error err => some err
             | .ok _ => none
         | none => none
       else none
   | none => none
 
-def snapshotVoteStep (θ : KelGroups.Vote.Threshold) (gs : KelGroups.GroupState State)
-    (signer : KelGroups.Key) (event : KelGroups.Sovereign.Payload) : VoteTraceStep :=
-  let out := corpusStep voteKeys θ gs signer event
-  { signer, event, accepted := out.2.1, state := out.1, change := out.2.2
-    voteError := if out.2.1 then none else voteErrorOf θ gs signer event }
+def snapshotVoteStep (gs : KelGroups.GroupState State) (signer : KelGroups.Key)
+    (event : KelGroups.Sovereign.Payload) : VoteTraceStep :=
+  let out := corpusStep voteKeys gs signer event
+  { signer, event, accepted := out.2.1, state := out.1, changes := out.2.2
+    voteError := if out.2.1 then none else voteErrorOf gs signer event }
 
-def emitVoteSteps (θ : KelGroups.Vote.Threshold) (gs : KelGroups.GroupState State) :
+def emitVoteSteps (gs : KelGroups.GroupState State) :
     List (KelGroups.Key × KelGroups.Sovereign.Payload) → List VoteTraceStep
   | [] => []
   | signed :: rest =>
-      let step := snapshotVoteStep θ gs signed.1 signed.2
-      step :: emitVoteSteps θ step.state rest
+      let step := snapshotVoteStep gs signed.1 signed.2
+      step :: emitVoteSteps step.state rest
 
 /-! ## The corpus
 
-`anna` founds the group and makes `bruno` and `elena` responsabili, so the
-threshold under `legacyThreshold` is two; `dora` is a member without that role.
+`anna` founds the group, whose questions are decided by half the admins rounded
+up, and makes `bruno` and `elena` responsabili, so the threshold is two;
+`dora` is a member without that role. A grant and a removal are proposed and
+approved; where the admin concerned approves, they do so first, so that the
+count does not depend on whether their approval counts.
 `anna` takes in cash for `dora` and `bruno`. A fourth responsabile (`carlo`)
 is added and granted part-way, so the franchise the threshold is applied to
 grows from three to four. Every step is a signed action of the production
@@ -134,11 +148,14 @@ step:
 
 def voteCorpusInitial : KelGroups.GroupState State := Fixtures.empty
 
-def voteCorpusEvents : List (KelGroups.Key × KelGroups.Sovereign.Payload) :=
+def voteCorpusEventsUnder (rule : KelGroups.Sovereign.ThresholdRule) :
+    List (KelGroups.Key × KelGroups.Sovereign.Payload) :=
   let app := Fixtures.app
-  [ ("anna", .genesis)
-  , ("anna", .add 2), ("anna", .grant 2)
-  , ("anna", .add 3), ("anna", .grant 3)
+  [ ("anna", .genesis { Fixtures.config with threshold := rule })
+  , ("anna", .add 2), ("anna", .propose (.grant 2))
+  , ("anna", Fixtures.approveNewest)
+  , ("anna", .add 3), ("anna", .propose (.grant 3))
+  , ("bruno", Fixtures.approveNewest)
   , ("anna", .add 4)
   , ("anna", app (.deposit "dora" 100))
   , ("anna", app (.deposit "bruno" 60))
@@ -183,32 +200,73 @@ def voteCorpusEvents : List (KelGroups.Key × KelGroups.Sovereign.Payload) :=
   , ("dora", app (.pledge "dora" 3 10))
   , ("anna", app (.acceptPledge "dora" 3))
   , ("anna", .add 5)
-  , ("anna", .grant 5)
+  , ("anna", .propose (.grant 5))
+  , ("bruno", Fixtures.approveNewest)
+  , ("elena", Fixtures.approveNewest)
   , ("elena", app (.openBound "q:franchise" .collective (.permission 3)))
   , ("carlo", app (.cast "q:franchise" .assent))
-  , ("anna", .remove 2)
-  , ("anna", .remove 5)
+  , ("anna", .propose (.remove 2))
+  , ("elena", Fixtures.approveNewest)
+  , ("carlo", Fixtures.approveNewest)
+  , ("anna", .propose (.remove 5))
+  , ("carlo", Fixtures.approveNewest)
+  , ("elena", Fixtures.approveNewest)
   , ("anna", app (.openQuestion "q:resto" .collective))
   , ("anna", app (.grantPermission 3))
   ]
 
-/-- The corpus under a threshold policy. Generation binds `legacyThreshold`;
-a replayer binds whatever its context table says. -/
-def emitVoteCorpus (θ : KelGroups.Vote.Threshold) : List VoteTraceStep :=
-  emitVoteSteps θ voteCorpusInitial voteCorpusEvents
+/-- The rule the corpus's group is founded with: half the voters rounded up. -/
+def voteRule : KelGroups.Sovereign.ThresholdRule := .atLeast 1 2
 
-/-- Replay stored steps from `gs` under `θ`: the index of the first step that
+/-- The rule of the second corpus: more than half the voters. -/
+def strictVoteRule : KelGroups.Sovereign.ThresholdRule := .moreThan 1 2
+
+def voteCorpusEvents : List (KelGroups.Key × KelGroups.Sovereign.Payload) :=
+  voteCorpusEventsUnder voteRule
+
+/-- The corpus. -/
+def emitVoteCorpus : List VoteTraceStep :=
+  emitVoteSteps voteCorpusInitial voteCorpusEvents
+
+/-- The same signed payloads in a group founded with the other rule. -/
+def emitStrictVoteCorpus : List VoteTraceStep :=
+  emitVoteSteps voteCorpusInitial (voteCorpusEventsUnder strictVoteRule)
+
+/-- What the votes came to at a step: whether it was accepted, the closures so
+far and the questions still open. -/
+def voteResults (st : VoteTraceStep) :
+    Bool × List (KelGroups.Vote.QuestionId × KelGroups.Vote.Verdict
+      × KelGroups.Vote.ClosureCause) × List KelGroups.Vote.QuestionId :=
+  (st.accepted,
+    st.state.appFold.votes.closed.map (fun r => (r.questionId, r.verdict, r.cause)),
+    st.state.appFold.votes.openQuestions.map (·.1))
+
+def signedPayloads (steps : List VoteTraceStep) :
+    List (KelGroups.Key × KelGroups.Sovereign.Payload) :=
+  steps.map (fun st => (st.signer, st.event))
+
+/-- The first step at which two corpora give different results, when their
+founding actions differ and every later signed payload is the same; `none`
+otherwise, and when no vote tells the two foundings apart. -/
+def ruleWitness (one other : List VoteTraceStep) : Option Nat :=
+  if (signedPayloads one).drop 1 != (signedPayloads other).drop 1
+      || (signedPayloads one).take 1 == (signedPayloads other).take 1 then
+    none
+  else (one.zip other).findIdx? (fun (a, b) => voteResults a != voteResults b)
+
+/-- Replay stored steps from `gs`: the index of the first step that
 disagrees with the production step or with the vote machine's refusal, or `none`
 when all agree. -/
-def firstVoteMismatch (θ : KelGroups.Vote.Threshold) :
+def firstVoteMismatch :
     Nat → KelGroups.GroupState State → List VoteTraceStep → Option Nat
   | _, _, [] => none
   | i, gs, st :: rest =>
-      if corpusJudge voteKeys θ gs
-            (corpusHistoryStep voteKeys st.signer st.event st.accepted st.state st.change)
+      if corpusJudge voteKeys gs
+            (corpusHistoryStep voteKeys gs st.signer st.event st.accepted st.state
+              st.changes)
           && st.voteError ==
-            (if st.accepted then none else voteErrorOf θ gs st.signer st.event)
-      then firstVoteMismatch θ (i + 1) st.state rest
+            (if st.accepted then none else voteErrorOf gs st.signer st.event)
+      then firstVoteMismatch (i + 1) st.state rest
       else some i
 
 /-! ## Observables
@@ -324,8 +382,8 @@ def lifecycleRows (steps : List VoteTraceStep) (initial : KelGroups.GroupState S
             | _ => false))
     && pairs.any (fun (pre, st) =>
       st.accepted
-        && (match st.change with
-            | some (.memberRemoved k) =>
+        && st.changes.any (fun change => match change with
+            | .memberRemoved k =>
                 (newClosures pre st.state).any (fun r =>
                   r.verdict == .negative && r.cause == .proposerDeparted
                     && r.question.proposer == k && (closedOf final).contains r)
@@ -439,19 +497,19 @@ a `voteError`; an accepted step carries none. -/
 def refusalIdentityCrossCheck (steps : List VoteTraceStep)
     (initial : KelGroups.GroupState State) : Bool :=
   (withPre initial steps).all (fun (pre, st) =>
-    (st.accepted == st.voteError.isNone || !(KelGroups.GroupView.isMember st.signer (voteView KelGroups.Vote.legacyThreshold pre))
+    (st.accepted == st.voteError.isNone
+      || !(KelGroups.GroupView.isMember st.signer (voteView pre))
       || !(match appOf st.event with
           | some (.openQuestion _ _) | some (.cast _ _) | some (.renounce _) => true
           | _ => false))
       && (!st.accepted || st.voteError.isNone))
 
-/-- Every step's `voteError`, recomputed from the stored predecessor state under
-`θ`, and the invariants of the field: accepted steps carry none; a refused
+/-- Every step's `voteError`, recomputed from the stored predecessor state, and the invariants of the field: accepted steps carry none; a refused
 vote-routed step of a member that reaches the machine carries its refusal. -/
-def voteErrorIdentityObserved (θ : KelGroups.Vote.Threshold)
+def voteErrorIdentityObserved
     (steps : List VoteTraceStep) (initial : KelGroups.GroupState State) : Bool :=
   (withPre initial steps).all (fun (pre, st) =>
-    (st.voteError == voteErrorOf θ pre st.signer st.event)
+    (st.voteError == voteErrorOf pre st.signer st.event)
       && (!st.accepted || st.voteError.isNone)
       && (st.voteError.isNone || (!st.accepted
             && (match appOf st.event with
@@ -490,8 +548,8 @@ def jsonCtorName {α : Type} [Lean.ToJson α] (a : α) : List String :=
   (ctorNameOfJson (Lean.toJson a)).toList
 
 /-- The constructors of each extent the steps exhibit. `Verdict.open` appears as
-the verdict of a question still open in a stored state, evaluated under
-`legacyThreshold` and the stored state's own canonical view. -/
+the verdict of a question still open in a stored state, evaluated under that
+state's own threshold and view. -/
 def seenNames (steps : List VoteTraceStep) (ty : String) : List String :=
   match ty with
   | "VoteEvent" | "AppEvent.openBound" =>
@@ -505,8 +563,8 @@ def seenNames (steps : List VoteTraceStep) (ty : String) : List String :=
       steps.flatMap (fun st =>
         (closedOf st.state).flatMap (fun r => jsonCtorName r.verdict)
           ++ st.state.appFold.votes.openQuestions.flatMap (fun kv =>
-            jsonCtorName (KelGroups.Vote.verdictOf KelGroups.Vote.legacyThreshold
-              (voteView KelGroups.Vote.legacyThreshold st.state) kv.2)))
+            jsonCtorName (KelGroups.Vote.verdictOf (voteThreshold st.state)
+              (voteView st.state) kv.2)))
   | _ => []
 
 /-- Coverage of the given extents by the steps: the error names every missing
@@ -543,36 +601,38 @@ private def isOkE {ε α : Type} : Except ε α → Bool
 
 #guard (ctorNames% CtorFixture) == ["one", "two", "three"]
 #guard (ctorNames% AppEvent).contains "openBound"
-#guard voteRouteObservable (emitVoteCorpus KelGroups.Vote.legacyThreshold)
-#guard closureWithEconomics (emitVoteCorpus KelGroups.Vote.legacyThreshold) voteCorpusInitial
-#guard franchiseClosureWhileActive (emitVoteCorpus KelGroups.Vote.legacyThreshold) voteCorpusInitial
-#guard journeyLifted (emitVoteCorpus KelGroups.Vote.legacyThreshold) voteCorpusInitial
-#guard lifecycleRows (emitVoteCorpus KelGroups.Vote.legacyThreshold) voteCorpusInitial
-#guard voteErrorIdentityObserved KelGroups.Vote.legacyThreshold
-  (emitVoteCorpus KelGroups.Vote.legacyThreshold) voteCorpusInitial
-#guard isOkE (voteCorpusCoversDiscovered (emitVoteCorpus KelGroups.Vote.legacyThreshold))
+#guard voteRouteObservable emitVoteCorpus
+#guard (ruleWitness emitVoteCorpus emitStrictVoteCorpus).isSome
+#guard (ruleWitness emitVoteCorpus emitVoteCorpus).isNone
+#guard closureWithEconomics emitVoteCorpus voteCorpusInitial
+#guard franchiseClosureWhileActive emitVoteCorpus voteCorpusInitial
+#guard journeyLifted emitVoteCorpus voteCorpusInitial
+#guard lifecycleRows emitVoteCorpus voteCorpusInitial
+#guard voteErrorIdentityObserved
+  emitVoteCorpus voteCorpusInitial
+#guard isOkE (voteCorpusCoversDiscovered emitVoteCorpus)
 #guard !(isOkE (coverageAgainst (discoveredExtents ++ [("ClosureCause", ["unseen"])])
-  (emitVoteCorpus KelGroups.Vote.legacyThreshold)))
+  emitVoteCorpus))
 
 /-! Each observable fails on a corpus that lacks what it names: a prefix that
 stops before the evidence, or a stored refusal identity erased. -/
 
-private def liveCorpus : List VoteTraceStep := emitVoteCorpus KelGroups.Vote.legacyThreshold
+private def liveCorpus : List VoteTraceStep := emitVoteCorpus
 
 /- Each prefix stops one step before the evidence it lacks. -/
 
 #guard !voteRouteObservable []
-#guard !closureWithEconomics (liveCorpus.take 44) voteCorpusInitial
-#guard !closureWithEconomics (liveCorpus.take 36) voteCorpusInitial
-#guard !franchiseClosureWhileActive (liveCorpus.take 53) voteCorpusInitial
-#guard !lifecycleRows (liveCorpus.take 27) voteCorpusInitial
-#guard !lifecycleRows (liveCorpus.take 52) voteCorpusInitial
-#guard !journeyLifted (liveCorpus.take 27) voteCorpusInitial
-#guard !voteErrorIdentityObserved KelGroups.Vote.legacyThreshold
+#guard !closureWithEconomics (liveCorpus.take 46) voteCorpusInitial
+#guard !closureWithEconomics (liveCorpus.take 38) voteCorpusInitial
+#guard !franchiseClosureWhileActive (liveCorpus.take 61) voteCorpusInitial
+#guard !lifecycleRows (liveCorpus.take 29) voteCorpusInitial
+#guard !lifecycleRows (liveCorpus.take 58) voteCorpusInitial
+#guard !journeyLifted (liveCorpus.take 29) voteCorpusInitial
+#guard !voteErrorIdentityObserved
   (liveCorpus.map (fun st => { st with voteError := none })) voteCorpusInitial
 #guard refusalIdentityCrossCheck liveCorpus voteCorpusInitial
 #guard !refusalIdentityCrossCheck (liveCorpus.map (fun st => { st with voteError := none })) voteCorpusInitial
-#guard !voteErrorIdentityObserved KelGroups.Vote.legacyThreshold
+#guard !voteErrorIdentityObserved
   (liveCorpus.map (fun st =>
     if st.accepted then { st with voteError := some .notResponsabile } else st))
   voteCorpusInitial

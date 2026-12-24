@@ -2,7 +2,6 @@ import Reactivegas.Trace
 import Reactivegas.IntegratedCorpus
 import Reactivegas.VoteCorpus
 import Reactivegas.ReplayContext
-import Reactivegas.PolicyCheck
 
 /-!
 # Corpus exporter (`reactivegas#74`, slice S74)
@@ -149,26 +148,30 @@ def checkIntFile (j : Lean.Json) : Except String Nat := do
   let steps ← (j.getObjVal? "steps").mapError (fun e => s!"integrated: no steps key: {e}")
   checkLiveArray "integrated.steps" (Lean.toJson Reactivegas.emitIntegratedCorpus) steps
 
-/-! ## The vote corpus (`reactivegas#75`)
+/-! ## The vote corpora
 
-The third wrapper. Same discipline as the integrated one — `initial`, `auth`,
-`steps` and nothing else — with the replay threshold deliberately absent: it
-lives in the sidecar. Generation binds `legacyThreshold` as test input; it is
-not a shipped default. -/
+The third wrapper, twice: the corpus, and the same signed payloads in a group
+founded with a stricter rule. Same discipline as the integrated one — `initial`,
+`auth`, `steps` and nothing else. The threshold is a setting in each founding
+action. -/
 
-/-- Authorization identity the vote corpus was evaluated under: the same
+/-- Authorization identity the vote corpora were evaluated under: the same
 refusing probe as the integrated corpus. -/
 def voteAuthIdentity : String := intAuthIdentity
 
-def voteWrapperJson : Lean.Json :=
+def voteWrapperOf (steps : List Reactivegas.VoteTraceStep) : Lean.Json :=
   Lean.Json.mkObj
     [ ("initial", Lean.toJson Reactivegas.voteCorpusInitial)
     , ("auth", Lean.Json.str voteAuthIdentity)
-    , ("steps",
-        Lean.toJson (Reactivegas.emitVoteCorpus KelGroups.Vote.legacyThreshold)) ]
+    , ("steps", Lean.toJson steps) ]
 
 /-- The exact bytes of `lean/corpus/vote.json`. -/
-def voteFileBytes : String := voteWrapperJson.compress ++ "\n"
+def voteFileBytes : String :=
+  (voteWrapperOf Reactivegas.emitVoteCorpus).compress ++ "\n"
+
+/-- The exact bytes of `lean/corpus/vote.more-than-half.json`. -/
+def strictVoteFileBytes : String :=
+  (voteWrapperOf Reactivegas.emitStrictVoteCorpus).compress ++ "\n"
 
 /-- One tagged line per check; a check that raised prints its reason. -/
 def voteTag (name : String) (r : Except String String) : IO Bool :=
@@ -191,35 +194,49 @@ def checkVoteContext (bytes : String) : Except String String := do
   return s!"initial aggregate and auth identity equal the live values"
 
 /-- Steps equal the live emission element for element, nonzero extent. -/
-def checkVoteLive (bytes : String) : Except String Nat := do
+def checkVoteLive (live : List Reactivegas.VoteTraceStep) (bytes : String) :
+    Except String Nat := do
   let j ← Lean.Json.parse bytes
   let steps ← j.getObjVal? "steps"
-  checkLiveArray "vote.steps"
-    (Lean.toJson (Reactivegas.emitVoteCorpus KelGroups.Vote.legacyThreshold)) steps
+  checkLiveArray "vote.steps" (Lean.toJson live) steps
+
+/-- The two files are founded with different rules, carry the same later payloads
+and come to different results. -/
+def checkRuleWitness (bytes otherBytes : String) : Except String String := do
+  let (_, one) ← Reactivegas.decodeVoteFile bytes
+  let (_, other) ← Reactivegas.decodeVoteFile otherBytes
+  match Reactivegas.ruleWitness one other with
+  | some step => .ok s!"the two foundings first differ in result at step {step}"
+  | none => .error "no vote tells the two foundings apart, or the later payloads differ"
 
 def extentSummary (steps : List Reactivegas.VoteTraceStep) : String :=
   ", ".intercalate (Reactivegas.discoveredExtents.map (fun (ty, names) =>
     let seen := Reactivegas.seenNames steps ty
     s!"{ty} {(names.filter seen.contains).length}/{names.length}"))
 
-/-- `vote check <vote.json>`: every live check of the vote corpus, one tagged
-line each. Exit 0 only when all pass. -/
-def voteCheck (path : String) : IO UInt32 := do
+/-- `vote check <vote.json> <other.json>`: every live check of the vote corpora,
+one tagged line each. Exit 0 only when all pass. -/
+def voteCheck (path otherPath : String) : IO UInt32 := do
   let bytes ← IO.FS.readFile path
+  let otherBytes ← IO.FS.readFile otherPath
   match Reactivegas.decodeVoteFile bytes with
   | .error e => do
     IO.println s!"VOTE-CHECK decode FAIL {e}"
     return 1
   | .ok (initial, steps) => do
-    let θ := KelGroups.Vote.legacyThreshold
     let okRef ← IO.mkRef true
     let record := fun (b : Bool) => okRef.modify (· && b)
     record (← voteTag "live-binding"
-      ((checkVoteLive bytes).map (fun n => s!"{n} steps equal the live emission")))
+      ((checkVoteLive Reactivegas.emitVoteCorpus bytes).map
+        (fun n => s!"{n} steps equal the live emission")))
+    record (← voteTag "live-binding-other-rule"
+      ((checkVoteLive Reactivegas.emitStrictVoteCorpus otherBytes).map
+        (fun n => s!"{n} steps equal the live emission")))
+    record (← voteTag "rule-witness" (checkRuleWitness bytes otherBytes))
     record (← voteTag "wrapper-context" (checkVoteContext bytes))
     record (← voteTag "nonzero-extent"
       (let members := (steps.getLast?.map (fun st =>
-          (Reactivegas.voteView θ st.state).members.length)).getD 0
+          (Reactivegas.voteView st.state).members.length)).getD 0
        boolCheck "zero steps or no member at the end" (steps.length > 0 && members > 0)
         s!"{steps.length} steps, {members} members at the end"))
     record (← voteTag "V1-vote-route-observable"
@@ -243,7 +260,7 @@ def voteCheck (path : String) : IO UInt32 := do
         (Reactivegas.lifecycleRows steps initial) "renounced and proposerDeparted closures, both negative, present in the stored state"))
     record (← voteTag "vote-error-identity-observed"
       (boolCheck "a stored voteError differs from the vote machine's refusal on the stored predecessor"
-        (Reactivegas.voteErrorIdentityObserved θ steps initial)
+        (Reactivegas.voteErrorIdentityObserved steps initial)
         s!"{(steps.filter (fun st => st.voteError.isSome)).length} refused steps carry their VoteError, {(steps.filter (fun st => !st.accepted && st.voteError.isNone)).length} refusals never reach the vote machine"))
     record (← voteTag "coverage-discovered"
       ((Reactivegas.voteCorpusCoversDiscovered steps).map (fun _ => extentSummary steps)))
@@ -288,57 +305,38 @@ def voteCoverageControl (path : String) : IO UInt32 := do
       IO.println s!"VOTE-CHECK coverage-added-constructor-control FAIL the discovered extents are not covered: {e}"
       return 1
 
-/-- The replayer's three failure outcomes and its success are distinct in both the
+/-- The replayer's two failure outcomes and its success are distinct in both the
 exit code and the tagged first word of the report. -/
 def replayExit : Reactivegas.ReplayOutcome → IO UInt32
-  | .ok steps domain => do
-      IO.println s!"REPLAY OK steps={steps} domain=0..{domain}"
+  | .ok steps => do
+      IO.println s!"REPLAY OK steps={steps}"
       return 0
   | .refusal rules detail => do
       IO.println s!"PRE-REPLAY REFUSAL rule={",".intercalate rules} {detail}"
       return 10
-  | .abort n domain step => do
-      IO.println s!"RUNTIME ABORT threshold queried at n={n}, outside the table's domain 0..{domain}, at step {step}; the {step} steps before it are a diagnostic prefix only and no full-conformance claim is made"
-      return 11
   | .mismatch step field => do
       IO.println s!"CONFORMANCE MISMATCH step={step} field={field}"
       return 12
 
 def voteUsage : IO UInt32 := do
-  IO.eprintln "usage: corpusExport vote emit <vote.json> | emit-context <vote.json> <sidecar> <root> | check <vote.json> | coverage-control <vote.json> | witness <vote.json> | replay <vote.json> <sidecar> | policy <sidecar> | digest <root>"
+  IO.eprintln "usage: corpusExport vote emit <vote.json> <other.json> | emit-context <vote.json> <other.json> <sidecar> <root> | check <vote.json> <other.json> | coverage-control <vote.json> | replay <vote.json> <sidecar> | digest <root>"
   return 1
 
 def voteMain : List String → IO UInt32
-  | ["emit", votePath] => do
+  | ["emit", votePath, otherPath] => do
     IO.FS.writeFile votePath voteFileBytes
+    IO.FS.writeFile otherPath strictVoteFileBytes
     return 0
-  | ["emit-context", votePath, ctxPath, root] => do
-    IO.FS.writeFile ctxPath (← Reactivegas.contextBytes root (← IO.FS.readFile votePath))
+  | ["emit-context", votePath, otherPath, ctxPath, root] => do
+    let corpora :=
+      [ ("corpus/vote.json", ← IO.FS.readFile votePath)
+      , ("corpus/vote.more-than-half.json", ← IO.FS.readFile otherPath) ]
+    IO.FS.writeFile ctxPath (← Reactivegas.contextBytes root corpora)
     return 0
-  | ["check", votePath] => voteCheck votePath
+  | ["check", votePath, otherPath] => voteCheck votePath otherPath
   | ["coverage-control", votePath] => voteCoverageControl votePath
-  | ["witness", votePath] => do
-    match ← Reactivegas.policyWitness (← IO.FS.readFile votePath) with
-    | .ok (step, n, legacy, zero, late) => do
-      IO.println s!"POLICY-WITNESS step={step} n={n} legacy={legacy} zero={zero}"
-      match late with
-      | some (lstep, ln) =>
-        IO.println s!"POLICY-LATE-QUERY step={lstep} n={ln} larger than every size queried at the {lstep} earlier steps"
-      | none => IO.println "POLICY-LATE-QUERY-ABSENT no query size first reached after step 0"
-      return 0
-    | .error e => do
-      IO.println s!"POLICY-WITNESS-INADEQUATE {e}"
-      return 1
   | ["replay", votePath, ctxPath] => do
-    replayExit (← Reactivegas.replayVoteCorpus (← IO.FS.readFile votePath) (← IO.FS.readFile ctxPath))
-  | ["policy", ctxPath] => do
-    match Reactivegas.PolicyCheck.checkPolicyAgainstDeclaration (← IO.FS.readFile ctxPath) with
-    | .ok points => do
-      IO.println s!"POLICY-REDERIVED declaration=KelGroups.Vote.legacyThreshold domain=0..{points - 1} points={points}"
-      return 0
-    | .error e => do
-      IO.println (if e.startsWith "POLICY-" then e else s!"POLICY-REFUSED {e}")
-      return 1
+    replayExit (Reactivegas.replayVoteCorpus (← IO.FS.readFile votePath) (← IO.FS.readFile ctxPath))
   | ["digest", root] => do
     IO.println (← Reactivegas.sourceInputDigest root)
     return 0
