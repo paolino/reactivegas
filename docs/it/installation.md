@@ -29,6 +29,11 @@ copia di sicurezza basta copiare quel file. Il server non ha chiavi né password
 non può agire al posto di un membro, e chi possiede il file può leggere il gruppo
 ma non cambiarlo.
 
+I membri possono lasciare sul server [una copia chiusa della loro identità](usage.md#la-tua-identita-in-piu-posti).
+Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo: copia anche quello, o
+dopo una perdita quei membri non potranno aprire la loro. Il server non le può leggere, ma
+chi ha il file può provarci delle password: custodiscilo come si custodiscono le chiavi.
+
 La pagina web è allo stesso indirizzo. Per chi sta fuori dalla tua rete, mettici
 davanti un server web con un certificato (nginx, Caddy, Traefik) che passi tutto
 alla porta:
@@ -65,9 +70,10 @@ $ reactivegas founder allow <identificativo> --data gruppo.db
 Quella persona può ora creare un gruppo. `founder disallow` ritira un permesso non
 usato, e `founder list` mostra chi è stato autorizzato. I membri dei gruppi che ci
 sono già non notano nulla. I permessi stanno in `gruppo.db.founders`, accanto al file
-dei gruppi: copiali entrambi.
+dei gruppi: copia anche quello.
 
-Una richiesta al server può essere al massimo di 64 kilobyte. Quante richieste si
+Una richiesta al server può essere al massimo di 64 kilobyte. Ogni identità ha al massimo
+una copia chiusa, e il server ne tiene 1000 per chi non ha mai firmato nulla in un gruppo. Quante richieste si
 possono fare in un minuto lo limita il server web che sta davanti.
 
 ## Costruire dai sorgenti

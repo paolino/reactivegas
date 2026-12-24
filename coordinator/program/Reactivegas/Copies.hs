@@ -10,13 +10,17 @@ Members who want it leave here a copy of their identity, locked on their side
 with a password, and open it from another browser. The server cannot open it.
 
 > GET /copies/<place>
-> GET /copies/of/<identity>     whether there is one
+> GET /copies/of/<identity>     whether there is one, and when it changed
 > POST /copies          a signed change, see "Reactivegas.Locked"
 
 The place comes from the name and the password: who does not know them does
 not find the copy. A member with a history here has one copy at most, and only
-their present key replaces or deletes it. The copies are in a file beside the
-signed histories: losing them loses no group.
+their present key replaces or deletes it. A change says which one it was made
+from, and is refused if there was another since. The copies are in a file
+beside the signed histories: losing them loses no group.
+
+Anybody can create an identity, so the copies of those who never signed
+anything in a group here are limited to 'strangers'.
 -}
 module Reactivegas.Copies (
     withCopies,
@@ -26,9 +30,13 @@ import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Exception (bracket)
 import Data.Aeson (eitherDecode, encode, object, (.=))
 import Data.Aeson.Types (parseEither)
+import Data.Either (rights)
+import Data.Maybe (isJust, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Database.SQLite.Simple
+import KelGroups.Group (decodeAction)
+import KelGroups.Kel (MemberKel, kelEvents)
 import KelGroups.Kel.Store (MemberKels, lookupMemberKel)
 import Network.HTTP.Types
 import Network.Wai
@@ -40,7 +48,7 @@ withCopies :: FilePath -> IO Integer -> MemberKels s -> (Middleware -> IO a) -> 
 withCopies histories clock kels use =
     bracket (open (histories <> ".copies")) close $ \c -> do
         execute_ c "PRAGMA busy_timeout = 5000"
-        execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT)"
+        execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT, stranger INTEGER NOT NULL)"
         lock <- newMVar ()
         use (copies c (withMVar lock . const) clock kels)
 
@@ -52,8 +60,10 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
             Only copy : _ -> answer ["copy" .= (copy :: Text)]
             [] -> refusal status404 "noCopy" "There is no copy for this name and password."
     ("GET", ["copies", "of", who]) -> do
-        found <- alone $ query c "SELECT 1 FROM copies WHERE identity = ? AND copy IS NOT NULL" (Only who)
-        respond (answer ["copy" .= not (null (found :: [Only Int]))])
+        found <- alone $ query c "SELECT time, copy IS NOT NULL FROM copies WHERE identity = ?" (Only who)
+        respond . answer $ case found of
+            (time, there) : _ -> ["copy" .= (there :: Bool), "time" .= (time :: Integer)]
+            [] -> ["copy" .= False, "time" .= (0 :: Integer)]
     ("POST", ["copies"]) -> do
         body <- strictRequestBody req
         case eitherDecode body >>= parseEither signedChange of
@@ -66,7 +76,7 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
                     else
                         if abs (changeTime change - now) > skew
                             then respond (refusal status409 "wrongTime" "The clock here and the clock of the server differ by more than five minutes.")
-                            else keep change >>= respond
+                            else keep (maybe True neverActed kel) change >>= respond
     _ -> app req respond
   where
     answer = responseLBS status200 [(hContentType, "application/json")] . encode . object
@@ -74,15 +84,29 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
 
     {- What was deleted leaves its time, so that an older change sent again
     does not bring it back. -}
-    keep Change{changeIdentity, changeTime, changePlace, changeCopy} = alone . withImmediateTransaction c $ do
+    keep stranger Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} = alone . withImmediateTransaction c $ do
         taken <- query c "SELECT identity FROM copies WHERE place = ? AND identity <> ?" (changePlace, changeIdentity)
-        newer <- query c "SELECT time FROM copies WHERE identity = ? AND time >= ?" (changeIdentity, changeTime)
-        case (taken :: [Only Text], newer :: [Only Integer]) of
-            ([], []) -> do
+        before <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT time FROM copies WHERE identity = ?" (Only changeIdentity)
+        others <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM copies WHERE stranger AND copy IS NOT NULL AND identity <> ?" (Only changeIdentity)
+        case taken :: [Only Text] of
+            _ : _ -> pure (refusal status409 "nameTaken" "Choose another name or another password.")
+            []
+                | before /= changeAfter || changeTime <= before ->
+                    pure (refusal status409 "olderChange" "The copy was changed from another device meanwhile. Try again.")
+            []
+                | stranger && isJust changeCopy && others >= strangers ->
+                    pure (refusal status409 "tooManyCopies" "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file.")
+            [] -> do
                 execute
                     c
-                    "INSERT OR REPLACE INTO copies (identity, time, place, copy) VALUES (?, ?, ?, ?)"
-                    (changeIdentity, changeTime, changePlace <$ changeCopy, changeCopy)
-                pure (answer ["kept" .= maybe False (const True) changeCopy])
-            (_ : _, _) -> pure (refusal status409 "nameTaken" "Choose another name or another password.")
-            (_, _ : _) -> pure (refusal status409 "olderChange" "A later change was already made. Try again.")
+                    "INSERT OR REPLACE INTO copies (identity, time, place, copy, stranger) VALUES (?, ?, ?, ?, ?)"
+                    (changeIdentity, changeTime, changePlace <$ changeCopy, changeCopy, stranger)
+                pure (answer ["kept" .= isJust changeCopy])
+
+-- | How many copies a server keeps for people who take part in no group.
+strangers :: Int
+strangers = 1000
+
+-- | Whether a member signed nothing in a group.
+neverActed :: MemberKel -> Bool
+neverActed = null . rights . map decodeAction . kelEvents

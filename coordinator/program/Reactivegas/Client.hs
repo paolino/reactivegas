@@ -20,7 +20,8 @@ module Reactivegas.Client (
     submit,
     holdsEvent,
     fetchCopy,
-    hasCopy,
+    CopyState (..),
+    copyState,
     changeCopy,
 ) where
 
@@ -192,16 +193,16 @@ fetchCopy server place = do
         Left (Refused "noCopy" _) -> Right Nothing
         _ -> answer >>= believe . eitherDecode >>= \(Copy c) -> Right (Just c)
 
-newtype Has = Has Bool
+-- | Whether a member left a copy, and when it was last changed (0 if never).
+data CopyState = CopyState {hasCopy :: Bool, changedAt :: Integer}
 
-instance FromJSON Has where
-    parseJSON = withObject "copy" $ \o -> Has <$> o .: "copy"
+instance FromJSON CopyState where
+    parseJSON = withObject "copy" $ \o -> CopyState <$> o .: "copy" <*> o .: "time"
 
--- | Whether a member left a copy.
-hasCopy :: Server -> Text -> IO (Either Problem Bool)
-hasCopy server who = do
+copyState :: Server -> Text -> IO (Either Problem CopyState)
+copyState server who = do
     answer <- request server ("/copies/of/" <> who) Nothing
-    pure $ answer >>= believe . eitherDecode >>= \(Has b) -> Right b
+    pure $ answer >>= believe . eitherDecode
 
 -- | Send a signed change of one's own copy.
 changeCopy :: Server -> Value -> IO (Either Problem ())

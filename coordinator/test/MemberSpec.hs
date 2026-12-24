@@ -62,6 +62,7 @@ main = hspec $ do
                     , "history" .= annaEvents
                     , "secrets" .= secrets
                     , "time" .= time
+                    , "after" .= (6 :: Int)
                     , "random" .= [hex 42]
                     ]
                         <> ["kept" .= k | Just k <- [kept]]
@@ -81,14 +82,14 @@ main = hspec $ do
         it "changes only by the key in use, and only as it was signed" $ do
             valid annaNow change `shouldBe` True
             valid (kelOf brunoEvents) change `shouldBe` False
-            forM_ [("time", Number 8), ("copy", Null), ("place", "elsewhere"), ("identity", "somebody")] $ \(k, v) ->
+            forM_ [("time", Number 8), ("after", Number 5), ("copy", Null), ("place", "elsewhere"), ("identity", "somebody")] $ \(k, v) ->
                 valid annaNow (with k v change) `shouldBe` False
             field "error" (sealed (Just annaKept) (ok "secrets" brunoKeys) 7) `shouldBe` Just "wrongKeys"
         it "can be deleted by its owner" $ do
             let gone = whole (sealed Nothing (ok "secrets" annaKeys) 9)
             valid annaNow gone `shouldBe` True
             fst <$> parseMaybe signedChange gone
-                `shouldBe` Just (Change (text (ok "identity" annaKeys)) 9 (text (ok "place" by)) Nothing)
+                `shouldBe` Just (Change (text (ok "identity" annaKeys)) 9 6 (text (ok "place" by)) Nothing)
 
     describe "a group shown by the web page" $ do
         it "is refused when a history is somebody else's" $ do

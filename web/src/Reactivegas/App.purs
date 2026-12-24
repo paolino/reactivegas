@@ -44,7 +44,8 @@ type State =
   , trouble :: Maybe Trouble
   , said :: Maybe String
   , founding :: Maybe Founding
-  , copied :: Boolean
+  -- | Nothing until the server says
+  , copied :: Maybe Boolean
   , busy :: Boolean
   , inputs :: Object String
   }
@@ -86,7 +87,7 @@ app = H.mkComponent
       , trouble: Nothing
       , said: Nothing
       , founding: Nothing
-      , copied: false
+      , copied: Nothing
       , busy: false
       , inputs: Object.empty
       }
@@ -234,7 +235,7 @@ handleAction = case _ of
   -- A lost device holds the key in use and the one after it: the first
   -- rotation puts in use the one it has, only the second one a new one.
   NewKey -> withMe \me -> do
-    copied <- liftAff (Carry.hasCopy me.identity)
+    copied <- liftAff (map _.copy <$> Carry.copyState me.identity)
     case copied of
       Left t -> failed t
       Right false -> replaceKey me Nothing
@@ -261,6 +262,7 @@ handleAction = case _ of
       Left t -> failed t
       Right text -> do
         liftEffect (Browser.saveFile ("reactivegas-" <> String.take 10 me.identity <> ".json") text)
+        forget
         say "Your identity was saved to a file. Open it in another browser with the password."
   LeaveCopy -> withMe \me -> withPassword \password -> do
     name <- input "identity-name"
@@ -271,15 +273,16 @@ handleAction = case _ of
         Carry.leaveCopy by { identity: me.identity, secrets: me.secrets, names }
       case r of
         Left t -> failed t
-        Right _ -> do
-          H.modify_ _ { copied = true }
+        Right kept -> do
+          void (addKeys kept.secrets me)
+          H.modify_ _ { copied = Just true }
           forget
           say "A locked copy is on the server. Open it in another browser with that name and password."
   DeleteCopy -> withMe \me -> do
     r <- liftAff (Carry.deleteCopy me)
     case r of
       Left t -> failed t
-      Right _ -> H.modify_ _ { copied = false } *> say "The copy on the server was deleted. Your identity is still in this browser."
+      Right _ -> H.modify_ _ { copied = Just false } *> say "The copy on the server was deleted. Your identity is still in this browser."
   OpenCopy -> working do
     name <- input "open-name"
     password <- input "open-password"
@@ -300,7 +303,7 @@ handleAction = case _ of
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
     H.modify_ _ { group = Nothing, loaded = Nothing }
     lookForFounding
-  Refresh -> refresh
+  Refresh -> refresh *> lookForCopy
   NameMember i -> do
     name <- String.trim <$> input ("name-" <> i)
     when (name /= "") (rename i name)
@@ -389,11 +392,19 @@ replaceKey me by = do
   new <- liftEffect (traverse (const randomHex) [ unit, unit ])
   names <- H.gets _.names
   me' <- addKeys new me
-  r <- liftAff $ maybe (pure (Right unit)) (\b -> Carry.leaveCopy b { identity: me'.identity, secrets: me'.secrets, names }) by
+  r <- liftAff $ maybe (pure (Right unit)) (\b -> map void (Carry.leaveCopy b { identity: me'.identity, secrets: me'.secrets, names })) by
     >>>= \_ -> foldM (\before next -> pure before >>>= \_ -> rotate me' next) (Right unit) new
   case r of
     Left t -> failed t
-    Right _ -> forget *> say "Your key was replaced. The old one signs nothing any more, on any device."
+    Right _ -> do
+      forget
+      say "Your key was replaced. The old one signs nothing any more, on any device."
+      -- Another browser may have put another copy in its place meanwhile
+      whole <- liftAff (maybe (pure true) (\b -> Carry.hasBoth b new) by)
+      unless whole $ failed
+        { error: "copyWithoutKey"
+        , detail: "Your key was replaced, but the copy on the server was changed from another device meanwhile and may not have the new key. Leave it again."
+        }
 
 -- | Put in use the next key and commit to the one given.
 rotate :: Identity -> String -> Aff (Either Trouble Unit)
@@ -425,8 +436,8 @@ forget = H.modify_ \s -> s
   { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password" ] }
 
 -- | Use here an identity that was opened, beside what this browser has of it.
-settle :: forall o m. MonadAff m => Kept -> Handler o m
-settle kept = do
+settle :: forall o m. MonadAff m => { kept :: Kept, replaces :: Boolean } -> Handler o m
+settle { kept, replaces } = do
   st <- H.get
   case st.me of
     Just me | me.identity /= kept.identity -> failed
@@ -443,12 +454,14 @@ settle kept = do
       refresh
       lookForFounding
       lookForCopy
-      say "Your identity is in this browser."
+      say $ "Your identity is in this browser." <>
+        if replaces then ""
+        else " It signs, but it was saved while your key was being replaced, and cannot replace it. If you have a newer file or copy, open that too."
 
 -- | Whether there is a copy on the server.
 lookForCopy :: forall o m. MonadAff m => Handler o m
 lookForCopy = H.gets _.me >>= traverse_ \me ->
-  liftAff (Carry.hasCopy me.identity) >>= traverse_ \copied -> H.modify_ _ { copied = copied }
+  liftAff (Carry.copyState me.identity) >>= \r -> H.modify_ _ { copied = map _.copy (hush r) }
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
@@ -593,7 +606,12 @@ welcome st = card "Take part"
 yourIdentity :: forall m. State -> Html m
 yourIdentity st = card "Your identity"
   [ note "It is in this browser, for this address. Clearing the browser's data loses it, and an admin must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
-  , HH.p_ [ HH.text (if st.copied then "There is a copy on the server." else "There is no copy on the server.") ]
+  , HH.p_
+      [ HH.text case st.copied of
+          Just true -> "There is a copy on the server."
+          Just false -> "There is no copy on the server."
+          Nothing -> "The server did not say whether there is a copy."
+      ]
   , note "The file and the copy are locked with a password, here in your browser. Whoever gets the file, or the data of the server, can try passwords on it for as long as they like and you would not know: a short password is found, several random words are not. Nobody can recover a forgotten password."
   , password st "identity-password" "Password"
   , password st "identity-again" "The same password again"
@@ -604,17 +622,19 @@ yourIdentity st = card "Your identity"
   , row [ button st SuggestPassword "Suggest a password", button st SaveFile "Save to a file" ]
   , field st "identity-name" "A name for the copy on the server"
   , row $
-      [ button st LeaveCopy (if st.copied then "Update the copy on the server" else "Leave a copy on the server") ]
-        <> if st.copied then [ button st DeleteCopy "Delete the copy on the server" ] else []
+      [ button st LeaveCopy (if there then "Update the copy on the server" else "Leave a copy on the server") ]
+        <> if there then [ button st DeleteCopy "Delete the copy on the server" ] else []
   , folded "If you lost a device"
   [ note
       ( "Replace your key: the lost one signs nothing any more. A file saved before stops working: save a new one."
-          <> if st.copied then " The copy on the server gets the new key: write its name and password above first." else ""
+          <> if there then " The copy on the server gets the new key: write its name and password above first." else ""
       )
       , row [ button st NewKey "Replace my key" ]
       ]
   , folded "If you replaced your key in another browser" (bring st)
   ]
+  where
+  there = st.copied == Just true
 
 -- | What is needed rarely: only its title shows until it is opened.
 folded :: forall m. String -> Array (Html m) -> Html m

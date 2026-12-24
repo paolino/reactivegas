@@ -98,6 +98,7 @@ lock salt nonce password kept = do
 unlock :: Text -> Value -> Maybe Kept
 unlock password file = do
     (salt, sealed) <- parseMaybe parser file
+    guard (B.length salt == 16)
     key <- stretch 32 password salt
     decrypt key (fileLabel salt) sealed
   where
@@ -160,6 +161,10 @@ data Change = Change
     { changeIdentity :: Text
     , changeTime :: Integer
     -- ^ In milliseconds: each change is later than the one before
+    , changeAfter :: Integer
+    -- ^ The time of the change it was made from, 0 if it is the first: with
+    -- another in between it is refused, so that nobody undoes what they have
+    -- not seen
     , changePlace :: Text
     , changeCopy :: Maybe Text
     }
@@ -173,6 +178,7 @@ signChange seeds kel change = do
         object
             [ "identity" .= changeIdentity change
             , "time" .= changeTime change
+            , "after" .= changeAfter change
             , "place" .= changePlace change
             , "copy" .= changeCopy change
             , "signature" .= signature
@@ -187,6 +193,7 @@ signedChange = withObject "change" $ \o -> do
         Change
             <$> o .: "identity"
             <*> o .: "time"
+            <*> o .: "after"
             <*> o .: "place"
             <*> o .:? "copy"
     signature <- o .: "signature"
@@ -194,9 +201,9 @@ signedChange = withObject "change" $ \o -> do
 
 -- | No KERI event begins like this, so neither signature serves as the other.
 statement :: Change -> ByteString
-statement Change{changeIdentity, changeTime, changePlace, changeCopy} =
+statement Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} =
     "reactivegas copy change 1\n"
-        <> LB.toStrict (encode (changeIdentity, changeTime, changePlace, changeCopy))
+        <> LB.toStrict (encode (changeIdentity, changeTime, changeAfter, changePlace, changeCopy))
 
 -- ----------------------------------------------------------
 -- Cryptography

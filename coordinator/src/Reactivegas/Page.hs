@@ -35,13 +35,13 @@ locked in a file, or in a copy for the server, see "Reactivegas.Locked":
 > {"ask": "unlock", "password": .., "file": ..}
 > {"ask": "opener", "name": .., "password": ..}
 > {"ask": "seal", "opener": .., "kept": .. | null, "history": [<event>],
->  "secrets": [..], "time": n, "random": [<64 hex>]}
+>  "secrets": [..], "time": n, "after": n, "random": [<64 hex>]}
 > {"ask": "open", "opener": .., "copy": ..}
 
 > {"ask": "inUse", "identity": .., "history": [<event>], "secrets": [..]}
 
 @inUse@ says, as @inUse@, whether the key in use is among the secrets: those
-of an old file are not. @seal@ answers with the signed change to send; without @kept@ it deletes the
+of an old file are not; and, as @next@, whether the one after it is. @seal@ answers with the signed change to send; without @kept@ it deletes the
 copy.
 -}
 module Reactivegas.Page (
@@ -93,6 +93,7 @@ import Keri.Kel qualified as Keri
 import Reactivegas.Identity (
     Seed,
     holdsKey,
+    holdsNext,
     inception,
     interaction,
     readSeed,
@@ -227,6 +228,7 @@ parse = withObject "question" $ \o -> do
             events <- o .: "history"
             secrets <- o .: "secrets" >>= traverse seed
             time <- o .: "time"
+            after <- o .: "after"
             random <- o .: "random" >>= traverse bytes
             nonce <- maybe (fail "random: one is needed") (pure . B.take 24 . fst) (uncons random)
             pure $ do
@@ -236,6 +238,7 @@ parse = withObject "question" $ \o -> do
                     Change
                         { changeIdentity = kelPrefix kel
                         , changeTime = time
+                        , changeAfter = after
                         , changePlace = place by
                         , changeCopy = copy
                         }
@@ -249,7 +252,7 @@ parse = withObject "question" $ \o -> do
             secrets <- o .: "secrets" >>= traverse seed
             pure $ do
                 kel <- historyOf who events
-                pure (object ["inUse" .= holdsKey secrets kel])
+                pure (object ["inUse" .= holdsKey secrets kel, "next" .= holdsNext secrets kel])
         other -> fail ("unknown question " <> show other)
   where
     rules = moneyRules :: AppRules Money

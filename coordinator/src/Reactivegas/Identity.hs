@@ -29,6 +29,7 @@ module Reactivegas.Identity (
 
     -- * Other texts
     holdsKey,
+    holdsNext,
     signText,
     signedText,
 ) where
@@ -173,6 +174,12 @@ interaction seeds anchor kel = do
 -- | Whether the key in use is among these.
 holdsKey :: [Seed] -> MemberKel -> Bool
 holdsKey seeds kel = any (isCurrent kel) seeds
+
+{- | Whether the key after it is too. A copy made while a key was being
+replaced can lack it: it signs, and cannot replace the key.
+-}
+holdsNext :: [Seed] -> MemberKel -> Bool
+holdsNext seeds kel = any ((== committed kel) . pure . commitment) seeds
 
 isCurrent :: MemberKel -> Seed -> Bool
 isCurrent kel seed = fst (currentKeys kel) == [publicKeyText seed]

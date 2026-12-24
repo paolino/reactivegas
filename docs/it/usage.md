@@ -173,9 +173,13 @@ Continui come lo stesso membro, con i nomi che hai dato agli altri. Il gruppo si
 con il suo indirizzo, o con `group use`.
 
 Quando sostituisci la chiave, anche la copia sul server riceve quella nuova: per
-questo ti vengono chiesti il suo nome e la sua password. Un file no, e non funziona
-più: salvalo di nuovo. I tuoi altri browser devono aprire ancora una volta la copia, o
-il file nuovo.
+questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un altro
+dispositivo cambia la copia e la chiave nuova non c'è, te lo diciamo, e la lasci di nuovo.
+Un file non riceve mai la chiave nuova, e non funziona più: salvalo di nuovo. I tuoi altri
+browser devono aprire ancora una volta la copia, o il file nuovo.
+
+Per tornare a un posto solo, premi **Delete the copy on the server** (`identity
+delete-copy`) e cancella i tuoi file. L'identità resta dove sei.
 
 La pagina web tiene le sue chiavi nel browser. Il programma non si fida del server:
 ricostruisce ogni volta il gruppo dalle azioni firmate di tutti, e rifiuta di

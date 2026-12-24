@@ -148,8 +148,47 @@ main = hspec $
             stopped (typed "desk" "h" (["identity", "load", file] <> at)) "does not open"
             done (typed "desk" "g" (["identity", "load", file] <> at)) here
             says w "desk" ["whoami"] (snd anna)
+            -- Two ways of typing the same letter are one password
+            done (typed "anna" "caff\232" ["identity", "upload", "Niccol\242"]) "on the server"
+            done (typed "sofa" "caffe\768" (["identity", "download", "niccolo\768"] <> at)) here
+            says w "anna" ["identity", "delete-copy"] "is deleted"
             says w "anna" ["new-key"] "replaced"
             stopped (typed "sofa" "g" (["identity", "load", file] <> at)) "no longer works"
+
+        it "keeps in the copy what two devices put there at once" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            let typed who password args = commandWith (unlines [password, password]) w who args
+                done r want = do
+                    (code, out, err) <- r
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    out `shouldSatisfy` (want `isInfixOf`)
+                download who from = typed who "a b c" ["identity", "download", "anna", "--server", from]
+                upload who = done (typed who "a b c" ["identity", "upload", "anna"]) "on the server"
+            upload "anna"
+            -- While the phone replaces the key, the desk updates the copy, just
+            -- before the phone's is received and just after
+            for_ [True, False] $ \early -> do
+                let phone = if early then "phone" else "tablet"
+                done (download "desk" (address w)) "here"
+                beside w early (upload "desk") $ \there -> do
+                    done (download phone there) "here"
+                    done (commandWith "anna\na b c\n" w phone ["new-key"]) "replaced"
+                let new = if early then "sofa" else "train"
+                done (download new (address w)) "here"
+                done (commandWith "anna\na b c\n" w new ["new-key"]) "replaced"
+
+        it "keeps a limited number of copies for people who take part in nothing" $ withServer $ \w -> do
+            [anna, bruno] <- mapM (member w) ["anna", "bruno"]
+            start w anna [bruno]
+            let upload who = commandWith "a b c\na b c\n" w who ["identity", "upload", who]
+            withConnection (folderOf w </> "group.db.copies") $ \c ->
+                execute_ c "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) INSERT INTO copies SELECT 'stranger ' || i, 1, 'place ' || i, 'copy', 1 FROM n"
+            (code, _, err) <- upload "bruno"
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` ("no more copies" `isInfixOf`)
+            (code', _, _) <- upload "anna"
+            code' `shouldBe` ExitSuccess
 
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
             [anna, bruno] <- mapM (member w) ["anna", "bruno"]
@@ -379,6 +418,25 @@ lyingThen reading w forward (status, body) use = do
     moved old new =
         T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
     file = folderOf w </> "anna" </> "identity.json"
+
+{- | The server seen through somebody who does something the first time a copy
+is changed, before passing the change on or after.
+-}
+beside :: World -> Bool -> IO () -> (String -> IO a) -> IO a
+beside w early act use = do
+    manager <- Http.newManager Http.defaultManagerSettings
+    first' <- newMVar True
+    let app req respond = do
+            body <- strictRequestBody req
+            to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+            let onward = Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body} manager
+                changes = requestMethod req == "POST" && rawPathInfo req == "/copies"
+            now <- if changes then swapMVar first' False else pure False
+            when (now && early) act
+            r <- onward
+            when (now && not early) act
+            respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+    testWithApplication (pure app) $ \port -> use ("http://127.0.0.1:" <> show port)
 
 freePort :: IO PortNumber
 freePort = do
