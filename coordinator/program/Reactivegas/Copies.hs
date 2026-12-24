@@ -42,6 +42,7 @@ import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (refusal)
 import Reactivegas.Locked (Change (..), signedChange)
+import Reactivegas.Sentences (Own (..))
 
 -- | Keep copies beside these histories, by this clock, in milliseconds.
 withCopies :: FilePath -> IO Integer -> MemberKels s -> (Middleware -> IO a) -> IO a
@@ -58,7 +59,7 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
         found <- alone $ query c "SELECT copy FROM copies WHERE place = ?" (Only place)
         respond $ case found of
             Only copy : _ -> answer ["copy" .= (copy :: Text)]
-            [] -> refusal status404 "noCopy" "There is no copy for this name and password."
+            [] -> refusal status404 NoCopy "There is no copy for this name and password."
     ("GET", ["copies", "of", who]) -> do
         found <- alone $ query c "SELECT time, copy IS NOT NULL FROM copies WHERE identity = ?" (Only who)
         respond . answer $ case found of
@@ -67,15 +68,15 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
     ("POST", ["copies"]) -> do
         body <- strictRequestBody req
         case eitherDecode body >>= parseEither signedChange of
-            Left e -> respond (refusal status400 "notAChange" (T.pack e))
+            Left e -> respond (refusal status400 NotAChange (T.pack e))
             Right (change, signedBy) -> do
                 kel <- lookupMemberKel kels (changeIdentity change)
                 now <- clock
                 if not (maybe False signedBy kel)
-                    then respond (refusal status403 "notYours" "This is not signed with the present key of that identity.")
+                    then respond (refusal status403 NotYours "This is not signed with the present key of that identity.")
                     else
                         if abs (changeTime change - now) > skew
-                            then respond (refusal status409 "wrongTime" "The clock here and the clock of the server differ by more than five minutes.")
+                            then respond (refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes.")
                             else keep (maybe True neverActed kel) change >>= respond
     _ -> app req respond
   where
@@ -89,13 +90,13 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
         before <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT time FROM copies WHERE identity = ?" (Only changeIdentity)
         others <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM copies WHERE stranger AND copy IS NOT NULL AND identity <> ?" (Only changeIdentity)
         case taken :: [Only Text] of
-            _ : _ -> pure (refusal status409 "nameTaken" "Choose another name or another password.")
+            _ : _ -> pure (refusal status409 NameTaken "Choose another name or another password.")
             []
                 | before /= changeAfter || changeTime <= before ->
-                    pure (refusal status409 "olderChange" "The copy was changed from another device meanwhile. Try again.")
+                    pure (refusal status409 OlderChange "The copy was changed from another device meanwhile. Try again.")
             []
                 | stranger && isJust changeCopy && others >= strangers ->
-                    pure (refusal status409 "tooManyCopies" "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file.")
+                    pure (refusal status409 TooManyCopies "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file.")
             [] -> do
                 execute
                     c

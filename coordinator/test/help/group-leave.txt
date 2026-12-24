@@ -1,6 +1,6 @@
 Usage: reactivegas group leave 
 
-Leave the group
+Leave the group: your account goes to the common fund
 
 Available settings:
   Show this help text
