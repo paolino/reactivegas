@@ -314,14 +314,18 @@ Le regole si cambiano con `group change-rules`, che prende le stesse tre scelte 
 ## Andarsene o essere tolti
 
 Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
-dicono quanto passa alla cassa comune.
+dicono quanto passa alla cassa comune e quali acquisti vengono annullati. Se nel
+frattempo le cifre cambiano, la pagina te le mostra di nuovo e chiede un'altra
+conferma.
 
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.
 - Quando qualcuno smette di essere responsabile, gli acquisti che ha aperto sono
   annullati, con tutti gli impegni restituiti, e i contanti che tiene ancora sono
   tolti dalla cassa comune. Un altro responsabile deve prenderli in consegna prima,
-  con `money collect`.
+  con `money collect`. Se invece ha pagato di tasca sua, quel credito resta alla
+  cassa comune: prima di lasciare il ruolo si faccia consegnare i contanti da un
+  altro responsabile.
 - Finché la cassa comune è sotto zero non si possono fare né accettare impegni
   nuovi, pagare acquisti o restituire denaro a un membro. Un impegno già fatto si
   può ancora cambiare, anche al rialzo. Si possono ancora registrare contanti,

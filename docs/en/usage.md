@@ -310,14 +310,16 @@ choices as `group create`.
 ## Leaving or being removed
 
 Settle the money first. The page, before it asks you to confirm, and `group leave`
-say how much goes to the common fund.
+say how much goes to the common fund and which purchases are cancelled. If the
+figures change meanwhile, the page shows them again and asks you to confirm again.
 
 - Whatever is left on a member's account when they leave or are removed goes to
   the common fund. Give it back with `money withdraw` before that.
 - When somebody stops being an admin, the purchases they opened are cancelled,
   with every pledge returned, and the cash they still hold is taken out of the
   common fund. Another admin should take it over with `money collect` before
-  that.
+  that. If they paid from their own pocket instead, what the group owes them
+  stays in the common fund: they should first take cash from another admin.
 - While the common fund is below zero, no new pledge can be made or accepted, no
   purchase can be paid, and no money can be given back to a member. A pledge
   already made can still be changed, upwards too. Cash can still be recorded,
