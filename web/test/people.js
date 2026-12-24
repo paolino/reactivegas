@@ -1,0 +1,88 @@
+// The people of the journeys, each in a browser of their own, and how one of
+// them comes into a group: they ask to join it, and an admin adds them after
+// seeing who asks. `problems` collects what a page should never say.
+(browser, url, T, problems) => {
+  const contexts = [];
+  const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
+  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
+  const press = async (w, title, name, nth = 0) => {
+    await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
+    await idle(w);
+  };
+  const said = (w, text) => w.p.getByRole("status").getByText(text).waitFor();
+
+  // Somebody with an identity and no group yet
+  const person = async (name) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
+    contexts.push(context);
+    context.setDefaultTimeout(8000);
+    const p = await context.newPage();
+    // refusals the page expects show here too
+    p.on("console", (m) =>
+      m.type() === "error" && !/status of (401|403|404|409|410|422|429|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
+    p.on("pageerror", (e) => problems.push(name + ": " + e.message));
+    await p.goto(url);
+    await p.getByRole("button", { name: T.join.button }).click();
+    await p.getByRole("heading", { name: T.groups.title, exact: true }).waitFor();
+    // the page knows at once that there is no copy of the new identity
+    await p.getByText(T.identity.copyNotThere).waitFor();
+    return { name, p };
+  };
+
+  // Follow a group's address: a change of its last part alone loads nothing
+  const follow = async (w, link) => {
+    await w.p.goto(link);
+    await w.p.reload();
+    await idle(w);
+  };
+
+  // Create a group; the answer is its address
+  const create = async (w) => {
+    await w.p.locator("select[name=majority]").selectOption("moreThanHalf");
+    await w.p.locator("input[name=silence]").fill("14");
+    await w.p.locator("input[name=wait]").fill("3");
+    await press(w, T.entrance.startTitle, T.entrance.create);
+    await card(w, T.group.title).waitFor();
+    w.id = await w.p.locator("code.mine").innerText();
+    return w.p.url();
+  };
+
+  // Ask to join the group at this address: the answer is the request, and the
+  // identifier it is for is kept
+  const ask = async (w, link, introducer) => {
+    await follow(w, link);
+    if (introducer) await w.p.locator("select[name=introduce]").selectOption(introducer);
+    await press(w, T.groups.joinTitle, T.groups.ask);
+    const asked = card(w, T.account.outside);
+    w.id = await asked.locator("code:not(.request)").innerText();
+    return asked.locator("code.request").innerText();
+  };
+
+  // An admin adds who sent this request, having read what it says of them
+  const add = async (admin, request, shown) => {
+    await admin.p.locator("input[name=add]").fill(request);
+    await press(admin, T.members.title, T.members.add);
+    await card(admin, T.members.title).getByText(shown).waitFor();
+    await press(admin, T.members.title, T.adding.add);
+    await said(admin, T.done.added);
+  };
+
+  // Once added, they read the group
+  const admitted = async (w) => {
+    await press(w, T.account.outside, T.group.readAgain);
+    await card(w, T.members.title).waitFor();
+  };
+
+  const join = async (admin, ...others) => {
+    for (const w of others) {
+      await add(admin, await ask(w, admin.p.url()), T.adding.noIntroduction);
+      await admitted(w);
+    }
+  };
+
+  const close = async () => {
+    for (const context of contexts) await context.close();
+  };
+
+  return { card, idle, press, said, person, follow, create, ask, add, admitted, join, close };
+}

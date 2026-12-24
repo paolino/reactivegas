@@ -38,6 +38,7 @@ library
     Reactivegas.Reading
     Reactivegas.Request
     Reactivegas.Rules
+    Reactivegas.Sentences
 
   build-depends:
     , aeson           >=2.1  && <2.3
@@ -64,6 +65,7 @@ test-suite money
     LeanSpec
     MoneySpec
     ReadingSpec
+    SentenceSpec
 
   build-depends:
     , aeson                    >=2.1  && <2.3

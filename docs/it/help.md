@@ -32,6 +32,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/group-list.txt"
 ```
 
+## reactivegas group name
+
+```text
+--8<-- "coordinator/test/help/group-name.txt"
+```
+
 ## reactivegas group show
 
 ```text
@@ -270,4 +276,28 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 
 ```text
 --8<-- "coordinator/test/help/serve.txt"
+```
+
+## reactivegas founder
+
+```text
+--8<-- "coordinator/test/help/founder.txt"
+```
+
+## reactivegas founder allow
+
+```text
+--8<-- "coordinator/test/help/founder-allow.txt"
+```
+
+## reactivegas founder disallow
+
+```text
+--8<-- "coordinator/test/help/founder-disallow.txt"
+```
+
+## reactivegas founder list
+
+```text
+--8<-- "coordinator/test/help/founder-list.txt"
 ```

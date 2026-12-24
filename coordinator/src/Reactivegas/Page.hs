@@ -10,6 +10,7 @@ The page fetches, stores and draws; everything that decides something is
 asked here, by one JSON question with one JSON answer. The answer is
 @{"ok": ..}@ or @{"error": <name>, "detail": <sentence>}@.
 
+> {"ask": "refusals"}
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
 >  "identity": .., "secrets": [..], "tag": ..}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
@@ -65,7 +66,7 @@ module Reactivegas.Page (
     encodeGroup,
 ) where
 
-import Control.Monad (forM)
+import Control.Monad (forM, unless, when)
 import Data.Aeson (
     ToJSON (toJSON),
     Value (Null),
@@ -104,7 +105,8 @@ import KelGroups.Group (
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
-import KelGroups.Reading (Stopped (..), Unwritten (..))
+import KelGroups.Reading (Stopped (Broken, TooOld), Unwritten (..))
+import KelGroups.Reading qualified as Reading (Stopped (NoKeyYet))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -123,6 +125,8 @@ import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Reading
 import Reactivegas.Request
+import Reactivegas.Sentences (Own (..), ownName, sentences)
+import Reactivegas.Sentences qualified as Sentences
 
 -- | A question that cannot be answered: a name and a sentence.
 data Trouble = Trouble Text Text
@@ -130,9 +134,9 @@ data Trouble = Trouble Text Text
 answer :: ByteString -> ByteString
 answer question =
     encode $ case eitherDecode question of
-        Left e -> trouble (Trouble "notAQuestion" (T.pack e))
+        Left e -> trouble (Trouble (ownName NotAQuestion) (T.pack e))
         Right v -> case parseEither parse v of
-            Left e -> trouble (Trouble "notAQuestion" (T.pack e))
+            Left e -> trouble (Trouble (ownName NotAQuestion) (T.pack e))
             Right (Left t) -> trouble t
             Right (Right ok) -> object ["ok" .= ok]
   where
@@ -180,6 +184,8 @@ parse = withObject "question" $ \o -> do
                             (,,) <$> v .: "group" <*> v .: "tag" <*> v .: "history"
                         )
             pure $ do
+                unless (isIdentifier group) $
+                    Left (Trouble (ownName NotAnIdentifier) "An identifier has 44 letters and numbers.")
                 by <- forM vouching $ \(there, theirs, events) -> do
                     kel <- history events
                     pure (Vouching there kel (keysFor secrets theirs) nonce)
@@ -190,8 +196,10 @@ parse = withObject "question" $ \o -> do
             text <- o .: "request"
             group <- o .: "group"
             pure $ do
-                asked <- badRequest (readRequest text)
-                who <- badRequest (newcomer group asked)
+                asked <- named NotARequest (readRequest text)
+                when (requestGroup asked /= group) . Left $
+                    Trouble "madeForAnotherGroup" "This request is to join another group."
+                who <- named DamagedRequest (newcomer group asked)
                 pure $
                     object
                         [ "identity" .= who
@@ -207,11 +215,11 @@ parse = withObject "question" $ \o -> do
             events <- o .: "history"
             members <- o .: "members"
             pure $ do
-                asked <- badRequest (readRequest text)
+                asked <- named NotARequest (readRequest text)
                 kel <- history events
                 pure . object $ case checkIntroduction kel members asked of
                     Right () -> ["checked" .= True]
-                    Left why -> ["checked" .= False, "why" .= uncheckedReason why]
+                    Left why -> ["checked" .= False, "why" .= uncheckedName why]
         "prove" -> do
             secrets <- secretsOf o
             tag <- o .: "tag"
@@ -319,30 +327,31 @@ parse = withObject "question" $ \o -> do
             sealed <- o .: "list"
             pure . maybe wrongKeys (Right . toJSON) $
                 asum [openList s sealed | s <- reverse secrets]
+        "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where
     seenBy me now kels group headDigest =
         first notRead (seeGroup me now kels group headDigest)
     notRead e = Trouble (notReadName e) (unreadable e)
     notReadName = \case
-        NotBelievable _ -> "groupNotBelievable"
-        InClear -> "groupOfBefore"
-        Unreadable (TooOld _ _) -> "newerRules"
-        Unreadable NoKeyYet -> "noKeyYet"
-        Unreadable (Broken _ _) -> "groupNotBelievable"
+        NotBelievable _ -> ownName GroupNotBelievable
+        InClear -> ownName GroupOfBefore
+        Unreadable (TooOld _ _) -> ownName NewerRules
+        Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
+        Unreadable (Broken _ _) -> ownName GroupNotBelievable
     unsigned = \case
         Unwritten (Unread stopped) -> notRead (Unreadable stopped)
         Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
-        Unwritten (NoCopyFor who) -> Trouble "noKeyFor" (T.intercalate ", " who)
-        OutOfPlace -> Trouble "notAQuestion" "the group is there already, or not yet"
+        Unwritten (NoCopyFor who) -> Trouble (ownName NoKeyFor) (T.intercalate ", " who)
+        OutOfPlace -> Trouble (ownName NotAQuestion) "the group is there already, or not yet"
     wrongKeys :: Either Trouble a
     wrongKeys =
-        Left (Trouble "wrongKeys" "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
+        Left (Trouble (ownName WrongKeys) "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
     noSecret :: Either Trouble a
-    noSecret = Left (Trouble "noSecret" "There is no secret here yet.")
+    noSecret = Left (Trouble (ownName NoSecret) "There is no secret here yet.")
     wrongPassword =
-        Left (Trouble "wrongPassword" "This does not open: the password is another one, or the content is damaged.")
-    badRequest = first (Trouble "badRequest")
+        Left (Trouble (ownName WrongPassword) "This does not open: the password is another one, or the content is damaged.")
+    named own = first (Trouble (ownName own))
     madeFields event =
         [ "identity" .= eventPrefix (Keri.event event)
         , "event" .= wire event
@@ -376,7 +385,7 @@ bytes :: Text -> Parser B.ByteString
 bytes = either (const (fail "not random")) pure . convertFromBase Base16 . encodeUtf8
 
 history :: [Value] -> Either Trouble MemberKel
-history values = first (Trouble "historyNotBelievable" . T.pack) $ do
+history values = first (Trouble (ownName HistoryNotBelievable) . T.pack) $ do
     events <- traverse decodeSignedEvent values
     case events of
         [] -> Left "an empty history"
@@ -388,7 +397,7 @@ historyOf who values = do
     kel <- history values
     if kelPrefix kel == who
         then Right kel
-        else Left (Trouble "historyNotBelievable" "the history of somebody else")
+        else Left (Trouble (ownName HistoryNotBelievable) "the history of somebody else")
 
 digests :: MemberKel -> [Text]
 digests = map digest . kelEvents

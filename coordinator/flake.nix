@@ -19,7 +19,7 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/7366551aad06298789919d067e89c5f19c7197a6";
+      url = "github:paolino/kelgroups/370ca73fc3079ae618d7f0150bf7529f185ca381";
       flake = false;
     };
     keri-hs = {
@@ -69,6 +69,12 @@
         inherit (release) reactivegas;
         journey = ../web/test/journey.js;
         asking = ../web/test/asking.js;
+        finishing = ../web/test/finishing.js;
+        offers = ../web/test/offers.js;
+        loader = ../web/src/Reactivegas/Rules.js;
+        languages = ../web/test/languages.js;
+        people = ../web/test/people.js;
+        sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
       };
       release = import ./nix/release.nix {

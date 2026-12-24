@@ -1,7 +1,9 @@
-export const fetchImpl = (method) => (url) => (body) => (fail) => (done) => () => {
+export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
+  const headers = { "Content-Type": "application/json" };
+  if (session !== "") headers.Authorization = "Bearer " + session;
   fetch(url, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: body === "" ? undefined : body,
   }).then(async (r) => {
     const text = await r.text();
@@ -12,18 +14,18 @@ export const fetchImpl = (method) => (url) => (body) => (fail) => (done) => () =
 export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
 
 export const save = (key) => (value) => () => localStorage.setItem(key, value);
+export const remove = (name) => () => localStorage.removeItem(name);
 
-// Each key has an entry of its own, which is only ever added: two tabs at
-// once cannot undo each other.
-const entry = (identity) => `key:${identity}:`;
-
-export const addKey = (identity) => (key) => () =>
-  localStorage.setItem(entry(identity) + key, "");
-
-export const keysOf = (identity) => () =>
+// What is kept under names that begin alike. Each thing has an entry of its
+// own, so that two tabs at once cannot undo each other.
+export const under = (prefix) => () =>
   Object.keys(localStorage)
-    .filter((name) => name.startsWith(entry(identity)))
-    .map((name) => name.slice(entry(identity).length));
+    .filter((name) => name.startsWith(prefix))
+    .map((name) => ({ key: name.slice(prefix.length), value: localStorage.getItem(name) }));
+
+// The server's address, and the part of it a sign-in names.
+export const origin = () => location.origin;
+export const host = () => location.host;
 
 export const now = () => Math.floor(Date.now() / 1000);
 
@@ -36,7 +38,12 @@ export const setAddressGroup = (group) => () => {
 
 export const pageAddress = () => location.href;
 
-export const copy = (text) => () => navigator.clipboard?.writeText(text);
+// The clipboard is there only over https and on the same computer, and may
+// refuse: say whether the text is on it.
+export const copyImpl = (text) => (done) => () => {
+  if (!navigator.clipboard) return done(false)();
+  navigator.clipboard.writeText(text).then(() => done(true)(), () => done(false)());
+};
 
 export const mailto = (to) => (subject) => (body) =>
   `mailto:${encodeURIComponent(to).replace("%40", "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, "\r\n"))}`;
@@ -50,6 +57,10 @@ export const plain = (text) => text.normalize("NFKC");
 const later = (go) => (fail) => (done) => () => {
   go().then((a) => done(a)(), (e) => fail(e)());
 };
+
+// The name of the file chosen in the input of this name, empty if none is.
+export const chosenName = (name) => () =>
+  document.querySelector(`input[type=file][name="${name}"]`)?.files[0]?.name ?? "";
 
 // The text of the file chosen in the input of this name; nothing if none is.
 export const chosenFileImpl = (name) => later(async () =>
@@ -70,3 +81,11 @@ export const sixWordsImpl = later(async () => {
   if (words.length !== 2048) throw new Error("the words are missing");
   return Array.from(crypto.getRandomValues(new Uint16Array(6)), (n) => words[n % 2048]).join(" ");
 });
+
+// What the browser asks to be spoken to in.
+export const language = () => navigator.languages?.[0] ?? navigator.language;
+
+export const setLanguage = (code) => () => {
+  document.documentElement.lang = code;
+};
+

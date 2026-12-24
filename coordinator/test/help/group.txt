@@ -11,6 +11,7 @@ Available commands:
   list           Your groups on the server, and where you are a member           
   create         Start a group with you as its first admin                       
   use            Choose the group you work in, among yours                       
+  name           Give the group you work in a name that only you see             
   add            Add a member who sent you a request (any admin)                 
   remove         Propose to remove a member (admins vote)                        
   make-admin     Propose to make a member an admin (admins vote)                 
@@ -19,7 +20,7 @@ Available commands:
   change-rules   Propose new majority, silence and waiting times (admins vote)   
   approve        Approve another admin's proposal (your own if alone)            
   present        Sign that you are still taking part                             
-  leave          Leave the group                                                 
+  leave          Leave the group: your account goes to the common fund           
   download       Write the whole group to a file, to start it again on any server
   move           Propose to move the group to another server (admins vote)       
   follow         Go on with the group on the server it moved to                  
@@ -30,6 +31,7 @@ Examples:
   reactivegas group show --json
   reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
   reactivegas group use FAYPF6VYxcomXqBogzySuiCohXHHAGStMaQPRq5oewmE
+  reactivegas group name choir
   reactivegas group add reactivegas-request:eyJldmVudCI6...
   reactivegas group add reactivegas-request:eyJldmVudCI6... --yes
   reactivegas group remove bruno

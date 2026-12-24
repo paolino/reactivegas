@@ -1,96 +1,313 @@
 # Usage
 
-A buying group puts money together, pledges it to purchases, and decides by the
-votes of its admins. Every action is signed by the person who does it. Members of
-one group can use the web page or the command line. The page has
-what a group does every day. Some rarer actions, such as proposing a change of the
-group's rules, are only in the command line.
+This page takes a buying group from nothing to a paid purchase. The group puts
+money together, pledges it to purchases, and decides by the votes of its admins.
+Every action is signed by the person who does it.
+
+You need the address of the group's server: ask whoever runs it, or
+[run one](installation.md). You can then use the [web page](#with-the-web-page)
+or the [command line](#with-the-command-line); members of one group can use
+either. The page has what a group does every day. Changing the group's rules is
+only in the command line.
 
 ## Who is who
 
-- A **member** has an account with the group.
+- A **member** has an account with the group: what the group owes them.
 - An **admin** is a member who can also hold the group's cash, open purchases
   and vote.
 - The **buyer** of a purchase is the admin who opened it: they accept the pledges
   and pay the supplier.
 
+## A purchase, from start to end
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    state "Collecting pledges" as collecting
+    state "The admins are voting" as voting
+    state "The vote said yes" as yes
+    state "The vote said no" as no
+    state "Paid to the supplier" as paid
+    state "Cancelled, pledges returned" as cancelled
+    [*] --> collecting : an admin opens it
+    collecting --> voting : an admin asks for a vote
+    voting --> yes : enough admins say yes
+    voting --> no : the admins say no
+    no --> voting : an admin asks again
+    yes --> paid : the buyer pays
+    collecting --> cancelled : the buyer cancels
+    yes --> cancelled : the buyer cancels
+    no --> cancelled : an admin closes it
+    paid --> [*]
+    cancelled --> [*]
+```
+
+Members can pledge until the purchase is paid or cancelled. The buyer has to
+accept or refuse every pledge first: while one is waiting, neither paying nor
+cancelling is possible. The exception is a purchase the admins have voted down: any
+admin can then close it, and every pledge is returned, waiting ones too.
+
 ## With the web page
 
-Open the server's address in a browser: `http://localhost:8080` on the computer
-that runs `reactivegas serve --port 8080 --data group.db`, or the address you were
-given.
+The page speaks English or Italian, after the language of the browser; the choice
+at the top changes it, and stays in that browser.
 
-1. Press **Create my identity**. The page shows your identifier.
-2. The first person chooses the three rules under **Start a new group**, presses
-   **Create the group**, and sends the others the address the page has now: it
-   contains the group.
-3. The others open that address, create their identity, and give their identifier
-   to an admin, who writes it under **Members** and presses **Add**.
+Open the server's address in a browser. On the computer that runs
+`reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
+
+### Start a group
+
+1. Press **Create my identity**. You have one secret, kept in that browser, and you
+   get a separate identifier in each group you are in.
+2. Under **Start a new group**, choose who has to say yes to a purchase, after
+   how many days without doing anything an admin stops counting, and how many
+   days a decision waits (see [When somebody disappears](#when-somebody-disappears)).
+   Press **Create the group**.
+3. Send the others the address the page has now: it contains the group.
+
+If the server gives groups only on request, you find **Ask for a new group**
+instead: fill in the form, send the email it writes, and after a yes press
+**They said yes: look again**.
+
+### Bring people in
+
+1. Each person opens the group's address, presses **Create my identity** and then
+   **Ask to join**.
+2. The page writes a request. They send it to an admin (**Copy the request**).
+3. The admin pastes it under **Members**, in **Request of a new member, or their
+   identifier**, presses **Add**, looks at who it is and presses **Add them**.
+4. The new member presses **Read again**.
+
+Only the members of a group can read it. Whoever is not one, or no longer is, sees
+nothing of it.
+
+The page does not update by itself: press **Read again** to see what the others
+did. Members appear by the first letters of their identifier. Press a member's
+line to give them a name that only you see, with **Save**.
+
+### What you press
 
 | To | Press |
 | --- | --- |
-| make a member an admin | **Propose as admin** beside their name, then **Approve** under **Proposals**: the other admins, or you when you are the only one |
-| put a member's cash on their account | **They gave me cash**, under **Record cash** |
-| start a purchase | **Open**, under **Open a purchase** |
-| take part in a purchase | **Pledge**; the buyer answers with **Accept** |
-| pay for a purchase | the buyer presses **Ask the admins to vote**, the admins **Vote yes** or **Vote no**, the buyer **Pay the supplier** |
-| give the pledges back | **Close it and return the pledges**, after a no |
-| see what the others did | **Read again** |
+| make a member an admin | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
+| record cash a member gave you | choose the member under **Record cash**, write the amount, **They gave me cash** |
+| give a member money back | the same, then **I gave them cash back** |
+| take over cash another admin holds | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
+| start a purchase | write its name under **Open a purchase**, then **Open** |
+| take part in a purchase | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
+| answer a pledge, as the buyer | **Accept** or **Refuse** |
+| change an accepted pledge, as the buyer | in the purchase, a **New amount** and **Change this pledge** |
+| put a purchase to the vote | **Ask the admins to vote** |
+| vote | **Vote yes** or **Vote no** |
+| ask the admins again after a no | **Ask the admins to vote**, in the purchase |
+| pay the supplier, as the buyer | **Pay the supplier**, after a yes |
+| give up a purchase | the buyer presses **Cancel the purchase**; after a no, any admin presses **Close it and return the pledges** |
+| add to the common fund | under **Common fund**, an amount and **Record a donation** |
+| share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
+| propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
+| count again after being silent | **I am here**, under **Your account** |
+| go to another of your groups | **Open**, under **Your groups** |
+| leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
-Your keys are in that browser, for that address. Clearing the browser's data loses
-the identity, and an admin then has to add your new one. See [your identity in more
-than one place](#your-identity-in-more-than-one-place) to avoid that, and to use the
-page from other browsers.
+Amounts are written like `12.50` or `12,50`.
+
+Your secret is in that browser, for that address. Clearing the browser's data loses
+it, and an admin of each group then has to add your new identifier. See [your identity
+in more than one place](#your-identity-in-more-than-one-place) to avoid that, and to
+use the page from other browsers.
 
 ## With the command line
 
-Each person creates their own identity. The keys stay on their computer.
+The commands below follow three people, Anna, Bruno and Carla, from an empty
+group to a paid purchase. You can run them all on one computer: `--home` gives
+each person a folder for their keys. In real use each person runs their own
+commands on their own computer, and leaves `--home` out.
+
+Start a server in one terminal:
 
 ```console
-$ reactivegas join --server https://gas.example.org
+$ reactivegas serve --port 8080 --data group.db
 ```
 
-It prints an identifier. Give yours to an admin, who adds you. The first person
-creates the group and chooses its three rules:
+and run the rest in another, in an empty folder.
+
+### Identities and the group
+
+Anna sets up, creates the group and chooses its three rules: how many of the
+admins have to say yes to a purchase, after how long without doing anything an
+admin stops counting, and how long a decision waits when it passes only because
+somebody is silent. Times are in minutes, hours or days (`30m`, `12h`, `14d`),
+and both must be more than five minutes.
 
 ```console
-$ reactivegas group create --majority more-than-1/2 --silence 14d --wait 3d
-$ reactivegas group add FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF
-$ reactivegas name FG7BeHWjUlugZG0npxV3pC1Q2zsLTcFWt1xBqp16n9PF bruno
+$ reactivegas --home anna join --server http://localhost:8080
+$ group=$(reactivegas --home anna group create --majority more-than-1/2 --silence 14d --wait 3d | tail -n 1)
 ```
 
-The new member opens the group with the identifier that `group create` printed:
+The last line that `group create` prints is the group's identifier. Who wants to
+join asks with it, and gets a request to send to an admin: it is the last line the
+command prints.
 
 ```console
-$ reactivegas group use FO_ySEdt7pGQY8r_jKot-BEzwtklGanuS-KpeGCjulb-
-$ reactivegas group show
+$ bruno_asks=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
+$ carla_asks=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
 ```
 
-## From election to refund
+Each person has an identifier in this group, and `whoami` prints it. Here they are
+kept in variables of the shell:
 
 ```console
-$ reactivegas group make-admin bruno       # while you are the only admin it is done
-
-$ reactivegas money deposit bruno 50       # an admin takes Bruno's cash
-
-$ reactivegas purchase open oil            # an admin opens it and is its buyer
-$ reactivegas purchase pledge oil 20       # members pledge from their account
-$ reactivegas purchase accept oil bruno    # the buyer accepts each pledge
-
-$ reactivegas purchase ask oil             # the buyer asks the admins to vote
-$ reactivegas purchase vote oil yes        # each admin votes
-$ reactivegas purchase pay oil             # paid from the buyer's cash
-
-$ reactivegas purchase cancel oil          # or: cancelled, every pledge returned
+$ anna=$(reactivegas --home anna whoami)
+$ bruno=$(reactivegas --home bruno whoami)
+$ carla=$(reactivegas --home carla whoami)
 ```
 
-An action the rules do not allow is refused with its reason and is not recorded.
-
-Once there are other admins, `group make-admin` opens a proposal, and
-`group show` lists it. Another admin approves it by its first letters:
+Anna adds them: the command shows who asks, and she answers `yes`. Then she gives
+them names that only she sees:
 
 ```console
-$ reactivegas group approve FKq
+$ reactivegas --home anna group add $bruno_asks
+$ reactivegas --home anna group add $carla_asks
+$ reactivegas --home anna name $bruno bruno
+$ reactivegas --home anna name $carla carla
+```
+
+Anna makes Bruno an admin. While she is the only admin, it is done at once:
+
+```console
+$ reactivegas --home anna group make-admin bruno
+```
+
+### Money in
+
+An admin records the cash a member hands over. It goes on the member's account,
+and the admin holds the cash:
+
+```console
+$ reactivegas --home anna money deposit bruno 50
+$ reactivegas --home anna money deposit carla 100.50
+```
+
+Nobody records their own cash. Anna's is recorded by Bruno, who names the others
+for himself first:
+
+```console
+$ reactivegas --home bruno name $anna anna
+$ reactivegas --home bruno name $carla carla
+$ reactivegas --home bruno money deposit anna 30
+```
+
+### A purchase
+
+Anna opens it and is its buyer. Members pledge from their accounts, and Anna
+accepts each pledge:
+
+```console
+$ reactivegas --home anna purchase open oil
+$ reactivegas --home bruno purchase pledge oil 20
+$ reactivegas --home carla purchase pledge oil 30
+$ reactivegas --home anna purchase accept oil bruno
+$ reactivegas --home anna purchase accept oil carla
+```
+
+Then the admins vote. With two admins, more than half is both:
+
+```console
+$ reactivegas --home anna purchase ask oil
+$ reactivegas --home anna purchase vote oil yes
+$ reactivegas --home bruno purchase vote oil yes
+$ reactivegas --home anna purchase pay oil
+```
+
+The purchase is paid from the buyer's cash. Anna then takes over the cash Bruno
+holds:
+
+```console
+$ reactivegas --home anna money collect bruno 30
+```
+
+### A purchase that is given up
+
+The buyer can cancel, and every pledge goes back to its account. After a no
+vote, any admin can.
+
+```console
+$ reactivegas --home anna purchase open wine
+$ reactivegas --home carla purchase pledge wine 10
+$ reactivegas --home anna purchase accept wine carla
+$ reactivegas --home anna purchase cancel wine
+```
+
+### See where things stand
+
+```console
+$ reactivegas --home anna group show
+```
+
+It lists the members with their accounts and the cash each admin holds, the
+common fund, the open purchases and proposals, and the group's rules. After the
+commands above, Bruno has 30.00 on his account, Carla 70.50, Anna 30.00, and
+Anna holds 130.50 in cash, which is the sum of the three.
+
+### The common fund
+
+Money given to the group as a whole goes to the common fund. The admins can vote
+to return the same amount of it to every member.
+
+```console
+$ reactivegas --home anna money donate 6
+$ reactivegas --home anna share ask 2
+$ reactivegas --home anna share vote 2 yes
+$ reactivegas --home bruno share vote 2 yes
+$ reactivegas --home anna share pay 2
+```
+
+To give a member money from their account back in cash:
+
+```console
+$ reactivegas --home anna money withdraw carla 10
+```
+
+### Proposals
+
+Now that there are two admins, a change to members or admins is a proposal that
+the other one approves:
+
+```console
+$ reactivegas --home anna group make-admin carla
+```
+
+It prints the open proposals, each with ten letters. Bruno approves with those,
+written in place of `LETTERS`:
+
+```console
+$ reactivegas --home bruno group approve LETTERS
+```
+
+## One person, many groups
+
+In each group you have another identifier: two groups cannot tell, from what they
+read, that you are the same person. The server keeps the list of your groups, sealed
+with your secret, so that on another computer or browser they are all there.
+
+To be recognised in a new group by the people of one you are in, say so when you ask
+to join: choose it in the page under **A group of yours whose members should
+recognise you**, or add `--introduce GROUP`. An admin of the new group who is also in
+that one reads *This is Bruno, as you know them*. To them, your two identifiers are
+then one person.
+
+`reactivegas group list` shows your groups, `reactivegas group use` chooses the one
+you work in, and `reactivegas group name` gives it a name only you see. Asking to
+join another group does not change the one you work in.
+
+## When the answer is no
+
+An action the rules do not allow is refused with its reason and what can be done,
+and is not recorded. The page says it in its language, the program in English.
+For example, a pledge larger than the account:
+
+```text
+Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
 ```
 
 ## How decisions are made
@@ -100,19 +317,42 @@ $ reactivegas group approve FKq
 - **Removing** a member, **making** or **unmaking** an admin and **changing the
   rules** need the approval of at least half of the admins: two of three or of
   four, three of five. The others approve: the person who proposed can approve
-  only when no other admin is active. A removed admin is no longer an admin.
+  only when no other admin is active. A sole admin approves alone.
 - With three or more admins, **the admin who would be removed or unmade has no say**
   on it: their approval does not count, and at least half of the other admins must
-  approve. Of three admins that is one of the two others, of four or five it is two.
-  As always, not the one who proposed it. With two admins, the other one must agree.
+  approve. Of three admins that is one of the two others, of four or five it is
+  two. As always, not the one who proposed it. With two admins, the other one
+  must agree while they are active.
 - An open proposal is judged against the admins the group has at that moment.
-- **Paying for a purchase** needs the part of the admins chosen with `--majority`.
+- **Paying for a purchase** and **sharing out the common fund** need the part of
+  the admins chosen with `--majority`.
+
+The rules are changed with `group change-rules`, which takes the same three
+choices as `group create`.
+
+## Leaving or being removed
+
+Settle the money first. The page, before it asks you to confirm, and `group leave`
+say how much goes to the common fund and which purchases are cancelled. If the
+figures change meanwhile, the page shows them again and asks you to confirm again.
+
+- Whatever is left on a member's account when they leave or are removed goes to
+  the common fund. Give it back with `money withdraw` before that.
+- When somebody stops being an admin, the purchases they opened are cancelled,
+  with every pledge returned, and the cash they still hold is taken out of the
+  common fund. Another admin should take it over with `money collect` before
+  that. If they paid from their own pocket instead, what the group owes them
+  stays in the common fund: they should first take cash from another admin.
+- While the common fund is below zero, no new pledge can be made or accepted, no
+  purchase can be paid, and no money can be given back to a member. A pledge
+  already made can still be changed, upwards too. Cash can still be recorded,
+  purchases cancelled, and donations made, which is how it comes back above zero.
 
 ## When somebody disappears
 
 An admin who does nothing in the group for the time given with `--silence` stops
-counting in votes. They stay an admin and keep their money, and count again as
-soon as they do anything in the group, if only this:
+counting in votes. They stay an admin and keep the cash they hold, and count
+again as soon as they do anything in the group, if only this:
 
 ```console
 $ reactivegas group present
@@ -123,28 +363,35 @@ silent waits for the time given with `--wait` and five minutes more, so that the
 can come back and be counted. `group show` says until when; coming back later than
 that changes nothing. Votes on purchases do not wait.
 
-If every admin is silent, the members choose a new one:
+If every admin is silent, the members choose a new one. Any member proposes one
+who is active, themselves included (`me`), and the others approve:
 
 ```console
 $ reactivegas group choose-admin carla
+$ reactivegas group approve LETTERS
 ```
 
-This passes with at least half of the active members after the same wait. Anything
-an admin does in the group in the meantime cancels it. `new-key` is not such an
-action, because it changes the identity and not the group.
+It needs the approval of at least half of the active members, and then waits in
+the same way. The person who proposed approves only when no other member is
+active. Anything an admin does in the group in the meantime cancels it.
+`new-key` is not such an action, because it changes the identity and not the
+group.
 
 ## Your keys
 
-Your identity is in one file, readable by you alone. Copy it to a safe place:
-nobody can give it back to you. If a device is lost or stolen, use the copy to
-replace the key:
+Your secret is in one file, `identity.json`, readable by you alone. It is in
+`~/.local/share/reactivegas`, or in the folder given with `--home`. Copy it to a
+safe place: nobody can give it back to you. If a device is lost or stolen, use
+the copy to replace your keys:
 
 ```console
 $ reactivegas new-key
 ```
 
-The lost device signs nothing from then on. Copy the file again: the earlier copy
-no longer works either.
+This replaces your key in every group. If it cannot in one of them, say because its
+server does not answer, it says which: run it again when it can. The lost device
+signs nothing from then on where the key was replaced. Copy the file again: the
+earlier copy no longer works either. In the web page the same is **Replace my key**.
 
 ### Your identity in more than one place
 
@@ -170,22 +417,21 @@ $ reactivegas identity load anna.identity --server https://gas.example.org
 $ reactivegas identity download anna --server https://gas.example.org
 ```
 
-You go on as the same member, with the names you gave to the others. The group is
-opened by its address, or with `group use`.
+You go on as the same member of all your groups, with the names you gave to the
+others: the groups you joined after you saved the file are on the server's list.
 
-When you replace your key, the copy on the server gets the new one too: that is why
-its name and password are asked for. If another device changes the copy in the same
-moment and the new key is not in it, you are told, and leave it again from the device
-where you replaced the key. A file never gets
-the new key, and no longer works: save it again. Your other browsers must open the copy,
-or the new file, once more.
+When you replace your keys, the copy on the server gets the new secret too: that is
+why its name and password are asked for. If another device changes the copy in the
+same moment and the new secret is not in it, you are told, and leave it again from the
+device where you replaced the keys. A file never gets the new secret, and no longer
+works: save it again. Your other browsers must open the copy, or the new file, once
+more.
 
 To stop using the copy, press **Delete the copy on the server** (`identity
 delete-copy`): nobody can open it any more. The browsers and computers where you had
 already opened it, or a file, keep signing as you. To go back to one device only,
-delete the copy and your files, then replace your key on the device you keep: the
+delete the copy and your files, then replace your keys on the device you keep: the
 others sign nothing any more.
 
-The web page keeps its own keys in the browser. The program does not believe the
-server: it rebuilds the group from everybody's signed actions each time, and
-refuses to show one that does not hold together.
+The program does not believe the server: it rebuilds the group from everybody's
+signed actions each time, and refuses to show one that does not hold together.

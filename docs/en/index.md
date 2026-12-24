@@ -1,68 +1,66 @@
 # Reactivegas
 
-An open-source system for managing the economic activities of solidarity purchasing groups (GAS - Gruppo di Acquisto Solidale).
+Reactivegas is for a solidarity purchasing group (GAS, *gruppo di acquisto
+solidale*) that buys together with money paid in advance. It keeps the accounts:
+what each member has paid in, what is pledged to each purchase, which admin holds
+the cash, and what the group decided. Cash is still handed over in person:
+Reactivegas records who gave what to whom, and moves no money itself.
 
-## Overview
+## What you can do, and what stops you
 
-Reactivegas is built on the principle of **distributed state modification**, dividing the administration of the purchasing group among peers. The system emphasizes:
+| You are | You want to | You see when it is refused |
+| --- | --- | --- |
+| A member | see your money and pledge part of it to a purchase | your account does not hold enough |
+| An admin | record the cash a member gives you, or give back | you cannot do it on your own account: another admin records yours |
+| The admin who opened a purchase (the *buyer*) | accept the pledges, ask for a vote, pay the supplier | the admins have not said yes, or a pledge is still waiting for your answer |
+| An admin | bring in a member, or with the others remove one or make one an admin | the proposal waits for the other admins |
+| A member whose admins have all disappeared | get an admin again | an admin is still active |
+| Whoever runs the server | give a group a place, and choose who may create one | |
 
-- **Prepaid payments** - Members deposit funds before purchases, eliminating individual payments at transaction time
-- **Banking independence** - Distributes cashier functions among group members through information technology
-- **Self-governance** - Managers administer their group through consensus, without external administrators
+## How it fits together
 
-## How It Works
+Every person has keys of their own, kept in their browser or on their computer,
+and signs what they do. The server keeps those signed actions in one file. It
+holds no keys and no passwords, so it cannot act for anyone.
 
-Members access the group's economic activities through any of the administrators (*responsabili*) who can recognize them as holders of credit with the GAS. The number of administrators is smaller than total membership.
+```mermaid
+flowchart TB
+    browser["Web page<br/>keys in the browser"]
+    cli["Command line<br/>keys in a folder"]
+    server[("Group's server<br/>signed actions, no keys")]
+    browser <-- "signed actions" --> server
+    cli <-- "signed actions" --> server
+```
 
-### Distributed Counter Service
+The web page and the command line read everybody's actions and work the group
+out for themselves, with the same rules. A history that does not hold together is
+refused, not shown.
 
-All managers can assist members with economic transactions. Purchase managers retain authority over order collection for their specific acquisitions.
+## The words
 
-### Distributed Cash Management
-
-Managers physically hold portions of member credits. Cash flows through:
-
-- Member deposits
-- Purchase executions
-- Inter-manager settlement transactions
-
-### Consensus Building
-
-Managers (*responsabili*) publicly declare economic operations, keeping the system synchronized with actual group activities. The system provides:
-
-- **Event certification** - Cryptographic verification of economic events
-- **Open event scheduling** - Programming of future activities
-- **Parallel state construction** - Distributed state synchronization among administrators
-
-## Key Concepts
-
-| Italian Term | English | Description |
-|--------------|---------|-------------|
-| Responsabile | Administrator/Manager | A peer who manages group activities |
-| Utente | User/Member | A member of the purchasing group |
-| Accredito | Credit | User's credit balance with the group |
-| Saldo | Balance | Administrator's account balance |
-| Impegno | Commitment | Economic commitment/pledge for purchases |
-| Acquisto | Purchase | A group purchase order |
-| Anagrafe | Registry | User and administrator registry |
-| Movimento | Movement | A transaction or state change |
-| Dichiarazione | Declaration | A certified economic operation |
+| Word | In Italian | Meaning |
+| --- | --- | --- |
+| member | membro | somebody with an account in the group |
+| admin | responsabile | a member who can also hold the group's cash, open purchases and vote |
+| buyer | referente | the admin who opened a purchase |
+| account | conto | what the group owes you |
+| pledge | impegno | part of your account set aside for a purchase |
+| common fund | cassa comune | money of the group as a whole |
+| proposal | proposta | a change that the admins must approve |
 
 ## Where to go
 
-- [Installation](installation.md): download the program, run a server.
-- [Usage](usage.md): from an empty group to a paid purchase.
+- [Usage](usage.md): from an empty group to a paid purchase, in the page or by commands.
+- [Installation](installation.md): download the program and run a server.
 - [Commands](help.md): the help of every command.
+- [Releases](releases.md): what a release contains and how it is made.
 
-## How it is built
+## Where the code is
 
-Members sign their own actions and the server only stores them. The group itself
-(members, admins, proposals, silence) is the
-[kelgroups](https://github.com/paolino/kelgroups) library; the rules of the money
+The group itself (members, admins, proposals, silence) is the
+[kelgroups](https://github.com/paolino/kelgroups) library. The rules of the money
 and of the votes are one Haskell library, compiled once for the program and once
-for the web page, so that both decide the same. The code is in `coordinator/` and
-`web/`.
+for the web page. The code is in `coordinator/` and `web/`.
 
-The 2021 program this replaces is in the rest of the repository and is no longer
-released; its final state is the tag
-[`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).
+The 2021 program that this replaces is no longer released; its final state is the
+tag [`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).

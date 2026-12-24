@@ -24,7 +24,7 @@ import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Database.SQLite.Simple (execute_, withConnection)
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status503, statusCode)
+import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status410, status429, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
@@ -140,6 +140,62 @@ main = hspec $
             says w "anna" ["group", "add", asked, "--yes"] "is a member"
             says w "bruno" ["group", "show"] "Members"
 
+        it "keeps nothing of a request for what is no group" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            -- cut short, too long, and not written as an identifier is
+            for_ [init group, group <> "A", 'x' : drop 1 group] $ \typo ->
+                refuses w "bruno" ["join", "--server", address w, "--group", typo] "44 letters and numbers"
+            -- nothing was set up for it
+            refuses w "bruno" ["group", "list"] "no identity here"
+            member w "bruno"
+            -- kept for later while the server has no room
+            full w $ \there -> do
+                refuses w "bruno" ["join", "--server", there, "--group", group] "tooManyWaiting"
+                says w "bruno" ["group", "list"] "has not reached the server"
+            -- and then the server refuses it for a group that moved away
+            refusingKel w status410 "{\"error\":\"movedAway\",\"detail\":\"https://gas.example.org\"}" $ \there -> do
+                refuses w "bruno" ["join", "--server", there, "--group", group] "Ask to join it there: reactivegas join --server https://gas.example.org --group"
+                says w "bruno" ["group", "list"] "You are in no group yet"
+
+        it "leaves the group in use as it is until another is chosen" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            first <- groupOf w "anna"
+            member w "bruno"
+            garden <- create w "bruno"
+            _ <- request w "anna" garden []
+            says w "anna" ["group", "show"] ("Group " <> first)
+            says w "anna" ["group", "list"] ("* " <> first)
+            -- with no other, the one asked for is the one in use
+            member w "carla"
+            _ <- request w "carla" garden []
+            says w "carla" ["group", "list"] ("* " <> garden)
+
+        it "says that no group is in use after leaving one of several" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            member w "carla"
+            garden <- create w "carla"
+            asked <- request w "bruno" garden []
+            says w "carla" ["group", "add", asked, "--yes"] "is a member"
+            _ <- output w "bruno" ["group", "leave"]
+            refuses w "bruno" ["group", "show"] "No group is in use"
+            refuses w "bruno" ["group", "show"] "reactivegas group use GROUP"
+
+        it "says what was not done when there is nothing to read an answer from" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            asked <- request w "bruno" group []
+            (code, _, err) <- command w "anna" ["group", "add", asked]
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` ("Not added." `isInfixOf`)
+            err `shouldSatisfy` ("--yes" `isInfixOf`)
+            err `shouldSatisfy` (not . ("hGetLine" `isInfixOf`))
+            (code', _, err') <- command w "anna" ["identity", "save", folderOf w </> "file"]
+            code' `shouldBe` ExitFailure 1
+            err' `shouldSatisfy` ("No password" `isInfixOf`)
+            err' `shouldSatisfy` (not . ("hGetLine" `isInfixOf`))
+
         it "has an identity for each group, and finds them all with the secret" $ withServer $ \w -> do
             [anna, _] <- start w "anna" ["bruno"]
             choir <- groupOf w "anna"
@@ -150,6 +206,7 @@ main = hspec $
             club <- create w "carla"
             asked <- request w "anna" club []
             says w "carla" ["group", "add", asked, "--yes"] "is a member"
+            says w "anna" ["group", "use", club] "You are a member"
             inClub <- identifier w "anna"
             inClub `shouldNotBe` snd anna
             says w "anna" ["group", "use", choir] "You are a member"
@@ -164,7 +221,9 @@ main = hspec $
             _ <- start w "anna" ["bruno"]
             choir <- groupOf w "anna"
             club <- create w "anna"
-            _ <- output w "anna" ["name", choir, "choir"]
+            says w "anna" ["group", "use", choir] "You are a member"
+            says w "anna" ["group", "name", "choir"] "choir"
+            says w "anna" ["group", "use", club] "You are a member"
             asked <- request w "bruno" club ["--introduce", choir]
             (code, out, _) <- commandWith "no\n" w "anna" ["group", "add", asked]
             code `shouldBe` ExitFailure 1
@@ -181,6 +240,29 @@ main = hspec $
             says w "carla" ["group", "add", plain, "--yes"] "No introduction"
             refuses w "anna" ["group", "add", plain, "--yes"] "another group"
             refuses w "carla" ["group", "add", "reactivegas-request:nonsense", "--yes"] "not a request"
+
+        it "names a group apart from its founder" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            choir <- groupOf w "anna"
+            let line who = concat . filter (choir `isInfixOf`) . lines <$> output w who ["group", "list"]
+            line "bruno" >>= (`shouldNotSatisfy` ("anna" `isInfixOf`))
+            line "anna" >>= (`shouldNotSatisfy` (" me " `isInfixOf`))
+            says w "anna" ["group", "name", "choir"] "choir"
+            line "anna" >>= (`shouldSatisfy` ("choir" `isInfixOf`))
+            says w "anna" ["group", "use", "choir"] "You are a member"
+            says w "anna" ["group", "show"] "me"
+            line "bruno" >>= (`shouldNotSatisfy` ("choir" `isInfixOf`))
+
+        it "takes an address with and without its last slash for one server" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            choir <- groupOf w "anna"
+            _ <- member w "bruno"
+            asked <- request w "bruno" choir []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            _ <- output w "anna" ["join", "--server", address w <> "/"]
+            club <- create w "anna"
+            second <- request w "bruno" club ["--introduce", choir]
+            says w "anna" ["group", "add", second, "--yes"] "(checked)"
 
         it "replaces the key in every group, and says where it could not" $ withServer $ \w ->
             withSystemTempDirectory "reactivegas" $ \elsewhere -> do
@@ -206,6 +288,38 @@ main = hspec $
                     says w "anna" ["group", "present"] ""
                 says w "anna" ["group", "use", here] "You are a member"
                 says w "anna" ["group", "present"] ""
+
+        it "says what to do when the server has no room, and sends the request later" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            full w $ \there -> do
+                refuses w "bruno" ["join", "--server", there, "--group", group] "Try again another day"
+                says w "bruno" ["group", "list"] "has not reached the server"
+            asked <- request w "bruno" group []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            says w "bruno" ["group", "list"] "you are a member"
+
+        it "does not call a key replaced in a group where the server refuses it" $ withServer $ \w ->
+            withSystemTempDirectory "reactivegas" $ \elsewhere -> do
+                port <- freePort
+                _ <- start w "bruno" []
+                here <- groupOf w "bruno"
+                member w "anna"
+                asked <- request w "anna" here []
+                says w "bruno" ["group", "add", asked, "--yes"] "is a member"
+                serving port elsewhere $ \v -> do
+                    _ <- output w "anna" ["join", "--server", address v]
+                    _ <- create w{address = address v} "anna"
+                    pure ()
+                createDirectory (folderOf w </> "old")
+                copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "old" </> "identity.json")
+                (partly, _, _) <- command w "anna" ["new-key"]
+                partly `shouldBe` ExitFailure 1
+                serving port elsewhere $ \_ -> do
+                    (code, _, err) <- command w "old" ["new-key"]
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` (("In group " <> take 10 here <> " it could not be replaced") `isInfixOf`)
 
         it "takes only the names it is reached under" $ withServer $ \w -> do
             _ <- start w "anna" []
@@ -247,6 +361,70 @@ main = hspec $
             carlasEnd <- removing "carla"
             says w "bruno" ["group", "approve", carlasEnd] "Approved."
             refuses w "carla" ["group", "present"] ""
+
+        it "says what is wrong and what can be done when it refuses" $ withServer $ \w -> do
+            [_, _, (_, carla)] <- start w "anna" ["bruno", "carla"]
+            -- by the group rules and by the money rules
+            refuses w "bruno" ["group", "add", carla, "--yes"] "Only an admin can do this. Ask one. (notAnAdmin)"
+            refuses w "bruno" ["money", "donate", "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
+            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
+            refuses w "bruno" ["purchase", "change", "oil", "10"] "Your pledge is accepted: only anna can change it."
+
+        it "tells the answer that counts after a second vote" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "no"] "said no"
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said no"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["group", "show"] "oil, opened by me: voting"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
+
+        it "says where the money goes when somebody leaves" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "bruno", "30"] "30.00 deposited"
+            says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
+            says w "bruno" ["money", "deposit", "carla", "20"] "20.00 deposited"
+            says w "carla" ["group", "leave"] "25.00 from your account went to the common fund."
+            left <- output w "bruno" ["group", "leave"]
+            left `shouldSatisfy` ("30.00 from your account went to the common fund." `isInfixOf`)
+            left `shouldSatisfy` ("The 20.00 of the group's cash you held" `isInfixOf`)
+
+        it "says what else leaving does to an admin" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "carla", "10"] "10.00 deposited"
+            -- Bruno pays for a purchase with no cash of the group in hand
+            says w "bruno" ["purchase", "open", "oil"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 pledged"
+            says w "bruno" ["purchase", "accept", "oil", "carla"] "accepted"
+            says w "bruno" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
+            says w "bruno" ["purchase", "vote", "oil", "yes"] "said yes"
+            says w "bruno" ["purchase", "pay", "oil"] "paid"
+            says w "bruno" ["purchase", "open", "wine"] "open for pledges"
+            left <- output w "bruno" ["group", "leave"]
+            left
+                `shouldSatisfy` ("The group owed you 10.00, which you had paid from your own pocket: it stays in the common fund." `isInfixOf`)
+            left
+                `shouldSatisfy` ("The purchases you opened are cancelled and their pledges returned: wine." `isInfixOf`)
+
+        it "reports what its own leaving did, not what else happened meanwhile" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["money", "deposit", "bruno", "12.50"] "12.50 deposited"
+            says w "anna" ["money", "deposit", "carla", "3"] "3.00 deposited"
+            -- A donation is recorded just before the leaving is received, and
+            -- just after
+            for_ [(True, "bruno", "12.50"), (False, "carla", "3.00")] $ \(early, who, own) ->
+                beside w "/actions" early (says w "anna" ["money", "donate", "7.25"] "7.25 added") $ \there ->
+                    movedTo w who there $
+                        says w who ["group", "leave"] (own <> " from your account went to the common fund.")
 
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -444,10 +622,10 @@ main = hspec $
                         [] -> pure ([], "")
                         c : cs -> pure (cs, c)
             for_ [Http.RequestBodyLBS, unsaid] $ \send -> do
-                (large, said) <- answered (send (of' 65_537))
+                (large, said) <- answered (send (of' 262_145))
                 (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
                 -- at the limit it is read, and is no signed action
-                (read', _) <- answered (send (of' 65_536))
+                (read', _) <- answered (send (of' 262_144))
                 read' `shouldBe` 400
             _ <- start w "anna" []
             pure ()
@@ -825,6 +1003,14 @@ lyingThen reading w forward (status, body) use = do
         T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
     file = folderOf w </> "anna" </> "identity.json"
 
+-- | Run a member's commands against another address of the server.
+movedTo :: World -> String -> String -> IO a -> IO a
+movedTo w who there use = moved (address w) there *> use <* moved there (address w)
+  where
+    moved old new =
+        T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
+    file = folderOf w </> who </> "identity.json"
+
 {- | The server seen through somebody who does something the first time something
 is posted to the path, before passing it on or after.
 -}
@@ -860,6 +1046,24 @@ unnamed :: World -> (String -> IO a) -> IO a
 unnamed w use = do
     port <- freePort
     through w{spare = port} (const (pure False)) (const (pure ())) (const (pure ())) use
+
+-- | The server behind somebody who answers new identities as a full one does.
+full :: World -> (String -> IO a) -> IO a
+full w = refusingKel w status429 "{\"error\":\"tooManyWaiting\",\"detail\":\"full\"}"
+
+-- | A server that refuses, in this way, what is sent to the histories.
+refusingKel :: World -> Status -> ByteString -> (String -> IO a) -> IO a
+refusingKel w status refusal use = do
+    manager <- Http.newManager Http.defaultManagerSettings
+    let app req respond
+            | requestMethod req == "POST" && rawPathInfo req == "/kel" =
+                respond (responseLBS status [] refusal)
+            | otherwise = do
+                body <- strictRequestBody req
+                to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+                r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = kept req} manager
+                respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+    standing (spare w) app use
 
 -- | Somebody standing at a port, while the action runs.
 standing :: PortNumber -> Application -> (String -> IO a) -> IO a

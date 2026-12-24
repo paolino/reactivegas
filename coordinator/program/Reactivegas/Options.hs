@@ -66,6 +66,7 @@ data IdentityCommand
 data GroupCommand
     = Create Rules
     | Use Text
+    | NameGroup Text
     | Show' Bool
     | Add Text Bool
     | List'
@@ -264,7 +265,7 @@ serverSetting :: Parser Text
 serverSetting =
     setting
         [ help "Address of the server, for example https://gas.example.org"
-        , reader str
+        , reader (T.dropWhileEnd (== '/') <$> str)
         , option
         , long "server"
         , env "REACTIVEGAS_SERVER"
@@ -288,6 +289,8 @@ groupParser =
             Create <$> rulesParser
         , command "use" "Choose the group you work in, among yours" $
             Use <$> text "GROUP" "The group's identifier, its name, or its first letters"
+        , command "name" "Give the group you work in a name that only you see" $
+            NameGroup <$> text "NAME" "What you call it"
         , command "add" "Add a member who sent you a request (any admin)" $
             Add
                 <$> text "REQUEST" "The request they sent, or their identifier"
@@ -310,7 +313,7 @@ groupParser =
         , command "approve" "Approve another admin's proposal (your own if alone)" $
             Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
-        , command "leave" "Leave the group" $ pure LeaveGroup
+        , command "leave" "Leave the group: your account goes to the common fund" $ pure LeaveGroup
         , command "download" "Write the whole group to a file, to start it again on any server" $
             DownloadGroup <$> file "The file to write; it must not exist"
         , command "move" "Propose to move the group to another server (admins vote)" $

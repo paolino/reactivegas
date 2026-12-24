@@ -29,7 +29,7 @@ import Data.Foldable (foldl', for_)
 import Data.List (find, nub)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (catMaybes, isJust, isNothing, listToMaybe)
+import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
@@ -44,6 +44,7 @@ import KelGroups.Group (
     Group (groupRoster),
     Payload (App, Genesis, Leave, Propose),
     silentMembers,
+    viewOf,
  )
 import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelPrefix)
@@ -65,10 +66,13 @@ import Reactivegas.Locked (GroupIdentity (..), Kept (Kept), Opener (place), lock
 import Reactivegas.Locked qualified as Locked
 import Reactivegas.Money (
     Authorization (..),
+    Departure (..),
     Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash),
     Money (..),
+    Pledge (..),
     Purchase (..),
     Target (..),
+    departure,
  )
 import Reactivegas.Money qualified as Money
 import Reactivegas.Move (Checked (Checked, copy, state), checked, placeOf, urlOf)
@@ -76,7 +80,7 @@ import Reactivegas.Move qualified as Move
 import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
-    GroupCommand (ChangeRules, ChooseAdmin, Create, DownloadGroup, Follow, LeaveGroup, List', MakeAdmin, Move, Show', UnmakeAdmin, Use),
+    GroupCommand (ChangeRules, ChooseAdmin, Create, DownloadGroup, Follow, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
     MoneyCommand,
@@ -89,10 +93,11 @@ import Reactivegas.Options qualified as Options
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.Report (ago, describe, report)
 import Reactivegas.Request
+import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
-import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, openBinaryTempFile, stderr, stdin)
+import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, isEOF, openBinaryTempFile, stderr, stdin)
 import System.IO.Error (isAlreadyExistsError)
 import System.Posix.Files (createLink)
 
@@ -173,6 +178,14 @@ remember m h = case break (same m) (mine h) of
   where
     same a b = identity (held a) == identity (held b)
 
+-- | Drop an identity that will never come to anything.
+forget :: Mine -> Home -> Home
+forget m h =
+    h
+        { mine = filter ((/= identity (held m)) . identity . held) (mine h)
+        , names = Map.delete (identity (held m)) (names h)
+        }
+
 -- | A person reads their own identifiers as "me".
 myself :: Mine -> Home -> Home
 myself m h = h{names = Map.insertWith (\_ old -> old) (identity (held m)) "me" (names h)}
@@ -183,10 +196,11 @@ keysOf h Mine{held} = keysFor (secrets h) (tag held)
 -- | The identity of the group in use.
 chosen :: Home -> IO Mine
 chosen Home{inUse, mine} =
-    maybe
-        (stop "You are not in a group yet. Create one, or ask to join one: reactivegas join --server URL --group GROUP")
-        pure
-        (find ((== inUse) . Just . group . held) mine)
+    maybe (stop noneInUse) pure (find ((== inUse) . Just . group . held) mine)
+  where
+    noneInUse
+        | null mine = "You are not in a group yet. Create one, or ask to join one: reactivegas join --server URL --group GROUP"
+        | otherwise = "No group is in use. Choose one of yours with: reactivegas group use GROUP (reactivegas group list shows them). Or create one, or ask to join one."
 
 -- | A new random text, for a tag or a nonce.
 random :: IO Text
@@ -229,8 +243,9 @@ told = \case
     Refused "notProven" _ -> replaced
     Refused "notSignedIn" _ -> replaced
     Refused "movedAway" there -> hasMoved there
-    Refused "notAMember" _ -> "You are not a member of this group: no admin has added you yet, or you are no longer in it. (notAMember)"
-    Refused name detail -> "Refused: " <> detail <> " (" <> name <> ")"
+    -- What exactly is wrong with the copy
+    Refused name@"notStarted" detail -> "Refused: " <> detail <> " (" <> name <> ")"
+    Refused name detail -> "Refused: " <> sentenceFor name detail <> " (" <> name <> ")"
     NotBelievable e -> "What the server shows does not hold together: " <> e
     CannotRead e -> e
   where
@@ -257,8 +272,9 @@ sync folder server = go (5 :: Int)
             Right (theirs, newestList) -> do
                 let here = [g{Locked.server = server} | g <- theirs]
                     others = [g | g <- here, identity g `notElem` map (identity . held) (mine h)]
-                h' <- keep folder $ \k -> foldl (flip remember) k [Mine g Nothing False | g <- others]
-                let onIt = [held m | m <- mine h', Locked.server (held m) == server]
+                h' <- keep folder $ \k -> foldl (flip remember) k [Mine g Nothing False False | g <- others]
+                -- An identity the server does not have is nobody else's business yet
+                let onIt = [held m | m <- mine h', Locked.server (held m) == server, not (unsent m)]
                     merged = together here onIt
                 if maybe (null merged) ((== merged) . fst) newestList
                     then pure (Right h')
@@ -340,6 +356,8 @@ setUp folder server = do
 
 askToJoin :: FilePath -> Text -> Text -> Maybe Text -> IO ()
 askToJoin folder server gid introduce = do
+    -- Before anything is made or saved
+    unless (isIdentifier gid) $ stop (sentenceFor (ownName NotAnIdentifier) "" <> " (" <> ownName NotAnIdentifier <> ")")
     _ <- ensureHome folder server
     h <- synced folder server
     m <- case find ((== gid) . group . held) (mine h) of
@@ -350,10 +368,22 @@ askToJoin folder server gid introduce = do
         Just text -> either stop pure (readRequest text)
         Nothing -> stop "You are in this group already, or founded it."
     to <- connect server
-    believed (announce to (identity (held m)) (keysOf h m) (requestEvent asked))
-    _ <- keep folder $ \k -> (remember m k){inUse = Just gid}
+    announce to (identity (held m)) (keysOf h m) (requestEvent asked) >>= \case
+        -- What the server refuses for its group is not kept: nothing would
+        -- ever come of it
+        Left e@(Refused name _) | unsent m && name `elem` ["noGroupNamed", "movedAway"] -> do
+            _ <- keep folder (forget m)
+            stop $ case e of
+                Refused "movedAway" there ->
+                    "This group has moved to " <> there <> ". Ask to join it there: reactivegas join --server " <> there <> " --group " <> gid
+                _ -> told e
+        answered -> believed (pure answered)
+    -- As with a group created: in use only if there is no other
+    now' <- keep folder $ \k -> (remember m{unsent = False} k){inUse = inUse k <|> Just gid}
     _ <- synced folder server
     T.putStrLn "Send this request to an admin of the group, who adds you with: reactivegas group add REQUEST"
+    unless (inUse now' == Just gid) . T.putStrLn $
+        "Once you are added, work in it with: reactivegas group use " <> gid
     T.putStrLn (writeRequest asked)
   where
     newAsking h = do
@@ -366,7 +396,7 @@ askToJoin folder server gid introduce = do
         asked <-
             maybe wrongKeys pure (requestToJoin gid (secrets h) tag vouching)
         let held' = GroupIdentity server gid (eventPrefix (Keri.event (requestEvent asked))) tag
-            m = Mine held' (Just (writeRequest asked)) False
+            m = Mine held' (Just (writeRequest asked)) False True
         -- Saved first: an identity the server knows is never lost here
         _ <- keep folder (myself m . remember m)
         pure m
@@ -381,7 +411,7 @@ oneOf h among which =
   where
     fits m =
         let g = group (held m)
-         in g == which || Map.lookup g (names h) == Just which || which `T.isPrefixOf` g
+         in g == which || Map.lookup (groupKey g) (names h) == Just which || which `T.isPrefixOf` g
 
 -- --------------------------------------------------------
 -- Replacing the keys
@@ -405,7 +435,7 @@ changeKeys folder h0 = do
         holder <- copyHolder h server
         forM holder $ \m -> do
             T.putStrLn ("Your copy on " <> server <> " gets the new key too.")
-            name <- askLine "Its name: "
+            name <- askLine "No name: there is nothing to read it from. Run this in a terminal, or give it on standard input." "Its name: "
             password <- askPassword "Its password: "
             by <- maybe wrongPassword pure (opener (normalize NFKC name) password)
             to <- connect server
@@ -438,7 +468,7 @@ changeKeys folder h0 = do
     T.putStrLn "A file saved before no longer works: write a new one with identity save."
     unless (null left) $
         stop . T.intercalate "\n" $
-            [ "In group " <> called saved g <> " it could not be replaced: " <> why
+            [ "In group " <> groupCalled saved g <> " it could not be replaced: " <> why
             | (g, why) <- left
             ]
                 <> ["Run new-key again when that can be done."]
@@ -457,7 +487,7 @@ moveKeys h m = go (3 :: Int)
     go tries =
         signedIn h m >>= \case
             -- What never reached the server has no key to replace
-            Left (Refused "notProven" _) | founding m || isJust (request m) -> pure Nothing
+            Left (Refused "notProven" _) | founding m || unsent m -> pure Nothing
             Left e -> pure (Just (told e))
             Right a ->
                 ownHistory (session a) >>= \case
@@ -556,7 +586,7 @@ settle folder server (Kept theirSecrets theirGroups theirNames) = do
     for_ (listToMaybe [e | null opened, null refused, Left e <- tried]) (stop . told)
     when (not (null refused) && null opened) $
         stop "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
-    let theirs = [Mine g Nothing False | g <- groups]
+    let theirs = [Mine g Nothing False False | g <- groups]
         first = group <$> listToMaybe onIt
     new <- createHome folder (Home server theirSecrets theirs first theirNames)
     unless new $ do
@@ -574,7 +604,7 @@ settle folder server (Kept theirSecrets theirGroups theirNames) = do
     h <- synced folder server
     T.putStrLn "Your identity is here."
     for_ (mine h) $ \m ->
-        T.putStrLn ("  group " <> called h (group (held m)) <> "  you are " <> identity (held m))
+        T.putStrLn ("  group " <> groupCalled h (group (held m)) <> "  you are " <> identity (held m))
     -- Saved while a key was being replaced, it may sign and not replace
     histories' <- rights <$> mapM ownHistory opened
     let replaces kel = any (\g -> holdsNext (keysFor theirSecrets (tag g)) kel) onIt
@@ -625,10 +655,15 @@ changeMyCopy a after where' sealed = do
 wrongPassword :: IO a
 wrongPassword = stop "This does not open: the password is another one, or the content is damaged."
 
-askLine :: Text -> IO Text
-askLine prompt = do
+{- | A line typed, or given on standard input. With nothing to read it from,
+say what was not done.
+-}
+askLine :: Text -> Text -> IO Text
+askLine nothing prompt = do
     typed <- hIsTerminalDevice stdin
     when typed $ T.hPutStr stderr prompt >> hFlush stderr
+    ended <- isEOF
+    when ended $ stop nothing
     T.hGetLine stdin
 
 {- | A password, not shown while it is typed.
@@ -637,11 +672,12 @@ commands write them in one.
 -}
 askPassword :: Text -> IO Text
 askPassword prompt = do
+    let none = "No password: there is nothing to read it from. Run this in a terminal, or give it on standard input."
     typed <- hIsTerminalDevice stdin
     normalize NFKC
         <$> if typed
-            then bracket_ (hSetEcho stdin False) (hSetEcho stdin True >> T.hPutStrLn stderr "") (askLine prompt)
-            else askLine prompt
+            then bracket_ (hSetEcho stdin False) (hSetEcho stdin True >> T.hPutStrLn stderr "") (askLine none prompt)
+            else askLine none prompt
 
 -- --------------------------------------------------------
 -- Reading and signing
@@ -663,7 +699,11 @@ data Seen = Seen
     }
 
 see :: Actor -> IO Seen
-see = believed . look
+see a =
+    look a >>= \case
+        Left (Refused name@"notAMember" _) ->
+            stop ("Refused: You are not a member of this group: no admin has added you yet, or you are no longer in it. (" <> name <> ")")
+        answered -> believed (pure answered)
 
 look :: Actor -> IO (Either Problem Seen)
 look a = do
@@ -695,16 +735,23 @@ sign a choose = snd <$> signed a choose
 
 -- | The same, with the digest of what was signed.
 signed :: Actor -> (Seen -> IO Payload) -> IO (Text, Maybe Seen)
-signed a choose = go (5 :: Int) []
+signed a choose = do
+    (digest, _, there) <- signedOn a choose
+    pure (digest, there)
+
+-- | The same, with the group it was signed on: what it did is what it does there.
+signedOn :: Actor -> (Seen -> IO Payload) -> IO (Text, Seen, Maybe Seen)
+signedOn a choose = go (5 :: Int) []
   where
     go n tried = do
         seen <- see a
         payload <- choose seen
-        (digest, answer) <- send a tried (time seen) (Just seen) payload
+        (digest, answer) <- send a (map fst tried) (time seen) (Just seen) payload
         confirmed a digest answer >>= \case
-            Right there -> pure (digest, there)
+            -- An earlier attempt may be the one recorded
+            Right there -> pure (digest, fromMaybe seen (lookup digest tried), there)
             Left (Refused name _)
-                | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1) (digest : tried)
+                | name `elem` ["prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem"], n > 1 -> go (n - 1) ((digest, seen) : tried)
             Left e -> believed (pure (Left e))
 
 {- | The group after something was sent, if it is recorded. A group that
@@ -789,6 +836,15 @@ resolve h candidates who =
 called :: Home -> Text -> Text
 called h i = Map.findWithDefault (T.take 10 i) i (names h)
 
+{- | A group is named after its founder, so what a person calls it is kept
+apart from what they call that member.
+-}
+groupKey :: Text -> Text
+groupKey = ("group " <>)
+
+groupCalled :: Home -> Text -> Text
+groupCalled h g = Map.findWithDefault (T.take 10 g) (groupKey g) (names h)
+
 somebody :: Home -> Seen -> Text -> IO Text
 somebody h seen = resolve h (Group.members (groupRoster (latest seen)))
 
@@ -825,6 +881,11 @@ inGroup folder h = \case
                 mapM_ T.putStrLn $
                     report (called h) (within seen)
     List' -> listGroups folder h
+    NameGroup name -> do
+        m <- chosen h
+        let g = group (held m)
+        _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
+        T.putStrLn (name <> " is the group " <> g)
     Create rules -> create folder h rules
     Use which -> do
         m <- oneOf h (mine h) which
@@ -858,9 +919,21 @@ inGroup folder h = \case
         mapM_ waiting seen
     LeaveGroup -> do
         (_, a) <- current h
-        _ <- sign a (const (pure Leave))
+        (_, on, _) <- signedOn a (const (pure Leave))
         _ <- keep folder $ \k -> k{inUse = Nothing}
-        T.putStrLn "You left the group."
+        -- What this leaving did, whatever else was recorded around it
+        let Departure account cash cancelled = departure (viewOf (latest on)) (identity (held (me a))) (money on)
+        T.putStrLn ("You left the group. " <> euros account <> " from your account went to the common fund.")
+        when (cash > 0) . T.putStrLn $
+            "The " <> euros cash <> " of the group's cash you held is taken out of the common fund."
+        when (cash < 0) . T.putStrLn $
+            "The group owed you "
+                <> euros (negate cash)
+                <> ", which you had paid from your own pocket: it stays in the common fund."
+        unless (null cancelled) . T.putStrLn $
+            "The purchases you opened are cancelled and their pledges returned: "
+                <> T.intercalate ", " cancelled
+                <> "."
     DownloadGroup to -> do
         there <- doesPathExist to
         when there $ stop (T.pack to <> " is already there.")
@@ -1117,6 +1190,7 @@ listGroups folder h0 = do
             signedIn h m >>= \case
                 Left (Refused "notProven" _)
                     | founding m -> pure "not created yet"
+                    | unsent m -> pure "your request has not reached the server: ask again with join --group"
                 Left e -> pure (told e)
                 Right a ->
                     look a >>= \case
@@ -1127,7 +1201,7 @@ listGroups folder h0 = do
                         Left e -> pure (told e)
         let g = group (held m)
             mark = if inUse h == Just g then "* " else "  "
-            named = maybe "" ("  " <>) (Map.lookup g (names h))
+            named = maybe "" ("  " <>) (Map.lookup (groupKey g) (names h))
         T.putStrLn (mark <> g <> named <> "  " <> standing)
 
 {- | Create a group, as an identity made to found it. The same one is used
@@ -1144,13 +1218,14 @@ create folder h0 rules = do
             tag <- random
             event <- maybe (stop "There is no secret here.") pure (identityFor Found Nothing (secrets h) tag)
             let i = eventPrefix (Keri.event event)
-            pure (Mine (GroupIdentity server i i tag) Nothing True)
+            pure (Mine (GroupIdentity server i i tag) Nothing True True)
     -- A group not created yet is in use only if there is no other
     _ <- keep folder $ \k -> (myself m (remember m k)){inUse = inUse k <|> Just (group (held m))}
     let i = identity (held m)
     to <- connect server
     -- The inception on the secrets of the time it was made
     for_ (inceptionOf h m) (believed . announce to i (keysOf h m))
+    _ <- keep folder (remember m{unsent = False})
     a <- actor h m
     moment <- now
     (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
@@ -1159,7 +1234,7 @@ create folder h0 rules = do
         Left (Refused "notAllowed" detail) ->
             stop (detail <> " Your identifier, to send them: " <> i <> " (notAllowed)")
         Left e -> stop (told e)
-    _ <- keep folder $ \k -> (remember m{founding = False} k){inUse = Just i}
+    _ <- keep folder $ \k -> (remember m{founding = False, unsent = False} k){inUse = Just i}
     _ <- synced folder server
     T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
     T.putStrLn i
@@ -1183,7 +1258,7 @@ add folder h a who yes = do
             known' <- introducedBy asked
             T.putStrLn ("Identifier: " <> i)
             unless yes $ do
-                answer <- askLine "Add them to the group? Type yes: "
+                answer <- askLine "Not added. There is nothing to read your yes from: run it again with --yes." "Add them to the group? Type yes: "
                 unless (T.strip answer == "yes") $ stop "Not added."
             _ <- sign a (const (pure (Group.Add i)))
             for_ known' $ \name ->
@@ -1194,7 +1269,8 @@ add folder h a who yes = do
             | otherwise -> do
                 -- Somebody not in the group yet: only their whole identifier
                 -- names them
-                let i = case Map.keys (Map.filter (== who) (names h)) of
+                let people = Map.filterWithKey (\k _ -> not ("group " `T.isPrefixOf` k)) (names h)
+                    i = case Map.keys (Map.filter (== who) people) of
                         [one] -> one
                         _ -> who
                 _ <- sign a (const (pure (Group.Add i)))
@@ -1218,7 +1294,7 @@ add folder h a who yes = do
                                 Just kel -> case checkIntroduction kel (Group.members (groupRoster (latest there))) asked of
                                     Left reason -> unchecked (uncheckedReason reason)
                                     Right () -> do
-                                        T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> called h (fromGroup i) <> " (checked).")
+                                        T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
                                         pure (Map.lookup (introducer i) (names h))
     unchecked why = do
         T.putStrLn ("The introduction could not be checked: " <> why <> ". Compare the identifier with them before adding.")
@@ -1227,6 +1303,23 @@ add folder h a who yes = do
 -- --------------------------------------------------------
 -- Money
 -- --------------------------------------------------------
+
+{- | An accepted pledge is changed by the buyer only: say that, rather than
+let the rules answer that one is no admin.
+-}
+buyerOnly :: Actor -> Home -> Seen -> Text -> Text -> IO ()
+buyerOnly a h seen p u =
+    case find ((== p) . purchaseId) (purchases (money seen)) of
+        Just c
+            | referente c /= identity (held (me a))
+            , u `elem` map pledgeMember (accepted c) ->
+                stop
+                    ( (if u == identity (held (me a)) then "Your pledge" else "This pledge")
+                        <> " is accepted: only "
+                        <> called h (referente c)
+                        <> " can change it."
+                    )
+        _ -> pure ()
 
 -- | Sign one money event.
 event' :: Actor -> (Seen -> IO Event) -> IO (Maybe Seen)
@@ -1259,6 +1352,7 @@ inPurchase h a = \case
     Change p v who -> do
         _ <- event' a $ \seen -> do
             u <- maybe (pure own) (somebody h seen) who
+            buyerOnly a h seen p u
             pure (CorrectPledge u p v)
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
     Accept p who -> do
