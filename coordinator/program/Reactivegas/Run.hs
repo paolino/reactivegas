@@ -69,7 +69,8 @@ import Reactivegas.Money (
     Target (..),
  )
 import Reactivegas.Money qualified as Money
-import Reactivegas.Move (Checked (..), checked, placeOf, urlOf)
+import Reactivegas.Move (Checked (Checked, copy, state), checked, placeOf, urlOf)
+import Reactivegas.Move qualified as Move
 import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
@@ -87,7 +88,7 @@ import Reactivegas.Report (ago, describe, report)
 import Reactivegas.Request
 import Reactivegas.Rules (moneyRules)
 import Reactivegas.Serve (serve)
-import System.Directory (doesFileExist, doesPathExist)
+import System.Directory (doesFileExist, doesPathExist, renameFile)
 import System.IO (hFlush, hIsTerminalDevice, hSetEcho, stderr, stdin)
 
 -- | A command that cannot be done, in a sentence.
@@ -480,7 +481,7 @@ inIdentity folder = \case
         salt <- getRandomBytes 16
         nonce <- getRandomBytes 24
         locked <- maybe (stop "The identity could not be locked.") pure (lock salt nonce password (kept h))
-        LB.writeFile file (encode locked)
+        writeWhole file (encode locked)
         T.putStrLn ("Your identity is in " <> T.pack file <> ". Whoever has this file and the password signs as you.")
         T.putStrLn "Nobody can recover the password."
     Load server file -> do
@@ -835,8 +836,8 @@ inGroup folder h = \case
         there <- doesPathExist to
         when there $ stop (T.pack to <> " is already there.")
         (_, a) <- current h
-        body <- wholeGroup a
-        LB.writeFile to body
+        (_, body) <- wholeGroup a
+        writeWhole to body
         T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file can read the group and start it again on a server; nobody can sign with it.")
     Move there -> do
         voted <- either stop pure (placeOf there)
@@ -846,8 +847,16 @@ inGroup folder h = \case
     propose who make = proposal (\seen -> make <$> somebody h seen who)
     proposal make = do
         (_, a) <- current h
-        let ask seen = Propose <$> make seen
-        (digest, after) <- signed a ask
+        seen0 <- see a
+        wanted <- make seen0
+        -- The same proposal, still open: one is enough, also after a command
+        -- that was stopped
+        (digest, after) <- case find ((== wanted) . Group.mutation) (Group.proposals (latest seen0)) of
+            Just p
+                | alone a seen0 p -> pure (Group.proposalId p, Just seen0)
+                | otherwise ->
+                    stop ("This is already proposed. Approve it with: reactivegas group approve " <> T.take 10 (Group.proposalId p))
+            Nothing -> signed a (fmap Propose . make)
         -- With nobody else to approve, the proposer approves too.
         case after of
             Nothing -> T.putStrLn "Proposed."
@@ -898,68 +907,111 @@ inGroup folder h = \case
 hasMoved :: Text -> Text
 hasMoved there = "This group has moved to " <> there <> ". Go on there with: reactivegas group follow"
 
+{- | Write a file that is there only when it is whole: what is left by a
+command that was stopped does not keep it from being written again.
+-}
+writeWhole :: FilePath -> LB.ByteString -> IO ()
+writeWhole file body = do
+    LB.writeFile (file <> ".part") body
+    renameFile (file <> ".part") file
+
 -- | The copy of the group as it stands, replayed whole before it is used.
-wholeGroup :: Actor -> IO LB.ByteString
+wholeGroup :: Actor -> IO (Checked, LB.ByteString)
 wholeGroup a = do
     let gid = group (held (me a))
     seen <- see a
     body <- believed (downloadGroup (session a) gid)
     clock <- now
-    Checked{copy, state} <- either (stop . ("The server gave no good copy. " <>)) pure (checked clock body)
-    unless (copyGroup copy == gid && Group.lastTime (fst state) >= Group.lastTime (latest seen)) $
+    whole <- either (stop . ("The server gave no good copy. " <>)) pure (checked clock body)
+    unless (copyGroup (copy whole) == gid && Move.holds (headDigest seen) whole) $
         stop "The server gave a copy that is not of this group as it stands."
-    pure body
+    pure (whole, body)
 
 {- | Go on with the group in use on another server: where the admins moved
-it, or where somebody says it is. Whoever comes first takes the group there.
+it, or where somebody says it is. Whoever comes first takes the group there,
+and who comes late goes on from server to server. What is found at the end is
+compared with what is known here, and said if it is older.
 -}
 follow :: FilePath -> Home -> Maybe Text -> Maybe FilePath -> IO ()
 follow folder h to file = do
     m <- chosen h
     let gid = group (held m)
-        mineThere url = m{held = (held m){Locked.server = url}}
+        mineAt url = m{held = (held m){Locked.server = url}}
     given <- forM file $ \f -> do
         body <- LB.readFile f
         clock <- now
-        Checked{copy} <- either stop pure (checked clock body)
-        unless (copyGroup copy == gid) $ stop (T.pack f <> " is a copy of another group.")
-        pure body
-    url <- case to of
-        Just url -> pure url
-        Nothing -> do
-            seen <- actor h m >>= see
-            maybe
-                (stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS")
-                (pure . urlOf)
-                (moved seen)
-    already <- signedIn h (mineThere url) >>= either (pure . Left) look
-    case already of
-        Right _ -> pure ()
-        Left e@(Unreachable _) -> stop (told e)
-        Left _ -> do
-            body <- maybe (actor h m >>= wholeGroup) pure given
-            there <- connect url
-            startHere there gid body >>= \case
-                Right () -> pure ()
-                -- Somebody else came first
-                Left (Refused "stillServed" _) -> pure ()
-                Left (Refused "notMovedHere" voted) ->
-                    stop $
-                        ( if T.null voted
-                            then "The admins did not move this group"
-                            else "The admins moved this group to " <> voted
-                        )
-                            <> ". Whoever runs "
-                            <> url
-                            <> " can start it there from a copy, with: reactivegas recover"
-                Left (Refused "notAllowed" detail) ->
-                    stop (detail <> " The group: " <> gid <> " (notAllowed)")
-                Left e -> stop (told e)
-    _ <- actor h (mineThere url) >>= see
-    _ <- keep folder $ \k -> (remember (mineThere url) k){address = url}
+        whole <- either stop pure (checked clock body)
+        unless (copyGroup (copy whole) == gid) $ stop (T.pack f <> " is a copy of another group.")
+        pure (whole, body)
+    -- What is known of the group, without a file: what its server has
+    here <- signedIn h m >>= either (pure . Left) look
+    known' <- case (given, here) of
+        (Just _, _) -> pure given
+        (_, Right _) -> Just <$> (actor h m >>= wholeGroup)
+        _ -> pure Nothing
+    let placed = known' >>= Group.place . fst . state . fst
+        arrived = fmap urlOf placed == Just (Locked.server (held m))
+    first' <- case (to, placed, here) of
+        (Just url, _, _) -> pure url
+        (_, Just there, _) -> pure (urlOf there)
+        (_, Nothing, Left e) -> stop (told e)
+        (_, Nothing, Right _) -> stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS"
+    let goOn n url known''
+            | n == (0 :: Int) = stop "This group moved from server to server too many times. Say where it is, with --server."
+            | otherwise =
+                (signedIn h (mineAt url) >>= either (pure . Left) look) >>= \case
+                    Right seen
+                        | Just next <- moved seen ->
+                            case known'' of
+                                -- It comes back to a server it had left
+                                Just (whole, body)
+                                    | fmap urlOf (Group.place (fst (state whole))) == Just url
+                                    , headDigest seen /= latestOf whole
+                                    , Move.holds (headDigest seen) whole ->
+                                        begin url body
+                                _ -> do
+                                    whole <- actor h (mineAt url) >>= wholeGroup
+                                    goOn (n - 1) (urlOf next) (Just whole)
+                        | otherwise -> pure (url, seen, known'')
+                    Left e@(Unreachable _) -> stop (told e)
+                    Left e -> maybe (stop (told e)) (begin url . snd) known''
+          where
+            begin at body = do
+                there <- connect at
+                startHere there gid body >>= \case
+                    Right () -> pure ()
+                    -- Somebody else came first
+                    Left (Refused "stillServed" _) -> pure ()
+                    Left (Refused "notMovedHere" voted) ->
+                        stop $
+                            ( if T.null voted
+                                then "The admins did not move this group"
+                                else "The admins moved this group to " <> voted
+                            )
+                                <> ". Whoever runs "
+                                <> at
+                                <> " can start it there from a copy, with: reactivegas recover"
+                    Left (Refused "notAllowed" detail) ->
+                        stop (detail <> " The group: " <> gid <> " (notAllowed)")
+                    Left e -> stop (told e)
+                seen <- actor h (mineAt at) >>= see
+                for_ (moved seen) (stop . hasMoved . addressText)
+                pure (at, seen, known'')
+    (url, seen, known'') <- goOn 10 first' known'
+    let older = case known'' of
+            Just (whole, _) -> not (recorded seen (latestOf whole))
+            Nothing -> False
+        missing = "What is on " <> url <> " is not the whole group as you have it: the last actions are missing."
+    when (older && isJust given) $
+        stop (missing <> " To go on with it all the same, leave --copy out.")
+    _ <- keep folder $ \k -> (remember (mineAt url) k){address = url}
     _ <- synced folder url
+    when older $ T.putStrLn missing
     T.putStrLn ("You go on with this group on " <> url <> ".")
-    T.putStrLn "A copy of your identity left on the old server does not follow: leave a new one with reactivegas identity upload."
+    unless arrived $
+        T.putStrLn "A copy of your identity left on the old server does not follow: leave a new one with reactivegas identity upload."
+  where
+    latestOf = Move.latest
 
 {- | Start a group from a copy that its admins did not move here, for whoever
 runs the server. The running server does it: it alone writes its file.

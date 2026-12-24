@@ -482,8 +482,8 @@ main = hspec $
             says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
             says w "bruno" ["group", "show"] "10.00"
             says w "bruno" ["group", "list"] "you are a member"
-            -- the same person elsewhere, who has the group from the old server
-            refuses w "bruno" ["group", "follow"] "have not moved this group"
+            -- who is there already is told so
+            says w "bruno" ["group", "follow"] ("You go on with this group on " <> address other)
 
         it "starts again from a copy when its server is gone" $ withServer $ \w -> do
             let copy = folderOf w </> "choir"
@@ -511,6 +511,68 @@ main = hspec $
                 says w who (["group", "follow"] <> serverOf w) "You go on with this group"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
             says w "bruno" ["group", "show"] "8.00"
+
+        it "goes back to a server it had left, and on from server to server" $
+            withServer $ \w -> withServer $ \second -> withServer $ \third -> do
+                let moved to from = do
+                        says w "anna" ["group", "move", address to] "Proposed and approved."
+                        _ <- output w "anna" ["group", "download", folderOf w </> from]
+                        pure ()
+                    deposit n = says w "anna" ["money", "deposit", "bruno", n] "deposited"
+                _ <- start w "anna" ["bruno", "carla"]
+                moved second "first"
+                for_ ["anna", "bruno"] $ \who -> says w who ["group", "follow"] ("on " <> address second)
+                deposit "30"
+                -- back to the first server, which had closed it
+                moved w "second"
+                says w "anna" ["group", "follow"] ("on " <> address w)
+                deposit "7"
+                says w "bruno" ["group", "follow"] ("on " <> address w)
+                says w "bruno" ["group", "show"] "37.00"
+                -- Carla slept through all of it, and through one more
+                moved third "third"
+                says w "anna" ["group", "follow"] ("on " <> address third)
+                deposit "1"
+                says w "carla" ["group", "follow"] ("on " <> address third)
+                says w "carla" ["group", "show"] "38.00"
+
+        it "says when what the new server has is older than the member's copy" $ withServer $ \w -> withServer $ \new -> do
+            let early = folderOf w </> "early"
+                late = folderOf w </> "late"
+            _ <- start w "anna" ["bruno"]
+            says w "bruno" ["group", "download", early] "The whole group is in"
+            says w "anna" ["money", "deposit", "bruno", "20"] "deposited"
+            says w "bruno" ["group", "download", late] "The whole group is in"
+            _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf new </> "group.db"] <> serverOf new) ""
+            refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf new) "the last actions are missing"
+            says w "bruno" ["group", "show"] "20.00"
+            says w "bruno" (["group", "follow"] <> serverOf new) "the last actions are missing"
+
+        it "finds the new address in a copy when the old server is gone" $ withServer $ \new -> do
+            let copy = folderOf new </> "copy"
+            withServer $ \gone -> do
+                _ <- start gone{folderOf = folderOf new} "anna" ["bruno"]
+                says new "anna" ["group", "move", address new] "Proposed and approved."
+                says new "bruno" ["group", "download", copy] "The whole group is in"
+            refuses new "bruno" ["group", "follow"] "nobody listens there"
+            says new "bruno" ["group", "follow", "--copy", copy] ("on " <> address new)
+            says new "anna" ["group", "follow", "--copy", copy] ("on " <> address new)
+
+        it "finishes a move that was stopped half way" $ withServer $ \w -> withServer $ \new -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "move", address new] "Proposed."
+            -- the same again opens no second vote
+            refuses w "anna" ["group", "move", address new] "already proposed"
+            proposal <- proposalOf w "move the group to"
+            says w "bruno" ["group", "approve", proposal] "has moved to"
+            says w "bruno" ["group", "follow"] ("on " <> address new)
+            -- the same again finds it done
+            says w "bruno" ["group", "follow"] ("on " <> address new)
+            says w "anna" ["group", "follow"] ("on " <> address new)
+            -- what a stopped download left is not in the way
+            writeFile (folderOf w </> "copy.part") "half"
+            says w "bruno" ["group", "download", folderOf w </> "copy"] "The whole group is in"
 
         it "takes in a group only when whoever runs the server allows it" $ withServer $ \w ->
             withSystemTempDirectory "reactivegas" $ \folder -> do

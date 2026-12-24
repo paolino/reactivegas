@@ -11,6 +11,7 @@ one replays it whole, with the group's rules and the money's.
 module Reactivegas.Move (
     Checked (..),
     checked,
+    holds,
     whyNot,
     placeOf,
     urlOf,
@@ -26,9 +27,11 @@ import Data.Text qualified as T
 import KelGroups.Address (Address, address, addressText)
 import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (..), Started (..), decodeCopy, startGroup)
-import KelGroups.Group (Group, Hosted (..))
+import KelGroups.Group (Group, Hosted (..), actionDigest, chainActions)
 import KelGroups.Kel.Store (StoreRefusal (..))
 import KelGroups.Replay (replayChain)
+import Keri.Event (eventDigest)
+import Keri.Kel (SignedEvent (event))
 import Reactivegas.Money (Money)
 import Reactivegas.Rules (moneyRules)
 
@@ -36,6 +39,8 @@ import Reactivegas.Rules (moneyRules)
 data Checked = Checked
     { copy :: Copy
     , state :: (Group, Money)
+    , latest :: Text
+    -- ^ The digest of its last action
     }
 
 -- | Replay a copy whole, at this time.
@@ -44,9 +49,15 @@ checked now body = do
     copy <- first (const "This is not a copy of a group.") (eitherDecode body >>= decodeCopy)
     started <- first (whyNot . CopyRefused) (startGroup now Nothing Recover nobody copy)
     state <- first (whyNot . uncurry AppRefusedCopy) (replayChain moneyRules (startedChain started))
-    pure Checked{copy, state}
+    latest <- maybe (Left "This is not a copy of a group.") (Right . actionDigest) (lastOf (chainActions (startedChain started)))
+    pure Checked{copy, state, latest}
   where
+    lastOf = foldl (const Just) Nothing
     nobody = Hosted Map.empty Map.empty Map.empty
+
+-- | Whether a copy has an action, by its digest.
+holds :: Text -> Checked -> Bool
+holds digest Checked{copy} = any (any ((== digest) . eventDigest . event)) (copyKels copy)
 
 -- | Why a copy is not taken, in a sentence.
 whyNot :: StoreRefusal -> Text
