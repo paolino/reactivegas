@@ -104,7 +104,7 @@ reads nothing until somebody else signs, which brings another key. The server
 cannot make this check, because it has no key.
 
 A newcomer has only the word of whoever let them in for the history they open:
-the page and `group show` say "What you see here comes from Anna alone, until
+the page and the command that shows the group say "What you see here comes from Anna alone, until
 somebody else signs something" until a member other than the two has signed. In a
 group of two it stays.
 
