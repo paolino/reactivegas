@@ -162,9 +162,10 @@ data Change = Change
     , changeTime :: Integer
     -- ^ In milliseconds: each change is later than the one before
     , changeAfter :: Integer
-    -- ^ The time of the change it was made from, 0 if it is the first: with
-    -- another in between it is refused, so that nobody undoes what they have
-    -- not seen
+    {- ^ The time of the change it was made from, 0 if it is the first: with
+    another in between it is refused, so that nobody undoes what they have
+    not seen
+    -}
     , changePlace :: Text
     , changeCopy :: Maybe Text
     }

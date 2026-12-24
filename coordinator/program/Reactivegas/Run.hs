@@ -17,7 +17,7 @@ module Reactivegas.Run (
 
 import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, throwIO)
-import Control.Monad (mfilter, unless, when)
+import Control.Monad (mfilter, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
@@ -200,7 +200,7 @@ changeKey folder h = do
     keep folder $ \h' -> h'{seeds = seeds h' <> [first, second]}
     saved <- known folder
     for_ by $ \o -> putCopy saved o
-    for_ [first, second] $ \next -> rotate saved next >>= believed . announce server
+    for_ [first, second] $ rotate saved >=> believed . announce server
     T.putStrLn "Your key was replaced. The old one signs nothing any more, on any device."
     T.putStrLn "A file saved before no longer works: write a new one with identity save."
     -- Another device may have put another copy in its place meanwhile
