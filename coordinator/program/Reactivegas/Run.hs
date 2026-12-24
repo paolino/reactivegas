@@ -765,7 +765,10 @@ send a tried time seen payload = do
     -- The key of who comes in: the group's is locked for them now
     arriving (Group.Add who) s
         | who `Map.notMember` histories s =
-            Map.singleton who <$> believed (historyIn (session a) (gid s) who)
+            historyIn (session a) (gid s) who >>= \case
+                Left (Refused "notInThisGroup" _) ->
+                    stop "Nobody with this identifier has asked to join this group. They ask with: reactivegas join --server URL --group GROUP"
+                other -> Map.singleton who <$> believed (pure other)
     arriving _ _ = pure Map.empty
     unsigned = \case
         Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.Unreadable stopped)))

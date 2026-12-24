@@ -135,6 +135,7 @@ main = hspec $
             _ <- member w "bruno"
             group <- groupOf w "anna"
             asked <- request w "bruno" group []
+            refuses w "anna" ["group", "add", "nobody", "--yes"] "has asked to join this group"
             says w "bruno" ["new-key"] "replaced"
             says w "anna" ["group", "add", asked, "--yes"] "is a member"
             says w "bruno" ["group", "show"] "Members"
