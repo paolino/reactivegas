@@ -61,6 +61,9 @@ indietro, anche quelli in attesa.
 
 ## Con la pagina web
 
+Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o
+successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
+
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 

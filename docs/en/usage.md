@@ -57,6 +57,9 @@ admin can then close it, and every pledge is returned, waiting ones too.
 The page speaks English or Italian, after the language of the browser; the choice
 at the top changes it, and stays in that browser.
 
+The page needs Safari 16.4 or later (on an iPhone, iOS 16.4), Chrome 91 or
+later, or Firefox 89 or later; an older browser is told so.
+
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
 

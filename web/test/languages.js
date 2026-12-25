@@ -90,5 +90,35 @@ async (page, words, sweeping, loader) => {
   check(left.length === 0, "the same in Italian as in English: " + left.join(", "));
 
   for (const p of [italian, french]) await p.context().close();
-  return "the browser's language, a switch that is remembered, and every sentence in both";
+
+  // a browser that cannot run the page is told so: not a blank page, and not a
+  // page that fails at the first thing asked of it
+  const unable = {
+    // WebAssembly switched off
+    "without WebAssembly": async (context) => context.addInitScript(() => delete window.WebAssembly),
+    // older than what the rules are built with, and than the page's own script
+    "too old": async (context) => {
+      await context.addInitScript(() => (WebAssembly.validate = () => false));
+      await context.route("**/index.js", (route) => route.fulfill({ contentType: "text/javascript", body: "let ) = ;" }));
+    },
+  };
+  const told = {
+    "en-GB": "This browser cannot run Reactivegas",
+    "it-IT": "Questo browser non può far funzionare Reactivegas",
+  };
+  for (const [which, make] of Object.entries(unable))
+    for (const [locale, sentence] of Object.entries(told)) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale });
+      context.setDefaultTimeout(8000);
+      await make(context);
+      const p = await context.newPage();
+      await p.goto(url);
+      await p.getByText(sentence).waitFor().catch(() => {
+        throw new Error("a browser " + which + " is not told in " + locale);
+      });
+      await p.getByText("Safari 16.4").waitFor();
+      check((await p.getByRole("button").count()) === 0, "a browser " + which + " is offered something to press");
+      await context.close();
+    }
+  return "the browser's language, a switch that is remembered, every sentence in both, and a browser that cannot is told";
 }
