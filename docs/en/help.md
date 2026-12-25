@@ -98,6 +98,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/group-present.txt"
 ```
 
+## reactivegas group go-on
+
+```text
+--8<-- "coordinator/test/help/group-go-on.txt"
+```
+
 ## reactivegas group leave
 
 ```text

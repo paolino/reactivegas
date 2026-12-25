@@ -8,6 +8,7 @@ module Reactivegas.Past
   , movements
   , fundMovements
   , purchasesOver
+  , onDay
   ) where
 
 import Prelude
@@ -20,6 +21,10 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
 
 foreign import dayImpl :: String -> Number -> String
+
+-- | The day of an instant, in this language.
+onDay :: String -> Number -> String
+onDay = dayImpl
 
 type Line = { account :: String, amount :: Number, after :: Number }
 

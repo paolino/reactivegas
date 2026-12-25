@@ -25,6 +25,12 @@ module Reactivegas.Reading (
     Unreadable (..),
     unreadable,
 
+    -- * What a member has seen
+    Actions,
+    actionsOf,
+    Missing (..),
+    missingFrom,
+
     -- * Signing
     freshFrom,
     signedAnchor,
@@ -45,6 +51,7 @@ import Data.List (sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Group (
@@ -56,6 +63,8 @@ import KelGroups.Group (
     Move (..),
     Payload (Add, App, Genesis, Present),
     actionAnchor,
+    actionDigest,
+    chainActions,
     chainLocked,
     head,
     moveOf,
@@ -147,6 +156,33 @@ data NotCounted = NotCounted
     , at :: Integer
     , why :: Why
     }
+
+{- | What a member has seen of a group: every action, by digest, and when
+it was signed. Oldest first.
+-}
+type Actions = [(Text, Integer)]
+
+actionsOf :: Seen -> Actions
+actionsOf Seen{chain} = [(actionDigest a, moveTime (moveOf a)) | a <- chainActions chain]
+
+-- | Actions somebody had seen, which a group no longer holds.
+data Missing = Missing
+    { missingSince :: Integer
+    -- ^ When the first of them was signed
+    , missingCount :: Int
+    }
+    deriving stock (Eq, Show)
+
+{- | What of the actions seen before is not among those of now. A server put
+back to an older file holds fewer: a group only grows otherwise, and takes
+them all with it where it moves.
+-}
+missingFrom :: Actions -> Actions -> Maybe Missing
+missingFrom before now = case [t | (d, t) <- before, d `Set.notMember` held] of
+    [] -> Nothing
+    times -> Just (Missing (minimum times) (length times))
+  where
+    held = Set.fromList (map fst now)
 
 -- | Why a group cannot be shown.
 data Unreadable

@@ -254,6 +254,67 @@ async (page, people, T) => {
     await refused(anna, T.refusals[name]);
     await anna.p.unroute("**/groups/*", answer);
   }
+  // a server put back to an older file: what it answers now is kept, more is
+  // signed, and then it answers as before
+  const older = new Map();
+  const readingGroup = /\/groups\/[^/]+(\/kel\/[^/]+)?$/;
+  const keeping = async (route) => {
+    const response = await route.fetch();
+    const body = await response.body();
+    older.set(route.request().url(), body);
+    await route.fulfill({ response, body });
+  };
+  const asBefore = (route) => route.fulfill({ contentType: "application/json", body: older.get(route.request().url()) });
+  const missingCard = card(anna, T.lost.title);
+  const record = async () => {
+    await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+    await anna.p.locator("input[name=cash]").fill("1");
+    await press(anna, T.cash.title, T.cash.deposit);
+  };
+  // nothing the refusals above started is still reading
+  await anna.p.reload();
+  await card(anna, T.cash.title).waitFor();
+  await idle(anna);
+  await anna.p.route(readingGroup, keeping);
+  await again(anna);
+  await anna.p.unroute(readingGroup, keeping);
+  await record();
+  await said(anna, T.done.deposited);
+  // one old reading is not yet lost actions: the group is read again first.
+  // The answers are old until each history has been given so once.
+  const histories = [...older.keys()].filter((url) => url.includes("/kel/"));
+  check(histories.length > 0, "no history was kept to answer with");
+  const given = new Set();
+  const onceOld = (route) => {
+    const url = route.request().url();
+    if (!older.has(url) || given.has(url) || histories.every((h) => given.has(h))) return route.fallback();
+    if (url.includes("/kel/")) given.add(url);
+    return asBefore(route);
+  };
+  await anna.p.route(readingGroup, onceOld);
+  await again(anna);
+  check(histories.every((h) => given.has(h)) && (await missingCard.count()) === 0, "one old reading is taken for lost actions");
+  await anna.p.unroute(readingGroup, onceOld);
+  // answered so every time, it is said, and nothing is signed until one goes on
+  const restored = (route) => (older.has(route.request().url()) ? asBefore(route) : route.fallback());
+  await anna.p.route(readingGroup, restored);
+  await again(anna);
+  await missingCard.waitFor();
+  await noEnglish(anna);
+  await record();
+  await refused(anna, T.lost.nothingSigned);
+  await press(anna, T.lost.title, T.lost.goOn);
+  await said(anna, T.lost.wentOn);
+  await again(anna);
+  check((await missingCard.count()) === 0, "who went on is told again");
+  await anna.p.unroute(readingGroup, restored);
+  // who is no longer let in, and had read the group, is told of both ways
+  const before = T.lost.before("\u0000").split("\u0000")[0];
+  await again(bruno);
+  await bruno.p.route("**/groups/*", refusal(403, "notAMember", ""));
+  await again(bruno);
+  await card(bruno, T.account.outside).getByText(before).waitFor();
+  await noEnglish(bruno);
   // a group that moved says where it went
   await anna.p.route("**/groups/*", refusal(410, "movedAway", moved));
   await press(anna, T.group.title, T.group.readAgain);

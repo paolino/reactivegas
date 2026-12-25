@@ -20,7 +20,7 @@ import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
 import Data.List (isInfixOf, isPrefixOf, sort)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust)
+import Data.Maybe (fromMaybe, isJust)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
@@ -575,6 +575,190 @@ main = hspec $
                     says w "anna" ["group", "list"] "you are a member"
                 pure ()
 
+        it "says, to who had seen them, that the server lost actions, and lets them go on" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let backedUp = folder </> "backup"
+                    later = folder </> "later"
+                    lost = "The server no longer has actions you have seen"
+                    quiet w who = do
+                        out <- output w who ["group", "show"]
+                        out `shouldSatisfy` ("Members" `isInfixOf`)
+                serving port folder $ \w -> do
+                    _ <- start w "anna" ["bruno", "carla"]
+                    () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+                    mapM_ (quiet w) ["anna", "bruno", "carla"]
+                    (code, _, err) <- readProcessWithExitCode "reactivegas" ["backup", "--data", folder </> "group.db", "--to", backedUp] ""
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    -- signed after the copy: seen by anna and bruno, not by carla
+                    () <$ output w "anna" ["money", "deposit", "bruno", "2"]
+                    member w "dora"
+                    shown <- output w "anna" ["group", "show"]
+                    let gid = concatMap (drop 6) (take 1 (lines shown))
+                    asked <- request w "dora" gid []
+                    () <$ output w "anna" ["group", "add", asked, "--yes"]
+                    () <$ output w "dora" ["group", "show"]
+                    says w "bruno" ["group", "show"] "14.00"
+                serving port backedUp $ \restored -> do
+                    let w = restored{folderOf = folder}
+                        warned who args = do
+                            (code, out, err) <- command w who args
+                            (code, err) `shouldSatisfy` (\(c, e) -> c == ExitSuccess && lost `isInfixOf` e)
+                            pure (out, err)
+                    -- reading goes on, and says so
+                    (out, err) <- warned "bruno" ["group", "show"]
+                    out `shouldSatisfy` ("12.00" `isInfixOf`)
+                    err `shouldSatisfy` ("2 actions, the first signed on " `isInfixOf`)
+                    err `shouldSatisfy` ("reactivegas group go-on" `isInfixOf`)
+                    _ <- warned "bruno" ["money", "history"]
+                    says w "bruno" ["group", "list"] "you had seen actions it no longer has"
+                    -- who had not seen them is not alarmed
+                    quiet w "carla"
+                    -- nothing is signed until one says so
+                    refuses w "anna" ["money", "deposit", "bruno", "1"] "Nothing was signed"
+                    refuses w "anna" ["money", "deposit", "bruno", "1"] lost
+                    (_, after) <- warned "bruno" ["group", "show"]
+                    after `shouldSatisfy` ("2 actions" `isInfixOf`)
+                    -- who was added meanwhile is not told more than is known
+                    refuses w "dora" ["group", "show"] "no admin has added you yet, or you are no longer in it"
+                    refuses w "dora" ["group", "show"] "if nobody removed you, the server has lost actions you had seen"
+                    -- going on
+                    says w "anna" ["group", "go-on"] "You go on with what the server has now"
+                    () <$ output w "anna" ["money", "deposit", "bruno", "1"]
+                    says w "anna" ["group", "show"] "13.00"
+                    says w "anna" ["group", "go-on"] "Nothing you had seen is missing"
+                    -- the others are still told, until they say so too
+                    _ <- warned "bruno" ["group", "show"]
+                    (kept, _, why) <- readProcessWithExitCode "reactivegas" ["backup", "--data", backedUp </> "group.db", "--to", later] ""
+                    (kept, why) `shouldBe` (ExitSuccess, "")
+                    -- signed after bruno was told: not shown to bruno
+                    () <$ output w "anna" ["money", "deposit", "bruno", "1"]
+                    says w "bruno" ["group", "go-on"] "You go on with what the server has now"
+                    -- a new computer cannot know
+                    let file = folder </> "bruno.identity"
+                    (saved, _, _) <- commandWith "secret\nsecret\n" w "bruno" ["identity", "save", file]
+                    saved `shouldBe` ExitSuccess
+                    (loaded, _, _) <- commandWith "secret\n" w "elsewhere" ["identity", "load", file, "--server", address w]
+                    loaded `shouldBe` ExitSuccess
+                    quiet w "elsewhere"
+                -- going on took only what had been shown: without what was
+                -- signed afterwards, nothing bruno saw is missing
+                serving port later $ \again -> quiet again{folderOf = folder} "bruno"
+
+        it "does not take for lost what another reading of one's own saw meanwhile" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+            () <$ output w "bruno" ["group", "show"]
+            armed <- newMVar True
+            held <- newEmptyMVar
+            release <- newEmptyMVar
+            anna <- identifier w "anna"
+            -- the history of who signs is answered late, the first time: the
+            -- one who reads holds it as it was before what comes meanwhile
+            let late req = do
+                    now <-
+                        if requestMethod req == "GET" && B.pack ("/kel/" <> anna) `B.isSuffixOf` rawPathInfo req
+                            then swapMVar armed False
+                            else pure False
+                    when now $ putMVar held () *> takeMVar release
+            through w (const (pure False)) (const (pure ())) late $ \there ->
+                movedTo w "bruno" there $ do
+                    crossed <- newEmptyMVar
+                    _ <- forkIO $ command w "bruno" ["group", "show"] >>= putMVar crossed
+                    takeMVar held
+                    () <$ output w "anna" ["money", "deposit", "bruno", "2"]
+                    says w "bruno" ["group", "show"] "14.00"
+                    putMVar release ()
+                    (code, out, err) <- takeMVar crossed
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    out `shouldSatisfy` ("Members" `isInfixOf`)
+
+        it "reads a second time before saying that something is missing" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+            firsts <- newMVar Map.empty
+            stale <- newMVar Map.empty
+            manager <- Http.newManager Http.defaultManagerSettings
+            -- gives the first reading of the group once more, when told
+            let app req respond = do
+                    sent <- strictRequestBody req
+                    let path = rawPathInfo req
+                        read' = requestMethod req == "GET" && "/groups/" `B.isPrefixOf` path
+                    to <- Http.parseRequest (address w <> B.unpack path)
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
+                    when read' . modifyMVar_ firsts $ pure . Map.insertWith (\_ first' -> first') path (Http.responseBody r)
+                    old <- modifyMVar stale $ \pending -> pure (Map.delete path pending, Map.lookup path pending)
+                    respond (responseLBS (Http.responseStatus r) [] (fromMaybe (Http.responseBody r) old))
+            standing (spare w) app $ \there ->
+                movedTo w "bruno" there $ do
+                    says w "bruno" ["group", "show"] "12.00"
+                    () <$ output w "anna" ["money", "deposit", "bruno", "2"]
+                    says w "bruno" ["group", "show"] "14.00"
+                    readMVar firsts >>= swapMVar stale >>= (`shouldBe` Map.empty)
+                    says w "bruno" ["group", "show"] "14.00"
+                    readMVar stale >>= (`shouldBe` Map.empty)
+
+        it "forgets what was seen of a group one leaves" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            group <- groupOf w "anna"
+            () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+            says w "bruno" ["group", "show"] "12.00"
+            says w "bruno" ["group", "leave"] "You left the group."
+            _ <- request w "bruno" group []
+            -- asking to come back, nothing says the server lost anything
+            (code, _, err) <- command w "bruno" ["group", "show"]
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` ("no admin has added you yet" `isInfixOf`)
+            err `shouldNotSatisfy` ("lost actions" `isInfixOf`)
+
+        it "does not go on with what was shown of an earlier loss" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let deposit n = () <$ output w "anna" ["money", "deposit", "bruno", n]
+            answers <- newMVar Map.empty
+            older <- newMVar Map.empty
+            manager <- Http.newManager Http.defaultManagerSettings
+            -- answers as it did before, where told to, and keeps what it answers
+            let app req respond = do
+                    sent <- strictRequestBody req
+                    let path = rawPathInfo req
+                    to <- Http.parseRequest (address w <> B.unpack path)
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
+                    was <- readMVar older
+                    let old = if requestMethod req == "GET" then Map.lookup path was else Nothing
+                    when (requestMethod req == "GET") . modifyMVar_ answers $ pure . Map.insert path (Http.responseBody r)
+                    respond (responseLBS (Http.responseStatus r) [] (fromMaybe (Http.responseBody r) old))
+            standing (spare w) app $ \there ->
+                movedTo w "bruno" there $ do
+                    let now' = () <$ swapMVar older Map.empty
+                        before = (() <$) . swapMVar older
+                        show' = output w "bruno" ["group", "show"]
+                        warned = do
+                            (code, _, err) <- command w "bruno" ["group", "show"]
+                            code `shouldBe` ExitSuccess
+                            err `shouldSatisfy` ("no longer has actions" `isInfixOf`)
+                    deposit "12"
+                    _ <- show'
+                    first' <- readMVar answers
+                    deposit "2"
+                    _ <- show'
+                    second' <- readMVar answers
+                    deposit "3"
+                    _ <- show'
+                    before first' >> warned
+                    now' >> show'
+                    -- another loss, of less: what was shown then is not this
+                    before second'
+                    refuses w "bruno" ["group", "go-on"] "Look at the group"
+                    warned
+                    says w "bruno" ["group", "go-on"] "You go on"
+                    says w "bruno" ["group", "show"] "14.00"
+
+        it "remembers nothing of an action the server never had" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            lying w False (status200, "{}") $ \there ->
+                refuses there "anna" ["money", "deposit", "bruno", "12"] "not in the group's history"
+            () <$ output w "anna" ["group", "show"]
+
         it "lists what moved each account, and the purchases that are over" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "bruno" ["money", "history"] "Nothing has moved your account yet."
@@ -987,6 +1171,11 @@ main = hspec $
             says w "bruno" ["group", "list"] "you are a member"
             -- who is there already is told so
             says w "bruno" ["group", "follow"] ("You go on with this group on " <> address other)
+            -- the server it left has less than was seen since, and rightly
+            says w "carla" ["group", "show"] "10.00"
+            movedTo w{address = address other} "carla" (address w) $ do
+                there <- output w "carla" ["group", "show"]
+                there `shouldSatisfy` ("reactivegas group follow" `isInfixOf`)
 
         it "starts again from a copy when its server is gone" $ withServer $ \w -> do
             let copy = folderOf w </> "choir"
@@ -1073,7 +1262,8 @@ main = hspec $
             says w "anna" ["money", "deposit", "bruno", "7"] "deposited"
             says w "anna" ["group", "follow"] ("on " <> address rescue)
             -- nor does a copy with actions that are not here, and no other vote
-            says w "anna" (["group", "follow"] <> serverOf new) "missing"
+            -- following says what was seen and is not there, and goes on
+            says w "anna" (["group", "follow"] <> serverOf new) "not there: 1 action, signed on "
             says w "anna" ["group", "present"] "taking part"
             says w "anna" ["group", "download", copy <> "2"] "The whole group is in"
             says w "anna" (["group", "follow"] <> serverOf rescue) "missing"

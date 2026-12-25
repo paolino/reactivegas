@@ -257,7 +257,9 @@ leggerla solo tu.
 Una copia contiene ciò che era stato firmato fino al momento in cui è stata fatta.
 Ciò che è stato firmato dopo non c'è, e va firmato di nuovo: di' ai membri da quale
 giorno. Chi era stato aggiunto dopo va aggiunto di nuovo, e i permessi di creare un
-gruppo vanno dati di nuovo.
+gruppo vanno dati di nuovo. Ai membri che avevano visto quello che manca lo dicono
+la loro pagina e il loro comando: vedi
+[Quando mancano delle azioni](usage.md#quando-mancano-delle-azioni).
 
 ```console
 $ sudo systemctl stop reactivegas

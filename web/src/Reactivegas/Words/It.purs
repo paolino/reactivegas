@@ -414,6 +414,16 @@ it =
       , keyReplaced: "Hai sostituito la chiave altrove. Porta qui quella nuova, da un file o dalla copia sul server."
       }
 
+  , lost:
+      { title: "Mancano delle azioni"
+      , missing: \count day -> "Il server non ha più azioni che hai visto: " <> (if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day) <> "."
+      , who: "Chi gestisce il server, o un altro membro, potrebbe averle. Se il gruppo si è spostato, aprilo al nuovo indirizzo."
+      , nothing: "Non si può firmare nulla finché non prosegui con quello che il server ha adesso."
+      , goOn: "Prosegui senza"
+      , nothingSigned: "Non è stato firmato nulla: mancano azioni che hai visto. Leggi prima quello che se ne dice."
+      , wentOn: "Prosegui con quello che il server ha adesso. Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo."
+      , before: \day -> "Hai già letto questo gruppo, fino al " <> day <> ": se nessuno ti ha tolto, il server ha perso azioni che avevi visto. Chi gestisce il server, o un altro membro, potrebbe averle."
+      }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , chooseFile: "Scegli prima il file."

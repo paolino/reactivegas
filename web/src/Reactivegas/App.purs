@@ -9,7 +9,7 @@ import Data.Argonaut.Decode (class DecodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
-import Data.Foldable (for_, traverse_)
+import Data.Foldable (for_, maximum, traverse_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
@@ -27,6 +27,7 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past as Past
+import Reactivegas.Memory as Memory
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry (Kept, Opener)
 import Reactivegas.Carry as Carry
@@ -60,6 +61,9 @@ type State =
   -- | Why this server takes none of one's keys for the group in view, in its
   -- word, which can be none
   , untaken :: Maybe String
+  -- | The newest action this browser had seen of the group in view, to say
+  -- | to who is no longer let in
+  , readBefore :: Maybe Number
   -- | The server the person is about to propose to move the group to
   , moving :: Maybe Moving.Place
   -- | Whom to ask before this server takes a group in
@@ -104,6 +108,7 @@ data Action
   | OpenGroup String
   | CloseGroup
   | Refresh
+  | GoOn
   | NameMember String
   | CreateGroup
   | AskAdd
@@ -147,6 +152,7 @@ app = H.mkComponent
       , loaded: Nothing
       , outside: false
       , untaken: Nothing
+      , readBefore: Nothing
       , moving: Nothing
       , permission: Nothing
       , standings: Object.empty
@@ -299,6 +305,11 @@ act = case _ of
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
     H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, untaken = Nothing, moving = Nothing, adding = Nothing, overdrawn = Nothing, leaving = false }
     look
+  -- What was on show when it was said, not what has come since
+  GoOn -> H.gets _.loaded >>= traverse_ \l -> do
+    liftEffect (Memory.goOn l.group l.view.actions)
+    H.modify_ _ { loaded = Just l { view = l.view { missing = Nothing } }, trouble = Nothing }
+    say _.lost.wentOn
   Refresh -> working do
     synced
     refresh
@@ -537,7 +548,9 @@ inView = do
 
 refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
-  H.modify_ _ { untaken = Nothing }
+  group <- H.gets _.group
+  before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
+  H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before) }
   inView >>= case _ of
     Nothing -> arrived
     Just entry -> do
@@ -635,7 +648,9 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       now <- H.gets _.loaded
       maybe (failed t) complain (now >>= against)
     Right there -> do
-      H.modify_ _ { loaded = there, outside = isNothing there, leaving = false }
+      -- Who left, or took themselves out, reads the group no more
+      when (isNothing there) (liftEffect (Memory.forget entry.group))
+      H.modify_ _ { loaded = there, outside = isNothing there, leaving = false, readBefore = if isNothing there then Nothing else st.readBefore }
       say done
 
 -- | Ask to join the group in view, or the one written. What did not reach the
@@ -1125,14 +1140,17 @@ outsideCard st entry =
       , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
       ]
     Nothing -> card w.account.outside
-      [ note w.groups.notAdded
-      , HH.code_ [ HH.text entry.identity ]
-      , row
-          [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
-          , button st Refresh w.group.readAgain
-          , button st CloseGroup w.group.another
-          ]
-      ]
+      ( [ note w.groups.notAdded ]
+          <> maybe [] (\t -> [ note (w.lost.before (Past.onDay w.code t)) ]) st.readBefore
+          <>
+            [ HH.code_ [ HH.text entry.identity ]
+            , row
+                [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
+                , button st Refresh w.group.readAgain
+                , button st CloseGroup w.group.another
+                ]
+            ]
+      )
   where
   w = st.words
 
@@ -1445,6 +1463,7 @@ groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =
   [ HK.div_ $
       [ Tuple "title" (HH.h2 [ cls "group-name" ] [ HH.text (groupCalled st.names l.group) ]) ]
+        <> maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
         <> [ Tuple "me" mine ]
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
@@ -1482,6 +1501,12 @@ groupPage st reader l =
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
 
+  lostCard gone = card w.lost.title
+    [ note (w.lost.missing gone.count (Past.onDay w.code gone.since))
+    , note w.lost.who
+    , note w.lost.nothing
+    , row [ button st GoOn w.lost.goOn ]
+    ]
   movedCard url = card w.moved.title
     [ note (w.moved.gone url)
     , note w.moved.takeIdentity

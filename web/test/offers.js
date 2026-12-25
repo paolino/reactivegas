@@ -192,6 +192,10 @@ async (page, loader, sweeping, people, T) => {
   await bo.p.unroute(index);
   await press(bo, T.group.title, T.group.leaveNow);
   await said(bo, T.done.left);
+  // asked again, nothing tells who left that the server lost actions
+  await press(bo, T.account.outside, T.group.readAgain);
+  const readBefore = T.lost.before("\u0000").split("\u0000")[0];
+  same(await card(bo, T.account.outside).getByText(readBefore).count(), 0, "told of lost actions after leaving");
   same(await posts(ada, () => button(ada, "rice", paying).click()), 0, "actions sent with the fund negative");
   await ada.p.getByRole("alert").getByText(T.problem.nothingSent("")).waitFor();
   check(!(await offered(ada, "rice", paying, ...pay)), "pay with the fund negative");
