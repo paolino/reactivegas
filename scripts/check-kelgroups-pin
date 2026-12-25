@@ -7,8 +7,11 @@ set -euo pipefail
 #
 # The revision is read from the four places that fix what is built: the
 # model's requirement and its resolved manifest, the program's flake input and
-# its lock. All four must name one full commit. The control then moves each
-# place alone, in a copy, and requires the same comparison to fail.
+# its lock. All four must name one full commit. In the two files written by
+# hand, exactly one line may name paolino/kelgroups, and that whole line must
+# be the declaration, so that a comment is never read for the pin in force.
+# The controls then move each place alone, in a copy, and keep the old
+# declaration in a comment, and require each to be refused.
 
 TOOL=check-kelgroups-pin
 
@@ -22,6 +25,27 @@ files=(
     coordinator/flake.lock
 )
 
+# FILE PLACE BEFORE AFTER -> the commit of the one line naming
+# paolino/kelgroups, which must be BEFORE, a full commit and AFTER, and nothing
+# else.
+declared() {
+    local file=$1 place=$2 before=$3 after=$4 lines rev
+    lines=$(grep -F 'paolino/kelgroups' "$file" || true)
+    if [ -z "$lines" ] || [[ $lines == *$'\n'* ]]; then
+        printf '%s: %s: exactly one line may name paolino/kelgroups, found %s\n' \
+            "$TOOL" "$place" "$(grep -cF 'paolino/kelgroups' "$file" || true)" >&2
+        return 1
+    fi
+    rev=${lines#"$before"}
+    rev=${rev%"$after"}
+    if [[ $lines != "$before$rev$after" || ! $rev =~ ^[0-9a-f]{40}$ ]]; then
+        printf '%s: %s: the line naming paolino/kelgroups must be, from its first character to its last, %s<commit>%s, but it is: %s\n' \
+            "$TOOL" "$place" "$before" "$after" "$lines" >&2
+        return 1
+    fi
+    printf '%s\n' "$rev"
+}
+
 # ROOT -> one line "PLACE REVISION" for each place; nonzero if a place does not
 # name exactly one full commit.
 pins() {
@@ -29,18 +53,18 @@ pins() {
     for place in "${files[@]}"; do
         case $place in
             lean/lakefile.lean)
-                rev=$(sed -nE \
-                    's|.*"https://github.com/paolino/kelgroups" @ "([0-9a-f]{40})".*|\1|p' \
-                    "$dir/$place")
+                rev=$(declared "$dir/$place" "$place" \
+                    '  "https://github.com/paolino/kelgroups" @ "' \
+                    '" / "lean"') || return 1
                 ;;
             lean/lake-manifest.json)
                 rev=$(jq -r '[.packages[] | select(.name == "kelgroups")
                     | .rev, .inputRev] | unique | .[]' "$dir/$place")
                 ;;
             coordinator/flake.nix)
-                rev=$(sed -nE \
-                    's|.*url = "github:paolino/kelgroups/([0-9a-f]{40})".*|\1|p' \
-                    "$dir/$place")
+                rev=$(declared "$dir/$place" "$place" \
+                    '      url = "github:paolino/kelgroups/' \
+                    '";') || return 1
                 ;;
             coordinator/flake.lock)
                 rev=$(jq -r '.nodes[.nodes.root.inputs.kelgroups]
@@ -73,19 +97,56 @@ agree "$root"
 
 fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
-found=$(pins "$root")
-rev=$(head -n 1 <<<"$found" | cut -d' ' -f2)
-other=$(printf '%040d' 0)
-for moved in "${files[@]}"; do
+reset_fixture() {
     for place in "${files[@]}"; do
         mkdir -p "$fixture/$(dirname -- "$place")"
         cp -- "$root/$place" "$fixture/$place"
     done
-    sed -i "s/$rev/$other/g" "$fixture/$moved"
-    if agree "$fixture" >/dev/null 2>&1; then
-        printf '%s: control failed: %s moved alone was accepted\n' \
-            "$TOOL" "$moved" >&2
-        exit 1
+}
+
+failed=0
+
+# NAME SENTENCE -> the fixture must be refused, and for the reason named.
+refused() {
+    local name=$1 sentence=$2 said
+    if said=$(agree "$fixture" 2>&1); then
+        printf '%s: control failed: %s was accepted\n' "$TOOL" "$name" >&2
+        failed=1
+    elif [[ $said != *"$sentence"* ]]; then
+        printf '%s: control failed: %s was refused for another reason:\n%s\n' \
+            "$TOOL" "$name" "$said" >&2
+        failed=1
+    else
+        printf '%s: control: %s is refused\n' "$TOOL" "$name"
     fi
-    printf '%s: control: %s moved alone is refused\n' "$TOOL" "$moved"
+}
+
+found=$(pins "$root")
+rev=$(head -n 1 <<<"$found" | cut -d' ' -f2)
+other=$(printf '%040d' 0)
+
+for moved in "${files[@]}"; do
+    reset_fixture
+    sed -i "s/$rev/$other/g" "$fixture/$moved"
+    refused "$moved moved alone" "do not pin one kelgroups"
 done
+
+# The pin in force changed, with the old line kept in a comment: after it on
+# the same line, or on the line above.
+for declared in lean/lakefile.lean:-- coordinator/flake.nix:#; do
+    moved=${declared%:*} mark=${declared##*:}
+
+    reset_fixture
+    sed -i "/paolino\/kelgroups/ { h; s/$rev/$other/; G; s|\n *| $mark | }" \
+        "$fixture/$moved"
+    refused "$moved changed, the old pin in a comment after it" \
+        "must be, from its first character to its last"
+
+    reset_fixture
+    sed -i "/paolino\/kelgroups/ { h; s|^ *|&$mark |; p; g; s/$rev/$other/ }" \
+        "$fixture/$moved"
+    refused "$moved changed, the old pin in a commented line above it" \
+        "exactly one line may name paolino/kelgroups"
+done
+
+exit "$failed"
