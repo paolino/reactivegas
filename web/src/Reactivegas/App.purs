@@ -3,12 +3,11 @@ module Reactivegas.App (app) where
 
 import Prelude
 
-import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify, toNumber)
+import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Foldable (for_, traverse_)
-import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
@@ -16,7 +15,6 @@ import Effect.Aff (attempt)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Effect.Exception (message)
-import Foreign.Object (Object)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
@@ -40,14 +38,14 @@ import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, 
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, longField, note, offered, reading, row, slot, strong, thereLink)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
-import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, notice, readAgain, refresh, reload, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
+import Reactivegas.Page.Settings as Settings
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, notice, readAgain, refresh, reload, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
-import Reactivegas.Tell as Tell
 import Reactivegas.Words (refused)
 
 app :: forall q i o m. MonadAff m => H.Component q i o m
@@ -120,7 +118,7 @@ act = case _ of
   Speak code -> chooseLanguage code
   Type key value -> do
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
-    when (key == "silence" || key == "wait") askElectionTime
+    when (Settings.asksTime key) (Settings.askElectionTime key)
   FileChosen -> pure unit
   Notice thorough -> notice thorough
   GoTo part -> goTo part
@@ -187,6 +185,9 @@ act = case _ of
   SignAmount done make key -> signAmount done make key
   AskVote still stem target -> askVote still stem target
   SignShown still done payload -> signShown still done payload
+  ProposeRules still payload -> do
+    signShown still _.done.proposed payload
+    H.gets (isNothing <<< _.trouble) >>= flip when Settings.forgetChange
   SignAmountShown still done make key -> signAmountShown still done make key
   Collect from shown -> collect from shown
   CollectAnyway over -> collectAnyway over
@@ -291,7 +292,7 @@ askToJoin = do
 createGroup :: forall o m. MonadAff m => Handler o m
 createGroup = do
   st <- H.get
-  config <- settings
+  let config = Settings.startSettings st
   case config, st.founding of
     Nothing, _ -> complain _.problem.threeRules
     _, Nothing -> pure unit
@@ -307,30 +308,11 @@ createGroup = do
         Right there -> do
           liftEffect (Browser.save "founder" "")
           H.modify_ _ { founding = Nothing }
+          Settings.forgetStart
           chooseGroup first.group
           H.modify_ _ { loaded = there }
           synced
           look
-
--- | The three rules from the form.
-settings :: forall o m. H.HalogenM State Action () o m (Maybe Json)
-settings = do
-  part <- input "majority"
-  silence <- input "silence"
-  wait <- input "wait"
-  pure do
-    s <- days silence
-    w <- days wait
-    threshold <- case part of
-      "moreThanHalf" -> Just { t: "moreThan", num: 1, den: 2 }
-      "twoThirds" -> Just { t: "atLeast", num: 2, den: 3 }
-      "everyone" -> Just { t: "atLeast", num: 1, den: 1 }
-      _ -> Nothing
-    pure (encodeJson { silence: s, wait: w, threshold })
-  where
-  days text = do
-    n <- Int.fromString (String.trim text)
-    if n > 0 then Just (n * 86400) else Nothing
 
 -- ----------------------------------------------------------
 -- What is shown
@@ -470,7 +452,7 @@ entrance st =
     Just _ ->
       [ card w.entrance.startTitle
           ( [ note w.entrance.firstAdmin ]
-              <> settingsFields st
+              <> Settings.startFields st
               <> [ row [ strong st CreateGroup w.entrance.create ] ]
           )
       ]
@@ -614,63 +596,6 @@ letter st me address = card w.letter.title $
         <> [ w.letter.firstAdmin <> ":\n" <> me ]
     )
 
-settingsFields :: forall m. State -> Array (Html m)
-settingsFields st =
-  [ HH.label_
-      [ HH.span_ [ HH.text w.settings.needs ]
-      , HH.select [ HP.name "majority", HE.onValueChange (Type "majority") ]
-          ( Array.cons
-              (HH.option [ HP.value "" ] [ HH.text w.choose ])
-              ( map
-                  ( \(Tuple v t) ->
-                      HH.option [ HP.value v, HP.selected (Object.lookup "majority" st.inputs == Just v) ]
-                        [ HH.text t ]
-                  )
-                  [ Tuple "moreThanHalf" w.settings.moreThanHalf
-                  , Tuple "twoThirds" w.settings.twoThirds
-                  , Tuple "everyone" w.settings.everyone
-                  ]
-              )
-          )
-      ]
-  , note w.settings.needsHelp
-  , field st "silence" w.settings.silence
-  , note w.settings.silenceHelp
-  , field st "wait" w.settings.wait
-  , note w.settings.waitHelp
-  ] <> case periods st.inputs, st.electionTime of
-    Just typed, Just { asked, seconds } | asked == typed ->
-      [ note
-          if seconds <= 0.0 then w.settings.electionNever
-          else w.settings.electionTime (String.joinWith w.and (Tell.spans w seconds))
-      ]
-    _, _ -> []
-  where
-  w = st.words
-
-periods :: Object String -> Maybe Periods
-periods inputs = do
-  silence <- days "silence"
-  wait <- days "wait"
-  pure { silence, wait }
-  where
-  days key = do
-    n <- Int.fromString (String.trim (fromMaybe "" (Object.lookup key inputs)))
-    if n > 0 then Just (Int.toNumber n * 86400.0) else Nothing
-
--- | How long the periods typed leave to approve an election, as the rules
--- | work it out
-askElectionTime :: forall o m. MonadAff m => Handler o m
-askElectionTime = H.gets (periods <<< _.inputs) >>= traverse_ \typed -> do
-  answer <- liftAff $ ask
-    ( "ask" := "electionTime" ~> "silence" := typed.silence ~> "wait" := typed.wait
-        ~> jsonEmptyObject
-    )
-  case answer of
-    Right json | Just seconds <- toNumber json ->
-      H.modify_ _ { electionTime = Just { asked: typed, seconds } }
-    _ -> pure unit
-
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =
   [ HK.div_ $
@@ -713,7 +638,7 @@ groupPage st reader l =
         <> [ Tuple "members" (membersCard c) ]
         <> (if deciding then [] else [ Tuple "proposals" (boxed deciding (decisionsCard c)) ])
         <> (if Array.null v.notCounted then [] else [ Tuple "notCounted" (notCountedCard c) ])
-        <> [ Tuple "rules" rulesCard, Tuple "group" groupCard ]
+        <> [ Tuple "rules" (Settings.rulesCard st v (admin && isNothing v.movedTo)), Tuple "group" groupCard ]
     You ->
       [ Tuple "identity" (yourIdentity st)
       , Tuple "groups" (groupsCard st)
@@ -762,19 +687,6 @@ groupPage st reader l =
     , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
     ]
 
-  rulesCard = card w.rules.title $
-    (if v.rulesChanged then [ note w.rules.changed ] else [])
-      <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
-      <>
-        if admin && isNothing v.movedTo then
-          [ note w.rules.change
-          , HH.p_ [ HH.code_ [ HH.text "reactivegas group change-rules --majority PART --silence TIME --wait TIME" ] ]
-          , note w.rules.choices
-          , note w.rules.identity
-          , HH.p_ [ HH.code_ [ HH.text "reactivegas identity load FILE --server ADDRESS" ] ]
-          , HH.p [ cls "note" ] [ HH.a [ HP.href w.rules.howAt ] [ HH.text w.rules.how ] ]
-          ]
-        else []
 
   groupName = row
     [ field st ("name-" <> groupKey l.group) w.groups.name

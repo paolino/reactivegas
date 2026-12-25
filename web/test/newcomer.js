@@ -41,6 +41,10 @@ async (page, asking, people, T) => {
     early.p.getByRole("status").getByText(T.letter.notYet).waitFor({ timeout: 3000 }));
 
   const anna = await person("anna");
+  await must("a question does not open its explanation", async () => {
+    for (const line of [T.settings.needsShort, T.settings.silenceShort, T.settings.waitShort])
+      await card(anna, T.entrance.startTitle).getByText(line).click({ timeout: 3000 });
+  });
   for (const [what, text] of [
     ["majority", T.settings.needsHelp],
     ["silence", T.settings.silenceHelp],

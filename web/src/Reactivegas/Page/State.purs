@@ -105,7 +105,7 @@ type State =
   , trouble :: Maybe (Words -> String)
   -- Asked to leave: the page has said what happens and waits for the answer
   , leaving :: Boolean
-  -- | What the periods typed for a new group leave to approve an election
+  -- | What the periods chosen for a group's rules leave to approve an election
   , electionTime :: Maybe { asked :: Periods, seconds :: Number }
   , said :: Maybe (Words -> String)
   , founding :: Maybe Founding
@@ -177,8 +177,10 @@ data Action
   | OpenCopy
   | OpenFile
   | Copy (Words -> String) String
+  -- | Propose other rules, if those the form started from are still in force
+  | ProposeRules Still Json
 
--- | The two periods of a new group, in seconds, once both are typed in days
+-- | The two periods of a group's rules, in seconds
 type Periods = { silence :: Number, wait :: Number }
 
 -- | The page as it is opened.

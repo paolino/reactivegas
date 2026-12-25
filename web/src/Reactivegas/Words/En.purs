@@ -133,12 +133,12 @@ en =
       , subject: \name -> "A new Reactivegas group: " <> name
       }
   , settings:
-      { needs: "A purchase needs, of the active admins, a yes from"
-      , moreThanHalf: "more than half"
-      , twoThirds: "at least two thirds"
-      , everyone: "all of them"
-      , silence: "Days without signing before an admin stops counting"
-      , wait: "Days a decision waits when it passes only because someone is silent"
+      { needs: "Who must agree before a purchase is paid?"
+      , moreThanHalf: "More than half"
+      , twoThirds: "Two thirds"
+      , everyone: "Everyone"
+      , silence: "When does a quiet admin stop counting?"
+      , wait: "How long do they have to come back?"
       , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. With five active admins, more than half is three, at least two thirds is four, everyone is five."
       , electionTime: \time -> "If every admin goes silent, members have " <> time <> " to approve an election."
       , electionNever: "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: give more days to silence than to waiting."
@@ -148,6 +148,12 @@ en =
       , aPurchaseNeeds: \part -> "A purchase needs " <> part <> " of the active admins."
       , silentAfter: \time -> "An admin stops counting after " <> time <> " without signing."
       , silentWaits: \time -> "A decision that passes only because someone is silent waits " <> time <> " from the first signature after the silence."
+      , needsShort: "Counted among the admins who are active."
+      , silenceShort: "After this long without signing anything in the group."
+      , waitShort: "Before a decision passes without them."
+      , other: "Other"
+      , days: "Days"
+      , now: \time -> "Now: " <> time
       }
   , account:
       { title: "Your account"
@@ -249,6 +255,7 @@ en =
       , voteOver: \yes -> "This vote is over: the answer was " <> (if yes then "yes" else "no") <> "."
       , voting: "An admin has already asked for this vote."
       , returned: "This share has already been returned."
+      , rules: "The group's rules have changed meanwhile. Nothing was signed."
       }
   , proposals:
       { title: "Proposals"
@@ -310,11 +317,8 @@ en =
   , rules:
       { title: "Rules"
       , changed: "The rules have changed since you last signed anything."
-      , change: "An admin changes the rules from the command line, with:"
-      , choices: "--majority takes more-than-1/2 (more than half), at-least-2/3 (at least two thirds) or at-least-1/1 (all of them); --silence and --wait take a time, such as 14d or 3d."
-      , identity: "The command line needs your identity first: save it to a file, under Your identity, and load it there with:"
-      , how: "How to take your identity to the command line"
-      , howAt: "https://paolino.github.io/reactivegas/usage/#your-identity-in-more-than-one-place"
+      , change: "The other admins vote on a change."
+      , propose: "Propose the change"
       }
   , unproven:
       { comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."

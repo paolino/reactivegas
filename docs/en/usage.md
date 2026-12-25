@@ -67,10 +67,18 @@ Open the server's address in a browser. On the computer that runs
 
 1. Press **Create my identity**. You have one secret, kept in that browser, and you
    get a separate identifier in each group you are in.
-2. Under **Start a new group**, choose who has to say yes to a purchase, after
-   how many days without doing anything an admin stops counting, and how many
-   days a decision waits (see [When somebody disappears](#when-somebody-disappears)).
-   Press **Create the group**.
+2. Under **Start a new group**, answer the three questions. Nothing is chosen for
+   you, and the line under each question opens what it means.
+   - **Who must agree before a purchase is paid?** **More than half**, **Two
+     thirds** (at least two thirds) or **Everyone**, of the admins who are active.
+   - **When does a quiet admin stop counting?** **7 days**, **14 days**,
+     **30 days**, or **Other** and a number of days.
+   - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
+     **Other** and a number of days.
+
+   The page says how long the members then have to approve an election (see
+   [When somebody disappears](#when-somebody-disappears)). Press
+   **Create the group**.
 3. Send the others the address the page has now: it contains the group.
 
 If the server gives groups only on request, you find **Ask for a new group**
@@ -562,13 +570,20 @@ that did not take effect.
 
 ## Changing the rules
 
-The rules are changed from the command line, with `group change-rules`, and the
-other admins approve. `--majority` takes `more-than-1/2` (more than half),
-`at-least-2/3` (at least two thirds) or `at-least-1/1` (all of them).
-`--silence` and `--wait` take a time, such as `14d`.
+An admin changes the rules on the page, under **Rules**. The three questions
+asked when the group was started are there, showing the rules in force: press
+another answer, then **Propose the change**, which appears only when something
+differs. The other admins approve it under **Proposals**, and until then the
+rules stay as they are. If the rules changed while the admin was choosing, the
+page says so and signs nothing. A period set from the command line that is no
+whole number of days is shown as it is, and is kept unless a number of days is
+typed. A group that has moved to another server changes its rules there.
 
-The command line needs your identity first: in the page, save it to a file, and
-load it as told in [Your identity in more than one place](#your-identity-in-more-than-one-place).
+From the command line, `group change-rules` proposes the same: `--majority` takes
+`more-than-1/2` (more than half), `at-least-2/3` (at least two thirds) or
+`at-least-1/1` (all of them), and `--silence` and `--wait` take a time, such as
+`14d`. The command line needs your identity first: see
+[Your identity in more than one place](#your-identity-in-more-than-one-place).
 
 ## Leaving or being removed
 

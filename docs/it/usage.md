@@ -71,10 +71,18 @@ Apri nel browser l'indirizzo del server. Sul computer dove gira
 
 1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
    ogni gruppo di cui fai parte ricevi un identificativo diverso.
-2. Sotto **Crea un nuovo gruppo**, scegli chi deve dire sì a un acquisto, dopo quanti
-   giorni senza fare nulla un responsabile smette di contare, e quanti giorni
-   aspetta una decisione (vedi [Quando qualcuno sparisce](#quando-qualcuno-sparisce)).
-   Premi **Crea il gruppo**.
+2. Sotto **Crea un nuovo gruppo**, rispondi alle tre domande. Niente è già scelto, e
+   la riga sotto ogni domanda ne apre la spiegazione.
+   - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
+     **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi.
+   - **Quando smette di contare un responsabile che tace?** **7 giorni**,
+     **14 giorni**, **30 giorni**, oppure **Altro** e un numero di giorni.
+   - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
+     oppure **Altro** e un numero di giorni.
+
+   La pagina dice quanto tempo hanno poi i membri per approvare un'elezione (vedi
+   [Quando qualcuno sparisce](#quando-qualcuno-sparisce)). Premi
+   **Crea il gruppo**.
 3. Manda agli altri l'indirizzo che la pagina ha adesso: contiene il gruppo.
 
 Se il server dà un gruppo solo su richiesta, al suo posto trovi **Chiedi un nuovo
@@ -572,13 +580,20 @@ ha fatto quella che non ha avuto effetto.
 
 ## Cambiare le regole
 
-Le regole si cambiano dalla riga di comando, con `group change-rules`, e gli altri
-responsabili approvano. `--majority` prende `more-than-1/2` (più della metà),
-`at-least-2/3` (almeno due terzi) o `at-least-1/1` (tutti). `--silence` e
-`--wait` prendono un tempo, per esempio `14d`.
+Un responsabile cambia le regole nella pagina, sotto **Regole**. Ci sono le tre
+domande fatte quando il gruppo è stato creato, con le regole in vigore: premi
+un'altra risposta, poi **Proponi il cambiamento**, che compare solo quando
+qualcosa è diverso. Gli altri responsabili lo approvano sotto **Proposte**, e
+fino ad allora le regole restano quelle di prima. Se le regole sono cambiate
+mentre il responsabile sceglieva, la pagina lo dice e non firma nulla. Un tempo
+fissato dalla riga di comando che non è un numero intero di giorni è mostrato
+com'è, e resta se non si scrive un numero di giorni. Un gruppo che si è spostato
+su un altro server cambia le regole là.
 
-La riga di comando ha prima bisogno della tua identità: nella pagina, salvala in
-un file, e caricala come è detto in
+Dalla riga di comando, `group change-rules` propone la stessa cosa: `--majority`
+prende `more-than-1/2` (più della metà), `at-least-2/3` (almeno due terzi) o
+`at-least-1/1` (tutti), e `--silence` e `--wait` prendono un tempo, per esempio
+`14d`. La riga di comando ha prima bisogno della tua identità: vedi
 [La tua identità in più posti](#la-tua-identita-in-piu-posti).
 
 ## Andarsene o essere tolti

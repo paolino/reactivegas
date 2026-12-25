@@ -59,11 +59,20 @@
     await idle(w);
   };
 
+  // Press one of the answers to one of the three questions about a group
+  const choose = (within, question, name) =>
+    within.getByRole("group", { name: question, exact: true }).getByRole("button", { name, exact: true }).click();
+
+  // The answers most journeys start a group with
+  const answer = async (w) => {
+    await choose(w.p, T.settings.needs, T.settings.moreThanHalf);
+    await choose(w.p, T.settings.silence, T.day(14));
+    await choose(w.p, T.settings.wait, T.day(3));
+  };
+
   // Create a group; the answer is its address
   const create = async (w) => {
-    await w.p.locator("select[name=majority]").selectOption("moreThanHalf");
-    await w.p.locator("input[name=silence]").fill("14");
-    await w.p.locator("input[name=wait]").fill("3");
+    await answer(w);
     await press(w, T.entrance.startTitle, T.entrance.create);
     await card(w, T.group.title).waitFor();
     w.id = await w.p.locator("code.mine").innerText();
@@ -107,5 +116,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, close };
+  return { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, choose, answer, close };
 }

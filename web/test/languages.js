@@ -45,26 +45,17 @@ async (page, words, sweeping, loader) => {
 
   // a refusal on the page is said again in the language chosen
   await italian.getByRole("button", { name: it.join.button }).click();
-  // the chosen voting rule can be read whole on a phone, in both languages
-  const rule = italian.locator("select[name=majority]");
-  await rule.waitFor();
+  // the answers about a group can be read whole on a phone, in both languages
+  const answers = italian.locator(".choices button");
+  await answers.first().waitFor();
   const cut = [];
   for (const T of [it, en]) {
     await choose(italian, T.code);
     for (const width of [320, 360, 390]) {
       await italian.setViewportSize({ width, height: 844 });
-      for (const value of ["moreThanHalf", "twoThirds", "everyone"]) {
-        await rule.selectOption(value);
-        const fits = await rule.evaluate((select) => {
-          const style = getComputedStyle(select);
-          const ink = document.createElement("canvas").getContext("2d");
-          ink.font = style.fontSize + " " + style.fontFamily;
-          // the arrow takes its place beside the words
-          const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 24;
-          return ink.measureText(select.selectedOptions[0].text).width <= room;
-        });
-        if (!fits) cut.push(T.code + " " + width + " " + value);
-      }
+      cut.push(...await answers.evaluateAll((all, at) => all
+        .filter((b) => b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > innerWidth)
+        .map((b) => at + " " + b.textContent), T.code + " " + width));
     }
   }
   check(cut.length === 0, "cut short: " + cut.join(", "));

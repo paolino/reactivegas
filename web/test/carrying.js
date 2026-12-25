@@ -70,9 +70,10 @@ async (page, T) => {
   const computer = await visit(url);
   await press(computer, T.join.title, T.join.button);
   await warns(computer, "a new identity");
-  await computer.locator("select[name=majority]").selectOption("moreThanHalf");
-  await computer.locator("input[name=silence]").fill("14");
-  await computer.locator("input[name=wait]").fill("3");
+  for (const [question, answer] of [
+    [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
+  ])
+    await computer.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
   await press(computer, T.entrance.startTitle, T.entrance.create);
   const group = computer.url();
   const who = await computer.locator("code.mine").innerText();

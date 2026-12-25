@@ -80,6 +80,9 @@ code.request { max-height: 6rem; overflow-y: auto; }
 .choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
 .choices button { border-color: var(--line); color: var(--ink); font-weight: 450; }
 .choices button[aria-pressed=true] { border-color: var(--act); background: var(--tint); font-weight: 650; }
+.question { margin-top: 1.1rem; }
+.question > p { font-weight: 600; margin: 0; }
+.question details { border-top: 0; padding: 0; font-size: .92rem; color: var(--soft); }
 /* the four parts of a group, always at hand */
 nav { position: fixed; z-index: 2; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 nav div { max-width: 34rem; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }

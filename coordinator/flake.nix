@@ -84,6 +84,7 @@
             parts = ../web/test/parts.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
+        changing = ../web/test/changing.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;

@@ -152,6 +152,12 @@ type Words =
       , needsHelp :: String
       , electionNever :: String
       , electionTime :: String -> String
+      , needsShort :: String
+      , silenceShort :: String
+      , waitShort :: String
+      , other :: String
+      , days :: String
+      , now :: String -> String
       , silenceHelp :: String
       , waitHelp :: String
       -- a threshold: more than, or at least, this fraction
@@ -275,6 +281,7 @@ type Words =
       , voteOver :: Boolean -> String
       , voting :: String
       , returned :: String
+      , rules :: String
       }
   , proposals ::
       { title :: String
@@ -335,10 +342,7 @@ type Words =
       { title :: String
       , changed :: String
       , change :: String
-      , choices :: String
-      , identity :: String
-      , how :: String
-      , howAt :: String
+      , propose :: String
       }
   , unproven ::
       -- who let this person in
