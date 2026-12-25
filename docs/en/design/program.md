@@ -320,10 +320,13 @@ fails when the two differ. The program's tests replay histories judged by the
 money model and require the same answer at every step. The model also writes one
 history of actions signed although the money rules refuse them, which it records
 and counts for nothing. The program's tests sign those actions on a group and
-require that the program shows each as the model says and comes to the same money
-and members. A step those histories mark refused is refused either by the group
-rules, and nothing is recorded, or only by the money rules: your program would not
-sign it. The model and the program differ here:
+require that each action carries the signer, the time and the content the model
+says, that the program shows it as the model says, and that the same money and
+members follow. The tests check each history as it is written, not that no line was taken
+out or repeated: the hosted checks hold the file, comparing it byte for byte with
+what the model writes. A step those histories mark refused is refused either by
+the group rules, and nothing is recorded, or only by the money rules: your
+program would not sign it. The model and the program differ here:
 
 | Subject | Program | Lean model |
 | --- | --- | --- |

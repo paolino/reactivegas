@@ -6,8 +6,11 @@ and with the same group and money after it.
 
 @test/lean/money-recorded.jsonl@ (@lean/MoneyRecorded.lean@) holds actions
 signed although the money rules refuse them. Those are signed on a real
-group, and the program has to read it as the model says: what it shows of
-each action, and the group and money.
+group, and the program has to read it as the model says: who signed each
+action, when and what is in it, what it shows of the action, and the group
+and money. The histories are checked as they are written, not that no line
+was taken out or repeated: the hosted checks hold the file, comparing it
+byte for byte with what the model writes.
 -}
 module LeanSpec (spec) where
 
@@ -152,19 +155,25 @@ renamed f = \case
     String s -> String (f s)
     v -> v
 
-{- | The group after each step, every action signed by its signer. The model
-names a proposal by the number of the action that opened it.
+{- | A name of the model as the program writes it: a member's identifier, and
+for a proposal, which the model names by the number of the action that
+opened it, the digest of that action.
 -}
+written :: [Text] -> Text -> Text
+written digests t = fromMaybe t (lookup t theirs)
+  where
+    theirs =
+        [(n, Signing.idOf q) | (n, q) <- people]
+            <> zip [T.pack ("m" <> show n) | n <- [0 :: Int ..]] digests
+
+-- | The group after each step, every action signed by its signer.
 signed :: [Step] -> [Signing.World]
 signed = go [] (Signing.with (map snd people) Signing.nobody)
   where
     go _ _ [] = []
     go digests w (Step{signer, time, move} : rest) =
         let p = fromMaybe (error (T.unpack signer)) (lookup signer people)
-            theirs =
-                [(n, Signing.idOf q) | (n, q) <- people]
-                    <> zip [T.pack ("m" <> show n) | n <- [0 :: Int ..]] digests
-            named = renamed (\t -> fromMaybe t (lookup t theirs)) move
+            named = renamed (written digests) move
             here = Signing.signingAt time w
             next = case Group.decodePayload named of
                 Left err -> error err
@@ -181,6 +190,30 @@ readBy who w =
 -- | A member as the model names them.
 nameOf :: Text -> Text
 nameOf i = fromMaybe i (lookup i [(Signing.idOf p, n) | (n, p) <- people])
+
+-- | Who signed an action, when, its payload, and what its reader opens in it.
+type Signed = (Text, Integer, Group.Payload, Maybe Value)
+
+-- | What was signed, as a member reads it, at the model's clock.
+signedIn :: Seen -> [Signed]
+signedIn seen =
+    [ (nameOf (Group.signer a), Group.time a - 1000, Group.payload a, given)
+    | (a, given, _) <- Reading.readShown (reading seen)
+    ]
+
+{- | What the model says was signed. A move of the money is opened from an
+action that says to the group only that its signer is there.
+-}
+toSign :: Seen -> [Step] -> [Signed]
+toSign seen history =
+    [ case Group.decodePayload (renamed (written digests) move) of
+        Left err -> error err
+        Right (Group.App given) -> (signer, time, Group.Present, Just given)
+        Right payload -> (signer, time, payload, Nothing)
+    | Step{signer, time, move} <- history
+    ]
+  where
+    digests = [Group.actionDigest a | (a, _, _) <- Reading.readShown (reading seen)]
 
 -- | What the program shows of each action, in the model's words.
 marks :: Seen -> [Text]
@@ -280,6 +313,12 @@ recordedSpec = describe "with what the money rules refuse signed all the same" $
             for_ people $ \(who, _) ->
                 marks (readBy who (last worlds))
                     `shouldBe` map (fromMaybe "" . mark) history
+    it "reads in every action who signed it, when, and what the model says" $
+        for_ recorded $ \history -> do
+            let final = last (signed history)
+            for_ people $ \(who, _) -> do
+                let seen = readBy who final
+                signedIn seen `shouldBe` toSign seen history
     it "lists as not counted exactly what the model says is not valid" $
         for_ recorded $ \history ->
             [(nameOf by, at - 1000) | NotCounted{by, at} <- notCounted (readBy "anna" (last (signed history)))]
