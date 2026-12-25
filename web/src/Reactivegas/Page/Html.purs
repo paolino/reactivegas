@@ -18,6 +18,7 @@ module Reactivegas.Page.Html
   , reading
   , row
   , shownAmountButton
+  , shownLink
   , slot
   , strong
   , thereLink
@@ -182,3 +183,7 @@ voters { words: w, name } = case _ of
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
 reading { words: w, name } = { code: w.code, words: w.past, amount: w.amount, name }
+
+-- | A link that could not be passed on, to be selected and copied.
+shownLink :: forall m. String -> Html m
+shownLink link = HH.textarea [ HP.name "link", HP.value link, HP.readOnly true, HP.rows 4 ]

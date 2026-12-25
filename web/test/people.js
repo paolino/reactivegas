@@ -83,15 +83,25 @@
   // identifier it is for is kept
   const ask = async (w, link, introducer) => {
     await follow(w, link);
-    if (introducer) await w.p.locator("select[name=introduce]").selectOption(introducer);
-    await press(w, T.groups.joinTitle, T.groups.ask);
-    const asked = card(w, T.account.outside);
-    w.id = await asked.locator("code:not(.request)").innerText();
-    return asked.locator("code.request").innerText();
+    if (introducer) {
+      await card(w, T.invite.invited).getByText(T.invite.recognised).click();
+      await w.p.locator("select[name=introduce]").selectOption(introducer);
+    }
+    await press(w, T.invite.invited, T.invite.ask);
+    const asked = card(w, T.invite.waiting);
+    w.id = await asked.locator("code.mine").innerText();
+    return asked.locator("code.request").textContent();
+  };
+
+  // Pasting a request or an identifier is folded away
+  const byHand = async (admin) => {
+    const fold = card(admin, T.members.title).locator("details").filter({ has: admin.p.locator("input[name=add]") });
+    if (!(await fold.evaluate((d) => d.open))) await fold.locator("summary").click();
   };
 
   // An admin adds who sent this request, having read what it says of them
   const add = async (admin, request, shown) => {
+    await byHand(admin);
     await admin.p.locator("input[name=add]").fill(request);
     await press(admin, T.members.title, T.members.add);
     await card(admin, T.members.title).getByText(shown).waitFor();
@@ -101,7 +111,7 @@
 
   // Once added, they read the group
   const admitted = async (w) => {
-    await press(w, T.account.outside, T.group.readAgain);
+    await press(w, T.invite.waiting, T.group.readAgain);
     await card(w, T.members.title).waitFor();
   };
 
@@ -116,5 +126,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, choose, answer, close };
+  return { card, again, idle, press, said, visitor, person, follow, create, ask, byHand, add, admitted, join, choose, answer, close };
 }

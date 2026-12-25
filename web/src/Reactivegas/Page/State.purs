@@ -5,6 +5,7 @@ module Reactivegas.Page.State
   , Adding
   , Founding
   , Handler
+  , Joining
   , Overdrawn
   , Periods
   , State
@@ -23,6 +24,7 @@ module Reactivegas.Page.State
   , lookForStandings
   , money
   , notice
+  , passOn
   , readAgain
   , refresh
   , reload
@@ -34,6 +36,7 @@ module Reactivegas.Page.State
   , signShown
   , signUnless
   , start
+  , stored
   , synced
   , working
   ) where
@@ -47,6 +50,7 @@ import Data.Array as Array
 import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_, maximum, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
+import Data.String as String
 import Data.Traversable (for)
 import Data.Tuple (Tuple(..), snd)
 import Effect.Aff.Class (class MonadAff, liftAff)
@@ -61,6 +65,8 @@ import Reactivegas.Groups (Standing)
 import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry, Home)
 import Reactivegas.Home as Home
+import Reactivegas.Invitation (Shared(..))
+import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (Departure, Names, Purchase, Target, readAmount)
@@ -99,6 +105,12 @@ type State =
   , permission :: Maybe { group :: String, contact :: String }
   , standings :: Object Standing
   , adding :: Maybe Adding
+  -- | What is known of how the person comes into the group in view
+  , joining :: Maybe Joining
+  -- | The request link last opened, to add who it is about
+  , asked :: Maybe Invitation.Request
+  -- | A link that could not be passed on: it is shown, to be selected
+  , shown :: Maybe String
   , overdrawn :: Maybe Overdrawn
   -- The language of the page, and what it last has to say, in any language
   , words :: Words
@@ -125,7 +137,18 @@ type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry 
 
 -- | Somebody who asks to be added, with the first event their request brings,
 -- | and what their introduction shows.
-type Adding = { identity :: String, event :: Maybe Json, shown :: Words -> String, name :: Maybe String }
+type Adding =
+  { identity :: String
+  , event :: Maybe Json
+  , shown :: Words -> String
+  , name :: Maybe String
+  -- | The name a link gives them, which proves nothing
+  , claimed :: Maybe String
+  }
+
+-- | The group's name and who invites, as the invitation said them, and the
+-- | name the person wrote when they asked to be added.
+type Joining = { name :: Maybe String, by :: Maybe String, who :: Maybe String }
 
 -- | Cash about to be recorded past what the admin who hands it over holds.
 type Overdrawn = { from :: String, amount :: Number, held :: Number }
@@ -135,6 +158,14 @@ data Action
   | Type String String
   | CreateIdentity
   | AskToJoin
+  -- | Send somebody an invitation to the group in view
+  | Invite
+  -- | Ask to be added under the name written, and pass the request on
+  | Join
+  -- | Pass on the link of a request to be added
+  | PassRequest Invitation.Request
+  -- | The address has another link, in a page that was open already
+  | Linked
   | LookAgain
   | OpenGroup String
   | CloseGroup
@@ -194,11 +225,14 @@ start = do
   { emitter, listener } <- liftEffect HS.create
   _ <- H.subscribe emitter
   liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
+  liftEffect (Browser.onAddress (HS.notify listener Linked))
   server <- liftEffect Browser.origin
   names <- stored "names"
   kept <- liftEffect (Browser.load "group")
-  linked <- liftEffect Browser.addressGroup
-  let group = if linked == "" then kept else Just linked
+  named <- liftEffect Browser.addressGroup
+  -- A link cut in the middle of the group names none
+  let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
+  for_ group (liftEffect <<< Browser.setAddressGroup)
   H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
   _ <- reload
   working do
@@ -251,6 +285,22 @@ copy what text = do
     H.modify_ _ { uncopied = true }
 
 type Handler o m = H.HalogenM State Action () o m Unit
+
+-- | Pass on a link of this page, with these words before it, and say how it
+-- | left. To be done straight from a press: browsers give their share menu and
+-- | their clipboard only then.
+passOn :: forall o m. MonadAff m => String -> (String -> String) -> Handler o m
+passOn text link = do
+  address <- liftEffect Browser.pageAddress
+  let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
+  H.modify_ _ { shown = Nothing }
+  liftAff (Invitation.share text url) >>= case _ of
+    SentByMenu -> say _.invite.sent
+    MenuClosed -> pure unit
+    Copied -> say _.invite.copied
+    ToSelect -> do
+      H.modify_ _ { shown = Just url }
+      say _.invite.select
 
 -- | Read the group again, then do this on it.
 fresh :: forall o m. MonadAff m => (Loaded -> Handler o m) -> Handler o m
@@ -344,7 +394,7 @@ lookForStandings = do
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
-  H.modify_ _ { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, overdrawn = Nothing, leaving = false }
+  H.modify_ _ { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = false }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -357,7 +407,8 @@ refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
   group <- H.gets _.group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
-  H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before) }
+  joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
+  H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
   inView >>= case _ of
     Nothing -> arrived
     Just entry -> do

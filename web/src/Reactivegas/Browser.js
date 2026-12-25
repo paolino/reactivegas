@@ -174,3 +174,5 @@ export const whileSeen = (look) => () => {
 };
 
 export const toTop = () => scrollTo(0, 0);
+
+export const onAddress = (act) => () => addEventListener("hashchange", () => act());

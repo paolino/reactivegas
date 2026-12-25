@@ -58,6 +58,12 @@ type Words =
       , sent :: String
       , copied :: String
       , select :: String
+      , notWhole :: String
+      , onlyAdmin :: String
+      , already :: String
+      , byHandAdd :: String
+      , byHandSend :: String
+      , recognised :: String
       }
   , identity ::
       { title :: String
@@ -106,8 +112,6 @@ type Words =
       , askTitle :: String
       , askExplain :: String
       , ask :: String
-      , joinTitle :: String
-      , joinExplain :: String
       , introduceBy :: String
       , introduceNone :: String
       , introduceNote :: String

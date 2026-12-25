@@ -6,6 +6,7 @@ module Reactivegas.Browser
   , post
   , postAs
   , toTop
+  , onAddress
   , under
   , origin
   , host
@@ -153,3 +154,6 @@ foreign import soon :: Effect Unit
 
 -- | Another part of the page is seen from its beginning.
 foreign import toTop :: Effect Unit
+
+-- | Told when the address gets another link in a page that stays open.
+foreign import onAddress :: Effect Unit -> Effect Unit

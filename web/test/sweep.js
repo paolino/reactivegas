@@ -93,11 +93,11 @@ async (page, url, loader, T) => {
   };
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download];
+  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it
-    T.groups.title, T.groups.joinTitle, T.account.outside,
+    T.groups.title, T.invite.invited, T.invite.waiting, T.account.outside,
     // a group that comes from another server
     T.moved.startTitle,
   ];

@@ -49,6 +49,12 @@ en =
       , sent: "Sent."
       , copied: "The link is copied: paste it into a message."
       , select: "Copy this link and send it in a message:"
+      , notWhole: "This link is not whole: ask for it again, and open all of it."
+      , onlyAdmin: "Only an admin of the group can add somebody. Send this request on to one."
+      , already: "This person is in the group already."
+      , byHandAdd: "Add somebody by their request or identifier"
+      , byHandSend: "Send the request by hand"
+      , recognised: "Be recognised by the people of another group"
       }
   , identity:
       { title: "Your identity"
@@ -97,8 +103,6 @@ en =
       , askTitle: "Ask to join a group"
       , askExplain: "Write the identifier of the group, as one of its members gives it to you."
       , ask: "Ask to join"
-      , joinTitle: "Join this group"
-      , joinExplain: "You are not in this group. Ask to join it: the page writes a request that you send to one of its admins."
       , introduceBy: "A group of yours whose members should recognise you"
       , introduceNone: "none"
       , introduceNote: "The admins of the new group who are also in that one see that it is you. To them, the two identifiers are then one person."

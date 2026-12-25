@@ -68,7 +68,7 @@ async (page, people, T) => {
   // somebody who asked and was not added reads nothing
   const dora = await person("dora");
   await ask(dora, link);
-  await press(dora, T.account.outside, T.group.readAgain);
+  await press(dora, T.invite.waiting, T.group.readAgain);
   check((await reads(dora)) === 0, "a stranger reads the group");
   await noEnglish(dora);
 
@@ -225,7 +225,7 @@ async (page, people, T) => {
   // a server with no room: the request is kept, and sent again later
   await follow(emma, link);
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await press(emma, T.invite.invited, T.invite.ask);
   await refused(emma, T.refusals.tooManyWaiting);
   await noEnglish(emma);
   check((await kept(emma)) === 1, "a request kept for later is not kept");
@@ -235,16 +235,16 @@ async (page, people, T) => {
   await once(emma, "**/kel", refusal(410, "movedAway", moved));
   await press(emma, T.account.outside, T.groups.sendAgain);
   await refused(emma, T.problem.movedTo(moved));
-  await card(emma, T.groups.joinTitle).waitFor();
+  await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group is kept");
   await follow(emma, link);
-  await card(emma, T.groups.joinTitle).waitFor();
+  await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group came back from the list");
   // with room again it is sent, and sent again if it did not arrive
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await press(emma, T.invite.invited, T.invite.ask);
   await press(emma, T.account.outside, T.groups.sendAgain);
-  await card(emma, T.account.outside).locator("code.request").waitFor();
+  await card(emma, T.invite.waiting).locator("code.request").waitFor({ state: "attached" });
   // a web server in front answers for itself, and the page says what it means
   const front = [[429, "status429"], [503, "status503"], [413, "status413"], [502, "status502"]];
   for (const [status, name] of front) {

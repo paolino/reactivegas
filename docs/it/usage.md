@@ -82,7 +82,7 @@ Apri nel browser l'indirizzo del server. Sul computer dove gira
    La pagina dice quanto tempo hanno poi i membri per approvare un'elezione (vedi
    [Quando qualcuno sparisce](#quando-qualcuno-sparisce)). Premi
    **Crea il gruppo**.
-3. Manda agli altri l'indirizzo che la pagina ha adesso: contiene il gruppo.
+3. Invita gli altri (vedi [Far entrare le persone](#far-entrare-le-persone)).
 
 Se il server dà un gruppo solo su richiesta, al suo posto trovi **Chiedi un nuovo
 gruppo**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **Hanno
@@ -91,17 +91,31 @@ modulo c'è il tuo identificativo: manda quello.
 
 ### Far entrare le persone
 
-1. Ognuno apre l'indirizzo del gruppo, preme **Crea la mia identità** e poi **Chiedi
-   di entrare**.
-2. La pagina scrive una richiesta, da mandare a un responsabile (**Copia la
-   richiesta**).
-3. Il responsabile la incolla sotto **Membri**, in **Richiesta di un nuovo membro, o
-   il suo identificativo**, preme **Aggiungi**, guarda chi è e preme **Aggiungi la
-   persona**.
-4. Il nuovo membro lascia aperta la pagina: mostra il gruppo appena lo hanno aggiunto.
+1. Sotto **Membri**, premi **Invita qualcuno**. La prima volta scrivi **Il tuo
+   nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche il nome che hai
+   dato al gruppo, se gliene hai dato uno. Il telefono propone i suoi modi di
+   mandare il link; dove non può, il link viene copiato, oppure mostrato perché tu
+   lo copi, e la pagina dice quale delle due.
+2. Chi apre il link scrive il proprio nome e preme il pulsante che ti chiede di
+   farlo entrare. Così si crea la sua identità, se non ne ha, e la sua richiesta
+   diventa un link, che ti rimanda allo stesso modo.
+3. Apri il suo link. La pagina va alla parte **Gruppo** e mostra chi chiede: premi
+   **Aggiungi la persona**. Aprire il link non aggiunge nessuno.
+4. Chi ha chiesto lascia aperta la pagina: mostra il gruppo appena lo hanno aggiunto.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
-identificativo, che vede sullo schermo insieme alla richiesta.
+identificativo, che vede sullo schermo. Un link dice quello che ci ha scritto chi
+l'ha fatto: il nome che porta non prova nulla.
+
+Solo un responsabile aggiunge. A un membro che apre una richiesta la pagina lo dice,
+e gli permette di girarla a un responsabile. Un link tagliato da un messaggio dice
+di non essere intero: fattelo rimandare.
+
+Anche l'indirizzo del gruppo vale come invito, senza nomi, e una richiesta si può
+passare a mano. Chi chiede apre **Manda la richiesta a mano** e preme **Copia la
+richiesta**; il responsabile apre **Aggiungi qualcuno con la sua richiesta o il suo
+identificativo**, sotto **Membri**, la incolla, preme **Aggiungi**, guarda chi è e
+preme **Aggiungi la persona**.
 
 ### I tuoi contanti
 
@@ -386,8 +400,8 @@ che leggono, che sei la stessa persona. Il server tiene l'elenco dei tuoi gruppi
 sigillato con il tuo segreto, così su un altro computer o browser ci sono tutti.
 
 Per farti riconoscere in un gruppo nuovo da chi sta in uno dei tuoi, dillo quando
-chiedi di entrare: nella pagina sceglilo sotto **Un tuo gruppo i cui membri devono
-riconoscerti**, oppure aggiungi `--introduce GRUPPO`. Un responsabile del gruppo
+chiedi di entrare: nella pagina apri **Fatti riconoscere dalle persone di un altro
+gruppo** e scegli il gruppo, oppure aggiungi `--introduce GRUPPO`. Un responsabile del gruppo
 nuovo che sta anche in quello legge *È Bruno, che conosci nel gruppo…*. Per lui i
 tuoi due identificativi sono allora una sola persona.
 

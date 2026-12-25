@@ -1,0 +1,194 @@
+// Coming into a group by links: a member sends an invitation, who opens it
+// writes a name and sends back a request, and an admin who opens that one adds
+// them with a press. Everybody here sees the page as on a phone, with a share
+// menu that remembers what it was given. Run with a page of a browser that has
+// opened the server, and the words of the page.
+async (page, people, T) => {
+  const problems = [], failed = [];
+  const { card, again, idle, press, said, visitor, person, ask, answer, close } =
+    people(page.context().browser(), page.url(), T, problems, { arriving: true, parted: true });
+  const must = async (what, promise) => {
+    try {
+      await promise();
+    } catch (e) {
+      failed.push(what + " (" + e.message.split("\n")[0].slice(0, 160) + ")");
+    }
+  };
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const short = { timeout: 4000 };
+  const url = page.url().replace(/#.*/, "").replace(/\/$/, "");
+
+  // A phone's share menu: what it is given is kept, to be read here. `menu`
+  // and `clipboard` say what this phone has
+  const phone = async (w) => {
+    await w.p.addInitScript(() => {
+      window.shared = [];
+      window.has = { menu: true, clipboard: true };
+      navigator.canShare = () => true;
+      const share = async (data) => void window.shared.push(data);
+      Object.defineProperty(navigator, "share", { get: () => (window.has.menu ? share : undefined), configurable: true });
+      const writeText = async (text) => {
+        if (!window.has.clipboard) throw new Error("no clipboard");
+        window.shared.push({ url: text });
+      };
+      Object.defineProperty(navigator, "clipboard", { get: () => ({ writeText }), configurable: true });
+    });
+    await w.p.goto("about:blank");
+    await w.p.goto(url + "/");
+    await idle(w);
+  };
+  // The link last passed on
+  const passed = async (w) => {
+    await w.p.waitForFunction(() => window.shared.length > 0, null, short);
+    return w.p.evaluate(() => window.shared.splice(0).pop().url);
+  };
+  const bar = (w) => w.p.getByRole("navigation", { name: T.parts.title, exact: true });
+  const go = (w, part) => bar(w).getByRole("button", { name: new RegExp("^" + part) }).click();
+  // A link tapped where the page is open already: nothing is loaded again
+  const tap = async (w, link) => {
+    await w.p.goto(link);
+    await idle(w);
+  };
+  const alone = (w) => w.p.getByRole("alert").getByText(T.invite.notWhole).waitFor(short);
+
+  // Anna has a group with a name, and in it Carla who is no admin
+  const anna = await person("anna"), carla = await person("carla");
+  await phone(anna);
+  await phone(carla);
+  await answer(anna);
+  await press(anna, T.entrance.startTitle, T.entrance.create);
+  await bar(anna).waitFor();
+  const link = anna.p.url();
+  // Carla is added the way of today, which stays folded away
+  const byHand = await ask(carla, link);
+  await go(anna, T.parts.group);
+  anna.id = await anna.p.locator("code.mine").first().innerText();
+  const fold = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("input[name=add]") });
+  await must("the way of today is not folded away", () => fold.locator("summary").getByText(T.invite.byHandAdd).click(short));
+  await anna.p.locator("input[name=add]").fill(byHand);
+  await press(anna, T.members.title, T.members.add);
+  await press(anna, T.members.title, T.adding.add);
+  await said(anna, T.done.added);
+  await again(carla);
+  await bar(carla).waitFor();
+  await anna.p.locator(`input[name="name-group ${anna.id}"]`).fill("Borgo");
+  await press(anna, T.group.title, T.members.save);
+
+  // She invites somebody: her name goes with the link, and the page says it left
+  await must("a member cannot invite somebody", async () => {
+    await card(anna, T.members.title).locator("input[name=inviter-name]").fill("Anna", short);
+    await press(anna, T.members.title, T.invite.somebody);
+    await said(anna, T.invite.sent);
+  });
+  const invitation = await passed(anna);
+
+  // Without a share menu the link is copied, and without both it is shown
+  await must("without a share menu the link is not copied and said so", async () => {
+    await anna.p.evaluate(() => (window.has.menu = false));
+    await press(anna, T.members.title, T.invite.somebody);
+    await said(anna, T.invite.copied);
+    check((await passed(anna)) === invitation, "another link was copied");
+  });
+  await must("a link that cannot be passed on is not shown to be selected", async () => {
+    await anna.p.evaluate(() => (window.has.clipboard = false));
+    await press(anna, T.members.title, T.invite.somebody);
+    await said(anna, T.invite.select);
+    check((await card(anna, T.members.title).locator("textarea").inputValue(short)) === invitation, "another link is shown");
+  });
+  await anna.p.evaluate(() => (window.has = { menu: true, clipboard: true }));
+
+  // Bruno, who has nothing, opens it: the card says the group and who invites,
+  // and nothing about identities comes first
+  const bruno = await visitor("bruno", "about:blank");
+  await phone(bruno);
+  await bruno.p.goto("about:blank");
+  await bruno.p.goto(invitation);
+  const invited = card(bruno, T.invite.invitedTo("Borgo"));
+  await must("an invitation does not name the group and who invites", async () => {
+    await invited.getByText(T.invite.invitedBy("Anna")).waitFor(short);
+    check((await bruno.p.getByRole("heading", { name: T.join.title, exact: true }).count()) === 0, "a card about identities comes first");
+  });
+  await must("who is invited is offered what is not for them", async () => {
+    await card(bruno, T.invite.member).waitFor(short);
+    check((await bruno.p.getByRole("heading", { name: T.moved.startTitle, exact: true }).count()) === 0, "a group from its file");
+  });
+  // one press makes the identity, asks, and passes the request on
+  await invited.locator("input[name=your-name]").fill("Bruno");
+  await invited.getByRole("button", { name: T.invite.askOne("Anna"), exact: true }).click();
+  await idle(bruno);
+  const request = await passed(bruno);
+  const waiting = card(bruno, T.invite.waitingFor("Anna"));
+  await must("who asked is not told what happens now", async () => {
+    await waiting.getByText(T.invite.waitingFrom("Anna")).waitFor(short);
+    await said(bruno, T.invite.sent);
+  });
+  await must("the request cannot be sent again", async () => {
+    await press(bruno, T.invite.waitingFor("Anna"), T.invite.sendAgain);
+    check((await passed(bruno)) === request, "another link was sent");
+  });
+  const brunoId = (await waiting.locator("code.mine").innerText(short)).slice(0, 10);
+
+  // A cut link says so, and so does one tapped where the page is open
+  const cut = request.slice(0, Math.floor(request.length * 0.7));
+  const dora = await person("dora");
+  await must("a cut link opened in an open page is not said to be cut", async () => {
+    await tap(dora, cut);
+    await alone(dora);
+  });
+  await must("a cut link is not said to be cut", async () => {
+    await dora.p.goto("about:blank");
+    await dora.p.goto(cut);
+    await alone(dora);
+  });
+
+  // Carla is no admin: she is told so, and can send the request on
+  await must("a member who is no admin is not told that only an admin adds", async () => {
+    await tap(carla, request);
+    await carla.p.getByText(T.invite.onlyAdmin).waitFor(short);
+    await carla.p.getByText(T.invite.claims("Bruno")).waitFor(short);
+    check((await carla.p.getByRole("button", { name: T.adding.add, exact: true }).count()) === 0, "she is offered to add");
+    await press(carla, T.adding.who, T.invite.send);
+    check((await passed(carla)) === request, "another link was sent on");
+  });
+
+  // Anna taps the request in the page she has open: it goes to the group part
+  // and shows who asks, and adds nobody yet
+  await go(anna, T.parts.purchases);
+  const members = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator(".who") });
+  await must("the request tapped by an admin does not show who asks", async () => {
+    await tap(anna, request);
+    const asks = card(anna, T.adding.who);
+    await asks.getByText(T.invite.claims("Bruno")).waitFor(short);
+    check((await asks.locator("code").innerText(short)).startsWith(brunoId), "not the identifier of who asks");
+    check((await bar(anna).locator("[aria-current=page]").innerText()).startsWith(T.parts.group), "the group part is not in view");
+    check((await members.filter({ hasText: "Bruno" }).count()) === 0, "opening the link added somebody");
+    check((await card(anna, T.members.title).locator("textarea").count()) === 0, "the link shown before is still there");
+  });
+  await must("one press does not add who asks, with the name of the link", async () => {
+    await press(anna, T.adding.who, T.adding.add);
+    await said(anna, T.done.added);
+    await members.filter({ hasText: "Bruno" }).waitFor(short);
+    check((await card(anna, T.adding.who).count()) === 0, "who was added is still asking");
+  });
+  await must("the request of who is in is not said to be done", async () => {
+    await anna.p.reload();
+    await idle(anna);
+    await tap(anna, request);
+    await card(anna, T.adding.who).getByText(T.invite.already).waitFor(short);
+    check((await anna.p.getByRole("button", { name: T.adding.add, exact: true }).count()) === 0, "offered to add again");
+  });
+
+  // Bruno's page opens the group by itself
+  await must("the page of who asked does not open the group by itself", async () => {
+    await bruno.p.clock.runFor(25000);
+    await idle(bruno);
+    await bruno.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor(short);
+  });
+
+  if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  await close();
+  return "into a group by links";
+}

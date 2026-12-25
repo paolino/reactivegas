@@ -32,7 +32,7 @@ async (page, people, T) => {
   // who waits to be let in sees the group once they are
   const request = await ask(carla, link);
   await pass(carla, 25);
-  await card(carla, T.account.outside).waitFor();
+  await card(carla, T.invite.waiting).waitFor();
   check((await carla.p.getByRole("alert").count()) === 0, "who waits is told of a trouble");
   await add(anna, request, T.adding.noIntroduction);
   await pass(carla, 25);

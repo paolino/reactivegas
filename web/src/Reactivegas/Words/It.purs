@@ -50,6 +50,12 @@ it =
       , sent: "Inviato."
       , copied: "Il link è copiato: incollalo in un messaggio."
       , select: "Copia questo link e mandalo in un messaggio:"
+      , notWhole: "Questo link non è intero: fattelo rimandare e aprilo tutto."
+      , onlyAdmin: "Solo un responsabile del gruppo può aggiungere qualcuno. Gira la richiesta a uno di loro."
+      , already: "Questa persona è già nel gruppo."
+      , byHandAdd: "Aggiungi qualcuno con la sua richiesta o il suo identificativo"
+      , byHandSend: "Manda la richiesta a mano"
+      , recognised: "Fatti riconoscere dalle persone di un altro gruppo"
       }
   , identity:
       { title: "La tua identità"
@@ -98,8 +104,6 @@ it =
       , askTitle: "Chiedi di entrare in un gruppo"
       , askExplain: "Scrivi l'identificativo del gruppo, come te lo dà uno dei suoi membri."
       , ask: "Chiedi di entrare"
-      , joinTitle: "Entra in questo gruppo"
-      , joinExplain: "Non sei in questo gruppo. Chiedi di entrare: la pagina scrive una richiesta da mandare a uno dei suoi responsabili."
       , introduceBy: "Un tuo gruppo i cui membri devono riconoscerti"
       , introduceNone: "nessuno"
       , introduceNote: "I responsabili del nuovo gruppo che sono anche in quello vedono che sei tu. Per loro i due identificativi sono allora una sola persona."

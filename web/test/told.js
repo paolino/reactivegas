@@ -56,19 +56,20 @@ async (page, there, allow, past, cli, later, people, T) => {
 
   // on a phone the request does not fill the screen
   await follow(carla, oil);
-  await press(carla, T.groups.joinTitle, T.groups.ask);
-  const asked = card(carla, T.account.outside);
+  await press(carla, T.invite.invited, T.invite.ask);
+  const asked = card(carla, T.invite.waiting);
   await must("the request fills the screen", async () => {
+    await asked.getByText(T.invite.byHandSend).click();
     const height = await asked.locator("code.request").evaluate((e) => e.getBoundingClientRect().height);
     check(height < 844 / 4, "it is " + Math.round(height) + " pixels high");
   });
-  carla.id = await asked.locator("code:not(.request)").innerText();
+  carla.id = await asked.locator("code.mine").innerText();
   await add(anna, await asked.locator("code.request").textContent(), T.adding.noIntroduction);
   await admitted(carla);
   await follow(bruno, oil);
-  await press(bruno, T.groups.joinTitle, T.groups.ask);
-  bruno.id = await card(bruno, T.account.outside).locator("code:not(.request)").innerText();
-  await add(anna, await card(bruno, T.account.outside).locator("code.request").textContent(), T.adding.noIntroduction);
+  await press(bruno, T.invite.invited, T.invite.ask);
+  bruno.id = await card(bruno, T.invite.waiting).locator("code.mine").innerText();
+  await add(anna, await card(bruno, T.invite.waiting).locator("code.request").textContent(), T.adding.noIntroduction);
   await admitted(bruno);
 
   const grant = async (admin, who) => {

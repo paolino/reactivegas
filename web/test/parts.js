@@ -4,7 +4,7 @@
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, ask, close } =
+  const { card, again, idle, press, said, person, ask, close, byHand } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("parts: " + what);
@@ -39,6 +39,7 @@ async (page, people, T) => {
   // She adds Bruno
   const request = await ask(bruno, link);
   await go(anna, group);
+  await byHand(anna);
   await anna.p.locator("input[name=add]").fill(request);
   await press(anna, T.members.title, T.members.add);
   await press(anna, T.members.title, T.adding.add);
@@ -59,7 +60,7 @@ async (page, people, T) => {
 
   // Bruno opens nothing and records no cash. What he has is on top, and leads
   // to his money
-  await press(bruno, T.account.outside, T.group.readAgain);
+  await press(bruno, T.invite.waiting, T.group.readAgain);
   await cards(bruno, "flour", T.past.overTitle);
   await bruno.p.getByRole("button", { name: T.parts.yourMoney }).click();
   await cards(bruno, T.account.title, T.fund.title, T.past.title);

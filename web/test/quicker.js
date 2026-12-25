@@ -9,7 +9,7 @@
 async (page, past, people, T, E) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close } =
+  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close, byHand } =
     people(page.context().browser(), url, T, problems);
   const must = async (what, look) => {
     try {
@@ -257,6 +257,7 @@ async (page, past, people, T, E) => {
   await press(carla, T.group.leaveTitle, T.group.leave);
   await press(carla, T.group.leaveTitle, T.group.leaveNow);
   await read(anna);
+  await byHand(anna);
   await anna.p.locator("input[name=add]").fill(carla.id);
   await press(anna, T.members.title, T.members.add);
   await must("an identifier alone is added without being shown", async () => {

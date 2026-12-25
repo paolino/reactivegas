@@ -78,7 +78,7 @@ Open the server's address in a browser. On the computer that runs
    The page says how long the members then have to approve an election (see
    [When somebody disappears](#when-somebody-disappears)). Press
    **Create the group**.
-3. Send the others the address the page has now: it contains the group.
+3. Invite the others (see [Bring people in](#bring-people-in)).
 
 If the server gives groups only on request, you find **Ask for a new group**
 instead: fill in the form, send the email it writes, and after a yes press
@@ -87,15 +87,31 @@ your identifier is under the form: send them that.
 
 ### Bring people in
 
-1. Each person opens the group's address, presses **Create my identity** and then
-   **Ask to join**.
-2. The page writes a request. They send it to an admin (**Copy the request**).
-3. The admin pastes it under **Members**, in **Request of a new member, or their
-   identifier**, presses **Add**, looks at who it is and presses **Add them**.
-4. The new member leaves the page open: it shows the group once they are added.
+1. Under **Members**, press **Invite somebody**. The first time, write **Your name**
+   above the button: the invitation says who sends it. It also says the name you
+   gave the group, if you gave it one. The phone offers its ways of sending the
+   link; where it cannot, the link is copied, or shown for you to copy, and the
+   page says which.
+2. Who opens the link writes their name and presses the button that asks you to
+   let them in. That makes their identity, if they have none, and writes their
+   request as a link, which they send back to you in the same way.
+3. Open their link. The page goes to the **Group** part and shows who asks: press
+   **Add them**. Opening the link adds nobody.
+4. They leave their page open: it shows the group once they are added.
 
 Before adding somebody, ask them to read you the first characters of their
-identifier, which their screen shows with the request.
+identifier, which their screen shows. A link says whatever its maker wrote: the
+name in it proves nothing.
+
+Only an admin adds. A member who opens a request is told so, and can send it on to
+an admin. A link that a message cut short says that it is not whole: ask for it
+again.
+
+The group's address works as an invitation too, without names, and a request can
+be passed by hand. Who asks opens **Send the request by hand** and presses **Copy
+the request**; the admin opens **Add somebody by their request or identifier**,
+under **Members**, pastes it, presses **Add**, looks at who it is and presses
+**Add them**.
 
 ### Your own cash
 
@@ -378,10 +394,10 @@ read, that you are the same person. The server keeps the list of your groups, se
 with your secret, so that on another computer or browser they are all there.
 
 To be recognised in a new group by the people of one you are in, say so when you ask
-to join: choose it in the page under **A group of yours whose members should
-recognise you**, or add `--introduce GROUP`. An admin of the new group who is also in
-that one reads *This is Bruno, as you know them*. To them, your two identifiers are
-then one person.
+to join: in the page, open **Be recognised by the people of another group** and
+choose the group, or add `--introduce GROUP`. An admin of the new group who is also
+in that one reads *This is Bruno, as you know them*. To them, your two identifiers
+are then one person.
 
 `reactivegas group list` shows your groups, `reactivegas group use` chooses the one
 you work in, and `reactivegas group name` gives it a name only you see. Asking to

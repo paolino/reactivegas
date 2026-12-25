@@ -127,7 +127,11 @@ async (page, past, loader, sweeping, people, T) => {
 
   // copy says it copied only when it did: the clipboard is there, absent (as
   // on plain http from another computer) or refusing
-  const copyRequest = (w) => press(w, card(w, T.account.outside), T.groups.copyRequest);
+  const copyRequest = async (w) => {
+    // the way by hand is folded away
+    await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await press(w, card(w, T.invite.waiting), T.groups.copyRequest);
+  };
   const fede = await person("fede");
   // only Chromium lets a test read the clipboard back: elsewhere it is what
   // the browser took from the page

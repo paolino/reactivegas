@@ -7,7 +7,7 @@
 async (page, asking, people, T) => {
   const problems = [];
   const open = page.url();
-  const { card, again, idle, press, said, visitor, person, create, ask, add, admitted, close } =
+  const { card, again, idle, press, said, visitor, person, create, ask, add, admitted, close, byHand } =
     people(page.context().browser(), new URL(open).origin, T, problems);
   const failed = [];
   const must = async (what, check) => {
@@ -116,7 +116,7 @@ async (page, asking, people, T) => {
   // Somebody asks, is added, and has no money yet
   const bruno = await person("bruno");
   const brunos = await ask(bruno, link);
-  await must("who asks is not told what they will be asked", () => shows(bruno, T.account.outside, T.groups.willBeAsked));
+  await must("who asks is not told what they will be asked", () => shows(bruno, T.invite.waiting, T.groups.willBeAsked));
   await add(anna, brunos, T.adding.noIntroduction);
   await admitted(bruno);
   await must("an empty account does not say how money gets there", () => shows(bruno, T.account.title, T.account.putMoney));
@@ -184,6 +184,7 @@ async (page, asking, people, T) => {
 
   // and comes back by the identifier that screen gives to copy
   await must("who has left cannot be added again by their identifier", async () => {
+    await byHand(anna);
     await anna.p.locator("input[name=add]").fill(carla.id);
     await press(anna, T.members.title, T.members.add);
     await press(anna, T.members.title, T.adding.add);
