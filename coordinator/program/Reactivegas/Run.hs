@@ -50,7 +50,7 @@ import KelGroups.Group (
     viewOf,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (MemberKel, kelPrefix)
+import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix)
 import KelGroups.Reading (Reader, Unwritten (NoCopyFor, Unread))
 import KelGroups.Reading qualified as Reading (Unwritten (Refused))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
@@ -103,6 +103,7 @@ import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, report, spans)
+import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
@@ -412,32 +413,74 @@ askToJoin folder server gid introduce = do
     unless (isIdentifier gid) $ stop (sentenceFor (ownName NotAnIdentifier) "" <> " (" <> ownName NotAnIdentifier <> ")")
     _ <- ensureHome folder server
     h <- synced folder server
-    m <- case find ((== gid) . group . held) (mine h) of
-        -- What did not reach the server is finished by the next time
-        Just m -> pure m{held = (held m){Locked.server = server}}
-        Nothing -> newAsking h
-    asked <- case request m of
-        Just text -> either stop pure (readRequest text)
-        Nothing -> stop "You are in this group already, or founded it."
-    to <- connect server
-    announce to (identity (held m)) (keysOf h m) (requestEvent asked) >>= \case
-        -- What the server refuses for its group is not kept: nothing would
-        -- ever come of it
-        Left e@(Refused name _) | unsent m && name `elem` ["noGroupNamed", "movedAway"] -> do
-            _ <- keep folder (forget m)
-            stop $ case e of
-                Refused "movedAway" there ->
-                    "This group has moved to " <> there <> ". Ask to join it there: reactivegas join --server " <> there <> " --group " <> gid
-                _ -> told e
-        answered -> believed (pure answered)
-    -- As with a group created: in use only if there is no other
-    now' <- keep folder $ \k -> (remember m{unsent = False} k){inUse = inUse k <|> Just gid}
-    _ <- synced folder server
-    T.putStrLn "Send this request to an admin of the group, who adds you with: reactivegas group add REQUEST"
-    unless (inUse now' == Just gid) . T.putStrLn $
-        "Once you are added, work in it with: reactivegas group use " <> gid
-    T.putStrLn (writeRequest asked)
+    case find ((== gid) . group . held) (mine h) of
+        Nothing -> newAsking h >>= sendAsking
+        Just found -> do
+            -- What did not reach the server is finished by the next time
+            let m = found{held = (held found){Locked.server = server}}
+            signedIn h m >>= \case
+                -- The server does not know this identity
+                Left (Refused "notProven" _) -> askingAgain h m Nothing >>= sendAsking
+                Left e -> stop (told e)
+                Right a ->
+                    look a >>= \case
+                        Right _ -> alreadyIn h m
+                        Left (Refused "notAMember" _) -> askingAgain h m (Just a) >>= sendAsking
+                        Left e -> stop (told e)
   where
+    sendAsking (m, asked) = do
+        to <- connect server
+        h <- known folder
+        announce to (identity (held m)) (keysOf h m) (requestEvent asked) >>= \case
+            -- What the server refuses for its group is not kept: nothing would
+            -- ever come of it
+            Left e@(Refused name _) | unsent m && name `elem` ["noGroupNamed", "movedAway"] -> do
+                _ <- keep folder (forget m)
+                stop $ case e of
+                    Refused "movedAway" there ->
+                        "This group has moved to " <> there <> ". Ask to join it there: reactivegas join --server " <> there <> " --group " <> gid
+                    _ -> told e
+            answered -> believed (pure answered)
+        -- As with a group created: in use only if there is no other
+        now' <- keep folder $ \k -> (remember m{unsent = False, request = Just (writeRequest asked)} k){inUse = inUse k <|> Just gid}
+        _ <- synced folder server
+        T.putStrLn "Send this request to an admin of the group, who adds you with: reactivegas group add REQUEST"
+        unless (inUse now' == Just gid) . T.putStrLn $
+            "Once you are added, work in it with: reactivegas group use " <> gid
+        T.putStrLn (writeRequest asked)
+    alreadyIn h m = do
+        now' <- keep folder $ \k -> (remember m{unsent = False} k){inUse = inUse k <|> Just gid}
+        _ <- synced folder (Locked.server (held m))
+        T.putStrLn ("You are a member of this group already, " <> groupCalled h gid <> ": there is nothing to send.")
+        unless (inUse now' == Just gid) . T.putStrLn $
+            "Work in it with: reactivegas group use " <> gid
+    -- The request of an identity that is here already. A file or a copy of it
+    -- does not hold the request: it is written again.
+    askingAgain h m signed'
+        -- Only a create can tell whether the group was made
+        | founding m = stop "You made this identity to create a group, and are not in it: run reactivegas group create, which says what became of it."
+        | Just text <- request m = (m,) <$> either stop pure (readRequest text)
+        | gid == identity (held m) =
+            stop ("You founded this group and are not in it. Ask an admin to add you back: reactivegas group add " <> identity (held m))
+        | Just a <- signed' = do
+            kel <- believed (ownHistory (session a))
+            first' <- maybe (stop "The server shows an empty history of yours.") pure (listToMaybe (kelEvents kel))
+            when (isJust (kelIntroduction kel)) $
+                T.putStrLn "It no longer says who you are in another group: the admin checks your identifier instead."
+            pure (m, Request gid first' Nothing)
+        | Just event <- plain h m = pure (m, Request gid event Nothing)
+        | otherwise = do
+            -- With none of the identities here taken, the keys are old
+            others <- forM [o | o <- mine h, Locked.server (held o) == server, identity (held o) /= identity (held m)] (signedIn h)
+            when (null (rights others)) wrongKeys
+            _ <- keep folder (forget m)
+            T.putStrLn "Your earlier request cannot be written again: the server no longer has it. So this is a new request, with a new identifier."
+            known folder >>= newAsking
+    -- The first event of an identity nothing introduces, as it was made
+    plain h Mine{held} =
+        find
+            ((== identity held) . eventPrefix . Keri.event)
+            (catMaybes [identityFor (Join gid) Nothing (take n (secrets h)) (tag held) | n <- [length (secrets h), length (secrets h) - 1 .. 1]])
     newAsking h = do
         tag <- random
         vouching <- forM introduce $ \there -> do
@@ -451,7 +494,7 @@ askToJoin folder server gid introduce = do
             m = Mine held' (Just (writeRequest asked)) False True
         -- Saved first: an identity the server knows is never lost here
         _ <- keep folder (myself m . remember m)
-        pure m
+        pure (m, asked)
 
 -- | One of these groups of the person, by identifier, name or start.
 oneOf :: Home -> [Mine] -> Text -> IO Mine
@@ -757,7 +800,7 @@ see a =
     look a >>= \case
         Left (Refused name@"notAMember" _) -> do
             before <- readBefore (seenIn a) (group (held (me a)))
-            stop ("Refused: You are not a member of this group: no admin has added you yet, or you are no longer in it. (" <> name <> ")" <> before)
+            stop ("Refused: " <> notIn <> " (" <> name <> ")" <> before)
         answered -> do
             seen <- believed (pure answered)
             for_ (lost seen) $ \gone -> do
@@ -767,6 +810,10 @@ see a =
                     Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
                     writeIORef (warned a) True
             pure seen
+
+-- | Said to who a group does not answer: it cannot tell the two apart.
+notIn :: Text
+notIn = "You are not a member of this group: no admin has added you yet, or you are no longer in it."
 
 look :: Actor -> IO (Either Problem Seen)
 look a =
@@ -1017,7 +1064,7 @@ inGroup folder h = \case
         let g = group (held m)
         _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
         T.putStrLn (name <> " is the group " <> g)
-    Create rules -> sayElectionTime rules *> create folder h rules
+    Create rules -> create folder h rules
     Use which -> do
         m <- oneOf h (mine h) which
         _ <- keep folder $ \k -> k{inUse = Just (group (held m)), address = Locked.server (held m)}
@@ -1026,7 +1073,7 @@ inGroup folder h = \case
             Right a ->
                 look a >>= \case
                     Right _ -> T.putStrLn "You are a member of this group."
-                    Left (Refused "notAMember" _) -> T.putStrLn "You are not a member of this group yet."
+                    Left (Refused "notAMember" _) -> T.putStrLn notIn
                     Left e -> stop (told e)
     Options.Add who yes -> do
         (_, a) <- current h
@@ -1400,18 +1447,36 @@ create folder h0 rules = do
     for_ (inceptionOf h m) (announce to i (keysOf h m) >=> either notMade pure)
     _ <- keep folder (remember m{unsent = False})
     a <- signedIn h m >>= either notMade pure
-    moment <- now
-    (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
-    confirmed a digest answer >>= \case
-        Right _ -> pure ()
-        Left (Refused "notAllowed" detail) ->
-            stop (detail <> " Your identifier, to send them: " <> i <> " (notAllowed)")
+    -- A create stopped before the answer leaves a group that is there
+    look a >>= \case
+        Right seen -> do
+            inIt m
+            T.putStrLn "This group exists already: an earlier group create made it and did not finish. Its rules are these, whatever was asked for now:"
+            for_ (Report.rules (Group.config (latest seen))) (T.putStrLn . ("  " <>))
+            T.putStrLn "To start another group, run group create again. Its identifier, for those you add:"
+            T.putStrLn i
+        Left (Refused "notAMember" _) -> do
+            sayElectionTime rules
+            moment <- now
+            (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
+            confirmed a digest answer >>= \case
+                Right _ -> pure ()
+                Left (Refused "notAllowed" detail) ->
+                    stop (detail <> " Your identifier, to send them: " <> i <> " (notAllowed)")
+                -- There, and not answering this identity: nothing more to create with it
+                Left (Refused name@"groupExists" _) -> do
+                    _ <- keep folder (remember m{founding = False, unsent = False})
+                    stop ("This group exists already and you are not a member of it. To start another one, run group create again. (" <> name <> ")")
+                Left e -> stop (told e)
+            inIt m
+            T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
+            T.putStrLn i
         Left e -> stop (told e)
-    _ <- keep folder $ \k -> (remember m{founding = False, unsent = False} k){inUse = Just i}
-    _ <- synced folder server
-    T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
-    T.putStrLn i
   where
+    inIt m = do
+        _ <- keep folder $ \k -> (remember m{founding = False, unsent = False} k){inUse = Just (identity (held m))}
+        _ <- synced folder (address h0)
+        pure ()
     notMade :: Problem -> IO a
     notMade e =
         stop ("The group is not created. " <> told e <> " When that is put right, run group create again: it uses the same identifier.")
@@ -1434,9 +1499,7 @@ add folder h a who yes = do
             i <- either stop pure (newcomer gid' asked)
             known' <- introducedBy asked
             T.putStrLn ("Identifier: " <> i)
-            unless yes $ do
-                answer <- askLine "Not added. There is nothing to read your yes from: run it again with --yes." "Add them to the group? Type yes: "
-                unless (T.strip answer == "yes") $ stop "Not added."
+            sure
             offer (at a) (requestEvent asked)
             _ <- sign a (const (pure (Group.Add i)))
             for_ known' $ \name ->
@@ -1451,9 +1514,17 @@ add folder h a who yes = do
                     i = case Map.keys (Map.filter (== who) people) of
                         [one] -> one
                         _ -> who
+                unless (isIdentifier i) $
+                    stop "Nobody with this identifier has asked to join this group. They ask with: reactivegas join --server URL --group GROUP"
+                T.putStrLn ("Identifier: " <> i)
+                sure
                 _ <- sign a (const (pure (Group.Add i)))
                 T.putStrLn (called h i <> " is a member.")
   where
+    sure =
+        unless yes $ do
+            answer <- askLine "Not added. There is nothing to read your yes from: run it again with --yes." "Add them to the group? Type yes: "
+            unless (T.strip answer == "yes") $ stop "Not added."
     -- The name of who asks, when the introduction shows it
     introducedBy asked = case introduction asked of
         Nothing -> do

@@ -211,6 +211,10 @@ L'ultima riga che `group create` stampa è l'identificativo del gruppo. Chi vuol
 entrare lo chiede con quello, e riceve una richiesta da mandare a un responsabile:
 è l'ultima riga che il comando stampa.
 
+Se `group create` viene interrotto prima della risposta, ripetilo: quando il gruppo
+era stato creato, lo dice e mostra le regole con cui è nato, che sono quelle in
+vigore. Il `group create` successivo avvia un altro gruppo.
+
 ```console
 $ bruno_chiede=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
 $ carla_chiede=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
@@ -225,7 +229,8 @@ $ bruno=$(reactivegas --home bruno whoami)
 $ carla=$(reactivegas --home carla whoami)
 ```
 
-Anna li aggiunge: il comando mostra chi chiede, e lei risponde `yes`. Poi dà loro
+Anna li aggiunge: il comando mostra chi chiede, e lei risponde `yes` (lo chiede
+anche quando riceve un identificativo; `--yes` risponde in anticipo). Poi dà loro
 nomi che vede solo lei:
 
 ```console
@@ -712,6 +717,11 @@ $ reactivegas identity download anna --server https://gas.example.org
 Continui come lo stesso membro di tutti i tuoi gruppi, con i nomi che hai dato agli
 altri: i gruppi in cui sei entrato dopo aver salvato il file sono nell'elenco sul
 server.
+
+Un file salvato mentre aspettavi ancora di essere aggiunto non contiene la tua
+richiesta: `join --server URL --group GRUPPO` la scrive di nuovo. Quando il server ha
+dato il tuo posto a un altro e tu avevi detto chi sei in un altro gruppo, non si può
+riscrivere: il comando lo dice e prepara una richiesta nuova.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un

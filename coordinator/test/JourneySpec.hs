@@ -25,6 +25,7 @@ import Data.Maybe (fromMaybe, isJust)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
+import Data.Traversable (for)
 import Database.SQLite.Simple (Only (..), execute_, query, withConnection)
 import KelGroups.Kel (kelPrefix)
 import Keri.Event (eventPrefix)
@@ -1198,6 +1199,120 @@ main = hspec $
             length (filter (group `isInfixOf`) (lines shown)) `shouldBe` 1
             says w "bruno" ["group", "show"] group
 
+        it "asks before adding somebody, named by their request or by their identifier" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            _ <- request w "bruno" group []
+            bruno <- identifier w "bruno"
+            (code, out, err) <- commandWith "no\n" w "anna" ["group", "add", bruno]
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` (("Identifier: " <> bruno) `isInfixOf`)
+            err `shouldSatisfy` ("Not added." `isInfixOf`)
+            refuses w "anna" ["group", "add", bruno] "--yes"
+            says w "bruno" ["group", "list"] "you are not a member"
+            done (commandWith "yes\n" w "anna" ["group", "add", bruno]) "is a member."
+            says w "bruno" ["group", "list"] "you are a member"
+            refuses w "anna" ["group", "add", "zorro"] "Nobody with this identifier has asked"
+
+        it "finishes a group whose creation was stopped after the server had recorded it" $ withServer $ \w -> do
+            member w "anna"
+            createStopped w "anna"
+            -- Asked with other rules, which are not the group's
+            shown <- output w "anna" ["group", "create", "--majority", "more-than-2/3", "--silence", "20d", "--wait", "5d"]
+            shown `shouldSatisfy` ("This group exists already" `isInfixOf`)
+            shown `shouldSatisfy` ("a purchase needs more than 1/2 of the active admins" `isInfixOf`)
+            shown `shouldSatisfy` ("silent after 14 days" `isInfixOf`)
+            shown `shouldSatisfy` (not . ("2/3" `isInfixOf`))
+            shown `shouldSatisfy` (not . ("20 days" `isInfixOf`))
+            shown `shouldSatisfy` (not . ("If every admin goes silent" `isInfixOf`))
+            first' <- groupOf w "anna"
+            last (lines shown) `shouldBe` first'
+            says w "anna" ["group", "list"] "you are a member"
+            second <- create w "anna"
+            second `shouldNotBe` first'
+
+        it "lets a founder who is out of a group they had not finished creating start another" $ withServer $ \w -> do
+            member w "anna"
+            createStopped w "anna"
+            group <- groupOf w "anna"
+            anna <- identifier w "anna"
+            [bruno, carla] <- for ["bruno", "carla"] $ \name -> do
+                member w name
+                asked <- request w name group []
+                says w "anna" ["group", "add", asked, "--yes"] "is a member"
+                identifier w name
+            -- Two more admins: one of them can put her out, the other agreeing
+            says w "anna" ["group", "make-admin", bruno] "Proposed and approved."
+            says w "anna" ["group", "make-admin", carla] "Proposed."
+            promotion <- proposalOf w ("make " <> take 10 carla)
+            says w "bruno" ["group", "approve", promotion] "Approved."
+            says w "bruno" ["group", "remove", anna] "Proposed."
+            removal <- proposalOf w "remove me"
+            says w "carla" ["group", "approve", removal] "Approved."
+            says w "anna" ["group", "use", group] "no admin has added you yet, or you are no longer in it"
+            let joining = ["join", "--server", address w, "--group", group]
+            refuses w "anna" joining "reactivegas group create"
+            refuses w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] "you are not a member of it"
+            refuses w "anna" joining ("reactivegas group add " <> anna)
+            second <- create w "anna"
+            second `shouldNotBe` group
+
+        it "writes the request again for who restored their identity while waiting" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "carla"
+            asked <- request w "carla" group []
+            let file = folderOf w </> "carla.file"
+                again = ["join", "--server", address w, "--group", group]
+            done (typed w "carla" "a b c" ["identity", "save", file]) "Your identity is in"
+            done (typed w "phone" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            written <- request w "phone" group []
+            written `shouldBe` asked
+            says w "anna" ["group", "add", written, "--yes"] "is a member"
+            -- Who was let in has nothing to send, on either computer
+            for_ ["phone", "carla"] $ \home -> do
+                shown <- output w home again
+                shown `shouldSatisfy` ("You are a member of this group already" `isInfixOf`)
+                shown `shouldSatisfy` (not . ("reactivegas-request:" `isInfixOf`))
+
+        it "writes again a request that said who asks, or makes a new one and says so" $ withServer $ \w -> do
+            _ <- start w "anna" ["carla"]
+            choir <- groupOf w "anna"
+            club <- create w "anna"
+            asked <- request w "carla" club ["--introduce", choir]
+            carla <- asker asked
+            let file = folderOf w </> "carla.file"
+                again = ["join", "--server", address w, "--group", club]
+                restored home = do
+                    done (typed w home "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+                    output w home again
+            done (typed w "carla" "a b c" ["identity", "save", file]) "Your identity is in"
+            written <- restored "phone"
+            written `shouldSatisfy` ("It no longer says who you are in another group" `isInfixOf`)
+            asker (last (lines written)) >>= (`shouldBe` carla)
+            -- The server gave the place of who waits to somebody else
+            at <- reach (address w)
+            replicateM_ 250 (made (somebody at (Join (T.pack club))))
+            eventsOf w carla `shouldReturn` 0
+            anew <- restored "tablet"
+            anew `shouldSatisfy` ("this is a new request, with a new identifier" `isInfixOf`)
+            new <- asker (last (lines anew))
+            new `shouldNotBe` carla
+            says w "anna" ["group", "add", last (lines anew), "--yes"] "is a member"
+            says w "tablet" again "You are a member of this group already"
+
+        it "makes no new request with keys that were replaced on another computer" $ withServer $ \w -> do
+            _ <- start w "anna" ["carla"]
+            choir <- groupOf w "anna"
+            club <- create w "anna"
+            _ <- request w "carla" club ["--introduce", choir]
+            let file = folderOf w </> "carla.file"
+            done (typed w "carla" "a b c" ["identity", "save", file]) "Your identity is in"
+            done (typed w "stale" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            says w "carla" ["new-key"] "replaced"
+            refuses w "stale" ["join", "--server", address w, "--group", club] "it was replaced on another computer"
+
         it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
             manager <- Http.newManager Http.defaultManagerSettings
             let answered path body = do
@@ -1731,8 +1846,6 @@ filled = describe "with a limit that a stranger has filled" $ do
         sendWhole at ("/groups?group=" <> group) 67_108_865 `shouldReturn` (413, "tooLarge")
         goesOn w "dora"
   where
-    made :: (Show e) => IO (Either e a) -> IO a
-    made = (>>= either (fail . show) pure)
     -- Ask until refused: how many were taken, and the refusal
     filling :: IO Answer -> IO (Int, Answer)
     filling one = go 0
@@ -1754,16 +1867,6 @@ filled = describe "with a limit that a stranger has filled" $ do
         replicateM_ 250 (made (somebody at (Join (T.pack group))))
         eventsOf w carla `shouldReturn` 0
         pure (carla, early)
-    -- Who sent this request
-    asker =
-        either (fail . T.unpack) (pure . T.unpack . eventPrefix . Keri.Kel.event . requestEvent)
-            . readRequest
-            . T.pack
-    eventsOf :: World -> String -> IO Int
-    eventsOf w who =
-        withConnection (folderOf w </> "group.db") $ \c -> do
-            [Only n] <- query c "SELECT count(*) FROM member_kel_events WHERE prefix = ?" (Only who)
-            pure n
     session at who =
         signIn at (kelPrefix (history who)) (keys who) >>= maybe (fail "not signed in") pure
     readsAndSigns w = do
@@ -1893,6 +1996,39 @@ movedTo w who there use = moved (address w) there *> use <* moved there (address
     moved old new =
         T.readFile file >>= T.writeFile file . T.replace (T.pack old) (T.pack new)
     file = folderOf w </> who </> "identity.json"
+
+-- | How many signed events the server holds of somebody.
+eventsOf :: World -> String -> IO Int
+eventsOf w who =
+    withConnection (folderOf w </> "group.db") $ \c -> do
+        [Only n] <- query c "SELECT count(*) FROM member_kel_events WHERE prefix = ?" (Only who)
+        pure n
+
+made :: (Show e) => IO (Either e a) -> IO a
+made = (>>= either (fail . show) pure)
+
+-- | Who sent this request.
+asker :: String -> IO String
+asker =
+    either (fail . T.unpack) (pure . T.unpack . eventPrefix . Keri.Kel.event . requestEvent)
+        . readRequest
+        . T.pack
+
+{- | Ask for a group, and stop the program once the server has recorded its
+first action and before the answer comes back.
+-}
+createStopped :: World -> String -> IO ()
+createStopped w who = do
+    recorded <- newEmptyMVar
+    release <- newEmptyMVar
+    beside w "/actions" False (putMVar recorded () *> takeMVar release) $ \there ->
+        movedTo w who there $ do
+            program <- programAt (later w) ["--home", folderOf w </> who, "group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+            withCreateProcess program{std_out = CreatePipe, std_err = CreatePipe} $ \_ _ _ running -> do
+                timeout 60000000 (takeMVar recorded) >>= maybe (fail "the group was never sent") pure
+                terminateProcess running
+                _ <- waitForProcess running
+                putMVar release ()
 
 {- | The server seen through somebody who does something the first time something
 is posted to the path, before passing it on or after.

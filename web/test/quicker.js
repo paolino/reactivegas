@@ -47,7 +47,7 @@ async (page, past, people, T, E) => {
   const hushed = last(past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
   const dan = await person("dan");
   await ask(dan, `${url}#group=${hushed}`);
-  past(q, "group", "add", dan.id);
+  past(q, "group", "add", dan.id, "--yes");
   // -- And one whose founder will stop counting, with two admins who go on ---
   const r = "quicker-r-" + T.code;
   past(r, "join", "--server", url);
@@ -58,7 +58,7 @@ async (page, past, people, T, E) => {
   const founder = past(r, "whoami").trim();
   const fay = await person("fay"), gus = await person("gus");
   for (const w of [fay, gus]) await ask(w, `${url}#group=${half}`);
-  for (const w of [fay, gus]) past(r, "group", "add", w.id);
+  for (const w of [fay, gus]) past(r, "group", "add", w.id, "--yes");
   past(r, "group", "make-admin", fay.id);
   past(r, "group", "make-admin", gus.id);
   await follow(fay, `${url}#group=${half}`);

@@ -10,6 +10,7 @@ module Reactivegas.Report (
     report,
     describe,
     ago,
+    rules,
     spans,
     accountHistory,
     purchaseHistory,

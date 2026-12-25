@@ -204,6 +204,10 @@ The last line that `group create` prints is the group's identifier. Who wants to
 join asks with it, and gets a request to send to an admin: it is the last line the
 command prints.
 
+If `group create` is stopped before it answers, run it again: when the group was
+made, it says so and shows the rules it was made with, which are the ones in force.
+The next `group create` then starts another group.
+
 ```console
 $ bruno_asks=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
 $ carla_asks=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
@@ -218,7 +222,8 @@ $ bruno=$(reactivegas --home bruno whoami)
 $ carla=$(reactivegas --home carla whoami)
 ```
 
-Anna adds them: the command shows who asks, and she answers `yes`. Then she gives
+Anna adds them: the command shows who asks, and she answers `yes` (it asks the same
+when given an identifier; `--yes` answers beforehand). Then she gives
 them names that only she sees:
 
 ```console
@@ -694,6 +699,11 @@ $ reactivegas identity download anna --server https://gas.example.org
 
 You go on as the same member of all your groups, with the names you gave to the
 others: the groups you joined after you saved the file are on the server's list.
+
+A file saved while you were still waiting to be added does not hold your request:
+`join --server URL --group GROUP` writes it again. When the server has given your
+place to somebody else and you had said who you are in another group, it cannot be
+written again: the command says so and makes a new request.
 
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the

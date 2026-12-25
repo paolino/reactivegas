@@ -50,7 +50,7 @@ async (page, past, cli, people, T, E) => {
   const founder = past(q, "whoami").trim();
   const early = await person("early"), member = await person("member"), idler = await person("idler");
   for (const w of [early, member, idler]) await ask(w, `${url}#group=${hushed}`);
-  for (const w of [early, member, idler]) past(q, "group", "add", w.id);
+  for (const w of [early, member, idler]) past(q, "group", "add", w.id, "--yes");
   past(q, "group", "make-admin", early.id);
   // six minutes of silence, counted from what was signed almost five minutes
   // ago: it is over by the time the other group has been through
