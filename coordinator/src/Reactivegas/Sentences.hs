@@ -91,6 +91,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("adminPresent", "An admin is active: a new one is chosen only when all are silent. Ask that admin.")
         , ("candidateSilent", "This member has been silent. Ask them to run: reactivegas group present, or choose another.")
         , ("madeForAnotherGroup", "This request was made for another group. Ask the person to ask again, for this one.")
+        , ("requestTooLarge", "This request has more keys than a server takes. Ask the person to ask again with one key.")
         , ("notAFounder", "An identity made to join a group cannot create one. Create a group as a new one.")
         , ("alreadyThere", "The group was moved to this address already.")
         , ("movedAway", "This group has moved to another address. Ask an admin for it.")
