@@ -609,8 +609,8 @@ $ reactivegas group present
 Una decisione su membri, responsabili o regole che passa *solo* perché qualcuno
 tace aspetta il tempo indicato con `--wait` e cinque minuti in più, così chi tace
 può tornare ed essere contato. L'attesa comincia con la prima firma dopo il
-silenzio, non con il silenzio stesso, quindi un gruppo in cui nessuno firma non
-decide nulla. `group show` dice fino a quando: tornare dopo non cambia nulla. I
+silenzio, non con il silenzio stesso: finché nessuno firma, nessuna attesa
+comincia. `group show` dice fino a quando: tornare dopo non cambia nulla. I
 voti sugli acquisti non aspettano.
 
 Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo, e la pagina lo

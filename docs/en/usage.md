@@ -595,8 +595,8 @@ $ reactivegas group present
 A decision about members, admins or rules that passes *only* because somebody is
 silent waits for the time given with `--wait` and five minutes more, so that they
 can come back and be counted. The wait starts with the first signature after the
-silence, not with the silence itself, so a group in which nobody signs decides
-nothing. `group show` says until when; coming back later than that changes
+silence, not with the silence itself: while nobody signs, no wait starts.
+`group show` says until when; coming back later than that changes
 nothing. Votes on purchases do not wait.
 
 If every admin is silent, the members choose a new one, and the page tells each
