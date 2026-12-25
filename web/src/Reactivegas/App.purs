@@ -15,6 +15,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..), fst, snd)
+import Effect (Effect)
 import Effect.Aff (attempt)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
@@ -150,7 +151,7 @@ app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
   { initialState: const
       { server: ""
-      , home: { secrets: [], entries: [] }
+      , home: { secrets: [], entries: [], filed: [], copied: [] }
       , names: Object.empty
       , group: Nothing
       , loaded: Nothing
@@ -236,7 +237,7 @@ act = case _ of
   FileChosen -> pure unit
   CreateIdentity -> working do
     secret <- liftEffect randomHex
-    liftEffect (Home.addSecrets [ secret ])
+    liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
     _ <- reload
     synced
     look
@@ -257,7 +258,10 @@ act = case _ of
       Left t -> failed t
       Right text -> do
         let name = maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries)
-        liftEffect (Browser.saveFile ("reactivegas-" <> name <> ".json") text)
+        liftEffect do
+          Browser.saveFile ("reactivegas-" <> name <> ".json") text
+          Home.addFiled home.secrets
+        void reload
         forget
         say _.done.savedToFile
   LeaveCopy -> working $ withPassword \secret -> do
@@ -276,7 +280,7 @@ act = case _ of
           Just entry -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by (Carry.kept home names)) >>= case _ of
             Left t -> failed t
             Right what -> do
-              take what
+              take Home.addCopied what
               H.modify_ _ { copied = Just true }
               forget
               say _.done.copyLeft
@@ -291,14 +295,14 @@ act = case _ of
     name <- input "open-name"
     secret <- input "open-password"
     r <- liftAff (Carry.opener name secret >>>= Carry.openCopy)
-    either failed settle r
+    either failed (settle Home.addCopied) r
   OpenFile -> working do
     secret <- input "open-password"
     text <- liftAff (attempt (Browser.chosenFile "open-file"))
     case text of
       Left e -> failed { error: "notAFile", detail: message e }
       Right "" -> complain _.problem.chooseFile
-      Right t -> liftAff (Carry.unlock secret t) >>= either failed settle
+      Right t -> liftAff (Carry.unlock secret t) >>= either failed (settle Home.addFiled)
   LookAgain -> working do
     look
     st <- H.get
@@ -923,6 +927,9 @@ replaceKeys copy = do
   whole <- liftAff case copy of
     Just c -> Carry.hasSecret c.by secret
     Nothing -> map (Array.all (either (const false) (not <<< _.copy))) (traverse (Carry.copyState <<< _.identity) mine)
+  for_ copy \_ -> when whole do
+    liftEffect (Home.addCopied home.secrets)
+    void reload
   lookForCopy
   lookForStandings
   refresh
@@ -944,12 +951,13 @@ forget :: forall o m. Handler o m
 forget = H.modify_ \s -> s
   { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password" ] }
 
--- | Keep here what a file or a copy has.
-take :: forall o m. MonadAff m => Kept -> Handler o m
-take what = do
+-- | Keep here what a file or a copy has, and note where its secrets are.
+take :: forall o m. MonadAff m => (Array String -> Effect Unit) -> Kept -> Handler o m
+take note what = do
   names <- H.gets _.names
   liftEffect do
     Home.addSecrets what.secrets
+    note what.secrets
     Home.addPlaces what.identities
   let all = Object.union names what.names
   H.modify_ _ { names = all }
@@ -971,8 +979,8 @@ notHere :: forall a. Either Trouble a -> Boolean
 notHere = either (\t -> t.error == Server.wrongKeys.error && t.detail == "notHere") (const false)
 
 -- | Use here what was opened, beside what this browser has of it.
-settle :: forall o m. MonadAff m => Kept -> Handler o m
-settle what = do
+settle :: forall o m. MonadAff m => (Array String -> Effect Unit) -> Kept -> Handler o m
+settle note what = do
   home <- reload
   server <- H.gets _.server
   -- Each identity that may be of this server is asked of it. One whose group
@@ -1000,7 +1008,7 @@ settle what = do
   else case silent of
     Just t | Array.null opened && not (elsewhere && t.error == Server.wrongKeys.error) -> failed t
     _ -> do
-      take what { identities = places }
+      take note what { identities = places }
       forget
       synced
       refresh
@@ -1236,6 +1244,7 @@ yourIdentity st = card w.identity.title
           Just false -> w.identity.copyNotThere
           Nothing -> w.identity.copyUnknown
       ]
+  , if Array.all elsewhere st.home.secrets then HH.text "" else note w.identity.mayLose
   , note w.identity.lockedHow
   , password st "identity-password" w.identity.password
   , password st "identity-again" w.identity.again
@@ -1257,6 +1266,10 @@ yourIdentity st = card w.identity.title
   where
   w = st.words
   there = st.copied == Just true
+  -- a copy since deleted, here or in another browser, holds nothing
+  elsewhere secret =
+    Array.elem secret st.home.filed
+      || st.copied /= Just false && Array.elem secret st.home.copied
 
 -- | What is needed rarely: only its title shows until it is opened.
 folded :: forall m. String -> Array (Html m) -> Html m

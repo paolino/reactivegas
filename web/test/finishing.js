@@ -130,11 +130,19 @@ async (page, past, loader, sweeping, people, T) => {
   // on plain http from another computer) or refusing
   const copyRequest = (w) => press(w, card(w, T.account.outside), T.groups.copyRequest);
   const fede = await person("fede");
-  await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  // only Chromium lets a test read the clipboard back: elsewhere it is what
+  // the browser took from the page
+  const readsBack = fede.p.context().browser().browserType().name() === "chromium";
+  if (readsBack) await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
   const request = await ask(fede, dinas);
+  await fede.p.evaluate(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = (text) => write(text).then(() => void (window.taken = text));
+  });
   await copyRequest(fede);
   await said(fede, T.done.requestCopied);
-  same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
+  same(await fede.p.evaluate(() => window.taken), request, "what the clipboard took");
+  if (readsBack) same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
   for (const [how, clipboard] of [
     ["absent", () => Object.defineProperty(navigator, "clipboard", { value: undefined })],
     ["refusing", () => (navigator.clipboard.writeText = () => Promise.reject(new Error("no")))],

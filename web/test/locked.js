@@ -51,10 +51,9 @@ async (page, people, T) => {
   const shows = card(carla, T.unproven.title);
   check((await shows.count()) === 0, "something does not count in a group where all does");
   await carla.p.evaluate((by) => {
-    const text = Blob.prototype.text;
-    Blob.prototype.text = async function () {
-      const said = await text.call(this);
-      return said.replace('"notCounted":[]', () =>
+    const decode = TextDecoder.prototype.decode;
+    TextDecoder.prototype.decode = function (...given) {
+      return decode.apply(this, given).replace('"notCounted":[]', () =>
         '"notCounted":' + JSON.stringify(["notReadable", "sawOther", "againstTheRules"].map((why) => ({ by, time: 0, why }))));
     };
   }, bruno.id);

@@ -134,3 +134,11 @@ export const keepCursor = () => {
     if (moved) at.focus({ preventScroll: true });
   }).observe(document.body, { childList: true, subtree: true });
 };
+
+// Safari deletes what a page stored when it is not visited for a while. The
+// browser is asked to keep it; what that gives is not known, so nothing is
+// said. Firefox would put the question to the person, so it is not asked.
+export const persist = () => {
+  if (/Firefox\//.test(navigator.userAgent)) return;
+  navigator.storage?.persist?.().catch(() => {});
+};

@@ -61,6 +61,9 @@ indietro, anche quelli in attesa.
 
 ## Con la pagina web
 
+Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o
+successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
+
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
@@ -171,6 +174,10 @@ Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
 browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il tuo
 identificativo nuovo. Per evitarlo, e per usare la pagina da altri browser, vedi [la
 tua identità in più posti](#la-tua-identita-in-piu-posti).
+
+Un browser può anche perderlo da solo: Safari cancella ciò che una pagina ha
+conservato dopo sette giorni in cui usi Safari senza aprirla. Finché non hai salvato
+un file o lasciato una copia sul server, la pagina lo dice sotto **La tua identità**.
 
 ## Con la riga di comando
 

@@ -20,7 +20,9 @@
     // refusals the page expects show here too
     p.on("console", (m) =>
       m.type() === "error" && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
-    p.on("pageerror", (e) => problems.push(name + ": " + e.message));
+    // WebKit also reports here whatever was still being read when a page was
+    // left or loaded again, which nobody sees
+    p.on("pageerror", (e) => / due to access control checks\.$/.test(e.message) || problems.push(name + ": " + e.message));
     await p.goto(at);
     return { name, p };
   };

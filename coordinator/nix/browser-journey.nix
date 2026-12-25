@@ -25,12 +25,15 @@
   typing,
   quicker,
   people,
+  # Chromium alone is what every check runs; the other engines need them all
+  browsers ? pkgs.playwright-driver.browsers-chromium,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
     const fs = require("fs");
     const { execFileSync } = require("child_process");
-    const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
+    const playwright = require("${pkgs.playwright-test}/lib/node_modules/playwright");
+    const engine = process.env.ENGINE || "chromium";
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
@@ -70,7 +73,8 @@ let
     };
     // No more journeys run at once than there are cores to carry their pages: a
     // wait for the page is then about the page, not about the queue for a core.
-    const atOnce = Math.max(2, require("os").availableParallelism());
+    // Firefox and WebKit work several times slower on a password: half as many
+    const atOnce = Math.max(2, Math.floor(require("os").availableParallelism() / (engine === "chromium" ? 1 : 2)));
     // All of them end before the browsers close: a failure is told as it was
     const inTurn = async (journeys) => {
       const ended = [];
@@ -79,7 +83,7 @@ let
         while (next < journeys.length) {
           const i = next++, [name, run] = journeys[i], began = Date.now();
           ended[i] = await run().then((line) => ({ line }), (reason) => ({ reason }));
-          console.log(name + " took " + Math.round((Date.now() - began) / 1000) + " s");
+          console.log(name + ("reason" in ended[i] ? " failed after " : " took ") + Math.round((Date.now() - began) / 1000) + " s");
         }
       };
       await Promise.all(Array.from({ length: atOnce }, turn));
@@ -89,8 +93,20 @@ let
     (async () => {
       // a browser each: two runs sharing one would share its clipboard
       const browsers = {};
+      // what the page's console said of a crash of the rules' program, which
+      // it got over: not a problem, and not to be lost
+      const crashed = [];
       try {
-        for (const code of ["en", "it"]) browsers[code] = await chromium.launch({ channel: "chromium" });
+        for (const code of ["en", "it"]) {
+          browsers[code] = await playwright[engine].launch(engine === "chromium" ? { channel: "chromium" } : {});
+          const newContext = browsers[code].newContext.bind(browsers[code]);
+          browsers[code].newContext = async (options) => {
+            const context = await newContext(options);
+            context.on("console", (m) => m.type() === "warning" && m.text().startsWith("The rules program crashed")
+              && !m.text().includes("made to crash") && crashed.push(m.text()));
+            return context;
+          };
+        }
         // the page's own words, to find what it shows
         const source = await (await fetch(open + "words.js")).text();
         const { speaking } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
@@ -137,6 +153,8 @@ let
         ]);
         console.log(said.join("\n"));
       } finally {
+        console.log(engine + ": the rules program crashed and was asked again " + crashed.length + " times");
+        for (const one of crashed) console.log("  " + one);
         await Promise.all(Object.values(browsers).map((browser) => browser.close()));
       }
     })().catch((e) => {
@@ -155,7 +173,14 @@ pkgs.writeShellApplication {
     reactivegas
   ];
   text = ''
-    export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers-chromium}
+    export PLAYWRIGHT_BROWSERS_PATH=${browsers}
+    # WebKit draws through EGL, which a machine without a display has not got
+    if [ "''${ENGINE:-}" = webkit ]; then
+      export __EGL_VENDOR_LIBRARY_DIRS=${pkgs.mesa}/share/glvnd/egl_vendor.d
+      export LIBGL_DRIVERS_PATH=${pkgs.mesa}/lib/dri
+      export GBM_BACKENDS_PATH=${pkgs.mesa}/lib/gbm
+      export LIBGL_ALWAYS_SOFTWARE=1
+    fi
     port=''${1:-18099}
     program=''${REACTIVEGAS:-reactivegas}
     folder=$(mktemp -d)
@@ -170,7 +195,10 @@ pkgs.writeShellApplication {
     done
     # A run takes 330 s on four processors: the limit is twice that, to end a
     # run that has stopped going forward and not one on a slower machine.
-    timeout 660 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+    # The other engines are slower, and are run by hand
+    limit=660
+    [ "''${ENGINE:-chromium}" = chromium ] || limit=1800
+    timeout "$limit" node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"
   '';
 }

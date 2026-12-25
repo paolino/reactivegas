@@ -25,6 +25,7 @@ import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
+import Data.String as String
 import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..))
 import Effect.Aff (Aff)
@@ -253,7 +254,8 @@ send secrets entry loaded against payload = go 5 [] loaded
               | n > 1 && map _.group top == Just there.group && Array.elem t.error [ "prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem" ] ->
                   Right <$> go (n - 1) (Array.cons made.signed tried) (Just there)
             Left { error: "notAMember" }, _ -> map (map Right) (gone made.signed sent)
-            _, Left t | t.error /= "noAnswer" -> pure (Left t)
+            Right _, Left t | t.error /= "noAnswer" -> pure (Left t)
+            Left _, Left t | not (unsure t) -> pure (Left t)
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
   -- Nothing is signed on a group that lost actions until the person goes on
@@ -267,8 +269,11 @@ send secrets entry loaded against payload = go 5 [] loaded
   gone signed sent =
     (signIn secrets entry >>>= \a -> holds a signed) <#> case _, sent of
       Right true, _ -> Right Nothing
-      _, Left t | t.error /= "noAnswer" -> Left t
+      Right _, Left t | t.error /= "noAnswer" -> Left t
+      Left _, Left t | not (unsure t) -> Left t
       _, _ -> Left notKnown
+  -- no answer, or a server that failed: it may have recorded it before it did
+  unsure t = t.error == "noAnswer" || String.take 7 t.error == "status5"
   notKnown =
     { error: "notKnown"
     , detail: "It is not known whether this was recorded. Read the group again before you repeat it."
