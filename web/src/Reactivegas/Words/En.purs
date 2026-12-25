@@ -426,6 +426,7 @@ en =
       }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
+      , purchaseName: "Write a name for the purchase."
       , chooseFile: "Choose the file first."
       , threeRules: "Fill in the three rules with whole numbers."
       , writePassword: "Write a password, or let the page suggest one."

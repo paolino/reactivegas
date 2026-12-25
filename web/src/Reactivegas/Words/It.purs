@@ -427,6 +427,7 @@ it =
       }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
+      , purchaseName: "Scrivi un nome per l'acquisto."
       , chooseFile: "Scegli prima il file."
       , threeRules: "Compila le tre regole con numeri interi."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."

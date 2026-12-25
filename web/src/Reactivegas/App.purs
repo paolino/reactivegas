@@ -114,6 +114,8 @@ data Action
   | AskAdd
   | ConfirmAdd
   | NotAdd
+  -- | What is missing before anything can be signed
+  | Unwritten (Words -> String)
   | Speak String
   | Leaving Boolean
   | LeaveNow Departure
@@ -355,6 +357,7 @@ act = case _ of
       _.done.left
       (encodeJson { t: "leave" })
   Sign done payload -> sign done payload
+  Unwritten why -> complain why
   SignAmount done make key -> do
     text <- input key
     case readAmount text of
@@ -1541,9 +1544,9 @@ groupPage st reader l =
     ] <> howMoneyGetsThere
 
   -- Below nothing there is no cash in hand: the admin put in their own
-  inHand cash =
-    if cash < 0.0 then w.account.youOwed (w.amount (negate cash))
-    else w.account.youHold (w.amount cash)
+  inHand held =
+    if held < 0.0 then w.account.youOwed (w.amount (negate held))
+    else w.account.youHold (w.amount held)
 
   -- On an empty account with nothing open, or the purchase says it
   howMoneyGetsThere
@@ -1670,10 +1673,14 @@ groupPage st reader l =
     [ field st "purchase" w.purchase.name
     , row
         [ button st
-            (Sign _.done.opened (money (encodeJson { t: "openPurchase", purchase: String.trim (typed "purchase") })))
+            ( if itsName == "" then Unwritten _.problem.purchaseName
+              else Sign _.done.opened (money (encodeJson { t: "openPurchase", purchase: itsName }))
+            )
             w.purchase.open
         ]
     ]
+
+  itsName = String.trim (typed "purchase")
 
   typed key = fromMaybe "" (Object.lookup key st.inputs)
 

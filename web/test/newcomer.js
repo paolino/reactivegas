@@ -116,6 +116,11 @@ async (page, asking, people, T) => {
   await admitted(bruno);
   await must("an empty account does not say how money gets there", () => shows(bruno, T.account.title, T.account.putMoney));
 
+  // a purchase is called by its name everywhere, so it has one
+  await card(anna, T.purchase.openTitle).locator("input").fill("  ");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await must("a purchase with no name is opened", () =>
+    anna.p.getByRole("alert").getByText(T.problem.purchaseName).waitFor());
   await card(anna, T.purchase.openTitle).locator("input").fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await must("the only admin is told to give cash to an admin", () =>

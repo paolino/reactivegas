@@ -452,6 +452,7 @@ type Words =
       }
   , problem ::
       { copyName :: String
+      , purchaseName :: String
       , chooseFile :: String
       , threeRules :: String
       , writePassword :: String
