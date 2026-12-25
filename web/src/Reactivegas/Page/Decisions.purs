@@ -1,0 +1,158 @@
+-- | What the admins decide: the proposals waiting for them, and the actions
+-- | the rules did not count.
+module Reactivegas.Page.Decisions
+  ( decisionsCard
+  , notCountedCard
+  ) where
+
+import Prelude
+
+import Data.Argonaut.Encode (encodeJson)
+import Data.Array as Array
+import Data.Maybe (Maybe(..), isJust, maybe)
+import Data.String as String
+import Halogen.HTML as HH
+import Reactivegas.Model (Change, departure, isAdmin)
+import Reactivegas.Page.Html (Card, Html, card, cls, note, row, strong, voters)
+import Reactivegas.Page.State (Action(..))
+import Reactivegas.Tell as Tell
+
+-- | What waits for the admins' approval, and what became of what did.
+decisionsCard :: forall m. Card -> Html m
+decisionsCard c = card w.proposals.title $
+  ( if Array.null v.proposals then [ note w.proposals.none ]
+    else map
+      ( \p ->
+          let
+            may = p.mayApprove
+            waiting = Array.delete me p.awaited
+          in
+            HH.div [ cls "proposal" ] $
+              [ HH.p_ [ HH.text (Tell.change w st.names p.change) ]
+              , note
+                  ( w.proposals.by (name p.proposer) (voters c p.approvals)
+                      <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
+                  )
+              ]
+                <> (if p.othersDecide then [ note w.proposals.aboutYou ] else [])
+                <> map (note <<< Tell.moot w st.names) (Array.fromFoldable p.moot)
+                <> consequences c p
+                <>
+                  [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
+                  -- what takes effect with time waits for nobody
+                  , if may || me == "" || isJust p.due || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters c waiting))
+                  , if may then row [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
+                    else HH.text ""
+                  ]
+      )
+      v.proposals
+  ) <> map (note <<< Tell.stopped w st.names me) v.stopped
+    <> map (\x -> note (if x == me then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
+  where
+  { st, me, name } = c
+  v = c.view
+  w = c.words
+
+-- What approving a removal, or the end of an admin's role, does to the money
+-- of whoever it is about. With the role go the cash and the purchases; the
+-- account and the pledges stay theirs.
+consequences :: forall m r. Card -> { change :: Change | r } -> Array (Html m)
+consequences c p = case p.change.mutation of
+  Just { t: "remove", member: Just x } | Array.elem x v.members ->
+    map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x)
+  Just { t: "revoke", member: Just x } | isAdmin v x ->
+    map note (cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x)
+  _ -> []
+  where
+  v = c.view
+  w = c.words
+
+-- | What happens to their account.
+accountOf :: Card -> String -> Array String
+accountOf c x =
+  let
+    gone = departure v x
+  in
+    [ if gone.account > 0.0 then
+        if x == me then w.proposals.removingYou.account (w.amount gone.account)
+        else w.proposals.removing.account (name x) (w.amount gone.account)
+      else if x == me then w.proposals.removingYou.nothing
+      else w.proposals.removing.nothing (name x)
+    ]
+  where
+  { me, name } = c
+  v = c.view
+  w = c.words
+
+-- | What happens to the cash they hold.
+cashOf
+  :: forall r s
+   . Card
+  -> String
+  -> { cash :: String -> String -> String, owed :: String -> String -> String | r }
+  -> { cash :: String -> String, owed :: String -> String | s }
+  -> Array String
+cashOf c x they you =
+  let
+    gone = departure v x
+  in
+    (if gone.cash > 0.0 then [ if x == me then you.cash (w.amount gone.cash) else they.cash (name x) (w.amount gone.cash) ] else [])
+      <> (if gone.cash < 0.0 then [ if x == me then you.owed (w.amount (negate gone.cash)) else they.owed (name x) (w.amount (negate gone.cash)) ] else [])
+  where
+  { me, name } = c
+  v = c.view
+  w = c.words
+
+-- | How their cash is made up for, when they hold some.
+notesOf :: Card -> String -> Array String
+notesOf c x = if (departure v x).cash > 0.0 then [ w.proposals.byDonation ] else []
+  where
+  v = c.view
+  w = c.words
+
+-- | The purchases they are the buyer of.
+purchasesOf :: Card -> String -> Array String
+purchasesOf c x =
+  let
+    gone = departure v x
+    names = String.joinWith ", " gone.purchases
+  in
+    if Array.null gone.purchases then []
+    else [ if x == me then w.proposals.removingYou.purchases names else w.proposals.removing.purchases (name x) names ]
+  where
+  { me, name } = c
+  v = c.view
+  w = c.words
+
+-- | What they have pledged.
+pledgesOf :: Card -> String -> Array String
+pledgesOf c x =
+  let
+    gone = departure v x
+    pledged = String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) gone.pledged)
+  in
+    if Array.null gone.pledged then []
+    else [ if x == me then w.proposals.removingYou.pledged pledged else w.proposals.removing.pledged (name x) pledged ]
+  where
+  { me, name } = c
+  v = c.view
+  w = c.words
+
+-- | The actions the group's rules did not count, with who signed them and why.
+notCountedCard :: forall m. Card -> Html m
+notCountedCard c = card w.unproven.title $
+  [ note w.unproven.explain ] <> map
+    ( \n -> HH.p_
+        [ HH.text
+            ( w.unproven.signed (name n.by) (Tell.duration w (v.time - n.time)) case n.why of
+                "sawOther" -> w.unproven.sawOther
+                "notReadable" -> w.unproven.notReadable
+                _ -> w.unproven.againstTheRules
+            )
+        ]
+    )
+    v.notCounted
+  where
+  { name } = c
+  v = c.view
+  w = c.words
