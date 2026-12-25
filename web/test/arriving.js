@@ -41,8 +41,9 @@ async (page, people, T) => {
   const request = await ask(carla, link);
   const refused = carla.p.waitForResponse((r) => /\/groups\//.test(r.url()) || /\/(sessions|challenges)\b/.test(r.url()) && !r.ok());
   await pass(carla, 25);
-  await (await refused).finished();
-  await carla.p.waitForTimeout(500);
+  // Chromium does not always tell here that an answer read piece by piece ended
+  await refused;
+  await carla.p.waitForTimeout(1000);
   await card(carla, T.invite.waiting).waitFor();
   check((await carla.p.getByRole("alert").count()) === 0, "who waits is told of a trouble");
   await add(anna, request, T.adding.noIntroduction);
