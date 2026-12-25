@@ -534,7 +534,8 @@ dicono quanto passa alla cassa comune, quali acquisti vengono annullati e quali
 impegni restano negli acquisti di altri. Se nel frattempo le cifre cambiano, la
 pagina te le mostra di nuovo e chiede un'altra conferma. Prima che qualcuno
 approvi di togliere un membro, la proposta dice le stesse cose di chi verrebbe
-tolto.
+tolto. Prima che qualcuno approvi di revocare il ruolo di un responsabile, dice
+quali contanti escono dalla cassa comune e quali acquisti vengono annullati.
 
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.

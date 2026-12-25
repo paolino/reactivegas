@@ -166,7 +166,7 @@ async (page, past, cli, people, T, E) => {
   await must("the command line does not tell the admin concerned that the others decide", async () =>
     has(shown, E.proposals.aboutYou));
   await must("the command line lets the admin concerned approve", async () => {
-    const which = shown.split("\n").find((line) => line.includes("end the admin role of")).trim().split(" ")[0];
+    const which = shown.split("\n").find((line) => line.includes("end the admin role of me")).trim().split(" ")[0];
     let answer;
     try {
       answer = cli(hugo.home, "group", "approve", which);
@@ -174,6 +174,33 @@ async (page, past, cli, people, T, E) => {
       answer = e.message;
     }
     has(answer, E.proposals.aboutYou);
+  });
+
+  // ending an admin's role says what becomes of the cash and the purchases,
+  // and nothing of the account and the pledges, which stay theirs
+  await propose(bruno, anna, T.members.revoke);
+  const ending = T.proposals.revoke(id(anna));
+  await follow(carla, oil);
+  const ended = (words) => [
+    words.proposals.revoking.cash(id(anna))(words.amount(11000)),
+    words.proposals.removing.purchases(id(anna))("beans"),
+  ];
+  for (const [i, what] of ["the cash", "the purchases"].entries())
+    await must("approving the end of a role does not say what becomes of " + what, () =>
+      proposal(carla, ending).getByText(ended(T)[i]).waitFor(short));
+  await must("approving the end of a role speaks of what stays theirs", async () => {
+    const said = await proposal(carla, ending).innerText();
+    for (const sentence of [T.proposals.removing.account(id(anna))(T.amount(3000)), T.proposals.removing.pledged(id(anna))("oil " + T.amount(1000))])
+      check(!said.includes(sentence), "it says: " + sentence);
+  });
+  await must("the command line says nothing of what the end of a role does", async () => {
+    const shown = cli(hugo.home, "group", "show");
+    for (const sentence of ended(E)) has(shown, sentence);
+  });
+  await follow(anna, oil);
+  await must("the admin whose role would end is not told what it does", async () => {
+    for (const sentence of [T.proposals.revokingYou.cash(T.amount(11000)), T.proposals.removingYou.purchases("beans")])
+      await proposal(anna, T.proposals.revoke("me")).getByText(sentence).waitFor(short);
   });
 
   // leaving says the pledges stay

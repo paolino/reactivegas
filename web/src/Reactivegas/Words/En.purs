@@ -246,6 +246,14 @@ en =
           , purchases: \names -> "The purchases you opened are cancelled and their pledges returned: " <> names <> "."
           , pledged: \list -> "Your pledges in others' purchases stay in them: " <> list <> "."
           }
+      , revoking:
+          { cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: without the role, it is taken out of the common fund. Another admin should take it over first."
+          , owed: \name owed -> name <> " paid " <> owed <> " from their own pocket for the group: without the role, it stays in the common fund."
+          }
+      , revokingYou:
+          { cash: \cash -> "You hold " <> cash <> " of the group's cash: if your admin role ends, it is taken out of the common fund."
+          , owed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if your admin role ends, it stays in the common fund."
+          }
       , aboutYou: "This is about you: the others decide."
       , mootGone: \name -> name <> " is not in the group any more: approving this changes nothing."
       , mootNotAdmin: \name -> name <> " is no admin any more: approving this changes nothing."

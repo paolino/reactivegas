@@ -262,6 +262,10 @@ type Words =
           , purchases :: String -> String
           , pledged :: String -> String
           }
+      -- the same of the cash, when only the admin role would end: the account
+      -- and the pledges stay theirs
+      , revoking :: { cash :: String -> String -> String, owed :: String -> String -> String }
+      , revokingYou :: { cash :: String -> String, owed :: String -> String }
       , aboutYou :: String
       , mootGone :: String -> String
       , mootNotAdmin :: String -> String

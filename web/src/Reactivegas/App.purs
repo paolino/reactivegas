@@ -1689,27 +1689,55 @@ groupPage st reader l =
         v.proposals
     ) <> map (note <<< Tell.stopped w st.names me) v.stopped
 
-  -- What approving a removal does to the money of whoever is removed
+  -- What approving a removal, or the end of an admin's role, does to the money
+  -- of whoever it is about. With the role go the cash and the purchases; the
+  -- account and the pledges stay theirs.
   consequences p = case p.change.mutation of
-    Just { t: "remove", member: Just x } | Array.elem x v.members -> map note
-      let
-        gone = departure v x
-        yours = x == me
-        they = w.proposals.removing
-        you = w.proposals.removingYou
-        list = String.joinWith ", "
-        pledged = list (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) gone.pledged)
-      in
-        [ if gone.account > 0.0 then
-            if yours then you.account (w.amount gone.account) else they.account (name x) (w.amount gone.account)
-          else if yours then you.nothing
-          else they.nothing (name x)
-        ]
-          <> (if gone.cash > 0.0 then [ if yours then you.cash (w.amount gone.cash) else they.cash (name x) (w.amount gone.cash) ] else [])
-          <> (if gone.cash < 0.0 then [ if yours then you.owed (w.amount (negate gone.cash)) else they.owed (name x) (w.amount (negate gone.cash)) ] else [])
-          <> (if Array.null gone.purchases then [] else [ if yours then you.purchases (list gone.purchases) else they.purchases (name x) (list gone.purchases) ])
-          <> (if Array.null gone.pledged then [] else [ if yours then you.pledged pledged else they.pledged (name x) pledged ])
+    Just { t: "remove", member: Just x } | Array.elem x v.members ->
+      map note (accountOf x <> cashOf x w.proposals.removing w.proposals.removingYou <> purchasesOf x <> pledgesOf x)
+    Just { t: "revoke", member: Just x } | isAdmin v x ->
+      map note (cashOf x w.proposals.revoking w.proposals.revokingYou <> purchasesOf x)
     _ -> []
+
+  accountOf x =
+    let
+      gone = departure v x
+    in
+      [ if gone.account > 0.0 then
+          if x == me then w.proposals.removingYou.account (w.amount gone.account)
+          else w.proposals.removing.account (name x) (w.amount gone.account)
+        else if x == me then w.proposals.removingYou.nothing
+        else w.proposals.removing.nothing (name x)
+      ]
+
+  cashOf
+    :: forall r s
+     . String
+    -> { cash :: String -> String -> String, owed :: String -> String -> String | r }
+    -> { cash :: String -> String, owed :: String -> String | s }
+    -> Array String
+  cashOf x they you =
+    let
+      gone = departure v x
+    in
+      (if gone.cash > 0.0 then [ if x == me then you.cash (w.amount gone.cash) else they.cash (name x) (w.amount gone.cash) ] else [])
+        <> (if gone.cash < 0.0 then [ if x == me then you.owed (w.amount (negate gone.cash)) else they.owed (name x) (w.amount (negate gone.cash)) ] else [])
+
+  purchasesOf x =
+    let
+      gone = departure v x
+      names = String.joinWith ", " gone.purchases
+    in
+      if Array.null gone.purchases then []
+      else [ if x == me then w.proposals.removingYou.purchases names else w.proposals.removing.purchases (name x) names ]
+
+  pledgesOf x =
+    let
+      gone = departure v x
+      pledged = String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) gone.pledged)
+    in
+      if Array.null gone.pledged then []
+      else [ if x == me then w.proposals.removingYou.pledged pledged else w.proposals.removing.pledged (name x) pledged ]
 
   rulesCard = card w.rules.title $
     (if v.rulesChanged then [ note w.rules.changed ] else [])

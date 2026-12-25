@@ -521,7 +521,9 @@ Settle the money first. The page, before it asks you to confirm, and `group leav
 say how much goes to the common fund, which purchases are cancelled, and which
 pledges stay in other people's purchases. If the figures change meanwhile, the
 page shows them again and asks you to confirm again. Before anybody approves a
-removal, the proposal says the same of whoever would be removed.
+removal, the proposal says the same of whoever would be removed. Before anybody
+approves the end of an admin's role, it says which cash is taken out of the
+common fund and which purchases are cancelled.
 
 - Whatever is left on a member's account when they leave or are removed goes to
   the common fund. Give it back with `money withdraw` before that.

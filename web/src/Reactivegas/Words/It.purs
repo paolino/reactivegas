@@ -247,6 +247,14 @@ it =
           , purchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
           , pledged: \list -> "I tuoi impegni in acquisti di altri vi restano: " <> list <> "."
           }
+      , revoking:
+          { cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la revoca escono dalla cassa comune. Prima li prenda in consegna un altro responsabile."
+          , owed: \name owed -> name <> " ha pagato " <> owed <> " di tasca propria per il gruppo: con la revoca restano nella cassa comune."
+          }
+      , revokingYou:
+          { cash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se ti revocano il ruolo, escono dalla cassa comune."
+          , owed: \owed -> "Hai pagato " <> owed <> " di tasca tua per il gruppo: se ti revocano il ruolo, restano nella cassa comune."
+          }
       , aboutYou: "Riguarda te: decidono gli altri."
       , mootGone: \name -> name <> " non è più nel gruppo: approvare non cambia niente."
       , mootNotAdmin: \name -> name <> " non è più responsabile: approvare non cambia niente."

@@ -154,40 +154,55 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
                ]
             <> case mutation of
                 Remove x | x `elem` members (groupRoster g) -> removal x
+                Revoke x | x `elem` admins (groupRoster g) -> revocation x
                 _ -> []
     -- what becomes of the money of whoever is removed
     removal x =
-        let Departure account cash cancelled pledges = departure (viewOf g) x m
-            yours = x == reader
-            they = name x
-         in [ case (account > 0, yours) of
+        accountOf x
+            <> cashOf ("if you are removed", "removed") x
+            <> purchasesOf x
+            <> pledgesOf x
+    -- with the role go the cash and the purchases: the account and the
+    -- pledges stay theirs
+    revocation x =
+        cashOf ("if your admin role ends", "without the role") x <> purchasesOf x
+    going x = departure (viewOf g) x m
+    accountOf x =
+        let account = departingAccount (going x)
+         in [ case (account > 0, x == reader) of
                 (True, True) -> "If you are removed, " <> money account <> " from your account go to the common fund."
-                (True, False) -> "If " <> they <> " is removed, " <> money account <> " from their account go to the common fund."
+                (True, False) -> "If " <> name x <> " is removed, " <> money account <> " from their account go to the common fund."
                 (False, True) -> "If you are removed, nothing goes to the common fund: your account is empty."
-                (False, False) -> "If " <> they <> " is removed, nothing goes to the common fund: the account is empty."
+                (False, False) -> "If " <> name x <> " is removed, nothing goes to the common fund: the account is empty."
+            ]
+    cashOf (ifYou, forThem) x =
+        let cash = departingCash (going x)
+            yours = x == reader
+         in [ if yours
+                then "You hold " <> money cash <> " of the group's cash: " <> ifYou <> ", it is taken out of the common fund."
+                else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> ", it is taken out of the common fund. Another admin should take it over first."
+            | cash > 0
             ]
                 <> [ if yours
-                        then "You hold " <> money cash <> " of the group's cash: if you are removed, it is taken out of the common fund."
-                        else they <> " holds " <> money cash <> " of the group's cash: removed, it is taken out of the common fund. Another admin should take it over first."
-                   | cash > 0
-                   ]
-                <> [ if yours
-                        then "You paid " <> money (negate cash) <> " from your own pocket for the group: if you are removed, it stays in the common fund."
-                        else they <> " paid " <> money (negate cash) <> " from their own pocket for the group: removed, it stays in the common fund."
+                        then "You paid " <> money (negate cash) <> " from your own pocket for the group: " <> ifYou <> ", it stays in the common fund."
+                        else name x <> " paid " <> money (negate cash) <> " from their own pocket for the group: " <> forThem <> ", it stays in the common fund."
                    | cash < 0
                    ]
-                <> [ (if yours then "The purchases you opened" else "The purchases " <> they <> " opened")
-                        <> " are cancelled and their pledges returned: "
-                        <> T.intercalate ", " cancelled
-                        <> "."
-                   | not (null cancelled)
-                   ]
-                <> [ (if yours then "Your pledges" else they <> " has pledges")
-                        <> (if yours then " in others' purchases stay in them: " else " in others' purchases, which stay in them: ")
-                        <> T.intercalate ", " [c <> " " <> money v | (c, v) <- pledges]
-                        <> "."
-                   | not (null pledges)
-                   ]
+    purchasesOf x =
+        let cancelled = departingPurchases (going x)
+         in [ (if x == reader then "The purchases you opened" else "The purchases " <> name x <> " opened")
+                <> " are cancelled and their pledges returned: "
+                <> T.intercalate ", " cancelled
+                <> "."
+            | not (null cancelled)
+            ]
+    pledgesOf x =
+        let pledges = departingPledges (going x)
+         in [ (if x == reader then "Your pledges in others' purchases stay in them: " else name x <> " has pledges in others' purchases, which stay in them: ")
+                <> T.intercalate ", " [c <> " " <> money v | (c, v) <- pledges]
+                <> "."
+            | not (null pledges)
+            ]
     ended Gone{goneMutation, goneProposer, goneWhy} = case goneWhy of
         Pointless m' ->
             let (about, x) = pointless m'
