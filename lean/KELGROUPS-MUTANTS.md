@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 375 | 1886 |
-| EXCLUDED (generated) | 290 | 1441 |
+| DISCOVERED theorem constants | 407 | 1922 |
+| EXCLUDED (generated) | 311 | 1463 |
 | HELPER | 1 | 6 |
-| REQUIRED (authored − HELPER) | 84 | 439 |
-| KILLED | 55 | 289 |
-| OPEN | 29 | 150 |
+| REQUIRED (authored − HELPER) | 95 | 453 |
+| KILLED | 63 | 301 |
+| OPEN | 32 | 152 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 55 / 84 here, 289 / 439 over the whole ledger.
+KILLED / REQUIRED: 63 / 95 here, 301 / 453 over the whole ledger.
 
 ## Theorems
 
@@ -40,21 +40,24 @@ KILLED / REQUIRED: 55 / 84 here, 289 / 439 over the whole ledger.
 
 | theorem | class | evidence |
 |---|---|---|
+| `KelGroups.accepted_is_counted` | KILLED | killed by `interpret-accepted-not-counted` |
 | `KelGroups.action_runs_hooks` | KILLED | killed by `applyEvent-app-clears-members` |
 | `KelGroups.admitAction_eq_none` | KILLED | killed by `guard-production-integrated` |
 | `KelGroups.admitAction_eq_some` | KILLED | killed by `guard-production-integrated` |
-| `KelGroups.admitAction_of_admissible` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.admits_iff_admissible` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.admitAction_of_admissible` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.admits_iff_admissible` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.admits_iff_admissible` | KILLED | killed by `groupOf-replays-backwards` |
-| `KelGroups.admitted_data_applies` | KILLED | killed by `guard-app-fold-refusal` |
+| `KelGroups.counted_was_accepted` | KILLED | killed by `guard-app-fold-refusal`, `interpret-accepted-not-counted` |
 | `KelGroups.groupOf_append` | KILLED | killed by `groupOf-replays-backwards` |
-| `KelGroups.history_eq_interpretChain` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.history_keeps_an_admin` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.groupOf_append` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.history_of_reachable` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.admits_iff_admissible` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.history_sound` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.groupOf_append` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.history_eq_interpretChain` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.history_keeps_an_admin` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.groupOf_append` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.history_of_reachable` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.admits_iff_admissible` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.history_sound` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.groupOf_append` (killed by `groupOf-replays-backwards`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.history_view_listed_once` | KILLED | killed by `groupView-empty` |
 | `KelGroups.interpret_chain` | KILLED | killed by `applyEvent-app-clears-members` |
-| `KelGroups.recorded_event_applied` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`. masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.admitted_data_applies` (killed by `guard-app-fold-refusal`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.refused_event_not_recorded` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`. masked: its proof uses `KelGroups.admitAction_eq_none` (killed by `guard-production-integrated`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.admitted_data_applies` (killed by `guard-app-fold-refusal`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.member_of_one_group` | KILLED | killed by `groupOf-replays-backwards` |
+| `KelGroups.moved_group_money_stands` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `interpret-accepted-not-counted`. unconstrained: under none of its 4 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The library's theorem that nothing more is recorded for a group once it has moved (`Sovereign.nothing_after_move`), carried to the money: the chain is the same before and after, so reading it gives the same state whatever `interpretChain` computes. No mutant here edits the library. |
+| `KelGroups.moved_money_is_the_same` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `interpret-accepted-not-counted`. unconstrained: under none of its 4 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The library's theorem that a server started from a whole copy has lost nothing (`Sovereign.nothing_lost`), carried to the money: the chain is the same on both sides, so reading it gives the same state whatever `interpretChain` computes. No mutant here edits the library. |
+| `KelGroups.refused_event_counts_nothing` | KILLED | killed by `guard-app-fold-refusal` |
 
 ### `GroupContract.Mirrors`
 
@@ -66,6 +69,19 @@ KILLED / REQUIRED: 55 / 84 here, 289 / 439 over the whole ledger.
 | `KelGroups.Vote.sweepReady_corr` | OPEN | attempted `assocLookup-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.voteWellFormed_corr` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `franchise-empty`, `isMember-negated`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` | KILLED | killed by `assocLookup-misses` |
+
+### `GroupContract.Reading`
+
+| theorem | class | evidence |
+|---|---|---|
+| `KelGroups.interpretChain_append` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `interpret-accepted-not-counted`. unconstrained: under none of its 4 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The history of a chain with one more action is one step on the history of the chain before it. `interpretChain` is a left fold of `interpret`, so the statement holds for whatever `interpret` does with the action. It is a step of `read_one_action`, which mutants kill. |
+| `KelGroups.interpretChain_chain` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `interpret-accepted-not-counted`. masked: its proof uses `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.read_one_action` | KILLED | killed by `interpret-accepted-not-counted`, `reading-counts-nothing` |
+| `KelGroups.reader_with_the_rules` | KILLED | killed by `reading-stops-on-refused` |
+| `KelGroups.readers_agree` | KILLED | killed by `reading-stops-on-refused` |
+| `KelGroups.readers_count_the_same` | OPEN | attempted `groupOf-replays-backwards`. unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** Two programs that agree give the same rules for the version a step is under, so the library's reading step comes out the same whatever the group's rules are. It is a fact about `Sovereign.Reading.next` and `Agree`, and no mutant here edits the library. |
+| `KelGroups.reading_never_stops` | KILLED | killed by `reading-stops-on-refused` |
+| `KelGroups.shown_counted_iff_accepted` | KILLED | killed by `guard-app-fold-refusal`, `interpret-accepted-not-counted`, `reading-counts-nothing`, `reading-shows-refused-as-counted` |
 
 ### `GroupContract.Types`
 
@@ -162,8 +178,12 @@ emits it, so there is no guard to mutate.
 |---|---|---|---|---|---|
 | `guard-vote-responsabile` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notResponsabile` | `isResponsabile signer view` → `true` | GroupContract.Vote.Validate:60 | 9 |
 | `guard-vote-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:70 | 1 |
-| `guard-app-fold-refusal` | `KelGroups.judge` |  | `false` → `true` | GroupContract.Integration:170 | 11 |
-| `guard-production-integrated` | `KelGroups.admitAction` |  | `none` → `some (gs, .changed)` | GroupContract.Integration:194 | 12 |
+| `guard-app-fold-refusal` | `KelGroups.interpret` |  | `.refused err` → `.applied` | GroupContract.Integration:146 | 15 |
+| `interpret-accepted-not-counted` | `KelGroups.interpret` |  | `state, .applied` → `(told integration s.passed gs.appFold), .unreadable` | GroupContract.Integration:145 | 47 |
+| `reading-shows-refused-as-counted` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.or (some state)` | GroupContract.Reading:44 | 1 |
+| `reading-counts-nothing` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.filter (fun _ => false)` | GroupContract.Reading:44 | 2 |
+| `reading-stops-on-refused` | `KelGroups.reading` |  | `program` → `(fun v => if (List.range chain.length).any (fun i => match chain[i]? with | some a => ((interpret integration (interpretChain integration (chain.take i)) a).2 matches .refused _) | none => false) then none else program v)` | GroupContract.Reading:95 | 3 |
+| `guard-production-integrated` | `KelGroups.admitAction` |  | `none` → `some (gs, .changed)` | GroupContract.Integration:185 | 5 |
 | `setInsert-duplicates` | `KelGroups.setInsert` |  | `values` → `value :: values` | GroupContract.Types:15 | 2 |
 | `assocLookup-misses` | `KelGroups.assocLookup` |  | `some value` → `none` | GroupContract.Types:20 | 54 |
 | `assocErase-keeps` | `KelGroups.assocErase` |  | `` → `(candidate, value) :: ` | GroupContract.Types:25 | 28 |
@@ -188,7 +208,7 @@ emits it, so there is no guard to mutate.
 | `legacyThreshold-floor` | `KelGroups.Vote.legacyThreshold` |  | `(responsabili + 1)` → `responsabili` | GroupContract.Vote.Types:43 | 27 |
 | `guard-renounce-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:77 | 1 |
 | `emptyVoteState-has-question` | `KelGroups.Vote.emptyVoteState` |  | `` → `("q", { kind := .collective, proposer := "p", assents := ["a"], dissents := ["a"] })` | GroupContract.Vote.State:58 | 24 |
-| `groupView-empty` | `KelGroups.groupView` |  | `keyedView integration.name (groupOf integration gs.chain).view` → `{ members := [], adminKeys := [], presentKeys := [] }` | GroupContract.Integration:101 | 32 |
+| `groupView-empty` | `KelGroups.groupView` |  | `keyedView integration.name (groupOf integration gs.chain).view` → `{ members := [], adminKeys := [], presentKeys := [] }` | GroupContract.Integration:102 | 32 |
 | `guard-cast-designee` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notDesignee` | `signer == designee` → `true` | GroupContract.Vote.Validate:69 | 3 |
 | `guard-renounce-proposer` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notProposer` | `signer == question.proposer` → `true` | GroupContract.Vote.Validate:76 | 3 |
 | `renounce-keeps-open` | `KelGroups.Vote.effectedState` |  | `assocErase questionId ` → `` | GroupContract.Vote.Fold:105 | 9 |
@@ -209,8 +229,8 @@ emits it, so there is no guard to mutate.
 | `renounce-forgets-closed` | `KelGroups.Vote.effectedState` |  | `gs.closed` → `([] : List ClosureRecord)` | GroupContract.Vote.Fold:106 | 10 |
 | `assocErase-erases-others` | `KelGroups.assocErase` |  | `=` → `!` | GroupContract.Types:25 | 32 |
 | `assocAdjust-deletes` | `KelGroups.assocAdjust` |  | `(candidate, f value) :: ` → `` | GroupContract.Types:34 | 2 |
-| `applyEvent-app-clears-members` | `KelGroups.interpret` |  | `gs.chain ++ [action` → `[` | GroupContract.Integration:137 | 50 |
-| `groupOf-replays-backwards` | `KelGroups.groupOf` |  | `chain` → `chain.reverse` | GroupContract.Integration:96 | 45 |
+| `applyEvent-app-clears-members` | `KelGroups.interpret` |  | `gs.chain ++ [action` → `[` | GroupContract.Integration:138 | 50 |
+| `groupOf-replays-backwards` | `KelGroups.groupOf` |  | `chain` → `chain.reverse` | GroupContract.Integration:97 | 46 |
 
 ## Limits
 
@@ -250,8 +270,15 @@ What a row here does not establish.
 
 Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem` command, produced it: the environment records no source declaration range of its own for it (equation, injectivity, sizeOf, auxiliary-proof and simp lemmas), or it is a structure projection (a `Prop` field of a structure); every other theorem constant is AUTHORED.
 
-<details><summary>290 identities</summary>
+<details><summary>311 identities</summary>
 
+- `Except.toBool.match_1.eq_1@GroupContract.Reading`
+- `Except.toBool.match_1.eq_2@GroupContract.Reading`
+- `Except.toOption.eq_1`
+- `Except.toOption.eq_2`
+- `KelGroups.Asked.mk.inj`
+- `KelGroups.Asked.mk.injEq`
+- `KelGroups.Asked.mk.sizeOf_spec`
 - `KelGroups.BaseChange.adminGranted.inj`
 - `KelGroups.BaseChange.adminGranted.injEq`
 - `KelGroups.BaseChange.adminGranted.sizeOf_spec`
@@ -287,10 +314,8 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Outcome.refused.injEq`
 - `KelGroups.Outcome.refused.sizeOf_spec`
 - `KelGroups.Outcome.unreadable.sizeOf_spec`
-- `KelGroups.Sovereign.admit.eq_1`
-- `KelGroups.Sovereign.appOk.eq_1`
-- `KelGroups.Sovereign.host.eq_1`
-- `KelGroups.Sovereign.rotate.eq_1`
+- `KelGroups.Sovereign.Reading.content.match_1.eq_1@GroupContract.Reading`
+- `KelGroups.Sovereign.Reading.content.match_1.eq_2@GroupContract.Reading`
 - `KelGroups.Vote.Ballot.assent.sizeOf_spec`
 - `KelGroups.Vote.Ballot.dissent.sizeOf_spec`
 - `KelGroups.Vote.Ballot.ofNat_ctorIdx`
@@ -437,6 +462,9 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.verdictOf.eq_1`
 - `KelGroups.Vote.voteWellFormed_corr._simp_1_1`
 - `KelGroups.admitAction_eq_some._simp_1_1`
+- `KelGroups.askedAt.eq_1`
+- `KelGroups.askedAt.match_1.eq_1@GroupContract.Reading`
+- `KelGroups.askedAt.match_1.eq_2@GroupContract.Reading`
 - `KelGroups.assocAdjust.eq_1`
 - `KelGroups.assocAdjust.eq_2`
 - `KelGroups.assocAdjust.eq_def`
@@ -449,6 +477,7 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.assocLookup.eq_def`
 - `KelGroups.assocLookup.match_1.eq_1@GroupContract.Types`
 - `KelGroups.assocLookup.match_1.eq_2@GroupContract.Types`
+- `KelGroups.emptyState.eq_1`
 - `KelGroups.groupOf.eq_1`
 - `KelGroups.instDecidableEqBaseChange.decEq._proof_1`
 - `KelGroups.instDecidableEqBaseChange.decEq._proof_10`
@@ -530,15 +559,27 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.instDecidableEqOutcome.decEq._proof_9`
 - `KelGroups.interpret.eq_1`
 - `KelGroups.interpret.match_1.eq_1@GroupContract.Invariants`
+- `KelGroups.interpret.match_1.eq_1@GroupContract.Reading`
 - `KelGroups.interpret.match_1.eq_2@GroupContract.Invariants`
+- `KelGroups.interpret.match_1.eq_2@GroupContract.Reading`
 - `KelGroups.interpret.match_3.eq_1@GroupContract.Invariants`
+- `KelGroups.interpret.match_3.eq_1@GroupContract.Reading`
 - `KelGroups.interpret.match_3.eq_2@GroupContract.Invariants`
+- `KelGroups.interpret.match_3.eq_2@GroupContract.Reading`
 - `KelGroups.interpret.match_5.eq_1@GroupContract.Invariants`
 - `KelGroups.interpret.match_5.eq_2@GroupContract.Invariants`
 - `KelGroups.interpretChain.eq_1`
-- `KelGroups.judge.eq_1`
+- `KelGroups.offer.eq_1`
+- `KelGroups.opened.eq_1`
+- `KelGroups.rulesOf.eq_1`
 - `KelGroups.setInsert.eq_1`
 - `KelGroups.stepped.eq_1`
+- `KelGroups.stepsFrom.eq_1`
+- `KelGroups.stepsFrom.eq_2`
+- `KelGroups.stepsFrom.eq_def`
+- `KelGroups.stepsFrom.match_1.eq_1@GroupContract.Reading`
+- `KelGroups.stepsFrom.match_1.eq_2@GroupContract.Reading`
+- `KelGroups.stepsOf.eq_1`
 - `KelGroups.told.eq_1`
 - `List.filterMap.match_1.eq_1@GroupContract.Vote.Invariants`
 - `List.filterMap.match_1.eq_2@GroupContract.Vote.Invariants`

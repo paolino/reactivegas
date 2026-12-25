@@ -295,48 +295,150 @@
     },
     {
       "id": "guard-app-fold-refusal",
-      "target": "KelGroups.judge",
+      "target": "KelGroups.interpret",
       "guard": null,
       "patch": {
-        "line": 170,
-        "before": "            | .error _ => false",
-        "after": "            | .error _ => true"
+        "line": 146,
+        "before": "          | .error err => (after (told integration s.passed gs.appFold), .refused err)",
+        "after": "          | .error err => (after (told integration s.passed gs.appFold), .applied)"
       },
       "claimedKills": [
         "CompositionTests.l7_production_strands_nothing",
-        "KelGroups.admitted_data_applies",
+        "KelGroups.counted_was_accepted",
+        "KelGroups.refused_event_counts_nothing",
+        "KelGroups.shown_counted_iff_accepted",
+        "Reactivegas.Composition.apply_app_ok",
         "Reactivegas.Lifecycle.order_holds",
         "Reactivegas.Lifecycle.r1_holds",
         "Reactivegas.Lifecycle.r2_holds",
         "Reactivegas.Lifecycle.refusal_fold_inert",
+        "Reactivegas.backdonation_pays_each_member_one_share",
         "Reactivegas.i57_auth_holds",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_franchise_holds",
         "Reactivegas.i57_franchise_mutant_caught",
         "Reactivegas.i57_noop_holds"
       ],
-      "note": "an event the application refuses is admitted"
+      "note": "an event the application refuses is said to be applied"
+    },
+    {
+      "id": "interpret-accepted-not-counted",
+      "target": "KelGroups.interpret",
+      "guard": null,
+      "patch": {
+        "line": 145,
+        "before": "          | .ok state => (after state, .applied)",
+        "after": "          | .ok state => (after (told integration s.passed gs.appFold), .unreadable)"
+      },
+      "claimedKills": [
+        "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
+        "CompositionTests.l7_renounce_reachable",
+        "CompositionTests.l7c_predicate_on_mint_mutant",
+        "KelGroups.accepted_is_counted",
+        "KelGroups.counted_was_accepted",
+        "KelGroups.read_one_action",
+        "KelGroups.shown_counted_iff_accepted",
+        "Reactivegas.Composition.apply_app_ok",
+        "Reactivegas.Composition.apply_cases",
+        "Reactivegas.Composition.apply_payload_cases",
+        "Reactivegas.Composition.boundHistory_holds_backed_authorization",
+        "Reactivegas.Composition.retention_arms_reachable",
+        "Reactivegas.Lifecycle.deferred_mutant_closes_later",
+        "Reactivegas.Lifecycle.fixtures_hold",
+        "Reactivegas.Lifecycle.l1_holds",
+        "Reactivegas.Lifecycle.l2_holds",
+        "Reactivegas.Lifecycle.l3_holds",
+        "Reactivegas.Lifecycle.l4_holds",
+        "Reactivegas.Lifecycle.l5_holds",
+        "Reactivegas.Lifecycle.l6_holds",
+        "Reactivegas.Lifecycle.l6a_holds",
+        "Reactivegas.Lifecycle.l6b_holds",
+        "Reactivegas.Lifecycle.paths_agree",
+        "Reactivegas.Lifecycle.v3_holds",
+        "Reactivegas.backdonation_pays_each_member_one_share",
+        "Reactivegas.base_change_can_close_without_ballot",
+        "Reactivegas.base_recompute_reachable_holds",
+        "Reactivegas.canonical_economy_holds",
+        "Reactivegas.i57_boundary_holds",
+        "Reactivegas.i57_disjoint_holds",
+        "Reactivegas.i57_disjoint_mutant_caught",
+        "Reactivegas.i57_exhaustive_holds",
+        "Reactivegas.i57_franchise_holds",
+        "Reactivegas.i57_franchise_mutant_caught",
+        "Reactivegas.i57_noexpiry_holds",
+        "Reactivegas.i57_noop_holds",
+        "Reactivegas.i57_nostale_holds",
+        "Reactivegas.i57_partition_holds",
+        "Reactivegas.i57_policyfree_holds",
+        "Reactivegas.i57_policyfree_mutant_caught",
+        "Reactivegas.i57_r45_holds",
+        "Reactivegas.integrated_theorem_witness_holds",
+        "Reactivegas.moneySound_interpret@Reactivegas.Invariants",
+        "Reactivegas.sweep_idempotent_mutant_caught",
+        "Reactivegas.sweep_idempotent_witness"
+      ],
+      "note": "the history counts nothing: an accepted event is not taken"
+    },
+    {
+      "id": "reading-shows-refused-as-counted",
+      "target": "KelGroups.rulesOf",
+      "guard": null,
+      "patch": {
+        "line": 44,
+        "before": "        event).toOption",
+        "after": "        event).toOption.or (some state)"
+      },
+      "claimedKills": [
+        "KelGroups.shown_counted_iff_accepted"
+      ],
+      "note": "a member is shown a refused action as counted"
+    },
+    {
+      "id": "reading-counts-nothing",
+      "target": "KelGroups.rulesOf",
+      "guard": null,
+      "patch": {
+        "line": 44,
+        "before": "        event).toOption",
+        "after": "        event).toOption.filter (fun _ => false)"
+      },
+      "claimedKills": [
+        "KelGroups.read_one_action",
+        "KelGroups.shown_counted_iff_accepted"
+      ],
+      "note": "a member's reading counts nothing"
+    },
+    {
+      "id": "reading-stops-on-refused",
+      "target": "KelGroups.reading",
+      "guard": null,
+      "patch": {
+        "line": 95,
+        "before": "  read (opened integration chain) (fun _ => 0) program integration.initial",
+        "after": "  read (opened integration chain) (fun _ => 0) (fun v => if (List.range chain.length).any (fun i => match chain[i]? with | some a => ((interpret integration (interpretChain integration (chain.take i)) a).2 matches .refused _) | none => false) then none else program v) integration.initial"
+      },
+      "claimedKills": [
+        "KelGroups.reader_with_the_rules",
+        "KelGroups.readers_agree",
+        "KelGroups.reading_never_stops"
+      ],
+      "note": "a member's reading stops at a refused action"
     },
     {
       "id": "guard-production-integrated",
       "target": "KelGroups.admitAction",
       "guard": null,
       "patch": {
-        "line": 194,
+        "line": 185,
         "before": "  else none",
         "after": "  else some (gs, .changed)"
       },
       "claimedKills": [
-        "CompositionTests.l7_production_strands_nothing",
         "KelGroups.admitAction_eq_none",
         "KelGroups.admitAction_eq_some",
-        "Reactivegas.Lifecycle.order_holds",
-        "Reactivegas.Lifecycle.r1_holds",
-        "Reactivegas.Lifecycle.r2_holds",
-        "Reactivegas.i57_auth_holds",
         "Reactivegas.i57_boundary_holds",
-        "Reactivegas.i57_franchise_holds",
-        "Reactivegas.i57_franchise_mutant_caught",
         "Reactivegas.i57_noop_holds",
         "Reactivegas.i57_r45_holds"
       ],
@@ -1538,7 +1640,7 @@
       "target": "KelGroups.groupView",
       "guard": null,
       "patch": {
-        "line": 101,
+        "line": 102,
         "before": "  keyedView integration.name (groupOf integration gs.chain).view",
         "after": "  { members := [], adminKeys := [], presentKeys := [] }"
       },
@@ -2912,7 +3014,7 @@
       "target": "KelGroups.interpret",
       "guard": null,
       "patch": {
-        "line": 137,
+        "line": 138,
         "before": "    { chain := gs.chain ++ [action], appFold := told integration s.caused state }",
         "after": "    { chain := [], appFold := told integration s.caused state }"
       },
@@ -3301,7 +3403,7 @@
       "target": "Reactivegas.genesisRefusal",
       "guard": null,
       "patch": {
-        "line": 118,
+        "line": 119,
         "before": "  if gs = { chain := [], appFold := State.empty } then none else some .initialNotEmpty",
         "after": "  if true then none else some .initialNotEmpty"
       },
@@ -3315,7 +3417,7 @@
       "target": "Reactivegas.genesisRefusal",
       "guard": null,
       "patch": {
-        "line": 118,
+        "line": 119,
         "before": "  if gs = { chain := [], appFold := State.empty } then none else some .initialNotEmpty",
         "after": "  if gs.appFold = State.empty then none else some .initialNotEmpty"
       },
@@ -3329,7 +3431,7 @@
       "target": "Reactivegas.storedRefusal",
       "guard": null,
       "patch": {
-        "line": 125,
+        "line": 126,
         "before": "  if accepted && !st.accepted then some (.appliedButStoredRefused i)",
         "after": "  if false then some (.appliedButStoredRefused i)"
       },
@@ -3343,7 +3445,7 @@
       "target": "Reactivegas.storedRefusal",
       "guard": null,
       "patch": {
-        "line": 127,
+        "line": 128,
         "before": "  else if st.state ≠ next then some (.postStateDiffers i)",
         "after": "  else if false then some (.postStateDiffers i)"
       },
@@ -3357,7 +3459,7 @@
       "target": "Reactivegas.storedRefusal",
       "guard": null,
       "patch": {
-        "line": 126,
+        "line": 127,
         "before": "  else if !accepted && st.accepted then some (.refusedButStoredAccepted i)",
         "after": "  else if false then some (.refusedButStoredAccepted i)"
       },
@@ -3371,7 +3473,7 @@
       "target": "Reactivegas.stepRefusal",
       "guard": null,
       "patch": {
-        "line": 159,
+        "line": 160,
         "before": "  | none => storedRefusal i st gs false []",
         "after": "  | none => storedRefusal i st st.state false []"
       },
@@ -3385,7 +3487,7 @@
       "target": "Reactivegas.stepsRefusal",
       "guard": null,
       "patch": {
-        "line": 170,
+        "line": 171,
         "before": "      | none => stepsRefusal name auth C skew (i + 1) st.state rest",
         "after": "      | none => none"
       },
@@ -3401,7 +3503,7 @@
       "target": "Reactivegas.historyRefusal",
       "guard": null,
       "patch": {
-        "line": 179,
+        "line": 180,
         "before": "  | none => stepsRefusal name auth C skew 0 h.initial h.steps",
         "after": "  | none => none"
       },
@@ -3416,12 +3518,13 @@
       "target": "Reactivegas.storedStates",
       "guard": null,
       "patch": {
-        "line": 184,
+        "line": 216,
         "before": "  h.initial :: h.steps.map (·.state)",
         "after": "  h.steps.map (·.state)"
       },
       "claimedKills": [
-        "Reactivegas.validated_is_production"
+        "Reactivegas.validated_is_production",
+        "Reactivegas.writer_history_is_production"
       ],
       "note": "the initial aggregate is not among the stored states"
     },
@@ -3430,7 +3533,7 @@
       "target": "Reactivegas.finalFrom",
       "guard": null,
       "patch": {
-        "line": 196,
+        "line": 228,
         "before": "  | _, st :: rest => finalFrom st.state rest",
         "after": "  | gs, st :: rest => finalFrom gs rest"
       },
@@ -3445,7 +3548,7 @@
       "target": "Reactivegas.traceNext",
       "guard": null,
       "patch": {
-        "line": 455,
+        "line": 540,
         "before": "  | .refused _ => cur",
         "after": "  | .refused _ => State.empty"
       },
@@ -3459,7 +3562,7 @@
       "target": "Reactivegas.traceStepRefusal",
       "guard": null,
       "patch": {
-        "line": 461,
+        "line": 546,
         "before": "  if st.input ≠ cur then some (.inputDiffers i)",
         "after": "  if false then some (.inputDiffers i)"
       },
@@ -3473,7 +3576,7 @@
       "target": "Reactivegas.traceStepRefusal",
       "guard": null,
       "patch": {
-        "line": 465,
+        "line": 550,
         "before": "        if stored = actual then none else some (.postStateDiffers i)",
         "after": "        if stored = actual then none else none"
       },
@@ -3487,7 +3590,7 @@
       "target": "Reactivegas.traceRefusal",
       "guard": null,
       "patch": {
-        "line": 486,
+        "line": 571,
         "before": "  if KelGroups.GroupView.isMember comuneId view then some .comuneInView",
         "after": "  if false then some .comuneInView"
       },
@@ -3501,7 +3604,7 @@
       "target": "Reactivegas.traceRefusal",
       "guard": null,
       "patch": {
-        "line": 487,
+        "line": 572,
         "before": "  else if t.initial ≠ State.empty then some .initialNotEmpty",
         "after": "  else if false then some .initialNotEmpty"
       },
@@ -3515,7 +3618,7 @@
       "target": "Reactivegas.probeAuth",
       "guard": null,
       "patch": {
-        "line": 466,
+        "line": 483,
         "before": "def probeAuth : BackdonateAuth := fun _ _ => false",
         "after": "def probeAuth : BackdonateAuth := fun _ _ => true"
       },
@@ -4008,7 +4111,7 @@
       "target": "KelGroups.groupOf",
       "guard": null,
       "patch": {
-        "line": 96,
+        "line": 97,
         "before": "  replay integration.idOf integration.skew chain",
         "after": "  replay integration.idOf integration.skew chain.reverse"
       },
@@ -4020,6 +4123,7 @@
         "CompositionTests.l7c_predicate_on_mint_mutant",
         "KelGroups.admits_iff_admissible",
         "KelGroups.groupOf_append",
+        "KelGroups.member_of_one_group",
         "Reactivegas.Lifecycle.deferred_mutant_closes_later",
         "Reactivegas.Lifecycle.fixtures_hold",
         "Reactivegas.Lifecycle.l2_holds",
