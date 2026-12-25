@@ -145,6 +145,43 @@ def fhCut (st : HistoryStep) : HistoryStep :=
 #guard fhRefusalOf { fhHistory with initial := fhLive } = some .initialNotEmpty
 #guard fhRefusalOf { fhHistory with initial := fhFund } = some .initialNotEmpty
 
+/-! ## A recorded action that counts for nothing
+
+Alice comes back after everybody has been silent, with an event the money rules
+refuse, or with bytes that are no event at all. Neither counts, both are
+recorded, and both bring what the group rules bring. -/
+
+def fhLate (payload : Payload) : History :=
+  let before := fhRecord fhGenesis (fhEvents.take 3)
+  let action := Fixtures.act 1 payload 1000005
+  let out := stepResult fhName probeAuth concrete Fixtures.skew Fixtures.hosted
+    action.time (finalFrom fhGenesis before) action
+  { initial := fhGenesis
+    steps := before ++
+      [{ action, hosted := true, now := action.time, accepted := out.2.1
+         state := out.1, changes := out.2.2 }] }
+
+/-- Plant `f` in the late step. -/
+def fhPlantLate (h : History) (f : HistoryStep → HistoryStep) : History :=
+  { h with steps := fhSetAt 3 f h.steps }
+
+/-- The late step is stored as recorded and not counted, with its changes; it
+is validated so, and refused without the changes or as counted. -/
+def fhLateKept (h : History) : Bool :=
+  decide ((h.steps.map (·.accepted)) = [true, true, true, false])
+    && decide ((h.steps.map (·.state.chain.length)) = [1, 2, 3, 4])
+    && decide ((h.steps.map (·.changes)).getLast? = some
+        [.wentSilent ["bob"], .wentSilent ["alice"], .cameBack "alice"])
+    && decide (fhRefusalOf h = none)
+    && decide (fhRefusalOf (fhPlantLate h (fun st => { st with changes := [] }))
+        = some (.changesDiffer 3))
+    && decide (fhRefusalOf (fhPlantLate h (fun st => { st with accepted := true }))
+        = some (.refusedButStoredAccepted 3))
+
+#guard decodeEvent 0 = none
+#guard fhLateKept (fhLate (Fixtures.app (.openPurchase 1)))
+#guard fhLateKept (fhLate (.app 0))
+
 /-! ## Fixed-view controls -/
 
 def fhTrace : Trace := seedCorpus.getD 3 { schema := "", version := 0, initial := State.empty, steps := [] }

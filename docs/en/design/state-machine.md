@@ -456,7 +456,10 @@ about a fixed exhibit, not a law.
 
 **Finite-history validation.** `lean:Reactivegas.historyRefusal` validates one supplied
 history of `lean:Reactivegas.apply` steps: it must start from the empty chain,
-and every stored step must be what the step recomputes. Every aggregate of a
+and every stored step must be what the step recomputes. A stored step says whether
+the action counted and which membership changes it brought. Counting is not
+recording: an action that is recorded and counts for nothing still grows the stored
+chain and keeps its changes, such as a member heard again. Every aggregate of a
 validated history is a production history
 (`lean:Reactivegas.validated_is_production`, law).
 `lean:Reactivegas.writerHistoryRefusal` does the same for a history of a writer's
