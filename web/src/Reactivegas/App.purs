@@ -428,7 +428,7 @@ failed :: forall o m. Trouble -> Handler o m
 failed t = complain \w -> refused w t
 
 complain :: forall o m. (Words -> String) -> Handler o m
-complain why = H.modify_ _ { trouble = Just why, said = Nothing, busy = false }
+complain why = H.modify_ _ { trouble = Just why, said = Nothing }
 
 say :: forall o m. (Words -> String) -> Handler o m
 say what = H.modify_ _ { said = Just what }
