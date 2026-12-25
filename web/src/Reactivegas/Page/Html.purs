@@ -15,6 +15,7 @@ module Reactivegas.Page.Html
   , note
   , offered
   , password
+  , reading
   , row
   , shownAmountButton
   , slot
@@ -40,6 +41,7 @@ import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (View)
 import Reactivegas.Page.State (Action(..), State)
+import Reactivegas.Past as Past
 import Reactivegas.Still (Still)
 import Reactivegas.Words (Words)
 
@@ -176,3 +178,7 @@ voters :: Card -> Array String -> String
 voters { words: w, name } = case _ of
   [] -> w.nobody
   some -> String.joinWith ", " (map name some)
+
+-- | How the movements of a group's money are told.
+reading :: Card -> Past.Reading
+reading { words: w, name } = { code: w.code, words: w.past, amount: w.amount, name }

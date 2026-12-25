@@ -31,20 +31,19 @@ import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Languages (languages, speaking)
-import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard, voting)
+import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
+import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, amountButton, button, card, cls, field, folded, instead, longField, note, offered, row, slot, strong, thereLink, typed, voters)
+import Reactivegas.Page.Html (Html, button, card, cls, field, folded, instead, longField, note, offered, reading, row, slot, strong, thereLink, voters)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
-import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, fresh, goTo, inView, input, keep, look, money, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
-import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, readAmount, share, showAmount)
+import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
+import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
-import Reactivegas.Still as Still
 import Reactivegas.Talk (decoded, (>>>=))
 import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words, refused)
@@ -197,33 +196,11 @@ act = case _ of
   AskVote still stem target -> askVote still stem target
   SignShown still done payload -> signShown still done payload
   SignAmountShown still done make key -> signAmountShown still done make key
-  -- Cash past what an admin holds has a meaning, so it is not refused: it is
-  -- said, with both figures, and asked again
-  Collect from shown -> do
-    H.modify_ _ { overdrawn = Nothing }
-    text <- input "cash"
-    case readAmount text of
-      Nothing -> complain _.problem.amount
-      Just v -> do
-        st <- H.get
-        let still = Still.holds (called st.names) from shown
-        if v > shown then fresh \l -> case still l.view of
-          Just why -> complain why
-          Nothing -> H.modify_ _ { overdrawn = Just { from, amount: v, held: shown } }
-        else do
-          H.modify_ \s -> s { inputs = Object.delete "cash" s.inputs }
-          signShown still _.done.collected (handedOver from v)
-  CollectAnyway over -> do
-    names <- H.gets _.names
-    H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "cash" s.inputs }
-    signShown (Still.holds (called names) over.from over.held) _.done.collected (handedOver over.from over.amount)
-  NotCollect -> H.modify_ _ { overdrawn = Nothing }
+  Collect from shown -> collect from shown
+  CollectAnyway over -> collectAnyway over
+  NotCollect -> notCollect
   Pay p -> pay p
   Copy what text -> copy what text
-
--- | Cash an admin hands to the one who records it.
-handedOver :: String -> Number -> Json
-handedOver from amount = money (encodeJson { t: "transferCash", from, amount })
 
 -- | Give this server the file of a group its admins moved here.
 startFromFile :: forall o m. MonadAff m => Handler o m
@@ -784,13 +761,13 @@ groupPage st reader l =
           <> map one shared.no
           <> (if Array.null v.money.purchases then [ Tuple "nothing" (note w.parts.nothingOpen) ] else [])
           <> (if admin then [ Tuple "open" (newPurchase c) ] else [])
-          <> [ Tuple "over" (Past.purchasesOver reading v.over) ]
+          <> [ Tuple "over" (Past.purchasesOver (reading c) v.over) ]
     Money ->
-      needing (if waits Money then [ Tuple "fund" fundCard ] else [])
-        <> [ Tuple "me" mine ]
-        <> (if admin then [ Tuple "cash" cashCard ] else [])
-        <> (if waits Money then [] else [ Tuple "fund" fundCard ])
-        <> [ Tuple "movements" (Past.movements reading reader v.movements) ]
+      needing (if waits Money then [ Tuple "fund" (fundCard c) ] else [])
+        <> [ Tuple "me" (myAccount c) ]
+        <> (if admin then [ Tuple "cash" (cashCard c) ] else [])
+        <> (if waits Money then [] else [ Tuple "fund" (fundCard c) ])
+        <> [ Tuple "movements" (Past.movements (reading c) reader v.movements) ]
     Group ->
       needing
         ( (if Parts.absent v me then [ Tuple "absent" absentCard ] else [])
@@ -823,8 +800,6 @@ groupPage st reader l =
 
   going = departure v me
 
-  reading = { code: w.code, words: w.past, amount: w.amount, name }
-
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
 
@@ -842,29 +817,10 @@ groupPage st reader l =
     , row [ button st DownloadGroup w.moved.download ]
     ]
 
-  mine = card w.account.title $
-    [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
-    , if isAdmin v reader then note (inHand (at reader v.money.cashBoxes)) else HH.text ""
-    , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
-      else HH.text ""
-    ] <> howMoneyGetsThere
-
   absentCard = card w.account.presentTitle
     [ note w.account.silent
     , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
     ]
-
-  -- Below nothing there is no cash in hand: the admin put in their own
-  inHand held =
-    if held < 0.0 then w.account.youOwed (w.amount (negate held))
-    else w.account.youHold (w.amount held)
-
-  -- On an empty account with nothing open, or the purchase says it
-  howMoneyGetsThere
-    | me == "" || at me v.money.accounts > 0.0 || not (Array.null v.money.purchases) = []
-    | not admin = [ note w.account.putMoney ]
-    | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
-    | otherwise = [ note w.account.anotherRecords ]
 
   membersCard = card w.members.title $
     [ HK.div_ (map (\i -> Tuple i (memberRow i)) v.members) ]
@@ -918,90 +874,6 @@ groupPage st reader l =
 
   propose kind i =
     Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
-
-  cashCard = card w.cash.title $
-    [ slot (if Array.null howMoneyGetsThere then [ note w.account.anotherRecords ] else []) ]
-      <>
-        [ HH.label_
-            [ HH.span_ [ HH.text w.cash.member ]
-            , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
-                ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
-                    (map (\i -> HH.option [ HP.value i, HP.selected (typed st "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
-                )
-            ]
-        , field st "cash" w.purchase.amount
-        , row
-            [ if May.deposit v me == Offered then
-                button st (SignAmount _.done.deposited (cash "deposit") "cash") w.cash.deposit
-              else HH.text ""
-            , if May.giveBack v me == Offered then
-                button st (SignAmount _.done.withdrawn (cash "withdraw") "cash") w.cash.withdraw
-              else HH.text ""
-            , if isAdmin v (typed st "cash-member") then
-                button st (Collect (typed st "cash-member") (at (typed st "cash-member") v.money.cashBoxes)) w.cash.collect
-              else HH.text ""
-            ]
-        ]
-      <> maybe []
-        ( \over ->
-            if over.from /= typed st "cash-member" then []
-            else
-              [ HH.div [ cls "proposal" ]
-                  [ HH.p [ cls "trouble" ] [ HH.text (w.cash.over (name over.from) (w.amount over.held) (w.amount over.amount)) ]
-                  , row [ button st (CollectAnyway over) w.cash.anyway, button st NotCollect w.adding.notNow ]
-                  ]
-              ]
-        )
-        st.overdrawn
-      <> instead w [ May.deposit v me, May.giveBack v me ]
-
-  cash t a = money (encodeJson { t, member: typed st "cash-member", amount: a })
-
-  -- the common fund's name among the accounts, as the rules keep it
-  commonFund = "comune"
-
-  fundCard = card w.fund.title $
-    [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ]
-    , note w.fund.whose
-    ]
-      <>
-        ( if admin then
-            [ amountButton st "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
-            , row [ field st "share" w.fund.each, shareButton ]
-            ] <> tooMuch
-          else []
-        )
-      <> Array.concatMap
-        ( \q -> case q.target of
-            Just { t: "share", amount: Just a } ->
-              [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting c (Still.voting q.question) Nothing q.question q.yes q.no
-            _ -> []
-        )
-        v.money.questions
-      <> Array.concatMap
-        ( \a -> case a.target of
-            { t: "share", amount: Just x } | a.result == "yes" && admin ->
-              [ row $
-                  [ HH.span_ [ HH.text (w.fund.saidYes (w.amount x)) ] ]
-                    <> offered (May.returnShare v me x) [ button st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "shareOut", amount: x }))) w.fund.returnIt ]
-              ]
-                <> instead w [ May.returnShare v me x ]
-            _ -> []
-        )
-        v.money.authorizations
-      <> [ Past.fundMovements reading commonFund v.movements ]
-
-  -- said before the admins are asked; they may still be asked, for the
-  -- donation that is on its way
-  tooMuch = case readAmount (typed st "share") of
-    Just a
-      | total <- a * Int.toNumber (Array.length v.members)
-      , total > v.money.commonFund -> [ note (w.fund.tooMuch (w.amount total) (w.amount v.money.commonFund)) ]
-    _ -> []
-
-  shareButton = case readAmount (typed st "share") of
-    Just a -> button st (AskVote (const Nothing) ("share-" <> showAmount a) (share a)) w.purchase.ask
-    Nothing -> HH.button [ HP.disabled true ] [ HH.text w.purchase.ask ]
 
   decisionsCard = card w.proposals.title $
     ( if Array.null v.proposals then [ note w.proposals.none ]
