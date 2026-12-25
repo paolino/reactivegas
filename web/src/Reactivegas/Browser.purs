@@ -27,6 +27,7 @@ module Reactivegas.Browser
   , language
   , setLanguage
   , letAnswersGo
+  , keepCursor
   ) where
 
 import Prelude
@@ -128,3 +129,6 @@ load key = do
 -- | An answer is pinned in view where the person stands, and let go once they
 -- | scroll on.
 foreign import letAnswersGo :: Effect Unit
+
+-- | The field being typed in keeps the cursor when the page is drawn again.
+foreign import keepCursor :: Effect Unit
