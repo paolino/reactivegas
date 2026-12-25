@@ -446,14 +446,31 @@ def integration (name : KelGroups.Sovereign.Ident → KelGroups.Key)
   appFold := appFold auth
   baseHook := baseHook
 
-/-- The sole Reactivegas production step: `none` exactly when kelgroups, with
-the money rules as its judge, refuses the action. -/
+/-- The sole Reactivegas production step: `none` exactly when the server refuses
+the action. What the money rules refuse is recorded and counts for nothing. -/
 def apply (name : KelGroups.Sovereign.Ident → KelGroups.Key)
     (auth : BackdonateAuth) (C : KelGroups.Sovereign.Assumptions) (skew : Nat)
     (hosted : KelGroups.Sovereign.Ident → Bool) (now : Nat)
     (gs : KelGroups.GroupState State) (action : KelGroups.Sovereign.Action) :
     Option (KelGroups.GroupState State × KelGroups.Outcome StepError) :=
   KelGroups.admitAction (integration name auth C skew) hosted now gs action
+
+/-- The production step as a writer takes it who does not send what the rules
+refuse: nothing unless the action is counted. -/
+def written (name : KelGroups.Sovereign.Ident → KelGroups.Key)
+    (auth : BackdonateAuth) (C : KelGroups.Sovereign.Assumptions) (skew : Nat)
+    (hosted : KelGroups.Sovereign.Ident → Bool) (now : Nat)
+    (gs : KelGroups.GroupState State) (action : KelGroups.Sovereign.Action) :
+    Option (KelGroups.GroupState State × KelGroups.Outcome StepError) :=
+  (apply name auth C skew hosted now gs action).filter fun r =>
+    match r.2 with
+    | .applied | .changed => true
+    | .refused _ | .unreadable => false
+
+theorem written_is_apply {name auth C skew hosted now gs action result}
+    (h : written name auth C skew hosted now gs action = some result) :
+    apply name auth C skew hosted now gs action = some result :=
+  (Option.filter_eq_some_iff.mp h).1
 
 /-- A production history: the empty chain, whose first admitted action can only
 be a genesis, then the actions `apply` admits. -/

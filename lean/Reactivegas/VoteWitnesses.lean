@@ -240,7 +240,7 @@ probe refuses every one. -/
 def backdonate (gs : Root) (signer : Ident) (share : Int) : Res :=
   let action :=
     Fixtures.actionOf name gs signer (Fixtures.app (.backdonate share))
-  Reactivegas.apply name (fun _ _ => true) concrete Fixtures.skew Fixtures.hosted
+  Reactivegas.written name (fun _ _ => true) concrete Fixtures.skew Fixtures.hosted
     action.time gs action
 
 /-- A backdonation of one share, voted and then applied, credits each listed

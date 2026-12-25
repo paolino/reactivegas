@@ -5,7 +5,7 @@ import Reactivegas.CompositionRefund
 /-!
 # Vote-derived economic effects through the production step
 
-Every witness runs `Reactivegas.apply` on a group reached from the empty chain.
+Every witness runs `Reactivegas.written` on a group reached from the empty chain.
 A closure is obtained only by executing `openBound`/`openQuestion`/`cast`/
 `renounce` or a membership change through that step; the expected authorization
 is read back from the closure record the fold emitted. A removal or a change of
@@ -65,7 +65,7 @@ def actionFor (gs : Root) (signer : KelGroups.Key) (e : Ev) : Action :=
 
 def rootAs (auth : BackdonateAuth) (gs : Root) (signer : KelGroups.Key)
     (e : Ev) : Res :=
-  Reactivegas.apply name auth concrete Fixtures.skew Fixtures.hosted
+  Reactivegas.written name auth concrete Fixtures.skew Fixtures.hosted
     (actionFor gs signer e).time gs (actionFor gs signer e)
 
 /-- The proposal to remove a member. -/
@@ -771,7 +771,7 @@ theorem l7_antecedent_of_check {events : List (KelGroups.Key × Ev)}
     · next next out hres =>
       simp only [Bool.and_eq_true] at h
       obtain ⟨⟨hcloses, hauth⟩, _⟩ := h
-      refine ⟨next, .admit p.2 Fixtures.hosted _ _ hres, ?_,
+      refine ⟨next, .admit p.2 Fixtures.hosted _ _ (written_is_apply hres), ?_,
         holdsNegativeAuth_iff.mp hauth⟩
       simp only [closesNegativeBound, Bool.and_eq_true] at hcloses
       exact hcloses.1.2

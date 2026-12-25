@@ -4,10 +4,10 @@ import KelGroups.Sovereign.Example
 /-!
 # The membership contract, executed
 
-One scenario per rule, through the production step `Reactivegas.apply`. Every
-state is reached from the empty chain by production steps: a genesis, then the
-actions kelgroups' rules and the money rules admit. Nothing is written into a
-state by hand.
+One scenario per rule, through the production step as a writer takes it,
+`Reactivegas.written`. Every state is reached from the empty chain by production
+steps: a genesis, then the actions kelgroups' rules admit and the money rules
+count. Nothing is written into a state by hand.
 
 The cryptographic assumptions are kelgroups' own concrete witness.
 -/
@@ -69,7 +69,7 @@ clock reads the action's own time. -/
 def stepAs (naming : Ident → Key) (gs : World) (action : Action) :
     Option (GroupState State × Outcome StepError) :=
   gs.bind fun gs =>
-    Reactivegas.apply naming probeAuth concrete skew hosted action.time gs action
+    Reactivegas.written naming probeAuth concrete skew hosted action.time gs action
 
 /-- An action signed at `time`. -/
 def at' (gs : World) (time : Nat) (signer : Ident) (payload : Payload) : World :=

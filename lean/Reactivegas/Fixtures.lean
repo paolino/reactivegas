@@ -6,7 +6,7 @@ import KelGroups.Sovereign.Example
 
 The witnesses and corpora start from groups built here: the empty chain, a
 genesis, then membership actions and application events through
-`Reactivegas.apply`. Nothing is written into a state by hand. A grant is a
+`Reactivegas.written`. Nothing is written into a state by hand. A grant is a
 proposal and the approvals of a majority of the other admins.
 
 The cryptographic assumptions are kelgroups' own concrete witness.
@@ -70,7 +70,7 @@ def step (name : Ident → Key) (gs : GroupState State)
     (signer : Ident) (payload : Payload) :
     Option (GroupState State × Outcome StepError) :=
   let action := actionOf name gs signer payload
-  Reactivegas.apply name probeAuth concrete skew hosted action.time gs action
+  Reactivegas.written name probeAuth concrete skew hosted action.time gs action
 
 /-- The state after one production step: unchanged when the action is
 refused. -/
@@ -112,13 +112,13 @@ theorem run_production (name : Ident → Key)
     ProductionHistory name probeAuth concrete skew
       (run name gs signer payload) := by
   unfold run step
-  cases happ : Reactivegas.apply name probeAuth concrete skew hosted
+  cases happ : Reactivegas.written name probeAuth concrete skew hosted
       (actionOf name gs signer payload).time gs
       (actionOf name gs signer payload) with
   | none => exact h
   | some pair =>
     obtain ⟨next, out⟩ := pair
-    exact History.admit h hosted _ _ happ
+    exact History.admit h hosted _ _ (written_is_apply happ)
 
 theorem runAll_production (name : Ident → Key)
     (actions : List (Ident × Payload)) (gs : GroupState State)

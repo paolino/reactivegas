@@ -121,13 +121,26 @@ group (`lean:KelGroups.BaseHook`). Rules and consequences take views and return
 payload, so neither can return a member list.
 
 **One step.** `lean:KelGroups.admitAction` returns nothing when the group rules
-refuse the action (`lean:KelGroups.Admits`), and then nothing changes. The
-application's own rules are part of them (`lean:KelGroups.judge`): data they
-cannot read or do not accept does not enter the chain
-(`lean:KelGroups.refused_event_not_recorded`), and data that was recorded was
-applied (`lean:KelGroups.recorded_event_applied`), both laws. Otherwise
-`lean:KelGroups.interpret` extends the chain and says what the action did
-(`lean:KelGroups.Outcome`).
+refuse the action (`lean:KelGroups.Admits`), and then nothing changes. What an
+action writes for the application is locked, so the server takes it without
+reading it (`lean:KelGroups.serverJudge`). Otherwise `lean:KelGroups.interpret`
+extends the chain and says what the action did (`lean:KelGroups.Outcome`): what
+the application's rules refuse, or cannot read, is in the chain and counts for
+nothing (`lean:KelGroups.refused_event_counts_nothing`); what they accept counts
+(`lean:KelGroups.accepted_is_counted`), and what counts they accepted
+(`lean:KelGroups.counted_was_accepted`); all laws.
+
+**Reading a history.** A member's program has the rules by their version and goes
+through the chain (`lean:KelGroups.reading`), in the form of kelgroups' own
+reading model (`lean:KelGroups.Sovereign.Reading.read`). A program with the
+application's rules shows the state of the history
+(`lean:KelGroups.reader_with_the_rules`); two programs that agree on the rules
+they share come to the same state and count the same actions
+(`lean:KelGroups.readers_agree`, `lean:KelGroups.readers_count_the_same`); and
+nothing anybody writes stops a program that has every version the chain puts in
+force (`lean:KelGroups.reading_never_stops`); all laws. Two things are left out:
+the encryption itself, and that an action counts only if its signer saw the same
+state as the reader.
 
 **What happens to a group.** One action can bring several things, in order
 (`lean:KelGroups.BaseChange`): admins or members going silent and waits ending

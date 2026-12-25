@@ -15,7 +15,10 @@ accounts, cash boxes, purchases, questions, decisions and authorizations.
 Random histories come first; after them the directed ones, each named by the
 case it is there for.
 
-The one difference from `Reactivegas.apply` is the identifier of a proposal: the
+The histories are a writer's: what the money rules refuse is not sent, so it is
+in no chain.
+
+The one difference from `Reactivegas.written` is the identifier of a proposal: the
 sequence number the generator writes in the action, not a digest.
 
 ```sh
@@ -267,8 +270,10 @@ def situations (w : World) (action : Action) (after : Option (GroupState State))
 def play (w : World) (time : Nat) (move : Move) : Json × World :=
   let action := actionOf w time move
   let after :=
-    (KelGroups.admitAction integration (fun _ => true) time w.gs action).map
-      Prod.fst
+    ((KelGroups.admitAction integration (fun _ => true) time w.gs action).filter
+      fun r => match r.2 with
+        | .applied | .changed => true
+        | .refused _ | .unreadable => false).map Prod.fst
   let record := Json.mkObj
     [ ("signer", toJson move.signer), ("time", toJson time)
     , ("move", moveJson move)

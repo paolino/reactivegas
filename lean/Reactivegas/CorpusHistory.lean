@@ -8,8 +8,8 @@ import Reactivegas.ReplayContext
 
 `REACTIVEGAS_VOTE_CORPUS=<vote.json> REACTIVEGAS_VOTE_CONTEXT=<vote.context.json> lake env lean Reactivegas/CorpusHistory.lean`
 reads the committed bytes of the vote corpus and its replay context, decodes the
-corpus into a supplied history of production steps, and validates that history
-with the validator `historyRefusal` of `Reactivegas.FiniteHistory`:
+corpus into a supplied history of a writer's steps, and validates that history
+with the validator `writerHistoryRefusal` of `Reactivegas.FiniteHistory`:
 
 * the side file is checked by `parseContext` (schema, version, corpus digest,
   authorization token); the voting threshold is the one the corpus's founding
@@ -37,7 +37,7 @@ def ofVoteSteps (prior : KelGroups.GroupState State) :
         :: ofVoteSteps st.state rest
 
 def validate (h : History) : Option HistoryRefusal :=
-  historyRefusal (Fixtures.names voteKeys) probeAuth KelGroups.Sovereign.concrete
+  writerHistoryRefusal (Fixtures.names voteKeys) probeAuth KelGroups.Sovereign.concrete
     Fixtures.skew h
 
 def report (name : String) (pass : Bool) (detail : String) : IO Bool := do

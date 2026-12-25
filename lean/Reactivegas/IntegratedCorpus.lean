@@ -7,7 +7,7 @@ One history from the empty chain: a group is founded, holds money and an open
 question, and then goes through an admission, a refusal by kelgroups, a refused
 application event, a member's removal, a demotion and a responsabile's
 removal, each of the last three proposed and approved. Every step is
-`Reactivegas.apply`; a refused one records nothing.
+`Reactivegas.written`; a refused one is not sent.
 -/
 
 namespace Reactivegas

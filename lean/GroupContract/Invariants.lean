@@ -8,10 +8,10 @@ import KelGroups.Sovereign.Theorems
 
 The contract admits an action exactly as kelgroups' server does, given the
 checks of the server it does not repeat: signature, the signer's log tip and
-the group head. An application event its rules refuse is not recorded, so a
-recorded one always applied; the application is told every happening; and every
-admitted chain replays to a group that lists each member once and keeps an
-admin.
+the group head. An application event its rules refuse is recorded and counts for
+nothing, and one that counts was accepted by them; the application is told every
+happening; and every admitted chain replays to a group that lists each member
+once and keeps an admin.
 -/
 
 namespace KelGroups
@@ -95,51 +95,61 @@ theorem history_eq_interpretChain {gs : GroupState AppState}
     simp only [interpretChain, List.foldl_append, List.foldl_cons, List.foldl_nil]
     exact congrArg (fun g => (interpret integration g action).1) ih
 
-/-- What an admitted action carrying data met: the rules read it and took it. -/
-theorem admitted_data_applies {hosted : Ident → Bool} {now : Nat}
-    {gs : GroupState AppState} {action : Action} {data : Nat}
-    (hhistory : History integration gs)
-    (hpayload : action.payload = .app data)
-    (hadmits : Admits integration hosted now gs.chain action) :
-    ∃ event state, integration.decode data = some event ∧
-      offer integration gs action event = .ok state := by
-  have hok := hadmits.2
-  simp only [groupOk, appOk, hpayload, judge, Bool.and_eq_true] at hok
-  rw [← history_eq_interpretChain hhistory] at hok
-  obtain ⟨_, hjudge⟩ := hok
-  cases hdecode : integration.decode data with
-  | none => simp [hdecode] at hjudge
-  | some event =>
-    cases hoffer : offer integration gs action event with
-    | error e => simp [hdecode, hoffer] at hjudge
-    | ok state => exact ⟨event, state, rfl, hoffer⟩
+/-- **What counts was accepted**: the rules read it and took it, and the state
+is theirs. -/
+theorem counted_was_accepted {gs : GroupState AppState} {action : Action}
+    (h : (interpret integration gs action).2 = .applied) :
+    ∃ data event state, action.payload = .app data ∧
+      integration.decode data = some event ∧
+      offer integration gs action event = .ok state ∧
+      (interpret integration gs action).1.appFold
+        = told integration (stepped integration gs.chain action).caused state := by
+  unfold interpret at h ⊢
+  dsimp only at h ⊢
+  cases hpayload : action.payload with
+  | app data =>
+    simp only [hpayload] at h ⊢
+    cases hdecode : integration.decode data with
+    | none => simp [hdecode] at h
+    | some event =>
+      simp only [hdecode] at h ⊢
+      cases hoffer : offer integration gs action event with
+      | error e => simp [hoffer] at h
+      | ok state => exact ⟨data, event, state, rfl, hdecode, hoffer, rfl⟩
+  | _ => simp [hpayload] at h
 
-/-- **An event the rules refuse is not recorded**: nothing changes. -/
-theorem refused_event_not_recorded {hosted : Ident → Bool} {now : Nat}
-    {gs : GroupState AppState} {action : Action} {data : Nat}
-    (hhistory : History integration gs)
+/-- **What is accepted counts.** -/
+theorem accepted_is_counted {gs : GroupState AppState} {action : Action}
+    {data : Nat} {event : AppEvent} {state : AppState}
+    (hpayload : action.payload = .app data)
+    (hdecode : integration.decode data = some event)
+    (haccepted : offer integration gs action event = .ok state) :
+    (interpret integration gs action).2 = .applied ∧
+      (interpret integration gs action).1.appFold
+        = told integration (stepped integration gs.chain action).caused state := by
+  simp [interpret, hpayload, hdecode, haccepted]
+
+/-- **What the rules refuse counts for nothing**: the state is what the group's
+happenings alone give. -/
+theorem refused_event_counts_nothing {gs : GroupState AppState}
+    {action : Action} {data : Nat}
     (hpayload : action.payload = .app data)
     (hrefused : ∀ event state, integration.decode data = some event →
       offer integration gs action event ≠ .ok state) :
-    admitAction integration hosted now gs action = none := by
-  rw [admitAction_eq_none]
-  intro hadmits
-  obtain ⟨event, state, hdecode, hoffer⟩ :=
-    admitted_data_applies hhistory hpayload hadmits
-  exact hrefused event state hdecode hoffer
-
-/-- **A recorded application event always applied.** -/
-theorem recorded_event_applied {hosted : Ident → Bool} {now : Nat}
-    {gs next : GroupState AppState} {out : Outcome AppError} {action : Action}
-    {data : Nat} (hhistory : History integration gs)
-    (hpayload : action.payload = .app data)
-    (h : admitAction integration hosted now gs action = some (next, out)) :
-    out = .applied := by
-  obtain ⟨hadmits, hresult⟩ := admitAction_eq_some.mp h
-  obtain ⟨event, state, hdecode, hoffer⟩ :=
-    admitted_data_applies hhistory hpayload hadmits
-  have hout := congrArg Prod.snd hresult
-  simpa [interpret, hpayload, hdecode, hoffer] using hout
+    (interpret integration gs action).2 ≠ .applied ∧
+      (interpret integration gs action).1.appFold
+        = told integration
+            ((stepped integration gs.chain action).passed
+              ++ (stepped integration gs.chain action).caused) gs.appFold := by
+  unfold interpret
+  dsimp only
+  simp only [hpayload]
+  cases hdecode : integration.decode data with
+  | none => simp [told, List.foldl_append]
+  | some event =>
+    cases hoffer : offer integration gs action event with
+    | error e => simp [hoffer, told, List.foldl_append]
+    | ok state => exact absurd hoffer (hrefused event state hdecode)
 
 /-! ## The replayed group of a history -/
 
@@ -195,7 +205,7 @@ theorem admits_iff_admissible {s : Sovereign.State} {action : Action} {now : Nat
       action.gid = action.signer ∧
         Sovereign.home (s.kel action.signer) = some action.gid) :
     Admits integration (Sovereign.madeFor s action.gid) now (s.chain action.gid) action ↔
-      Sovereign.Admissible C integration.skew (judge integration) now s action := by
+      Sovereign.Admissible C integration.skew serverJudge now s action := by
   have hgroup : groupOf integration (s.chain action.gid)
       = Sovereign.group C integration.skew (s.chain action.gid) := by
     simp [groupOf, Sovereign.group, hid]
@@ -210,7 +220,7 @@ theorem admits_iff_admissible {s : Sovereign.State} {action : Action} {now : Nat
 /-- What the server admits, the contract admits, with the same chain. -/
 theorem admitAction_of_admissible {s : Sovereign.State} {gs : GroupState AppState}
     {action : Action} {now : Nat} (hid : integration.idOf = Sovereign.idOf C)
-    (h : Sovereign.Admissible C integration.skew (judge integration) now s action)
+    (h : Sovereign.Admissible C integration.skew serverJudge now s action)
     (hchain : gs.chain = s.chain action.gid) :
     ∃ next out,
       admitAction integration (Sovereign.madeFor s action.gid) now gs action = some (next, out) ∧
@@ -227,7 +237,7 @@ theorem admitAction_of_admissible {s : Sovereign.State} {gs : GroupState AppStat
 groups. -/
 theorem member_of_one_group {s : Sovereign.State}
     (hid : integration.idOf = Sovereign.idOf C)
-    (hreach : Sovereign.Reachable C integration.skew (judge integration) s)
+    (hreach : Sovereign.Reachable C integration.skew serverJudge s)
     {g h : GroupId} {x : Ident}
     (hg : x ∈ (groupOf integration (s.chain g)).members)
     (hh : x ∈ (groupOf integration (s.chain h)).members) : g = h := by
@@ -242,7 +252,7 @@ theorem member_of_one_group {s : Sovereign.State}
 history. -/
 theorem history_of_reachable {s : Sovereign.State}
     (hid : integration.idOf = Sovereign.idOf C)
-    (hreach : Sovereign.Reachable C integration.skew (judge integration) s)
+    (hreach : Sovereign.Reachable C integration.skew serverJudge s)
     (g : GroupId) :
     ∃ gs, History integration gs ∧ gs.chain = s.chain g := by
   unfold Sovereign.Reachable at hreach
@@ -254,22 +264,22 @@ theorem history_of_reachable {s : Sovereign.State}
   | @tail t op _ ih =>
     cases op with
     | host inception =>
-      have hsame : (Sovereign.step C integration.skew (judge integration) t
+      have hsame : (Sovereign.step C integration.skew serverJudge t
           (.host inception)).chain = t.chain := by
         simp only [Sovereign.step, Sovereign.host]
         split <;> rfl
       rw [hsame]
       exact ih g
     | rotate rotation =>
-      have hsame : (Sovereign.step C integration.skew (judge integration) t
+      have hsame : (Sovereign.step C integration.skew serverJudge t
           (.rotate rotation)).chain = t.chain := by
         simp only [Sovereign.step, Sovereign.rotate]
         split <;> rfl
       rw [hsame]
       exact ih g
     | admit now action =>
-      by_cases h : Sovereign.Admissible C integration.skew (judge integration) now t action
-      · have hstep : Sovereign.step C integration.skew (judge integration) t
+      by_cases h : Sovereign.Admissible C integration.skew serverJudge now t action
+      · have hstep : Sovereign.step C integration.skew serverJudge t
             (.admit now action) = t.append action := by
           simp [Sovereign.step, Sovereign.admit, h]
         rw [hstep]
@@ -282,7 +292,7 @@ theorem history_of_reachable {s : Sovereign.State}
             simp [Sovereign.State.append, Sovereign.upd, hgroup]
           rw [hsame]
           exact ih g
-      · have hstep : Sovereign.step C integration.skew (judge integration) t
+      · have hstep : Sovereign.step C integration.skew serverJudge t
             (.admit now action) = t := by
           simp [Sovereign.step, Sovereign.admit, h]
         rw [hstep]

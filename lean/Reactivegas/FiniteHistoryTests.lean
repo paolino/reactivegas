@@ -111,11 +111,12 @@ def fhCut (st : HistoryStep) : HistoryStep :=
 
 -- The fixture has accepted and refused steps, several of each, and among the
 -- refused ones both refusals of the money rules and one of the group rules.
--- A refused action is not recorded, so the chain does not grow with it.
+-- What the money rules refuse is recorded and counts for nothing: the chain
+-- grows with it. What the group rules refuse is not recorded.
 #guard fhHistory.steps.length = 11
 #guard (fhHistory.steps.map (·.accepted))
   = [true, true, true, false, true, true, false, true, false, true, true]
-#guard (fhHistory.steps.map (·.state.chain.length)) = [1, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8]
+#guard (fhHistory.steps.map (·.state.chain.length)) = [1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10]
 
 -- Positive control: the recorded history is validated.
 #guard fhValidated = none

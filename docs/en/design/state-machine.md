@@ -197,9 +197,15 @@ shape. The production step `lean:Reactivegas.apply` takes kelgroups' action and
 is the substrate step (`lean:KelGroups.admitAction`) over
 `lean:Reactivegas.integration`: it reads the event, adds the spending of
 authorizations described under "Votes" and runs the consequences of what happens
-to the group. It returns nothing exactly when kelgroups, with the money rules as
-its judge, refuses the action. An application event the money rules refuse does
-not enter the chain (`lean:KelGroups.refused_event_not_recorded`, law).
+to the group. It returns nothing exactly when the server refuses the action. The
+server reads nothing of an application event, so one the money rules refuse is in
+the chain and counts for nothing
+(`lean:KelGroups.refused_event_counts_nothing`, law).
+
+A member who writes with the program does not send what the rules refuse:
+`lean:Reactivegas.written` is the production step kept only when the action
+counts. The stored histories, the corpora and the simulator's driver take their
+steps that way.
 
 The guards of `lean:step`, per event (a responsabile is a member holding an admin
 role, `lean:isResponsabile`):
@@ -364,8 +370,8 @@ responsabile who is not its named designee (`lean:KelGroups.Vote.VoteError.notDe
 are refused by `lean:KelGroups.Vote.validateVoteEvent`, in the order not-responsabile,
 question-not-found, then identity. A refused vote event is inert: the state-returning vote step gives back the
 payload it was handed (`lean:KelGroups.Vote.inadmissible_is_noop`, law), the checked
-step returns the error, and the production step does not record the event
-(`lean:KelGroups.refused_event_not_recorded`, law). The refusals leave the fold
+step returns the error, and the production step records the event and counts it
+for nothing (`lean:KelGroups.refused_event_counts_nothing`, law). The refusals leave the fold
 as it was (`lean:Reactivegas.Lifecycle.refusal_fold_inert`, finite witness; the refusals
 themselves: `lean:Reactivegas.Lifecycle.r1_holds`, `lean:Reactivegas.Lifecycle.r2_holds`,
 `lean:Reactivegas.Lifecycle.order_holds`).
@@ -451,18 +457,21 @@ about a fixed exhibit, not a law.
 history of `lean:Reactivegas.apply` steps: it must start from the empty chain,
 and every stored step must be what the step recomputes. Every aggregate of a
 validated history is a production history
-(`lean:Reactivegas.validated_is_production`, law). `lean:Reactivegas.traceRefusal` does the same for a supplied trace of
+(`lean:Reactivegas.validated_is_production`, law).
+`lean:Reactivegas.writerHistoryRefusal` does the same for a history of a writer's
+steps (`lean:Reactivegas.writer_history_is_production`, law).
+`lean:Reactivegas.traceRefusal` does the same for a supplied trace of
 `lean:stepEvent` steps under one view. Each validates one history and decides nothing
 about reachability: no bridge from a validated trace to `lean:Reach` is claimed, and
 a state without a validated history is not thereby unreachable. The committed vote
-corpora are validated this way inside [verify-vote-corpus](https://github.com/paolino/reactivegas/blob/master/scripts/verify-vote-corpus), each
+corpora are validated as writer's histories inside [verify-vote-corpus](https://github.com/paolino/reactivegas/blob/master/scripts/verify-vote-corpus), each
 under its founding rule, and planted defects (a changed post-state, a flipped
 acceptance, a non-genesis start) must each be refused for their own reason. The elaboration-time fixtures are `lean:Reactivegas.fhHistory` and its
 neighbours in the library build.
 
 **Executed witnesses of the membership contract.**
 `lean/Reactivegas/ContractTests.lean` runs one scenario per rule of membership
-through `lean:Reactivegas.apply`, from the empty chain: removal, grant and
+through `lean:Reactivegas.written`, from the empty chain: removal, grant and
 revocation, leave, the last-admin guard, addition, a refused application event,
 the three losses under a negative fund, the refusals that stay until a donation
 cures the fund, and the naming premise. They are checked at elaboration time and
