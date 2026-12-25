@@ -19,10 +19,14 @@ sono quelli della pagina in italiano. Il programma parla inglese.
 
 - Un **membro** (*member*) ha un conto presso il gruppo: quanto il gruppo gli
   deve.
-- Un **responsabile** (*admin*) è un membro che può anche tenere la cassa, aprire
-  acquisti e votare.
+- Un **responsabile** (*admin*) è un membro che può anche tenere i contanti del
+  gruppo, aprire acquisti e votare.
 - Il **referente** (*buyer*) di un acquisto è il responsabile che l'ha aperto:
   accetta gli impegni e paga il fornitore.
+
+Ci sono due cose da non confondere. I **contanti del gruppo** sono quelli che un
+responsabile tiene in mano per gli altri. La **cassa comune** è denaro di tutto il
+gruppo, non di un membro.
 
 ## Un acquisto, dall'inizio alla fine
 
@@ -57,6 +61,9 @@ indietro, anche quelli in attesa.
 
 ## Con la pagina web
 
+Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o
+successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
+
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
@@ -72,7 +79,8 @@ Apri nel browser l'indirizzo del server. Sul computer dove gira
 
 Se il server dà un gruppo solo su richiesta, al suo posto trovi **Chiedi un nuovo
 gruppo**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **Hanno
-detto sì: guarda di nuovo**.
+detto sì: guarda di nuovo**. Se hai già parlato con chi gestisce il server, sotto il
+modulo c'è il tuo identificativo: manda quello.
 
 ### Far entrare le persone
 
@@ -85,8 +93,29 @@ detto sì: guarda di nuovo**.
    persona**.
 4. Il nuovo membro preme **Rileggi**.
 
-Un gruppo lo leggono solo i suoi membri. Chi non lo è, o non lo è più, non ne vede
-nulla.
+Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
+identificativo, che vede sullo schermo insieme alla richiesta.
+
+### I tuoi contanti
+
+Nessuno registra i propri contanti: quelli di un responsabile li registra un altro
+responsabile. Se sei l'unico, prima nomina responsabile un membro: apri la sua riga
+sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
+**Proposte**. Poi dai a lui i tuoi contanti.
+
+### Chi legge il gruppo
+
+Un gruppo lo leggono solo i suoi membri. A chi non lo è, o non lo è più, il server
+non dà nulla. Ciò che si scrive sul denaro è chiuso con una chiave, quindi non lo
+legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
+proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
+[chi legge che cosa](design/program.md#who-reads-what)).
+
+Un nuovo membro legge tutto dall'inizio. Finché non firma qualcosa un membro diverso
+da voi due, la pagina dice, per cominciare: "Quello che vedi qui viene solo da Anna, finché qualcun
+altro non firma qualcosa.", e `group show` lo dice in inglese. Tutta la storia te
+l'ha data chi ti ha fatto entrare, e nessun altro l'ha ancora confermata. In un
+gruppo di due la frase resta.
 
 La pagina non si aggiorna da sola: premi **Rileggi** per vedere che cosa hanno
 fatto gli altri. I membri compaiono con le prime lettere del loro identificativo.
@@ -99,7 +128,7 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | nominare un responsabile | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
 | registrare i contanti che un membro ti dà | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
 | restituire denaro a un membro | lo stesso, poi **Ho restituito contanti** |
-| prendere in consegna la cassa di un altro responsabile | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato la cassa del gruppo** |
+| prendere in consegna i contanti di un altro responsabile | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
 | aprire un acquisto | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
 | partecipare a un acquisto | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Accetta** o **Rifiuta** |
@@ -107,21 +136,48 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | mettere ai voti un acquisto | **Chiedi il voto ai responsabili** |
 | votare | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no | **Chiedi il voto ai responsabili**, nell'acquisto |
-| pagare il fornitore, da referente | **Paga il fornitore**, dopo un sì |
-| rinunciare a un acquisto | il referente preme **Annulla l'acquisto**; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| pagare il fornitore, da referente | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
+| rinunciare a un acquisto | il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
 | dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
-| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
+| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
+| vedere che cosa ha mosso il tuo denaro | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente, e **Acquisti conclusi** dice che cosa si è comprato e quanto ha pagato ciascuno; per la cassa comune, **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
-| passare a un altro dei tuoi gruppi | **Apri**, sotto **I tuoi gruppi** |
+| passare a un altro dei tuoi gruppi | **Un altro gruppo**, poi **Apri** sotto **I tuoi gruppi** |
 | lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
+
+La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
+tre di queste cose, in inglese:
+
+- Se gli impegni cambiano dopo che i responsabili hanno cominciato a votare,
+  l'acquisto mostra il totale su cui hanno votato accanto a quello di adesso.
+- Se il referente cambia il tuo impegno, l'acquisto dice chi è stato, da quanto a
+  quanto, finché non fai qualcosa nel gruppo.
+- Se un voto passa perché un responsabile era in silenzio da troppo tempo per
+  contare, l'acquisto lo nomina.
+- Una proposta che non puoi approvare dice di chi aspetta l'approvazione.
+
+Mentre leggi, altri possono agire. **Accetta**, **Rifiuta**, un impegno cambiato,
+un voto, **Paga il fornitore**, chiudere o annullare un acquisto e prendere in
+consegna dei contanti rileggono prima il gruppo. Se quello che il pulsante
+mostrava non è più così, per esempio la cifra di un impegno o il totale, non si
+firma nulla: la pagina mostra il gruppo com'è e dice che cosa è cambiato, e chi
+ha pagato o chiuso.
+
+Se sotto **Mi ha consegnato i contanti del gruppo** scrivi più contanti di quelli
+che il responsabile tiene, la pagina dice le due cifre e registra solo dopo
+**Registra comunque**.
 
 Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
 browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il tuo
 identificativo nuovo. Per evitarlo, e per usare la pagina da altri browser, vedi [la
 tua identità in più posti](#la-tua-identita-in-piu-posti).
+
+Un browser può anche perderlo da solo: Safari cancella ciò che una pagina ha
+conservato dopo sette giorni in cui usi Safari senza aprirla. Finché non hai salvato
+un file o lasciato una copia sul server, la pagina lo dice sotto **La tua identità**.
 
 ## Con la riga di comando
 
@@ -227,7 +283,7 @@ $ reactivegas --home bruno purchase vote oil yes
 $ reactivegas --home anna purchase pay oil
 ```
 
-L'acquisto si paga dalla cassa del referente. Anna prende poi in consegna i
+L'acquisto si paga con i contanti che tiene il referente. Anna prende poi in consegna i
 contanti che tiene Bruno:
 
 ```console
@@ -257,6 +313,19 @@ cassa comune, gli acquisti e le proposte aperte, e le regole del gruppo. Dopo i
 comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
 130.50 in contanti, che è la somma dei tre.
 
+### Che cosa ha mosso il denaro
+
+```console
+$ reactivegas --home bruno money history
+$ reactivegas --home bruno purchase history
+```
+
+Il primo elenca che cosa ha mosso il conto di Bruno, dal più recente: il
+giorno, la cifra, il conto dopo e che cosa è successo. Aggiungi il nome di un
+membro per il suo, o `--fund` per la cassa comune. Il secondo elenca gli
+acquisti pagati o annullati, con quanto ha pagato o riavuto ciascuno. Tutto si
+ricava dalla storia firmata che ogni membro legge già.
+
 ### La cassa comune
 
 Il denaro dato al gruppo nel suo insieme va nella cassa comune. I responsabili
@@ -269,6 +338,10 @@ $ reactivegas --home anna share vote 2 yes
 $ reactivegas --home bruno share vote 2 yes
 $ reactivegas --home anna share pay 2
 ```
+
+Prima di chiedere ai responsabili, la pagina e `share ask` dicono se la quota in
+tutto supera la cassa comune. Si può chiedere lo stesso, per una donazione che sta
+arrivando, ma non si restituisce nulla finché la cassa non li ha.
 
 Per restituire in contanti a un membro denaro del suo conto:
 
@@ -294,6 +367,10 @@ quelle, scritte al posto di `LETTERE`:
 $ reactivegas --home bruno group approve LETTERE
 ```
 
+Il resto di questa pagina scrive i comandi come ognuno li esegue sul proprio
+computer, senza `--home`. Se hai seguito i tre su un solo computer, aggiungi a
+ognuno `--home`, con la cartella di chi agisce.
+
 ## Una persona, tanti gruppi
 
 In ogni gruppo hai un identificativo diverso: due gruppi non possono capire, da ciò
@@ -310,6 +387,115 @@ tuoi due identificativi sono allora una sola persona.
 in cui lavori, e `reactivegas group name` gli dà un nome che vedi solo tu. Chiedere
 di entrare in un altro gruppo non cambia quello in cui lavori.
 
+## Spostare un gruppo su un altro server
+
+Un gruppo non dipende dal server su cui sta. Ogni membro può prenderselo tutto, e i
+responsabili possono spostarlo.
+
+### Prendere una copia di tutto il gruppo
+
+Nella pagina premi **Scarica tutto il gruppo**, nel riquadro del gruppo. Con i
+comandi:
+
+```console
+$ reactivegas group download coro.group
+```
+
+Il file ha ogni azione firmata del gruppo. Il denaro è chiuso, e lo
+leggono solo i membri. Chi ha il file può vedere chi sono i membri e far
+ripartire il gruppo su un server; nessuno può firmare con esso, e non ci sono i nomi che hai
+dato agli altri. È quello da conservare nel caso il server vada perso, insieme alla
+[tua identità in un file](#la-tua-identita-in-piu-posti).
+
+### Spostarlo
+
+Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre
+**Sposta il gruppo su un altro server**, nel riquadro del gruppo, scrive il nuovo
+indirizzo, preme **Sposta il gruppo**, legge che cosa succederà e preme **Proponi
+lo spostamento**; i responsabili approvano sotto **Proposte**. Chi è l'unico responsabile attivo approva
+la propria proposta. Con i comandi, dove la proposta dell'unico responsabile attivo
+passa subito:
+
+```console
+$ reactivegas group move https://gas.example.org
+```
+
+Da quando passa, il vecchio server non registra più nulla per il gruppo, e dice ai
+membri dove è andato.
+
+### Farlo ripartire sul nuovo server
+
+Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, scegli
+il file sotto **Fai ripartire un gruppo dal suo file** e premi **Fai ripartire il
+gruppo qui**. Il file deve essere stato scaricato dopo il voto: il vecchio server lo
+dà ancora. Con i comandi lo fa il primo membro che segue il gruppo:
+
+```console
+$ reactivegas group follow
+```
+
+Se dopo il voto il vecchio server non c'è più, dai il file che hai scaricato dopo il
+voto: `reactivegas group follow --copy coro.group`.
+
+Un server che accoglie nuovi gruppi su richiesta accoglie allo stesso modo un gruppo
+che si sposta. Chiedi prima: manda a chi lo gestisce l'identificativo del gruppo e
+aspetta il suo sì. La pagina mostra l'indirizzo a cui scrivere quando premi **Fai
+ripartire il gruppo qui**.
+
+### Continuare là
+
+Ogni membro continua con l'identità che aveva, e tutto resta com'era: conti, acquisti
+aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
+
+Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
+pagina prima salvala in un file, sotto **La tua identità**. Poi segui il collegamento
+della vecchia pagina fino al nuovo indirizzo e apri là il file: sotto **Ho già
+un'identità**, oppure, se quel browser ha già un'identità là, sotto **Apri un file o
+la copia sul server**. Una copia della tua identità lasciata sul vecchio server resta
+là: lasciane una nuova sul nuovo server.
+
+Finché il gruppo non è ripartito là, il nuovo indirizzo dice che il gruppo non è su
+quel server. Un tuo gruppo che non si è spostato resta dov'era: sotto **I tuoi
+gruppi** il nuovo server lo elenca con l'indirizzo su cui sta e un collegamento.
+
+### Se il vecchio server non c'è più
+
+Nessun server fa ripartire un gruppo solo perché qualcuno gliene manda una copia: deve
+mandarcelo il voto dei responsabili. Senza quel voto, chi gestisce un server può far
+ripartire il gruppo da una copia, sul computer dove il server tiene il suo file:
+
+```console
+$ reactivegas recover coro.group --data gruppo.db --server https://gas.example.org
+```
+
+I membri continuano poi con `reactivegas group follow --server https://gas.example.org`,
+oppure aprono quell'indirizzo e il file della loro identità. Quello che è stato firmato
+dopo che la copia è stata scaricata non c'è.
+
+## Quando mancano delle azioni { #when-actions-are-missing }
+
+Un server ripristinato da una copia, o a cui è stato rimesso un file più vecchio,
+non ha più quello che è stato firmato dopo. Il tuo browser, e la riga di comando
+nella sua cartella, ricordano le azioni che hanno letto di ogni gruppo. Quando il
+server non ne ha più una, lo dicono prima che si firmi qualcosa: da quale giorno,
+e quante. Chi gestisce il server, o un altro membro, potrebbe averle.
+
+Non si firma nulla finché non prosegui con quello che il server ha adesso:
+
+- nella pagina, **Prosegui senza**;
+- con la riga di comando, `reactivegas group go-on`.
+
+Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo.
+
+- Se leggi un gruppo per la prima volta, o da un browser o un computer nuovo, non
+  puoi sapere che manca qualcosa, e non viene detto nulla.
+- Se ti hanno aggiunto dopo la copia, non entri più. La pagina e il comando lo
+  dicono, e dicono che il gruppo l'avevi già letto.
+- A un gruppo che i suoi responsabili hanno spostato non manca nulla: aprilo al
+  nuovo indirizzo.
+- `reactivegas group follow` verso un server che ha meno di quello che avevi
+  visto lo dice, quante azioni e da quale giorno, e prosegue lì.
+
 ## Quando la risposta è no
 
 Un'azione che le regole non permettono è rifiutata con il motivo e con che cosa si
@@ -317,8 +503,33 @@ può fare, e non resta registrata. La pagina lo dice nella sua lingua, il progra
 in inglese. Per esempio, un impegno più grande del conto:
 
 ```text
-Refused: The account does not hold enough. Use a smaller amount, or give an admin more cash first. (balanceTooLow)
+Refused: The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it. A group's only admin first makes a second one, with reactivegas group make-admin NAME (balanceTooLow)
 ```
+
+Restituire, o alzare un impegno accettato, oltre quello che c'è sul conto di un altro
+membro dà invece:
+
+```text
+Refused: That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it, with reactivegas money deposit NAME AMOUNT (memberBalanceTooLow)
+```
+
+### Registrato, ma non conta
+
+Può capitare che la pagina abbia una sezione **Registrato, ma non conta**, e
+`group show` la stessa sezione in inglese, "Recorded and not counted". Ogni riga
+dice chi ha firmato un'azione, quanto tempo fa e che cosa non va: non si apre con
+la chiave del gruppo, chi l'ha firmata vedeva altri conti, o non rispetta le regole
+del denaro. Per esempio:
+
+```text
+Recorded and not counted
+  bruno, less than a minute ago: it breaks the rules of the money
+```
+
+Un'azione così non cambia niente, per nessuno, e i conti che vedi sono giusti
+senza. Un programma che funziona come deve non ne firma. Chiedi alla persona
+indicata: ricarica la pagina, o prende l'ultima versione del programma, e ripete
+l'azione se la voleva fare.
 
 ## Come si decide
 
@@ -332,20 +543,55 @@ Refused: The account does not hold enough. Use a smaller amount, or give an admi
   la sua approvazione non conta, e deve approvare almeno metà degli altri
   responsabili. Con tre responsabili ne basta uno degli altri due, con quattro o
   cinque ne servono due. Come sempre, non chi ha proposto. Con due responsabili,
-  l'altro deve essere d'accordo finché è attivo.
+  l'altro deve essere d'accordo finché è attivo. A chi non decide non si offre
+  **Approva**, e non è mai fra quelli che si aspettano: la pagina e `group show`
+  gli dicono che decidono gli altri.
 - Una proposta aperta si giudica sui responsabili che il gruppo ha in quel momento.
 - **Pagare un acquisto** e **dividere la cassa comune** richiedono la parte di
   responsabili scelta con `--majority`.
 
-Le regole si cambiano con `group change-rules`, che prende le stesse tre scelte di
-`group create`.
+## Che cosa si dice mentre si aspetta
+
+La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fine
+ha fatto quella che non ha avuto effetto.
+
+- Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
+  responsabili sono in silenzio e non contano. Quando chi non ha votato non
+  basta, dice che un responsabile in silenzio può ancora tornare e dire sì,
+  oppure, se non può passare senza che un no cambi, chi ha detto no e che il
+  referente può annullare.
+- Una proposta che avrà effetto col tempo dice quando. Non aspetta nessuno.
+- Una proposta su qualcuno che non è più nel gruppo dice che approvarla non cambia
+  niente.
+- Di una proposta che si ferma, per esempio perché chi l'ha fatta non è più
+  responsabile, o che non cambia niente, lo si dice finché non firmi di nuovo
+  qualcosa.
+- Un cambiamento delle regole si dice allo stesso modo, e così chi i membri hanno
+  scelto come responsabile.
+
+## Cambiare le regole
+
+Le regole si cambiano dalla riga di comando, con `group change-rules`, e gli altri
+responsabili approvano. `--majority` prende `more-than-1/2` (più della metà),
+`at-least-2/3` (almeno due terzi) o `at-least-1/1` (tutti). `--silence` e
+`--wait` prendono un tempo, per esempio `14d`.
+
+La riga di comando ha prima bisogno della tua identità: nella pagina, salvala in
+un file, e caricala come è detto in
+[La tua identità in più posti](#la-tua-identita-in-piu-posti).
 
 ## Andarsene o essere tolti
 
+Chi se n'è andato o è stato tolto non legge niente di quello che si scrive dopo.
+Quello che era scritto prima lo poteva leggere, e può averlo tenuto.
+
 Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
-dicono quanto passa alla cassa comune e quali acquisti vengono annullati. Se nel
-frattempo le cifre cambiano, la pagina te le mostra di nuovo e chiede un'altra
-conferma.
+dicono quanto passa alla cassa comune, quali acquisti vengono annullati e quali
+impegni restano negli acquisti di altri. Se nel frattempo le cifre cambiano, la
+pagina te le mostra di nuovo e chiede un'altra conferma. Prima che qualcuno
+approvi di togliere un membro, la proposta dice le stesse cose di chi verrebbe
+tolto. Prima che qualcuno approvi di revocare il ruolo di un responsabile, dice
+quali contanti escono dalla cassa comune e quali acquisti vengono annullati.
 
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.
@@ -355,6 +601,9 @@ conferma.
   con `money collect`. Se invece ha pagato di tasca sua, quel credito resta alla
   cassa comune: prima di lasciare il ruolo si faccia consegnare i contanti da un
   altro responsabile.
+- I contanti che un responsabile consegna dopo aver lasciato il ruolo si
+  registrano come donazione: chi li riceve li scrive sotto **Cassa comune**,
+  **Registra una donazione**, oppure usa `money donate`.
 - Finché la cassa comune è sotto zero non si possono fare né accettare impegni
   nuovi, pagare acquisti o restituire denaro a un membro. Un impegno già fatto si
   può ancora cambiare, anche al rialzo. Si possono ancora registrare contanti,
@@ -372,10 +621,13 @@ $ reactivegas group present
 
 Una decisione su membri, responsabili o regole che passa *solo* perché qualcuno
 tace aspetta il tempo indicato con `--wait` e cinque minuti in più, così chi tace
-può tornare ed essere contato. `group show` dice fino a quando: tornare dopo non
-cambia nulla. I voti sugli acquisti non aspettano.
+può tornare ed essere contato. L'attesa comincia con la prima firma dopo il
+silenzio, non con il silenzio stesso: finché nessuno firma, nessuna attesa
+comincia. `group show` dice fino a quando: tornare dopo non cambia nulla. I
+voti sugli acquisti non aspettano.
 
-Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo. Un membro ne
+Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo, e la pagina lo
+dice a ogni membro. Un membro ne
 propone uno attivo, anche se stesso, e gli altri approvano. Nella pagina si apre la
 riga di quella persona sotto **Membri**, si preme **Proponi come nuovo
 responsabile**, e gli altri premono **Approva** sotto **Proposte**. Con i comandi
@@ -388,7 +640,14 @@ $ reactivegas group approve LETTERE
 
 Serve l'approvazione di almeno metà dei membri attivi, e poi si aspetta allo
 stesso modo. Chi ha proposto approva solo se nessun altro membro è attivo.
-Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla. `new-key` non basta, perché cambia l'identità e non il gruppo.
+Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla.
+`new-key` non basta, perché cambia l'identità e non il gruppo.
+
+Scegli un tempo di silenzio molto più lungo di quello di attesa, perché la persona
+proposta deve contare ancora quando l'attesa finisce. Con 30 giorni di silenzio e
+3 di attesa, i membri hanno 26 giorni e 23 ore per approvare un'elezione. La pagina
+e `group create` o `group change-rules` dicono questo tempo per i periodi che
+scegli, e avvertono quando non ne resta niente.
 
 ## Le tue chiavi
 
@@ -406,6 +665,24 @@ esempio perché il suo server non risponde, dice quale: ripetilo quando si può.
 quel momento il dispositivo perso non firma più nulla dove la chiave è stata
 sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
 pagina web la stessa cosa è **Sostituisci la mia chiave**.
+
+Fallo subito. Chi ha una copia della tua identità (la cartella, i dati del browser,
+oppure il file o la copia sul server con la sua password) può agire al tuo posto,
+leggere quello che leggi tu e sostituire la chiave prima di te. Quindi sostituiscila
+da un dispositivo che hai ancora, appena lo sai.
+
+Se qualcuno l'ha fatto prima di te, ti viene detto che la chiave è stata sostituita
+altrove, e niente di quello che hai firma più. Chiedi a un responsabile di togliere
+il vecchio membro e di aggiungerti di nuovo con un'identità nuova: con i comandi in
+una cartella nuova (`--home`), nella pagina in un altro browser o in un altro
+profilo di questo. Quello che sta su un conto passa alla cassa comune quando il
+membro viene tolto, quindi il responsabile prima lo registra come restituito, e poi
+come ricevuto sul conto nuovo.
+
+L'identità di un responsabile è più difficile da togliere. Con tre responsabili o
+più, gli altri possono farlo. Con due, l'altro può farlo solo dopo che l'identità rubata ha
+taciuto abbastanza da non contare più. L'unico responsabile di un gruppo non si
+può togliere finché continua ad agire.
 
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }
 

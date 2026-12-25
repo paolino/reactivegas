@@ -1,12 +1,12 @@
 Usage: reactivegas founder allow IDENTIFIER --data FILE
 
-Let somebody create one group
+Let somebody create one group, or a group move here
 
 Available settings:
   Show this help text
   switch: -h|--help
 
-  The identifier they sent you
+  The identifier they sent you, of the person or of the group
   argument: IDENTIFIER
 
   The file the server keeps, as given to serve

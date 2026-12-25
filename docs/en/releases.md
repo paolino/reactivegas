@@ -3,8 +3,8 @@
 A release is one archive holding the whole program: server, command line and web
 page, with the libraries they need. It is for whoever runs a group without
 building anything: see [Installation](installation.md). The releases are alpha
-versions, marked *prerelease* on GitHub, with no promise of support or of
-compatibility with later ones. To check that the archive you downloaded is the
+versions, as their names say, with no promise of support or of compatibility with
+later ones. To check that the archive you downloaded is the
 one you asked for, see
 [Fetching the release as a stranger](#fetching-the-release-as-a-stranger). The
 rest of this page is for whoever makes the releases.
@@ -14,7 +14,7 @@ rest of this page is for whoever makes the releases.
 `.release-please-manifest.json` is the **sole** source of the release version.
 Everything else is derived from it:
 
-| Artifact | Value | Derived how |
+| Artifact | For version `2.0.0-alpha` | Derived how |
 | --- | --- | --- |
 | `.release-please-manifest.json` | `2.0.0-alpha` (SemVer) | authoritative |
 | `reactivegas.cabal`, `coordinator/reactivegas-coordinator.cabal` | `2.0.0.0` (Cabal PVP) | `scripts/release/sync-cabal-version` |
@@ -27,7 +27,7 @@ the full version of the manifest into the program: `reactivegas --version` says
 `2.0.0-alpha` were numbered by the year of the program this one replaces. CI runs
 `scripts/release/check-release-version` on every push and pull request and
 **fails** when the two disagree, printing both observed versions on success so a
-green run still shows what it compared:
+green run still shows what it compared. For `2.0.0-alpha`:
 
 ```console
 $ scripts/release/check-release-version .release-please-manifest.json reactivegas.cabal
@@ -71,12 +71,37 @@ nothing.
 
 3. **Merge the release pull request.** This is the decision to publish, and it
    is the maintainer's. Merging it makes the next `Release` run on `master`
-   create the `v<version>` tag and GitHub release.
+   create the `v<version>` tag and a draft of the GitHub release, which only those
+   who can write to the repository see.
 
 4. **Wait for the publish job.** `publish-linux` runs only when Release
    Please reports `release_created == 'true'`. It checks out the emitted
-   `tag_name` — not `master` — marks the release a prerelease, packages the
-   bundle, and uploads it.
+   `tag_name` — not `master` — packages the bundle, checks and tries it, uploads
+   it, and only then shows the release, as the latest one.
+
+## If the publish job fails
+
+The tag exists and the release is still a draft: nobody is offered a release
+without its archive. Do not show the draft by hand before the archive is on it.
+
+- A failure that a second try may cure (a runner, a download, the network):
+  `gh run rerun <run> --failed`.
+- A failure that only an upload by hand can get past, from a clean checkout of
+  the tag:
+
+  ```console
+  $ TAG=v2.0.0-alpha
+  $ git fetch origin tag "$TAG" && git switch --detach "$TAG"
+  $ scripts/release/package-release-artifact "$TAG" /tmp/release
+  $ nix flake check ./coordinator
+  $ scripts/release/try-release-artifact "$TAG" /tmp/release
+  $ gh release upload "$TAG" "/tmp/release/reactivegas-$TAG-linux-x86_64.tar.gz" --clobber
+  $ gh release edit "$TAG" --draft=false --prerelease=false --latest
+  ```
+
+- A failure in the program itself: the tag stays where it is. Delete the draft
+  with `gh release delete "$TAG"`, repair on `master`, and publish the next
+  version the same way.
 
 ## The published asset
 
@@ -90,6 +115,8 @@ release workflow:
 ```console
 $ scripts/release/package-release-artifact my-try /tmp/release
 ```
+
+The folder must hold no other archive: the last check below wants exactly one.
 
 It refuses a checkout with uncommitted changes, and a version tag that is not the
 commit checked out. It runs `bin/reactivegas --version`
@@ -149,8 +176,9 @@ a weaker claim than "this asset is all there is".
 
 The `Release` workflow has no `pull_request` trigger, so a pull request can
 never publish; the publish job is gated on `release_created`, so a `master` push
-that creates no release uploads nothing; and the asset is built from the emitted
-tag, so its provenance is immutable.
+that creates no release uploads nothing; the asset is built from the emitted
+tag, so its provenance is immutable; and the release is a draft until the asset
+is on it.
 `scripts/release/check-release-wiring` asserts each of these structurally on
 every CI run, and `--self-test` seeds a deliberate defect against each assertion
 to prove it can still fail.

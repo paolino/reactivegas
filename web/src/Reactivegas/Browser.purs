@@ -17,14 +17,18 @@ module Reactivegas.Browser
   , pageAddress
   , copy
   , mailto
+  , webOrigin
   , nowExactly
   , plain
   , chosenFile
   , chosenName
   , saveFile
+  , persist
   , sixWords
   , language
   , setLanguage
+  , letAnswersGo
+  , keepCursor
   ) where
 
 import Prelude
@@ -67,6 +71,9 @@ foreign import setLanguage :: String -> Effect Unit
 -- | The link that opens an email: to whom, about what, and its text.
 foreign import mailto :: String -> String -> String -> String
 
+-- | The server at this address, or nothing if it is not a web address.
+foreign import webOrigin :: String -> String
+
 -- | Milliseconds since 1970.
 foreign import nowExactly :: Effect Number
 
@@ -75,6 +82,9 @@ foreign import plain :: String -> String
 
 foreign import chosenFileImpl :: String -> (Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit
 foreign import saveFile :: String -> String -> Effect Unit
+
+-- | Ask the browser to keep what the page stored.
+foreign import persist :: Effect Unit
 foreign import sixWordsImpl :: (Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit
 
 later :: ((Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit) -> Aff String
@@ -119,3 +129,10 @@ load :: String -> Effect (Maybe String)
 load key = do
   v <- loadImpl key
   pure if v == "" then Nothing else Just v
+
+-- | An answer is pinned in view where the person stands, and let go once they
+-- | scroll on.
+foreign import letAnswersGo :: Effect Unit
+
+-- | The field being typed in keeps the cursor when the page is drawn again.
+foreign import keepCursor :: Effect Unit

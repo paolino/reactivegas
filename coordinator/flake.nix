@@ -19,7 +19,7 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/92ac6b7b0be6858d2b8d7d8a21bd0d498ff52368";
+      url = "github:paolino/kelgroups/94ebf4f66834cc8ecad4606cf1dc5c45dc951a9c";
       flake = false;
     };
     keri-hs = {
@@ -64,7 +64,7 @@
         inherit pkgs rules;
         web = ../web;
       };
-      browser-journey = import ./nix/browser-journey.nix {
+      journeys = {
         inherit pkgs;
         inherit (release) reactivegas;
         journey = ../web/test/journey.js;
@@ -74,9 +74,23 @@
         loader = ../web/src/Reactivegas/Rules.js;
         languages = ../web/test/languages.js;
         people = ../web/test/people.js;
+            moving = ../web/test/moving.js;
+            newcomer = ../web/test/newcomer.js;
+            told = ../web/test/told.js;
+            decides = ../web/test/decides.js;
+            typing = ../web/test/typing.js;
+            quicker = ../web/test/quicker.js;
+        waiting = ../web/test/waiting.js;
+        moved = ../web/test/moved.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
+        locked = ../web/test/locked.js;
       };
+      browser-journey = import ./nix/browser-journey.nix journeys;
+      # The same journeys with Firefox and WebKit at hand, to run by hand before
+      # a release: ENGINE=firefox nix run .#browser-journey-engines
+      browser-journey-engines = import ./nix/browser-journey.nix
+        (journeys // { browsers = pkgs.playwright-driver.browsers; });
       release = import ./nix/release.nix {
         inherit pkgs page;
         inherit (project) program;
@@ -86,7 +100,7 @@
     in
     {
       packages.${system} = {
-        inherit rules page browser-journey;
+        inherit rules page browser-journey browser-journey-engines;
         inherit (release) reactivegas bundle;
         default = release.reactivegas;
       };

@@ -112,6 +112,8 @@ jobs:
   program:
     name: Program and web page
     runs-on: ubuntu-latest
+    # About 16 minutes: a test that stops going forward ends at twice that
+    timeout-minutes: 35
     steps:
       - name: Free disk space in the foreground
         run: |
@@ -292,7 +294,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        # Twelve keep the longest near 30 minutes: by the seconds each mutant
+        # took, eight left shards of 45 minutes beside shards of 25
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31

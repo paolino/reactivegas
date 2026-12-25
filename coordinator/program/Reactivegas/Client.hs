@@ -21,8 +21,10 @@ module Reactivegas.Client (
     Session,
     signIn,
     ownHistory,
+    historyIn,
     fetchGroup,
     announce,
+    offer,
     submit,
     holdsEvent,
     fetchCopy,
@@ -31,24 +33,29 @@ module Reactivegas.Client (
     changeCopy,
     fetchList,
     changeList,
+    downloadGroup,
+    startHere,
 ) where
 
 import Control.Exception (try)
-import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, object, withObject, (.:), (.=))
+import Control.Monad (unless)
+import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, object, withObject, (.:), (.:?), (.=))
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Char (isHexDigit)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import KelGroups.Group (Group)
+import KelGroups.Address (Address, addressText)
+import KelGroups.Group (Group (place))
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
-import KelGroups.Replay (replayGroup)
+import KelGroups.Reading (Reader)
 import Keri.Event (eventDigest)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -66,8 +73,8 @@ import Network.HTTP.Client (
 import Network.HTTP.Client.TLS (tlsManagerSettings)
 import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity (Seed, signWith)
-import Reactivegas.Money (Money)
-import Reactivegas.Rules (moneyRules)
+import Reactivegas.Reading (Seen (latest), seeGroup, unreadable)
+import Reactivegas.Reading qualified as Reading
 
 data Server = Server
     { manager :: Manager
@@ -86,6 +93,14 @@ data Problem
       Refused Text Text
     | -- | The server's answer does not hold together
       NotBelievable Text
+    | -- | The server failed
+      ServerFailed
+    | -- | The group is as it should be, and this member cannot read it
+      CannotRead Text
+    | -- | Not taken now: too busy, or asked too often
+      Overloaded
+    | -- | Larger than what takes it
+      Oversized
     deriving stock (Eq, Show)
 
 -- | What a refusal carries.
@@ -114,9 +129,18 @@ request Server{manager, base} session path body = do
             | statusCode (responseStatus res) == 200 -> Right (responseBody res)
             | Right (Refusal name detail) <- eitherDecode (responseBody res) ->
                 Left (Refused name detail)
-            | otherwise ->
-                Left . NotBelievable $
-                    "status " <> T.pack (show (statusCode (responseStatus res)))
+            | otherwise -> Left $ case statusCode (responseStatus res) of
+                -- A web server in front answers these for itself
+                429 -> Overloaded
+                503 -> Overloaded
+                413 -> Oversized
+                502 -> noAnswerBehind
+                504 -> noAnswerBehind
+                other
+                    | other >= 500 -> ServerFailed
+                    | otherwise -> NotBelievable ("status " <> T.pack (show other))
+  where
+    noAnswerBehind = Unreachable (base <> ": the web server there gets no answer from the program behind it")
 
 -- | Why there is no answer, in one sentence.
 whyNot :: HttpException -> Text
@@ -208,35 +232,49 @@ historyAt Session{server, token} path prefix = do
 ownHistory :: Session -> IO (Either Problem MemberKel)
 ownHistory session@Session{reader} = historyAt session ("/kel/" <> reader) reader
 
-data Index = Index Text [Text]
+{- | The history of somebody of a group, or of somebody who asks to join it
+and whom an admin is letting in.
+-}
+historyIn :: Session -> Text -> Text -> IO (Either Problem MemberKel)
+historyIn session gid who = historyAt session ("/groups/" <> gid <> "/kel/" <> who) who
+
+data Index = Index Text [Text] (Maybe Text)
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
-        Index <$> o .: "head" <*> (o .: "kels" >>= traverse (.: "prefix"))
+        Index <$> o .: "head" <*> (o .: "kels" >>= traverse (.: "prefix")) <*> o .:? "movedTo"
 
-{- | A group and its money, rebuilt from the histories of everyone who is or
-was in it, with those histories and the last action.
+{- | A group and its money, read by one of its members and rebuilt from the
+histories of everyone who is or was in it, with those histories, the last action, and the address it has moved
+to: the one its admins voted, if the server says that it is no longer there.
 -}
 fetchGroup ::
     Session ->
+    Reader ->
+    Integer ->
     Text ->
-    IO (Either Problem (Map Text MemberKel, Text, (Group, Money)))
-fetchGroup session@Session{server, token} gid = do
+    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Seen))
+fetchGroup session@Session{server, token} me now gid = do
     answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
-        Right (Index headDigest prefixes) -> do
+        Right (Index headDigest prefixes moved) -> do
             fetched <-
                 traverse
-                    (\p -> historyAt session ("/groups/" <> gid <> "/kel/" <> p) p)
+                    (historyIn session gid)
                     prefixes
             pure $ do
                 kels <- sequence fetched
                 let known = Map.fromList [(kelPrefix k, k) | k <- kels]
-                state <-
-                    believe . first show $
-                        replayGroup moneyRules known gid headDigest
-                pure (known, headDigest, state)
+                seen <- first notRead (seeGroup me now known gid headDigest)
+                let voted = place (latest seen)
+                unless (isNothing moved || moved == fmap addressText voted) $
+                    believe (Left "it says that the group has moved where its admins did not vote")
+                pure (known, headDigest, voted <* moved, seen)
+  where
+    notRead e = case e of
+        Reading.NotBelievable _ -> NotBelievable (unreadable e)
+        _ -> CannotRead (unreadable e)
 
 -- | Whether a history holds an event, by its digest.
 holdsEvent :: Text -> MemberKel -> Bool
@@ -255,6 +293,13 @@ announce at who keys event = do
         (Left e, _) -> Left e
         (_, Left e) -> Left e
         _ -> Left (NotBelievable "it does not show the key it accepted")
+
+{- | Send the first event of who asked to be added: the server may have
+given their place to another since. What it answers does not matter: the
+addition says whether it knows them.
+-}
+offer :: Server -> SignedEvent -> IO ()
+offer at event = () <$ post at "/kel" event
 
 {- | Send a signed action. What the server answers matters only when the
 action is not in the histories afterwards.
@@ -309,6 +354,15 @@ somebody who takes part writes it.
 changeList :: Server -> Maybe Session -> Value -> IO (Either Problem ())
 changeList at session change =
     fmap (const ()) <$> request at (token <$> session) "/lists" (Just (encode change))
+
+-- | The whole group in one value, as the server gives it to a member.
+downloadGroup :: Session -> Text -> IO (Either Problem ByteString)
+downloadGroup Session{server, token} gid =
+    request server (Just token) ("/groups/" <> gid <> "/copy") Nothing
+
+-- | Ask a server to go on with a group from its copy.
+startHere :: Server -> Text -> ByteString -> IO (Either Problem ())
+startHere at gid body = fmap (const ()) <$> request at Nothing ("/groups?group=" <> gid) (Just body)
 
 post :: Server -> Text -> SignedEvent -> IO (Either Problem ())
 post at path event =

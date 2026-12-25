@@ -1,6 +1,7 @@
 -- | The group as the rules describe it, and small questions about it.
 module Reactivegas.Model
   ( View
+  , NotCounted
   , Proposal
   , Purchase
   , Question
@@ -22,7 +23,11 @@ module Reactivegas.Model
   , decided
   , isAdmin
   , Departure
+  , Lost
   , departure
+  , Reason
+  , Stopped
+  , Lacking
   ) where
 
 import Prelude
@@ -30,11 +35,13 @@ import Prelude
 import Data.Array as Array
 import Data.Int (floor, toNumber)
 import Data.Int as Int
+import Data.Tuple (Tuple)
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Number as Number
 import Data.String as String
 import Foreign.Object (Object)
 import Foreign.Object as Object
+import Reactivegas.Past as Past
 
 type Target = { t :: String, purchase :: Maybe String, amount :: Maybe Number }
 
@@ -46,7 +53,7 @@ type Settings =
 
 type Change =
   { t :: String
-  , mutation :: Maybe { t :: String, member :: Maybe String, config :: Maybe Settings }
+  , mutation :: Maybe { t :: String, member :: Maybe String, config :: Maybe Settings, to :: Maybe String }
   }
 
 type Proposal =
@@ -55,6 +62,37 @@ type Proposal =
   , change :: Change
   , approvals :: Array String
   , due :: Maybe Number
+  -- | Whether the reader's approval would be taken and counted now
+  , mayApprove :: Boolean
+  -- | Those who are there whose approval would be
+  , awaited :: Array String
+  -- | It is about the reader, who has no say in it
+  , othersDecide :: Boolean
+  -- | Why it can change nothing any more
+  , moot :: Maybe Reason
+  }
+
+type Reason = { why :: String, who :: Maybe String }
+
+-- | A proposal that ended without effect.
+type Stopped =
+  { change :: Change
+  , proposer :: String
+  -- | It could change nothing already, rather than being stopped
+  , pointless :: Boolean
+  , why :: String
+  , who :: Maybe String
+  }
+
+-- | What an open vote lacks: how many yes, from whom, and who is not counted.
+type Lacking =
+  { missing :: Maybe Int
+  , toVote :: Array String
+  , uncounted :: Array String
+  -- | Whose no holds it, or who is silent and could still make it pass, when
+  -- | those who have not voted are not enough
+  , noHolds :: Array String
+  , silentCanReturn :: Array String
   }
 
 type Purchase =
@@ -73,6 +111,9 @@ type Question =
   , target :: Maybe Target
   }
 
+-- | An action that is recorded and counts for nothing, and the name of why.
+type NotCounted = { by :: String, time :: Number, why :: String }
+
 type View =
   { time :: Number
   , members :: Array String
@@ -81,6 +122,33 @@ type View =
   , presentAdmins :: Array String
   , rules :: { config :: Settings }
   , proposals :: Array Proposal
+  , notCounted :: Array NotCounted
+  -- | What was accepted when the admins began voting on each purchase
+  , votedTotals :: Object Number
+  -- | The admins who did not count when a purchase's vote passed
+  , votedWithout :: Object (Array String)
+  -- | The reader's pledges another changed since the reader last signed
+  , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number }
+  -- | The proposals that ended without effect since the reader last signed
+  , stopped :: Array Stopped
+  -- | Who the members chose as an admin since the reader last signed
+  , chosen :: Array String
+  -- | Whether the rules changed since the reader last signed
+  , rulesChanged :: Boolean
+  -- | By question, what each open vote lacks
+  , lacking :: Object Lacking
+  -- | By member, what leaving or removal does to their money
+  , departures :: Object Departure
+  -- who let this person in, until somebody else signs what they saw too
+  , comesFrom :: Maybe String
+  -- | Where the group is opened now, if it has moved from this server
+  , movedTo :: Maybe String
+  -- | Every action of the group, by digest and time, oldest first
+  , actions :: Array (Tuple String Number)
+  -- | What had been seen here and the server no longer has
+  , missing :: Maybe Lost
+  , movements :: Array Past.Movement
+  , over :: Array Past.Over
   , money ::
       { commonFund :: Number
       , stalled :: Boolean
@@ -92,6 +160,9 @@ type View =
       , authorizations :: Array { question :: String, target :: Target, result :: String }
       }
   }
+
+-- | Actions seen before that a group no longer holds.
+type Lost = { since :: Number, count :: Int }
 
 -- | A member's own secrets, kept in this browser only.
 type Identity = { identity :: String, secrets :: Array String }
@@ -162,17 +233,17 @@ decided v target = if Array.elem "yes" results then Just "yes" else Array.head r
 isAdmin :: View -> String -> Boolean
 isAdmin v i = Array.elem i v.admins
 
--- | What leaving does to somebody's money, as the rules would do it (the
--- | rules' `departure`): what goes from their account to the common fund, the
--- | cash taken out of it with them, and the purchases cancelled.
-type Departure = { account :: Number, cash :: Number, purchases :: Array String }
+-- | What leaving or removal does to somebody's money, as the program works
+-- | it out with the rules: what goes from their account to the common fund,
+-- | the cash taken out of it with them, the purchases cancelled, and their
+-- | pledges that stay in others' purchases.
+type Departure =
+  { account :: Number
+  , cash :: Number
+  , purchases :: Array String
+  , pledged :: Array { purchase :: String, amount :: Number }
+  }
 
 departure :: View -> String -> Departure
-departure v me =
-  { account: at me v.money.accounts + Array.foldl (+) 0.0 (opened >>= \p -> [ at me p.accepted, at me p.pending ])
-  , cash: if admin then at me v.money.cashBoxes else 0.0
-  , purchases: map _.purchase opened
-  }
-  where
-  admin = isAdmin v me
-  opened = Array.filter (\p -> admin && p.referente == me) v.money.purchases
+departure v me = fromMaybe { account: 0.0, cash: 0.0, purchases: [], pledged: [] }
+  (Object.lookup me v.departures)

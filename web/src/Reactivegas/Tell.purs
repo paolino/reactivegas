@@ -2,24 +2,31 @@
 module Reactivegas.Tell
   ( change
   , duration
+  , moot
+  , stopped
   , settingsText
+  , spans
   ) where
 
 import Prelude
 
 import Data.Array as Array
 import Data.Int (floor)
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
 import Data.Tuple (Tuple(..))
-import Reactivegas.Model (Change, Names, Settings, called)
+import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, called)
 import Reactivegas.Words (Words)
 
 -- | A number of seconds in the largest units that fit.
 duration :: Words -> Number -> String
-duration w seconds = case Array.take 2 (Array.mapMaybe said parts) of
+duration w seconds = case spans w seconds of
   [] -> w.noTime
   some -> String.joinWith " " some
+
+-- | The two largest units of a number of seconds, none under a minute.
+spans :: Words -> Number -> Array String
+spans w seconds = Array.take 2 (Array.mapMaybe said parts)
   where
   s = floor seconds
   parts =
@@ -38,6 +45,32 @@ settingsText w c =
   where
   fraction = show c.threshold.num <> "/" <> show c.threshold.den
 
+-- | What is said of an open proposal that can change nothing any more.
+moot :: Words -> Names -> Reason -> String
+moot w names reason = case reason.why of
+  "notMember" -> w.proposals.mootGone who
+  "notAdmin" -> w.proposals.mootNotAdmin who
+  _ -> w.proposals.mootAdmin who
+  where
+  who = called names (fromMaybe "" reason.who)
+
+-- | What became of a proposal that ended without effect, and why, to this
+-- | reader.
+stopped :: Words -> Names -> String -> Stopped -> String
+stopped w names reader s =
+  if s.pointless then w.proposals.nothingChanged what because
+  else w.proposals.stopped what (called names s.proposer) because
+  where
+  what = change w names s.change
+  who = called names (fromMaybe "" s.who)
+  yours = s.who == Just reader
+  because = case s.why of
+    "notMember" -> w.proposals.notMember who
+    "notAdmin" -> if yours then w.proposals.notAdminYou else w.proposals.notAdmin who
+    "alreadyAdmin" -> if yours then w.proposals.alreadyAdminYou else w.proposals.alreadyAdmin who
+    "adminCounts" -> if yours then w.proposals.adminCountsYou else w.proposals.adminCounts who
+    _ -> w.proposals.notDone
+
 -- | A proposed change as a phrase.
 change :: Words -> Names -> Change -> String
 change w names proposed = case proposed.mutation of
@@ -45,5 +78,6 @@ change w names proposed = case proposed.mutation of
   Just { t: "grant", member: Just m } -> w.proposals.grant (called names m)
   Just { t: "revoke", member: Just m } -> w.proposals.revoke (called names m)
   Just { t: "elect", member: Just m } -> w.proposals.elect (called names m)
+  Just { t: "move", to: Just address } -> w.proposals.move address
   Just { t: "configure", config: Just c } -> w.proposals.configure (String.joinWith " " (settingsText w c))
   _ -> w.proposals.unknown

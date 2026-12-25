@@ -25,11 +25,15 @@ che possa usare: un membro può lasciarci una copia chiusa della sua, che si apr
 solo con la sua password. Il server dà anche la pagina web, quindi chi usa la pagina
 si fida che sia quella vera.
 
+Ciò che i membri scrivono sul denaro è chiuso con una chiave che hanno solo i
+membri. Chi tiene il server vede chi sono i membri e i responsabili e chi ha
+firmato quando, non le cifre né gli acquisti.
+
 ```mermaid
 flowchart TB
     browser["Pagina web<br/>chiavi nel browser"]
     cli["Riga di comando<br/>chiavi in una cartella"]
-    server[("Server del gruppo<br/>azioni firmate, niente chiavi")]
+    server[("Server del gruppo<br/>azioni firmate, denaro chiuso")]
     browser <-- "azioni firmate" --> server
     cli <-- "azioni firmate" --> server
 ```
@@ -43,7 +47,7 @@ mostrata.
 | Parola | Nel programma | Significato |
 | --- | --- | --- |
 | membro | member | chi ha un conto nel gruppo |
-| responsabile | admin | un membro che può anche tenere la cassa, aprire acquisti e votare |
+| responsabile | admin | un membro che può anche tenere i contanti del gruppo, aprire acquisti e votare |
 | referente | buyer | il responsabile che ha aperto un acquisto |
 | conto | account | quanto il gruppo ti deve |
 | impegno | pledge | la parte del tuo conto messa da parte per un acquisto |

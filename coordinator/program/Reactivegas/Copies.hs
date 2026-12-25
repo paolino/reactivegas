@@ -29,10 +29,12 @@ module Reactivegas.Copies (
 
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Exception (bracket)
+import Control.Monad (unless)
 import Data.Aeson (eitherDecode, encode, object, (.=))
 import Data.Aeson.Types (Pair, parseEither)
 import Data.ByteString qualified as BS
 import Data.Either (rights)
+import Data.Foldable (for_)
 import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -54,9 +56,9 @@ milliseconds. Who writes a list is told by the session, if there is one.
 withCopies :: FilePath -> IO Integer -> Access -> MemberKels s -> (Middleware -> IO a) -> IO a
 withCopies histories clock access kels use =
     bracket (open (histories <> ".copies")) close $ \c -> do
-        execute_ c "PRAGMA busy_timeout = 5000"
+        execute_ c "PRAGMA busy_timeout = 30000"
         execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT, stranger INTEGER NOT NULL)"
-        execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL)"
+        execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL, writer TEXT)"
         lock <- newMVar ()
         let alone :: forall x. IO x -> IO x
             alone = withMVar lock . const
@@ -96,14 +98,14 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
     keep stranger Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} = alone . withImmediateTransaction c $ do
         taken <- query c "SELECT identity FROM copies WHERE place = ? AND identity <> ?" (changePlace, changeIdentity)
         before <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT time FROM copies WHERE identity = ?" (Only changeIdentity)
-        others <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM copies WHERE stranger AND copy IS NOT NULL AND identity <> ?" (Only changeIdentity)
+        others <- if stranger && isJust changeCopy then othersThan changeIdentity else pure 0
         case taken :: [Only Text] of
             _ : _ -> pure (refusal status409 NameTaken "Choose another name or another password.")
             []
                 | before /= changeAfter || changeTime <= before ->
                     pure (refusal status409 OlderChange "The copy was changed from another device meanwhile. Try again.")
             []
-                | stranger && isJust changeCopy && others >= strangers ->
+                | others >= strangers ->
                     pure (refusal status409 TooManyCopies "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file.")
             [] -> do
                 execute
@@ -111,6 +113,22 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
                     "INSERT OR REPLACE INTO copies (identity, time, place, copy, stranger) VALUES (?, ?, ?, ?, ?)"
                     (changeIdentity, changeTime, changePlace <$ changeCopy, changeCopy, stranger)
                 pure (answer ["kept" .= isJust changeCopy])
+
+    {- How many other strangers hold a copy. Who has signed something since
+    they left theirs is counted no more; that is looked for only when the
+    room seems full. -}
+    othersThan who = do
+        counted <- count who
+        if counted < strangers
+            then pure counted
+            else do
+                kept <- query c "SELECT identity FROM copies WHERE stranger AND copy IS NOT NULL" ()
+                for_ kept $ \(Only i) -> do
+                    kel <- lookupMemberKel kels i
+                    unless (maybe True neverActed kel) $
+                        execute c "UPDATE copies SET stranger = 0 WHERE identity = ?" (Only (i :: Text))
+                count who
+    count who = maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM copies WHERE stranger AND copy IS NOT NULL AND identity <> ?" (Only (who :: Text))
 
 -- | How many copies a server keeps for people who take part in no group.
 strangers :: Int
@@ -131,8 +149,9 @@ wrongTime :: Response
 wrongTime = refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes."
 
 {- | A person's list of groups, under a place made from their secret and
-changed only by the key of that place: it is tied to no identity, so that
-nobody can tell from it that two identities are one person's.
+changed only by the key of that place, so that nobody can tell from it
+that two identities are one person's. Who signed in when a list was first
+written is kept with it: one identity starts only so many.
 -}
 lists :: Connection -> (forall a. IO a -> IO a) -> IO Integer -> Access -> MemberKels s -> Middleware
 lists c alone clock access kels app req respond = case (requestMethod req, pathInfo req) of
@@ -150,29 +169,36 @@ lists c alone clock access kels app req respond = case (requestMethod req, pathI
                 if abs (listTime change - now) > skew
                     then respond wrongTime
                     else do
-                        stranger <- not <$> takesPart
-                        keep stranger change >>= respond
+                        writer <- signedInAs
+                        kel <- maybe (pure Nothing) (lookupMemberKel kels) writer
+                        keep writer (maybe True neverActed kel) change >>= respond
     _ -> app req respond
   where
-    takesPart = case lookup hAuthorization (requestHeaders req) >>= BS.stripPrefix "Bearer " of
-        Nothing -> pure False
+    signedInAs = case lookup hAuthorization (requestHeaders req) >>= BS.stripPrefix "Bearer " of
+        Nothing -> pure Nothing
         Just token ->
-            sessionReader access (TE.decodeUtf8Lenient token) >>= \case
-                Nothing -> pure False
-                Just Reader{readerPrefix} ->
-                    maybe False (not . neverActed) <$> lookupMemberKel kels readerPrefix
-    keep stranger ListChange{listAt, listTime, listAfter, listContent} = alone . withImmediateTransaction c $ do
+            fmap (\Reader{readerPrefix} -> readerPrefix)
+                <$> sessionReader access (TE.decodeUtf8Lenient token)
+    keep writer stranger ListChange{listAt, listTime, listAfter, listContent} = alone . withImmediateTransaction c $ do
         before <- listToMaybe <$> query c "SELECT time FROM lists WHERE place = ?" (Only listAt)
         others <- maybe 0 fromOnly . listToMaybe <$> query_ c "SELECT count(*) FROM lists WHERE stranger"
+        own <- maybe (pure 0) ofWriter writer
         let time = maybe 0 fromOnly before
         if
             | time /= listAfter || listTime <= time ->
                 pure (refusal status409 OlderChange "The list was changed from another device meanwhile. Try again.")
             | stranger && isNothing before && others >= (strangers :: Int) ->
                 pure (refusal status409 TooManyLists "This server keeps no more lists for people who have not signed anything in a group yet.")
+            | isNothing before && own >= ownLists ->
+                pure (refusal status409 TooManyOwnLists "This server keeps no more lists written by this identity.")
             | otherwise -> do
                 execute
                     c
-                    "INSERT OR REPLACE INTO lists (place, time, list, stranger) VALUES (?, ?, ?, ?)"
-                    (listAt, listTime, listContent, stranger)
+                    "INSERT INTO lists (place, time, list, stranger, writer) VALUES (?, ?, ?, ?, ?) ON CONFLICT (place) DO UPDATE SET time = excluded.time, list = excluded.list, stranger = excluded.stranger"
+                    (listAt, listTime, listContent, stranger, writer)
                 pure (answered ["kept" .= True])
+    ofWriter who = maybe 0 fromOnly . listToMaybe <$> query c "SELECT count(*) FROM lists WHERE writer = ?" (Only (who :: Text))
+
+-- | How many lists one identity can start on a server.
+ownLists :: Int
+ownLists = 50

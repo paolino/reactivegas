@@ -6,7 +6,8 @@
       "versioning": "prerelease",
       "prerelease": true,
       "prerelease-type": "alpha",
-      "draft": false
+      "draft": true,
+      "force-tag-creation": true
     }
   }
 }

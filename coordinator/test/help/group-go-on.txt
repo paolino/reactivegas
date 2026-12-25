@@ -1,0 +1,10 @@
+Usage: reactivegas group go-on 
+
+Sign again after the server lost actions you had seen
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas group go-on

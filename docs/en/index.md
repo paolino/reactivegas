@@ -25,11 +25,15 @@ holds no password and no key it can use: a member can leave a copy of theirs the
 locked, which opens only with its password. The server also serves the web page, so
 whoever uses the page trusts it to serve the real one.
 
+What members write about money is locked with a key that only the members have.
+Whoever runs the server sees who the members and admins are and who signed when,
+not the amounts or the purchases.
+
 ```mermaid
 flowchart TB
     browser["Web page<br/>keys in the browser"]
     cli["Command line<br/>keys in a folder"]
-    server[("Group's server<br/>signed actions, no keys")]
+    server[("Group's server<br/>signed actions, money locked")]
     browser <-- "signed actions" --> server
     cli <-- "signed actions" --> server
 ```

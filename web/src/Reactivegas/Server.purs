@@ -5,6 +5,8 @@ module Reactivegas.Server
   , Loaded
   , Stopped(..)
   , announce
+  , offer
+  , answered
   , history
   , look
   , memberHistory
@@ -16,27 +18,41 @@ module Reactivegas.Server
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
+import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
-import Data.Maybe (Maybe(..), maybe)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
+import Data.String as String
 import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..))
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
+import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry)
+import Reactivegas.Memory as Memory
 import Reactivegas.Model (View)
-import Reactivegas.Rules (Trouble, ask)
+import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Words (Words)
 
 -- | An identity signed in, with the secrets its keys come from.
-type Actor = { entry :: Entry, secrets :: Array String, session :: String }
+-- | Who is signed in; @older@ when the key the server took is not of the
+-- | newest secret.
+type Actor = { entry :: Entry, secrets :: Array String, session :: String, older :: Boolean }
 
-type Loaded = { group :: String, head :: String, view :: View }
+-- | A group as this person reads it, with the histories it was read from:
+-- | what is signed on it is locked for the members they show.
+type Loaded =
+  { group :: String
+  , head :: String
+  , histories :: Object (Array Json)
+  , view :: View
+  }
 
 -- | Why nothing was recorded: a refusal, or what the group about to be signed
 -- | on says against it, with that group.
@@ -51,10 +67,19 @@ wrongKeys =
 -- | Sign a new challenge of the server with each key the identity could
 -- | have, until it takes one.
 signIn :: Array String -> Entry -> Aff (Either Trouble Actor)
-signIn secrets entry = go 0
+signIn secrets entry = go 0 wrongKeys.detail >>= case _ of
+  -- Who waits to be added can lose the place to another: the first event,
+  -- which asked to join, takes one again
+  Left t
+    | t.error == wrongKeys.error
+    , Just { event, request: Just _, sent: true } <- entry.pending
+    , Right (json :: Json) <- parsed event -> offer json *> go 0 wrongKeys.detail
+  answer -> pure answer
   where
-  go :: Int -> Aff (Either Trouble Actor)
-  go attempt = do
+  -- What the server says of the keys it does not take is kept: that the
+  -- group is not there, or that one of them is a key used before
+  go :: Int -> String -> Aff (Either Trouble Actor)
+  go attempt word = do
     name <- liftEffect Browser.host
     map (_ >>= parsed) (request (Browser.post "/challenges" "{}"))
       >>>= \({ challenge } :: { challenge :: String }) ->
@@ -70,13 +95,16 @@ signIn secrets entry = go 0
           )
           >>>= (pure <<< decoded)
           >>>= \({ signature } :: { signature :: Maybe String }) -> case signature of
-            Nothing -> pure (Left wrongKeys)
+            Nothing -> pure (Left wrongKeys { detail = word })
             Just s -> do
               answer <- request $ Browser.post "/sessions"
                 (stringify (encodeJson { reader: entry.identity, challenge, signature: s }))
               case answer >>= parsed of
-                Right ({ session } :: { session :: String }) -> pure (Right { entry, secrets, session })
-                Left { error: "notProven" } -> go (attempt + 1)
+                -- The first two keys are those of the newest secret
+                Right ({ session } :: { session :: String }) -> pure (Right { entry, secrets, session, older: attempt >= 2 })
+                Left { error: "notProven", detail } -> go (attempt + 1)
+                  if detail == "notHere" || detail == "olderKey" then detail
+                  else word
                 Left t -> pure (Left t)
 
 get :: forall a. (String -> Either Trouble a) -> Actor -> String -> Aff (Either Trouble a)
@@ -109,6 +137,11 @@ notThere =
   , detail: "This is not in the signed history, whatever the server says. Look again before you repeat it."
   }
 
+-- | Send the first event of who asked to be added. What the server answers
+-- | does not matter: the addition says whether it knows them.
+offer :: Json -> Aff Unit
+offer event = void (request (Browser.post "/kel" (stringify event)))
+
 -- | Send a new identity or a new key. The history must hold it afterwards.
 announce :: Array String -> Entry -> { event :: Json, signed :: String } -> Aff (Either Trouble Unit)
 announce secrets entry { event, signed } = do
@@ -120,35 +153,61 @@ announce secrets entry { event, signed } = do
     _, Left t -> Left t
     _, _ -> Left notThere
 
+-- | Whether the server answers this person about their group.
+answered :: Actor -> Aff (Either Trouble Unit)
+answered actor = map (\(_ :: { head :: String }) -> unit) <$> get parsed actor ("/groups/" <> actor.entry.group)
+
 -- | Read a group and let the rules rebuild it from its signed histories.
 see :: Actor -> Aff (Either Trouble Loaded)
 see actor = map _.loaded <$> look actor ""
 
 -- | The same, and whether a signed event, by its digest, is part of it.
 look :: Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
-look actor signed =
+look actor signed = once >>= case _ of
+  -- Said only if it is still missing on a second reading, made after what is
+  -- remembered was read
+  Right { loaded } | isJust loaded.view.missing -> once
+  answer -> pure answer
+  where
+  once = liftEffect (Memory.remembered actor.entry.group) >>= \before -> read before actor signed
+
+read :: Memory.Actions -> Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+read before actor signed =
   get parsed actor ("/groups/" <> actor.entry.group)
-    >>>= \(index :: { head :: String, kels :: Array { prefix :: String } }) -> do
+    >>>= \(index :: { head :: String, kels :: Array { prefix :: String }, movedTo :: Maybe String }) -> do
       histories <- traverse (\k -> map (Tuple k.prefix) <$> memberHistory actor k.prefix) index.kels
       now <- liftEffect Browser.now
       case traverse identity histories of
         Left t -> pure (Left t)
         Right all -> do
-          let group = actor.entry.group
+          let
+            group = actor.entry.group
+            given = Object.fromFoldable all
           r <- ask
             ( "ask" := "see"
                 ~> "group" := group
                 ~> "head" := index.head
-                ~> "histories" := Object.fromFoldable all
+                ~> "histories" := given
+                ~> "identity" := actor.entry.identity
+                ~> "secrets" := actor.secrets
+                ~> "tag" := actor.entry.tag
                 ~> "now" := now
                 ~> "signed" := signed
+                ~> "movedTo" := index.movedTo
+                ~> "remembered" := before
                 ~> jsonEmptyObject
             )
-          pure do
-            json <- r
-            view <- decoded json
-            { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
-            pure { loaded: { group, head: index.head, view }, recorded }
+          let
+            answer = do
+              json <- r
+              view <- decoded json
+              { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
+              pure { loaded: { group, head: index.head, histories: given, view }, recorded }
+          case answer of
+            Right { loaded: { view } } | isNothing view.missing, isNothing view.movedTo ->
+              liftEffect (Memory.keep group view.actions)
+            _ -> pure unit
+          pure answer
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
@@ -164,10 +223,12 @@ send :: Array String -> Entry -> Maybe Loaded -> (Loaded -> Maybe (Words -> Stri
 send secrets entry loaded against payload = go 5 [] loaded
   where
   go :: Int -> Array String -> Maybe Loaded -> Aff (Either Stopped (Maybe Loaded))
-  go n tried top = case top >>= \l -> map (\why -> Found why l) (against l) of
+  go n tried top = case top >>= \l -> map (\why -> Found why l) (lost l <|> against l) of
     Just stopped -> pure (Left stopped)
-    Nothing -> map (either (Left <<< Refused) identity) $ signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
+    Nothing -> map (either (Left <<< Refused) identity) $ signIn secrets entry >>>= \actor -> history actor >>>= \events -> letIn actor >>>= \theirs -> do
       now <- liftEffect Browser.now
+      key <- liftEffect randomHex
+      nonce <- liftEffect randomHex
       ask
         ( "ask" := "sign"
             ~> "history" := events
@@ -176,6 +237,8 @@ send secrets entry loaded against payload = go 5 [] loaded
             ~> "time" := max now (maybe 0.0 _.view.time top)
             ~> "place" := maybe jsonNull (\l -> encodeJson { group: l.group, head: l.head }) top
             ~> "payload" := payload
+            ~> "histories" := Object.union theirs (maybe Object.empty _.histories top)
+            ~> "random" := [ key, nonce ]
             ~> "tried" := tried
             ~> jsonEmptyObject
         )
@@ -188,18 +251,29 @@ send secrets entry loaded against payload = go 5 [] loaded
           case after, sent of
             Right { recorded: true, loaded: there }, _ -> pure (Right (Right (Just there)))
             Right { loaded: there }, Left t
-              | n > 1 && map _.group top == Just there.group && Array.elem t.error [ "prevNotHead", "notTipSuccessor" ] ->
+              | n > 1 && map _.group top == Just there.group && Array.elem t.error [ "prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem" ] ->
                   Right <$> go (n - 1) (Array.cons made.signed tried) (Just there)
             Left { error: "notAMember" }, _ -> map (map Right) (gone made.signed sent)
-            _, Left t | t.error /= "noAnswer" -> pure (Left t)
+            Right _, Left t | t.error /= "noAnswer" -> pure (Left t)
+            Left _, Left t | not (unsure t) -> pure (Left t)
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
+  -- Nothing is signed on a group that lost actions until the person goes on
+  lost l = map (\_ -> \w -> w.lost.nothingSigned) l.view.missing
+  -- The key of the group is locked for who is let in: their history has theirs
+  letIn actor = case decodeJson payload of
+    Right ({ t: "add", member } :: { t :: String, member :: String }) ->
+      map (map (Object.singleton member)) (memberHistory actor member)
+    _ -> pure (Right Object.empty)
   -- Who left, or was removed meanwhile, has only their own history to see
   gone signed sent =
     (signIn secrets entry >>>= \a -> holds a signed) <#> case _, sent of
       Right true, _ -> Right Nothing
-      _, Left t | t.error /= "noAnswer" -> Left t
+      Right _, Left t | t.error /= "noAnswer" -> Left t
+      Left _, Left t | not (unsure t) -> Left t
       _, _ -> Left notKnown
+  -- no answer, or a server that failed: it may have recorded it before it did
+  unsure t = t.error == "noAnswer" || String.take 7 t.error == "status5"
   notKnown =
     { error: "notKnown"
     , detail: "It is not known whether this was recorded. Read the group again before you repeat it."

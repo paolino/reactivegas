@@ -1,0 +1,13 @@
+Usage: reactivegas group move ADDRESS
+
+Propose to move the group to another server (admins vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The other server, for example https://gas.example.org
+  argument: ADDRESS
+
+Examples:
+  reactivegas group move https://gas.example.org

@@ -27,9 +27,12 @@ data Own
     | NotAChange
     | NoList
     | TooManyLists
+    | TooManyOwnLists
     | NoSecret
     | NotARequest
     | NotAnIdentifier
+    | NotACopy
+    | NotAnAddress
     | DamagedRequest
     | NotYours
     | WrongTime
@@ -37,6 +40,7 @@ data Own
     | OlderChange
     | TooManyCopies
     | NotAllowed
+    | NotStarted
     | TooLarge
     | NotAnEvent
     | NotAQuestion
@@ -44,6 +48,10 @@ data Own
     | HistoryNotBelievable
     | WrongKeys
     | WrongPassword
+    | GroupOfBefore
+    | NewerRules
+    | NoKeyYet
+    | NoKeyFor
     deriving stock (Show, Eq, Enum, Bounded)
 
 -- | The name it is sent with.
@@ -83,9 +91,15 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("adminPresent", "An admin is active: a new one is chosen only when all are silent. Ask that admin.")
         , ("candidateSilent", "This member has been silent. Ask them to run: reactivegas group present, or choose another.")
         , ("madeForAnotherGroup", "This request was made for another group. Ask the person to ask again, for this one.")
+        , ("requestTooLarge", "This request has more keys than a server takes. Ask the person to ask again with one key.")
         , ("notAFounder", "An identity made to join a group cannot create one. Create a group as a new one.")
         , ("alreadyThere", "The group was moved to this address already.")
         , ("movedAway", "This group has moved to another address. Ask an admin for it.")
+        , ("olderRules", "The group already has newer rules for the money. Look with: reactivegas group show")
+        , ("inClear", "This group keeps locked what its members write, and this was not. Check that your program is as new as the server.")
+        , ("notLocked", "This group was made by an older version, and has no key to lock with.")
+        , ("keyNeeded", "Who reads this group changed in the meantime. Try again.")
+        , ("keyNotForThem", "Who reads this group changed in the meantime. Try again.")
         ]
     identity =
         [ ("unexpectedEventKind", "The server did not accept this signature. Check that your program is as new as the server.")
@@ -104,19 +118,21 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("noGroupNamed", "This identity does not say which group it is for. Create it again.")
         , ("notAsKeriWrites", "The server does not read this identity. Check that your program is as new as the server.")
         , ("tooManyWaiting", "This server holds too many identities that are in no group yet. Try again another day, or ask an admin of the group for its link.")
+        , ("tooManyAfterRemoval", "You were removed from this group, and your history there takes no more changes. Ask an admin to add you again.")
         ]
     money =
         [ ("signerNotAdmin", "Only an admin can do this. Ask one.")
         , ("signerNotReferente", "Only the admin who opened the purchase can do this. Ask them.")
         , ("signerNotOwner", "Only the member who made the pledge can do this.")
-        , ("signerIsSubject", "You cannot do this on yourself: ask another admin.")
+        , ("signerIsSubject", "You cannot do this on yourself: ask another admin. If you are the only one, make a member an admin first: reactivegas group make-admin NAME")
         , ("purchaseExists", "A purchase with this name is already open. Choose another name.")
         , ("noSuchPurchase", "There is no open purchase with this name. Look with: reactivegas group show")
         , ("noSuchPledge", "This member has no such pledge in the purchase. Look with: reactivegas group show")
         , ("alreadyPledged", "This member has already pledged to the purchase. Change that pledge instead.")
         , ("amountNotPositive", "The amount must be greater than zero.")
         , ("amountNegative", "The amount cannot be less than zero.")
-        , ("balanceTooLow", "The account does not hold enough. Use a smaller amount, or give an admin more cash first.")
+        , ("memberBalanceTooLow", "That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it, with reactivegas money deposit NAME AMOUNT")
+        , ("balanceTooLow", "The account does not hold enough. Use a smaller amount, or first have an admin other than yourself record more cash on it. A group's only admin first makes a second one, with reactivegas group make-admin NAME")
         , ("commonFundTooLow", "The common fund does not hold enough for every member. Ask for a smaller amount, or wait for a donation.")
         , ("commonFundNegative", "The common fund is negative: money moves again after a donation.")
         , ("purchaseNotPermitted", "The admins have not said yes to paying this purchase. Ask them with: reactivegas purchase ask NAME")
@@ -138,14 +154,24 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("wrongServerName", "The server does not answer to this address. Use the one its members use, or ask whoever runs it to add this name.")
         , ("notYourHistory", "The server shows this history only to the person it belongs to.")
         , ("notInThisGroup", "This identifier was never in this group. Check what you copied.")
+        , ("stillServed", "This server has the group already.")
+        , ("badHistory", "This copy does not hold together: the history of a member was changed. Get the file again.")
+        , ("notOfThisGroup", "This copy does not hold together: it has the history of somebody who is not of this group. Get the file again.")
+        , ("diverges", "This copy tells another story than the one this server kept. Get the file from where the group went on.")
+        , ("badLine", "This copy does not hold together: an action is missing, or breaks the rules. Get the file again.")
+        , ("copyAhead", "The last action of this copy is later than the clock here. Set the clock right.")
+        , ("notMovedHere", "The admins did not move this group to this server.")
         ]
     ofOwn = \case
         NoCopy -> "There is no copy for this name and password. Check both."
         NotAChange -> "The server could not read the copy sent to it. Check that your program is as new as the server."
         NoList -> "The server has no list of your groups yet."
+        TooManyOwnLists -> "This server already keeps fifty lists of groups written by this identity, and takes no more."
         TooManyLists -> "This server keeps no more lists of groups for people who have not signed anything in a group yet. Sign something in a group of yours first."
         NoSecret -> "There is no secret here yet. Create your identity, or bring it here."
         NotARequest -> "This is not a request to join: copy the whole of it."
+        NotACopy -> "This is not a copy of a group."
+        NotAnAddress -> "This is not the address of a server. Write it as people open it, for example https://gas.example.org"
         NotAnIdentifier -> "An identifier has 44 letters and numbers, as it was written for you: this one is cut or mistyped. Ask for it again."
         DamagedRequest -> "This request is damaged. Ask for it again."
         NotYours -> "This is not signed with the present key of that identity. Bring the newest keys here."
@@ -154,6 +180,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         OlderChange -> "The copy was changed from another device meanwhile. Try again."
         TooManyCopies -> "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file."
         NotAllowed -> "On this server a new group is asked for by email. Create it when you are told that you can."
+        NotStarted -> "This file does not start a group here. Check that it is a whole one: get it again from the old server, or from another member."
         TooLarge -> "This is too large for the server. Use shorter names."
         NotAnEvent -> "The server did not understand this action. Check that your program is as new as the server."
         NotAQuestion -> "The page asked something that cannot be answered. Reload it."
@@ -161,3 +188,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         HistoryNotBelievable -> "The server shows a history that does not hold together: do not trust it, and tell whoever runs the server."
         WrongKeys -> "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server."
         WrongPassword -> "This does not open: the password is another one, or the content is damaged."
+        GroupOfBefore -> "This group was made by an older version, which this one does not read."
+        NewerRules -> "The admins chose newer rules for the money, which are not in this program. Get the newer one."
+        NoKeyYet -> "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
+        NoKeyFor -> "What the group writes cannot be locked for one of its members, so nothing was signed. Look at the group again, and tell the others."

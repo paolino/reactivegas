@@ -1,0 +1,308 @@
+{-# LANGUAGE NamedFieldPuns #-}
+
+{- |
+Module      : Reactivegas.Reading
+Description : A group as one of its members reads it, and what they sign
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+What members write is locked with the key of their group. The server judges
+who may sign and who has the key; the money is judged here, where a member
+is, and by every member alike.
+-}
+module Reactivegas.Reading (
+    moneyProgram,
+    fingerprint,
+
+    -- * Reading
+    readerOf,
+    Seen (..),
+    NotCounted (..),
+    Why (..),
+    reason,
+    reasonName,
+    seeGroup,
+    Unreadable (..),
+    unreadable,
+
+    -- * What a member has seen
+    Actions,
+    actionsOf,
+    Missing (..),
+    missingFrom,
+
+    -- * Signing
+    freshFrom,
+    signedAnchor,
+    Unsigned (..),
+) where
+
+import Control.Monad (guard)
+import Data.Aeson (Value, object, (.=))
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encoding (Encoding, encodingToLazyByteString, list, pair, pairs, text)
+import Data.Aeson.Key qualified as Key
+import Data.Aeson.KeyMap qualified as KeyMap
+import Data.Bifunctor (first)
+import Data.ByteString (ByteString)
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as LB
+import Data.List (sortOn)
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust, isNothing, listToMaybe)
+import Data.Set qualified as Set
+import Data.Text (Text)
+import Data.Text qualified as T
+import KelGroups.Group (
+    Action (locking, payload, signer),
+    Chain,
+    Config (rulesVersion),
+    Group (config, lastTime),
+    Locking (content),
+    Move (..),
+    Payload (Add, App, Genesis, Present),
+    actionAnchor,
+    actionDigest,
+    chainActions,
+    chainLocked,
+    head,
+    moveOf,
+ )
+import KelGroups.Kel (MemberKel, currentKeys)
+import KelGroups.Locked (groupKey)
+import KelGroups.Reading (
+    Fresh (..),
+    Program (..),
+    Reader (..),
+    Reading (..),
+    Shown (..),
+    Stopped (..),
+    Unwritten (..),
+    Why (..),
+    found,
+    readAt,
+    readChain,
+    write,
+ )
+import KelGroups.Replay (ReplayError, lineOf)
+import Keri.Crypto.Digest (computeSaid)
+import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
+import Reactivegas.Json (encodeMoney)
+import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), noMoney)
+import Reactivegas.Rules (moneyRules)
+import Prelude hiding (head)
+
+-- | The versions of the money's rules this program has.
+moneyProgram :: Program Money
+moneyProgram =
+    Program
+        { start = noMoney
+        , version = \case
+            1 -> Just moneyRules
+            _ -> Nothing
+        , print' = fingerprint
+        }
+
+{- | What tells one state of the money from another. Every signer locks the
+one they saw into what they sign, so it is the same on every machine: keys in
+order, numbers without a fraction.
+-}
+fingerprint :: Money -> Text
+fingerprint money = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
+  where
+    value =
+        object
+            [ "money" .= encodeMoney money
+            , "pledges"
+                .= [ (purchaseId p, map one (accepted p), map one (pending p))
+                   | p <- purchases money
+                   ]
+            ]
+    one Pledge{pledgeMember, pledgeAmount} = (pledgeMember, pledgeAmount)
+
+canonical :: Value -> Encoding
+canonical = \case
+    Aeson.Object o ->
+        pairs . mconcat $
+            [pair (Key.fromText k) (canonical v) | (k, v) <- sortOn fst (first Key.toText <$> KeyMap.toList o)]
+    Aeson.Array a -> list canonical (foldr (:) [] a)
+    Aeson.String t -> text t
+    v -> Aeson.toEncoding v
+
+-- | A member as the group knows them, with every key they have had.
+readerOf :: Text -> [Seed] -> Reader
+readerOf who seeds =
+    Reader who (Map.fromList [(publicKeyText s, seedBytes s) | s <- seeds])
+
+-- | A group as it is now for one of its members.
+data Seen = Seen
+    { chain :: Chain
+    , reading :: Reading Money
+    -- ^ After the last action
+    , latest :: Group
+    -- ^ Now, with who is silent by now
+    , money :: Money
+    , time :: Integer
+    , notCounted :: [NotCounted]
+    -- ^ Oldest first
+    , comesFrom :: Maybe Text
+    -- ^ Who let the reader in, until somebody else has signed what they saw
+    }
+
+-- | An action that is in the history and counts for nothing.
+data NotCounted = NotCounted
+    { by :: Text
+    , at :: Integer
+    , why :: Why
+    }
+
+{- | What a member has seen of a group: every action, by digest, and when
+it was signed. Oldest first.
+-}
+type Actions = [(Text, Integer)]
+
+actionsOf :: Seen -> Actions
+actionsOf Seen{chain} = [(actionDigest a, moveTime (moveOf a)) | a <- chainActions chain]
+
+-- | Actions somebody had seen, which a group no longer holds.
+data Missing = Missing
+    { missingSince :: Integer
+    -- ^ When the first of them was signed
+    , missingCount :: Int
+    }
+    deriving stock (Eq, Show)
+
+{- | What of the actions seen before is not among those of now. A server put
+back to an older file holds fewer: a group only grows otherwise, and takes
+them all with it where it moves.
+-}
+missingFrom :: Actions -> Actions -> Maybe Missing
+missingFrom before now = case [t | (d, t) <- before, d `Set.notMember` held] of
+    [] -> Nothing
+    times -> Just (Missing (minimum times) (length times))
+  where
+    held = Set.fromList (map fst now)
+
+-- | Why a group cannot be shown.
+data Unreadable
+    = -- | The histories do not hold together
+      NotBelievable ReplayError
+    | -- | A group from before what members write was locked
+      InClear
+    | Unreadable Stopped
+
+unreadable :: Unreadable -> Text
+unreadable = \case
+    NotBelievable e -> T.pack (show e)
+    InClear -> "This group was made by an older version, which this one does not read."
+    Unreadable (TooOld n _) ->
+        "The admins chose newer rules for the money (version "
+            <> T.pack (show n)
+            <> "), which are not in this program. Get the newer one."
+    Unreadable NoKeyYet ->
+        "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
+    Unreadable (Broken _ _) -> "An action of this group breaks the rules."
+
+-- | The group with this identifier and last action, at this time or later.
+seeGroup :: Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Unreadable Seen
+seeGroup me now kels group digest = do
+    chain <- first NotBelievable (lineOf kels group digest)
+    if isNothing (chainLocked chain) then Left InClear else Right ()
+    reading <- first Unreadable (readChain moneyProgram me chain)
+    let time = max now (lastTime (readGroup reading))
+        newest = rulesVersion (config (readGroup reading))
+    (latest, money) <-
+        maybe (Left (Unreadable (TooOld newest digest))) Right $
+            readAt moneyProgram time reading
+    pure
+        Seen
+            { chain
+            , reading
+            , latest
+            , money
+            , time
+            , notCounted =
+                [ NotCounted (signer a) (moveTime (moveOf a)) w
+                | (a, _, NotValid w) <- readShown reading
+                ]
+            , comesFrom = alone (readerId me) [(a, s) | (a, _, s) <- readShown reading]
+            }
+
+-- | Who let somebody in, if nobody else has signed since.
+alone :: Text -> [(Action, Shown)] -> Maybe Text
+alone who actions = do
+    (since, giver) <-
+        listToMaybe
+            [ (later, signer a)
+            | (n, (a, _)) <- reverse (zip [1 ..] actions)
+            , Add x <- [payload a]
+            , x == who
+            , let later = drop n actions
+            ]
+    guard (not (any (\(a, s) -> signer a `notElem` [who, giver] && agrees a s) since))
+    pure giver
+  where
+    -- They signed what they saw, and it is what is read here
+    agrees a = \case
+        NotValid _ -> False
+        _ -> isJust (content (locking a))
+
+reason :: Why -> Text
+reason = \case
+    NotReadable -> "it does not open with the key of the group"
+    SawOther -> "whoever signed it saw other accounts"
+    RulesRefused _ -> "it breaks the rules of the money"
+
+-- | For a program that has its own sentences.
+reasonName :: Why -> Text
+reasonName = \case
+    NotReadable -> "notReadable"
+    SawOther -> "sawOther"
+    RulesRefused _ -> "againstTheRules"
+
+{- | A new key and a new nonce from 56 random bytes, which are never used
+again.
+-}
+freshFrom :: ByteString -> Maybe Fresh
+freshFrom bytes = do
+    guard (B.length bytes == 56)
+    let (key, freshNonce) = B.splitAt 32 bytes
+    freshKey <- groupKey key
+    pure Fresh{freshKey, freshNonce}
+
+-- | Why something is not signed.
+data Unsigned
+    = Unwritten Unwritten
+    | -- | The group exists already, or not yet
+      OutOfPlace
+    deriving stock (Eq, Show)
+
+{- | What to sign for a payload on the group as seen, or on none to found one.
+What concerns the money goes locked, with the state it was chosen on; the
+server sees only that somebody signed.
+-}
+signedAnchor ::
+    Reader ->
+    Map Text MemberKel ->
+    Maybe (Text, Seen) ->
+    Fresh ->
+    Integer ->
+    Payload ->
+    Either Unsigned Value
+signedAnchor me kels here fresh now payload = case (here, payload) of
+    (Nothing, Genesis _) -> do
+        kel <- maybe missing Right (Map.lookup (readerId me) kels)
+        key <- maybe missing Right (listToMaybe (fst (currentKeys kel)))
+        actionAnchor now Nothing payload
+            <$> maybe missing Right (found (readerId me) (readerId me, key) fresh)
+    (Just (group, Seen{chain, reading}), _) -> do
+        let (shown, given) = case payload of
+                App d -> (Present, Just d)
+                _ -> (payload, Nothing)
+            move = Move "" (readerId me) now shown
+        actionAnchor now (Just (group, head chain)) shown
+            <$> first Unwritten (write moneyProgram me kels chain reading fresh move given)
+    _ -> Left OutOfPlace
+  where
+    missing = Left (Unwritten (NoCopyFor [readerId me]))

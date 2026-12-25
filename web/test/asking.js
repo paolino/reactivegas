@@ -12,6 +12,10 @@ async (page, allow, T) => {
   await heading(T.letter.title).waitFor();
   check((await heading(T.entrance.startTitle).count()) === 0, "a group is offered to somebody not allowed");
 
+  // Whoever has talked with the owner already needs no email
+  const shownFirst = (await page.locator("main code").innerText()).trim();
+  await page.getByRole("button", { name: T.group.copyIdentifier, exact: true }).waitFor();
+
   const told = {
     "ask-name": "GAS Lipari & friends",
     "ask-who": "Anna, for twelve families.",
@@ -44,7 +48,9 @@ async (page, allow, T) => {
   await answered;
   await page.getByRole("button", { name: T.letter.lookAgain }).click({ trial: true });
   check((await heading(T.entrance.startTitle).count()) === 0, "a group is offered before the yes");
-  allow(body.trim().split("\n").pop());
+  const asked = body.trim().split("\n").pop();
+  check(asked === shownFirst, "the email has another identifier: " + asked);
+  allow(asked);
   await press(T.letter.lookAgain);
   await heading(T.entrance.startTitle).waitFor();
   await page.locator("select[name=majority]").selectOption("moreThanHalf");

@@ -19,14 +19,15 @@ async (page, T) => {
   const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
   const mine = T.identity.title, first = T.join.already;
   // what is needed rarely is folded away
-  const unfold = (p) =>
-    card(p, mine).locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+  const unfold = (p, title = mine) =>
+    card(p, title).locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
   const said = (p, text) => p.getByRole("status").getByText(text).waitFor();
   const refused = (p, text) => p.getByRole("alert").getByText(text).waitFor();
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
   const open = async (p, where, name, password) => {
+    await unfold(p, where);
     await fill(p, where, "open-name", name);
     await fill(p, where, "open-password", password);
     await press(p, where, T.identity.openCopy);
@@ -36,8 +37,29 @@ async (page, T) => {
     await press(p, T.fund.title, T.fund.donate);
   };
 
+  // Safari forgets what a page stored: the page says so until this browser has
+  // seen the key saved somewhere else
+  const warned = (p) => card(p, mine).getByText(T.identity.mayLose);
+  const warns = (p, when) => warned(p).waitFor().catch(() => {
+    throw new Error(when + ": the page does not say that the browser can lose the identity");
+  });
+  const quiet = (p, when) => warned(p).waitFor({ state: "detached" }).catch(() => {
+    throw new Error(when + ": the page still says that the browser can lose the identity");
+  });
+
+  // whoever one day removes an identity from a browser removes it in one place
+  const storedOnce = async (p, when) => {
+    const [held, again] = await p.evaluate(() => {
+      const all = Object.keys(localStorage).map((name) => name + " " + localStorage.getItem(name)).join("\n");
+      const secrets = Object.keys(localStorage).filter((name) => name.startsWith("secret:")).map((name) => name.slice(7));
+      return [secrets.length, secrets.filter((secret) => all.split(secret).length > 2).length];
+    });
+    check(held > 0 && again === 0, when + ": of " + held + " secrets, " + again + " are stored more than once");
+  };
+
   const computer = await visit(url);
   await press(computer, T.join.title, T.join.button);
+  await warns(computer, "a new identity");
   await computer.locator("select[name=majority]").selectOption("moreThanHalf");
   await computer.locator("input[name=silence]").fill("14");
   await computer.locator("input[name=wait]").fill("3");
@@ -52,6 +74,7 @@ async (page, T) => {
   await fill(computer, mine, "identity-name", "Anna");
   await press(computer, mine, T.identity.leaveCopy);
   await said(computer, T.done.copyLeft);
+  await quiet(computer, "with a copy on the server");
   check((await card(computer, mine).locator("input[name=identity-password]").inputValue()) === "", "the password stays in the page");
   check(!(await computer.evaluate(() => JSON.stringify(localStorage))).includes(words.split(" ")[0]), "the password is kept");
 
@@ -61,6 +84,9 @@ async (page, T) => {
   await refused(phone, T.refusals.noCopy);
   await open(phone, first, " anna", words);
   await said(phone, T.done.identityHere);
+  await quiet(phone, "opened from the copy");
+  await storedOnce(phone, "opened from the copy");
+  await storedOnce(computer, "a copy left");
   await donate(phone);
   await said(phone, T.done.donated);
   await press(computer, T.group.title, T.group.readAgain);
@@ -74,9 +100,8 @@ async (page, T) => {
   await refused(computer, T.problem.differentPasswords);
   await fill(computer, mine, "identity-again", "parola della nonna");
   const save = async () => {
-    const saving = computer.waitForEvent("download");
-    await press(computer, mine, T.identity.saveFile);
-    return (await saving).path();
+    const [saved] = await Promise.all([computer.waitForEvent("download"), press(computer, mine, T.identity.saveFile)]);
+    return saved.path();
   };
   const old = await save();
 
@@ -88,9 +113,10 @@ async (page, T) => {
   await fill(phone, mine, "identity-password", words);
   await press(phone, mine, T.identity.replace);
   await said(phone, T.done.keyReplaced);
+  await quiet(phone, "the key replaced in the copy too");
   await press(computer, T.group.title, T.group.readAgain);
   await donate(computer);
-  await refused(computer, T.refusals.wrongKeys);
+  await refused(computer, T.refusals.notProven);
   await unfold(computer);
   await open(computer, mine, "Anna", words);
   await said(computer, T.done.identityHere);
@@ -101,6 +127,7 @@ async (page, T) => {
   const tablet = await visit(url);
   // the file is chosen with the page's own words, not the browser's
   const choosing = card(tablet, first).locator("input[name=open-file]");
+  await unfold(tablet, first);
   await card(tablet, first).getByText(T.identity.chooseFile, { exact: true }).waitFor();
   await card(tablet, first).getByText(T.identity.noFile, { exact: true }).waitFor();
   const own = await choosing.boundingBox();
@@ -135,6 +162,7 @@ async (page, T) => {
   // a long name stays on a narrow screen, and is forgotten with its input
   const narrow = await visit(url);
   await narrow.setViewportSize({ width: 320, height: 800 });
+  await unfold(narrow, first);
   await narrow.locator("input[name=open-file]").setInputFiles({ name: "IdentitaGruppoAcquistoDellaFamigliaRossi.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await narrow.getByText("IdentitaGruppoAcquistoDellaFamigliaRossi.json").waitFor();
   const wide = await narrow.evaluate(() => document.documentElement.scrollWidth);
@@ -188,6 +216,7 @@ async (page, T) => {
   // the copy is gone when it is deleted
   await press(computer, mine, T.identity.deleteCopy);
   await said(computer, T.done.copyDeleted);
+  await warns(computer, "the copy deleted, and the key in no file");
   const last = await visit(url);
   await open(last, first, "Anna", words);
   await refused(last, T.refusals.noCopy);
@@ -207,10 +236,52 @@ async (page, T) => {
   });
   await press(computer, mine, T.identity.replace);
   await refused(computer, T.problem.copyWithoutKey);
+  await warns(computer, "the new key in no copy");
   await leave(computer);
   await said(computer, T.done.copyLeft);
+  await quiet(computer, "the new key in the copy");
   await open(last, first, "Anna", words);
   await said(last, T.done.identityHere);
-  for (const p of [computer, phone, tablet, next, last]) await p.context().close();
+  // a file alone; and the browser is asked once to keep what the page stored,
+  // where asking puts no question to the person
+  const made = async (options) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, ...options });
+    context.setDefaultTimeout(15000);
+    await context.addInitScript(() => {
+      const count = () => localStorage.setItem("test-persist", 1 + Number(localStorage.getItem("test-persist") || 0));
+      if (navigator.storage) navigator.storage.persist = async () => (count(), false);
+    });
+    const p = await context.newPage();
+    await p.goto(url);
+    await press(p, T.join.title, T.join.button);
+    await warns(p, "a new identity");
+    const asked = await p.evaluate(() => [!!navigator.storage, /Firefox\//.test(navigator.userAgent), Number(localStorage.getItem("test-persist") || 0)]);
+    return { p, storage: asked[0], firefox: asked[1], asked: asked[2] };
+  };
+  const solo = await made({});
+  check(solo.asked === (solo.storage && !solo.firefox ? 1 : 0), "the browser was asked to keep the identity " + solo.asked + " times");
+  const fox = await made({ userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0" });
+  check(fox.asked === 0, "where asking opens a question the page asked " + fox.asked + " times");
+  const saving = async () => {
+    await unfold(solo.p);
+    await fill(solo.p, mine, "identity-password", "parola della nonna");
+    await fill(solo.p, mine, "identity-again", "parola della nonna");
+    await Promise.all([solo.p.waitForEvent("download"), press(solo.p, mine, T.identity.saveFile)]);
+  };
+  await saving();
+  await quiet(solo.p, "saved to a file");
+  await solo.p.reload();
+  await card(solo.p, mine).waitFor();
+  await solo.p.locator(".busy").waitFor({ state: "detached" });
+  check((await warned(solo.p).count()) === 0, "the saved file is forgotten when the page is opened again");
+  await unfold(solo.p);
+  await press(solo.p, mine, T.identity.replace);
+  await said(solo.p, T.done.keyReplaced);
+  await warns(solo.p, "the key replaced after the file");
+  await saving();
+  await quiet(solo.p, "the new key saved to a file");
+  await storedOnce(solo.p, "two keys saved to a file");
+
+  for (const p of [computer, phone, tablet, next, last, solo.p, fox.p]) await p.context().close();
   return "one identity, by the server and by a file";
 }

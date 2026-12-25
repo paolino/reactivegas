@@ -1,0 +1,17 @@
+Usage: reactivegas backup --data FILE --to FOLDER
+
+Copy everything your server keeps, while it runs
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The file the server keeps, as given to serve
+  option: --data FILE
+  env: REACTIVEGAS_DATA FILE
+
+  Folder to write the copy in, made if absent; an earlier copy is never written over
+  option: --to FOLDER
+
+Examples:
+  reactivegas backup --data group.db --to backup-2026-12-24

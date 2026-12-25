@@ -21,7 +21,7 @@ import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry, Home, Place)
 import Reactivegas.Home as Home
 import Reactivegas.Rules (Trouble, ask, randomHex)
-import Reactivegas.Server (announce, history, see, signIn, wrongKeys)
+import Reactivegas.Server (announce, answered, history, signIn, wrongKeys)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 
 type Listed = { list :: String, time :: Number }
@@ -106,11 +106,13 @@ data Standing = Member | NotMember | Unsent | Unknown Trouble
 
 derive instance Eq Standing
 
+-- | Where somebody stands is the server's word: only a member is answered. The
+-- | group is not read for it, which takes long for a large one.
 standing :: Array String -> Entry -> Aff Standing
 standing secrets entry =
   signIn secrets entry >>= case _ of
     Left t -> pure (told t)
-    Right actor -> see actor <#> case _ of
+    Right actor -> answered actor <#> case _ of
       Right _ -> Member
       Left t -> told t
   where

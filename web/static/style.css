@@ -20,7 +20,10 @@ p { margin: .35rem 0; overflow-wrap: anywhere; }
 section { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; margin: 0 0 1rem; }
 .note, .busy { color: var(--soft); font-size: .92rem; }
 .big { font-size: 1.8rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0; }
-.trouble, .said { padding: .6rem .8rem; border-radius: .5rem; position: sticky; top: .5rem; z-index: 1; }
+.answers { position: sticky; top: .5rem; z-index: 1; max-height: 33vh; overflow-y: auto; }
+/* scrolled past: it stays where it stood, at the top of the page */
+.answers.passed { position: static; max-height: none; }
+.trouble, .said { padding: .6rem .8rem; border-radius: .5rem; }
 .trouble { background: var(--bad-paper); color: var(--bad); }
 .said { background: var(--good-paper); }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; margin-top: .6rem; }
@@ -45,3 +48,12 @@ summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 
 summary .who { font-weight: 600; overflow-wrap: anywhere; }
 summary .note { grid-column: 1 / -1; }
 .proposal { border-top: 1px solid var(--line); padding: .5rem 0; }
+.group-name { font-size: 1.3rem; margin: 0 0 .6rem; }
+/* a request is long and nobody reads it: it is copied with the button under it */
+code.request { max-height: 6rem; overflow-y: auto; }
+/* what moved the money, and the purchases that are over: one block a line */
+.past { list-style: none; margin: 0; padding: 0; }
+.past li { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; border-top: 1px solid var(--line); padding: .5rem 0; }
+.past .what { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.past .amount { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.past .after { grid-column: 2; text-align: right; }

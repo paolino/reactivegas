@@ -12,6 +12,9 @@ async (page, past, loader, sweeping, people, T) => {
     await idle(w);
   };
   const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
+  // what is paid is part of the button and of the answer
+  const paying = new RegExp("^" + T.purchase.pay(""));
+  const paid = new RegExp("^" + T.done.paid("\n").split("\n")[0]);
   const again = (w) => press(w, card(w, T.group.title), T.group.readAgain);
   const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
@@ -127,11 +130,19 @@ async (page, past, loader, sweeping, people, T) => {
   // on plain http from another computer) or refusing
   const copyRequest = (w) => press(w, card(w, T.account.outside), T.groups.copyRequest);
   const fede = await person("fede");
-  await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  // only Chromium lets a test read the clipboard back: elsewhere it is what
+  // the browser took from the page
+  const readsBack = fede.p.context().browser().browserType().name() === "chromium";
+  if (readsBack) await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
   const request = await ask(fede, dinas);
+  await fede.p.evaluate(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = (text) => write(text).then(() => void (window.taken = text));
+  });
   await copyRequest(fede);
   await said(fede, T.done.requestCopied);
-  same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
+  same(await fede.p.evaluate(() => window.taken), request, "what the clipboard took");
+  if (readsBack) same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
   for (const [how, clipboard] of [
     ["absent", () => Object.defineProperty(navigator, "clipboard", { value: undefined })],
     ["refusing", () => (navigator.clipboard.writeText = () => Promise.reject(new Error("no")))],
@@ -187,8 +198,8 @@ async (page, past, loader, sweeping, people, T) => {
   await beans().getByText(T.purchase.voting).waitFor();
   await press(gina, beans(), T.vote.yes);
   await beans().getByText(T.purchase.votedYes).waitFor();
-  await press(gina, beans(), T.purchase.pay);
-  await said(gina, T.done.paid);
+  await press(gina, beans(), paying);
+  await said(gina, paid);
 
   check(problems.length === 0, JSON.stringify(problems));
   await close();

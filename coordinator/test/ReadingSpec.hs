@@ -1,0 +1,239 @@
+module ReadingSpec (
+    spec,
+
+    -- * A world to sign in
+    World,
+    Person,
+    anna,
+    bruno,
+    person,
+    joining,
+    idOf,
+    together,
+    with,
+    later,
+    sees,
+    anchorOf',
+    record,
+    put,
+    signs,
+    cheats,
+    right,
+) where
+
+import Control.Monad (forM_)
+import Data.Aeson (Value)
+import Data.Bifunctor (first)
+import Data.ByteString qualified as B
+import Data.Foldable (for_)
+import Data.Map.Strict qualified as Map
+import Data.Maybe (fromJust)
+import Data.Text (Text)
+import Data.Text qualified as T
+import KelGroups.App (AppRules (..))
+import KelGroups.Group (Config (..), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor)
+import KelGroups.Kel (MemberKel, appendInteraction, kelPrefix, replayKel, tip)
+import KelGroups.Reading (Fresh, Program (..), write)
+import KelGroups.Vote.Types (Ballot (..))
+import Reactivegas.Changes
+import Reactivegas.Identity
+import Reactivegas.Json (encodeEvent)
+import Reactivegas.Money
+import Reactivegas.Reading
+import Reactivegas.Waiting (electionsStall)
+import Reactivegas.Walk (walk)
+import Test.Hspec hiding (pending)
+
+-- | Anna's group, with Bruno in it, as the histories a server has.
+data World = World
+    { kels :: Map.Map Text MemberKel
+    , end :: Text
+    , count :: Integer
+    }
+
+data Person = Person {secret :: Secret, tag :: Text, inception' :: MemberKel}
+
+spec :: Spec
+spec = describe "a group read by its members" $ do
+    it "is the same money for everybody" $ do
+        let w = busy
+        moneyOf anna w `shouldBe` moneyOf bruno w
+        fmap (balance (idOf bruno) . accounts) (moneyOf anna w) `shouldBe` Right 400
+        fmap commonFund (moneyOf anna w) `shouldBe` Right 100
+
+    it "does not sign what the rules of the money refuse" $
+        anchorOf anna (Withdraw (idOf bruno) 1) together `shouldSatisfy` either (T.isInfixOf "Refused") (const False)
+
+    it "counts for nothing, alike for everybody, what an altered program signs" $ do
+        let honest = signs anna (Deposit (idOf bruno) 700) together
+            greedy = cheats bruno moneyProgram{version = const (Just anything)} honest
+            mistaken = cheats bruno moneyProgram{version = const (Just anything), print' = const "other accounts"} honest
+        forM_ [(greedy, "it breaks the rules of the money"), (mistaken, "whoever signed it saw other accounts")] $ \(w, said) -> do
+            forM_ [anna, bruno] $ \who -> do
+                moneyOf who w `shouldBe` moneyOf anna honest
+                fmap (map (\n -> (by n, reason (why n))) . notCounted) (sees who w) `shouldBe` Right [(idOf bruno, said)]
+            -- and the others go on
+            fmap (balance (idOf bruno) . accounts) (moneyOf bruno (signs anna (Deposit (idOf bruno) 1) w))
+                `shouldBe` Right 701
+
+    it "has the same fingerprint on every machine" $
+        fmap fingerprint (moneyOf bruno busy) `shouldBe` Right "FNvgu0wAROl7Xz1JRx_5qzMN_GQE1_vw0YCPTt-FQdB3"
+
+    it "keeps what the admins began voting on, when a pledge changes after" $ do
+        let voted = signs anna (CastBallot "q" Assent) (signs anna (AskBound "q" (ClosePermission "oil")) pledged)
+            raised = signs anna (CorrectPledge (idOf bruno) "oil" 400) voted
+        fmap (Map.lookup "oil" . votedTotals) (changed anna raised) `shouldBe` Right (Just 300)
+        fmap pledgesChanged (changed bruno raised)
+            `shouldBe` Right [PledgeChange "oil" (idOf anna) 300 400]
+        -- the buyer changed nothing of their own
+        fmap pledgesChanged (changed anna raised) `shouldBe` Right []
+        -- and the member has seen it once they sign again
+        fmap pledgesChanged (changed bruno (signs bruno (MakePledge (idOf bruno) "rice" 1) (signs anna (OpenPurchase "rice") raised)))
+            `shouldBe` Right []
+
+    it "leaves the members the silence less the wait and five minutes to approve an election" $
+        for_ [(659, 360), (660, 360), (661, 360), (720, 360), (360, 360), (1209600, 259200)] $ \(silence, wait) -> do
+            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = 1}
+                three = put anna (Add (idOf carla)) (with [carla] (togetherWith settings))
+                proposed = put bruno (Propose (Elect (idOf bruno))) (later (silence + 1) three)
+                -- Carla approves this long after Bruno, who is proposed, last signed
+                elected after = fmap chosen (changed anna (later (wait + 1000) approved))
+                  where
+                    approved = put carla (Approve (end proposed)) (later (after - 1) proposed)
+                left = silence - wait - 300
+            electionsStall settings `shouldBe` (left <= 0)
+            if left > 0
+                then (elected left, elected (left + 1)) `shouldBe` (Right [idOf bruno], Right [])
+                else elected 1 `shouldBe` Right []
+
+    it "tells who the members chose as an admin, until the reader signs again" $ do
+        let quiet = later 90000 together
+            proposed = put bruno (Propose (Elect (idOf bruno))) quiet
+            chose = later 4000 (put bruno (Approve (end proposed)) proposed)
+        fmap chosen (changed anna proposed) `shouldBe` Right []
+        fmap chosen (changed anna chose) `shouldBe` Right [idOf bruno]
+        fmap chosen (changed bruno chose) `shouldBe` Right [idOf bruno]
+        fmap chosen (changed bruno (signs bruno (Donate 1) chose))
+            `shouldBe` Right []
+
+    it "tells who did not count when a vote passed" $ do
+        let two = put anna (Approve (end proposed)) proposed
+            proposed = put anna (Propose (Grant (idOf bruno))) pledged
+            asked = signs anna (AskBound "q" (ClosePermission "oil")) two
+            alone = signs anna (CastBallot "q" Assent) asked{count = count asked + 90000}
+            both = signs bruno (CastBallot "q" Assent) (signs anna (CastBallot "q" Assent) asked)
+        fmap (Map.lookup "oil" . votedWithout) (changed anna alone) `shouldBe` Right (Just [idOf bruno])
+        fmap (Map.lookup "oil" . votedWithout) (changed anna both) `shouldBe` Right Nothing
+
+    it "still tells it when the vote passed with time and somebody acted since" $ do
+        let two = put anna (Approve (end proposed)) proposed
+            proposed = put anna (Propose (Grant (idOf bruno))) pledged
+            voted = signs anna (CastBallot "q" Assent) (signs anna (AskBound "q" (ClosePermission "oil")) two)
+            meanwhile = signs anna (Donate 1) voted{count = count voted + 50000}
+            after = signs anna (Donate 1) meanwhile{count = count meanwhile + 40000}
+        fmap (Map.lookup "oil" . votedWithout) (changed anna meanwhile) `shouldBe` Right Nothing
+        fmap (Map.lookup "oil" . votedWithout) (changed anna after) `shouldBe` Right (Just [idOf bruno])
+  where
+    busy =
+        signs bruno (MakePledge (idOf bruno) "oil" 300)
+            . signs anna (OpenPurchase "oil")
+            . signs anna (Donate 100)
+            $ signs anna (Deposit (idOf bruno) 700) together
+    moneyOf who = fmap money . sees who
+    changed who = fmap (\seen -> changesOf (idOf who) (latest seen) (walk seen)) . sees who
+    pledged =
+        signs anna (AcceptPledge (idOf bruno) "oil")
+            . signs bruno (MakePledge (idOf bruno) "oil" 300)
+            . signs anna (OpenPurchase "oil")
+            $ signs anna (Deposit (idOf bruno) 700) together
+    anything = (fromJust (version moneyProgram 1)){appJudge = \_ _ _ _ s -> Right s}
+
+anna, bruno, carla :: Person
+anna = person 1 "aa" Found
+bruno = person 2 "bb" (Join (idOf anna))
+carla = person 3 "cc" (Join (idOf anna))
+
+person :: Int -> Text -> Purpose -> Person
+person n t purpose =
+    Person s t (right (replayKel (fromJust (identityFor purpose Nothing [s] t)) []))
+  where
+    s = fromJust (secretFromBytes (B.replicate 32 (fromIntegral n)))
+
+idOf :: Person -> Text
+idOf = kelPrefix . inception'
+
+seedsOf :: Person -> [Seed]
+seedsOf p = keysFor [secret p] (tag p)
+
+-- | Somebody who asked to join the group of this member.
+joining :: Person -> Purpose
+joining = Join . idOf
+
+-- | The same world with the histories of these people too.
+with :: [Person] -> World -> World
+with people w@World{kels} =
+    w{kels = Map.union kels (Map.fromList [(idOf p, inception' p) | p <- people])}
+
+-- | This many seconds pass with nobody signing.
+later :: Integer -> World -> World
+later seconds w@World{count} = w{count = count + seconds}
+
+right :: (Show e) => Either e a -> a
+right = either (error . show) id
+
+together :: World
+together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
+
+togetherWith :: Config -> World
+togetherWith settings = put anna (Add (idOf bruno)) (put anna (Genesis settings) nobody)
+  where
+    nobody = World (Map.fromList [(idOf p, inception' p) | p <- [anna, bruno]]) "" 1
+
+sees :: Person -> World -> Either Text Seen
+sees p World{kels, end, count} =
+    first unreadable (seeGroup (readerOf (idOf p) (seedsOf p)) (1000 + count) kels (idOf anna) end)
+
+fresh :: World -> Fresh
+fresh World{count} = fromJust (freshFrom (B.replicate 56 (fromIntegral count)))
+
+-- | What an honest program signs, or why it does not.
+anchorOf' :: Person -> Payload -> World -> Either Text Value
+anchorOf' p payload w@World{kels, end, count} = do
+    here <- if end == "" then pure Nothing else Just . (idOf anna,) <$> sees p w
+    first (T.pack . show) $
+        signedAnchor (readerOf (idOf p) (seedsOf p)) kels here (fresh w) (1000 + count) payload
+
+anchorOf :: Person -> Event -> World -> Either Text Value
+anchorOf p = anchorOf' p . App . encodeEvent
+
+-- | Nothing here refuses it: the histories are taken as a server gives them.
+record :: Person -> Value -> World -> World
+record p anchor World{kels, count} =
+    World{kels = Map.insert (idOf p) kel kels, end = tip kel, count = count + 1}
+  where
+    old = kels Map.! idOf p
+    kel = right (appendInteraction old (fromJust (interaction (seedsOf p) anchor old)))
+
+put :: Person -> Payload -> World -> World
+put p payload w = record p (right (anchorOf' p payload w)) w
+
+signs :: Person -> Event -> World -> World
+signs p = put p . App . encodeEvent
+
+-- | Bruno's program takes 90 from the group.
+cheats :: Person -> Program Money -> World -> World
+cheats p program w@World{kels, end, count} = record p (actionAnchor time (Just (idOf anna, end)) Present locking) w
+  where
+    time = 1000 + count
+    Seen{chain, reading} = right (sees p w)
+    locking =
+        right $
+            write
+                program
+                (readerOf (idOf p) (seedsOf p))
+                kels
+                chain
+                reading
+                (fresh w)
+                (Move "" (idOf p) time Present)
+                (Just (encodeEvent (Withdraw (idOf p) 9000)))

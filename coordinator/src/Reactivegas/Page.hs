@@ -11,22 +11,34 @@ asked here, by one JSON question with one JSON answer. The answer is
 @{"ok": ..}@ or @{"error": <name>, "detail": <sentence>}@.
 
 > {"ask": "refusals"}
-> {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n}
+> {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
+>  "identity": .., "secrets": [..], "tag": .., "movedTo": <address> | null}
+> {"ask": "place", "written": ..}
+> {"ask": "copy", "copy": <text>, "holds": <digest>, "now": n}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
 >  "vouching": {"group": .., "tag": .., "history": [<event>]} | null}
 > {"ask": "replace", "secrets": [..], "tag": .., "history": [<event>]}
 > {"ask": "sign", "history": [<event>], "secrets": [..], "tag": .., "time": n,
->  "place": {"group": .., "head": ..} | null, "payload": <group payload>}
+>  "place": {"group": .., "head": ..} | null, "payload": <group payload>,
+>  "histories": {<id>: [<event>]}, "random": [<64 hex>, <64 hex>]}
 > {"ask": "prove", "secrets": [..], "tag": .., "host": .., "reader": ..,
 >  "challenge": .., "attempt": n}
 
-@see@ checks every history from its first event and replays the group and
-its money; with @"signed": <digest>@ it also says, as @recorded@, whether
-that event is part of what it replayed. @identity@, @request@, @replace@ and
+@see@ checks every history from its first event, replays the group and opens
+what its members wrote for the identity that asks. What counts for nothing is
+@notCounted@, and @comesFrom@ is who let them in, until somebody else signs.
+With @"signed": <digest>@ it also says, as @recorded@, whether
+that event is part of what it replayed. Its @movedTo@ is where the group is
+opened now, if the server says that it moved and its admins voted that
+address; a server that says anything else is not believed. @place@ reads the
+address of a server as people write it, and @copy@ replays a whole group from
+its copy, says where its admins put it, and whether it has an action.
+@identity@, @request@, @replace@ and
 @sign@ answer with a signed event to be posted and its digest as @signed@.
 @replace@ gives the next rotation towards the newest secret, and no event once
-the identity is there. @sign@ takes the digests of earlier attempts as
+the identity is there. @sign@ locks what concerns the money, on the group as these histories have it;
+to let somebody in they hold theirs too. It takes the digests of earlier attempts as
 @tried@: if the history holds one, that one is the answer, with no event.
 Otherwise the new event takes its place in the history, which can never hold
 both. @prove@ signs a challenge of the server with one of the keys the
@@ -36,6 +48,9 @@ An admin reads a request to join, and checks its introduction:
 
 > {"ask": "asked", "request": .., "group": ..}
 > {"ask": "introduced", "request": .., "history": [<event>], "members": [..]}
+
+@asked@ gives back the request's first event too, which is sent before adding:
+the server may have given its place to another since.
 
 > {"ask": "holds", "identity": .., "history": [<event>], "signed": <digest>}
 
@@ -61,7 +76,7 @@ module Reactivegas.Page (
     encodeGroup,
 ) where
 
-import Control.Monad (forM, unless, when)
+import Control.Monad (forM, guard, unless, when)
 import Data.Aeson (
     ToJSON (toJSON),
     Value (Null),
@@ -69,44 +84,56 @@ import Data.Aeson (
     encode,
     object,
     withObject,
+    (.!=),
     (.:),
     (.:?),
     (.=),
  )
 import Data.Aeson.Encoding (encodingToLazyByteString)
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.Types (Pair, Parser, parseEither)
 import Data.Bifunctor (first)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy (ByteString)
+import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (asum)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (listToMaybe)
+import Data.Maybe (isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
-import KelGroups.App (AppRules)
+import KelGroups.Address (addressText)
+import KelGroups.App (AppRefusal (..))
+import KelGroups.Copy (Copy (copyGroup), StartRefusal (..))
 import KelGroups.Group (
-    Group (config, groupRoster, lastTime, proposals),
+    Group (config, groupRoster, proposals),
     Payload (..),
     Proposal (..),
     Roster (..),
-    actionAnchor,
+    awaited,
     decodePayload,
     encodePayload,
+    mayApprove,
     presentAdmins,
     silentMembers,
+    viewOf,
  )
+import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
-import KelGroups.Replay (advanceTo, replayGroup)
+import KelGroups.Reading (Stopped (Broken, TooOld), Unwritten (..))
+import KelGroups.Reading qualified as Reading (Stopped (NoKeyYet))
+import KelGroups.Vote.State (VoteState (openQuestions))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
+import Reactivegas.Changes qualified as Changes
 import Reactivegas.Identity (
     Purpose (..),
+    holdsKey,
     identityFor,
     interaction,
     keysFor,
@@ -117,10 +144,16 @@ import Reactivegas.Identity (
  )
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
-import Reactivegas.Money (Money)
+import Reactivegas.Money (Departure (..), Money (votes), Pledge (..), departure)
+import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
+import Reactivegas.Movements qualified as Movements
+import Reactivegas.Reading
 import Reactivegas.Request
-import Reactivegas.Rules (moneyRules)
-import Reactivegas.Sentences (Own (..), ownName, sentences)
+import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
+import Reactivegas.Sentences qualified as Sentences
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
+import Reactivegas.Walk (Step, walk)
+import Reactivegas.Whole qualified as Whole
 
 -- | A question that cannot be answered: a name and a sentence.
 data Trouble = Trouble Text Text
@@ -141,27 +174,69 @@ parse :: Value -> Parser (Either Trouble Value)
 parse = withObject "question" $ \o -> do
     ask <- o .: "ask"
     case ask :: Text of
+        "electionTime" -> do
+            silence <- o .: "silence"
+            wait <- o .: "wait"
+            pure $ pure (toJSON (electionTime silence wait))
         "see" -> do
             group <- o .: "group"
             headDigest <- o .: "head"
             histories <- o .: "histories"
             asked <- o .: "now"
             mine <- o .:? "signed"
+            who <- o .: "identity"
+            keys <- keysOf o
+            served <- o .:? "movedTo"
+            before <- o .:? "remembered" .!= []
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
-                state <-
-                    first (Trouble (ownName GroupNotBelievable) . T.pack . show) $
-                        replayGroup rules kels group headDigest
-                let now = max asked (lastTime (fst state))
+                seen <- seenBy (readerOf who keys) asked kels group headDigest
+                let voted = Group.place (latest seen)
+                    steps = walk seen
+                    changes = Changes.changesOf who (latest seen) steps
+                unless (isNothing served || served == fmap addressText voted) $ Left moved
                 pure $
                     encodeGroup
-                        now
-                        (advanceTo rules now state)
+                        who
+                        seen
+                        steps
                         ( maybe
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
                             (mine :: Maybe Text)
+                            <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
+                               , "actions" .= actionsOf seen
+                               , -- A server the group left has rightly less
+                                 "missing" .= (gone <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
+                               ]
+                            <> [ "votedTotals" .= Changes.votedTotals changes
+                               , "votedWithout" .= Changes.votedWithout changes
+                               , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
+                               , "stopped" .= map stoppedProposal (Changes.stopped changes)
+                               , "chosen" .= Changes.chosen changes
+                               , "rulesChanged" .= Changes.rulesChanged changes
+                               ]
                         )
+        "place" -> do
+            written <- o .: "written"
+            pure $ case Whole.placeOf written of
+                Left _ -> Left (refused NotAnAddress)
+                Right there ->
+                    Right $ object ["address" .= addressText there, "url" .= Whole.urlOf there]
+        "copy" -> do
+            body <- o .: "copy"
+            asked <- o .: "now"
+            action <- o .:? "holds"
+            pure $ do
+                whole <- first notWhole (Whole.checked asked (LB.fromStrict (encodeUtf8 body)))
+                let there = Group.place (Whole.state whole)
+                pure $
+                    object
+                        [ "group" .= copyGroup (Whole.copy whole)
+                        , "holds" .= maybe True (`Whole.holds` whole) action
+                        , "address" .= fmap addressText there
+                        , "movedTo" .= fmap Whole.urlOf there
+                        ]
         "identity" -> do
             secrets <- secretsOf o
             tag <- o .: "tag"
@@ -195,10 +270,13 @@ parse = withObject "question" $ \o -> do
                 asked <- named NotARequest (readRequest text)
                 when (requestGroup asked /= group) . Left $
                     Trouble "madeForAnotherGroup" "This request is to join another group."
+                unless (fits asked) . Left $
+                    Trouble "requestTooLarge" "This request has more keys than a server takes."
                 who <- named DamagedRequest (newcomer group asked)
                 pure $
                     object
                         [ "identity" .= who
+                        , "event" .= wire (requestEvent asked)
                         , "introducedBy"
                             .= fmap
                                 ( \i ->
@@ -249,14 +327,21 @@ parse = withObject "question" $ \o -> do
                         )
             tried <- maybe [] id <$> o .:? "tried"
             payload <- o .: "payload" >>= either fail pure . decodePayload
+            histories <- maybe Map.empty id <$> o .:? "histories"
+            fresh <- o .: "random" >>= traverse bytes >>= maybe (fail "random: two are needed") pure . freshFrom . B.take 56 . B.concat
             pure $ do
                 kel <- history events
                 case filter (`elem` digests kel) (tried :: [Text]) of
                     there : _ -> pure (object ["event" .= Null, "signed" .= there])
                     [] -> do
-                        event <-
-                            maybe wrongKeys Right $
-                                interaction secrets (actionAnchor time place payload) kel
+                        others <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
+                        if holdsKey secrets kel then Right () else wrongKeys
+                        let me = readerOf (kelPrefix kel) secrets
+                            kels = Map.insert (kelPrefix kel) kel others
+                        here <- forM place $ \(group, headDigest) ->
+                            (group,) <$> seenBy me time kels group headDigest
+                        anchor <- first unsigned (signedAnchor me kels here fresh time payload)
+                        event <- maybe wrongKeys Right (interaction secrets anchor kel)
                         pure $
                             object
                                 [ "event" .= wire event
@@ -319,7 +404,41 @@ parse = withObject "question" $ \o -> do
         "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where
-    rules = moneyRules :: AppRules Money
+    stoppedProposal Changes.Gone{Changes.goneMutation, Changes.goneProposer, Changes.goneWhy} =
+        object $
+            [ "change" .= encodePayload (Propose goneMutation)
+            , "proposer" .= goneProposer
+            , "pointless" .= case goneWhy of
+                Changes.Pointless _ -> True
+                _ -> False
+            ]
+                <> case goneWhy of
+                    Changes.ProposerGone x -> reasonFor "notMember" (Just x)
+                    Changes.ProposerNotAdmin x -> reasonFor "notAdmin" (Just x)
+                    Changes.AdminCounts x -> reasonFor "adminCounts" (Just x)
+                    Changes.Pointless m -> pointless m
+                    Changes.NotDone -> reasonFor "notDone" Nothing
+    pledgeChange c =
+        object
+            [ "purchase" .= Changes.purchase c
+            , "by" .= Changes.changedBy c
+            , "from" .= Changes.was c
+            , "to" .= Changes.became c
+            ]
+    seenBy me now kels group headDigest =
+        first notRead (seeGroup me now kels group headDigest)
+    notRead e = Trouble (notReadName e) (unreadable e)
+    notReadName = \case
+        NotBelievable _ -> ownName GroupNotBelievable
+        InClear -> ownName GroupOfBefore
+        Unreadable (TooOld _ _) -> ownName NewerRules
+        Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
+        Unreadable (Broken _ _) -> ownName GroupNotBelievable
+    unsigned = \case
+        Unwritten (Unread stopped) -> notRead (Unreadable stopped)
+        Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
+        Unwritten (NoCopyFor who) -> Trouble (ownName NoKeyFor) (T.intercalate ", " who)
+        OutOfPlace -> Trouble (ownName NotAQuestion) "the group is there already, or not yet"
     wrongKeys :: Either Trouble a
     wrongKeys =
         Left (Trouble (ownName WrongKeys) "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server.")
@@ -328,6 +447,22 @@ parse = withObject "question" $ \o -> do
     wrongPassword =
         Left (Trouble (ownName WrongPassword) "This does not open: the password is another one, or the content is damaged.")
     named own = first (Trouble (ownName own))
+    refused own = Trouble (ownName own) (sentenceFor (ownName own) "")
+    moved = Trouble (ownName GroupNotBelievable) "the server says that the group has moved where its admins did not vote"
+    -- The names the group server gives the same refusals
+    notWhole = \case
+        Whole.Unreadable -> refused NotACopy
+        Whole.InClear _ -> because "badLine"
+        Whole.Broken why -> because $ case why of
+            StillServed -> "stillServed"
+            BadHistory _ -> "badHistory"
+            NotOfThisGroup _ -> "notOfThisGroup"
+            Diverges _ -> "diverges"
+            BadLine _ -> "badLine"
+            CopyAhead -> "copyAhead"
+            NotMovedHere _ -> "notMovedHere"
+    because name = Trouble name (sentenceFor name "")
+    gone Missing{missingSince, missingCount} = object ["since" .= missingSince, "count" .= missingCount]
     madeFields event =
         [ "identity" .= eventPrefix (Keri.event event)
         , "event" .= wire event
@@ -386,12 +521,22 @@ wire :: SignedEvent -> Value
 wire =
     either error id . eitherDecode . encodingToLazyByteString . encodeSignedEvent
 
--- | A group and its money at a time, for pages and scripts.
-encodeGroup :: Integer -> (Group, Money) -> [Pair] -> Value
-encodeGroup now (g, m) more =
+-- | Why a change can change nothing any more, and who it is about.
+pointless :: Moot -> [Pair]
+pointless = \case
+    NotAMemberAnyMore x -> reasonFor "notMember" (Just x)
+    NotAnAdminAnyMore x -> reasonFor "notAdmin" (Just x)
+    AnAdminAlready x -> reasonFor "alreadyAdmin" (Just x)
+
+reasonFor :: Text -> Maybe Text -> [Pair]
+reasonFor name who = ["why" .= name, "who" .= who]
+
+-- | A group and its money at a time, as one identity reads them.
+encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
+encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} steps more =
     object $
         more
-            <> [ "time" .= now
+            <> [ "time" .= time
                , "members" .= members (groupRoster g)
                , "admins" .= admins (groupRoster g)
                , "silent" .= silentMembers g
@@ -399,11 +544,85 @@ encodeGroup now (g, m) more =
                , "rules" .= encodePayload (Genesis (config g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
+               , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
+               , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
+               , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
+               , "comesFrom" .= comesFrom
+               , "movements" .= map movement (movements past)
+               , "over" .= map ended (over past)
                ]
   where
-    proposal Proposal{proposalId, proposer, mutation, approvals, due} =
+    past = Movements.historyFrom steps
+    short Lacking{missing, toVote, uncounted, shortfall} =
+        object
+            [ "missing" .= missing
+            , "toVote" .= toVote
+            , "uncounted" .= uncounted
+            , "noHolds" .= case shortfall of
+                Just (NoHolds who) -> who
+                _ -> []
+            , "silentCanReturn" .= case shortfall of
+                Just (SilentCanReturn who) -> who
+                _ -> []
+            ]
+    leaving (Departure account cash cancelled pledges) =
+        object
+            [ "account" .= account
+            , "cash" .= cash
+            , "purchases" .= cancelled
+            , "pledged" .= [object ["purchase" .= c, "amount" .= v] | (c, v) <- pledges]
+            ]
+    movement Movement{movedAt, movedBy, cause, entries} =
+        object $
+            [ "time" .= movedAt
+            , "by" .= movedBy
+            , "lines" .= [object ["account" .= account, "amount" .= amount, "after" .= balanceAfter] | Line{account, amount, balanceAfter} <- entries]
+            ]
+                <> happened cause
+    -- the names by which the page says what happened
+    happened = \case
+        Deposited -> named "deposit" Nothing Nothing Nothing
+        Withdrawn -> named "withdrawal" Nothing Nothing Nothing
+        Donated -> named "donation" Nothing Nothing Nothing
+        Shared -> named "share" Nothing Nothing Nothing
+        Pledged p -> named "pledge" (Just p) Nothing Nothing
+        PledgeChanged p -> named "pledgeChanged" (Just p) Nothing Nothing
+        PledgeRefused p -> named "pledgeRefused" (Just p) Nothing Nothing
+        PurchaseCancelled p why -> named "cancelled" (Just p) (Just (cancelledBy why)) Nothing
+        CashTaken who how -> named "cashTaken" Nothing (Just (lost how)) (Just who)
+        AccountToFund who how -> named "accountToFund" Nothing (Just (lost how)) (Just who)
+    named what purchase why who =
+        [ "what" .= (what :: Text)
+        , "purchase" .= (purchase :: Maybe Text)
+        , "why" .= (why :: Maybe Text)
+        , "who" .= (who :: Maybe Text)
+        ]
+    cancelledBy = \case
+        ByBuyer -> "buyer"
+        ByVote -> "vote"
+        BuyerGone how -> lost how
+    lost = \case
+        LeftGroup -> "left"
+        RemovedFromGroup -> "removed"
+        NotAdminAnyMore -> "notAdmin"
+    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
+        object
+            [ "purchase" .= overPurchase
+            , "buyer" .= boughtBy
+            , "time" .= overAt
+            , "by" .= overBy
+            , "why" .= case outcome of
+                Paid -> Nothing
+                Cancelled why -> Just (cancelledBy why :: Text)
+            , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
+            ]
+    proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object
             [ "proposal" .= proposalId
+            , "mayApprove" .= mayApprove reader g p
+            , "awaited" .= awaited g p
+            , "othersDecide" .= othersDecide reader g p
+            , "moot" .= fmap (object . pointless) (moot g mutation)
             , "proposer" .= proposer
             , "change" .= encodePayload (Propose mutation)
             , "approvals" .= approvals
