@@ -21,6 +21,7 @@ module Reactivegas.Identity (
     Seed,
     seedFromBytes,
     newSeed,
+    seedBytes,
     seedText,
     readSeed,
 
@@ -51,6 +52,7 @@ module Reactivegas.Identity (
     signWith,
     signedText,
     signedByKey,
+    keysReplaced,
     publicKeyText,
 ) where
 
@@ -109,6 +111,10 @@ seedFromBytes bytes = do
 seedText :: Seed -> Text
 seedText (Seed KeyPair{secretKey}) =
     TE.decodeUtf8 (convertToBase Base16 (convert secretKey :: ByteString))
+
+-- | The 32 bytes a copy of a group's key is opened with.
+seedBytes :: Seed -> ByteString
+seedBytes (Seed KeyPair{secretKey}) = convert secretKey
 
 readSeed :: Text -> Maybe Seed
 readSeed =
@@ -194,6 +200,21 @@ signedByKey key text given = fromMaybe False $ do
     pure True
   where
     right = either (const Nothing) Just
+
+{- | The keys an identity had before those in use, the latest first: at most
+sixteen, which are the last eight times it was given a new secret. A stranger
+can make a history of thousands of keys, and trying them all would keep a
+server busy.
+-}
+keysReplaced :: MemberKel -> [Text]
+keysReplaced kel =
+    filter (`notElem` now) . take 16 . drop (length now) . concatMap keysOf . reverse $ kelEvents kel
+  where
+    now = fst (currentKeys kel)
+    keysOf e = case event e of
+        Inception InceptionData{keys} -> keys
+        Rotation RotationData{keys} -> keys
+        _ -> []
 
 {- | The first event of an identity, committing to the key after it. The
 introduction is the digest of what shows who this is, if anything does.

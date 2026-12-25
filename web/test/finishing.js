@@ -6,14 +6,16 @@ async (page, past, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, idle, person, create, ask, join, close } = people(browser, url, T, problems);
+  const { card, again, idle, person, create, ask, join, close } = people(browser, url, T, problems);
   const press = async (w, where, name) => {
     await where.getByRole("button", { name, exact: true }).first().click();
     await idle(w);
   };
   const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
-  const again = (w) => press(w, card(w, T.group.title), T.group.readAgain);
-  const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
+  // what is paid is part of the button and of the answer
+  const paying = new RegExp("^" + T.purchase.pay(""));
+  const paid = new RegExp("^" + T.done.paid("\n").split("\n")[0]);
+    const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
   const fund = (w) => card(w, T.fund.title).locator(".big").innerText();
   const check = (ok, what) => {
@@ -91,7 +93,7 @@ async (page, past, loader, sweeping, people, T) => {
     await w.p.goto(`${url}/#group=${orphans}`);
     await w.p.reload();
     await idle(w);
-    await press(w, card(w, T.account.title), T.account.present);
+    await press(w, card(w, T.account.presentTitle), T.account.present);
   };
   const approve = (w) => card(w, T.proposals.title).getByRole("button", { name: T.proposals.approve });
   await here(bea);
@@ -125,13 +127,25 @@ async (page, past, loader, sweeping, people, T) => {
 
   // copy says it copied only when it did: the clipboard is there, absent (as
   // on plain http from another computer) or refusing
-  const copyRequest = (w) => press(w, card(w, T.account.outside), T.groups.copyRequest);
+  const copyRequest = async (w) => {
+    // the way by hand is folded away
+    await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await press(w, card(w, T.invite.waiting), T.groups.copyRequest);
+  };
   const fede = await person("fede");
-  await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
+  // only Chromium lets a test read the clipboard back: elsewhere it is what
+  // the browser took from the page
+  const readsBack = fede.p.context().browser().browserType().name() === "chromium";
+  if (readsBack) await fede.p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: url });
   const request = await ask(fede, dinas);
+  await fede.p.evaluate(() => {
+    const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = (text) => write(text).then(() => void (window.taken = text));
+  });
   await copyRequest(fede);
   await said(fede, T.done.requestCopied);
-  same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
+  same(await fede.p.evaluate(() => window.taken), request, "what the clipboard took");
+  if (readsBack) same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
   for (const [how, clipboard] of [
     ["absent", () => Object.defineProperty(navigator, "clipboard", { value: undefined })],
     ["refusing", () => (navigator.clipboard.writeText = () => Promise.reject(new Error("no")))],
@@ -166,6 +180,7 @@ async (page, past, loader, sweeping, people, T) => {
   await deposit("50");
   await open("rice");
   await pledge("rice", "20");
+  await card(gina, "rice").locator("summary").click();
   await card(gina, "rice").getByRole("textbox", { name: T.purchase.newAmount }).fill("15");
   await press(gina, card(gina, "rice"), T.purchase.changeThis);
   await said(gina, T.done.pledgeChanged);
@@ -187,8 +202,8 @@ async (page, past, loader, sweeping, people, T) => {
   await beans().getByText(T.purchase.voting).waitFor();
   await press(gina, beans(), T.vote.yes);
   await beans().getByText(T.purchase.votedYes).waitFor();
-  await press(gina, beans(), T.purchase.pay);
-  await said(gina, T.done.paid);
+  await press(gina, beans(), paying);
+  await said(gina, paid);
 
   check(problems.length === 0, JSON.stringify(problems));
   await close();

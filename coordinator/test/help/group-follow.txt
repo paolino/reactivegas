@@ -1,0 +1,17 @@
+Usage: reactivegas group follow [--server URL] [--copy FILE]
+
+Go on with the group on the server it moved to
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Where the group is now, if its old server is gone (default: where the admins moved it)
+  option: --server URL
+
+  A copy of the group, if its old server is gone (default: the one the old server gives)
+  option: --copy FILE
+
+Examples:
+  reactivegas group follow
+  reactivegas group follow --server https://gas.example.org --copy choir.group

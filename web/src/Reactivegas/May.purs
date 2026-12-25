@@ -9,6 +9,7 @@ module Reactivegas.May
   , owner
   , pledge
   , accept
+  , empty
   , pay
   , cancel
   , close
@@ -18,7 +19,6 @@ module Reactivegas.May
   , returnShare
   , leave
   , elect
-  , approve
   ) where
 
 import Prelude
@@ -27,7 +27,7 @@ import Data.Array as Array
 import Data.Int (toNumber)
 import Data.Maybe (Maybe(..))
 import Foreign.Object as Object
-import Reactivegas.Model (Proposal, Purchase, View, at, closing, decided, isAdmin, questionsOn)
+import Reactivegas.Model (Purchase, View, at, closing, decided, isAdmin, questionsOn)
 
 -- | The button is there; or this is not for this person to do; or it would be,
 -- | and the page says what is missing in its place.
@@ -38,10 +38,13 @@ data Offer
 
 data Missing
   = PledgesWaiting
+  | CancelWaiting
   | FundNegative
   | FundShort Number
   | LastAdmin
   | EmptyAccount
+  | EmptyAccountAdmin
+  | EmptyAccountOnlyAdmin
   | NobodyElse
   | NothingHeld
 
@@ -62,8 +65,24 @@ pledge :: View -> String -> Purchase -> Offer
 pledge v me p
   | not (Array.elem me v.members) || Object.member me p.accepted || Object.member me p.pending = NotYours
   | v.money.stalled = Lacking FundNegative
-  | at me v.money.accounts <= 0.0 = Lacking EmptyAccount
+  | at me v.money.accounts <= 0.0 = Lacking (emptied v me)
   | otherwise = Offered
+
+-- | Nobody records their own cash: what an empty account needs depends on who
+-- | has it.
+emptied :: View -> String -> Missing
+emptied v me
+  | not (isAdmin v me) = EmptyAccount
+  | v.admins == [ me ] = EmptyAccountOnlyAdmin
+  | otherwise = EmptyAccountAdmin
+
+-- | Whether all that is missing is money on one's own account.
+empty :: Offer -> Boolean
+empty = case _ of
+  Lacking EmptyAccount -> true
+  Lacking EmptyAccountAdmin -> true
+  Lacking EmptyAccountOnlyAdmin -> true
+  _ -> false
 
 accept :: View -> String -> Purchase -> Offer
 accept v me p
@@ -83,7 +102,7 @@ pay v me p
 cancel :: View -> String -> Purchase -> Offer
 cancel v me p
   | not (owner v me p) = NotYours
-  | not (Object.isEmpty p.pending) = Lacking PledgesWaiting
+  | not (Object.isEmpty p.pending) = Lacking CancelWaiting
   | otherwise = Offered
 
 -- | After a no, any admin returns every pledge, the waiting ones too.
@@ -149,15 +168,3 @@ elect v me candidate =
     && not (isAdmin v candidate)
     && (candidate == me || not (Array.elem candidate v.silent))
     && Array.null (presentAdmins v me)
-
--- | Admins decide, members elect; one's own proposal only when nobody else who
--- | votes on it is there.
-approve :: View -> String -> Proposal -> Boolean
-approve v me p =
-  not (Array.elem me p.approvals) && (p.proposer /= me || Array.null others) &&
-    if election then Array.elem me v.members && Array.null (presentAdmins v me)
-    else isAdmin v me
-  where
-  election = map _.t p.change.mutation == Just "elect"
-  others = Array.delete me
-    (if election then Array.difference v.members v.silent else v.presentAdmins)

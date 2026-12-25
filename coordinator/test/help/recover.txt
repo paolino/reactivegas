@@ -1,0 +1,21 @@
+Usage: reactivegas recover COPY --data FILE --server URL
+
+Start a group on your server from a copy, if its old server is gone
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The file written by group download
+  argument: COPY
+
+  The file the server keeps, as given to serve
+  option: --data FILE
+  env: REACTIVEGAS_DATA FILE
+
+  Address of the server, for example https://gas.example.org
+  option: --server URL
+  env: REACTIVEGAS_SERVER URL
+
+Examples:
+  reactivegas recover choir.group --data group.db --server http://localhost:8080

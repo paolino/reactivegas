@@ -1,0 +1,10 @@
+Usage: reactivegas purchase history 
+
+The purchases that are over, latest first
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas purchase history

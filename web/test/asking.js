@@ -12,6 +12,10 @@ async (page, allow, T) => {
   await heading(T.letter.title).waitFor();
   check((await heading(T.entrance.startTitle).count()) === 0, "a group is offered to somebody not allowed");
 
+  // Whoever has talked with the owner already needs no email
+  const shownFirst = (await page.locator("main code").innerText()).trim();
+  await page.getByRole("button", { name: T.group.copyIdentifier, exact: true }).waitFor();
+
   const told = {
     "ask-name": "GAS Lipari & friends",
     "ask-who": "Anna, for twelve families.",
@@ -44,15 +48,20 @@ async (page, allow, T) => {
   await answered;
   await page.getByRole("button", { name: T.letter.lookAgain }).click({ trial: true });
   check((await heading(T.entrance.startTitle).count()) === 0, "a group is offered before the yes");
-  allow(body.trim().split("\n").pop());
+  const asked = body.trim().split("\n").pop();
+  check(asked === shownFirst, "the email has another identifier: " + asked);
+  allow(asked);
   await press(T.letter.lookAgain);
   await heading(T.entrance.startTitle).waitFor();
-  await page.locator("select[name=majority]").selectOption("moreThanHalf");
-  await page.locator("input[name=silence]").fill("14");
-  await page.locator("input[name=wait]").fill("3");
+  for (const [question, answer] of [
+    [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
+  ])
+    await page.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
   await press(T.entrance.create);
+  await press(T.parts.group);
   await heading(T.members.title).waitFor();
 
+  await press(T.parts.you);
   await press(T.group.another);
   await heading(T.letter.title).waitFor();
   check((await heading(T.entrance.startTitle).count()) === 0, "a second group is offered");

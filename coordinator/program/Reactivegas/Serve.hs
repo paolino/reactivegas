@@ -12,54 +12,103 @@ module Reactivegas.Serve (
     serve,
 ) where
 
-import Control.Exception (bracket)
+import Control.Exception (bracket, catch, handle, throwIO)
+import Control.Monad (when)
+import Data.IORef (newIORef, readIORef, writeIORef)
+import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe)
+import Data.String (fromString)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Access (defaultLimits, newAccess)
 import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
+import KelGroups.Reading (nothingInClear)
 import KelGroups.Server (kelApp)
-import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, staticApp)
+import Network.Wai (pathInfo, requestMethod)
+import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssMaxAge, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
-import Reactivegas.Limits (upTo)
-import Reactivegas.Rules (moneyRules)
+import Reactivegas.Limits (largest, upTo)
+import Reactivegas.Proof (sayWhy)
+import Reactivegas.Request (largestStep)
+import System.Directory (doesFileExist, makeAbsolute)
 import System.Environment (getExecutablePath)
+import System.Exit (die)
 import System.FilePath (takeDirectory, (</>))
-import System.IO (hFlush, stdout)
+import System.IO (BufferMode (..), hSetBuffering, stdout)
+import System.IO.Error (ioeGetErrorString)
+import WaiAppStatic.Types (MaxAge (NoCache), ssUseHash)
 
 {- | Serve the groups of one file. A member signs the name they reach the
 server under, and only these names are taken: the ones given, or else the
 loopback names of the port.
 -}
-serve :: Int -> FilePath -> Maybe FilePath -> Maybe Text -> [Text] -> IO ()
-serve port db web contact given = do
+serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> [Text] -> IO ()
+serve port listen db web contact given = do
     program <- getExecutablePath
+    -- Read at once by who keeps the server running
+    hSetBuffering stdout LineBuffering
+    path <- makeAbsolute db
+    new <- not <$> doesFileExist db
+    listening <- newIORef False
     let page = fromMaybe (takeDirectory (takeDirectory program) </> "share/reactivegas/web") web
         clock = floor <$> getPOSIXTime
         names = if null given then loopback else map T.toLower given
+        -- A copy of a group is measured where it is let in
+        small app req
+            | requestMethod req == "POST" && pathInfo req == ["groups"] = app req
+            | pathInfo req == ["kel"] = upTo largestStep app req
+            | otherwise = upTo largest app req
         -- A browser and the commands leave port 80 out
         loopback =
             [ name
             | host <- ["localhost", "127.0.0.1", "[::1]"]
             , name <- (host <> ":" <> T.pack (show port)) : [host | port == 80]
             ]
+        at = case listen of
+            Nothing -> ""
+            Just address -> " of " <> address <> if address `elem` everywhere then "" else " only"
+        everywhere = ["0.0.0.0", "::", "*", "*4", "*6"]
         settings =
-            Warp.setPort port . flip Warp.setBeforeMainLoop Warp.defaultSettings $ do
-                putStrLn ("Listening on port " <> show port <> ", keeping the group in " <> db)
-                putStrLn ("Members reach it as " <> T.unpack (T.intercalate ", " names))
-                hFlush stdout
+            maybe id (Warp.setHost . fromString) listen
+                . Warp.setPort port
+                . flip Warp.setBeforeMainLoop Warp.defaultSettings
+                $ do
+                    writeIORef listening True
+                    putStrLn ("Listening on port " <> show port <> at <> ", keeping the group in " <> path)
+                    when new $
+                        putStrLn "This file is new: the server starts with no group. If there should be some, stop it and give --data the file that holds them."
+                    putStrLn ("Members reach it as " <> T.unpack (T.intercalate ", " names))
+        cannotListen e = do
+            already <- readIORef listening
+            when already $ throwIO e
+            die $
+                "Cannot listen on "
+                    <> fromMaybe "this computer" listen
+                    <> ", port "
+                    <> show port
+                    <> ": "
+                    <> ioeGetErrorString e
     access <- newAccess defaultLimits (`elem` names) clock
-    bracket (openMemberKels moneyRules clock db) closeMemberKels $ \kels ->
+    bracket (openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
-            Warp.runSettings settings . upTo largest . copies . asked $
-                kelApp access kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
-
-{- | A signed action is about one kilobyte. This leaves room for long names
-and many keys.
--}
-largest :: Int
-largest = 65536
+            handle cannotListen . Warp.runSettings settings . small . copies . asked . sayWhy kels $
+                kelApp access kels (Just (staticApp (pageFiles page)))
+  where
+    -- A browser asks each time whether its copy of the page still holds,
+    -- and what says so is the content: every build dates its files alike
+    pageFiles page =
+        (defaultFileServerSettings page)
+            { ssListing = Nothing
+            , ssUseHash = True
+            , ssMaxAge = NoCache
+            }
+    -- Said for whoever starts the server; anything else is as it was
+    notRead e
+        | "refuses to open" `isInfixOf` show e =
+            die $
+                db <> " is not read by this version: an older one made it, or it is damaged. Start with a new file (--data), or go on with the version that made it. (" <> ioeGetErrorString e <> ")"
+        | otherwise = throwIO (e :: IOError)

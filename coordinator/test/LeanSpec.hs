@@ -69,8 +69,14 @@ play (World g s) m = do
                 g
                 m
     money <-
-        first (ByMoney . refusalClass) $ applyStep moneyRules m stepped s
+        first (ByMoney . ruleRefused . refusalClass) $ applyStep moneyRules m stepped s
     pure (World (Group.stepGroup stepped) money)
+  where
+    -- The program says one of the rules' reasons in two ways, by whose
+    -- account is short
+    ruleRefused = \case
+        "memberBalanceTooLow" -> "balanceTooLow"
+        name -> name
 
 {- | The state as the model writes it: the money, where an account that
 holds nothing is absent, and who is in the group.

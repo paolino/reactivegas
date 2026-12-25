@@ -1,0 +1,18 @@
+Usage: reactivegas money history [--fund | MEMBER]
+
+What moved your account, latest first
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  What moved the common fund
+  switch: --fund
+
+  Whose account: a name you gave, or the first letters of an identifier (default: yours)
+  argument: MEMBER
+
+Examples:
+  reactivegas money history
+  reactivegas money history bruno
+  reactivegas money history --fund

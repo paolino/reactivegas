@@ -45,26 +45,17 @@ async (page, words, sweeping, loader) => {
 
   // a refusal on the page is said again in the language chosen
   await italian.getByRole("button", { name: it.join.button }).click();
-  // the chosen voting rule can be read whole on a phone, in both languages
-  const rule = italian.locator("select[name=majority]");
-  await rule.waitFor();
+  // the answers about a group can be read whole on a phone, in both languages
+  const answers = italian.locator(".choices button");
+  await answers.first().waitFor();
   const cut = [];
   for (const T of [it, en]) {
     await choose(italian, T.code);
     for (const width of [320, 360, 390]) {
       await italian.setViewportSize({ width, height: 844 });
-      for (const value of ["moreThanHalf", "twoThirds", "everyone"]) {
-        await rule.selectOption(value);
-        const fits = await rule.evaluate((select) => {
-          const style = getComputedStyle(select);
-          const ink = document.createElement("canvas").getContext("2d");
-          ink.font = style.fontSize + " " + style.fontFamily;
-          // the arrow takes its place beside the words
-          const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 24;
-          return ink.measureText(select.selectedOptions[0].text).width <= room;
-        });
-        if (!fits) cut.push(T.code + " " + width + " " + value);
-      }
+      cut.push(...await answers.evaluateAll((all, at) => all
+        .filter((b) => b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > innerWidth)
+        .map((b) => at + " " + b.textContent), T.code + " " + width));
     }
   }
   check(cut.length === 0, "cut short: " + cut.join(", "));
@@ -90,5 +81,115 @@ async (page, words, sweeping, loader) => {
   check(left.length === 0, "the same in Italian as in English: " + left.join(", "));
 
   for (const p of [italian, french]) await p.context().close();
-  return "the browser's language, a switch that is remembered, and every sentence in both";
+
+  // a browser that cannot run the page is told so: not a blank page, and not a
+  // page that fails at the first thing asked of it
+  const unable = {
+    // WebAssembly switched off
+    "without WebAssembly": async (context) => context.addInitScript(() => delete window.WebAssembly),
+    // older than what the rules are built with, and than the page's own script
+    "too old": async (context) => {
+      await context.addInitScript(() => (WebAssembly.validate = () => false));
+      await context.route("**/index.js", (route) => route.fulfill({ contentType: "text/javascript", body: "let ) = ;" }));
+    },
+  };
+  const told = {
+    "en-GB": "This browser cannot run Reactivegas",
+    "it-IT": "Questo browser non può far funzionare Reactivegas",
+  };
+  for (const [which, make] of Object.entries(unable))
+    for (const [locale, sentence] of Object.entries(told)) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale });
+      context.setDefaultTimeout(8000);
+      await make(context);
+      const p = await context.newPage();
+      await p.goto(url);
+      await p.getByText(sentence).waitFor().catch(() => {
+        throw new Error("a browser " + which + " is not told in " + locale);
+      });
+      await p.getByText("Safari 16.4").waitFor();
+      check((await p.getByRole("button").count()) === 0, "a browser " + which + " is offered something to press");
+      await context.close();
+    }
+
+  // WebKit now and then cannot read back what was put together in the browser:
+  // the rules' answers must not depend on it
+  const unread = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB" });
+  unread.setDefaultTimeout(8000);
+  await unread.addInitScript(() => (Blob.prototype.text = () =>
+    Promise.reject(new DOMException("The I/O read operation failed.", "NotReadableError"))));
+  const reader = await unread.newPage();
+  await reader.goto(url);
+  await reader.getByRole("button", { name: en.join.button }).click();
+  await reader.getByRole("heading", { name: en.identity.title, exact: true }).waitFor();
+  await reader.locator(".busy").waitFor({ state: "detached" });
+  const alerts = await reader.getByRole("alert").allInnerTexts();
+  check(alerts.length === 0, "where nothing can be read back the page says: " + alerts.join(" "));
+  await unread.close();
+
+  // WebKit now and then stops the rules' program where the same question,
+  // asked again, is answered: it is asked once more, and only for that
+  const crashing = async (times, error) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB" });
+    context.setDefaultTimeout(8000);
+    const p = await context.newPage();
+    const warnings = [];
+    p.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    await p.goto(url);
+    await p.getByRole("button", { name: en.join.button }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+    // from here on, the next question crashes
+    await p.evaluate(([times, error]) => {
+      const instantiate = WebAssembly.instantiate;
+      let left = times;
+      window.crashed = 0;
+      WebAssembly.instantiate = async (...args) => {
+        const instance = await instantiate(...args);
+        if (left === 0) return instance;
+        left--;
+        const _start = () => {
+          window.crashed++;
+          throw new (error === "crash" ? WebAssembly.RuntimeError : Error)("made to crash");
+        };
+        return { exports: { memory: instance.exports.memory, _start } };
+      };
+    }, [times, error]);
+    for (const field of ["identity-password", "identity-again"])
+      await p.locator(`input[name=${field}]`).fill("parola della nonna");
+    const saved = p.waitForEvent("download", { timeout: 8000 }).then(() => true, () => false);
+    await p.getByRole("button", { name: en.identity.saveFile }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+    const alerts = await p.getByRole("alert").allInnerTexts();
+    const answer = { saved: alerts.length === 0 && (await saved), alerts, crashed: await p.evaluate(() => window.crashed), warnings };
+    await context.close();
+    return answer;
+  };
+  const once = await crashing(1, "crash");
+  check(once.saved && once.crashed === 1, "after one crash of the rules the page says: " + once.alerts.join(" "));
+  check(once.warnings.length === 1 && once.warnings[0].startsWith("The rules program crashed"),
+    "the crash is not told: " + once.warnings.join(" "));
+  const twice = await crashing(2, "crash");
+  check(twice.alerts.length === 1 && twice.crashed === 2, "after two crashes: " + twice.crashed + " tries, " + twice.alerts.join(" "));
+  const other = await crashing(1, "another error");
+  check(other.alerts.length === 1 && other.crashed === 1 && other.warnings.length === 0, "another error is tried again");
+
+  // a server that fails is not a server that lies
+  for (const [status, T] of [[500, en], [507, it]]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T === en ? "en-GB" : "it-IT" });
+    context.setDefaultTimeout(8000);
+    const p = await context.newPage();
+    await p.route("**/copies/**", (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" }));
+    await p.goto(url);
+    await p.getByRole("button", { name: T.join.button }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+    await p.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+    await p.locator("input[name=open-name]").fill("Anna");
+    await p.locator("input[name=open-password]").fill("parola della nonna");
+    await p.getByRole("button", { name: T.identity.openCopy }).click();
+    await p.getByRole("alert").getByText(T.refusals.status500).waitFor().catch(async () => {
+      throw new Error("a server answering " + status + " makes the page say: " + (await p.getByRole("alert").allInnerTexts()).join(" "));
+    });
+    await context.close();
+  }
+  return "the browser's language, a switch that is remembered, every sentence in both, and a browser that cannot is told";
 }

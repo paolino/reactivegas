@@ -1,9 +1,9 @@
 # Three people in three browser profiles, from election to refund; one person
 # with one identity in several browsers; one who asks for a group on a server
-# that gives them on request; and what the page must be able to finish: against
-# the program
-# as it is released: the one built here, or the one named in
-# REACTIVEGAS.
+# that gives them on request; what is locked for the members; a group moved
+# from the one server to the other; and what the page must be able to finish:
+# against the program as it is released: the one built here, or the one named
+# in REACTIVEGAS.
 {
   pkgs,
   reactivegas,
@@ -15,13 +15,29 @@
   languages,
   sweep,
   carrying,
+  locked,
+  moving,
+  waiting,
+  moved,
+  newcomer,
+  told,
+  decides,
+  typing,
+  quicker,
+  arriving,
+  parts,
+  inviting,
+  changing,
   people,
+  # Chromium alone is what every check runs; the other engines need them all
+  browsers ? pkgs.playwright-driver.browsers-chromium,
 }:
 let
   run = pkgs.writeText "browser-journey.js" ''
     const fs = require("fs");
     const { execFileSync } = require("child_process");
-    const { chromium } = require("${pkgs.playwright-test}/lib/node_modules/playwright");
+    const playwright = require("${pkgs.playwright-test}/lib/node_modules/playwright");
+    const engine = process.env.ENGINE || "chromium";
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
@@ -30,18 +46,82 @@ let
     const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
     const people = eval(fs.readFileSync("${people}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
+    const locked = eval(fs.readFileSync("${locked}", "utf8"));
+    const moving = eval(fs.readFileSync("${moving}", "utf8"));
+    const waiting = eval(fs.readFileSync("${waiting}", "utf8"));
+    const moved = eval(fs.readFileSync("${moved}", "utf8"));
+    const newcomer = eval(fs.readFileSync("${newcomer}", "utf8"));
+    const told = eval(fs.readFileSync("${told}", "utf8"));
+    const decides = eval(fs.readFileSync("${decides}", "utf8"));
+    const typing = eval(fs.readFileSync("${typing}", "utf8"));
+    const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
+    const arriving = eval(fs.readFileSync("${arriving}", "utf8"));
+    const parts = eval(fs.readFileSync("${parts}", "utf8"));
+    const inviting = eval(fs.readFileSync("${inviting}", "utf8"));
+    const changing = eval(fs.readFileSync("${changing}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
       execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
         "--home", folder + "/" + who, ...args]).toString();
+    const cli = (who, ...args) =>
+      execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
+    // The command line two minutes from now, to read what will have happened
+    const later = (who, ...args) =>
+      execFileSync("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]).toString();
     const allow = (identifier) =>
       execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
+    // More people ask to join a group than it has places for
+    const flood = (code) => async (group) => {
+      const run = require("util").promisify(require("child_process").execFile);
+      for (let i = 0; i < 210; i += 10)
+        await Promise.all([...Array(10).keys()].map((n) => run("${reactivegas}/bin/reactivegas",
+          ["--home", folder + "/stranger-" + code + (i + n), "join", "--server", open.replace(/\/$/, ""), "--group", group])));
+    };
+    // No more journeys run at once than there are cores to carry their pages: a
+    // wait for the page is then about the page, not about the queue for a core.
+    // Firefox and WebKit work several times slower on a password: half as many
+    const atOnce = Math.max(2, Math.floor(require("os").availableParallelism() / (engine === "chromium" ? 1 : 2)));
+    // All of them end before the browsers close: a failure is told as it was
+    const inTurn = async (journeys) => {
+      const ended = [];
+      let next = 0;
+      const turn = async () => {
+        while (next < journeys.length) {
+          const i = next++, [name, run] = journeys[i], began = Date.now();
+          ended[i] = await run().then((line) => ({ line }), (reason) => ({ reason }));
+          console.log(name + ("reason" in ended[i] ? " failed after " : " took ") + Math.round((Date.now() - began) / 1000) + " s");
+          if ("reason" in ended[i]) console.log(String(ended[i].reason.stack).slice(0, 2000));
+        }
+      };
+      await Promise.all(Array.from({ length: atOnce }, turn));
+      for (const one of ended) if ("reason" in one) throw one.reason;
+      return ended.map((one) => one.line);
+    };
     (async () => {
       // a browser each: two runs sharing one would share its clipboard
       const browsers = {};
+      // what the page's console said of a crash of the rules' program, which
+      // it got over: not a problem, and not to be lost
+      const crashed = [];
       try {
-        for (const code of ["en", "it"]) browsers[code] = await chromium.launch({ channel: "chromium" });
+        for (const code of ["en", "it"]) {
+          browsers[code] = await playwright[engine].launch(engine === "chromium" ? { channel: "chromium" } : {});
+          const newContext = browsers[code].newContext.bind(browsers[code]);
+          browsers[code].newContext = async ({ arriving = false, ...options } = {}) => {
+            const context = await newContext(options);
+            // A page looks for news by itself every so often. Only the journey
+            // about that wants it: in the others news come when they are read
+            if (!arriving) await context.addInitScript(() => {
+              const every = setInterval;
+              window.setInterval = (act, ms, ...more) => ms === 5000 ? 0 : every(act, ms, ...more);
+            });
+            context.on("console", (m) => m.type() === "warning" && m.text().startsWith("The rules program crashed")
+              && !m.text().includes("made to crash") && crashed.push(m.text()));
+            return context;
+          };
+        }
         // the page's own words, to find what it shows
         const source = await (await fetch(open + "words.js")).text();
         const { speaking } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
@@ -51,25 +131,51 @@ let
           await page.goto(address);
           return page;
         };
-        // the journeys share no group: the same ones in each language, side by side
-        const inLanguage = async (code) => {
-          const words = speaking(code);
-          const done = await Promise.all([
-            journey(await visit(open, code), people, words).then((r) => JSON.stringify(r)),
-            carrying(await visit(open, code), words),
-            asking(await visit(onRequest, code), allow, words),
-            finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
-            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
-          ]);
-          return done.map((line) => code + ": " + line).join("\n");
+        // Each on a page opened when its turn comes. The journeys share no group,
+        // and each runs once in each language.
+        const journeys = (code) => {
+          const words = speaking(code), loader = fs.readFileSync("${loader}", "utf8");
+          const at = (address) => visit(address, code);
+          return {
+            journey: async () => JSON.stringify(await journey(await at(open), people, words)),
+            carrying: async () => carrying(await at(open), words),
+            locked: async () => locked(await at(open), people, words),
+            asking: async () => asking(await at(onRequest), allow, words),
+            moving: async () => moving(await at(open), onRequest, allow, people, words),
+            waiting: async () => waiting(await at(open), flood(code), people, words),
+            moved: async () => moved(await at(open), people, words),
+            finishing: async () => finishing(await at(open), past, loader, sweep, people, words),
+            offers: async () => offers(await at(open), loader, sweep, people, words),
+            newcomer: async () => newcomer(await at(open), onRequest, people, words),
+            told: async () => told(await at(open), onRequest, allow, past, cli, later, people, words),
+            decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
+            typing: async () => typing(await at(open), people, words),
+            quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
+            arriving: async () => arriving(await at(open), people, words),
+            parts: async () => parts(await at(open), people, words),
+            inviting: async () => inviting(await at(open), people, words),
+            changing: async () => changing(await at(open), past, cli, people, words),
+          };
         };
-        const said = await Promise.all([
-          inLanguage("en"),
-          inLanguage("it"),
-          languages(await visit(open, "en"), { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8")),
-        ]);
+        // The longest first, as timed on four cores, so that none is left to
+        // run alone at the end
+        const longest = [
+          "offers", "finishing", "decides", "quicker", "journey", "told", "carrying",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "arriving", "parts", "inviting", "locked", "asking",
+        ];
+        const each = { en: journeys("en"), it: journeys("it") };
+        // JOURNEYS names the only ones to run
+        const only = process.env.JOURNEYS?.split(" ");
+        const said = await inTurn([
+          ...longest.flatMap((name) =>
+            ["en", "it"].map((code) => [code + " " + name, async () => code + ": " + await each[code][name]()])),
+          ["languages", async () => languages(await visit(open, "en"),
+            { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8"))],
+        ].filter(([name]) => !only || only.includes(name.split(" ").pop())));
         console.log(said.join("\n"));
       } finally {
+        console.log(engine + ": the rules program crashed and was asked again " + crashed.length + " times");
+        for (const one of crashed) console.log("  " + one);
         await Promise.all(Object.values(browsers).map((browser) => browser.close()));
       }
     })().catch((e) => {
@@ -88,7 +194,14 @@ pkgs.writeShellApplication {
     reactivegas
   ];
   text = ''
-    export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers-chromium}
+    export PLAYWRIGHT_BROWSERS_PATH=${browsers}
+    # WebKit draws through EGL, which a machine without a display has not got
+    if [ "''${ENGINE:-}" = webkit ]; then
+      export __EGL_VENDOR_LIBRARY_DIRS=${pkgs.mesa}/share/glvnd/egl_vendor.d
+      export LIBGL_DRIVERS_PATH=${pkgs.mesa}/lib/dri
+      export GBM_BACKENDS_PATH=${pkgs.mesa}/lib/gbm
+      export LIBGL_ALWAYS_SOFTWARE=1
+    fi
     port=''${1:-18099}
     program=''${REACTIVEGAS:-reactivegas}
     folder=$(mktemp -d)
@@ -101,7 +214,12 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    timeout 240 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+    # A run takes 330 s on four processors: the limit is twice that, to end a
+    # run that has stopped going forward and not one on a slower machine.
+    # The other engines are slower, and are run by hand
+    limit=660
+    [ "''${ENGINE:-chromium}" = chromium ] || limit=1800
+    timeout "$limit" node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"
   '';
 }

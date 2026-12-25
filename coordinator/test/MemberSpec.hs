@@ -6,7 +6,7 @@ License     : BSD-3-Clause
 -}
 module Main (main) where
 
-import Control.Monad (forM_)
+import Control.Monad (forM_, when)
 import Data.Aeson
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Key qualified as Key
@@ -15,6 +15,7 @@ import Data.Aeson.Types (parseMaybe)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (foldlM)
+import Data.List (isPrefixOf)
 import Data.Maybe (fromJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -28,11 +29,15 @@ import Reactivegas.Identity
 import Reactivegas.Locked
 import Reactivegas.Page (answer)
 import Reactivegas.Request
+import System.Directory (listDirectory)
+import System.Environment (lookupEnv)
 import Test.Hspec
 import Test.QuickCheck
 
 main :: IO ()
 main = hspec $ do
+    questionsAsked
+
     describe "the identities of a person" $ do
         let founder = made Found anna "aa"
             founded = prefixOf founder
@@ -68,6 +73,16 @@ main = hspec $ do
                 holdsKey (keysFor [secretOf 99] "aa") kel `shouldBe` True
                 holdsNext (keysFor [secretOf 99] "aa") kel `shouldBe` True
                 length (fst (currentKeys kel)) `shouldBe` 1
+        it "keeps in mind only the last sixteen keys, for who signs in with one that was replaced" $ do
+            let step (secrets, kel) n = do
+                    let now = secrets <> [secretOf n]
+                    (kel', _) <- replaced now "aa" kel
+                    pure (now, kel')
+                allBut n = drop n . reverse . map publicKeyText . (`keysFor` "aa")
+            (few, once) <- step (anna, started) 10
+            keysReplaced once `shouldBe` allBut 2 few
+            (many, often) <- foldlM step (anna, started) [10 .. 21]
+            keysReplaced often `shouldBe` take 16 (allBut 2 many)
         it "is refused with somebody else's secret" $
             isNothing (replacement bruno "aa" started) `shouldBe` True
         it "signs in with whichever key is in use, the newest tried first" $ do
@@ -104,6 +119,8 @@ main = hspec $ do
                 refusal = field "error" . asked
                 signedBy = requestEvent (fromJust (requestToJoin club carla "cc" Nothing))
                 forged = request{requestEvent = (requestEvent request){signatures = signatures signedBy}}
+                -- another program could write one with a great many keys and signatures
+                crowded = request{requestEvent = (requestEvent request){signatures = concat (replicate 100 (signatures (requestEvent request)))}}
                 why =
                     pageAnswer
                         [ ("ask", "introduced")
@@ -114,14 +131,16 @@ main = hspec $ do
             refusal "hello" `shouldBe` Just (String "notARequest")
             refusal (writeRequest request{requestGroup = choir}) `shouldBe` Just (String "madeForAnotherGroup")
             refusal (writeRequest forged) `shouldBe` Just (String "damagedRequest")
+            (fits request, refusal (writeRequest crowded)) `shouldBe` (True, Just (String "requestTooLarge"))
+            either (T.isInfixOf "more keys than a server takes") (const False) (newcomer club crowded) `shouldBe` True
             (field "ok" why >>= field "why") `shouldBe` Just (String "notAMemberThere")
         it "is not made for what is no group, so that nothing of it is kept" $ do
-            let asking group =
+            let asking gid =
                     pageAnswer
                         [ ("ask", "request")
                         , ("secrets", toJSON (map secretText bruno))
                         , ("tag", "bb")
-                        , ("group", String group)
+                        , ("group", String gid)
                         , ("nonce", "cc")
                         , ("vouching", Null)
                         ]
@@ -244,20 +263,113 @@ main = hspec $ do
                         >>= field "recorded"
             recorded addDigest `shouldBe` Just (Bool True)
             recorded "EsomethingElse" `shouldBe` Just (Bool False)
+        it "has what concerns the money locked, and opens it for its members" $ do
+            let deposit = ask depositing
+                shown = field "ok" (see [(annaHere, annaEvents <> [ok "event" deposit]), (brunoHere, brunoEvents)] 5000)
+            written (ok "event" deposit) `shouldNotSatisfy` (\w -> "deposit" `T.isInfixOf` w || "1234" `T.isInfixOf` w)
+            (shown >>= field "money" >>= field "accounts" >>= field (Key.fromText brunoHere)) `shouldBe` Just (Number 1234)
+            (shown >>= field "notCounted") `shouldBe` Just (toJSON ([] :: [Value]))
+        it "is not signed when the rules of the money refuse it, with the reason" $ do
+            let tooMuch = signAgain [] annaEvents 3000 onAdded (moneyOf "withdraw")
+            field "error" tooMuch `shouldNotBe` Nothing
+            field "ok" tooMuch `shouldBe` Nothing
+        it "says where it moved, only when its admins voted that address" $ do
+            let there said head' events =
+                    seeAt head' [("movedTo", said)] [(annaHere, events), (brunoHere, brunoEvents)] 5000
+                moved said = field "ok" (there said approveDigest movedEvents) >>= field "movedTo"
+            moved (String "gas.example.org") `shouldBe` Just (String "https://gas.example.org")
+            -- the server it moved to says nothing: the group is at home there
+            moved Null `shouldBe` Just Null
+            field "error" (there (String "other.example.org") approveDigest movedEvents)
+                `shouldBe` Just "groupNotBelievable"
+            field "error" (there (String "gas.example.org") addDigest annaEvents)
+                `shouldBe` Just "groupNotBelievable"
+    describe "another server, as the web page reads and writes it" $ do
+        it "is written as people write an address, and voted as one" $ do
+            let placed typed = pageAnswer [("ask", "place"), ("written", String typed)]
+                partOf name typed = field "ok" (placed typed) >>= field name
+            partOf "address" " HTTPS://Gas.Example.org/ " `shouldBe` Just (String "gas.example.org")
+            partOf "url" "gas.example.org" `shouldBe` Just (String "https://gas.example.org")
+            partOf "url" "http://localhost:8080" `shouldBe` Just (String "http://localhost:8080")
+            forM_ ["", "not a server", "gas.example.org/page"] $ \wrong ->
+                field "error" (placed wrong) `shouldBe` Just (String "notAnAddress")
+        it "takes a whole copy of a group, and says where its admins put it" $ do
+            let read' = checkedCopy 5000 addDigest [annaEvents, brunoEvents]
+                moved = checkedCopy 5000 addDigest [movedEvents, brunoEvents]
+                said name v = field "ok" v >>= field name
+            said "group" read' `shouldBe` Just (String group)
+            said "movedTo" read' `shouldBe` Just Null
+            said "holds" read' `shouldBe` Just (Bool True)
+            said "address" moved `shouldBe` Just (String "gas.example.org")
+            said "movedTo" moved `shouldBe` Just (String "https://gas.example.org")
+            -- an older copy has not what came later
+            said "holds" (checkedCopy 5000 approveDigest [annaEvents, brunoEvents])
+                `shouldBe` Just (Bool False)
+        it "refuses by name what is no copy, or does not hold together" $ do
+            let why now kels = field "error" (checkedCopy now addDigest kels)
+                whole = [annaEvents, brunoEvents]
+            forM_ ["", "hello", "{}"] $ \text' ->
+                field "error" (copyAsked 5000 addDigest text') `shouldBe` Just (String "notACopy")
+            -- an action is missing from the middle of a history
+            why 5000 [take 1 annaEvents <> drop 2 annaEvents, brunoEvents] `shouldBe` Just (String "badHistory")
+            -- somebody who was added has no history in it
+            why 5000 [annaEvents] `shouldBe` Just (String "badLine")
+            why 5000 (whole <> [carlaEvents]) `shouldBe` Just (String "notOfThisGroup")
+            why 1500 whole `shouldBe` Just (String "copyAhead")
   where
+    questionsAsked = describe "the questions asked of the page's rules and of the program's" $ do
+        update <- runIO (lookupEnv "UPDATE_QUESTIONS")
+        when (update == Just "1") . runIO . forM_ questions $ \(name, fields) ->
+            LB.writeFile (stored name) (encode (KeyMap.fromList fields) <> "\n")
+        committed <- runIO (listDirectory "test/questions")
+        it "are committed, and none is left over" $
+            length committed `shouldBe` length questions
+        forM_ questions $ \(name, fields) ->
+            it (name <> if refused name then ", which is refused" else "") $ do
+                asked <- LB.readFile (stored name)
+                decode asked `shouldBe` Just (Object (KeyMap.fromList fields))
+                isNothing (field "ok" (ask fields)) `shouldBe` refused name
+    stored name = "test/questions/" <> name <> ".json"
+    refused = ("refused-" `isPrefixOf`)
+    -- What the two builds of the rules are compared on; written with
+    -- UPDATE_QUESTIONS=1
+    questions :: [(FilePath, [(Key, Value)])]
+    questions =
+        [ ("identity-founder", identifying anna "aa" Null)
+        , ("identity-joining", identifying bruno "bb" (String group))
+        , ("sign-genesis", signing [] [ok "event" founderAsked] 1000 Null (object ["t" .= ("genesis" :: Text), "config" .= rules]))
+        , ("sign-add", signing [] [ok "event" founderAsked, ok "event" genesis] 2000 (object ["group" .= group, "head" .= genesisDigest]) (object ["t" .= ("add" :: Text), "member" .= brunoHere]))
+        , ("sign-deposit", depositing)
+        , ("see", seeing [(annaHere, annaEvents), (brunoHere, brunoEvents)] 5)
+        , ("see-deposit", seeing [(annaHere, annaEvents <> [ok "event" (ask depositing)]), (brunoHere, brunoEvents)] 900000)
+        , ("holds", [("ask", "holds"), ("identity", String annaHere), ("history", toJSON annaEvents), ("signed", String addDigest)])
+        , ("replace", [("ask", "replace"), ("secrets", toJSON (map secretText (anna <> bruno))), ("tag", "aa"), ("history", toJSON annaEvents)])
+        , ("lock", [("ask", "lock"), ("password", String pass), ("kept", keeping), ("random", noise)])
+        , ("unlock", [("ask", "unlock"), ("password", String pass), ("file", locked)])
+        , ("refused-unlock-with-another-password", [("ask", "unlock"), ("password", "another"), ("file", locked)])
+        , ("refused-see-wrong-history", seeing [(annaHere, annaEvents), (brunoHere, carlaEvents)] 5)
+        , ("refused-withdraw", signing [] annaEvents 3000 onAdded (moneyOf "withdraw"))
+        , ("refused-not-a-question", [("ask", "nothing")])
+        ]
+    keeping = object ["secrets" .= map secretText anna, "identities" .= ([] :: [Value]), "names" .= object []]
+    noise = toJSON [T.replicate 64 "1", T.replicate 64 "2"]
+    locked = fromJust (field "ok" (ask [("ask", "lock"), ("password", String pass), ("kept", keeping), ("random", noise)]))
+    onAdded = object ["group" .= group, "head" .= addDigest]
+    moneyOf t = object ["t" .= ("app" :: Text), "data" .= object ["t" .= (t :: Text), "member" .= brunoHere, "amount" .= (1234 :: Int)]]
+    depositing = signing [] annaEvents 3000 onAdded (moneyOf "deposit")
     anna = [secretOf 1]
     bruno = [secretOf 2]
     carla = [secretOf 3]
     pass = "sei parole a caso" :: Text
 
     -- Anna creates a group and adds Bruno, as the page would.
-    identified secrets tag joining =
-        ask
-            [ ("ask", "identity")
-            , ("secrets", toJSON (map secretText secrets))
-            , ("tag", String tag)
-            , ("group", joining)
-            ]
+    identified secrets tag joining = ask (identifying secrets tag joining)
+    identifying secrets tag joining =
+        [ ("ask", "identity")
+        , ("secrets", toJSON (map secretText secrets))
+        , ("tag", String tag)
+        , ("group", joining)
+        ]
     founderAsked = identified anna "aa" Null
     annaHere = text (ok "identity" founderAsked)
     group = annaHere
@@ -274,33 +386,60 @@ main = hspec $ do
             object ["t" .= ("add" :: Text), "member" .= brunoHere]
     addDigest = text (ok "signed" added)
     annaEvents = [ok "event" founderAsked, ok "event" genesis, ok "event" added]
+    -- Then Anna, the only admin, proposes to move and approves
+    proposed =
+        signAs annaEvents 3000 (object ["group" .= group, "head" .= addDigest]) $
+            object ["t" .= ("propose" :: Text), "mutation" .= object ["t" .= ("move" :: Text), "to" .= ("gas.example.org" :: Text)]]
+    proposedDigest = text (ok "signed" proposed)
+    approved =
+        signAs (annaEvents <> [ok "event" proposed]) 3001 (object ["group" .= group, "head" .= proposedDigest]) $
+            object ["t" .= ("approve" :: Text), "proposal" .= proposedDigest]
+    approveDigest = text (ok "signed" approved)
+    movedEvents = annaEvents <> [ok "event" proposed, ok "event" approved]
+    copyAsked now holding written' =
+        pageAnswer
+            [ ("ask", "copy")
+            , ("copy", String written')
+            , ("holds", String holding)
+            , ("now", Number now)
+            ]
+    checkedCopy now holding kels =
+        copyAsked now holding . written $
+            object ["copy" .= ("kelgroups 1" :: Text), "group" .= group, "kels" .= (kels :: [[Value]])]
     signAs = signAgain []
     -- Two attempts differ by their time, as after a conflict
     attempt tried events =
         signAgain tried events (if null tried then 3000 else 3001) (object ["group" .= group, "head" .= addDigest]) $
             object ["t" .= ("present" :: Text)]
     signAgain :: [Text] -> [Value] -> Integer -> Value -> Value -> Value
-    signAgain tried events time place payload =
-        ask
-            [ ("ask", "sign")
-            , ("tried", toJSON tried)
-            , ("history", toJSON events)
-            , ("secrets", toJSON (map secretText anna))
-            , ("tag", "aa")
-            , ("time", toJSON time)
-            , ("place", place)
-            , ("payload", payload)
-            ]
+    signAgain tried events time place payload = ask (signing tried events time place payload)
+    signing :: [Text] -> [Value] -> Integer -> Value -> Value -> [(Key, Value)]
+    signing tried events time place payload =
+        [ ("ask", "sign")
+        , ("tried", toJSON tried)
+        , ("history", toJSON events)
+        , ("secrets", toJSON (map secretText anna))
+        , ("tag", "aa")
+        , ("time", toJSON time)
+        , ("place", place)
+        , ("payload", payload)
+        , ("histories", object [Key.fromText i .= es | place /= Null, (i, es) <- [(brunoHere, brunoEvents), (annaHere, events)]])
+        , ("random", toJSON [T.replicate 64 (T.pack (show (time `mod` 10))), T.replicate 64 "a"])
+        ]
     see = seeAbout []
-    seeAbout more histories now =
-        ask $
-            [ ("ask", "see")
-            , ("group", String group)
-            , ("head", String addDigest)
-            , ("histories", object [Key.fromText i .= es | (i, es) <- histories])
-            , ("now", Number now)
-            ]
-                <> more
+    seeAbout = seeAt addDigest
+    seeAt latest more histories now = ask (seeingAt latest histories now <> more)
+    seeing = seeingAt addDigest
+    seeingAt latest histories now =
+        [ ("ask", "see")
+        , ("group", String group)
+        , ("head", String latest)
+        , ("histories", object [Key.fromText i .= es | (i, es) <- histories])
+        , ("now", Number now)
+        , ("identity", String annaHere)
+        , ("secrets", toJSON (map secretText anna))
+        , ("tag", "aa")
+        ]
     rules =
         object
             [ "silence" .= (86400 :: Int)

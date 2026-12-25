@@ -37,37 +37,7 @@ async (page, url, loader, T) => {
     return { group, identity, tag, secrets: kept.secrets, read };
   };
 
-  // Sign payloads as this person, one on top of the other, on the group as it
-  // is now; nothing is sent. Somebody being added is not in the group yet, and
-  // shows their own history
-  const signed = async (w, payloads, stranger) => {
-    const me = await signedIn(w);
-    const index = await me.read("/groups/" + me.group);
-    const histories = {};
-    for (const k of index.kels) histories[k.prefix] = await me.read("/groups/" + me.group + "/kel/" + k.prefix);
-    for (const p of payloads)
-      if (p.t === "add") {
-        const them = await signedIn(stranger);
-        histories[p.member] = await them.read("/kel/" + p.member);
-      }
-    histories[me.identity] = await me.read("/kel/" + me.identity);
-    const events = [];
-    let head = index.head;
-    const now = Math.floor(Date.now() / 1000);
-    for (const payload of payloads) {
-      const made = await rules({
-        ask: "sign", history: histories[me.identity], secrets: me.secrets, tag: me.tag,
-        time: now, place: { group: me.group, head }, tried: [], payload,
-      });
-      if (!made.ok) throw new Error("not signed: " + JSON.stringify(made));
-      events.push(made.ok.event);
-      histories[me.identity] = [...histories[me.identity], made.ok.event];
-      head = made.ok.signed;
-    }
-    return { events, seen: await rules({ ask: "see", group: me.group, head, histories, now }) };
-  };
-
-  // What a signed event says is done
+  // What a signed event tells everybody: what concerns the money is locked
   const payloadIn = (value) => {
     if (!value || typeof value !== "object") return null;
     if (value.payload !== undefined) return value.payload;
@@ -77,18 +47,59 @@ async (page, url, loader, T) => {
     }
     return null;
   };
-  // Paying is two actions: the second is judged after the first
-  const bothSteps = (payload) =>
-    payload.t === "app" && payload.data.t === "grantPermission"
-      ? [payload, { t: "app", data: { t: "closePurchase", purchase: payload.data.purchase } }]
-      : [payload];
+  const random = () =>
+    [1, 2].map(() => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join(""));
+  // Not a rule that says no: the test itself is wrong
+  const broken = [
+    "notAQuestion", "historyNotBelievable", "groupNotBelievable", "groupOfBefore", "newerRules",
+    "noKeyYet", "noKeyFor", "wrongKeys", "noSecret",
+  ];
+
+  // Sign payloads as this person, one on top of the other, on the group as it
+  // is now and after the events this person has signed already; nothing is
+  // sent. Somebody being added is not in the group yet, and shows their own
+  // history. What the rules refuse is not signed; what is signed must count
+  const signed = async (w, payloads, stranger, already = []) => {
+    const me = await signedIn(w);
+    const index = await me.read("/groups/" + me.group);
+    const histories = {};
+    for (const k of index.kels) histories[k.prefix] = await me.read("/groups/" + me.group + "/kel/" + k.prefix);
+    for (const p of [...already.map(payloadIn), ...payloads])
+      if (p.t === "add") {
+        const them = await signedIn(stranger);
+        histories[p.member] = await them.read("/kel/" + p.member);
+      }
+    histories[me.identity] = await me.read("/kel/" + me.identity);
+    histories[me.identity].push(...already);
+    const events = [];
+    let head = already.length ? already[already.length - 1].event.d : index.head;
+    const now = Math.floor(Date.now() / 1000);
+    for (const payload of payloads) {
+      const made = await rules({
+        ask: "sign", history: histories[me.identity], secrets: me.secrets, tag: me.tag,
+        time: now, place: { group: me.group, head }, tried: [], payload, histories, random: random(),
+      });
+      if (broken.includes(made.error)) throw new Error("not signed: " + JSON.stringify(made));
+      if (!made.ok) return { events, seen: made };
+      events.push(made.ok.event);
+      histories[me.identity] = [...histories[me.identity], made.ok.event];
+      head = made.ok.signed;
+    }
+    const seen = await rules({
+      ask: "see", group: me.group, head, histories, now, identity: me.identity, secrets: me.secrets, tag: me.tag,
+    });
+    const lost = seen.ok?.notCounted ?? [];
+    return { events, seen: lost.length ? { error: "notCounted", detail: "not counted: " + lost[0].why } : seen };
+  };
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save];
+  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it
-    T.groups.title, T.groups.joinTitle, T.account.outside,
+    T.groups.title, T.invite.invited, T.invite.waiting, T.account.outside,
+    // a group that comes from another server
+    T.moved.startTitle,
   ];
 
   // Press everything; returns how many buttons that sign were found
@@ -107,9 +118,12 @@ async (page, url, loader, T) => {
       await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
       for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
         const name = await input.getAttribute("name");
-        if (!name.startsWith("name-")) await input.fill(name === "add" ? stranger.id : name === "purchase" ? "zz" : "0.01");
+        if (!name.startsWith("name-")) await input.fill(name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "purchase" ? "zz" : name === "move" ? "gas.example.org" : "0.01");
       }
       if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
+      // a change of the rules is offered only once an answer differs
+      const answers = w.p.getByRole("group", { name: T.settings.needs, exact: true }).locator("button[aria-pressed=false]");
+      if (await answers.count()) await answers.first().click();
     };
     const buttons = () => w.p.evaluate(({ local, elsewhere }) => {
       const seen = {};
@@ -117,10 +131,13 @@ async (page, url, loader, T) => {
       return all.flatMap((button, index) => {
         const card = button.closest("section")?.querySelector("h2, h3")?.textContent ?? "";
         const label = button.textContent;
-        if (button.disabled || local.includes(label) || elsewhere.includes(card)) return [];
+        // an answer to one of the three questions signs nothing;
+        // the bar and one's money on top only go from part to part
+        if (button.closest("nav, header")) return [];
+        if (button.disabled || button.hasAttribute("aria-pressed") || local.includes(label) || elsewhere.includes(card)) return [];
         const key = card + ", " + label;
         seen[key] = (seen[key] ?? 0) + 1;
-        return [{ index, key: key + " " + seen[key] }];
+        return [{ index, card, label, key: key + " " + seen[key] }];
       });
     }, { local, elsewhere });
 
@@ -130,15 +147,18 @@ async (page, url, loader, T) => {
     const refused = new Map();
     for (const member of members.length ? members : [null]) {
       await arrange(member);
-      for (const { index, key } of await buttons()) {
+      for (const { index, card, label, key } of await buttons()) {
         if (accepted.has(key)) continue;
         await arrange(member);
         sent.length = 0;
         await w.p.locator("main button").nth(index).click();
         const alert = w.p.getByRole("alert");
-        const confirm = w.p.getByRole("button", { name: T.group.leaveNow, exact: true });
+        const answer = (name) => w.p.getByRole("button", { name, exact: true });
+        const confirm = answer(T.group.leaveNow).or(answer(T.moved.confirm))
+          .or(answer(T.adding.add)).or(answer(T.cash.anyway));
         await alert.or(confirm).first().waitFor();
-        // leaving asks first: what is sent is sent by the answer
+        // leaving, moving, adding by an identifier alone and cash past what is
+        // held ask first: what is sent is sent by the answer
         if (await confirm.count()) {
           await confirm.click();
           await alert.waitFor();
@@ -148,7 +168,15 @@ async (page, url, loader, T) => {
           refused.set(key, "sent " + sent.length + ": " + (await alert.innerText()));
           continue;
         }
-        const { seen } = await signed(w, bothSteps(payloadIn(JSON.parse(sent[0]))), stranger);
+        const event = JSON.parse(sent[0]);
+        let { seen } = await signed(w, [], stranger, [event]);
+        // paying is two actions, the second judged after the first, unless the
+        // first was done before
+        if (seen.ok && label.startsWith(T.purchase.pay(""))) {
+          const closing = { t: "app", data: { t: "closePurchase", purchase: card } };
+          const after = (await signed(w, [closing], stranger, [event])).seen;
+          if (after.error !== "noSuchPurchase") seen = after;
+        }
         if (seen.ok) accepted.add(key);
         else refused.set(key, seen.detail);
       }

@@ -2,41 +2,89 @@
 module Reactivegas.Tell
   ( change
   , duration
+  , moot
+  , stopped
   , settingsText
+  , spans
+  , whole
   ) where
 
 import Prelude
 
 import Data.Array as Array
 import Data.Int (floor)
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Number ((%))
 import Data.String as String
 import Data.Tuple (Tuple(..))
-import Reactivegas.Model (Change, Names, Settings, called)
+import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, called)
 import Reactivegas.Words (Words)
 
 -- | A number of seconds in the largest units that fit.
 duration :: Words -> Number -> String
-duration w seconds = case Array.take 2 (Array.mapMaybe said parts) of
+duration w seconds = case spans w seconds of
+  [] -> w.noTime
+  some -> String.joinWith " " some
+
+-- | A period of the rules, with nothing left out: what is read is what is
+-- | signed. Seconds are said only where there are some.
+whole :: Words -> Number -> String
+whole w seconds = case units w seconds <> odd of
   [] -> w.noTime
   some -> String.joinWith " " some
   where
-  s = floor seconds
+  rest = floor (seconds % 60.0)
+  odd = if rest == 0 then [] else [ show rest <> " s" ]
+
+-- | The two largest units of a number of seconds, none under a minute.
+spans :: Words -> Number -> Array String
+spans w = Array.take 2 <<< units w
+
+units :: Words -> Number -> Array String
+units w seconds = Array.mapMaybe said parts
+  where
+  -- the seconds of a long period are more than an Int holds
   parts =
-    [ Tuple (s / 86400) w.day
-    , Tuple ((s `mod` 86400) / 3600) w.hour
-    , Tuple ((s `mod` 3600) / 60) w.minute
+    [ Tuple (floor (seconds / 86400.0)) w.day
+    , Tuple (floor (seconds % 86400.0 / 3600.0)) w.hour
+    , Tuple (floor (seconds % 3600.0 / 60.0)) w.minute
     ]
   said (Tuple n unit) = if n == 0 then Nothing else Just (unit n)
 
 settingsText :: Words -> Settings -> Array String
 settingsText w c =
   [ w.settings.aPurchaseNeeds (w.settings.threshold (c.threshold.t == "moreThan") fraction)
-  , w.settings.silentAfter (duration w c.silence)
-  , w.settings.silentWaits (duration w c.wait)
+  , w.settings.silentAfter (whole w c.silence)
+  , w.settings.silentWaits (whole w c.wait)
   ]
   where
   fraction = show c.threshold.num <> "/" <> show c.threshold.den
+
+-- | What is said of an open proposal that can change nothing any more.
+moot :: Words -> Names -> Reason -> String
+moot w names reason = case reason.why of
+  "notMember" -> w.proposals.mootGone who
+  "notAdmin" -> w.proposals.mootNotAdmin who
+  _ -> w.proposals.mootAdmin who
+  where
+  who = called names (fromMaybe "" reason.who)
+
+-- | What became of a proposal that ended without effect, and why, to this
+-- | reader.
+stopped :: Words -> Names -> String -> Stopped -> String
+stopped w names reader s =
+  if s.pointless then w.proposals.nothingChanged what because
+  else w.proposals.stopped what (called names s.proposer) because
+  where
+  what = change w names s.change
+  who = called names (fromMaybe "" s.who)
+  yours = s.who == Just reader
+  because = case s.why of
+    "notMember" -> w.proposals.notMember who
+    "notAdmin" -> if yours then w.proposals.notAdminYou else w.proposals.notAdmin who
+    "alreadyAdmin" -> if yours then w.proposals.alreadyAdminYou else w.proposals.alreadyAdmin who
+    "adminCounts" -> if yours then w.proposals.adminCountsYou else w.proposals.adminCounts who
+    _ -> w.proposals.notDone
 
 -- | A proposed change as a phrase.
 change :: Words -> Names -> Change -> String
@@ -45,5 +93,6 @@ change w names proposed = case proposed.mutation of
   Just { t: "grant", member: Just m } -> w.proposals.grant (called names m)
   Just { t: "revoke", member: Just m } -> w.proposals.revoke (called names m)
   Just { t: "elect", member: Just m } -> w.proposals.elect (called names m)
+  Just { t: "move", to: Just address } -> w.proposals.move address
   Just { t: "configure", config: Just c } -> w.proposals.configure (String.joinWith " " (settingsText w c))
   _ -> w.proposals.unknown

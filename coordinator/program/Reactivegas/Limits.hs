@@ -6,6 +6,8 @@ License     : BSD-3-Clause
 -}
 module Reactivegas.Limits (
     upTo,
+    largest,
+    largestCopy,
     replay,
     refusal,
 ) where
@@ -19,6 +21,17 @@ import Data.Text qualified as T
 import Network.HTTP.Types (Status, hContentType, status413)
 import Network.Wai
 import Reactivegas.Sentences (Own (TooLarge), ownName)
+
+{- | A signed action is about one kilobyte. The one that brings a new key to the
+group has a copy of it for each member, of less than 250 bytes: this is a
+thousand members.
+-}
+largest :: Int
+largest = 262144
+
+-- | A whole group: tens of thousands of actions.
+largestCopy :: Int
+largestCopy = 67108864
 
 {- | Refuse a request whose body is larger than this many bytes: unread when it
 says its length, otherwise as soon as it has gone past them.

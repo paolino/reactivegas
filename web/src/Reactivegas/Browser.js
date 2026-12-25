@@ -23,6 +23,18 @@ export const under = (prefix) => () =>
     .filter((name) => name.startsWith(prefix))
     .map((name) => ({ key: name.slice(prefix.length), value: localStorage.getItem(name) }));
 
+// The server at an address that came from a file, a list or a server, as a
+// link may use it: only a web address. Nothing else becomes a link, or a
+// `javascript:` one would run here, with the keys.
+export const webOrigin = (address) => {
+  try {
+    const at = new URL(address);
+    return at.protocol === "http:" || at.protocol === "https:" ? at.origin : "";
+  } catch {
+    return "";
+  }
+};
+
 // The server's address, and the part of it a sign-in names.
 export const origin = () => location.origin;
 export const host = () => location.host;
@@ -89,3 +101,91 @@ export const setLanguage = (code) => () => {
   document.documentElement.lang = code;
 };
 
+
+export const letAnswersGo = () => {
+  let from = scrollY;
+  const pin = () => {
+    for (const answers of document.querySelectorAll(".answers")) answers.classList.remove("passed");
+    // read now: a scroll made just before the answer is reported after it
+    from = scrollY;
+  };
+  new MutationObserver((changes) => {
+    const answered = changes.some(({ target }) =>
+      (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest(".answers"));
+    if (answered) pin();
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  addEventListener("scroll", () => {
+    if (Math.abs(scrollY - from) > 80)
+      for (const answers of document.querySelectorAll(".answers")) answers.classList.add("passed");
+  }, { passive: true });
+};
+
+// The page is drawn again around somebody who is typing. Where that moves the
+// field with the cursor, the browser drops the cursor: it is given back, and
+// stays at the same point of what is typed. Where somebody pressed elsewhere,
+// it is not.
+export const keepCursor = () => {
+  let at = null;
+  document.addEventListener("focusin", (e) => { at = e.target; }, true);
+  document.addEventListener("pointerdown", (e) => { if (e.target !== at) at = null; }, true);
+  new MutationObserver((changes) => {
+    if (!at?.isConnected || document.activeElement === at) return;
+    const moved = changes.some(({ removedNodes }) => [...removedNodes].some((node) => node.contains(at)));
+    if (moved) at.focus({ preventScroll: true });
+  }).observe(document.body, { childList: true, subtree: true });
+};
+
+// Safari deletes what a page stored when it is not visited for a while. The
+// browser is asked to keep it; what that gives is not known, so nothing is
+// said. Firefox would put the question to the person, so it is not asked.
+export const persist = () => {
+  if (/Firefox\//.test(navigator.userAgent)) return;
+  navigator.storage?.persist?.().catch(() => {});
+};
+
+// While the page is in view, look for news: every twenty seconds, and at once
+// when somebody comes back to it. Not while they are doing something: a card
+// that arrives would move the button they are about to press. `thorough` is
+// true when time alone may have changed what is shown.
+const HANDS_OFF = 3000, EVERY = 20000, THOROUGH = 600000;
+let touched = 0, looked = 0;
+export const still = () => Date.now() - touched >= HANDS_OFF;
+// A finger already on its way down would press what has just arrived, and Enter
+// too: for a moment nothing can be pressed. What is typed goes on.
+let settling = 0;
+export const settle = () => {
+  settling = Date.now() + 700;
+  document.body.style.pointerEvents = "none";
+  setTimeout(() => { document.body.style.pointerEvents = ""; }, 700);
+};
+addEventListener("click", (e) => {
+  if (Date.now() >= settling) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
+// What was found could not be shown now: look again as soon as nobody is busy.
+export const soon = () => { looked = 0; };
+export const whileSeen = (look) => () => {
+  let thorough = looked = Date.now(), back = false;
+  for (const what of ["pointerdown", "keydown", "scroll", "input"])
+    addEventListener(what, () => { touched = Date.now(); }, { passive: true, capture: true });
+  const due = () => {
+    if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (!back && (now - looked < EVERY || !still())) return;
+    const all = back || now - thorough >= THOROUGH;
+    looked = now;
+    back = false;
+    if (all) thorough = now;
+    look(all)();
+  };
+  setInterval(due, 5000);
+  document.addEventListener("visibilitychange", () => {
+    back = document.visibilityState === "visible";
+    due();
+  });
+};
+
+export const toTop = () => scrollTo(0, 0);
+
+export const onAddress = (act) => () => addEventListener("hashchange", () => act());

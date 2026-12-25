@@ -15,12 +15,14 @@ module Reactivegas.Options (
     GroupCommand (..),
     MoneyCommand (..),
     PurchaseCommand (..),
+    Whose (..),
     ShareCommand (..),
     Rules (..),
     Majority (..),
     optionsParser,
 ) where
 
+import Data.Char (isSpace)
 import Data.Text (Text)
 import Data.Text qualified as T
 import OptEnvConf hiding (Command, name)
@@ -34,8 +36,10 @@ data Options = Options
     deriving stock (Show)
 
 data Command
-    = Serve Int FilePath (Maybe FilePath) (Maybe Text) [Text]
+    = Serve Int (Maybe String) FilePath (Maybe FilePath) (Maybe Text) [Text]
+    | Backup FilePath FilePath
     | InFounders FilePath FounderCommand
+    | Recovering FilePath FilePath Text
     | Joining Text (Maybe Text) (Maybe Text)
     | WhoAmI
     | NewKey
@@ -69,6 +73,7 @@ data GroupCommand
     | Show' Bool
     | Add Text Bool
     | List'
+    | GoOn
     | Remove Text
     | MakeAdmin Text
     | UnmakeAdmin Text
@@ -77,6 +82,9 @@ data GroupCommand
     | Approve Text
     | Present
     | LeaveGroup
+    | DownloadGroup FilePath
+    | Move Text
+    | Follow (Maybe Text) (Maybe FilePath)
     deriving stock (Show)
 
 data MoneyCommand
@@ -84,6 +92,11 @@ data MoneyCommand
     | Withdraw Text Integer
     | Collect Text Integer
     | Donate Integer
+    | MoneyHistory Whose
+    deriving stock (Show)
+
+-- | Whose movements to show.
+data Whose = Own | Of Text | Fund
     deriving stock (Show)
 
 data PurchaseCommand
@@ -96,6 +109,7 @@ data PurchaseCommand
     | Vote Text Bool
     | Pay Text
     | Cancel Text
+    | PurchaseHistory
     deriving stock (Show)
 
 data ShareCommand
@@ -143,7 +157,7 @@ optionsParser =
                         <*> optional (groupSetting "introduce" "A group of yours whose members should recognise you")
                 , command "group" "Create a group, see it, and decide who is in it" $
                     InGroup <$> groupParser
-                , command "money" "Deposits, withdrawals and donations" $
+                , command "money" "Deposits, withdrawals, donations, and their history" $
                     InMoney <$> moneyParser
                 , command "purchase" "Open a purchase, pledge to it, vote on it, pay it" $
                     InPurchase <$> purchaseParser
@@ -160,7 +174,22 @@ optionsParser =
                 , command "identity" "Use your identities on another computer or browser too" $
                     InIdentity <$> identityParser
                 , command "serve" "Run a server, for any number of groups" serveParser
+                , command "backup" "Copy everything your server keeps, while it runs" $
+                    Backup
+                        <$> dataSetting "The file the server keeps, as given to serve"
+                        <*> setting
+                            [ help "Folder to write the copy in, made if absent; an earlier copy is never written over"
+                            , reader str
+                            , option
+                            , long "to"
+                            , metavar "FOLDER"
+                            ]
                 , command "founder" "Choose who can create a group on your server" founderParser
+                , command "recover" "Start a group on your server from a copy, if its old server is gone" $
+                    Recovering
+                        <$> setting [help "The file written by group download", reader str, argument, metavar "COPY"]
+                        <*> dataSetting "The file the server keeps, as given to serve"
+                        <*> serverSetting
                 ]
 
 serveParser :: Parser Command
@@ -175,6 +204,16 @@ serveParser =
             , metavar "PORT"
             , value 8080
             ]
+        <*> optional
+            ( setting
+                [ help "The address of this computer to listen on; 127.0.0.1 takes requests from this computer only (default: every address)"
+                , reader str
+                , option
+                , long "listen"
+                , env "REACTIVEGAS_LISTEN"
+                , metavar "ADDRESS"
+                ]
+            )
         <*> dataSetting "File holding every signed action; created if absent"
         <*> optional
             ( setting
@@ -220,7 +259,7 @@ dataSetting what =
 founderParser :: Parser Command
 founderParser =
     commands
-        [ command "allow" "Let somebody create one group" $
+        [ command "allow" "Let somebody create one group, or a group move here" $
             on (AllowFounder <$> who)
         , command "disallow" "Take back a permission that was not used" $
             on (DisallowFounder <$> who)
@@ -229,7 +268,7 @@ founderParser =
         ]
   where
     on c = flip InFounders <$> c <*> dataSetting "The file the server keeps, as given to serve"
-    who = text "IDENTIFIER" "The identifier they sent you"
+    who = text "IDENTIFIER" "The identifier they sent you, of the person or of the group"
 
 identityParser :: Parser IdentityCommand
 identityParser =
@@ -246,12 +285,11 @@ identityParser =
             pure DeleteCopy
         ]
   where
-    file what = setting [help what, reader str, argument, metavar "FILE"]
     copyName = text "NAME" "The name you open it with, together with the password"
 
 groupSetting :: String -> String -> Parser Text
 groupSetting name description =
-    setting [help description, reader str, option, long name, metavar "GROUP"]
+    setting [help description, reader written, option, long name, metavar "GROUP"]
 
 serverSetting :: Parser Text
 serverSetting =
@@ -306,13 +344,38 @@ groupParser =
             Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
         , command "leave" "Leave the group: your account goes to the common fund" $ pure LeaveGroup
+        , command "go-on" "Sign again after the server lost actions you had seen" $ pure GoOn
+        , command "download" "Write the whole group to a file, to start it again on any server" $
+            DownloadGroup <$> file "The file to write; it must not exist"
+        , command "move" "Propose to move the group to another server (admins vote)" $
+            Move <$> text "ADDRESS" "The other server, for example https://gas.example.org"
+        , command "follow" "Go on with the group on the server it moved to" $
+            Follow
+                <$> optional
+                    ( setting
+                        [ help "Where the group is now, if its old server is gone (default: where the admins moved it)"
+                        , reader str
+                        , option
+                        , long "server"
+                        , metavar "URL"
+                        ]
+                    )
+                <*> optional
+                    ( setting
+                        [ help "A copy of the group, if its old server is gone (default: the one the old server gives)"
+                        , reader str
+                        , option
+                        , long "copy"
+                        , metavar "FILE"
+                        ]
+                    )
         ]
 
 rulesParser :: Parser Rules
 rulesParser =
     Rules
         <$> setting
-            [ help "Part of the active admins a purchase needs: more-than-1/2, at-least-2/3"
+            [ help "Part of the active admins a purchase needs: more-than-1/2, at-least-2/3, at-least-1/1 (all)"
             , reader (eitherReader readMajority)
             , option
             , long "majority"
@@ -336,6 +399,20 @@ moneyParser =
             Collect <$> member <*> amount
         , command "donate" "Record cash given to the common fund through you (admins)" $
             Donate <$> amount
+        , command "history" "What moved your account, latest first" $
+            MoneyHistory <$> whoseParser
+        ]
+
+whoseParser :: Parser Whose
+whoseParser =
+    choice
+        [ setting
+            [ help "What moved the common fund"
+            , switch Fund
+            , long "fund"
+            ]
+        , Of <$> setting [help "Whose account: a name you gave, or the first letters of an identifier (default: yours)", reader written, argument, metavar "MEMBER"]
+        , pure Own
         ]
 
 purchaseParser :: Parser PurchaseCommand
@@ -352,7 +429,7 @@ purchaseParser =
                 <*> optional
                     ( setting
                         [ help "Whose accepted pledge to change, if you opened the purchase"
-                        , reader str
+                        , reader written
                         , option
                         , long "member"
                         , metavar "MEMBER"
@@ -370,6 +447,8 @@ purchaseParser =
             Pay <$> purchase
         , command "cancel" "Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)" $
             Cancel <$> purchase
+        , command "history" "The purchases that are over, latest first" $
+            pure PurchaseHistory
         ]
 
 shareParser :: Parser ShareCommand
@@ -382,9 +461,21 @@ shareParser =
             PayShare <$> amount
         ]
 
+file :: String -> Parser FilePath
+file what = setting [help what, reader str, argument, metavar "FILE"]
+
 text :: String -> String -> Parser Text
 text name description =
-    setting [help description, reader str, argument, metavar name]
+    setting [help description, reader written, argument, metavar name]
+
+{- | A name, or the first letters of one. The first letters of nothing are
+those of everything, so something has to be written.
+-}
+written :: Reader Text
+written = eitherReader $ \s ->
+    if all isSpace s
+        then Left "this is blank: write what the line above says"
+        else Right (T.pack s)
 
 member, purchase :: Parser Text
 member = text "MEMBER" "A name you gave, or the first letters of an identifier"

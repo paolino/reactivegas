@@ -29,6 +29,8 @@ Per verificare che un archivio sia quello della sua versione, vedi
 
 ## Avviare un server
 
+Per provarlo sul tuo computer:
+
 ```console
 $ reactivegas serve --port 8080 --data gruppo.db
 ```
@@ -36,42 +38,122 @@ $ reactivegas serve --port 8080 --data gruppo.db
 Resta in funzione finché non lo fermi. Apri `http://localhost:8080` sullo stesso
 computer e hai la pagina web.
 
-Tutto ciò che il gruppo firma sta nel file indicato con `--data`. Per farne una
-copia di sicurezza basta copiare quel file. Il file non contiene password né chiavi
-private: chi lo possiede può leggere il gruppo ma non firmare al posto di un
-membro.
+All'avvio dice il percorso intero del file indicato con `--data`, dove sta tutto
+ciò che i gruppi firmano. Quando quel file è nuovo dice anche quello
+(`This file is new`): **il server parte allora senza nessun gruppo**. Se ce ne
+dovrebbero essere, fermalo e indica con `--data` il file che li contiene: un
+percorso come `gruppo.db` è un file nella cartella da cui avvii il programma.
 
-I membri possono lasciare sul server [una copia chiusa della loro identità](usage.md#la-tua-identita-in-piu-posti).
-Le copie stanno in `gruppo.db.copies`, accanto al file del gruppo, con l'elenco
-sigillato dei gruppi di ogni membro: copia anche quello, o
-dopo una perdita quei membri non potranno aprire la loro. Il server non le può leggere, ma
-chi ha il file può provarci delle password: custodiscilo come si custodiscono le chiavi.
+Un file fatto da una versione di prima che il denaro fosse chiuso non viene letto:
+il server non si avvia, e dice `is not read by this version`. Si parte con un
+file nuovo: il gruppo deve ricominciare. La riga di comando non accetta nemmeno il
+file dell'identità tenuto da quella versione, e chiede un'altra cartella
+(`--home`).
+
+## Tenerlo in funzione
+
+Perché gli altri possano usarlo, il server deve partire con il computer e dopo un
+guasto. Questi passi sono per un computer Linux con systemd, un nome che porta a
+quel computer (qui sotto `gas.example.org`) e l'archivio aperto in `/opt`:
+
+```console
+$ sudo tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz -C /opt
+$ sudo useradd --system reactivegas
+$ sudo mkdir -p /var/lib/reactivegas /var/backups/reactivegas
+$ sudo chown reactivegas: /var/lib/reactivegas /var/backups/reactivegas
+$ sudo chmod 700 /var/lib/reactivegas /var/backups/reactivegas
+```
+
+Le due cartelle sono solo di quell'utente: chi può leggere le
+[copie chiuse delle identità](#che-cosa-conservare) può provarci delle password.
+
+Scrivi questo in `/etc/systemd/system/reactivegas.service`, con il tuo nome dopo
+`--name`:
+
+```ini
+[Unit]
+Description=Reactivegas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=reactivegas
+UMask=0077
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```console
+$ sudo systemctl daemon-reload
+$ sudo systemctl enable --now reactivegas
+$ sudo journalctl -u reactivegas -n 5
+```
+
+L'ultimo comando mostra ciò che il server ha detto all'avvio: controlla il
+percorso del file.
+
+`--listen 127.0.0.1` accetta richieste solo da questo computer, così nessuno
+raggiunge il server senza passare dal server web descritto sotto. Senza, il server
+risponde su tutti gli indirizzi di rete del computer, senza cifratura.
+
+`--name` è il nome con cui i membri raggiungono il server, come sta
+nell'indirizzo. Il server accetta un accesso solo con un nome che gli è stato
+dato: con `--name`, aprilo e usa la riga di comando con
+`https://gas.example.org`, anche sul server stesso.
 
 ## Farlo raggiungere dagli altri
 
-Il server risponde su tutti gli indirizzi di rete del computer, senza cifratura.
-Per chi sta fuori dal tuo computer, mettici davanti un server web con un
-certificato (nginx, Caddy, Traefik) che passi tutto alla porta, e fai in modo che
-la porta sia raggiungibile solo da quel server web:
+Mettici davanti un server web con un certificato. Questo è tutto ciò che serve con
+nginx. Prima prendi il certificato:
+
+```console
+$ sudo certbot certonly --nginx -d gas.example.org --deploy-hook "systemctl reload nginx"
+```
+
+Poi scrivi questo in `/etc/nginx/conf.d/reactivegas.conf` ed esegui
+`sudo systemctl reload nginx`:
 
 ```nginx
-location / {
-    proxy_pass http://127.0.0.1:8080;
-    proxy_set_header Host $host;
+limit_req_zone $binary_remote_addr zone=reactivegas:10m rate=10r/s;
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name gas.example.org;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name gas.example.org;
+
+    ssl_certificate     /etc/letsencrypt/live/gas.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/gas.example.org/privkey.pem;
+
+    location / {
+        limit_req zone=reactivegas burst=300 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        client_max_body_size 64m;
+    }
 }
 ```
 
-Poi di' al server con quale nome lo raggiungono i membri, come sta nell'indirizzo.
-Accetta un accesso solo con un nome che gli è stato dato, e senza può entrare solo
-il computer su cui gira:
+All'esterno devono essere aperte solo le porte di nginx, 80 e 443.
 
-```console
-$ reactivegas serve --port 8080 --data gruppo.db --name gas.example.org
-```
-
-I membri aprono poi l'indirizzo `https://`. Con un semplice `http://` da un altro
-computer, i pulsanti **Copia** della pagina non possono copiare, e chiedono di
-selezionare il testo.
+Il limite dice quanto in fretta può chiedere un indirizzo: 300 richieste insieme,
+poi 10 al secondo. Tienilo almeno così largo. Leggere la pagina di un gruppo
+chiede la storia di ogni membro, e un gruppo di quaranta membri ci sta largamente;
+con un limite stretto la pagina non si carica. Il membro a cui si chiede di
+aspettare legge: «Il server è occupato o limita le richieste». I membri dietro lo
+stesso indirizzo, come in una stessa casa, si dividono il limite, e a uno script
+che firma una cosa dopo l'altra si chiede di aspettare.
 
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
 futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
@@ -79,10 +161,18 @@ futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
 ## Un server per altri gruppi
 
 Un server può contenere quanti gruppi vuoi. Su uno pubblico, indica il tuo indirizzo
-email, e solo le persone che autorizzi potranno creare un gruppo:
+email, e solo le persone che autorizzi potranno creare un gruppo: aggiungi
+`--ask-at` in fondo alla riga `ExecStart` del file del servizio,
+
+```ini
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org --ask-at tu@example.org
+```
+
+e riavvia:
 
 ```console
-$ reactivegas serve --port 8080 --data gruppo.db --ask-at tu@example.org
+$ sudo systemctl daemon-reload
+$ sudo systemctl restart reactivegas
 ```
 
 Gli altri trovano nella pagina un modulo, **Chiedi un nuovo gruppo**. Scrivono il nome
@@ -94,18 +184,124 @@ responsabile.
 Quando vi siete parlati e siete d'accordo, autorizza quell'identificativo, sul server:
 
 ```console
-$ reactivegas founder allow IDENTIFICATIVO --data gruppo.db
+$ sudo -u reactivegas /opt/reactivegas/bin/reactivegas founder allow IDENTIFICATIVO --data /var/lib/reactivegas/gruppo.db
 ```
 
 Quella persona preme nella pagina **Hanno detto sì: guarda di nuovo** e può ora creare un
 gruppo. `founder disallow` ritira un permesso non usato, e `founder list` mostra
-chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla. I
-permessi stanno in `gruppo.db.founders`, accanto al file dei gruppi: copia
-anche quello.
+chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla.
 
-Una richiesta al server può essere al massimo di 64 kilobyte. Ogni identità ha al massimo
-una copia chiusa, e il server ne tiene 1000 per chi non ha mai firmato nulla in un gruppo. Quante richieste si
-possono fare in un minuto lo limita il server web che sta davanti.
+**Per dire di no, non fare niente**: nessun gruppo nasce senza il tuo permesso, e
+il programma non manda rifiuti, quindi rispondi tu alla loro email. Un permesso
+usato non si può ritirare: il programma non ha un comando che tolga un gruppo.
+
+Un gruppo che [si sposta sul tuo server](usage.md#spostare-un-gruppo-su-un-altro-server) viene
+accolto allo stesso modo: ti mandano l'identificativo del gruppo, lo autorizzi, e poi
+scelgono il suo file nella pagina o lo seguono con il comando. Un gruppo il cui vecchio
+server non c'è più e che i responsabili non hanno spostato riparte solo con
+`reactivegas recover`, che esegui tu.
+
+Una richiesta al server può essere al massimo di 256 kilobyte, che bastano per un
+gruppo di circa mille membri, e il file di un gruppo che si sposta di 64 megabyte: il server web che sta davanti deve lasciarlo passare, come fa
+`client_max_body_size` nel file di nginx. Ogni identità ha al massimo
+una copia chiusa. Per chi non ha mai firmato nulla in un gruppo il server tiene 1000 copie e 1000 elenchi
+di gruppi, e una stessa identità ne apre al massimo 50: nessuno di questi viene mai cancellato, perché una
+copia può essere l'unica di qualcuno, quindi quando il posto è pieno chi arriva viene avvisato e può
+salvare su un file, e i membri non ne sono toccati.
+
+Delle identità che aspettano di essere aggiunte il server ne tiene 200 per ogni gruppo, e 2000 che non
+nominano un gruppo che ha. Quando il posto è pieno, quella che aspetta da più tempo lo lascia a chi
+arriva, e viene ripresa dal suo programma, o con la richiesta che ha un responsabile. Chi è stato tolto da
+un gruppo può ancora cambiare lì la sua chiave, al massimo 100 volte, finché non viene aggiunto di nuovo.
+
+## Che cosa conservare
+
+| Che cosa | Dove, come sopra |
+| --- | --- |
+| I gruppi e tutto ciò che è stato firmato | `/var/lib/reactivegas/gruppo.db` |
+| Le copie chiuse delle identità dei membri, e l'elenco dei gruppi di ognuno | `/var/lib/reactivegas/gruppo.db.copies` |
+| Chi può creare un gruppo | `/var/lib/reactivegas/gruppo.db.founders` |
+| Come si avvia il server (`--name`, `--ask-at`) | `/etc/systemd/system/reactivegas.service` |
+| Il server web | `/etc/nginx/conf.d/reactivegas.conf` |
+
+I primi tre sono quelli che una copia di sicurezza copia. I file non contengono
+password né chiavi private, e ciò che i membri scrivono sul denaro vi è chiuso:
+chi li possiede può leggere chi sono i membri e i responsabili e chi ha firmato
+quando, ma non le cifre né gli acquisti, e non può firmare al posto di un membro.
+Il server non può leggere nemmeno le
+[copie delle identità](usage.md#la-tua-identita-in-piu-posti), ma chi ha
+`gruppo.db.copies` può provarci delle password: custodisci le copie di sicurezza
+come si custodiscono le chiavi. Un certificato si può ottenere di nuovo.
+
+## Fare una copia di sicurezza
+
+Mentre il server è in funzione:
+
+```console
+$ sudo -u reactivegas /opt/reactivegas/bin/reactivegas backup \
+    --data /var/lib/reactivegas/gruppo.db --to /var/backups/reactivegas/$(date +%F)
+```
+
+Scrive i tre file nella cartella, apre ognuno per controllarlo e dice che cosa ha
+scritto. I file, e la cartella che crea, li può leggere solo
+l'utente che lo esegue. Non scrive mai sopra una copia precedente. Non copiare da te i file di un
+server in funzione: una copia così può non aprirsi.
+
+Per farla ogni notte, scrivi questa riga in `/etc/cron.d/reactivegas-backup`:
+
+```text
+30 3 * * * reactivegas /opt/reactivegas/bin/reactivegas backup --data /var/lib/reactivegas/gruppo.db --to /var/backups/reactivegas/$(date +\%F)
+```
+
+Tieni una copia delle copie di sicurezza su un altro computer: una copia sullo
+stesso disco se ne va con lui. Prendi la copia con `sudo` e tienila dove puoi
+leggerla solo tu.
+
+## Ripristinare una copia di sicurezza
+
+Una copia contiene ciò che era stato firmato fino al momento in cui è stata fatta.
+Ciò che è stato firmato dopo non c'è, e va firmato di nuovo: di' ai membri da quale
+giorno. Chi era stato aggiunto dopo va aggiunto di nuovo, e i permessi di creare un
+gruppo vanno dati di nuovo. Ai membri che avevano visto quello che manca lo dicono
+la loro pagina e il loro comando: vedi
+[Quando mancano delle azioni](usage.md#when-actions-are-missing).
+
+```console
+$ sudo systemctl stop reactivegas
+$ sudo mkdir /var/lib/reactivegas/prima-del-ripristino
+$ sudo sh -c 'mv /var/lib/reactivegas/gruppo.db* /var/lib/reactivegas/prima-del-ripristino/'
+$ sudo sh -c 'cp /var/backups/reactivegas/2026-12-24/* /var/lib/reactivegas/'
+$ sudo sh -c 'chown reactivegas: /var/lib/reactivegas/gruppo.db*'
+$ sudo systemctl start reactivegas
+```
+
+Sposta via tutti i file vecchi, anche quelli il cui nome finisce in `-journal`:
+lasciato accanto a un file ripristinato, uno di quelli lo può rovinare. Poi apri
+la pagina e controlla che il gruppo mostri ciò che ti aspetti.
+
+## Passare a una versione nuova
+
+1. Fai una copia di sicurezza. Se la versione in funzione non ha il comando
+   `backup`, prima ferma il server e copia i tre file.
+2. Annota quale versione hai: `/opt/reactivegas/bin/reactivegas --version` mostra
+   la versione e il commit da cui è costruita.
+3. Ferma il server, metti da parte il programma vecchio e apri quello nuovo:
+
+    ```console
+    $ sudo systemctl stop reactivegas
+    $ sudo mv /opt/reactivegas /opt/reactivegas.old
+    $ sudo tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz -C /opt
+    $ sudo systemctl start reactivegas
+    $ sudo journalctl -u reactivegas -n 5
+    ```
+
+4. Il server deve dire che è in ascolto, con il percorso del tuo file e nulla sul
+   file nuovo. Se dice `is not read by this version`, il file è di una versione che
+   quella nuova non legge: ferma il server, rimetti al suo posto
+   `/opt/reactivegas.old` e riavvialo.
+
+Tieni la cartella vecchia finché i membri non hanno firmato qualcosa con la
+versione nuova. I membri ricaricano la pagina.
 
 ## Costruire dai sorgenti
 

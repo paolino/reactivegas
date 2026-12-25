@@ -1,4 +1,4 @@
-Usage: reactivegas serve [--port PORT] --data FILE [--web DIR] [--ask-at EMAIL] [--name HOST]
+Usage: reactivegas serve [--port PORT] [--listen ADDRESS] --data FILE [--web DIR] [--ask-at EMAIL] [--name HOST]
 
 Run a server, for any number of groups
 
@@ -10,6 +10,10 @@ Available settings:
   option: --port PORT
   env: REACTIVEGAS_PORT PORT
   default: 8080
+
+  The address of this computer to listen on; 127.0.0.1 takes requests from this computer only (default: every address)
+  option: --listen ADDRESS
+  env: REACTIVEGAS_LISTEN ADDRESS
 
   File holding every signed action; created if absent
   option: --data FILE
@@ -29,3 +33,4 @@ Available settings:
 Examples:
   reactivegas serve --port 8080 --data group.db
   reactivegas serve --port 8080 --data group.db --name gas.example.org
+  reactivegas serve --listen 127.0.0.1 --data group.db --name gas.example.org

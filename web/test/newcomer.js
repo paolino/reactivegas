@@ -1,0 +1,215 @@
+// What stops somebody who has nothing but the page, on a phone: the answer to
+// a button low on the page, two buttons that said nothing, words nobody
+// explained, an only admin told what cannot be done, and leaving. Every place
+// is tried, and all that fail are told together. Run with a page of a browser
+// that has opened the server's address, and one of a server that gives groups
+// on request.
+async (page, asking, people, T) => {
+  const problems = [];
+  const open = page.url();
+  const { card, again, idle, press, said, visitor, person, create, ask, add, admitted, close, byHand } =
+    people(page.context().browser(), new URL(open).origin, T, problems);
+  const failed = [];
+  const must = async (what, check) => {
+    try {
+      await check();
+    } catch (e) {
+      failed.push(what + " (" + String(e.message).split("\n")[0].slice(0, 120) + ")");
+    }
+  };
+  const shows = (w, title, text) => card(w, title).getByText(text, { exact: true }).first().waitFor({ timeout: 2000 });
+  const gone = async (locator, what) => {
+    if (await locator.count()) throw new Error(what);
+  };
+
+  // Before anything is known: what restores or restarts stays closed
+  const newcomer = await visitor("newcomer");
+  await must("the first screen asks for a saved copy's password", async () => {
+    if (await newcomer.p.locator("input[name=open-password]").isVisible()) throw new Error("open");
+  });
+  await must("the first screen asks for a group's file", async () => {
+    if (await card(newcomer, T.moved.startTitle).getByRole("button", { name: T.moved.start }).isVisible())
+      throw new Error("open");
+  });
+
+  // The yes has not been said
+  const early = await visitor("early", asking);
+  await early.p.getByRole("button", { name: T.join.button }).click();
+  await early.p.getByRole("heading", { name: T.letter.title, exact: true }).waitFor();
+  await press(early, T.letter.title, T.letter.lookAgain);
+  await must("looking again before the yes says nothing", () =>
+    early.p.getByRole("status").getByText(T.letter.notYet).waitFor({ timeout: 3000 }));
+
+  const anna = await person("anna");
+  await must("a question does not open its explanation", async () => {
+    for (const line of [T.settings.needsShort, T.settings.silenceShort, T.settings.waitShort])
+      await card(anna, T.entrance.startTitle).getByText(line).click({ timeout: 3000 });
+  });
+  for (const [what, text] of [
+    ["majority", T.settings.needsHelp],
+    ["silence", T.settings.silenceHelp],
+    ["wait", T.settings.waitHelp],
+  ])
+    await must("nothing says what the " + what + " setting changes", () => shows(anna, T.entrance.startTitle, text));
+  const link = await create(anna);
+
+  await must("the founder's identifier is written twice", async () => {
+    await shows(anna, T.group.title, T.group.sameIdentifier);
+    if ((await card(anna, T.group.title).locator("code", { hasText: anna.id }).count()) !== 1)
+      throw new Error("twice");
+  });
+  await must("the only admin is not told who records her cash", async () => {
+    await shows(anna, T.account.title, T.account.anotherRecords);
+    await shows(anna, T.account.title, T.account.secondAdmin);
+    await gone(card(anna, T.cash.title).getByText(T.account.anotherRecords), "said twice");
+  });
+  await must("nothing says what the common fund is", () => shows(anna, T.fund.title, T.fund.whose));
+
+  // The answer to a button low on the page is on the screen
+  const onScreen = async (w, answer) => {
+    await answer.waitFor({ timeout: 3000 });
+    const seen = await answer.evaluate((e) => {
+      const box = e.getBoundingClientRect();
+      const there = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return { top: Math.round(box.top), bottom: Math.round(box.bottom), height: innerHeight, on: e.contains(there) };
+    });
+    if (seen.top < 0 || seen.bottom > seen.height || !seen.on) throw new Error(JSON.stringify(seen));
+  };
+  const low = async (amount) => {
+    const fund = card(anna, T.fund.title);
+    await fund.locator("input[name=donate]").fill(amount);
+    const button = fund.getByRole("button", { name: T.fund.donate });
+    await button.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await button.click();
+    await idle(anna);
+  };
+  await low("abc");
+  await must("a refusal is off the screen", () => onScreen(anna, anna.p.getByRole("alert").getByText(T.problem.amount)));
+  await low("1");
+  await must("what went well is off the screen", () => onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated)));
+  // and it does not stay over what is read next
+  await must("the answer stays over the page after scrolling on", async () => {
+    await anna.p.evaluate(() => scrollBy(0, 300));
+    // a browser tells of a scroll when it next draws, which can take a while
+    await anna.p.locator(".answers.passed").waitFor({ timeout: 5000 }).catch(() => {});
+    const bottom = await anna.p.getByRole("status").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
+    if (bottom > 0) throw new Error("its end is " + bottom + " down the screen");
+  });
+  // however much there is to say
+  await low("1");
+  await must("the answers take more than a third of the screen", async () => {
+    const taken = await anna.p.locator(".answers").evaluate((answers) => {
+      const long = "a long sentence about what did not go well. ".repeat(12);
+      const added = ["trouble", "said"].map((kind) => {
+        const one = document.createElement("p");
+        one.className = kind;
+        one.textContent = long;
+        return answers.appendChild(one);
+      });
+      const height = answers.getBoundingClientRect().height;
+      added.forEach((one) => one.remove());
+      return [Math.round(height), innerHeight];
+    });
+    if (taken[0] > taken[1] / 3) throw new Error(taken.join(" of "));
+  });
+
+  // Somebody asks, is added, and has no money yet
+  const bruno = await person("bruno");
+  const brunos = await ask(bruno, link);
+  await must("who asks is not told what they will be asked", () => shows(bruno, T.invite.waiting, T.groups.willBeAsked));
+  await add(anna, brunos, T.adding.noIntroduction);
+  await admitted(bruno);
+  await must("an empty account does not say how money gets there", () => shows(bruno, T.account.title, T.account.putMoney));
+
+  // a purchase is called by its name everywhere, so it has one
+  await card(anna, T.purchase.openTitle).locator("input").fill("  ");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await must("a purchase with no name is opened", () =>
+    anna.p.getByRole("alert").getByText(T.problem.purchaseName).waitFor());
+  const box = card(anna, T.purchase.openTitle).locator("input");
+  const holds = async (name) => {
+    const value = await box.inputValue();
+    if (value !== name) throw new Error("the box has «" + value + "»");
+  };
+  await box.fill("oil");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  // its card says the name: the box is ready for the next one
+  await must("the name of the purchase just opened stays in its box", () => holds(""));
+  // a name the server refuses stays, to be changed
+  await box.fill("oil");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await must("a name that is refused is taken away", async () => {
+    await anna.p.getByRole("alert").waitFor({ timeout: 2000 });
+    await holds("oil");
+  });
+  await box.fill("");
+  await must("the only admin is told to give cash to an admin", () =>
+    anna.p.getByText(T.missing.emptyAccountOnlyAdmin, { exact: true }).waitFor({ timeout: 2000 }));
+  await must("nothing says why her name is not among those who give cash", () =>
+    shows(anna, T.cash.title, T.account.anotherRecords));
+
+  // She makes a second admin: her own proposal waits for her own approval
+  const row = card(anna, T.members.title).locator("details").filter({ hasText: bruno.id });
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: T.members.grant, exact: true }).click();
+  await idle(anna);
+  await must("nothing says her own approval counts", () => shows(anna, T.proposals.title, T.proposals.yoursCounts));
+  await press(anna, T.proposals.title, T.proposals.approve);
+  await said(anna, T.done.approved);
+  await must("an admin with another admin is not told to give them the cash", () =>
+    anna.p.getByText(T.missing.emptyAccountAdmin, { exact: true }).waitFor({ timeout: 2000 }));
+
+  // Another member's account is short: the one who reads can record more of it
+  const short = () => anna.p.getByRole("alert").getByText(T.refusals.memberBalanceTooLow).waitFor({ timeout: 3000 });
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("10");
+  await press(anna, T.cash.title, T.cash.deposit);
+  await anna.p.locator("input[name=cash]").fill("500");
+  await press(anna, T.cash.title, T.cash.withdraw);
+  await must("giving back more than a member has sends the admin to another admin", short);
+  await again(bruno);
+  await card(bruno, "oil").locator("input[name^=pledge]").fill("5");
+  await press(bruno, "oil", T.purchase.pledge);
+  await again(anna);
+  await press(anna, "oil", T.purchase.accept);
+  await card(anna, "oil").locator("summary").click();
+  await card(anna, "oil").locator("input[name^=accepted]").fill("500");
+  await press(anna, "oil", T.purchase.changeThis);
+  await must("raising a pledge past a member's account sends the buyer to another admin", short);
+
+  // Somebody leaves with nothing on their account
+  const carla = await person("carla");
+  await add(anna, await ask(carla, link), T.adding.noIntroduction);
+  await admitted(carla);
+  await press(carla, T.group.title, T.group.copyIdentifier);
+  await press(carla, T.group.leaveTitle, T.group.leave);
+  await must("the answer to the last button stays when the next is pressed", () =>
+    gone(carla.p.getByRole("status"), "still there"));
+  await must("an empty account is said to go to the common fund", async () => {
+    await shows(carla, T.group.leaveTitle, T.group.leavingNothing);
+    await gone(card(carla, T.group.leaveTitle).getByText(T.group.leaving(T.amount(0))), "said");
+  });
+  await press(carla, T.group.leaveTitle, T.group.leaveNow);
+  await said(carla, T.done.left);
+  await must("who has left is shown a request to come back", async () => {
+    await shows(carla, T.account.outside, T.groups.notAdded);
+    await gone(carla.p.locator("code.request"), "a request");
+    await card(carla, T.account.outside).getByRole("button", { name: T.group.copyIdentifier }).waitFor({ timeout: 2000 });
+  });
+
+  // and comes back by the identifier that screen gives to copy
+  await must("who has left cannot be added again by their identifier", async () => {
+    await byHand(anna);
+    await anna.p.locator("input[name=add]").fill(carla.id);
+    await press(anna, T.members.title, T.members.add);
+    await press(anna, T.members.title, T.adding.add);
+    await said(anna, T.done.added);
+    await press(carla, T.account.outside, T.group.readAgain);
+    await card(carla, T.members.title).waitFor({ timeout: 4000 });
+  });
+
+  if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  await close();
+  return "the newcomer's places";
+}

@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
+  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -37,8 +37,7 @@ async (page, people, T) => {
     const left = shown.match(/(^|\s)(the|you|your|is|are|of|and|members?|group|pledged?|vote|admins?|cash|purchase)(?=[\s.,:]|$)/i);
     if (left) problems.push(w.name + " reads English: " + shown.slice(Math.max(0, left.index - 40), left.index + 40));
   };
-  const again = (w) => press(w, T.group.title, T.group.readAgain);
-  // folded away until it is needed
+    // folded away until it is needed
   const replace = async (w) => {
     const part = card(w, T.identity.title).locator("details:not([open]) > summary", { hasText: T.identity.lost });
     if (await part.count()) await part.click();
@@ -69,7 +68,7 @@ async (page, people, T) => {
   // somebody who asked and was not added reads nothing
   const dora = await person("dora");
   await ask(dora, link);
-  await press(dora, T.account.outside, T.group.readAgain);
+  await press(dora, T.invite.waiting, T.group.readAgain);
   check((await reads(dora)) === 0, "a stranger reads the group");
   await noEnglish(dora);
 
@@ -115,8 +114,8 @@ async (page, people, T) => {
   await again(carla);
   await press(carla, "oil", T.vote.yes);
   await again(anna);
-  await press(anna, "oil", T.purchase.pay);
-  await said(anna, T.done.paid);
+  await press(anna, "oil", new RegExp("^" + T.purchase.pay("")));
+  await said(anna, T.done.paid(T.amount(5000)));
 
   // refund
   await again(bruno);
@@ -138,11 +137,12 @@ async (page, people, T) => {
   const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState(), locale: T.code })).newPage() };
   lost.p.setDefaultTimeout(8000);
   await lost.p.goto(link);
+  await lost.p.getByRole("button", { name: T.parts.money, exact: true }).click();
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
   await lost.p.locator("input[name=donate]").fill("9");
   await press(lost, T.fund.title, T.fund.donate);
-  await refused(lost, T.refusals.wrongKeys);
+  await refused(lost, T.refusals.notProven);
   await lost.p.context().close();
   // two tabs at once: one has read the history, the other replaces the key
   // before the first goes on. What the slow one keeps is not written over it.
@@ -184,7 +184,7 @@ async (page, people, T) => {
   const choir = new URLSearchParams(new URL(link).hash.slice(1)).get("group");
   await anna.p.locator(`input[name="name-group ${choir}"]`).fill("choir");
   await press(anna, T.group.title, T.members.save);
-  await press(anna, T.group.title, T.group.another);
+  await press(anna, T.group.leaveTitle, T.group.another);
   const club = await create(anna);
   await add(anna, await ask(bruno, club, choir), T.adding.checked("bruno")("choir"));
   await row(anna, "bruno").waitFor();
@@ -225,7 +225,7 @@ async (page, people, T) => {
   // a server with no room: the request is kept, and sent again later
   await follow(emma, link);
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await press(emma, T.invite.invited, T.invite.ask);
   await refused(emma, T.refusals.tooManyWaiting);
   await noEnglish(emma);
   check((await kept(emma)) === 1, "a request kept for later is not kept");
@@ -235,19 +235,116 @@ async (page, people, T) => {
   await once(emma, "**/kel", refusal(410, "movedAway", moved));
   await press(emma, T.account.outside, T.groups.sendAgain);
   await refused(emma, T.problem.movedTo(moved));
-  await card(emma, T.groups.joinTitle).waitFor();
+  await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group is kept");
   await follow(emma, link);
-  await card(emma, T.groups.joinTitle).waitFor();
+  await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group came back from the list");
   // with room again it is sent, and sent again if it did not arrive
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await press(emma, T.invite.invited, T.invite.ask);
   await press(emma, T.account.outside, T.groups.sendAgain);
-  await card(emma, T.account.outside).locator("code.request").waitFor();
+  await card(emma, T.invite.waiting).locator("code.request").waitFor({ state: "attached" });
+  // a web server in front answers for itself, and the page says what it means
+  const front = [[429, "status429"], [503, "status503"], [413, "status413"], [502, "status502"]];
+  for (const [status, name] of front) {
+    const answer = (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" });
+    await anna.p.route("**/groups/*", answer);
+    await again(anna);
+    await refused(anna, T.refusals[name]);
+    await anna.p.unroute("**/groups/*", answer);
+  }
+  // a server put back to an older file: what it answers now is kept, more is
+  // signed, and then it answers as before
+  const older = new Map();
+  const readingGroup = /\/groups\/[^/]+(\/kel\/[^/]+)?$/;
+  const keeping = async (route) => {
+    const response = await route.fetch();
+    const body = await response.body();
+    older.set(route.request().url(), body);
+    await route.fulfill({ response, body });
+  };
+  const asBefore = (route) => route.fulfill({ contentType: "application/json", body: older.get(route.request().url()) });
+  const missingCard = card(anna, T.lost.title);
+  const record = async () => {
+    await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+    await anna.p.locator("input[name=cash]").fill("1");
+    await press(anna, T.cash.title, T.cash.deposit);
+  };
+  // the list of one's groups cannot be brought up to date: it is said at once,
+  // and nothing else can be pressed while the group is still being read
+  let release;
+  const held = new Promise((done) => (release = done));
+  const noList = (route) => route.fulfill({ status: 503, body: "" });
+  const stillReading = async (route) => {
+    await held;
+    await route.fallback();
+  };
+  await anna.p.route("**/lists/*", noList);
+  await anna.p.route("**/groups/*", stillReading);
+  await anna.p.reload();
+  const readAgain = card(anna, T.group.title).getByRole("button", { name: T.group.readAgain, exact: true });
+  const notSynced = T.problem.notSynced("\u0000").split("\u0000")[0];
+  await anna.p.getByRole("alert").getByText(notSynced).waitFor();
+  check(await readAgain.isDisabled(), "a button can be pressed in the middle of a reading");
+  release();
+  await idle(anna);
+  await anna.p.unroute("**/lists/*", noList);
+  await anna.p.unroute("**/groups/*", stillReading);
+  // a second admin, whose cash Anna can collect
+  await row(anna, "bruno").locator("summary").click();
+  await inRow(anna, row(anna, "bruno"), T.members.grant);
+  await press(anna, T.proposals.title, T.proposals.approve);
+  await said(anna, T.done.approved);
+  await anna.p.route(readingGroup, keeping);
+  await again(anna);
+  await anna.p.unroute(readingGroup, keeping);
+  await record();
+  await said(anna, T.done.deposited);
+  // one old reading is not yet lost actions: the group is read again first.
+  // The answers are old until each history has been given so once.
+  const histories = [...older.keys()].filter((url) => url.includes("/kel/"));
+  check(histories.length > 0, "no history was kept to answer with");
+  const given = new Set();
+  const onceOld = (route) => {
+    const url = route.request().url();
+    if (!older.has(url) || given.has(url) || histories.every((h) => given.has(h))) return route.fallback();
+    if (url.includes("/kel/")) given.add(url);
+    return asBefore(route);
+  };
+  await anna.p.route(readingGroup, onceOld);
+  await again(anna);
+  check(histories.every((h) => given.has(h)) && (await missingCard.count()) === 0, "one old reading is taken for lost actions");
+  await anna.p.unroute(readingGroup, onceOld);
+  // answered so every time, it is said, and nothing is signed until one goes on
+  const restored = (route) => (older.has(route.request().url()) ? asBefore(route) : route.fallback());
+  await anna.p.route(readingGroup, restored);
+  // a button drawn before the server was put back: that actions are missing is
+  // said, and nothing is asked about what it showed
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("1000");
+  await press(anna, T.cash.title, T.cash.collect);
+  await refused(anna, T.lost.nothingSigned);
+  await again(anna);
+  await missingCard.waitFor();
+  await noEnglish(anna);
+  await record();
+  await refused(anna, T.lost.nothingSigned);
+  await press(anna, T.lost.title, T.lost.goOn);
+  await said(anna, T.lost.wentOn);
+  await again(anna);
+  check((await missingCard.count()) === 0, "who went on is told again");
+  await anna.p.unroute(readingGroup, restored);
+  // who is no longer let in, and had read the group, is told of both ways
+  const before = T.lost.before("\u0000").split("\u0000")[0];
+  await again(bruno);
+  await bruno.p.route("**/groups/*", refusal(403, "notAMember", ""));
+  await again(bruno);
+  await card(bruno, T.account.outside).getByText(before).waitFor();
+  await noEnglish(bruno);
   // a group that moved says where it went
   await anna.p.route("**/groups/*", refusal(410, "movedAway", moved));
-  await press(anna, T.group.title, T.group.readAgain);
+  await again(anna);
   await refused(anna, T.problem.movedTo(moved));
 
   if (problems.length) throw new Error(JSON.stringify(problems));

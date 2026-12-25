@@ -10,13 +10,16 @@ module Reactivegas.Words
 import Prelude
 
 import Data.Maybe (fromMaybe)
+import Data.String as String
 import Foreign.Object as Object
+import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
 
 type Words =
   { code :: String
   , own :: String
   , language :: String
+  , past :: Past.Words
   , working :: String
   , choose :: String
   , amount :: Number -> String
@@ -25,11 +28,44 @@ type Words =
   , hour :: Int -> String
   , minute :: Int -> String
   , noTime :: String
+  , and :: String
   , join ::
       { title :: String
       , explain :: String
       , button :: String
       , already :: String
+      }
+  -- joining by a link: what the link says is the word of who made it
+  , invite ::
+      { somebody :: String
+      , invited :: String
+      , invitedTo :: String -> String
+      , invitedBy :: String -> String
+      , explain :: String
+      , yourName :: String
+      , ask :: String
+      , askOne :: String -> String
+      , member :: String
+      , send :: String
+      , sendAgain :: String
+      , waiting :: String
+      , waitingFor :: String -> String
+      , waitingHow :: String
+      , waitingFrom :: String -> String
+      , invitationText :: String
+      , requestText :: String -> String
+      , claims :: String -> String
+      , sent :: String
+      , copied :: String
+      , select :: String
+      , notWhole :: String
+      , onlyAdmin :: String
+      , elsewhere :: String
+      , unproven :: String
+      , already :: String
+      , byHandAdd :: String
+      , byHandSend :: String
+      , recognised :: String
       }
   , identity ::
       { title :: String
@@ -37,7 +73,11 @@ type Words =
       , copyThere :: String
       , copyNotThere :: String
       , copyUnknown :: String
+      , mayLose :: String
       , lockedHow :: String
+      , onlyHere :: String
+      , choose :: String
+      , about :: String
       , password :: String
       , again :: String
       , writeDown :: String
@@ -74,17 +114,19 @@ type Words =
       , askTitle :: String
       , askExplain :: String
       , ask :: String
-      , joinTitle :: String
-      , joinExplain :: String
       , introduceBy :: String
       , introduceNone :: String
       , introduceNote :: String
+      , here :: String
       , member :: String
+      -- the address of the other server
+      , elsewhere :: String -> String
       , notMember :: String
       , unsent :: String
       , name :: String
       , yourIdentifier :: String
       , sendRequest :: String
+      , willBeAsked :: String
       , copyRequest :: String
       , notAdded :: String
       , notSent :: String
@@ -102,6 +144,7 @@ type Words =
       , notSignedByThem :: String
       , add :: String
       , notNow :: String
+      , bare :: String
       }
   , letter ::
       { title :: String
@@ -115,7 +158,9 @@ type Words =
       , write :: String
       , copy :: String
       , otherwise :: String -> String
+      , identifier :: String
       , lookAgain :: String
+      , notYet :: String
       , also :: String
       , ownServer :: String
       , ownServerAt :: String
@@ -134,6 +179,17 @@ type Words =
       , everyone :: String
       , silence :: String
       , wait :: String
+      , needsHelp :: String
+      , electionNever :: String
+      , electionTime :: String -> String
+      , needsShort :: String
+      , silenceShort :: String
+      , waitShort :: String
+      , other :: String
+      , days :: String
+      , now :: String -> String
+      , silenceHelp :: String
+      , waitHelp :: String
       -- a threshold: more than, or at least, this fraction
       , threshold :: Boolean -> String -> String
       , aPurchaseNeeds :: String -> String
@@ -145,8 +201,14 @@ type Words =
       , stalled :: String
       , outside :: String
       , youHold :: String -> String
+      , youOwed :: String -> String
+      , putMoney :: String
+      , anotherRecords :: String
+      , secondAdmin :: String
       , silent :: String
       , present :: String
+      , presentTitle :: String
+      , chooseAdmin :: String
       }
   , purchase ::
       { openTitle :: String
@@ -167,14 +229,30 @@ type Words =
       , accept :: String
       , refuse :: String
       , ask :: String
-      , pay :: String
+      -- the total it takes
+      , pay :: String -> String
       , close :: String
       , cancel :: String
+      -- the total voted on, and the one it is now
+      , votedOn :: String -> String -> String
+      -- who changed it, from what, to what
+      , changedYours :: String -> String -> String -> String
+      -- the admins who did not count
+      , votedWithout :: String -> String
       }
   , vote ::
       { tally :: String -> String -> String
       , yes :: String
       , no :: String
+      , missing :: Int -> String
+      , stillToVote :: String -> String
+      , notCounted :: String -> String
+      -- who said no, when the yes it needs cannot be had without them
+      , onlyIfChanged :: String -> String
+      -- the silent admins who can still make it pass
+      , silentCanReturn :: String -> String
+      , youCanCancel :: String
+      , buyerCanCancel :: String -> String
       }
   , members ::
       { title :: String
@@ -196,6 +274,9 @@ type Words =
       , deposit :: String
       , withdraw :: String
       , collect :: String
+      -- who hands it over, what they hold, and what is being recorded
+      , over :: String -> String -> String -> String
+      , anyway :: String
       }
   , fund ::
       { title :: String
@@ -204,6 +285,33 @@ type Words =
       , voteOn :: String -> String
       , saidYes :: String -> String
       , returnIt :: String
+      , whose :: String
+      -- what the share comes to in all, and what the fund holds
+      , tooMuch :: String -> String -> String
+      }
+  -- why a button signed nothing: what the group says now
+  , changed ::
+      -- whose pledge, what the button showed, and what it is now
+      { pledge :: String -> String -> String -> String
+      , accepted :: String -> String -> String
+      , notWaiting :: String -> String
+      -- one's own pledge: what the button showed, and what it is now
+      , yours :: String -> String -> String
+      -- who accepted it, and at what
+      , acceptedYours :: String -> String -> String
+      , yoursGone :: String
+      -- the accepted pledges now, and what the button showed
+      , total :: String -> String -> String
+      -- who holds the cash, what the button showed, and what they hold now
+      , holds :: String -> String -> String -> String
+      -- the purchase, and who
+      , paidBy :: String -> String -> String
+      , closedBy :: String -> String -> String
+      , gone :: String
+      , voteOver :: Boolean -> String
+      , voting :: String
+      , returned :: String
+      , rules :: String
       }
   , proposals ::
       { title :: String
@@ -211,14 +319,73 @@ type Words =
       , by :: String -> String -> String
       , takesEffect :: String -> String
       , approve :: String
+      , yoursCounts :: String
+      , waitsFor :: String -> String
       , remove :: String -> String
       , grant :: String -> String
       , revoke :: String -> String
       , elect :: String -> String
       , configure :: String -> String
       , unknown :: String
+      , move :: String -> String
+      -- what removing somebody else does to the money
+      , removing ::
+          { account :: String -> String -> String
+          , nothing :: String -> String
+          , cash :: String -> String -> String
+          , owed :: String -> String -> String
+          , purchases :: String -> String -> String
+          , pledged :: String -> String -> String
+          }
+      -- the same, to the one who would be removed
+      , removingYou ::
+          { account :: String -> String
+          , nothing :: String
+          , cash :: String -> String
+          , owed :: String -> String
+          , purchases :: String -> String
+          , pledged :: String -> String
+          }
+      -- the same of the cash, when only the admin role would end: the account
+      -- and the pledges stay theirs
+      , revoking :: { cash :: String -> String -> String, owed :: String -> String -> String }
+      , revokingYou :: { cash :: String -> String, owed :: String -> String }
+      , aboutYou :: String
+      , mootGone :: String -> String
+      , mootNotAdmin :: String -> String
+      , mootAdmin :: String -> String
+      , stopped :: String -> String -> String -> String
+      , nothingChanged :: String -> String -> String
+      , notMember :: String -> String
+      , notAdmin :: String -> String
+      , notAdminYou :: String
+      , adminCounts :: String -> String
+      , adminCountsYou :: String
+      , alreadyAdmin :: String -> String
+      , alreadyAdminYou :: String
+      , notDone :: String
+      , byDonation :: String
+      , chosen :: String -> String
+      , chosenYou :: String
       }
-  , rules :: { title :: String }
+  , rules ::
+      { title :: String
+      , changed :: String
+      , change :: String
+      , voted :: String
+      , propose :: String
+      }
+  , unproven ::
+      -- who let this person in
+      { comesFrom :: String -> String
+      , title :: String
+      , explain :: String
+      -- who signed it, how long ago, and why it does not count
+      , signed :: String -> String -> String -> String
+      , notReadable :: String
+      , sawOther :: String
+      , againstTheRules :: String
+      }
   , group ::
       { title :: String
       , share :: String
@@ -226,20 +393,27 @@ type Words =
       , readAgain :: String
       , another :: String
       , leave :: String
+      , leaveTitle :: String
       , leaving :: String -> String
       , leavingCash :: String -> String
       , leavingOwed :: String -> String
       , leavingPurchases :: String -> String
+      , leavingPledged :: String -> String
       , leaveChanged :: String
       , leaveNow :: String
       , stay :: String
+      , leavingNothing :: String
+      , sameIdentifier :: String
       }
   , missing ::
       { pledgesWaiting :: String
+      , cancelWaiting :: String
       , fundNegative :: String
       , fundShort :: String -> String
       , lastAdmin :: String
       , emptyAccount :: String
+      , emptyAccountAdmin :: String
+      , emptyAccountOnlyAdmin :: String
       , nobodyElse :: String
       , nothingHeld :: String
       }
@@ -254,7 +428,7 @@ type Words =
       , identityHere :: String
       , identityOld :: String
       , canVote :: String
-      , paid :: String
+      , paid :: String -> String
       , pledgeAccepted :: String
       , pledgeRefused :: String
       , pledged :: String
@@ -275,9 +449,66 @@ type Words =
       , left :: String
       , requestReady :: String
       , requestCopied :: String
+      , downloaded :: String
+      , started :: String
+      , alreadyHere :: String
+      , identityWaiting :: String
+      , olderSent :: String
+      }
+  -- a group's copy, and a group taken to another server
+  , moved ::
+      { download :: String
+      , downloadNote :: String
+      , moveTitle :: String
+      , address :: String
+      , propose :: String
+      , before :: String -> String
+      , confirm :: String
+      , notNow :: String
+      , title :: String
+      , gone :: String -> String
+      , openThere :: String
+      , takeIdentity :: String
+      , notThereYet :: String
+      , startTitle :: String
+      , startExplain :: String
+      , file :: String
+      , start :: String
+      , askFirst :: String -> String
+      , subject :: String
+      , memberAlready :: String
+      , untakenTitle :: String
+      , untaken :: String
+      , notHereTitle :: String
+      , notHere :: String
+      , knownAt :: String -> String
+      , keyReplaced :: String
+      }
+  -- what is said of a server that no longer has what was seen
+  , lost ::
+      { title :: String
+      , missing :: Int -> String -> String
+      , who :: String
+      , nothing :: String
+      , goOn :: String
+      , nothingSigned :: String
+      , wentOn :: String
+      , before :: String -> String
+      }
+  , parts ::
+      { title :: String
+      , purchases :: String
+      , money :: String
+      , group :: String
+      , you :: String
+      , waiting :: Int -> String
+      , needsYou :: String
+      , yourMoney :: String
+      , nothingOpen :: String
       }
   , problem ::
       { copyName :: String
+      , purchaseName :: String
       , chooseFile :: String
       , threeRules :: String
       , writePassword :: String
@@ -289,17 +520,21 @@ type Words =
       , notPaid :: String -> String
       , purchaseClosed :: String
       , cannotPay :: String
+      , identifierNeeded :: String
       , copyNeedsKey :: String
       , copyWithoutKey :: String
       , other :: String -> String
       , groupNeeded :: String
       , nothingToKeep :: String
       , notSynced :: String -> String
+      , unanswered :: String
       -- the group, and why
       , notReplaced :: String -> String -> String
+      , olderKept :: String -> String
       , keepsOld :: String -> String
       , pressAgain :: String
       , movedTo :: String -> String
+      , movedElsewhere :: String -> String
       }
   , refusals :: Refusals
   }
@@ -345,6 +580,12 @@ type Refusals =
   , badRequest :: String
   , badQuery :: String
   , tooLarge :: String
+  , status413 :: String
+  , status429 :: String
+  , status500 :: String
+  , status502 :: String
+  , status503 :: String
+  , status504 :: String
   , notAllowed :: String
   , noCopy :: String
   , notAChange :: String
@@ -364,6 +605,7 @@ type Refusals =
   , amountNotPositive :: String
   , amountNegative :: String
   , balanceTooLow :: String
+  , memberBalanceTooLow :: String
   , commonFundTooLow :: String
   , commonFundNegative :: String
   , purchaseNotPermitted :: String
@@ -377,6 +619,10 @@ type Refusals =
   , notAnEvent :: String
   , notAQuestion :: String
   , groupNotBelievable :: String
+  , groupOfBefore :: String
+  , newerRules :: String
+  , noKeyYet :: String
+  , noKeyFor :: String
   , historyNotBelievable :: String
   , wrongKeys :: String
   , wrongPassword :: String
@@ -389,22 +635,40 @@ type Refusals =
   , notAFile :: String
   , noList :: String
   , tooManyLists :: String
+  , tooManyOwnLists :: String
   , noSecret :: String
   , notARequest :: String
   , notAnIdentifier :: String
   , damagedRequest :: String
   , madeForAnotherGroup :: String
+  , requestTooLarge :: String
   , notAFounder :: String
   , alreadyThere :: String
   , movedAway :: String
+  , olderRules :: String
+  , inClear :: String
+  , notLocked :: String
+  , keyNeeded :: String
+  , keyNotForThem :: String
   , noGroupNamed :: String
   , notAsKeriWrites :: String
   , tooManyWaiting :: String
+  , tooManyAfterRemoval :: String
   , notProven :: String
   , wrongServerName :: String
   , notSignedIn :: String
   , notYourHistory :: String
   , notInThisGroup :: String
+  , notStarted :: String
+  , notACopy :: String
+  , notAnAddress :: String
+  , stillServed :: String
+  , badHistory :: String
+  , notOfThisGroup :: String
+  , diverges :: String
+  , badLine :: String
+  , copyAhead :: String
+  , notMovedHere :: String
   }
 
 -- | What the page says of a refusal.
@@ -412,6 +676,14 @@ refused :: Words -> Trouble -> String
 refused words trouble
   -- where the group went is part of what is to be done about it
   | trouble.error == "movedAway" = words.problem.movedTo trouble.detail
-  | otherwise =
-      fromMaybe (words.problem.other trouble.error)
-        (Object.lookup trouble.error (Object.fromHomogeneous words.refusals))
+  | trouble.error == "notMovedHere" && trouble.detail /= "" = words.problem.movedElsewhere trouble.detail
+  -- the server says which of the two it is, when it can
+  | trouble.error == "wrongKeys" && trouble.detail == "notHere" = words.moved.notHereTitle <> "."
+  | trouble.error == "wrongKeys" && trouble.detail == "olderKey" = words.refusals.notProven
+  | otherwise = fromMaybe unnamed (Object.lookup trouble.error said)
+      where
+      said = Object.fromHomogeneous words.refusals
+      -- a server that fails, however it numbers the failure
+      unnamed
+        | String.take 7 trouble.error == "status5" = words.refusals.status500
+        | otherwise = words.problem.other trouble.error

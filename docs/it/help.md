@@ -98,10 +98,34 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/group-present.txt"
 ```
 
+## reactivegas group go-on
+
+```text
+--8<-- "coordinator/test/help/group-go-on.txt"
+```
+
 ## reactivegas group leave
 
 ```text
 --8<-- "coordinator/test/help/group-leave.txt"
+```
+
+## reactivegas group download
+
+```text
+--8<-- "coordinator/test/help/group-download.txt"
+```
+
+## reactivegas group move
+
+```text
+--8<-- "coordinator/test/help/group-move.txt"
+```
+
+## reactivegas group follow
+
+```text
+--8<-- "coordinator/test/help/group-follow.txt"
 ```
 
 ## reactivegas money
@@ -132,6 +156,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 
 ```text
 --8<-- "coordinator/test/help/money-donate.txt"
+```
+
+## reactivegas money history
+
+```text
+--8<-- "coordinator/test/help/money-history.txt"
 ```
 
 ## reactivegas purchase
@@ -192,6 +222,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 
 ```text
 --8<-- "coordinator/test/help/purchase-cancel.txt"
+```
+
+## reactivegas purchase history
+
+```text
+--8<-- "coordinator/test/help/purchase-history.txt"
 ```
 
 ## reactivegas share
@@ -276,6 +312,18 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 
 ```text
 --8<-- "coordinator/test/help/serve.txt"
+```
+
+## reactivegas recover
+
+```text
+--8<-- "coordinator/test/help/recover.txt"
+```
+
+## reactivegas backup
+
+```text
+--8<-- "coordinator/test/help/backup.txt"
 ```
 
 ## reactivegas founder

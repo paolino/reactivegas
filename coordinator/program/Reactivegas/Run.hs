@@ -18,15 +18,15 @@ module Reactivegas.Run (
 
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
-import Control.Exception (Exception, bracket_, throwIO)
-import Control.Monad (forM, unless, when)
+import Control.Exception (Exception, bracket_, onException, throwIO, try)
+import Control.Monad (forM, guard, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
-import Data.Foldable (for_)
-import Data.IORef (newIORef, readIORef, writeIORef)
+import Data.Foldable (foldl', for_)
+import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.List (find, nub)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -36,31 +36,40 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
-import Data.Time.Clock.POSIX (getPOSIXTime)
+import Data.Time.Calendar (showGregorian)
+import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
+import Data.Time.LocalTime (ZonedTime (zonedTimeToLocalTime), localDay, utcToLocalZonedTime)
+import KelGroups.Address (Address, addressText)
+import KelGroups.App (AppRefusal (..))
+import KelGroups.Copy (Copy (copyGroup))
 import KelGroups.Group (
     Config (Config),
     Group (groupRoster),
     Payload (App, Genesis, Leave, Propose),
-    actionAnchor,
     silentMembers,
     viewOf,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (MemberKel)
-import KelGroups.Replay (advanceTo)
+import KelGroups.Kel (MemberKel, kelPrefix)
+import KelGroups.Reading (Reader, Unwritten (NoCopyFor, Unread))
+import KelGroups.Reading qualified as Reading (Unwritten (Refused))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
+import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount)
+import Reactivegas.Backup (backup)
+import Reactivegas.Changes (changesOf)
 import Reactivegas.Client
-import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, withFounders)
+import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
 import Reactivegas.Home (Home (..), Mine (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent, encodeMoney)
 import Reactivegas.Locked (GroupIdentity (..), Kept (Kept), Opener (place), lock, movedTo, open, openList, opener, seal, sealList, signChange, signListChange, together, unlock)
 import Reactivegas.Locked qualified as Locked
+import Reactivegas.Memory qualified as Memory
 import Reactivegas.Money (
     Authorization (..),
     Departure (..),
@@ -69,29 +78,41 @@ import Reactivegas.Money (
     Pledge (..),
     Purchase (..),
     Target (..),
+    balance,
+    commonFundKey,
     departure,
  )
 import Reactivegas.Money qualified as Money
+import Reactivegas.Move (Checked (Checked, copy, state), checked, placeOf, urlOf)
+import Reactivegas.Move qualified as Move
+import Reactivegas.Movements qualified as Movements
 import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
-    GroupCommand (ChangeRules, ChooseAdmin, Create, LeaveGroup, List', MakeAdmin, NameGroup, Show', UnmakeAdmin, Use),
+    GroupCommand (ChangeRules, ChooseAdmin, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
-    MoneyCommand,
+    MoneyCommand (MoneyHistory),
     Options (Options),
-    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Pay, Refuse, Vote),
+    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Pay, PurchaseHistory, Refuse, Vote),
     Rules (..),
     ShareCommand (..),
+    Whose (Fund, Of, Own),
  )
 import Reactivegas.Options qualified as Options
-import Reactivegas.Report (describe, report)
+import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
+import Reactivegas.Reading qualified as Reading
+import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, report, spans)
 import Reactivegas.Request
-import Reactivegas.Rules (moneyRules)
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
-import System.Directory (doesFileExist, doesPathExist)
-import System.IO (hFlush, hIsTerminalDevice, hSetEcho, isEOF, stderr, stdin)
+import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
+import Reactivegas.Walk (walk)
+import System.Directory (doesFileExist, doesPathExist, removeFile)
+import System.FilePath (takeDirectory, takeFileName)
+import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, isEOF, openBinaryTempFile, stderr, stdin)
+import System.IO.Error (isAlreadyExistsError)
+import System.Posix.Files (createLink)
 
 -- | A command that cannot be done, in a sentence.
 newtype Stop = Stop Text
@@ -108,8 +129,10 @@ run :: Options -> IO ()
 run (Options folder' command) = do
     folder <- homeFolder folder'
     case command of
-        Serve port db web contact reached -> serve port db web contact reached
+        Serve port listen db web contact reached -> serve port listen db web contact reached
+        Backup db to -> backup db to
         InFounders db c -> inFounders db c
+        Recovering file db at -> recover file db at
         Joining at Nothing Nothing -> setUp folder at
         Joining _ Nothing (Just _) -> stop "Say which group you ask to join, with --group."
         Joining at (Just gid) introduce -> askToJoin folder at gid introduce
@@ -130,7 +153,7 @@ inFounders db c = do
         AllowFounder i -> do
             unless (T.length i == 44) $ stop "An identifier has 44 letters and numbers: ask for the whole of it."
             new <- allow fs i
-            T.putStrLn $ i <> if new then " can create one group." else " was already allowed."
+            T.putStrLn $ i <> if new then " can create one group. If it is the identifier of a group, that group can move here." else " was already allowed."
         DisallowFounder i -> do
             gone <- disallow fs i
             unless gone $ stop (i <> " has no unused permission.")
@@ -210,19 +233,54 @@ data Actor = Actor
     , at :: Server
     , session :: Session
     , keys :: [Seed]
+    , seenIn :: FilePath
+    -- ^ Where what was seen is kept
+    , warned :: IORef Bool
+    -- ^ Whether actions missing have been said already
     }
 
 signedIn :: Home -> Mine -> IO (Either Problem Actor)
 signedIn h m = do
     server <- connect (Locked.server (held m))
     let seeds = keysOf h m
-    fmap (\s -> Actor m server s seeds) <$> signIn server (identity (held m)) seeds
+    said <- newIORef False
+    let entered = fmap (\s -> Actor m server s seeds (homeIn h) said) <$> signIn server (identity (held m)) seeds
+    entered >>= \case
+        -- Who waits to be added can lose the place to another: the first
+        -- event, which the request holds, takes one again
+        Left (Refused "notProven" _)
+            | not (unsent m)
+            , Just asked <- request m >>= either (const Nothing) Just . readRequest -> do
+                offer server (requestEvent asked)
+                entered
+        answer -> pure answer
 
 actor :: Home -> Mine -> IO Actor
 actor h m = signedIn h m >>= believed . pure
 
 current :: Home -> IO (Home, Actor)
-current h = (,) h <$> (chosen h >>= actor h)
+current h = do
+    m <- chosen h
+    a <- actor h m
+    (h,) <$> caughtUp h m a
+
+{- | The server can hold an older key than the one kept here: an admin who
+adds somebody who had lost their place sends their first event alone. The
+replacement is then sent again.
+-}
+caughtUp :: Home -> Mine -> Actor -> IO Actor
+caughtUp h m a =
+    ownHistory (session a) >>= \case
+        Right kel
+            | Just (Just _) <- replacement (secrets h) (tag (held m)) kel ->
+                moveKeys h m >>= \case
+                    Nothing -> do
+                        T.hPutStrLn stderr "The server had an older key of yours in this group: the newer one was sent again."
+                        actor h m
+                    Just why -> do
+                        T.hPutStrLn stderr ("The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why)
+                        pure a
+        _ -> pure a
 
 believed :: IO (Either Problem a) -> IO a
 believed act = act >>= either (stop . told) pure
@@ -233,8 +291,15 @@ told = \case
     Unreachable e -> "The server does not answer. " <> e
     Refused "notProven" _ -> replaced
     Refused "notSignedIn" _ -> replaced
+    Refused "movedAway" there -> hasMoved there
+    -- What exactly is wrong with the copy
+    Refused name@"notStarted" detail -> "Refused: " <> detail <> " (" <> name <> ")"
     Refused name detail -> "Refused: " <> sentenceFor name detail <> " (" <> name <> ")"
     NotBelievable e -> "What the server shows does not hold together: " <> e
+    ServerFailed -> "The server could not do it. Try again later."
+    CannotRead e -> e
+    Overloaded -> "The server is busy or limits how often it is asked: wait a minute and try again."
+    Oversized -> "This is too large for the server, or for the web server in front of it. Tell whoever runs it."
   where
     replaced = "The server does not take the key kept here: it was replaced on another computer or browser. Bring the new one here with identity download, or identity load."
 
@@ -328,7 +393,7 @@ ensureHome folder server =
     readHome folder >>= \case
         Nothing -> do
             secret <- newSecret
-            _ <- createHome folder (Home server [secret] [] Nothing Map.empty)
+            _ <- createHome folder (Home server [secret] [] Nothing Map.empty folder)
             known folder
         _ -> do
             _ <- known folder
@@ -360,7 +425,10 @@ askToJoin folder server gid introduce = do
         -- ever come of it
         Left e@(Refused name _) | unsent m && name `elem` ["noGroupNamed", "movedAway"] -> do
             _ <- keep folder (forget m)
-            stop (told e)
+            stop $ case e of
+                Refused "movedAway" there ->
+                    "This group has moved to " <> there <> ". Ask to join it there: reactivegas join --server " <> there <> " --group " <> gid
+                _ -> told e
         answered -> believed (pure answered)
     -- As with a group created: in use only if there is no other
     now' <- keep folder $ \k -> (remember m{unsent = False} k){inUse = inUse k <|> Just gid}
@@ -501,7 +569,7 @@ inIdentity folder = \case
         salt <- getRandomBytes 16
         nonce <- getRandomBytes 24
         locked <- maybe (stop "The identity could not be locked.") pure (lock salt nonce password (kept h))
-        LB.writeFile file (encode locked)
+        writeWhole file (encode locked)
         T.putStrLn ("Your identity is in " <> T.pack file <> ". Whoever has this file and the password signs as you.")
         T.putStrLn "Nobody can recover the password."
     Load server file -> do
@@ -572,7 +640,7 @@ settle folder server (Kept theirSecrets theirGroups theirNames) = do
         stop "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
     let theirs = [Mine g Nothing False False | g <- groups]
         first = group <$> listToMaybe onIt
-    new <- createHome folder (Home server theirSecrets theirs first theirNames)
+    new <- createHome folder (Home server theirSecrets theirs first theirNames folder)
     unless new $ do
         h <- known folder
         unless (null (secrets h) || any (`elem` secrets h) theirSecrets) $
@@ -675,27 +743,89 @@ data Seen = Seen
     , gid :: Text
     , time :: Integer
     , histories :: Map Text MemberKel
+    , moved :: Maybe Address
+    -- ^ Where it is now, once the admins moved it
     , recorded :: Text -> Bool
     -- ^ Whether an event, by its digest, is in the histories replayed
+    , within :: Reading.Seen
+    , lost :: Maybe Missing
+    -- ^ What had been seen here and is not there any more
     }
 
 see :: Actor -> IO Seen
 see a =
     look a >>= \case
-        Left (Refused name@"notAMember" _) ->
-            stop ("Refused: You are not a member of this group: no admin has added you yet, or you are no longer in it. (" <> name <> ")")
-        answered -> believed (pure answered)
+        Left (Refused name@"notAMember" _) -> do
+            before <- readBefore (seenIn a) (group (held (me a)))
+            stop ("Refused: You are not a member of this group: no admin has added you yet, or you are no longer in it. (" <> name <> ")" <> before)
+        answered -> do
+            seen <- believed (pure answered)
+            for_ (lost seen) $ \gone -> do
+                said <- readIORef (warned a)
+                unless said $ do
+                    missingWords gone >>= T.hPutStrLn stderr
+                    Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
+                    writeIORef (warned a) True
+            pure seen
 
 look :: Actor -> IO (Either Problem Seen)
-look a = do
-    clock <- now
-    fmap (shown clock) <$> fetchGroup (session a) (group (held (me a)))
+look a =
+    once >>= \case
+        -- Said only if it is still missing on a second reading, made after
+        -- what is remembered was read: another command may have read more
+        -- meanwhile, or an answer have come late
+        Right seen | isJust (lost seen) -> once
+        answered -> pure answered
   where
-    shown clock (kels, headDigest, state) =
-        let time = max (Group.lastTime (fst state)) clock
-            (latest, money) = advanceTo moneyRules time state
+    g = group (held (me a))
+    once = do
+        before <- Memory.remembered (seenIn a) g
+        clock <- now
+        fetchGroup (session a) (reader a) clock g >>= traverse (judged before)
+    judged before (kels, headDigest, moved, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
+        let actions = actionsOf within
+            -- A server the group left has rightly less than the new one
+            lost = guard (isNothing moved) *> missingFrom before actions
             recorded digest = any (holdsEvent digest) kels
-         in Seen{latest, money, headDigest, gid = group (held (me a)), time, histories = kels, recorded}
+        when (isNothing moved && isNothing lost) $ Memory.keepSeen (seenIn a) g actions
+        pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, recorded, within, lost}
+
+-- | What is said of actions that are missing.
+missingWords :: Missing -> IO Text
+missingWords gone = do
+    how <- howMany gone
+    pure $
+        "The server no longer has actions you have seen: "
+            <> how
+            <> ". Whoever runs the server, or another member, may have them. If the group has moved, open it at its new address. Nothing is signed until you go on with what the server has now: reactivegas group go-on"
+
+howMany :: Missing -> IO Text
+howMany Missing{missingSince, missingCount} = do
+    day <- daysOf [missingSince]
+    pure $
+        if missingCount == 1
+            then "1 action, signed on " <> day missingSince
+            else T.pack (show missingCount) <> " actions, the first signed on " <> day missingSince
+
+-- | For a reading on the way: what is missing is said by who reads for it.
+unwarned :: Actor -> IO Actor
+unwarned a = a <$ writeIORef (warned a) True
+
+{- | Said to who is not let in and had read the group: either they were
+removed, or the server lost what let them in. Which, nobody here can tell.
+-}
+readBefore :: FilePath -> Text -> IO Text
+readBefore folder g =
+    Memory.remembered folder g >>= \case
+        [] -> pure ""
+        before -> do
+            let newest = maximum (map snd before)
+            day <- daysOf [newest]
+            pure (" You have read this group before, up to " <> day newest <> ": if nobody removed you, the server has lost actions you had seen. Whoever runs the server, or another member, may have them.")
+
+-- | Who reads: the identity, with every key it has had.
+reader :: Actor -> Reader
+reader a = Reading.readerOf (identity (held (me a))) (keys a)
 
 {- | Sign what the given function chooses on the group as it stands, and
 send it. It is done when the histories, read again, hold it: the server's
@@ -723,13 +853,15 @@ signedOn a choose = go (5 :: Int) []
   where
     go n tried = do
         seen <- see a
+        -- Said above, with how to go on
+        when (isJust (lost seen)) $ stop "Nothing was signed."
         payload <- choose seen
-        (digest, answer) <- send a (map fst tried) (time seen) (Just (gid seen, headDigest seen)) payload
+        (digest, answer) <- send a (map fst tried) (time seen) (Just seen) payload
         confirmed a digest answer >>= \case
             -- An earlier attempt may be the one recorded
             Right there -> pure (digest, fromMaybe seen (lookup digest tried), there)
             Left (Refused name _)
-                | name `elem` ["prevNotHead", "notTipSuccessor"], n > 1 -> go (n - 1) ((digest, seen) : tried)
+                | name `elem` ["prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem"], n > 1 -> go (n - 1) ((digest, seen) : tried)
             Left e -> believed (pure (Left e))
 
 {- | The group after something was sent, if it is recorded. A group that
@@ -742,8 +874,10 @@ confirmed a digest answer = do
     case (after, answer) of
         (Right seen, _) | recorded seen digest -> pure (Right (Just seen))
         (Right _, Left e@(Refused _ _)) -> pure (Left e)
-        (Right _, _) ->
-            stop "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
+        (Right _, Left e@Overloaded) -> stop (told e <> " " <> absent)
+        (Right _, Left e@Oversized) -> stop (told e <> " " <> absent)
+        (Right _, Left e@ServerFailed) -> stop (told e <> " " <> absent)
+        (Right _, _) -> stop absent
         (Left _, Left e@(Refused _ _)) ->
             ownHistory (session a) >>= \case
                 Right kel | not (holdsEvent digest kel) -> pure (Left e)
@@ -758,8 +892,11 @@ confirmed a digest answer = do
         look a >>= \case
             Left (Unreachable _) | n > 1 -> again n
             Left (NotBelievable _) | n > 1 -> again n
+            Left Overloaded | n > 1 -> again n
+            Left ServerFailed | n > 1 -> again n
             other -> pure other
     again n = threadDelay 300_000 *> patient (n - 1)
+    absent = "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
     unknown =
         stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
 
@@ -771,18 +908,35 @@ send ::
     Actor ->
     [Text] ->
     Integer ->
-    Maybe (Text, Text) ->
+    Maybe Seen ->
     Payload ->
     IO (Text, Either Problem ())
-send a tried time place' payload = do
+send a tried time seen payload = do
     kel <- believed (ownHistory (session a))
     case find (`holdsEvent` kel) tried of
         Just digest -> pure (digest, Right ())
         Nothing -> do
-            event <-
-                maybe wrongKeys pure $
-                    interaction (keys a) (actionAnchor time place' payload) kel
+            fresh <- getRandomBytes 56 >>= maybe (stop "No good random numbers here.") pure . Reading.freshFrom
+            others <- maybe (pure Map.empty) (arriving payload) seen
+            let known' = Map.insert (kelPrefix kel) kel (maybe Map.empty histories seen <> others)
+                here = (\s -> (gid s, within s)) <$> seen
+            anchor <- either (stop . unsigned) pure (Reading.signedAnchor (reader a) known' here fresh time payload)
+            event <- maybe wrongKeys pure (interaction (keys a) anchor kel)
             (,) (eventDigest (Keri.event event)) <$> submit (at a) event
+  where
+    -- The key of who comes in: the group's is locked for them now
+    arriving (Group.Add who) s
+        | who `Map.notMember` histories s =
+            historyIn (session a) (gid s) who >>= \case
+                Left (Refused "notInThisGroup" _) ->
+                    stop "Nobody with this identifier has asked to join this group. They ask with: reactivegas join --server URL --group GROUP"
+                other -> Map.singleton who <$> believed (pure other)
+    arriving _ _ = pure Map.empty
+    unsigned = \case
+        Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.Unreadable stopped)))
+        Reading.Unwritten (Reading.Refused AppRefusal{refusalClass, refusalDetail}) -> told (Refused refusalClass refusalDetail)
+        Reading.Unwritten (NoCopyFor who) -> "There is no key to give to " <> T.intercalate ", " who <> "."
+        Reading.OutOfPlace -> "This group is there already."
 
 -- | A name the user gave, or the first letters of an identifier.
 resolve :: Home -> [Text] -> Text -> IO Text
@@ -836,15 +990,34 @@ inGroup folder h = \case
             then TL.putStrLn (encodeToLazyText (asValue seen))
             else do
                 T.putStrLn ("Group " <> gid seen <> "\n")
+                for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
+                for_ (Reading.comesFrom (within seen)) $ \who ->
+                    T.putStrLn ("What you see here comes from " <> called h who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
+                let self = identity (held (me a))
+                    mine = changesOf self (latest seen) (walk (within seen))
                 mapM_ T.putStrLn $
-                    report (called h) (time seen) (latest seen) (money seen)
+                    report self (called h) mine (within seen)
     List' -> listGroups folder h
+    GoOn -> do
+        (_, a) <- current h
+        seen <- look a >>= believed . pure
+        shown <- Memory.shownBefore (seenIn a) (gid seen)
+        case (lost seen, shown) of
+            (Nothing, _) -> T.putStrLn "Nothing you had seen is missing."
+            -- What was on show when it was said, not what has come since
+            (Just _, Just actions) -> do
+                Memory.goOnWith (seenIn a) (gid seen) actions
+                T.putStrLn "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
+            (Just gone, Nothing) -> do
+                missingWords gone >>= T.hPutStrLn stderr
+                Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
+                stop "Look at the group with reactivegas group show, then run group go-on again."
     NameGroup name -> do
         m <- chosen h
         let g = group (held m)
         _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
         T.putStrLn (name <> " is the group " <> g)
-    Create rules -> create folder h rules
+    Create rules -> sayElectionTime rules *> create folder h rules
     Use which -> do
         m <- oneOf h (mine h) which
         _ <- keep folder $ \k -> k{inUse = Just (group (held m)), address = Locked.server (held m)}
@@ -862,11 +1035,13 @@ inGroup folder h = \case
     MakeAdmin who -> propose who Group.Grant
     UnmakeAdmin who -> propose who Group.Revoke
     ChooseAdmin who -> propose who Group.Elect
-    ChangeRules rules -> proposal (const (pure (Group.Configure (settings rules))))
+    ChangeRules rules -> sayElectionTime rules *> proposal (\seen -> pure (Group.Configure (settings (Group.rulesVersion (Group.config (latest seen))) rules)))
     Options.Approve which -> do
         (_, a) <- current h
         seen <- sign a $ \seen -> do
             p <- pick seen which
+            when (othersDecide (identity (held (me a))) (latest seen) p) $
+                stop "This is about you: the others decide."
             pure (Group.Approve (Group.proposalId p))
         T.putStrLn "Approved."
         mapM_ waiting seen
@@ -879,9 +1054,19 @@ inGroup folder h = \case
         (_, a) <- current h
         (_, on, _) <- signedOn a (const (pure Leave))
         _ <- keep folder $ \k -> k{inUse = Nothing}
+        Memory.forgotten folder (gid on)
         -- What this leaving did, whatever else was recorded around it
-        let Departure account cash cancelled = departure (viewOf (latest on)) (identity (held (me a))) (money on)
-        T.putStrLn ("You left the group. " <> euros account <> " from your account went to the common fund.")
+        let Departure account cash cancelled pledges = departure (viewOf (latest on)) (identity (held (me a))) (money on)
+        T.putStrLn
+            ( "You left the group. "
+                <> if account > 0
+                    then euros account <> " from your account went to the common fund."
+                    else "Your account was empty: nothing went to the common fund."
+            )
+        unless (null pledges) . T.putStrLn $
+            "Your pledges in others' purchases stay in them: "
+                <> T.intercalate ", " [c <> " " <> euros v | (c, v) <- pledges]
+                <> "."
         when (cash > 0) . T.putStrLn $
             "The " <> euros cash <> " of the group's cash you held is taken out of the common fund."
         when (cash < 0) . T.putStrLn $
@@ -892,12 +1077,33 @@ inGroup folder h = \case
             "The purchases you opened are cancelled and their pledges returned: "
                 <> T.intercalate ", " cancelled
                 <> "."
+    DownloadGroup to -> do
+        there <- doesPathExist to
+        when there $ stop (T.pack to <> " is already there.")
+        (_, a) <- current h
+        (_, body) <- wholeGroup a
+        writeWhole to body
+        T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file sees who the members are and when they signed, and can start the group again on a server. Only a member reads the rest, and nobody can sign with it.")
+    Move there -> do
+        voted <- either stop pure (placeOf there)
+        proposal (const (pure (Group.MoveTo voted)))
+    Follow to file -> follow folder h to file
   where
     propose who make = proposal (\seen -> make <$> somebody h seen who)
     proposal make = do
         (_, a) <- current h
-        let ask seen = Propose <$> make seen
-        (digest, after) <- signed a ask
+        seen0 <- see a
+        wanted <- make seen0
+        -- The same proposal, still open: one is enough, also after a command
+        -- that was stopped
+        (digest, after) <- case find ((== wanted) . Group.mutation) (Group.proposals (latest seen0)) of
+            Just p
+                | alone a seen0 p -> pure (Group.proposalId p, Just seen0)
+                | Group.proposer p == identity (held (me a)) ->
+                    stop "You proposed this already: another admin has to approve it."
+                | otherwise ->
+                    stop ("This is already proposed. Approve it with: reactivegas group approve " <> T.take 10 (Group.proposalId p))
+            Nothing -> signed a (fmap Propose . make)
         -- With nobody else to approve, the proposer approves too.
         case after of
             Nothing -> T.putStrLn "Proposed."
@@ -908,20 +1114,18 @@ inGroup folder h = \case
                         T.putStrLn "Proposed and approved."
                         mapM_ waiting approved
                 _ -> T.putStrLn "Proposed." >> waiting seen
-    alone a seen p = voters seen p == [identity (held (me a))]
-    voters seen p =
-        filter
-            (`notElem` silentMembers (latest seen))
-            ( case Group.mutation p of
-                Group.Elect _ -> Group.members (groupRoster (latest seen))
-                _ -> Group.admins (groupRoster (latest seen))
-            )
+    -- whoever signs can approve, and nobody else who is there can
+    alone a seen p =
+        let my = identity (held (me a))
+         in Group.mayApprove my (latest seen) p
+                && all (== my) (Group.awaited (latest seen) p)
     pick seen which =
         case filter ((which `T.isPrefixOf`) . Group.proposalId) (Group.proposals (latest seen)) of
             [p] -> pure p
             [] -> stop ("There is no open proposal " <> which <> ".")
             _ -> stop (which <> " fits more than one proposal; write more letters.")
-    waiting seen =
+    waiting seen = do
+        for_ (moved seen) (T.putStrLn . hasMoved . addressText)
         case Group.proposals (latest seen) of
             [] -> pure ()
             some -> do
@@ -933,21 +1137,213 @@ inGroup folder h = \case
         object
             [ "group" .= gid seen
             , "time" .= time seen
+            , "movedTo" .= fmap addressText (moved seen)
             , "members" .= Group.members (groupRoster (latest seen))
             , "admins" .= Group.admins (groupRoster (latest seen))
             , "silent" .= silentMembers (latest seen)
             , "money" .= encodeMoney (money seen)
+            , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.reasonName (Reading.why n)] | n <- Reading.notCounted (within seen)]
+            , "comesFrom" .= Reading.comesFrom (within seen)
             ]
 
-settings :: Rules -> Config
-settings Rules{majority, silence, wait} =
+-- --------------------------------------------------------
+-- Another server
+-- --------------------------------------------------------
+
+hasMoved :: Text -> Text
+hasMoved there = "This group has moved to " <> there <> ". Go on there with: reactivegas group follow"
+
+{- | Write a file that is there only when it is whole: what is left by a
+command that was stopped does not keep it from being written again. A file
+that came there meanwhile is not replaced.
+-}
+writeWhole :: FilePath -> LB.ByteString -> IO ()
+writeWhole file body = do
+    (part, handle) <- openBinaryTempFile (takeDirectory file) (takeFileName file)
+    (LB.hPut handle body *> hClose handle *> publish part)
+        `onException` (hClose handle *> removeFile part)
+  where
+    publish part =
+        try (createLink part file) >>= \case
+            Right () -> removeFile part
+            Left e | isAlreadyExistsError e -> occupied
+            -- Not every disk has links, and without them another command could
+            -- have its file replaced
+            Left _ -> stop ("It could not be written as " <> T.pack file <> ": not every disk can. Write it to another folder and copy it from there.")
+    occupied = stop (T.pack file <> " is already there.")
+
+-- | The copy of the group as it stands, replayed whole before it is used.
+wholeGroup :: Actor -> IO (Checked, LB.ByteString)
+wholeGroup a = do
+    let gid = group (held (me a))
+    seen <- see a
+    body <- believed (downloadGroup (session a) gid)
+    clock <- now
+    whole <- either (stop . ("The server gave no good copy. " <>)) pure (checked clock body)
+    unless (copyGroup (copy whole) == gid && Move.holds (headDigest seen) whole) $
+        stop "The server gave a copy that is not of this group as it stands."
+    pure (whole, body)
+
+{- | Go on with the group in use on another server: where the admins moved
+it, or where somebody says it is. Whoever comes first takes the group there,
+and who comes late goes on from server to server. What is found at the end is
+compared with what is known here, and said if it is older.
+-}
+follow :: FilePath -> Home -> Maybe Text -> Maybe FilePath -> IO ()
+follow folder h to file = do
+    m <- chosen h
+    let gid = group (held m)
+        mineAt url = m{held = (held m){Locked.server = url}}
+    given <- forM file $ \f -> do
+        body <- LB.readFile f
+        clock <- now
+        whole <- either stop pure (checked clock body)
+        unless (copyGroup (copy whole) == gid) $ stop (T.pack f <> " is a copy of another group.")
+        pure (whole, body)
+    -- What is known of the group: what its server has, and the file
+    here <- signedIn h m >>= either (pure . Left) look
+    served <- either (const (pure Nothing)) (const (Just <$> (actor h m >>= unwarned >>= wholeGroup))) here
+    let known' = foldl' learn [] (catMaybes [served, given])
+        inUse = Locked.server (held m)
+        votedIn = fmap urlOf . Group.place . state . fst
+        -- What was voted after what the server in use has. A vote it has had
+        -- does not send away from it.
+        news = do
+            g <- given
+            s <- served
+            guard (Move.movedSince (latestOf (fst s)) (fst g))
+            votedIn g
+    first' <- case (to, here) of
+        (Just url, _) -> pure url
+        (_, Left e) -> maybe (stop (told e)) pure (given >>= votedIn)
+        (_, Right seen)
+            | Just next <- news -> pure next
+            | Just next <- moved seen -> pure (urlOf next)
+            | isJust (served >>= votedIn) -> pure inUse
+            | otherwise -> stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS"
+    let goOn n url known''
+            | n == (0 :: Int) = stop "This group moved from server to server too many times. Say where it is, with --server."
+            | otherwise =
+                (signedIn h (mineAt url) >>= either (pure . Left) look) >>= \case
+                    Right seen
+                        | Just next <- moved seen ->
+                            case known'' of
+                                -- It comes back to a server it had left, or
+                                -- was moved to where it already was
+                                k@(whole, body) : _
+                                    | votedIn k == Just url
+                                    , Move.holds (headDigest seen) whole ->
+                                        begin url body
+                                _ -> do
+                                    whole <- actor h (mineAt url) >>= unwarned >>= wholeGroup
+                                    goOn (n - 1) (urlOf next) (learn known'' whole)
+                        | otherwise -> pure (url, seen, known'')
+                    Left e@(Unreachable _) -> stop (told e)
+                    Left e@Overloaded -> stop (told e)
+                    Left e@ServerFailed -> stop (told e)
+                    Left e -> maybe (stop (told e)) (begin url . snd) (listToMaybe known'')
+          where
+            begin at body = do
+                there <- connect at
+                startHere there gid body >>= \case
+                    Right () -> pure ()
+                    -- Somebody else came first
+                    Left (Refused "stillServed" _) -> pure ()
+                    Left (Refused "notMovedHere" voted) ->
+                        stop $
+                            ( if T.null voted
+                                then "The admins did not move this group"
+                                else "The admins moved this group to " <> voted
+                            )
+                                <> ". Whoever runs "
+                                <> at
+                                <> " can start it there from a copy, with: reactivegas recover"
+                    Left (Refused "notAllowed" detail) ->
+                        stop (detail <> " The group: " <> gid <> " (notAllowed)")
+                    Left e -> stop (told e)
+                seen <- actor h (mineAt at) >>= unwarned >>= see
+                for_ (moved seen) (stop . hasMoved . addressText)
+                pure (at, seen, known'')
+    (url, seen, known'') <- goOn 10 first' known'
+    let older = not (all (recorded seen . latestOf . fst) known'')
+        missing = "What is on " <> url <> " is not the whole group as you have it: the last actions are missing."
+    when (older && isJust given) $
+        stop (missing <> " To go on with it all the same, leave --copy out.")
+    _ <- keep folder $ \k -> (remember (mineAt url) k){address = url}
+    _ <- synced folder url
+    when older $ T.putStrLn missing
+    -- Whoever follows has chosen to go on there, and is told what of what
+    -- they had seen is not there
+    before <- Memory.remembered folder gid
+    for_ (missingFrom before (actionsOf (within seen))) $ \gone -> do
+        how <- howMany gone
+        T.putStrLn ("Actions you have seen are not there: " <> how <> ". Whoever ran the server you left, or another member, may have them. What is missing is not part of the group: if it is still wanted, sign it again.")
+    Memory.goOnWith folder gid (actionsOf (within seen))
+    T.putStrLn ("You go on with this group on " <> url <> ".")
+    unless (url == inUse) $
+        T.putStrLn "A copy of your identity left on the old server does not follow: leave a new one with reactivegas identity upload."
+  where
+    latestOf = Move.latest
+    -- What is known is not lost for an older history, nor for another one:
+    -- what the last server has not is said at the end
+    learn ks k
+        | any (Move.holds (latestOf (fst k)) . fst) ks = ks
+        | otherwise = k : filter (not . (`Move.holds` fst k) . latestOf . fst) ks
+
+{- | Start a group from a copy that its admins did not move here, for whoever
+runs the server. The running server does it: it alone writes its file.
+-}
+recover :: FilePath -> FilePath -> Text -> IO ()
+recover file db at = do
+    ready <- doesFileExist db
+    unless ready $ stop ("There is no server file " <> T.pack db <> ".")
+    body <- LB.readFile file
+    clock <- now
+    Checked{copy, state = g} <- either stop pure (checked clock body)
+    let gid = copyGroup copy
+    to <- connect at
+    done <- withFounders db $ \fs -> recovering fs body (startHere to gid body)
+    case done of
+        Left (Refused "notMovedHere" _) ->
+            stop ("The server at " <> at <> " does not keep " <> T.pack db <> ".")
+        Left (Refused _ detail) -> stop detail
+        Left e -> stop (told e)
+        Right () -> do
+            let counted = length (Group.members (groupRoster g))
+                people = if counted == 1 then "1 member" else T.pack (show counted) <> " members"
+            T.putStrLn ("The group " <> gid <> " is on this server, with " <> people <> ".")
+            T.putStrLn ("Its last action is of " <> ago (max 0 (clock - Group.lastTime g)) <> " ago: what came later is not in this copy.")
+            T.putStrLn ("Its members go on here with: reactivegas group follow --server " <> at)
+
+{- | The settings of a group, with the version its rules of the money have: a
+vote on the others does not change it.
+-}
+settings :: Natural -> Rules -> Config
+settings version Rules{majority, silence, wait} =
     Config
-        { Group.silence = silence
+        { Group.rulesVersion = version
+        , Group.silence = silence
         , Group.wait = wait
         , Group.threshold = case majority of
             MoreThan a b -> Group.MoreThan (fromInteger a) (fromInteger b)
             AtLeast a b -> Group.AtLeast (fromInteger a) (fromInteger b)
         }
+
+-- | Said before the periods of a group are chosen: the time they leave.
+sayElectionTime :: Rules -> IO ()
+sayElectionTime rules =
+    when (Group.configValid Group.clockSkew chosenRules) $
+        T.putStrLn $
+            if electionsStall chosenRules
+                then "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+                else "If every admin goes silent, members have " <> time <> " to approve an election."
+  where
+    chosenRules = settings 1 rules
+    -- the periods are longer than what the clocks may differ by, so this
+    -- can be under a minute only when a time is given in seconds
+    time = case spans (electionTime (Group.silence chosenRules) (Group.wait chosenRules)) of
+        [] -> "less than a minute"
+        some -> T.intercalate " and " some
 
 -- | The person's groups, on every server they have one on.
 listGroups :: FilePath -> Home -> IO ()
@@ -956,18 +1352,24 @@ listGroups folder h0 = do
     h <- known folder
     when (null (mine h)) $
         T.putStrLn "You are in no group yet. Create one, or ask to join one: reactivegas join --server URL --group GROUP"
+    let why = \case
+            Refused name detail -> sentenceFor name detail
+            e -> told e
     for_ (mine h) $ \m -> do
         standing <-
             signedIn h m >>= \case
                 Left (Refused "notProven" _)
-                    | founding m -> pure "not created yet"
+                    | founding m -> pure "not created yet: run group create again"
                     | unsent m -> pure "your request has not reached the server: ask again with join --group"
-                Left e -> pure (told e)
+                Left e
+                    | founding m -> pure ("not created yet: " <> why e)
+                    | otherwise -> pure (told e)
                 Right a ->
                     look a >>= \case
-                        Right _ -> pure "you are a member"
+                        Right Seen{lost = Nothing} -> pure "you are a member"
+                        Right _ -> pure "you are a member; you had seen actions it no longer has: reactivegas group show"
                         Left (Refused "notAMember" _)
-                            | founding m -> pure "not created yet"
+                            | founding m -> pure "not created yet: run group create again"
                             | otherwise -> pure "you are not a member"
                         Left e -> pure (told e)
         let g = group (held m)
@@ -995,11 +1397,11 @@ create folder h0 rules = do
     let i = identity (held m)
     to <- connect server
     -- The inception on the secrets of the time it was made
-    for_ (inceptionOf h m) (believed . announce to i (keysOf h m))
+    for_ (inceptionOf h m) (announce to i (keysOf h m) >=> either notMade pure)
     _ <- keep folder (remember m{unsent = False})
-    a <- actor h m
+    a <- signedIn h m >>= either notMade pure
     moment <- now
-    (digest, answer) <- send a [] moment Nothing (Genesis (settings rules))
+    (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
     confirmed a digest answer >>= \case
         Right _ -> pure ()
         Left (Refused "notAllowed" detail) ->
@@ -1009,6 +1411,10 @@ create folder h0 rules = do
     _ <- synced folder server
     T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
     T.putStrLn i
+  where
+    notMade :: Problem -> IO a
+    notMade e =
+        stop ("The group is not created. " <> told e <> " When that is put right, run group create again: it uses the same identifier.")
 
 -- | The first event of a founder's identity, as it was made.
 inceptionOf :: Home -> Mine -> Maybe SignedEvent
@@ -1031,6 +1437,7 @@ add folder h a who yes = do
             unless yes $ do
                 answer <- askLine "Not added. There is nothing to read your yes from: run it again with --yes." "Add them to the group? Type yes: "
                 unless (T.strip answer == "yes") $ stop "Not added."
+            offer (at a) (requestEvent asked)
             _ <- sign a (const (pure (Group.Add i)))
             for_ known' $ \name ->
                 keep folder $ \k -> k{names = Map.insertWith (\_ old -> old) i name (names k)}
@@ -1050,7 +1457,7 @@ add folder h a who yes = do
     -- The name of who asks, when the introduction shows it
     introducedBy asked = case introduction asked of
         Nothing -> do
-            T.putStrLn "No introduction comes with this request: compare the identifier with them before adding."
+            T.putStrLn "Nothing in this request says who it is from. Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match."
             pure Nothing
         Just i -> case find (\m -> group (held m) == fromGroup i && Locked.server (held m) == Locked.server (held (me a))) (mine h) of
             Nothing -> unchecked "you are not in the group it comes from"
@@ -1068,7 +1475,7 @@ add folder h a who yes = do
                                         T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
                                         pure (Map.lookup (introducer i) (names h))
     unchecked why = do
-        T.putStrLn ("The introduction could not be checked: " <> why <> ". Compare the identifier with them before adding.")
+        T.putStrLn ("The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match.")
         pure Nothing
 
 -- --------------------------------------------------------
@@ -1092,6 +1499,29 @@ buyerOnly a h seen p u =
                     )
         _ -> pure ()
 
+{- | A purchase that is not open any more: say what became of it and by
+whom, rather than let the rules answer that there is none.
+-}
+stillOpen :: Home -> Seen -> Text -> IO ()
+stillOpen h seen p =
+    unless (p `elem` map purchaseId (purchases (money seen))) $
+        for_ (lastOf (Movements.over (Movements.history (within seen)))) $ \o ->
+            stop . (p <>) $ case (Movements.outcome o, Movements.overBy o) of
+                (Movements.Paid, by) -> " has already been paid" <> maybe "" ((" by " <>) . called h) by <> "."
+                (_, by) -> " has already been closed" <> maybe "" ((" by " <>) . called h) by <> "."
+  where
+    lastOf = listToMaybe . reverse . filter ((== p) . Movements.overPurchase)
+
+-- | The pledge waiting to be accepted or refused, and what it comes to.
+waitingPledge :: Home -> Seen -> Text -> Text -> Text -> IO Integer
+waitingPledge h seen p u who = do
+    stillOpen h seen p
+    let of' part = [pledgeAmount x | c <- purchases (money seen), purchaseId c == p, x <- part c, pledgeMember x == u]
+    case (of' pending, of' accepted) of
+        (v : _, _) -> pure v
+        (_, v : _) -> stop ("The pledge of " <> who <> " is already accepted, at " <> euros v <> ".")
+        _ -> stop ("No pledge of " <> who <> " is waiting.")
+
 -- | Sign one money event.
 event' :: Actor -> (Seen -> IO Event) -> IO (Maybe Seen)
 event' a choose = sign a (fmap (App . encodeEvent) . choose)
@@ -1100,17 +1530,58 @@ euros :: Integer -> Text
 euros = T.pack . showAmount
 
 inMoney :: Home -> Actor -> MoneyCommand -> IO ()
-inMoney h a c = do
+inMoney h a = \case
+    MoneyHistory whose -> moneyHistory h a whose
+    c -> moving h a c
+
+moving :: Home -> Actor -> MoneyCommand -> IO ()
+moving h a c = do
     _ <- event' a $ \seen -> case c of
         Options.Deposit who v -> (`Money.Deposit` v) <$> somebody h seen who
         Options.Withdraw who v -> (`Money.Withdraw` v) <$> somebody h seen who
         Options.Collect who v -> (`TransferCash` v) <$> somebody h seen who
         Options.Donate v -> pure (Money.Donate v)
+        MoneyHistory _ -> stop "Nothing to record."
     T.putStrLn $ case c of
         Options.Deposit who v -> euros v <> " deposited by " <> who <> "."
         Options.Withdraw who v -> euros v <> " given back to " <> who <> "."
         Options.Collect who v -> euros v <> " collected from " <> who <> "."
         Options.Donate v -> euros v <> " added to the common fund."
+        MoneyHistory _ -> ""
+
+moneyHistory :: Home -> Actor -> Whose -> IO ()
+moneyHistory h a whose = do
+    seen <- see a
+    let past = Movements.history (within seen)
+        own = identity (held (me a))
+        -- who is gone can still be asked about
+        ever =
+            nub $
+                Group.members (groupRoster (latest seen))
+                    <> [Movements.account l | m <- Movements.movements past, l <- Movements.entries m, Movements.account l /= commonFundKey]
+    k <- case whose of
+        Own -> pure own
+        Of who -> resolve h ever who
+        Fund -> pure commonFundKey
+    days <- daysOf (map Movements.movedAt (Movements.movements past))
+    let total = euros (balance k (Money.accounts (money seen)))
+        (heading, nothing) = case whose of
+            Fund -> ("The common fund: " <> total, "Nothing has moved the common fund yet.")
+            _
+                | k == own -> ("Your account: " <> total, "Nothing has moved your account yet.")
+                | otherwise -> ("The account of " <> called h k <> ": " <> total, "Nothing has moved the account of " <> called h k <> " yet.")
+    T.putStrLn (heading <> "\n")
+    case accountHistory (called h) days k past of
+        [] -> T.putStrLn nothing
+        rows -> mapM_ T.putStrLn rows
+
+-- | The day of each of these instants, where the person is.
+daysOf :: [Integer] -> IO (Integer -> Text)
+daysOf instants = do
+    known' <- forM (nub instants) $ \t -> do
+        there <- utcToLocalZonedTime (posixSecondsToUTCTime (fromIntegral t))
+        pure (t, T.pack (showGregorian (localDay (zonedTimeToLocalTime there))))
+    pure (\t -> fromMaybe "" (lookup t known'))
 
 inPurchase :: Home -> Actor -> PurchaseCommand -> IO ()
 inPurchase h a = \case
@@ -1118,39 +1589,64 @@ inPurchase h a = \case
         did (OpenPurchase p)
         T.putStrLn ("The purchase " <> p <> " is open for pledges.")
     Options.Pledge p v -> do
-        did (MakePledge own p v)
+        onOpen p (MakePledge own p v)
         T.putStrLn (euros v <> " pledged to " <> p <> ".")
     Change p v who -> do
         _ <- event' a $ \seen -> do
             u <- maybe (pure own) (somebody h seen) who
+            stillOpen h seen p
             buyerOnly a h seen p u
             pure (CorrectPledge u p v)
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
     Accept p who -> do
-        _ <- event' a $ \seen -> (`AcceptPledge` p) <$> somebody h seen who
-        T.putStrLn ("The pledge of " <> who <> " is accepted.")
+        -- the amount is read on the group the acceptance is signed on
+        (_, on, _) <- signedOn a $ \seen -> do
+            u <- somebody h seen who
+            _ <- waitingPledge h seen p u who
+            pure (App (encodeEvent (AcceptPledge u p)))
+        u <- somebody h on who
+        amount <- waitingPledge h on p u who
+        T.putStrLn ("The pledge of " <> who <> ", " <> euros amount <> ", is accepted.")
     Refuse p who -> do
-        _ <- event' a $ \seen -> (`RefusePledge` p) <$> somebody h seen who
+        _ <- event' a $ \seen -> do
+            u <- somebody h seen who
+            _ <- waitingPledge h seen p u who
+            pure (RefusePledge u p)
         T.putStrLn ("The pledge of " <> who <> " is refused and returned.")
-    Ask p -> asking a ("purchase-" <> p) (ClosePermission p)
-    Vote p yes -> voting a (ClosePermission p) yes
+    Ask p -> do
+        opened p
+        asking a ("purchase-" <> p) (ClosePermission p)
+    Vote p yes -> do
+        opened p
+        voting a (ClosePermission p) yes
     Pay p -> do
+        opened p
         _ <- step $ \seen ->
             if any (\c -> purchaseId c == p && permitted c) (purchases (money seen))
                 then Nothing
                 else Just (GrantPermission p)
-        did (ClosePurchase p)
+        onOpen p (ClosePurchase p)
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
-        _ <- event' a $ \seen ->
+        _ <- event' a $ \seen -> do
+            stillOpen h seen p
             pure $
                 if holds (ClosePermission p) Negative seen
                     then DenyPermission p
                     else FailPurchase p
         T.putStrLn (p <> " is cancelled and every pledge returned.")
+    PurchaseHistory -> do
+        seen <- see a
+        let past = Movements.history (within seen)
+        days <- daysOf (map Movements.overAt (Movements.over past))
+        case purchaseHistory (called h) days past of
+            [] -> T.putStrLn "No purchase is over yet."
+            rows -> mapM_ T.putStrLn rows
   where
     own = identity (held (me a))
     did e = () <$ event' a (const (pure e))
+    opened p = see a >>= \seen -> stillOpen h seen p
+    onOpen p e = () <$ event' a (\seen -> e <$ stillOpen h seen p)
     step choose = do
         seen <- see a
         traverse did (choose seen)
@@ -1177,6 +1673,13 @@ asking a stem target = do
     _ <- event' a $ \seen -> do
         when (isJust (questionOn target seen)) $
             stop "The admins are already voting on this."
+        -- said before it is asked; it may still be, for a donation to come
+        case target of
+            EqualShare v
+                | total <- v * fromIntegral (length (Group.members (groupRoster (latest seen))))
+                , total > Money.commonFund (money seen) ->
+                    T.putStrLn ("That is " <> euros total <> " in all, and the common fund holds " <> euros (Money.commonFund (money seen)) <> ". Nothing is returned until the fund holds it.")
+            _ -> pure ()
         let used =
                 map fst (openQuestions (votes (money seen)))
                     <> map closureQuestionId (closed (votes (money seen)))

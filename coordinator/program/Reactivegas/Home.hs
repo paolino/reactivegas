@@ -23,7 +23,7 @@ module Reactivegas.Home (
 import Control.Exception (bracket_)
 import Control.Monad (unless, when)
 import Data.Aeson (eitherDecodeFileStrict, encodeFile, object, (.!=), (.:), (.:?), (.=))
-import Data.Aeson.Types (Parser, Value, parseEither, withObject)
+import Data.Aeson.Types (Parser, Result (..), Value, parse, withObject)
 import Data.Map.Strict (Map)
 import Data.Text (Text)
 import GHC.IO.Handle.Lock (LockMode (ExclusiveLock), hLock, hUnlock)
@@ -51,6 +51,8 @@ data Home = Home
     -- ^ The group in use
     , names :: Map Text Text
     -- ^ Identifier of a member or of a group to the name this user gave it
+    , homeIn :: FilePath
+    -- ^ The folder all this is read from
     }
 
 -- | One of the person's identities, and what only this computer knows of it.
@@ -75,11 +77,16 @@ readHome :: FilePath -> IO (Maybe (Either String Home))
 readHome folder = do
     present <- doesFileExist (file folder)
     if present
-        then Just . (>>= parse) <$> eitherDecodeFileStrict (file folder)
+        then Just . (>>= asHome) <$> eitherDecodeFileStrict (file folder)
         else pure Nothing
   where
-    parse :: Value -> Either String Home
-    parse = parseEither $ withObject "identity" $ \o -> do
+    -- The sentence alone: parseEither would put the place in the JSON before it
+    asHome :: Value -> Either String Home
+    asHome v = case parse reader v of
+        Success home -> Right home
+        Error why -> Left why
+    reader :: Value -> Parser Home
+    reader = withObject "identity" $ \o -> do
         version <- o .:? "version" .!= (1 :: Int)
         when (version /= 2) $
             fail "it is from an older version, whose identities no server takes now; use another --home"
@@ -89,7 +96,7 @@ readHome folder = do
         mine <- o .: "identities" >>= traverse one
         inUse <- o .:? "group"
         names <- o .: "names"
-        pure Home{address, secrets, mine, inUse, names}
+        pure Home{address, secrets, mine, inUse, names, homeIn = folder}
     one :: Value -> Parser Mine
     one = withObject "identity in a group" $ \o ->
         Mine
