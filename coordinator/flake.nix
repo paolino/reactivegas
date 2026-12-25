@@ -111,6 +111,7 @@
           help
           journey
           ;
+        page-units = page.units;
         same-rules = import ./nix/same-rules.nix {
           inherit pkgs rules;
           native = project.rules;
