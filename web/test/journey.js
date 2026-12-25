@@ -137,6 +137,7 @@ async (page, people, T) => {
   const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState(), locale: T.code })).newPage() };
   lost.p.setDefaultTimeout(8000);
   await lost.p.goto(link);
+  await lost.p.getByRole("button", { name: T.parts.money, exact: true }).click();
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
   await lost.p.locator("input[name=donate]").fill("9");
@@ -183,7 +184,7 @@ async (page, people, T) => {
   const choir = new URLSearchParams(new URL(link).hash.slice(1)).get("group");
   await anna.p.locator(`input[name="name-group ${choir}"]`).fill("choir");
   await press(anna, T.group.title, T.members.save);
-  await press(anna, T.group.title, T.group.another);
+  await press(anna, T.group.leaveTitle, T.group.another);
   const club = await create(anna);
   await add(anna, await ask(bruno, club, choir), T.adding.checked("bruno")("choir"));
   await row(anna, "bruno").waitFor();
@@ -281,8 +282,8 @@ async (page, people, T) => {
   };
   await anna.p.route("**/lists/*", noList);
   await anna.p.route("**/groups/*", stillReading);
+  await anna.p.reload();
   const readAgain = card(anna, T.group.title).getByRole("button", { name: T.group.readAgain, exact: true });
-  await readAgain.click();
   const notSynced = T.problem.notSynced("\u0000").split("\u0000")[0];
   await anna.p.getByRole("alert").getByText(notSynced).waitFor();
   check(await readAgain.isDisabled(), "a button can be pressed in the middle of a reading");

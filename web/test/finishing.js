@@ -93,7 +93,7 @@ async (page, past, loader, sweeping, people, T) => {
     await w.p.goto(`${url}/#group=${orphans}`);
     await w.p.reload();
     await idle(w);
-    await press(w, card(w, T.account.title), T.account.present);
+    await press(w, card(w, T.account.presentTitle), T.account.present);
   };
   const approve = (w) => card(w, T.proposals.title).getByRole("button", { name: T.proposals.approve });
   await here(bea);

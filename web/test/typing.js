@@ -58,7 +58,7 @@ async (page, people, T) => {
     await anna.p.locator("input[name=cash]").fill("50");
     await press(anna, T.cash.title, T.cash.deposit);
   }
-  for (const name of ["flour", "oil", "wine", "salt"]) {
+  for (const name of ["flour", "oil", "wine", "salt", "rice"]) {
     await card(anna, T.purchase.openTitle).locator("input").fill(name);
     await press(anna, T.purchase.openTitle, T.purchase.open);
   }
@@ -69,11 +69,12 @@ async (page, people, T) => {
     await pledgeFor(w, name).fill("1");
     await press(w, name, T.purchase.pledge);
   };
-  // bruno reads the group again, types while the answer is on its way, and
-  // meanwhile somebody else does something
-  const meanwhile = async (what, name, act) => {
+  // bruno pledges for one thing, types in another while the answer is on its
+  // way, and meanwhile somebody else does something
+  const meanwhile = async (what, own, name, act) => {
     const answer = await holding(bruno, "**/groups/*");
-    await card(bruno, T.group.title).getByRole("button", { name: T.group.readAgain, exact: true }).click();
+    await pledgeFor(bruno, own).fill("1");
+    await card(bruno, own).getByRole("button", { name: T.purchase.pledge, exact: true }).click();
     await through(bruno, what, pledgeFor(bruno, name), async () => {
       await act();
       await answer();
@@ -84,18 +85,18 @@ async (page, people, T) => {
   // longer comes from anna alone
   const note = bruno.p.getByText(T.unproven.comesFrom("\u0000").split("\u0000")[0]);
   if ((await note.count()) !== 1) failed.push("bruno is not told that all comes from anna");
-  await meanwhile("a pledge while a note above it goes", "wine", () => pledge(carla, "oil"));
+  await meanwhile("a pledge while a note above it goes", "oil", "wine", () => pledge(carla, "oil"));
   if ((await note.count()) !== 0) failed.push("the note did not go: nothing was tried");
 
   // a line above everything, and a pledge above the field in its own card
   const noList = (route) => route.fulfill({ status: 503, body: "" });
   await bruno.p.route("**/lists/*", noList);
-  await meanwhile("a pledge while another's arrives above it", "wine", () => pledge(carla, "wine"));
+  await meanwhile("a pledge while another's arrives above it", "rice", "wine", () => pledge(carla, "wine"));
   await bruno.p.unroute("**/lists/*", noList);
 
   // a purchase above the field is cancelled, and its card goes: the newest is
   // listed first
-  await meanwhile("a pledge while a purchase above it is cancelled", "flour", () =>
+  await meanwhile("a pledge while a purchase above it is cancelled", "wine", "flour", () =>
     press(anna, "salt", T.purchase.cancel));
   if ((await card(bruno, "salt").count()) !== 0) failed.push("the cancelled purchase is still shown");
 

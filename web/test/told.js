@@ -43,7 +43,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const coffee = await create(anna);
   const coffeeId = anna.id;
   await join(anna, bruno);
-  await press(anna, T.group.title, T.group.another);
+  await press(anna, T.group.leaveTitle, T.group.another);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await card(anna, T.group.title).waitFor();
   anna.id = await anna.p.locator("code.mine").innerText();

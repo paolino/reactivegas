@@ -205,10 +205,10 @@ async (page, past, cli, people, T, E) => {
 
   // leaving says the pledges stay
   await follow(bruno, oil);
-  await press(bruno, T.group.title, T.group.leave);
+  await press(bruno, T.group.leaveTitle, T.group.leave);
   await must("leaving does not say that pledges in others' purchases stay", () =>
-    shows(bruno, T.group.title, T.group.leavingPledged("beans " + T.amount(300))));
-  await press(bruno, T.group.title, T.group.stay);
+    shows(bruno, T.group.leaveTitle, T.group.leavingPledged("beans " + T.amount(300))));
+  await press(bruno, T.group.leaveTitle, T.group.stay);
 
   // the rules change: said once to who reads, and how an admin changes them
   cli(hugo.home, "group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d");
@@ -269,8 +269,8 @@ async (page, past, cli, people, T, E) => {
   await follow(bruno, oil);
   await propose(bruno, dan, T.members.remove);
   await follow(dan, oil);
-  await press(dan, T.group.title, T.group.leave);
-  await press(dan, T.group.title, T.group.leaveNow);
+  await press(dan, T.group.leaveTitle, T.group.leave);
+  await press(dan, T.group.leaveTitle, T.group.leaveNow);
   await follow(anna, oil);
   const moot = T.proposals.remove(id(dan));
   await must("a proposal about somebody gone does not say so", () =>
@@ -285,7 +285,7 @@ async (page, past, cli, people, T, E) => {
   for (const w of [early, member, idler]) await follow(w, `${url}#group=${hushed}`);
 
   await must("an ordinary member is not told they are silent when members have a say", () =>
-    shows(idler, T.account.title, T.account.silent));
+    shows(idler, T.account.presentTitle, T.account.silent));
   await propose(member, member, T.members.elect);
   await approve(member, T.proposals.elect("me"));
   await must("a choice that takes effect later also says it waits for somebody", async () => {
@@ -294,14 +294,14 @@ async (page, past, cli, people, T, E) => {
     check(!said.includes(around(T.proposals.waitsFor)[0]), "it says: " + said.replace(/\n/g, " | "));
   });
   await follow(early, `${url}#group=${hushed}`);
-  await press(early, T.account.title, T.account.present);
+  await press(early, T.account.presentTitle, T.account.present);
   await follow(member, `${url}#group=${hushed}`);
   await must("a choice that stopped just vanishes", () =>
     shows(member, T.proposals.title,
       T.proposals.stopped(T.proposals.elect("me"))("me")(T.proposals.adminCounts(id(early)))));
   await follow(idler, `${url}#group=${hushed}`);
   await must("an ordinary member is told to press to count in votes they have no part in", () =>
-    none(card(idler, T.account.title).getByText(T.account.silent), "the sentence"));
+    none(card(idler, T.account.presentTitle).getByText(T.account.silent), "the sentence"));
 
   // a vote says what it lacks
   await card(early, T.purchase.openTitle).locator("input").fill("jam");

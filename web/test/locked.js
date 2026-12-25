@@ -49,7 +49,7 @@ async (page, people, T) => {
   // an action that does not count is shown with who signed it and why
   const shows = card(carla, T.unproven.title);
   check((await shows.count()) === 0, "something does not count in a group where all does");
-  await carla.p.evaluate((by) => {
+  await carla.p.addInitScript((by) => {
     const decode = TextDecoder.prototype.decode;
     TextDecoder.prototype.decode = function (...given) {
       return decode.apply(this, given).replace('"notCounted":[]', () =>

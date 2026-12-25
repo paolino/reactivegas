@@ -408,10 +408,9 @@ settings = do
 render :: forall m. State -> Html m
 render st = HH.main (if paged then [ cls "barred" ] else []) $
   [ HH.header_
-      [ HH.h1_ [ HH.text "Reactivegas" ]
+      [ if paged then HH.h1 [ cls "group-name" ] [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] else HH.h1_ [ HH.text "Reactivegas" ]
       , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ] else HH.text ""
-      , HH.select [ HP.name "language", HP.attr (HH.AttrName "aria-label") w.language, HE.onValueChange Speak ]
-          (map (\l -> HH.option [ HP.value l.code, HP.selected (l.code == w.code) ] [ HH.text l.own ]) languages)
+      , if paged then balance else language st
       ]
   , HH.div [ cls "answers" ]
       ( maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text (t w) ] ]) st.trouble
@@ -437,7 +436,17 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   w = st.words
   -- The page of a group is in view, with its parts
   paged = isJust st.loaded && isJust (st.group >>= \g -> Home.entryOf st.server g st.home)
+  balance = case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of
+    Just l, Just entry | st.part == Purchases ->
+      HH.button [ cls "balance", HE.onClick (const (GoTo Money)) ]
+        [ HH.text (w.amount (at entry.identity l.view.money.accounts)), HH.small_ [ HH.text w.parts.yourMoney ] ]
+    _, _ -> HH.text ""
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
+
+-- | The languages, the one in use chosen.
+language :: forall m. State -> Html m
+language st = HH.select [ HP.name "language", HP.attr (HH.AttrName "aria-label") st.words.language, HE.onValueChange Speak ]
+  (map (\l -> HH.option [ HP.value l.code, HP.selected (l.code == st.words.code) ] [ HH.text l.own ]) languages)
 
 groupView :: forall m. State -> String -> Array (Html m)
 groupView st g = case st.untaken, st.loaded of
@@ -733,8 +742,7 @@ askElectionTime = H.gets (periods <<< _.inputs) >>= traverse_ \typed -> do
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =
   [ HK.div_ $
-      [ Tuple "title" title ]
-        <> maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
+      maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
@@ -743,11 +751,6 @@ groupPage st reader l =
   , Parts.bar w st.part (Parts.waiting v me) GoTo
   ]
   where
-  title = HH.div [ cls "title" ]
-    [ HH.h2 [ cls "group-name" ] [ HH.text (groupCalled st.names l.group) ]
-    , HH.button [ cls "balance", hidden (st.part /= Purchases), HE.onClick (const (GoTo Money)) ]
-        [ HH.text (w.amount (at reader v.money.accounts)), HH.small_ [ HH.text w.parts.yourMoney ] ]
-    ]
   hidden = HP.prop (HH.PropName "hidden") :: forall r i. Boolean -> HP.IProp r i
 
   -- What waits for the reader comes first, under a title that says so
@@ -781,6 +784,7 @@ groupPage st reader l =
       [ Tuple "identity" (yourIdentity st)
       , Tuple "groups" (groupsCard st)
       , Tuple "leave" leaveCard
+      , Tuple "language" (card w.language [ language st ])
       ]
   waits p = Parts.waiting v me p > 0
   deciding = Parts.deciding v me > 0

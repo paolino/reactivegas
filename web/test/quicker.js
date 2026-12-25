@@ -252,8 +252,8 @@ async (page, past, people, T, E) => {
 
   // somebody who left, added again by their identifier, is shown first
   await read(carla);
-  await press(carla, T.group.title, T.group.leave);
-  await press(carla, T.group.title, T.group.leaveNow);
+  await press(carla, T.group.leaveTitle, T.group.leave);
+  await press(carla, T.group.leaveTitle, T.group.leaveNow);
   await read(anna);
   await anna.p.locator("input[name=add]").fill(carla.id);
   await press(anna, T.members.title, T.members.add);

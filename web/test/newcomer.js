@@ -162,14 +162,14 @@ async (page, asking, people, T) => {
   await add(anna, await ask(carla, link), T.adding.noIntroduction);
   await admitted(carla);
   await press(carla, T.group.title, T.group.copyIdentifier);
-  await press(carla, T.group.title, T.group.leave);
+  await press(carla, T.group.leaveTitle, T.group.leave);
   await must("the answer to the last button stays when the next is pressed", () =>
     gone(carla.p.getByRole("status"), "still there"));
   await must("an empty account is said to go to the common fund", async () => {
-    await shows(carla, T.group.title, T.group.leavingNothing);
-    await gone(card(carla, T.group.title).getByText(T.group.leaving(T.amount(0))), "said");
+    await shows(carla, T.group.leaveTitle, T.group.leavingNothing);
+    await gone(card(carla, T.group.leaveTitle).getByText(T.group.leaving(T.amount(0))), "said");
   });
-  await press(carla, T.group.title, T.group.leaveNow);
+  await press(carla, T.group.leaveTitle, T.group.leaveNow);
   await said(carla, T.done.left);
   await must("who has left is shown a request to come back", async () => {
     await shows(carla, T.account.outside, T.groups.notAdded);

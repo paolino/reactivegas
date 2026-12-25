@@ -70,16 +70,16 @@ async (page, loader, sweeping, people, T) => {
   const leave = { t: "leave" };
 
   // the only admin, with others in the group, cannot leave, and is told why
-  check(!(await offered(ada, T.group.title, T.group.leave, leave)), "the only admin may leave");
-  await says(ada, T.group.title, lastAdmin, "why the only admin cannot leave");
+  check(!(await offered(ada, T.group.leaveTitle, T.group.leave, leave)), "the only admin may leave");
+  await says(ada, T.group.leaveTitle, lastAdmin, "why the only admin cannot leave");
   await again(bo);
-  check(await offered(bo, T.group.title, T.group.leave, leave), "a member may not leave");
+  check(await offered(bo, T.group.leaveTitle, T.group.leave, leave), "a member may not leave");
   await row(ada, bo.id).locator("summary").click();
   await press(ada, T.members.title, T.members.grant);
   // the only admin is not told to wait for the others
   same(await ada.p.getByRole("status").getByText(/others|altri/).count(), 0, "the only admin told to wait for the others");
   await press(ada, T.proposals.title, T.proposals.approve);
-  check(await offered(ada, T.group.title, T.group.leave, leave), "one of two admins may not leave");
+  check(await offered(ada, T.group.leaveTitle, T.group.leave, leave), "one of two admins may not leave");
 
   const cash = async (w, from, amount) => {
     await w.p.locator("select[name=cash-member]").selectOption(from.id);
@@ -158,13 +158,13 @@ async (page, loader, sweeping, people, T) => {
   await again(ada);
   await again(bo);
   // leaving says first where the money goes, and asks
-  same(await posts(bo, () => button(bo, T.group.title, T.group.leave).click()), 0, "left without being asked");
-  await says(bo, T.group.title, T.group.leaving(T.amount(1000)), "what becomes of the account");
-  await says(bo, T.group.title, T.group.leavingCash(T.amount(3000)), "what becomes of the cash held");
-  await press(bo, T.group.title, T.group.stay);
-  same(await button(bo, T.group.title, T.group.leaveNow).count(), 0, "still asking after staying");
-  await press(bo, T.group.title, T.group.leave);
-  const confirm = () => button(bo, T.group.title, T.group.leaveNow);
+  same(await posts(bo, () => button(bo, T.group.leaveTitle, T.group.leave).click()), 0, "left without being asked");
+  await says(bo, T.group.leaveTitle, T.group.leaving(T.amount(1000)), "what becomes of the account");
+  await says(bo, T.group.leaveTitle, T.group.leavingCash(T.amount(3000)), "what becomes of the cash held");
+  await press(bo, T.group.leaveTitle, T.group.stay);
+  same(await button(bo, T.group.leaveTitle, T.group.leaveNow).count(), 0, "still asking after staying");
+  await press(bo, T.group.leaveTitle, T.group.leave);
+  const confirm = () => button(bo, T.group.leaveTitle, T.group.leaveNow);
   const index = (url) => /^\/groups\/[^/]+$/.test(url.pathname);
   const actions = (url) => url.pathname === "/actions";
   const down = (route) => route.fulfill({ status: 503, body: "" });
@@ -177,7 +177,7 @@ async (page, loader, sweeping, people, T) => {
   same(await confirm().count(), 0, "a confirmation left on figures that could not be checked");
   await bo.p.unroute(actions);
   await bo.p.unroute(index);
-  await press(bo, T.group.title, T.group.leave);
+  await press(bo, T.group.leaveTitle, T.group.leave);
   // the server fails on what was sent and then cannot be read: nothing says
   // that the action was not recorded
   await bo.p.route(actions, (route) => route.fulfill({ status: 502, body: "" }));
@@ -189,7 +189,7 @@ async (page, loader, sweeping, people, T) => {
   await bo.p.unroute(actions);
   await bo.p.unroute(index);
   await again(bo);
-  if ((await confirm().count()) === 0) await press(bo, T.group.title, T.group.leave);
+  if ((await confirm().count()) === 0) await press(bo, T.group.leaveTitle, T.group.leave);
   // cash is recorded for bo after the warning was read: what was confirmed is
   // not what would happen, so it is asked again, with the figures it was checked
   // against: one reading of the group answers, no later one does
@@ -199,9 +199,9 @@ async (page, loader, sweeping, people, T) => {
   await bo.p.route(index, (route) => (reads++ ? down(route) : route.continue()));
   same(await posts(bo, () => confirm().click()), 1, "actions sent when what leaving does had changed");
   await bo.p.getByRole("alert").getByText(T.group.leaveChanged).waitFor();
-  await says(bo, T.group.title, T.group.leaving(T.amount(1500)), "the account as it is now");
+  await says(bo, T.group.leaveTitle, T.group.leaving(T.amount(1500)), "the account as it is now");
   await bo.p.unroute(index);
-  await press(bo, T.group.title, T.group.leaveNow);
+  await press(bo, T.group.leaveTitle, T.group.leaveNow);
   await said(bo, T.done.left);
   // asked again, nothing tells who left that the server lost actions
   await press(bo, T.account.outside, T.group.readAgain);
@@ -258,8 +258,8 @@ async (page, loader, sweeping, people, T) => {
   await cash(fay, gus, "20");
   await open(fay, "rice");
   await pledge(gus, "rice", "10");
-  await press(gus, T.group.title, T.group.leave);
-  await press(gus, T.group.title, T.group.leaveNow);
+  await press(gus, T.group.leaveTitle, T.group.leave);
+  await press(gus, T.group.leaveTitle, T.group.leaveNow);
   await gus.p.reload();
   await idle(gus);
   same(await sweep(gus, "a former member with a pledge waiting", faysStranger), 0, "buttons for a former member");
@@ -325,9 +325,9 @@ async (page, loader, sweeping, people, T) => {
   await press(pia, T.proposals.title, T.proposals.approve);
   await again(quin);
   await open(quin, "figs");
-  await press(quin, T.group.title, T.group.leave);
-  await says(quin, T.group.title, T.group.leavingPurchases("figs"), "what becomes of the purchases");
-  await press(quin, T.group.title, T.group.stay);
+  await press(quin, T.group.leaveTitle, T.group.leave);
+  await says(quin, T.group.leaveTitle, T.group.leavingPurchases("figs"), "what becomes of the purchases");
+  await press(quin, T.group.leaveTitle, T.group.stay);
   // and to one who paid a supplier from their own pocket
   await pledge(rob, "figs", "5");
   await again(quin);
@@ -338,8 +338,8 @@ async (page, loader, sweeping, people, T) => {
   await press(pia, "figs", T.vote.yes);
   await again(quin);
   await press(quin, "figs", paying);
-  await press(quin, T.group.title, T.group.leave);
-  await says(quin, T.group.title, T.group.leavingOwed(T.amount(500)), "what becomes of what the group owes");
+  await press(quin, T.group.leaveTitle, T.group.leave);
+  await says(quin, T.group.leaveTitle, T.group.leavingOwed(T.amount(500)), "what becomes of what the group owes");
 
   check(problems.length === 0, problems.join("\n"));
   await nobody.p.context().close();
