@@ -316,17 +316,17 @@ Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
 from kelgroups at revision `94ebf4f`, the one the program is built with; a check
-fails when the two differ. The program's tests replay histories judged
-by the money model and require the same answer at every step. The model also
-writes one history of actions signed although the money rules refuse them, which
-it records and counts for nothing; no test of the program replays it yet. A step
-those histories mark refused is refused either by the group rules, and nothing is
-recorded, or only by the money rules: your program would not sign it. The model
-and the program differ here:
+fails when the two differ. The program's tests replay histories judged by the
+money model and require the same answer at every step. The model also writes one
+history of actions signed although the money rules refuse them, which it records
+and counts for nothing. The program's tests sign those actions on a group and
+require that the program shows each as the model says and comes to the same money
+and members. A step those histories mark refused is refused either by the group
+rules, and nothing is recorded, or only by the money rules: your program would not
+sign it. The model and the program differ here:
 
 | Subject | Program | Lean model |
 | --- | --- | --- |
-| Group rules | those of kelgroups at `94ebf4f` | those of kelgroups at `9975c95`, an earlier revision with the same rules for the server; the later one repairs how a member's program reads and adds theorems about that reading |
 | What a member's program makes of the history | opens what is locked, and counts an action only if its signer saw the same accounts as the reader | leaves both out |
 | Size of an amount | above 1,000,000,000,000 it is refused | no upper limit |
 | Sharing out the common fund | a share that was voted is paid | one more check can refuse it; the compared histories set it to allow every share |

@@ -3,26 +3,36 @@
 action to the group library and to its money rules, from the state its
 server starts in, and has to agree at every step: recorded or refused,
 and with the same group and money after it.
+
+@test/lean/money-recorded.jsonl@ (@lean/MoneyRecorded.lean@) holds actions
+signed although the money rules refuse them. Those are signed on a real
+group, and the program has to read it as the model says: what it shows of
+each action, and the group and money.
 -}
 module LeanSpec (spec) where
 
 import Data.Aeson (FromJSON (..), Value (..), eitherDecodeStrict, toJSON, withObject, (.:), (.:?))
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Bifunctor (first)
 import Data.ByteString.Char8 qualified as BS
 import Data.Either (fromRight)
+import Data.Foldable (for_)
 import Data.List (find, sort, (\\))
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRefusal (..), AppRules (..))
 import KelGroups.Group qualified as Group
+import KelGroups.Reading qualified as Reading
 import KelGroups.Replay (applyStep)
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Money (Money)
+import Reactivegas.Reading (NotCounted (..), Seen (notCounted, reading), reasonName)
 import Reactivegas.Rules (moneyRules)
+import ReadingSpec qualified as Signing
 import Test.Hspec hiding (after)
 
 {- | A signed action, the state after it unless it was refused, and what
@@ -36,6 +46,8 @@ data Step = Step
     , saw :: [Text]
     , shows' :: Maybe Text
     -- ^ On the first step of a directed history, what it is there for
+    , mark :: Maybe Text
+    -- ^ In a recorded history, what a member is shown of the action
     }
 
 instance FromJSON Step where
@@ -47,6 +59,7 @@ instance FromJSON Step where
             <*> o .: "state"
             <*> o .: "saw"
             <*> o .:? "shows"
+            <*> o .:? "shown"
 
 data World = World Group.Group Money
 
@@ -117,6 +130,83 @@ replay = go (0 :: Int) start
          in Replayed s (shown <$> next)
                 : go (n + 1) (fromRight w next) rest
 
+-- | Who the recorded histories name.
+people :: [(Text, Signing.Person)]
+people =
+    [ ("anna", Signing.anna)
+    , ("bruno", Signing.bruno)
+    , ("carla", Signing.person 3 "cc" (Signing.joining Signing.anna))
+    , ("dora", Signing.person 4 "dd" (Signing.joining Signing.anna))
+    ]
+
+-- | Every text of a value, keys included, put through this.
+renamed :: (Text -> Text) -> Value -> Value
+renamed f = \case
+    Object o ->
+        Object $
+            KeyMap.fromList
+                [ (Key.fromText (f (Key.toText k)), renamed f v)
+                | (k, v) <- KeyMap.toList o
+                ]
+    Array a -> Array (fmap (renamed f) a)
+    String s -> String (f s)
+    v -> v
+
+{- | The group after each step, every action signed by its signer. The model
+names a proposal by the number of the action that opened it.
+-}
+signed :: [Step] -> [Signing.World]
+signed = go [] (Signing.with (map snd people) Signing.nobody)
+  where
+    go _ _ [] = []
+    go digests w (Step{signer, time, move} : rest) =
+        let p = fromMaybe (error (T.unpack signer)) (lookup signer people)
+            theirs =
+                [(n, Signing.idOf q) | (n, q) <- people]
+                    <> zip [T.pack ("m" <> show n) | n <- [0 :: Int ..]] digests
+            named = renamed (\t -> fromMaybe t (lookup t theirs)) move
+            here = Signing.signingAt time w
+            next = case Group.decodePayload named of
+                Left err -> error err
+                Right (Group.App given) -> Signing.forces p given here
+                Right payload -> Signing.put p payload here
+         in next : go (digests <> [Signing.lastAction next]) next rest
+
+-- | A group as this member reads it.
+readBy :: Text -> Signing.World -> Seen
+readBy who w =
+    either (error . T.unpack) id $
+        Signing.sees (fromMaybe (error (T.unpack who)) (lookup who people)) w
+
+-- | A member as the model names them.
+nameOf :: Text -> Text
+nameOf i = fromMaybe i (lookup i [(Signing.idOf p, n) | (n, p) <- people])
+
+-- | What the program shows of each action, in the model's words.
+marks :: Seen -> [Text]
+marks seen = [word s | (_, _, s) <- Reading.readShown (reading seen)]
+  where
+    word = \case
+        Reading.Plain -> "plain"
+        Reading.Counted -> "counted"
+        Reading.NotValid w
+            | reasonName w == "againstTheRules" -> "notValid"
+            | otherwise -> reasonName w
+
+-- | The state after the last action read, as the model writes it.
+stateOf :: Seen -> Value
+stateOf seen =
+    case renamed nameOf (shown (World (Reading.readGroup r) (Reading.readState r))) of
+        Object o -> Object (KeyMap.mapWithKey inOrder o)
+        other -> other
+  where
+    r = reading seen
+    inOrder k = \case
+        Array a
+            | k `elem` ["members", "admins", "present"] ->
+                toJSON (sort (foldr (:) [] a))
+        v -> v
+
 {- | The first step on which the two disagree, with the model's state and
 the program's.
 -}
@@ -168,12 +258,38 @@ eventKind Step{move = Object m}
         Just kind
 eventKind _ = Nothing
 
+-- | The histories of one file, one on each line.
+historiesOf :: FilePath -> IO [[Step]]
+historiesOf file = do
+    ls <- BS.lines <$> BS.readFile file
+    either fail pure (traverse eitherDecodeStrict ls)
+
+recordedSpec :: Spec
+recordedSpec = describe "with what the money rules refuse signed all the same" $ do
+    recorded <- runIO (historiesOf "test/lean/money-recorded.jsonl")
+    it "has every kind of thing a member is shown" $
+        Set.fromList [m | s <- concat recorded, Just m <- [mark s]]
+            `shouldBe` Set.fromList ["plain", "counted", "notValid"]
+    it "shows of every action, and comes to, what the model says" $
+        for_ recorded $ \history -> do
+            let worlds = signed history
+                after' = [readBy "anna" w | w <- worlds]
+            [(time s, last (marks r), Just (stateOf r)) | (s, r) <- zip history after']
+                `shouldBe` [(time s, fromMaybe "" (mark s), after s) | s <- history]
+            -- read again at the end, by everybody
+            for_ people $ \(who, _) ->
+                marks (readBy who (last worlds))
+                    `shouldBe` map (fromMaybe "" . mark) history
+    it "lists as not counted exactly what the model says is not valid" $
+        for_ recorded $ \history ->
+            [(nameOf by, at - 1000) | NotCounted{by, at} <- notCounted (readBy "anna" (last (signed history)))]
+                `shouldBe` [(signer s, time s) | s <- history, mark s == Just "notValid"]
+
 spec :: Spec
 spec = describe "the histories judged by the Lean model" $ do
-    histories <- runIO $ do
-        ls <- BS.lines <$> BS.readFile "test/lean/money.jsonl"
-        either fail pure (traverse eitherDecodeStrict ls)
-    let steps = concat (histories :: [[Step]])
+    recordedSpec
+    histories <- runIO (historiesOf "test/lean/money.jsonl")
+    let steps = concat histories
         replayed = concatMap replay histories
     it "have the same answer at every step" $
         sequence_
