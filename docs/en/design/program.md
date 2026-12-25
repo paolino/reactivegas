@@ -286,6 +286,18 @@ gets one again are the group's rules:
 [kelgroups group rules](https://github.com/paolino/kelgroups/blob/9975c95ddaae288f01f4e6cce80e9c37d04c834d/docs/docs/group-rules.md),
 at the version this program is built with.
 
+An election has one consequence of those rules that the program states wherever the
+two periods are chosen. The approval that completes it starts the wait, which ends
+five minutes and the waiting time after that approval: the five minutes are what
+the time of an action may be behind the server's clock. The person proposed must
+still be counting then, and counts for the silence time after the last thing they
+did in the group. So the approvals must come within the silence time, less the
+waiting time and five minutes, of that last thing; later, the election is dropped.
+The program calls this the time members have to approve
+(`Reactivegas.Waiting.electionTime`) and warns when it is zero or less. At exactly
+zero an election still passes when the one proposed is the only member counting and
+approves it themselves, since that approval is their last action.
+
 ## Where the Lean model differs
 
 Two other pages here describe a model written in Lean, where properties of the
