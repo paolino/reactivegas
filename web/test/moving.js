@@ -97,8 +97,14 @@ async (page, there, allow, people, T) => {
   await start(dora, early);
   await refused(dora, T.refusals.notMovedHere);
 
-  // the only admin moves it, reading first what happens
+  // the only admin moves it, reading first what happens. A change of the rules
+  // that is still open goes with it, and cannot be approved here any more
   await again(anna);
+  const form = card(anna, T.rules.title);
+  await form.locator("summary").getByText(T.rules.change, { exact: true }).click();
+  await form.getByRole("button", { name: T.settings.everyone, exact: true }).click();
+  await press(anna, T.rules.title, T.rules.propose);
+  await said(anna, T.done.proposed);
   await card(anna, T.group.title).locator("summary").getByText(T.moved.moveTitle).click();
   await anna.p.locator("input[name=move]").fill("not a server");
   await press(anna, T.group.title, T.moved.propose);
@@ -107,12 +113,14 @@ async (page, there, allow, people, T) => {
   await press(anna, T.group.title, T.moved.propose);
   await card(anna, T.group.title).getByText(T.moved.before(moved)).waitFor();
   await press(anna, T.group.title, T.moved.notNow);
-  await card(anna, T.proposals.title).getByText(T.proposals.none).waitFor();
+  check(await card(anna, T.proposals.title).locator(".proposal").count() === 1, "the move is proposed already");
   await press(anna, T.group.title, T.moved.propose);
   await press(anna, T.group.title, T.moved.confirm);
   await said(anna, T.done.proposed);
   await card(anna, T.proposals.title).getByText(T.proposals.move(address)).waitFor();
-  await press(anna, T.proposals.title, T.proposals.approve);
+  await card(anna, T.proposals.title).locator(".proposal").filter({ hasText: T.proposals.move(address) })
+    .getByRole("button", { name: T.proposals.approve, exact: true }).click();
+  await idle(anna);
 
   // the server it left says where it went, and offers nothing to sign
   const gone = async (w) => {

@@ -12,11 +12,13 @@ const tidy = (name) =>
     .join("")
     .trim();
 
-const written = (pairs) =>
-  pairs
-    .filter(([, value]) => value !== "")
+// What says more than the group closes with a mark: a link without it was cut
+const written = ([group, ...more]) => {
+  const said = more.filter(([, value]) => value !== "");
+  return [group, ...said, ...(said.length ? [["end", "1"]] : [])]
     .map(([key, value]) => key + "=" + encodeURIComponent(value))
     .join("&");
+};
 
 export const invitationImpl = (page) => (group) => (name) => (by) => (from) =>
   page + "#" + written([["group", group], ["name", tidy(name)], ["by", tidy(by)], ["from", from]]);
@@ -25,7 +27,7 @@ export const askingImpl = (page) => (group) => (request) => (who) =>
   page + "#" + written([["group", group], ["request", request], ["who", tidy(who)]]);
 
 // The group comes first: a link cut short loses what follows it
-const known = ["group", "name", "by", "from", "request", "who"];
+const known = ["group", "name", "by", "from", "request", "who", "end"];
 
 // A group, and a member of one, is named by a digest, 44 letters
 const identifier = /^[A-Za-z0-9_-]{44}$/;
@@ -50,11 +52,10 @@ export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
   const parts = new URLSearchParams(fragment.replace(/^#/, ""));
   const group = parts.get("group") ?? "";
   if (!identifier.test(group) || [...parts.keys()].some((key) => !known.includes(key))) return nothing;
-  // cut in the middle of a letter written as %xx: what it was in is not whole
-  const cut = /%[0-9A-Fa-f]?$/.test(fragment) ? [...parts.keys()].pop() : "";
+  if ([...parts.keys()].length > 1 && parts.get("end") !== "1") return nothing;
   const name = (key) => {
     const value = parts.get(key) ?? "";
-    return key === cut || value.includes("\uFFFD") ? "" : tidy(value);
+    return value.includes("\uFFFD") ? "" : tidy(value);
   };
   const from = parts.get("from") ?? "";
   if (!parts.has("request")) return invited(group)(name("name"))(name("by"))(identifier.test(from) ? from : "");

@@ -5,6 +5,7 @@
 module Reactivegas.Page.Settings
   ( askElectionTime
   , asksTime
+  , begin
   , forgetChange
   , forgetStart
   , rulesCard
@@ -14,11 +15,13 @@ module Reactivegas.Page.Settings
 
 import Prelude
 
-import Data.Argonaut.Core (Json, jsonEmptyObject)
+import Control.Alt ((<|>))
+import Data.Argonaut.Core (Json, jsonEmptyObject, stringify)
 import Data.Argonaut.Decode.Class (decodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
+import Data.Argonaut.Parser (jsonParser)
 import Data.Array as Array
-import Data.Either (Either(..))
+import Data.Either (Either(..), hush)
 import Data.Foldable (for_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
@@ -51,9 +54,26 @@ start = { prefix: "start ", current: Nothing }
 -- | own, so that what was pressed for one is not offered to another.
 change :: State -> Form
 change st =
-  { prefix: changing (fromMaybe "" st.group)
-  , current: _.view.rules.config <$> st.loaded
+  { prefix: changing group
+  , current: (Object.lookup (changing group <> from) st.inputs >>= hush <<< jsonParser >>= hush <<< decodeJson) <|> standing st
   }
+  where
+  group = fromMaybe "" st.group
+
+standing :: State -> Maybe Settings
+standing st = _.view.rules.config <$> st.loaded
+
+-- | The rules a change started from are kept from its first answer on, under
+-- | this name: what others change meanwhile is not taken into it.
+from :: String
+from = "from"
+
+begin :: forall o m. String -> H.HalogenM State Action () o m Unit
+begin key = do
+  st <- H.get
+  let kept = changing (fromMaybe "" st.group) <> from
+  when (String.stripPrefix (String.Pattern (changing (fromMaybe "" st.group))) key /= Nothing && not (Object.member kept st.inputs)) $
+    for_ (standing st) \now -> H.modify_ _ { inputs = Object.insert kept (stringify (encodeJson now)) st.inputs }
 
 changing :: String -> String
 changing group = "rules " <> group <> " "
@@ -274,7 +294,7 @@ periodQuestion st form which text = question text.ask text.line text.help
             ]
         ]
     ] <> case inForce of
-      Just time | wholeDays time == Nothing -> [ note (w.now (Tell.duration words time)) ]
+      Just time | wholeDays time == Nothing -> [ note (w.now (Tell.whole words time)) ]
       _ -> []
 
 questions :: forall m. State -> Form -> Array (Html m)
@@ -295,17 +315,21 @@ startFields st = questions st start
 -- | A change is offered only when an answer differs from what is in force.
 rulesCard :: forall m. State -> View -> Boolean -> Html m
 rulesCard st v may = card w.rules.title $
-  (if v.rulesChanged then [ note w.rules.changed ] else [])
+  -- always in its place, so that what is open below stays open when it comes
+  [ slot if v.rulesChanged then [ note w.rules.changed ] else [] ]
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
     <> if may then [ folded w.rules.change form ] else []
   where
   w = st.words
   here = change st
   proposed = answers st here
+  -- others changed the rules while somebody chooses here
+  moved = here.current /= Just v.rules.config
   form = [ note w.rules.voted ] <> questions st here <>
-    [ slot case proposed of
-        Just c | proposed /= here.current ->
-          [ strong st (ProposeRules (Still.rules v.rules.config) (proposal c)) w.rules.propose ]
+    [ slot if moved then [ note w.changed.rules ] else []
+    , slot case proposed of
+        Just c | proposed /= here.current || moved ->
+          [ strong st (ProposeRules (Still.rules (fromMaybe v.rules.config here.current)) (proposal c)) w.rules.propose ]
         _ -> []
     ]
   proposal c = encodeJson

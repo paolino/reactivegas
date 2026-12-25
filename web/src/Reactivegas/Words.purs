@@ -61,6 +61,7 @@ type Words =
       , notWhole :: String
       , onlyAdmin :: String
       , elsewhere :: String
+      , unproven :: String
       , already :: String
       , byHandAdd :: String
       , byHandSend :: String

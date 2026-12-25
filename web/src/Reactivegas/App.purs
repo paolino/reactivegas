@@ -73,7 +73,7 @@ app = H.mkComponent
       , overdrawn: Nothing
       , words: speaking "en"
       , trouble: Nothing
-      , leaving: false
+      , leaving: Nothing
       , electionTime: Nothing
       , said: Nothing
       , founding: Nothing
@@ -137,6 +137,7 @@ act = case _ of
   PassRequest request -> passRequest request
   Speak code -> chooseLanguage code
   Type key value -> do
+    Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
     when (Settings.asksTime key) (Settings.askElectionTime key)
   FileChosen -> pure unit
@@ -163,7 +164,7 @@ act = case _ of
     look
   CloseGroup -> working do
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
-    H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, untaken = Nothing, moving = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = false }
+    H.modify_ _ { group = Nothing, loaded = Nothing, outside = false, untaken = Nothing, moving = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing }
     look
   -- What was on show when it was said, not what has come since
   GoOn -> H.gets _.loaded >>= traverse_ \l -> do
@@ -208,7 +209,9 @@ act = case _ of
   SignShown still done payload -> signShown still done payload
   ProposeRules still payload -> do
     signShown still _.done.proposed payload
-    H.gets (isNothing <<< _.trouble) >>= flip when Settings.forgetChange
+    -- done, or on rules that others have changed: the questions start again
+    -- from what is in force
+    H.gets (\s -> isNothing s.trouble || isJust (s.loaded >>= still <<< _.view)) >>= flip when Settings.forgetChange
   SignAmountShown still done make key -> signAmountShown still done make key
   Collect from shown -> collect from shown
   CollectAnyway over -> collectAnyway over
@@ -647,7 +650,7 @@ groupPage st reader l =
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> map (\p -> Tuple (Parts.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Parts.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
           [ Purchases, Money, Group, You ]
-  , Parts.bar w st.part (Parts.waiting v me) GoTo
+  , Parts.bar w st.part (\p -> Parts.waiting v me p + if p == Group && asks then 1 else 0) GoTo
   ]
   where
   hidden = HP.prop (HH.PropName "hidden") :: forall r i. Boolean -> HP.IProp r i
@@ -688,6 +691,8 @@ groupPage st reader l =
       , Tuple "leave" leaveCard
       , Tuple "language" (card w.language [ language st ])
       ]
+  -- somebody who can be added now, from the link they sent
+  asks = admin && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
   -- always in a box, so that a card which starts or stops waiting is the same
   boxed yes one = HH.div [ cls (if yes then "needs" else "") ] [ one ]
   waits p = Parts.waiting v me p > 0
@@ -705,8 +710,6 @@ groupPage st reader l =
   me = if member && isNothing v.movedTo then reader else ""
   admin = isAdmin v me
   c = { st, view: v, me, admin, name, words: w, reader, group: l.group }
-
-  going = departure v me
 
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
@@ -760,7 +763,8 @@ groupPage st reader l =
 
   leaving =
     offered (May.leave v me)
-      ( if st.leaving then
+      ( case st.leaving of
+        Just going ->
           [ note
               if going.account > 0.0 then w.group.leaving (w.amount going.account)
               else w.group.leavingNothing
@@ -775,10 +779,10 @@ groupPage st reader l =
             <>
               [ row
                   [ danger st (LeaveNow going) w.group.leaveNow
-                  , button st (Leaving false) w.group.stay
+                  , button st (Leaving Nothing) w.group.stay
                   ]
               ]
-        else [ row [ danger st (Leaving true) w.group.leave ] ]
+        Nothing -> [ row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
       )
       <> instead w [ May.leave v me ]
 

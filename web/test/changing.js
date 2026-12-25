@@ -6,7 +6,7 @@
 async (page, past, cli, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose, answer, close } =
+  const { card, again, idle, press, said, follow, person, create, ask, add, admitted, join, choose, answer, close } =
     people(page.context().browser(), url, T, problems);
   const must = async (what, look) => {
     try {
@@ -174,12 +174,19 @@ async (page, past, cli, people, T) => {
   // -- Periods that are no whole number of days ------------------------------
   const q = "changing-q-" + T.code;
   past(q, "join", "--server", url);
-  const made = last(past(q, "group", "create", "--majority", "at-least-3/4", "--silence", "6m", "--wait", "6m"));
+  const made = last(past(q, "group", "create", "--majority", "at-least-3/4", "--silence", "1501m", "--wait", "6m"));
   const dora = await person("dora");
   await ask(dora, `${url}#group=${made}`);
   past(q, "group", "add", dora.id);
   past(q, "group", "make-admin", dora.id);
   await admitted(dora);
+  // the whole of it, to the minute: it is what is signed
+  const long = [T.day(1), T.hour(1), T.minute(1)].join(" ");
+  await must("a period is shown shorter than it is", async () => {
+    await shows(dora, rules, T.settings.silentAfter(long));
+    await form(dora);
+    await shows(dora, rules, T.settings.now(long));
+  });
   await must("rules none of the buttons give are not shown as chosen", async () => {
     await isChosen(dora, rules, T.settings.needs, [T.settings.threshold(false)("3/4")]);
     await isChosen(dora, rules, T.settings.silence, [T.settings.other]);
@@ -187,11 +194,33 @@ async (page, past, cli, people, T) => {
     await shows(dora, rules, T.settings.now(T.minute(6)));
     await offered(dora, false);
   });
+  // the other admin proposes to change only how long is waited
+  const changes = async (wait) => {
+    past(q, "group", "change-rules", "--majority", "at-least-3/4", "--silence", "1501m", "--wait", wait);
+    await again(dora);
+  };
+  await must("rules that changed while an admin was choosing become part of the choice", async () => {
+    await changes("7m");
+    await choose(await form(dora), T.settings.needs, T.settings.everyone);
+    await approve(dora);
+    await shows(dora, rules, T.settings.silentWaits(T.minute(7)));
+    await shows(dora, rules, T.changed.rules);
+    await press(dora, rules, T.rules.propose);
+    await dora.p.getByRole("alert").getByText(T.changed.rules).waitFor(short);
+    check((await proposal(dora).count()) === 0, "a mixture was proposed");
+    // the questions start again from the rules in force
+    await shows(dora, rules, T.settings.silentWaits(T.minute(7)));
+    await isChosen(dora, rules, T.settings.needs, [T.settings.threshold(false)("3/4")]);
+    await offered(dora, false);
+    await changes("6m");
+    await approve(dora);
+    await shows(dora, rules, T.settings.silentWaits(T.minute(6)));
+  });
   await must("a period that is not asked about is changed", async () => {
     await choose(await form(dora), T.settings.needs, T.settings.everyone);
     await press(dora, rules, T.rules.propose);
     const text = await proposal(dora).innerText(short);
-    for (const want of [T.settings.silentAfter(T.minute(6)), T.settings.silentWaits(T.minute(6))])
+    for (const want of [T.settings.silentAfter(long), T.settings.silentWaits(T.minute(6))])
       check(text.includes(want), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
   });
 

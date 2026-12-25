@@ -53,7 +53,7 @@ count which = Array.length <<< Array.filter which
 
 -- | How many proposals wait for this person's approval.
 deciding :: View -> String -> Int
-deciding v me = count (\p -> p.mayApprove && not (Array.elem me p.approvals)) v.proposals
+deciding v me = if me == "" then 0 else count (\p -> p.mayApprove && not (Array.elem me p.approvals)) v.proposals
 
 -- | Somebody whose say counts again once they sign. An ordinary member has one
 -- | only while no admin counts.

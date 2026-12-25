@@ -42,7 +42,7 @@ en =
       , waiting: "Waiting to be added"
       , waitingFor: \by -> "Waiting for " <> by
       , waitingHow: "Once your request reaches an admin, they add you with one press. This page opens the group by itself when it is done."
-      , waitingFrom: \by -> "Once your request reaches " <> by <> ", one press adds you. This page opens the group by itself when it is done."
+      , waitingFrom: \by -> "One press adds you once your request reaches an admin: if " <> by <> " is not one, they can send it on. This page opens the group by itself when it is done."
       , invitationText: "Join our group on Reactivegas:"
       , requestText: \who -> who <> " asks to be added to the group:"
       , claims: \who -> "The link says this is " <> who <> ". It proves nothing: check the first characters of the identifier with them."
@@ -52,6 +52,7 @@ en =
       , notWhole: "This link is not whole: ask for it again, and open all of it."
       , onlyAdmin: "Only an admin of the group can add somebody. Send this request on to one."
       , elsewhere: "This browser is not in the group. If you are one of its admins, open this link in the browser where you use the group."
+      , unproven: "The names come from whoever wrote the link. Ask only if you know who sent it to you."
       , already: "This person is in the group already."
       , byHandAdd: "Add somebody by their request or identifier"
       , byHandSend: "Send the request by hand"

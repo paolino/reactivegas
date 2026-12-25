@@ -6,6 +6,7 @@ module Reactivegas.Tell
   , stopped
   , settingsText
   , spans
+  , whole
   ) where
 
 import Prelude
@@ -24,9 +25,22 @@ duration w seconds = case spans w seconds of
   [] -> w.noTime
   some -> String.joinWith " " some
 
+-- | A period of the rules, with nothing left out: what is read is what is
+-- | signed. Seconds are said only where there are some.
+whole :: Words -> Number -> String
+whole w seconds = case units w seconds <> odd of
+  [] -> w.noTime
+  some -> String.joinWith " " some
+  where
+  rest = floor seconds `mod` 60
+  odd = if rest == 0 then [] else [ show rest <> " s" ]
+
 -- | The two largest units of a number of seconds, none under a minute.
 spans :: Words -> Number -> Array String
-spans w seconds = Array.take 2 (Array.mapMaybe said parts)
+spans w = Array.take 2 <<< units w
+
+units :: Words -> Number -> Array String
+units w seconds = Array.mapMaybe said parts
   where
   s = floor seconds
   parts =
@@ -39,8 +53,8 @@ spans w seconds = Array.take 2 (Array.mapMaybe said parts)
 settingsText :: Words -> Settings -> Array String
 settingsText w c =
   [ w.settings.aPurchaseNeeds (w.settings.threshold (c.threshold.t == "moreThan") fraction)
-  , w.settings.silentAfter (duration w c.silence)
-  , w.settings.silentWaits (duration w c.wait)
+  , w.settings.silentAfter (whole w c.silence)
+  , w.settings.silentWaits (whole w c.wait)
   ]
   where
   fraction = show c.threshold.num <> "/" <> show c.threshold.den
