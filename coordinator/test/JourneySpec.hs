@@ -10,7 +10,7 @@ people, each with their own keys.
 module Main (main) where
 
 import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
-import Control.Exception (IOException, bracket, finally, try)
+import Control.Exception (IOException, bracket, bracketOnError, finally, try)
 import Control.Monad (replicateM, replicateM_, when)
 import Data.Aeson (Value, decode, decodeFileStrict, withObject, (.:))
 import Data.Aeson.Types (parseEither)
@@ -45,6 +45,7 @@ import System.IO.Temp (withSystemTempDirectory)
 import System.IO.Unsafe (unsafePerformIO)
 import System.Posix.Files (accessModes, fileMode, getFileStatus, intersectFileModes, ownerModes, ownerReadMode, ownerWriteMode, unionFileModes)
 import System.Process
+import System.Timeout (timeout)
 import Test.Hspec
 
 main :: IO ()
@@ -520,6 +521,19 @@ main = hspec $
                 files `shouldBe` ["group.db", "group.db.copies", "group.db.founders"]
                 for_ files $ \file ->
                     modeOf (to </> file) >>= (`shouldBe` unionFileModes ownerReadMode ownerWriteMode)
+
+        it "stands at a port again as soon as it has left it" $ do
+            port <- freePort
+            let empty _ respond = respond (responseLBS status200 [] "")
+            ended <- timeout 60000000 $ replicateM_ 500 $ standing port empty (const (pure ()))
+            ended `shouldBe` Just ()
+
+        it "says which server did not start, instead of waiting for ever" $ do
+            port <- freePort
+            let empty _ respond = respond (responseLBS status200 [] "")
+                again = standing port empty (const (pure ()))
+            said <- timeout 60000000 $ standing port empty $ \_ -> either (show @IOException) (const "it started") <$> try again
+            said `shouldSatisfy` maybe False (("The passer-on at port " <> show port <> " did not start") `isInfixOf`)
 
         it "takes for itself ports the system hands to nobody" $ do
             -- One the system hands out can be taken by a connection before
@@ -1775,7 +1789,7 @@ servingWith more port folder use = do
                 { std_out = CreatePipe
                 }
     withCreateProcess server $ \_ _ _ running -> do
-        answering (100 :: Int)
+        starting ("The server at port " <> show port) (answering (100 :: Int))
         use (World folder ("http://127.0.0.1:" <> show port) other)
             `finally` (terminateProcess running *> waitForProcess running)
   where
@@ -1902,13 +1916,29 @@ refusingKel w status refusal use = do
 
 -- | Somebody standing at a port, while the action runs.
 standing :: PortNumber -> Application -> (String -> IO a) -> IO a
-standing port app use = do
-    ready <- newEmptyMVar
-    let settings = Warp.setPort (fromIntegral port) (Warp.setBeforeMainLoop (putMVar ready ()) Warp.defaultSettings)
-    bracket
-        (forkIO (Warp.runSettings settings app))
-        killThread
-        (\_ -> takeMVar ready *> use ("http://127.0.0.1:" <> show port))
+standing port app use =
+    -- Listening before anybody runs, so that a port not to be had is said
+    -- here; and closed here, so that the next one can stand at it at once
+    bracket (starting ("The passer-on at port " <> show port) listening) close $ \s ->
+        bracket (forkIO (Warp.runSettingsSocket Warp.defaultSettings s app)) killThread $ \_ ->
+            use ("http://127.0.0.1:" <> show port)
+  where
+    listening =
+        bracketOnError (socket AF_INET Stream defaultProtocol) close $ \s -> do
+            setSocketOption s ReuseAddr 1
+            bind s (SockAddrInet port (tupleToHostAddress (127, 0, 0, 1)))
+            listen s 128
+            pure s
+
+{- | A server's start, ended in a limited time and, if it fails, by a sentence
+that names it.
+-}
+starting :: String -> IO a -> IO a
+starting what act =
+    timeout 60000000 (try act) >>= \case
+        Nothing -> fail (what <> " did not start within 60 s")
+        Just (Left (e :: IOException)) -> fail (what <> " did not start: " <> show e)
+        Just (Right a) -> pure a
 
 {- | Run the server in this folder while the action runs, and give back what
 it said on starting.
@@ -1922,7 +1952,7 @@ announcedWith folder args act =
                 if "Members reach it as" `isPrefixOf` line
                     then pure [line]
                     else (line :) <$> upTo
-        said <- upTo
+        said <- starting ("The server in " <> folder) upTo
         _ <- act `finally` (terminateProcess running *> waitForProcess running)
         pure said
 
