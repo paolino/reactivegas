@@ -82,7 +82,8 @@ Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
    messaggio. Se chi ti ha invitato non è un responsabile, può girarlo a uno di loro.
 4. Aspetta. Puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei
    in attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti
-   ha aggiunto, la pagina mostra il gruppo.
+   ha aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
+   telefono, **Manda la mia richiesta a un responsabile** la manda da lì.
 
 Il responsabile può chiederti i primi caratteri del tuo identificativo: la pagina lo
 mostra mentre aspetti. Per impegnare denaro in un acquisto devi averne sul conto:
@@ -141,6 +142,10 @@ per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
 I membri compaiono con le prime lettere del loro identificativo. Premi la riga di un
 membro per dargli un nome che vedi solo tu, con **Salva**; al gruppo si dà un nome
 tuo allo stesso modo, sotto **Questo gruppo**.
+
+Se la pagina si è chiusa prima di mostrare il gruppo, premi di nuovo **Crea il
+gruppo**: quando il gruppo era stato creato, si apre con le regole con cui è nato, e
+le dice. La volta dopo, **Crea il gruppo** ne avvia un altro.
 
 ### Far entrare le persone
 

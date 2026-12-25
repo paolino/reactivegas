@@ -129,6 +129,7 @@ type Words =
       , willBeAsked :: String
       , copyRequest :: String
       , notAdded :: String
+      , askAgain :: String
       , notSent :: String
       , sendAgain :: String
       }
@@ -426,6 +427,7 @@ type Words =
       , copyDeleted :: String
       , keyReplaced :: String
       , identityHere :: String
+      , groupThere :: String
       , identityOld :: String
       , canVote :: String
       , paid :: String -> String
@@ -513,6 +515,7 @@ type Words =
       , threeRules :: String
       , writePassword :: String
       , differentPasswords :: String
+      , groupNotYours :: String
       , amount :: String
       , somebodyElse :: String
       , cannotCopy :: String

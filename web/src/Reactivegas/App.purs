@@ -36,11 +36,11 @@ import Reactivegas.Page.Joining (arrive, askerCard, groupOf, invitedCard, meetIn
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Purchases (askVote, newPurchase, openPurchase, pay, purchaseCard)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, longField, note, offered, reading, row, slot, strong, thereLink)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, longField, note, offered, reading, row, shownLink, slot, strong, thereLink)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
@@ -190,6 +190,7 @@ act = case _ of
   StartFromFile -> working startFromFile
   NameMember i -> nameMember i
   CreateGroup -> working createGroup
+  AskAgain -> askAgain
   AskAdd -> working askAdd
   ConfirmAdd -> confirmAdd
   NotAdd -> notAdd
@@ -312,6 +313,17 @@ askToJoin = do
       Server.signIn home.secrets theirs >>>= Server.history >>>= \events ->
         pure (Right (encodeJson { group: there, tag: theirs.tag, history: events }))
 
+-- | Pass on to an admin the request of an identity that came here without it,
+-- | written again from the history the server keeps of it.
+askAgain :: forall o m. MonadAff m => Handler o m
+askAgain = working $ inView >>= traverse_ \entry -> do
+  st <- H.get
+  written <- liftAff $ Server.signIn st.home.secrets entry >>>= Server.history >>>= \events ->
+    ask ("ask" := "written" ~> "group" := entry.group ~> "history" := events ~> jsonEmptyObject) >>>= (pure <<< decoded)
+  case written of
+    Left t -> failed t
+    Right ({ request } :: { request :: String }) -> passRequest { group: entry.group, request, who: st.joining >>= _.who }
+
 -- | Ask to be added to the group of an invitation, under the name written, with
 -- | an identity made now if there is none, and pass the request on.
 askByLink :: forall o m. MonadAff m => Handler o m
@@ -335,31 +347,52 @@ askByLink = do
         unless (Object.member (groupKey entry.group) names) (rename (groupKey entry.group) name)
       passRequest { group: entry.group, request, who }
 
--- | Create a group, as the identity made to found it.
+-- | Create a group, as the identity made to found it. A creation stopped before
+-- | its answer leaves a group that is there: that one is opened, with the rules
+-- | it has, whatever is chosen here now.
 createGroup :: forall o m. MonadAff m => Handler o m
 createGroup = do
   st <- H.get
-  let config = Settings.startSettings st
+  let
+    config = Settings.startSettings st
+    opened group there = do
+      Settings.forgetStart
+      chooseGroup group
+      H.modify_ _ { loaded = there }
+      synced
+      look
+    -- it is there, and this identity reads it no more: another one is needed
+    spent = do
+      liftEffect (Browser.save "founder" "")
+      H.modify_ _ { founding = Nothing }
+      complain _.problem.groupNotYours
+      look
   case config, st.founding of
     Nothing, _ -> complain _.problem.threeRules
     _, Nothing -> pure unit
     Just c, Just { founder: first } -> do
-      liftEffect (Home.keep first)
-      home <- reload
-      r <- liftAff $ Groups.announced home.secrets first >>= case _ of
-        Left t -> pure (Left (Refused t))
-        Right _ -> Server.send home.secrets first Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
-      case r of
-        Left (Found why _) -> complain why
-        Left (Refused t) -> failed t
-        Right there -> do
-          liftEffect (Browser.save "founder" "")
-          H.modify_ _ { founding = Nothing }
-          Settings.forgetStart
-          chooseGroup first.group
-          H.modify_ _ { loaded = there }
-          synced
-          look
+      known <- reload
+      liftAff (Server.signIn known.secrets first >>>= Server.see) >>= case _ of
+        Right l -> do
+          madeBefore first l
+          opened first.group (Just l)
+        Left t
+          | t.error /= "notAMember" && t.error /= Server.wrongKeys.error -> failed t
+          | otherwise -> do
+              liftEffect (Home.keep first)
+              home <- reload
+              r <- liftAff $ Groups.announced home.secrets first >>= case _ of
+                Left refusal -> pure (Left (Refused refusal))
+                Right _ -> Server.send home.secrets first Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
+              case r of
+                Left (Found why _) -> complain why
+                Left (Refused refusal)
+                  | refusal.error == "groupExists" -> spent
+                  | otherwise -> failed refusal
+                Right there -> do
+                  liftEffect (Browser.save "founder" "")
+                  H.modify_ _ { founding = Nothing }
+                  opened first.group there
 
 -- ----------------------------------------------------------
 -- What is shown
@@ -467,6 +500,9 @@ outsideCard st entry =
           <> maybe [] (\t -> [ note (w.lost.before (Past.onDay w.code t)) ]) st.readBefore
           <>
             [ HH.code_ [ HH.text entry.identity ]
+            -- who founded it has no request to send
+            , slot if entry.identity == entry.group then [] else [ row [ button st AskAgain w.groups.askAgain ] ]
+            , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
             , row
                 [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
                 , button st Refresh w.group.readAgain

@@ -77,7 +77,8 @@ Somebody in a group sent you a link. You need nothing but your phone's browser.
    admin, they can send it on to one.
 4. Wait. You can close the page: opening it again, in the same browser, shows that
    you are waiting, and **Send it again** sends the request once more. When an admin
-   has added you, the page shows the group.
+   has added you, the page shows the group. If you open your identity on another phone
+   before that, **Send my request to an admin** sends the request from there.
 
 The admin may ask you for the first characters of your identifier: the page shows
 it while you wait. To pledge to a purchase you need money on your account: give
@@ -136,6 +137,10 @@ looks at once.
 Members appear by the first letters of their identifier. Press a member's line to
 give them a name that only you see, with **Save**; the group takes a name of your
 own in the same way, under **This group**.
+
+If the page closed before the group showed, press **Create the group** again: when
+the group had been made, it opens with the rules it was made with, and says them.
+The next time, **Create the group** starts another.
 
 ### Bring people in
 

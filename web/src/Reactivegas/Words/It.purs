@@ -120,6 +120,7 @@ it =
       , willBeAsked: "Chi ti aggiunge può chiederti i primi caratteri del tuo identificativo, qui sotto."
       , copyRequest: "Copia la richiesta"
       , notAdded: "Nessun responsabile ti ha aggiunto, o non sei più nel gruppo. Per entrare, manda a un responsabile il tuo identificativo in questo gruppo:"
+      , askAgain: "Manda la mia richiesta a un responsabile"
       , notSent: "La tua richiesta non è ancora arrivata al server."
       , sendAgain: "Mandala di nuovo"
       }
@@ -401,6 +402,7 @@ it =
       , olderSent: "Il server aveva una tua chiave vecchia in questo gruppo: quella nuova è stata mandata di nuovo."
       , keyReplaced: "La tua chiave è sostituita. Quella vecchia non firma più nulla, su nessun dispositivo."
       , identityHere: "La tua identità è in questo browser."
+      , groupThere: "Questo gruppo era già stato creato: un tentativo precedente non ha ricevuto risposta. Queste sono le sue regole, qualunque cosa sia scelta ora qui:"
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
       , canVote: "Ora i responsabili possono votare."
       , paid: \total -> "Pagati " <> total <> " con i contanti che tieni."
@@ -486,6 +488,7 @@ it =
       , threeRules: "Compila le tre regole con numeri interi."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."
       , differentPasswords: "Le due password sono diverse."
+      , groupNotYours: "Questo gruppo esiste già e non ne sei un membro. Premi di nuovo Crea il gruppo per avviarne un altro."
       , amount: "Scrivi una cifra come 12,50."
       , somebodyElse: "Questa è l'identità di un'altra persona. Usa un altro browser, o un altro profilo di questo."
       , cannotCopy: "Qui il browser non può copiare: seleziona il testo e copialo tu."
