@@ -64,7 +64,7 @@
         inherit pkgs rules;
         web = ../web;
       };
-      browser-journey = import ./nix/browser-journey.nix {
+      journeys = {
         inherit pkgs;
         inherit (release) reactivegas;
         journey = ../web/test/journey.js;
@@ -86,6 +86,11 @@
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;
       };
+      browser-journey = import ./nix/browser-journey.nix journeys;
+      # The same journeys with Firefox and WebKit at hand, to run by hand before
+      # a release: ENGINE=firefox nix run .#browser-journey-engines
+      browser-journey-engines = import ./nix/browser-journey.nix
+        (journeys // { browsers = pkgs.playwright-driver.browsers; });
       release = import ./nix/release.nix {
         inherit pkgs page;
         inherit (project) program;
@@ -95,7 +100,7 @@
     in
     {
       packages.${system} = {
-        inherit rules page browser-journey;
+        inherit rules page browser-journey browser-journey-engines;
         inherit (release) reactivegas bundle;
         default = release.reactivegas;
       };
