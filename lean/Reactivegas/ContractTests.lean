@@ -40,15 +40,15 @@ def skew : Nat := 5
 
 /-- Silent after 1000 seconds, a wait of 100, questions decided by half the
 present admins rounded up. -/
-def config : Config := ⟨1000, 100, .atLeast 1 2⟩
+def config : Config := ⟨1000, 100, .atLeast 1 2, 1⟩
 
 def act (signer : Ident) (payload : Payload) (time : Nat) : Action :=
   { signer, gid := 0, p := 0, payload, prev := none, time, sig := signer }
 
-/-- The genesis of the group: its identifier is that of the action itself. -/
+/-- The genesis of the group: the group is named by its founder. -/
 def genesis (signer : Ident) (settings : Config) : Action :=
   { act signer (.genesis settings) 0 with
-    gid := concrete.said (act signer (.genesis settings) 0) }
+    gid := signer }
 
 def app (event : AppEvent) : Payload := .app (encodeEvent event)
 
@@ -289,7 +289,7 @@ def noAnswer : World :=
 
 /-- Questions need every present admin. -/
 def unanimity : World :=
-  let gs := foundedWith ⟨1000, 100, .atLeast 1 1⟩
+  let gs := foundedWith ⟨1000, 100, .atLeast 1 1, 1⟩
   runAll (vote (run gs alice (.add bob)) alice (.grant bob) [alice])
     [(alice, app (.openQuestion "q" .collective)),
      (alice, app (.cast "q" .assent))]

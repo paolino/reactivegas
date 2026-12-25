@@ -182,15 +182,19 @@ theorem history_view_listed_once (hname : Function.Injective integration.name)
 
 variable {C : Assumptions}
 
-/-- Given the signature, log tip, group head and group id checks of the server,
-the contract's condition is the server's. -/
+/-- Given the signature, log tip and group head checks of the server, and for a
+genesis that the group is named by its founder, whose identity was made for it,
+the contract's condition is the server's when the contract counts as hosted the
+identities made for the group. -/
 theorem admits_iff_admissible {s : Sovereign.State} {action : Action} {now : Nat}
     (hid : integration.idOf = Sovereign.idOf C)
     (hsig : C.sigOk action = true)
     (htip : Sovereign.tip C (s.kel action.signer) = some action.p)
     (hhead : Sovereign.head C (s.chain action.gid) = action.prev)
-    (hgid : action.payload.isGenesis = true → action.gid = C.said action) :
-    Admits integration (Sovereign.hosted s) now (s.chain action.gid) action ↔
+    (hgid : action.payload.isGenesis = true →
+      action.gid = action.signer ∧
+        Sovereign.home (s.kel action.signer) = some action.gid) :
+    Admits integration (Sovereign.madeFor s action.gid) now (s.chain action.gid) action ↔
       Sovereign.Admissible C integration.skew (judge integration) now s action := by
   have hgroup : groupOf integration (s.chain action.gid)
       = Sovereign.group C integration.skew (s.chain action.gid) := by
@@ -209,15 +213,30 @@ theorem admitAction_of_admissible {s : Sovereign.State} {gs : GroupState AppStat
     (h : Sovereign.Admissible C integration.skew (judge integration) now s action)
     (hchain : gs.chain = s.chain action.gid) :
     ∃ next out,
-      admitAction integration (Sovereign.hosted s) now gs action = some (next, out) ∧
+      admitAction integration (Sovereign.madeFor s action.gid) now gs action = some (next, out) ∧
         next.chain = (s.append action).chain action.gid := by
-  have hadmits : Admits integration (Sovereign.hosted s) now gs.chain action := by
+  have hadmits : Admits integration (Sovereign.madeFor s action.gid) now gs.chain action := by
     rw [hchain]
     exact (admits_iff_admissible hid h.1 h.2.1 h.2.2.1
       (fun hg => (h.2.2.2.1 hg).2)).mpr h
   refine ⟨(interpret integration gs action).1, (interpret integration gs action).2,
     admitAction_eq_some.mpr ⟨hadmits, rfl⟩, ?_⟩
   simp [interpret_chain, Sovereign.State.append, Sovereign.upd, hchain]
+
+/-- On a server running this judge nobody is a member in the histories of two
+groups. -/
+theorem member_of_one_group {s : Sovereign.State}
+    (hid : integration.idOf = Sovereign.idOf C)
+    (hreach : Sovereign.Reachable C integration.skew (judge integration) s)
+    {g h : GroupId} {x : Ident}
+    (hg : x ∈ (groupOf integration (s.chain g)).members)
+    (hh : x ∈ (groupOf integration (s.chain h)).members) : g = h := by
+  have hgroup : ∀ chain, groupOf integration chain
+      = Sovereign.group C integration.skew chain := by
+    intro chain
+    simp [groupOf, Sovereign.group, hid]
+  rw [hgroup] at hg hh
+  exact Sovereign.one_group C s hreach hg hh
 
 /-- Every group chain of a server running this judge is the chain of an admitted
 history. -/

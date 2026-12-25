@@ -190,13 +190,13 @@ at the version this program is built with.
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
-from kelgroups at revision `e30907c`. The program's tests replay histories judged
+from kelgroups at revision `9975c95`. The program's tests replay histories judged
 by the money model and require the same answer at every step. The model and the
 program differ here:
 
 | Subject | Program | Lean model |
 | --- | --- | --- |
-| Group rules | those of a later kelgroups, where an identity takes part in one group and the admins can vote to move the group to another server | those of kelgroups at `e30907c`, which has neither |
+| Group rules | those of kelgroups at `92ac6b7`, where the server reads what members write and refuses what the money rules refuse | those of kelgroups at `9975c95`, where only members read it |
 | Size of an amount | above 1,000,000,000,000 it is refused | no upper limit |
 | Sharing out the common fund | a share that was voted is paid | one more check can refuse it; the compared histories set it to allow every share |
 | Reasons for a refusal | the server answers with a name and a detail, which for the group rules can be only a code | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |

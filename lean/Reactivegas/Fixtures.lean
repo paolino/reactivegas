@@ -30,15 +30,15 @@ def skew : Nat := 5
 
 /-- Nobody goes silent within the length of a witness, and questions are decided
 by half the admins rounded up. -/
-def config : Config := ⟨1000000, 100, .atLeast 1 2⟩
+def config : Config := ⟨1000000, 100, .atLeast 1 2, 1⟩
 
 def act (signer : Ident) (payload : Payload) (time : Nat) : Action :=
   { signer, gid := 0, p := 0, payload, prev := none, time, sig := signer }
 
-/-- The genesis of the group: its identifier is that of the action itself. -/
+/-- The genesis of the group: the group is named by its founder. -/
 def genesis (signer : Ident) (settings : Config) : Action :=
   { act signer (.genesis settings) 0 with
-    gid := concrete.said (act signer (.genesis settings) 0) }
+    gid := signer }
 
 def app (event : AppEvent) : Payload := .app (encodeEvent event)
 

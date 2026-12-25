@@ -141,10 +141,10 @@ those.
 
 **Where they are met.** An identity is the digest of its own inception, 44
 characters; the fund's key is the word comune. In kelgroups at the pinned
-revision, the function host of `lib/KelGroups/Kel.hs` (lines 133-139) refuses an
+revision, the function host of `lib/KelGroups/Kel.hs` (lines 197-202) refuses an
 inception whose digest is not its own or whose prefix is not that digest;
 replaying stored logs goes through the same function; and admission takes a
-signer only if hosted, and an added identity only if hosted. What the
+signer only if hosted, and an added identity only if made for the group. What the
 coordinator ([#67](https://github.com/paolino/reactivegas/issues/67)) still has
 to check: that it uses the identity from the admitted chain, unchanged, as the
 account key, never a display name, and that it keeps the fund's key a string no
