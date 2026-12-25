@@ -14,7 +14,7 @@ rest of this page is for whoever makes the releases.
 `.release-please-manifest.json` is the **sole** source of the release version.
 Everything else is derived from it:
 
-| Artifact | Value | Derived how |
+| Artifact | For version `2.0.0-alpha` | Derived how |
 | --- | --- | --- |
 | `.release-please-manifest.json` | `2.0.0-alpha` (SemVer) | authoritative |
 | `reactivegas.cabal`, `coordinator/reactivegas-coordinator.cabal` | `2.0.0.0` (Cabal PVP) | `scripts/release/sync-cabal-version` |
@@ -27,7 +27,7 @@ the full version of the manifest into the program: `reactivegas --version` says
 `2.0.0-alpha` were numbered by the year of the program this one replaces. CI runs
 `scripts/release/check-release-version` on every push and pull request and
 **fails** when the two disagree, printing both observed versions on success so a
-green run still shows what it compared:
+green run still shows what it compared. For `2.0.0-alpha`:
 
 ```console
 $ scripts/release/check-release-version .release-please-manifest.json reactivegas.cabal
@@ -90,6 +90,8 @@ release workflow:
 ```console
 $ scripts/release/package-release-artifact my-try /tmp/release
 ```
+
+The folder must hold no other archive: the last check below wants exactly one.
 
 It refuses a checkout with uncommitted changes, and a version tag that is not the
 commit checked out. It runs `bin/reactivegas --version`

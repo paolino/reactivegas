@@ -94,6 +94,8 @@ the only admin, make a member an admin first: open their line under **Members**,
 press **Propose as admin**, then **Approve** under **Proposals**. Then give them
 your cash.
 
+### Who reads the group
+
 Only the members of a group can read it. Whoever is not one, or no longer is, is
 given nothing by the server. What is written about money is locked, so whoever
 runs the server cannot read it either: they see who the members and admins are,
@@ -348,6 +350,10 @@ written in place of `LETTERS`:
 ```console
 $ reactivegas --home bruno group approve LETTERS
 ```
+
+The rest of this page writes the commands as each person runs them on their own
+computer, without `--home`. If you followed the three on one computer, add
+`--home` to each, with the folder of whoever acts.
 
 ## One person, many groups
 
@@ -611,14 +617,15 @@ $ reactivegas group approve LETTERS
 ```
 
 It needs the approval of at least half of the active members, and then waits in
-the same way. So choose a silence time longer than the waiting time, by five
-minutes at least: with a shorter one, whoever said yes is silent again when the
-wait ends, and the election never takes effect unless somebody signs meanwhile.
-The page and `group create` or `group change-rules` say so before such times are
-chosen. The person who proposed approves only when no other member is
+the same way. The person who proposed approves only when no other member is
 active. Anything an admin does in the group in the meantime cancels it.
 `new-key` is not such an action, because it changes the identity and not the
 group.
+
+Choose a silence time longer than the waiting time, by five minutes at least:
+with a shorter one, whoever said yes is silent again when the wait ends, and the
+election never takes effect unless somebody signs meanwhile. The page and
+`group create` or `group change-rules` say so before such times are chosen.
 
 ## Your keys
 

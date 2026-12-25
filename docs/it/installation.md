@@ -161,14 +161,19 @@ futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
 ## Un server per altri gruppi
 
 Un server può contenere quanti gruppi vuoi. Su uno pubblico, indica il tuo indirizzo
-email, e solo le persone che autorizzi potranno creare un gruppo:
+email, e solo le persone che autorizzi potranno creare un gruppo: aggiungi
+`--ask-at` in fondo alla riga `ExecStart` del file del servizio,
 
-```console
-$ reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db \
-    --name gas.example.org --ask-at tu@example.org
+```ini
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org --ask-at tu@example.org
 ```
 
-Nel file del servizio aggiungi `--ask-at` alla riga `ExecStart` e riavvia.
+e riavvia:
+
+```console
+$ sudo systemctl daemon-reload
+$ sudo systemctl restart reactivegas
+```
 
 Gli altri trovano nella pagina un modulo, **Chiedi un nuovo gruppo**. Scrivono il nome
 del gruppo, chi sono, la sua storia, dove si trova e perché vogliono passare a
@@ -259,7 +264,7 @@ Ciò che è stato firmato dopo non c'è, e va firmato di nuovo: di' ai membri da
 giorno. Chi era stato aggiunto dopo va aggiunto di nuovo, e i permessi di creare un
 gruppo vanno dati di nuovo. Ai membri che avevano visto quello che manca lo dicono
 la loro pagina e il loro comando: vedi
-[Quando mancano delle azioni](usage.md#quando-mancano-delle-azioni).
+[Quando mancano delle azioni](usage.md#when-actions-are-missing).
 
 ```console
 $ sudo systemctl stop reactivegas

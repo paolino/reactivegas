@@ -10,7 +10,7 @@ for, or is about to change the code. It says what the released program does. The
 | Where are my keys? | In your browser or in a folder on your computer. The signed histories hold public keys only. A server gets your private keys only as a copy you choose to leave there, locked with a password. |
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
 | Who applies the rules? | The rules about members and admins: the server, and every reader again. The rules of the money: every reader, and not the server. |
-| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
+| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier, which you are told if you had read what is missing. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
 | What do I trust it for? | The web page it serves, which handles your keys in your browser, showing the latest history, and telling nobody else who the members are. |
 
 ## The parts
@@ -186,8 +186,11 @@ So the history records a silence or a passed deadline only with the next action.
 A reader does not wait for it: it works them out up to its own clock, and can
 show somebody as silent, or a vote as decided, before anything has recorded it.
 
-A reader checks signatures and rules. It does not remember what it saw before, so
-it cannot tell that a server is showing the group as it was earlier.
+A reader checks signatures and rules, and remembers the actions it has read of
+each group. When the server no longer has one of them, it says so and nothing is
+signed until the person goes on (see
+[When actions are missing](../usage.md#when-actions-are-missing)). A first
+reading, or one from a new browser or computer, has nothing to compare with.
 
 A group made by a version from before the money was locked is not read: its
 server file is not opened, and the group has to start again.
