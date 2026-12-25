@@ -1,6 +1,6 @@
 cabal-version: 3.0
 name:          reactivegas-coordinator
-version:       2021.13.0.0
+version:       2.0.0.0
 synopsis:      Money rules, server and command line of a buying group
 description:
   The Reactivegas money rules as one pure Haskell core over the
