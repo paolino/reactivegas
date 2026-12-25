@@ -148,6 +148,16 @@ these too:
   purchase names them.
 - A proposal you cannot approve says whose approval it waits for.
 
+Others may act while you read. **Accept**, **Refuse**, a change to a pledge, a
+vote, **Pay the supplier**, closing or cancelling a purchase and taking over cash
+read the group again first. If what the button showed is not so any more, such as
+the amount of a pledge or the total, nothing is signed: the page shows the group
+as it is and says what changed, and who paid or closed it.
+
+If you write more cash than an admin holds under **They handed me the group's
+cash**, the page says both figures and records it only after **Record it
+anyway**.
+
 Your secret is in that browser, for that address. Clearing the browser's data loses
 it, and an admin of each group then has to add your new identifier. See [your identity
 in more than one place](#your-identity-in-more-than-one-place) to avoid that, and to
@@ -311,6 +321,10 @@ $ reactivegas --home anna share vote 2 yes
 $ reactivegas --home bruno share vote 2 yes
 $ reactivegas --home anna share pay 2
 ```
+
+Before the admins are asked, the page and `share ask` say when the share comes to
+more than the common fund holds. They can still be asked, for a donation that is
+on its way, but nothing is returned until the fund holds it.
 
 To give a member money from their account back in cash:
 
@@ -493,14 +507,16 @@ The page and `group show` say what a decision still lacks, and what became of on
 that did not take effect.
 
 - A vote on a purchase says how many more yes it needs, who can still vote, and
-  which admins are silent and not counted.
+  which admins are silent and not counted. When the yes it needs can only come
+  from an admin who said no, it says who, and that the buyer can cancel.
 - A proposal that will take effect with time says when. It waits for nobody.
 - A proposal about somebody who is not in the group any more says that approving
   it changes nothing.
 - A proposal that stops, for example because whoever made it is no admin any
   more, or that changes nothing, is said to have done so until you next sign
   something.
-- A change of the rules is said in the same way.
+- A change of the rules is said in the same way, and so is who the members chose
+  as an admin.
 
 ## Changing the rules
 
@@ -532,6 +548,9 @@ common fund and which purchases are cancelled.
   common fund. Another admin should take it over with `money collect` before
   that. If they paid from their own pocket instead, what the group owes them
   stays in the common fund: they should first take cash from another admin.
+- Cash that a former admin hands back after that is recorded as a donation: an
+  admin who receives it writes it under **Common fund**, **Record a donation**, or
+  uses `money donate`.
 - While the common fund is below zero, no new pledge can be made or accepted, no
   purchase can be paid, and no money can be given back to a member. A pledge
   already made can still be changed, upwards too. Cash can still be recorded,
@@ -552,7 +571,8 @@ silent waits for the time given with `--wait` and five minutes more, so that the
 can come back and be counted. `group show` says until when; coming back later than
 that changes nothing. Votes on purchases do not wait.
 
-If every admin is silent, the members choose a new one. Any member proposes one
+If every admin is silent, the members choose a new one, and the page tells each
+member so. Any member proposes one
 who is active, themselves included, and the others approve. In the page, open that
 person's line under **Members**, press **Propose as the new admin**, and the others
 press **Approve** under **Proposals**. With commands (`me` is yourself):

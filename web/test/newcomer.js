@@ -175,6 +175,7 @@ async (page, asking, people, T) => {
   await must("who has left cannot be added again by their identifier", async () => {
     await anna.p.locator("input[name=add]").fill(carla.id);
     await press(anna, T.members.title, T.members.add);
+    await press(anna, T.members.title, T.adding.add);
     await said(anna, T.done.added);
     await press(carla, T.account.outside, T.group.readAgain);
     await card(carla, T.members.title).waitFor({ timeout: 4000 });

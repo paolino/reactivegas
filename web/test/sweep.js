@@ -148,9 +148,11 @@ async (page, url, loader, T) => {
         await w.p.locator("main button").nth(index).click();
         const alert = w.p.getByRole("alert");
         const answer = (name) => w.p.getByRole("button", { name, exact: true });
-        const confirm = answer(T.group.leaveNow).or(answer(T.moved.confirm));
+        const confirm = answer(T.group.leaveNow).or(answer(T.moved.confirm))
+          .or(answer(T.adding.add)).or(answer(T.cash.anyway));
         await alert.or(confirm).first().waitFor();
-        // leaving and moving ask first: what is sent is sent by the answer
+        // leaving, moving, adding by an identifier alone and cash past what is
+        // held ask first: what is sent is sent by the answer
         if (await confirm.count()) {
           await confirm.click();
           await alert.waitFor();

@@ -89,6 +89,16 @@ spec = describe "a group read by its members" $ do
         fmap pledgesChanged (changed bruno (signs bruno (MakePledge (idOf bruno) "rice" 1) (signs anna (OpenPurchase "rice") raised)))
             `shouldBe` Right []
 
+    it "tells who the members chose as an admin, until the reader signs again" $ do
+        let quiet = later 90000 together
+            proposed = put bruno (Propose (Elect (idOf bruno))) quiet
+            chose = later 4000 (put bruno (Approve (end proposed)) proposed)
+        fmap chosen (changed anna proposed) `shouldBe` Right []
+        fmap chosen (changed anna chose) `shouldBe` Right [idOf bruno]
+        fmap chosen (changed bruno chose) `shouldBe` Right [idOf bruno]
+        fmap chosen (changed bruno (signs bruno (Donate 1) chose))
+            `shouldBe` Right []
+
     it "tells who did not count when a vote passed" $ do
         let two = put anna (Approve (end proposed)) proposed
             proposed = put anna (Propose (Grant (idOf bruno))) pledged

@@ -4,9 +4,9 @@ Description : What changed under somebody's feet
 Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 
-A buyer changes a pledge, an admin stops counting, a proposal stops or the
-rules change, and the group as it is now does not say so. It is read off
-the steps of the history.
+A buyer changes a pledge, an admin stops counting, a proposal stops, the
+members choose an admin or the rules change, and the group as it is now does
+not say so. It is read off the steps of the history.
 -}
 module Reactivegas.Changes (
     Changes (..),
@@ -74,6 +74,8 @@ data Changes = Changes
     -- ^ The reader's, changed by another since the reader last signed
     , stopped :: [Gone]
     -- ^ Proposals that ended without effect since the reader last signed
+    , chosen :: [Text]
+    -- ^ Who the members chose as an admin since the reader last signed
     , rulesChanged :: Bool
     -- ^ Since the reader last signed
     }
@@ -85,7 +87,7 @@ group as it is now.
 changesOf :: Text -> Group -> [Step] -> Changes
 changesOf reader now steps = since end Nothing now noted
   where
-    none = Changes Map.empty Map.empty [] [] False
+    none = Changes Map.empty Map.empty [] [] [] False
     -- beside what is found, the questions asked about purchases, and the
     -- group of the step before
     ((_, end), noted) = foldl' note ((Map.empty, emptyGroup), none) steps
@@ -94,7 +96,7 @@ changesOf reader now steps = since end Nothing now noted
                 Signed who
                     | who == reader ->
                         ( asked
-                        , sofar{pledgesChanged = [], stopped = [], rulesChanged = False}
+                        , sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
                         )
                 Did who event -> signed asked sofar who before event
                 _ -> (asked, sofar)
@@ -107,10 +109,11 @@ changesOf reader now steps = since end Nothing now noted
         -- whoever has just come in is told of nothing older
         | reader `notElem` members' old
         , reader `elem` members' new =
-            sofar{stopped = [], rulesChanged = False}
+            sofar{stopped = [], chosen = [], rulesChanged = False}
         | otherwise =
             sofar
                 { stopped = stopped sofar <> ended old by new
+                , chosen = chosen sofar <> elected old new
                 , rulesChanged =
                     rulesChanged sofar
                         || not (null (members' old)) && config old /= config new
@@ -124,6 +127,13 @@ changesOf reader now steps = since end Nothing now noted
         | p@Proposal{proposalId, proposer, mutation} <- proposals old
         , proposalId `notElem` open new
         , Just reason <- [fate old by new p]
+        ]
+    elected old new =
+        [ x
+        | Proposal{proposalId, mutation = Elect x} <- proposals old
+        , proposalId `notElem` open new
+        , x `notElem` admins' old
+        , x `elem` admins' new
         ]
     fate old by new Proposal{proposer, mutation}
         -- it was pointless already, so it changed nothing

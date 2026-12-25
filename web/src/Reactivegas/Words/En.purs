@@ -98,6 +98,7 @@ en =
       , notSignedByThem: "it is not signed with the present key of who it names"
       , add: "Add them"
       , notNow: "Not now"
+      , bare: "An identifier alone does not say who this is. Add them only if it is the one that person gave you."
       }
   , letter:
       { title: "Ask for a new group"
@@ -150,6 +151,7 @@ en =
       , secondAdmin: "You are the only admin. To have a second one, open a member's line under Members, press Propose as admin, then Approve under Proposals."
       , silent: "You have been silent: you do not count in votes until you press I am here."
       , present: "I am here"
+      , chooseAdmin: "Every admin is silent, so the members can choose a new one: open a member's line below and propose them."
       }
   , purchase:
       { openTitle: "Open a purchase"
@@ -184,6 +186,9 @@ en =
       , missing: \n -> if n == 1 then "1 more yes is needed." else show n <> " more yes are needed."
       , stillToVote: \names -> "Can still vote: " <> names <> "."
       , notCounted: \names -> "Silent, not counted: " <> names <> "."
+      , onlyIfChanged: \names -> "It can pass only if a no is changed: " <> names <> " said no."
+      , youCanCancel: "You can cancel the purchase."
+      , buyerCanCancel: \buyer -> buyer <> ", who opened it, can cancel the purchase."
       }
   , members:
       { title: "Members"
@@ -205,6 +210,8 @@ en =
       , deposit: "They gave me cash"
       , withdraw: "I gave them cash back"
       , collect: "They handed me the group's cash"
+      , over: \admin held amount -> admin <> " holds " <> held <> " of the group's cash, and you are recording " <> amount <> ". Nothing is recorded until you confirm."
+      , anyway: "Record it anyway"
       }
   , fund:
       { title: "Common fund"
@@ -214,6 +221,23 @@ en =
       , saidYes: \amount -> "The vote said yes to " <> amount <> " each."
       , returnIt: "Return it now"
       , whose: "This money belongs to the whole group, not to one member."
+      , tooMuch: \total fund -> "That is " <> total <> " in all, and the common fund holds " <> fund <> ". The admins can still be asked, but nothing is returned until the fund holds it."
+      }
+  , changed:
+      { pledge: \member shown now -> member <> "'s pledge is now " <> now <> ", not " <> shown <> ". Nothing was signed."
+      , accepted: \member amount -> member <> "'s pledge of " <> amount <> " has already been accepted."
+      , notWaiting: \member -> member <> "'s pledge is not waiting any more. Nothing was signed."
+      , yours: \shown now -> "Your pledge is now " <> now <> ", not " <> shown <> ". Nothing was signed."
+      , acceptedYours: \buyer amount -> buyer <> " has already accepted your pledge of " <> amount <> ": only " <> buyer <> " can change it now."
+      , yoursGone: "Your pledge is not waiting any more. Nothing was signed."
+      , total: \now shown -> "The accepted pledges now come to " <> now <> ", not " <> shown <> ". Nothing was signed."
+      , holds: \admin shown now -> admin <> " now holds " <> now <> " of the group's cash, not " <> shown <> ". Nothing was signed."
+      , paidBy: \purchase who -> purchase <> " has already been paid by " <> who <> "."
+      , closedBy: \purchase who -> purchase <> " has already been closed by " <> who <> "."
+      , gone: "It is not open any more."
+      , voteOver: \yes -> "This vote is over: the answer was " <> (if yes then "yes" else "no") <> "."
+      , voting: "An admin has already asked for this vote."
+      , returned: "This share has already been returned."
       }
   , proposals:
       { title: "Proposals"
@@ -268,6 +292,9 @@ en =
       , alreadyAdmin: \name -> name <> " is an admin already."
       , alreadyAdminYou: "You are an admin already."
       , notDone: "It could not be done."
+      , byDonation: "Cash handed back afterwards is recorded as a donation to the common fund."
+      , chosen: \name -> name <> " has been chosen as an admin."
+      , chosenYou: "You have been chosen as an admin."
       }
   , rules:
       { title: "Rules"
@@ -397,6 +424,7 @@ en =
       , notPaid: \why -> "The supplier was not paid. " <> why
       , purchaseClosed: "This purchase is closed."
       , cannotPay: "This purchase cannot be paid now."
+      , identifierNeeded: "Paste the request, or the identifier, of who you are adding."
       , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password under Your identity and press again, or delete the copy first. Your key was not replaced."
       , copyWithoutKey: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
       , other: \code -> "This was refused (" <> code <> "). Read the group again, and if it happens again tell whoever runs the server."

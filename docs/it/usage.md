@@ -154,6 +154,17 @@ tre di queste cose, in inglese:
   contare, l'acquisto lo nomina.
 - Una proposta che non puoi approvare dice di chi aspetta l'approvazione.
 
+Mentre leggi, altri possono agire. **Accetta**, **Rifiuta**, un impegno cambiato,
+un voto, **Paga il fornitore**, chiudere o annullare un acquisto e prendere in
+consegna dei contanti rileggono prima il gruppo. Se quello che il pulsante
+mostrava non è più così, per esempio la cifra di un impegno o il totale, non si
+firma nulla: la pagina mostra il gruppo com'è e dice che cosa è cambiato, e chi
+ha pagato o chiuso.
+
+Se sotto **Mi ha consegnato i contanti del gruppo** scrivi più contanti di quelli
+che il responsabile tiene, la pagina dice le due cifre e registra solo dopo
+**Registra comunque**.
+
 Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
 browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il tuo
 identificativo nuovo. Per evitarlo, e per usare la pagina da altri browser, vedi [la
@@ -318,6 +329,10 @@ $ reactivegas --home anna share vote 2 yes
 $ reactivegas --home bruno share vote 2 yes
 $ reactivegas --home anna share pay 2
 ```
+
+Prima di chiedere ai responsabili, la pagina e `share ask` dicono se la quota in
+tutto supera la cassa comune. Si può chiedere lo stesso, per una donazione che sta
+arrivando, ma non si restituisce nulla finché la cassa non li ha.
 
 Per restituire in contanti a un membro denaro del suo conto:
 
@@ -504,14 +519,17 @@ La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fin
 ha fatto quella che non ha avuto effetto.
 
 - Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
-  responsabili sono in silenzio e non contano.
+  responsabili sono in silenzio e non contano. Quando il sì che manca può venire
+  solo da un responsabile che ha detto no, dice chi, e che il referente può
+  annullare.
 - Una proposta che avrà effetto col tempo dice quando. Non aspetta nessuno.
 - Una proposta su qualcuno che non è più nel gruppo dice che approvarla non cambia
   niente.
 - Di una proposta che si ferma, per esempio perché chi l'ha fatta non è più
   responsabile, o che non cambia niente, lo si dice finché non firmi di nuovo
   qualcosa.
-- Un cambiamento delle regole si dice allo stesso modo.
+- Un cambiamento delle regole si dice allo stesso modo, e così chi i membri hanno
+  scelto come responsabile.
 
 ## Cambiare le regole
 
@@ -545,6 +563,9 @@ quali contanti escono dalla cassa comune e quali acquisti vengono annullati.
   con `money collect`. Se invece ha pagato di tasca sua, quel credito resta alla
   cassa comune: prima di lasciare il ruolo si faccia consegnare i contanti da un
   altro responsabile.
+- I contanti che un responsabile consegna dopo aver lasciato il ruolo si
+  registrano come donazione: chi li riceve li scrive sotto **Cassa comune**,
+  **Registra una donazione**, oppure usa `money donate`.
 - Finché la cassa comune è sotto zero non si possono fare né accettare impegni
   nuovi, pagare acquisti o restituire denaro a un membro. Un impegno già fatto si
   può ancora cambiare, anche al rialzo. Si possono ancora registrare contanti,
@@ -565,7 +586,8 @@ tace aspetta il tempo indicato con `--wait` e cinque minuti in più, così chi t
 può tornare ed essere contato. `group show` dice fino a quando: tornare dopo non
 cambia nulla. I voti sugli acquisti non aspettano.
 
-Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo. Un membro ne
+Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo, e la pagina lo
+dice a ogni membro. Un membro ne
 propone uno attivo, anche se stesso, e gli altri approvano. Nella pagina si apre la
 riga di quella persona sotto **Membri**, si preme **Proponi come nuovo
 responsabile**, e gli altri premono **Approva** sotto **Proposte**. Con i comandi

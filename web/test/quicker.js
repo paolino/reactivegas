@@ -1,0 +1,235 @@
+// What a person is told when somebody else was quicker than they, and at the end
+// of a season: a button signs only what it showed, a refusal is explained from
+// the group as it is, cash past what an admin holds is asked twice, and a vote
+// that cannot pass, a share above the fund, quiet admins and somebody coming back
+// say what they are. Run with a page of a browser that has opened the server,
+// the command line as of a while ago, and the words of the page. Every place
+// that says too little is gathered.
+async (page, past, people, T) => {
+  const problems = [], failed = [];
+  const url = page.url();
+  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, close } =
+    people(page.context().browser(), url, T, problems);
+  const must = async (what, look) => {
+    try {
+      await look();
+    } catch (e) {
+      failed.push(what + ": " + e.message.split("\n")[0]);
+    }
+  };
+  const short = { timeout: 3000 };
+  const shows = (w, title, text) => card(w, title).getByText(text).first().waitFor(short);
+  const told = (w, text) => w.p.getByRole("alert").getByText(text).waitFor(short);
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const id = (w) => (typeof w === "string" ? w : w.id).slice(0, 10);
+  const last = (text) => text.trim().split("\n").pop();
+  const row = async (w, who) => {
+    const found = card(w, T.members.title).locator("details").filter({ hasText: who.id });
+    if ((await found.getAttribute("open")) === null) await found.locator("summary").click();
+    return found;
+  };
+  const propose = async (admin, who, what) => {
+    await (await row(admin, who)).getByRole("button", { name: what, exact: true }).click();
+    await idle(admin);
+  };
+  const proposal = (w, what) => card(w, T.proposals.title).locator(".proposal").filter({ hasText: what });
+  const approve = async (w, what) => {
+    await proposal(w, what).getByRole("button", { name: T.proposals.approve, exact: true }).click();
+    await idle(w);
+  };
+
+  // -- A group whose only admin, on the command line, will stop counting -----
+  const q = "quicker-q-" + T.code;
+  past(q, "join", "--server", url);
+  const hushed = last(past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
+  const dan = await person("dan");
+  await ask(dan, `${url}#group=${hushed}`);
+  past(q, "group", "add", dan.id);
+  // over by the time the other group has been through
+  const lapsed = Date.now() + 68000;
+
+  // -- A group of three admins, where a purchase needs all of them -----------
+  const anna = await person("anna"), bruno = await person("bruno"),
+    elena = await person("elena"), carla = await person("carla");
+  await anna.p.locator("select[name=majority]").selectOption("everyone");
+  await anna.p.locator("input[name=silence]").fill("14");
+  await anna.p.locator("input[name=wait]").fill("3");
+  await press(anna, T.entrance.startTitle, T.entrance.create);
+  await card(anna, T.group.title).waitFor();
+  anna.id = await anna.p.locator("code.mine").innerText();
+  const home = anna.p.url();
+  await join(anna, bruno, elena, carla);
+  const read = (w) => follow(w, home);
+  await read(anna);
+  await propose(anna, bruno, T.members.grant);
+  await approve(anna, T.proposals.grant(id(bruno)));
+  await propose(anna, elena, T.members.grant);
+  await read(bruno);
+  await approve(bruno, T.proposals.grant(id(elena)));
+  const choose = async (admin, member, amount) => {
+    await admin.p.locator("select[name=cash-member]").selectOption(member.id);
+    await admin.p.locator("input[name=cash]").fill(amount);
+  };
+  const deposit = async (admin, member, amount) => {
+    await read(admin);
+    await choose(admin, member, amount);
+    await press(admin, T.cash.title, T.cash.deposit);
+  };
+  await deposit(anna, bruno, "20");
+  await deposit(anna, carla, "20");
+  await deposit(anna, elena, "20");
+  await deposit(bruno, anna, "20");
+  const pledge = async (w, name, amount) => {
+    await read(w);
+    await card(w, name).locator("input[name^=pledge]").fill(amount);
+    await press(w, name, T.purchase.pledge);
+  };
+  const change = async (w, name, amount) => {
+    await card(w, name).locator("input[name^=change]").fill(amount);
+    await press(w, name, T.purchase.changeMine);
+  };
+  await read(anna);
+  await card(anna, T.purchase.openTitle).locator("input").fill("oil");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+
+  // a pledge raised under the buyer
+  await pledge(bruno, "oil", "5.05");
+  await read(anna);
+  await change(bruno, "oil", "7.05");
+  await press(anna, "oil", T.purchase.accept);
+  await must("accepting a pledge changed meanwhile does not say what changed", () =>
+    told(anna, T.changed.pledge(id(bruno))(T.amount(505))(T.amount(705))));
+  await must("a pledge changed under the buyer is accepted", () =>
+    shows(anna, "oil", T.purchase.waiting(id(bruno))(T.amount(705))));
+  if (await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).count())
+    await press(anna, "oil", T.purchase.accept);
+
+  // a pledge withdrawn under the buyer
+  await pledge(carla, "oil", "3");
+  await read(anna);
+  await change(carla, "oil", "0");
+  await press(anna, "oil", T.purchase.refuse);
+  await must("refusing a pledge withdrawn meanwhile answers something else", () =>
+    told(anna, T.changed.notWaiting(id(carla))));
+
+  // a member changes a pledge the buyer has just accepted
+  await pledge(carla, "oil", "4");
+  await read(anna);
+  await press(anna, "oil", T.purchase.accept);
+  await change(carla, "oil", "6");
+  await must("changing a pledge just accepted answers something else", () =>
+    told(carla, T.changed.acceptedYours(id(anna))(T.amount(400))));
+
+  // the total changes under a voter
+  await read(anna);
+  await press(anna, "oil", T.purchase.ask);
+  await read(elena);
+  await card(anna, "oil").locator(`input[name="accepted-oil-${carla.id}"]`).fill("5");
+  await card(anna, "oil").locator("div.row, p").filter({ has: anna.p.locator(`input[name="accepted-oil-${carla.id}"]`) })
+    .getByRole("button", { name: T.purchase.changeThis, exact: true }).click();
+  await idle(anna);
+  await press(elena, "oil", T.vote.yes);
+  await must("a vote on a total that changed meanwhile is signed", () =>
+    told(elena, T.changed.total(T.amount(1205))(T.amount(1105))));
+
+  // two yes and one no, on a purchase of its own: the no is not a no of the
+  // group, and the page says so
+  await read(anna);
+  await card(anna, T.purchase.openTitle).locator("input").fill("flour");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await pledge(bruno, "flour", "3");
+  await read(anna);
+  await press(anna, "flour", T.purchase.accept);
+  await press(anna, "flour", T.purchase.ask);
+  await press(anna, "flour", T.vote.yes);
+  await read(bruno);
+  await press(bruno, "flour", T.vote.yes);
+  await read(elena);
+  await press(elena, "flour", T.vote.no);
+  await read(anna);
+  await must("a vote that one no holds does not say whose", () => shows(anna, "flour", T.vote.onlyIfChanged(id(elena))));
+  await must("the buyer is not told they can cancel", () => shows(anna, "flour", T.vote.youCanCancel));
+  await read(carla);
+  await must("a member is not told the buyer can cancel", () => shows(carla, "flour", T.vote.buyerCanCancel(id(anna))));
+
+  // two admins close the same purchase
+  await press(anna, "flour", T.vote.no);
+  await read(bruno);
+  await press(bruno, "flour", T.vote.no);
+  await read(anna);
+  await read(bruno);
+  await press(anna, "flour", T.purchase.close);
+  await press(bruno, "flour", T.purchase.close);
+  await must("closing a purchase already closed answers something else", () =>
+    told(bruno, T.changed.closedBy("flour")(id(anna))));
+
+  // cash taken over: what the admin holds changes under the one who takes it
+  await read(bruno);
+  await choose(bruno, anna, "10");
+  await deposit(anna, carla, "1");
+  await press(bruno, T.cash.title, T.cash.collect);
+  await must("cash that changed meanwhile is taken over", () =>
+    told(bruno, T.changed.holds(id(anna))(T.amount(6000))(T.amount(6100))));
+
+  // and more than the admin holds is said, and asked again
+  await read(bruno);
+  await choose(bruno, anna, "999");
+  await press(bruno, T.cash.title, T.cash.collect);
+  const over = T.cash.over(id(anna))(T.amount(6100))(T.amount(99900));
+  await must("cash past what an admin holds is taken without a word", () => shows(bruno, T.cash.title, over));
+  await must("cash past what an admin holds is recorded before it is confirmed", () =>
+    shows(bruno, T.cash.title, T.cash.collect).then(() => read(bruno)).then(() =>
+      shows(bruno, T.members.title, T.members.holds(T.amount(6100)))));
+  await must("it cannot be confirmed", async () => {
+    await choose(bruno, anna, "999");
+    await press(bruno, T.cash.title, T.cash.collect);
+    await press(bruno, T.cash.title, T.cash.anyway);
+    await said(bruno, T.done.collected);
+  });
+
+  // a share past what the common fund holds is said before it is asked
+  await read(bruno);
+  await card(bruno, T.fund.title).locator("input[name=donate]").fill("10");
+  await press(bruno, T.fund.title, T.fund.donate);
+  await card(bruno, T.fund.title).locator("input[name=share]").fill("3");
+  await must("a share above the common fund is asked without a word", () =>
+    shows(bruno, T.fund.title, T.fund.tooMuch(T.amount(1200))(T.amount(1000))));
+
+  // the notes of somebody who is no admin any more come back as a donation
+  await read(anna);
+  await propose(anna, bruno, T.members.revoke);
+  await read(elena);
+  await must("ending a role does not say how the cash comes back", () =>
+    proposal(elena, T.proposals.revoke(id(bruno))).getByText(T.proposals.byDonation).waitFor(short));
+  await read(anna);
+  await propose(anna, bruno, T.members.remove);
+  await read(elena);
+  await must("a removal does not say how the cash comes back", () =>
+    proposal(elena, T.proposals.remove(id(bruno))).getByText(T.proposals.byDonation).waitFor(short));
+
+  // somebody who left, added again by their identifier, is shown first
+  await read(carla);
+  await press(carla, T.group.title, T.group.leave);
+  await press(carla, T.group.title, T.group.leaveNow);
+  await read(anna);
+  await anna.p.locator("input[name=add]").fill(carla.id);
+  await press(anna, T.members.title, T.members.add);
+  await must("an identifier alone is added without being shown", async () => {
+    await shows(anna, T.members.title, T.adding.bare);
+    await press(anna, T.members.title, T.adding.add);
+    await said(anna, T.done.added);
+  });
+
+  // -- Every admin silent: a member is told they can choose one -------------
+  // Who was chosen is checked where time can be moved: ReadingSpec
+  await new Promise((done) => setTimeout(done, Math.max(0, lapsed - Date.now())));
+  const there = `${url}#group=${hushed}`;
+  await follow(dan, there);
+  await must("a member is not told they can choose an admin", () => shows(dan, T.account.title, T.account.chooseAdmin));
+  if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  await close();
+  return "who was quicker, and the season's end, are said";
+}

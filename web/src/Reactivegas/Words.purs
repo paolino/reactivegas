@@ -107,6 +107,7 @@ type Words =
       , notSignedByThem :: String
       , add :: String
       , notNow :: String
+      , bare :: String
       }
   , letter ::
       { title :: String
@@ -160,6 +161,7 @@ type Words =
       , secondAdmin :: String
       , silent :: String
       , present :: String
+      , chooseAdmin :: String
       }
   , purchase ::
       { openTitle :: String
@@ -198,6 +200,10 @@ type Words =
       , missing :: Int -> String
       , stillToVote :: String -> String
       , notCounted :: String -> String
+      -- who said no, when the yes cannot come from anyone else
+      , onlyIfChanged :: String -> String
+      , youCanCancel :: String
+      , buyerCanCancel :: String -> String
       }
   , members ::
       { title :: String
@@ -219,6 +225,9 @@ type Words =
       , deposit :: String
       , withdraw :: String
       , collect :: String
+      -- who hands it over, what they hold, and what is being recorded
+      , over :: String -> String -> String -> String
+      , anyway :: String
       }
   , fund ::
       { title :: String
@@ -228,6 +237,31 @@ type Words =
       , saidYes :: String -> String
       , returnIt :: String
       , whose :: String
+      -- what the share comes to in all, and what the fund holds
+      , tooMuch :: String -> String -> String
+      }
+  -- why a button signed nothing: what the group says now
+  , changed ::
+      -- whose pledge, what the button showed, and what it is now
+      { pledge :: String -> String -> String -> String
+      , accepted :: String -> String -> String
+      , notWaiting :: String -> String
+      -- one's own pledge: what the button showed, and what it is now
+      , yours :: String -> String -> String
+      -- who accepted it, and at what
+      , acceptedYours :: String -> String -> String
+      , yoursGone :: String
+      -- the accepted pledges now, and what the button showed
+      , total :: String -> String -> String
+      -- who holds the cash, what the button showed, and what they hold now
+      , holds :: String -> String -> String -> String
+      -- the purchase, and who
+      , paidBy :: String -> String -> String
+      , closedBy :: String -> String -> String
+      , gone :: String
+      , voteOver :: Boolean -> String
+      , voting :: String
+      , returned :: String
       }
   , proposals ::
       { title :: String
@@ -280,6 +314,9 @@ type Words =
       , alreadyAdmin :: String -> String
       , alreadyAdminYou :: String
       , notDone :: String
+      , byDonation :: String
+      , chosen :: String -> String
+      , chosenYou :: String
       }
   , rules ::
       { title :: String
@@ -411,6 +448,7 @@ type Words =
       , notPaid :: String -> String
       , purchaseClosed :: String
       , cannotPay :: String
+      , identifierNeeded :: String
       , copyNeedsKey :: String
       , copyWithoutKey :: String
       , other :: String -> String

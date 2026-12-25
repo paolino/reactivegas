@@ -1388,6 +1388,29 @@ buyerOnly a h seen p u =
                     )
         _ -> pure ()
 
+{- | A purchase that is not open any more: say what became of it and by
+whom, rather than let the rules answer that there is none.
+-}
+stillOpen :: Home -> Seen -> Text -> IO ()
+stillOpen h seen p =
+    unless (p `elem` map purchaseId (purchases (money seen))) $
+        for_ (lastOf (Movements.over (Movements.history (within seen)))) $ \o ->
+            stop . (p <>) $ case (Movements.outcome o, Movements.overBy o) of
+                (Movements.Paid, by) -> " has already been paid" <> maybe "" ((" by " <>) . called h) by <> "."
+                (_, by) -> " has already been closed" <> maybe "" ((" by " <>) . called h) by <> "."
+  where
+    lastOf = listToMaybe . reverse . filter ((== p) . Movements.overPurchase)
+
+-- | The pledge waiting to be accepted or refused, and what it comes to.
+waitingPledge :: Home -> Seen -> Text -> Text -> Text -> IO Integer
+waitingPledge h seen p u who = do
+    stillOpen h seen p
+    let of' part = [pledgeAmount x | c <- purchases (money seen), purchaseId c == p, x <- part c, pledgeMember x == u]
+    case (of' pending, of' accepted) of
+        (v : _, _) -> pure v
+        (_, v : _) -> stop ("The pledge of " <> who <> " is already accepted, at " <> euros v <> ".")
+        _ -> stop ("No pledge of " <> who <> " is waiting.")
+
 -- | Sign one money event.
 event' :: Actor -> (Seen -> IO Event) -> IO (Maybe Seen)
 event' a choose = sign a (fmap (App . encodeEvent) . choose)
@@ -1455,31 +1478,47 @@ inPurchase h a = \case
         did (OpenPurchase p)
         T.putStrLn ("The purchase " <> p <> " is open for pledges.")
     Options.Pledge p v -> do
-        did (MakePledge own p v)
+        onOpen p (MakePledge own p v)
         T.putStrLn (euros v <> " pledged to " <> p <> ".")
     Change p v who -> do
         _ <- event' a $ \seen -> do
             u <- maybe (pure own) (somebody h seen) who
+            stillOpen h seen p
             buyerOnly a h seen p u
             pure (CorrectPledge u p v)
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
     Accept p who -> do
-        _ <- event' a $ \seen -> (`AcceptPledge` p) <$> somebody h seen who
-        T.putStrLn ("The pledge of " <> who <> " is accepted.")
+        -- the amount is read on the group the acceptance is signed on
+        (_, on, _) <- signedOn a $ \seen -> do
+            u <- somebody h seen who
+            _ <- waitingPledge h seen p u who
+            pure (App (encodeEvent (AcceptPledge u p)))
+        u <- somebody h on who
+        amount <- waitingPledge h on p u who
+        T.putStrLn ("The pledge of " <> who <> ", " <> euros amount <> ", is accepted.")
     Refuse p who -> do
-        _ <- event' a $ \seen -> (`RefusePledge` p) <$> somebody h seen who
+        _ <- event' a $ \seen -> do
+            u <- somebody h seen who
+            _ <- waitingPledge h seen p u who
+            pure (RefusePledge u p)
         T.putStrLn ("The pledge of " <> who <> " is refused and returned.")
-    Ask p -> asking a ("purchase-" <> p) (ClosePermission p)
-    Vote p yes -> voting a (ClosePermission p) yes
+    Ask p -> do
+        opened p
+        asking a ("purchase-" <> p) (ClosePermission p)
+    Vote p yes -> do
+        opened p
+        voting a (ClosePermission p) yes
     Pay p -> do
+        opened p
         _ <- step $ \seen ->
             if any (\c -> purchaseId c == p && permitted c) (purchases (money seen))
                 then Nothing
                 else Just (GrantPermission p)
-        did (ClosePurchase p)
+        onOpen p (ClosePurchase p)
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
-        _ <- event' a $ \seen ->
+        _ <- event' a $ \seen -> do
+            stillOpen h seen p
             pure $
                 if holds (ClosePermission p) Negative seen
                     then DenyPermission p
@@ -1495,6 +1534,8 @@ inPurchase h a = \case
   where
     own = identity (held (me a))
     did e = () <$ event' a (const (pure e))
+    opened p = see a >>= \seen -> stillOpen h seen p
+    onOpen p e = () <$ event' a (\seen -> e <$ stillOpen h seen p)
     step choose = do
         seen <- see a
         traverse did (choose seen)
@@ -1521,6 +1562,13 @@ asking a stem target = do
     _ <- event' a $ \seen -> do
         when (isJust (questionOn target seen)) $
             stop "The admins are already voting on this."
+        -- said before it is asked; it may still be, for a donation to come
+        case target of
+            EqualShare v
+                | total <- v * fromIntegral (length (Group.members (groupRoster (latest seen))))
+                , total > Money.commonFund (money seen) ->
+                    T.putStrLn ("That is " <> euros total <> " in all, and the common fund holds " <> euros (Money.commonFund (money seen)) <> ". Nothing is returned until the fund holds it.")
+            _ -> pure ()
         let used =
                 map fst (openQuestions (votes (money seen)))
                     <> map closureQuestionId (closed (votes (money seen)))

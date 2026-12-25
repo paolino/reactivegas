@@ -121,6 +121,8 @@ type View =
   , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number }
   -- | The proposals that ended without effect since the reader last signed
   , stopped :: Array Stopped
+  -- | Who the members chose as an admin since the reader last signed
+  , chosen :: Array String
   -- | Whether the rules changed since the reader last signed
   , rulesChanged :: Boolean
   -- | By question, what each open vote lacks

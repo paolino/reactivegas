@@ -48,11 +48,14 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
         , section "Common fund" [money (commonFund m) <> negative]
         , section "Purchases" (map purchase (purchases m))
         , section "Shares of the common fund" shares
-        , section "Proposals" (map proposal (proposals g) <> map ended (stopped changes))
+        , section "Proposals" (map proposal (proposals g) <> map ended (stopped changes) <> map elected (chosen changes))
         , section "Recorded and not counted" (map wrong notCounted)
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
+    elected x
+        | x == reader = "You have been chosen as an admin."
+        | otherwise = name x <> " has been chosen as an admin."
     rulesAreNew = "The rules have changed since you last signed anything."
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
@@ -82,14 +85,22 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
                        ]
     stillWanted c
         | permitted c || Positive `elem` answersOn c = []
-        | otherwise = maybe [] wanted (open (ClosePermission (purchaseId c)))
+        | otherwise = maybe [] (wanted (Just (referente c))) (open (ClosePermission (purchaseId c)))
     answersOn c =
         [ authorizationVerdict a
         | a <- authorizations m
         , authorizationTarget a == ClosePermission (purchaseId c)
         ]
-    wanted q =
+    -- what a vote still waits for; whoever opened the purchase it is about
+    wanted buyer q =
         let Lacking{missing, toVote, uncounted} = lacking g q
+            -- more yes are missing than there are admins who have not voted
+            held = maybe False (> fromIntegral (length toVote)) missing && not (null (questionDissents q))
+            cancels = case buyer of
+                Just who
+                    | who == reader -> ["You can cancel the purchase."]
+                    | otherwise -> [name who <> ", who opened it, can cancel the purchase."]
+                Nothing -> []
          in [ if n == 1
                 then "1 more yes is needed."
                 else T.pack (show n) <> " more yes are needed."
@@ -97,6 +108,9 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
             ]
                 <> ["Can still vote: " <> voters toVote <> "." | not (null toVote)]
                 <> ["Silent, not counted: " <> voters uncounted <> "." | not (null uncounted)]
+                <> if held
+                    then ("It can pass only if a no is changed: " <> voters (questionDissents q) <> " said no.") : cancels
+                    else []
     -- what the group as it is now does not say of this purchase
     moved c =
         [ "The admins voted on " <> money voted <> ". The total is now " <> money total <> "."
@@ -119,7 +133,7 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
         | Negative `elem` answersOn c = verdict Negative
         | otherwise = "collecting pledges"
     shares =
-        [ T.intercalate "\n    " ((money w <> " to each member: voting, " <> tally q) : wanted q)
+        [ T.intercalate "\n    " ((money w <> " to each member: voting, " <> tally q) : wanted Nothing q)
         | (i, q) <- openQuestions (votes m)
         , Just (EqualShare w) <- [lookup i (bindings m)]
         ]
@@ -183,6 +197,7 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
                 else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> ", it is taken out of the common fund. Another admin should take it over first."
             | cash > 0
             ]
+                <> ["Cash handed back afterwards is recorded as a donation to the common fund." | cash > 0]
                 <> [ if yours
                         then "You paid " <> money (negate cash) <> " from your own pocket for the group: " <> ifYou <> ", it stays in the common fund."
                         else name x <> " paid " <> money (negate cash) <> " from their own pocket for the group: " <> forThem <> ", it stays in the common fund."

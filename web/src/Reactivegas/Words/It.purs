@@ -99,6 +99,7 @@ it =
       , notSignedByThem: "non è firmata con la chiave attuale di chi nomina"
       , add: "Aggiungi la persona"
       , notNow: "Non ora"
+      , bare: "Un identificativo da solo non dice chi è la persona. Aggiungila solo se è quello che ti ha dato lei."
       }
   , letter:
       { title: "Chiedi un nuovo gruppo"
@@ -151,6 +152,7 @@ it =
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
       , silent: "Sei rimasto in silenzio: non conti nei voti finché non premi Ci sono."
       , present: "Ci sono"
+      , chooseAdmin: "Tutti i responsabili sono in silenzio, quindi i membri possono sceglierne uno nuovo: apri la riga di un membro qui sotto e proponilo."
       }
   , purchase:
       { openTitle: "Apri un acquisto"
@@ -185,6 +187,9 @@ it =
       , missing: \n -> if n == 1 then "Manca ancora 1 sì." else "Mancano ancora " <> show n <> " sì."
       , stillToVote: \names -> "Possono ancora votare: " <> names <> "."
       , notCounted: \names -> "In silenzio, non contati: " <> names <> "."
+      , onlyIfChanged: \names -> "Può passare solo se un no viene cambiato. Hanno detto no: " <> names <> "."
+      , youCanCancel: "Puoi annullare l'acquisto."
+      , buyerCanCancel: \buyer -> buyer <> ", che l'ha aperto, può annullare l'acquisto."
       }
   , members:
       { title: "Membri"
@@ -206,6 +211,8 @@ it =
       , deposit: "Mi ha dato contanti"
       , withdraw: "Ho restituito contanti"
       , collect: "Mi ha consegnato i contanti del gruppo"
+      , over: \admin held amount -> admin <> " tiene " <> held <> " di contanti del gruppo, e stai registrando " <> amount <> ". Non si registra nulla finché non confermi."
+      , anyway: "Registra comunque"
       }
   , fund:
       { title: "Cassa comune"
@@ -215,6 +222,23 @@ it =
       , saidYes: \amount -> "Il voto ha detto sì a " <> amount <> " a testa."
       , returnIt: "Restituisci ora"
       , whose: "Questo denaro è di tutto il gruppo, non di un membro."
+      , tooMuch: \total fund -> "In tutto sono " <> total <> ", e la cassa comune ha " <> fund <> ". Si può ancora chiedere ai responsabili, ma non si restituisce nulla finché la cassa non li ha."
+      }
+  , changed:
+      { pledge: \member shown now -> "L'impegno di " <> member <> " ora è di " <> now <> ", non di " <> shown <> ". Non è stato firmato nulla."
+      , accepted: \member amount -> "L'impegno di " <> member <> " di " <> amount <> " è già stato accettato."
+      , notWaiting: \member -> "L'impegno di " <> member <> " non è più in attesa. Non è stato firmato nulla."
+      , yours: \shown now -> "Il tuo impegno ora è di " <> now <> ", non di " <> shown <> ". Non è stato firmato nulla."
+      , acceptedYours: \buyer amount -> buyer <> " ha già accettato il tuo impegno di " <> amount <> ": ora solo " <> buyer <> " può cambiarlo."
+      , yoursGone: "Il tuo impegno non è più in attesa. Non è stato firmato nulla."
+      , total: \now shown -> "Gli impegni accettati ora sono " <> now <> " in tutto, non " <> shown <> ". Non è stato firmato nulla."
+      , holds: \admin shown now -> admin <> " ora tiene " <> now <> " di contanti del gruppo, non " <> shown <> ". Non è stato firmato nulla."
+      , paidBy: \purchase who -> purchase <> " è già stato pagato da " <> who <> "."
+      , closedBy: \purchase who -> purchase <> " è già stato chiuso da " <> who <> "."
+      , gone: "Non è più aperto."
+      , voteOver: \yes -> "Questa votazione è finita: ha vinto il " <> (if yes then "sì" else "no") <> "."
+      , voting: "Un responsabile ha già chiesto questa votazione."
+      , returned: "Questa quota è già stata restituita."
       }
   , proposals:
       { title: "Proposte"
@@ -269,6 +293,9 @@ it =
       , alreadyAdmin: \name -> name <> " è già responsabile."
       , alreadyAdminYou: "Sei già responsabile."
       , notDone: "Non si è potuto fare."
+      , byDonation: "I contanti consegnati dopo si registrano come donazione alla cassa comune."
+      , chosen: \name -> name <> " ora è responsabile, per scelta dei membri."
+      , chosenYou: "I membri ti hanno scelto come responsabile."
       }
   , rules:
       { title: "Regole"
@@ -398,6 +425,7 @@ it =
       , notPaid: \why -> "Il fornitore non è stato pagato. " <> why
       , purchaseClosed: "Questo acquisto è chiuso."
       , cannotPay: "Ora questo acquisto non si può pagare."
+      , identifierNeeded: "Incolla la richiesta, o l'identificativo, di chi vuoi aggiungere."
       , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sotto La tua identità e premi di nuovo, oppure prima cancella la copia. La chiave non è stata sostituita."
       , copyWithoutKey: "La chiave è sostituita, ma la copia sul server potrebbe non avere quella nuova: un altro dispositivo l'ha cambiata nel frattempo, o il server non ha risposto. Se ne tieni una lì, lasciala di nuovo."
       , other: \code -> "L'azione è stata rifiutata (" <> code <> "). Rileggi il gruppo, e se succede ancora avvisa chi gestisce il server."

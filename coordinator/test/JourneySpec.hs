@@ -385,6 +385,44 @@ main = hspec $
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
             refuses w "bruno" ["purchase", "change", "oil", "10"] "Your pledge is accepted: only anna can change it."
 
+        it "says what it accepted, and answers from what the group says now" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "bruno" ["purchase", "pledge", "oil", "7.05"] "7.05 pledged"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno, 7.05, is accepted."
+            refuses w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno is already accepted, at 7.05."
+            refuses w "anna" ["purchase", "refuse", "oil", "carla"] "No pledge of carla is waiting."
+            says w "anna" ["purchase", "cancel", "oil"] "cancelled"
+            for_
+                [ ["purchase", "cancel", "oil"]
+                , ["purchase", "pay", "oil"]
+                , ["purchase", "vote", "oil", "yes"]
+                , ["purchase", "accept", "oil", "bruno"]
+                ]
+                $ \args -> refuses w "anna" args "oil has already been closed by me."
+            refuses w "bruno" ["purchase", "pledge", "oil", "1"] "oil has already been closed by "
+
+        it "says why a vote cannot pass, and a share past the fund before it is asked" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "bruno", "10"] "10.00 deposited"
+            says w "bruno" ["money", "deposit", "anna", "5"] "5.00 deposited"
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "bruno" ["purchase", "vote", "oil", "no"] "still open"
+            says w "bruno" ["group", "show"] "It can pass only if a no is changed: me said no."
+            says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
+            says w "anna" ["group", "show"] "You can cancel the purchase."
+            says w "anna" ["money", "donate", "1"] "1.00 added"
+            says w "anna" ["share", "ask", "3"] "That is 9.00 in all, and the common fund holds 1.00."
+            -- how a former admin's notes come back, before anybody approves
+            says w "anna" ["group", "make-admin", "carla"] "Proposed."
+            proposal <- proposalOf w "make carla an admin"
+            says w "bruno" ["group", "approve", proposal] "Approved."
+            says w "anna" ["group", "remove", "bruno"] "Proposed."
+            says w "anna" ["group", "show"] "Cash handed back afterwards is recorded as a donation to the common fund."
+
         it "tells the answer that counts after a second vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["purchase", "open", "oil"] "open for pledges"

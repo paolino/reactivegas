@@ -203,6 +203,7 @@ parse = withObject "question" $ \o -> do
                                , "votedWithout" .= Changes.votedWithout changes
                                , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
                                , "stopped" .= map stoppedProposal (Changes.stopped changes)
+                               , "chosen" .= Changes.chosen changes
                                , "rulesChanged" .= Changes.rulesChanged changes
                                ]
                         )
