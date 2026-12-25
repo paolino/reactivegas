@@ -100,8 +100,8 @@ typed text = do
 
 -- | A period as whole days, when it is some.
 wholeDays :: Number -> Maybe Int
-wholeDays seconds = do
-  n <- Int.fromNumber (seconds / day)
+wholeDays time = do
+  n <- Int.fromNumber (time / day)
   if n > 0 then Just n else Nothing
 
 type Period =

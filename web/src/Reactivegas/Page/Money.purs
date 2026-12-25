@@ -1,0 +1,205 @@
+-- | The money of a group: one's account, the cash the admins hold, and the
+-- | common fund with its shares.
+module Reactivegas.Page.Money
+  ( cashCard
+  , collect
+  , collectAnyway
+  , fundCard
+  , myAccount
+  , notCollect
+  ) where
+
+import Prelude
+
+import Data.Argonaut.Core (Json)
+import Data.Argonaut.Encode (encodeJson)
+import Data.Array as Array
+import Data.Int as Int
+import Data.Maybe (Maybe(..), maybe)
+import Effect.Aff.Class (class MonadAff)
+import Foreign.Object as Object
+import Halogen as H
+import Halogen.HTML as HH
+import Halogen.HTML.Events as HE
+import Halogen.HTML.Properties as HP
+import Reactivegas.May (Offer(..))
+import Reactivegas.May as May
+import Reactivegas.Model (at, called, isAdmin, readAmount, share, showAmount)
+import Reactivegas.Page.Html (Card, Html, amountButton, button, card, cls, field, instead, note, offered, reading, row, slot, typed)
+import Reactivegas.Page.Purchases (voting)
+import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown)
+import Reactivegas.Past as Past
+import Reactivegas.Still as Still
+import Reactivegas.Words (Words)
+
+-- | What one has, and what an admin holds.
+myAccount :: forall m. Card -> Html m
+myAccount c = card w.account.title $
+  [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
+  , if isAdmin v reader then note (inHand w (at reader v.money.cashBoxes)) else HH.text ""
+  -- an ordinary member has a say only while no admin counts
+  , if Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdmins) then row
+      [ note w.account.silent
+      , button st (Sign _.done.present (encodeJson { t: "present" })) w.account.present
+      ]
+    else HH.text ""
+  , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
+    else HH.text ""
+  ] <> howMoneyGetsThere c
+  where
+  { st, me, reader } = c
+  v = c.view
+  w = c.words
+
+-- Below nothing there is no cash in hand: the admin put in their own
+inHand :: Words -> Number -> String
+inHand w held =
+  if held < 0.0 then w.account.youOwed (w.amount (negate held))
+  else w.account.youHold (w.amount held)
+
+-- On an empty account with nothing open, or the purchase says it
+howMoneyGetsThere :: forall m. Card -> Array (Html m)
+howMoneyGetsThere { me, admin, view: v, words: w }
+  | me == "" || at me v.money.accounts > 0.0 || not (Array.null v.money.purchases) = []
+  | not admin = [ note w.account.putMoney ]
+  | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
+  | otherwise = [ note w.account.anotherRecords ]
+
+-- | Where an admin records the cash that passes through their hands.
+cashCard :: forall m. Card -> Html m
+cashCard c = card w.cash.title $
+  [ slot (if Array.null (howMoneyGetsThere c) then [ note w.account.anotherRecords ] else []) ]
+    <>
+      [ HH.label_
+          [ HH.span_ [ HH.text w.cash.member ]
+          , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
+              ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
+                  (map (\i -> HH.option [ HP.value i, HP.selected (typed st "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
+              )
+          ]
+      , field st "cash" w.purchase.amount
+      , row
+          [ if May.deposit v me == Offered then
+              button st (SignAmount _.done.deposited (cash c "deposit") "cash") w.cash.deposit
+            else HH.text ""
+          , if May.giveBack v me == Offered then
+              button st (SignAmount _.done.withdrawn (cash c "withdraw") "cash") w.cash.withdraw
+            else HH.text ""
+          , if isAdmin v (typed st "cash-member") then
+              button st (Collect (typed st "cash-member") (at (typed st "cash-member") v.money.cashBoxes)) w.cash.collect
+            else HH.text ""
+          ]
+      ]
+    <> maybe []
+      ( \over ->
+          if over.from /= typed st "cash-member" then []
+          else
+            [ HH.div [ cls "proposal" ]
+                [ HH.p [ cls "trouble" ] [ HH.text (w.cash.over (name over.from) (w.amount over.held) (w.amount over.amount)) ]
+                , row [ button st (CollectAnyway over) w.cash.anyway, button st NotCollect w.adding.notNow ]
+                ]
+            ]
+      )
+      st.overdrawn
+    <> instead w [ May.deposit v me, May.giveBack v me ]
+  where
+  { st, me, name } = c
+  v = c.view
+  w = c.words
+
+cash :: Card -> String -> Number -> Json
+cash c t a = money (encodeJson { t, member: typed c.st "cash-member", amount: a })
+
+-- | The common fund, and its shares among the members.
+fundCard :: forall m. Card -> Html m
+fundCard c = card w.fund.title $
+  [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ]
+  , note w.fund.whose
+  ]
+    <>
+      ( if admin then
+          [ amountButton st "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
+          , row [ field st "share" w.fund.each, shareButton c ]
+          ] <> tooMuch c
+        else []
+      )
+    <> Array.concatMap
+      ( \q -> case q.target of
+          Just { t: "share", amount: Just a } ->
+            [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting c (Still.voting q.question) Nothing q.question q.yes q.no
+          _ -> []
+      )
+      v.money.questions
+    <> Array.concatMap
+      ( \a -> case a.target of
+          { t: "share", amount: Just x } | a.result == "yes" && admin ->
+            [ row $
+                [ HH.span_ [ HH.text (w.fund.saidYes (w.amount x)) ] ]
+                  <> offered (May.returnShare v me x) [ button st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "shareOut", amount: x }))) w.fund.returnIt ]
+            ]
+              <> instead w [ May.returnShare v me x ]
+          _ -> []
+      )
+      v.money.authorizations
+    <> [ Past.fundMovements (reading c) commonFund v.movements ]
+  where
+  { st, me, admin } = c
+  v = c.view
+  w = c.words
+
+-- said before the admins are asked; they may still be asked, for the
+-- donation that is on its way
+tooMuch :: forall m. Card -> Array (Html m)
+tooMuch c = case readAmount (typed st "share") of
+  Just a
+    | total <- a * Int.toNumber (Array.length v.members)
+    , total > v.money.commonFund -> [ note (w.fund.tooMuch (w.amount total) (w.amount v.money.commonFund)) ]
+  _ -> []
+  where
+  { st } = c
+  v = c.view
+  w = c.words
+
+shareButton :: forall m. Card -> Html m
+shareButton c = case readAmount (typed st "share") of
+  Just a -> button st (AskVote (const Nothing) ("share-" <> showAmount a) (share a)) w.purchase.ask
+  Nothing -> HH.button [ HP.disabled true ] [ HH.text w.purchase.ask ]
+  where
+  { st } = c
+  w = c.words
+
+-- the common fund's name among the accounts, as the rules keep it
+commonFund :: String
+commonFund = "comune"
+
+-- | Cash past what an admin holds has a meaning, so it is not refused: it is
+-- | said, with both figures, and asked again.
+collect :: forall o m. MonadAff m => String -> Number -> Handler o m
+collect from shown = do
+  H.modify_ _ { overdrawn = Nothing }
+  text <- input "cash"
+  case readAmount text of
+    Nothing -> complain _.problem.amount
+    Just v -> do
+      st <- H.get
+      let still = Still.holds (called st.names) from shown
+      if v > shown then fresh \l -> case still l.view of
+        Just why -> complain why
+        Nothing -> H.modify_ _ { overdrawn = Just { from, amount: v, held: shown } }
+      else do
+        H.modify_ \s -> s { inputs = Object.delete "cash" s.inputs }
+        signShown still _.done.collected (handedOver from v)
+
+collectAnyway :: forall o m. MonadAff m => Overdrawn -> Handler o m
+collectAnyway over = do
+  names <- H.gets _.names
+  H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "cash" s.inputs }
+  signShown (Still.holds (called names) over.from over.held) _.done.collected (handedOver over.from over.amount)
+
+-- | The cash that would have been recorded past what is held is not.
+notCollect :: forall o m. MonadAff m => Handler o m
+notCollect = H.modify_ _ { overdrawn = Nothing }
+
+-- | Cash an admin hands to the one who records it.
+handedOver :: String -> Number -> Json
+handedOver from amount = money (encodeJson { t: "transferCash", from, amount })
