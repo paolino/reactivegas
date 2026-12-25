@@ -6,7 +6,7 @@
 # assertions cover the seams that have no runtime: that the release workflow
 # builds from the emitted tag rather than a mutable branch (I003), that it
 # cannot be reached from a pull request at all (I007), that the GitHub release
-# is marked provisional (I004), and that CI still enforces the version seam and
+# is shown only with its archive (I004), and that CI still enforces the version seam and
 # the dev-shell build (R003, R010). They parse YAML and JSON rather than
 # grepping, so a reshuffled but correct workflow keeps passing and a
 # plausible-looking but wrong one does not.
@@ -78,7 +78,14 @@ if package.is_a?(Hash)
   want(package['release-type'] == 'simple',
        'release-please-config.json: packages["."].release-type must be "simple"')
   want(package['prerelease'] == true,
-       'release-please-config.json: packages["."].prerelease must be true so every  GitHub release is visibly marked a prerelease (R002, I004)')
+       'release-please-config.json: packages["."].prerelease must be true: without it Release ' \
+       'Please drops -alpha from the version (I001)')
+  want(package['draft'] == true,
+       'release-please-config.json: packages["."].draft must be true, so that a release ' \
+       'is nobody\'s to see before its archive is on it (I004)')
+  want(package['force-tag-creation'] == true,
+       'release-please-config.json: packages["."]["force-tag-creation"] must be true: GitHub ' \
+       'makes no tag for a draft, and the publish job checks the tag out (I003)')
   want(package['versioning'] == 'prerelease' && package['prerelease-type'] == 'alpha',
        "release-please-config.json: versioning must be prerelease with type alpha, so that 2.0.0-alpha " \
        'is followed by 2.0.0-alpha.1 and not by 2.0.1 (D001, I001)')
@@ -141,10 +148,14 @@ if release
       publish_runs = steps_of(publish_job).map { |step| step['run'].to_s }
       want(publish_runs.any? { |run| run.include?('gh release upload') },
            "release.yml: job #{publish_name} must upload the asset to the GitHub release (R006)")
-      want(publish_runs.any? { |run| run.include?('--prerelease') },
-           "release.yml: job #{publish_name} must assert the release is a prerelease, so " \
-           'provisional status does not depend on configuration alone (I004)')
       upload = publish_runs.index { |run| run.include?('gh release upload') } || 0
+      shown = publish_runs.index { |run| run.include?('--draft=false') }
+      want(shown && shown > upload,
+           "release.yml: job #{publish_name} must show the release only after the upload (I004)")
+      want(shown && publish_runs[shown].include?('--prerelease=false') &&
+           publish_runs.none? { |run| run.match?(/--prerelease(?!=false)/) },
+           "release.yml: job #{publish_name} must not mark the release a prerelease: GitHub " \
+           'would give nobody a latest release (I004)')
       before = publish_runs[0...upload]
       want(before.any? { |run| run.include?('flake check ./coordinator') },
            "release.yml: job #{publish_name} must check the released commit before the upload")

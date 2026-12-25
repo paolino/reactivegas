@@ -103,10 +103,10 @@ cat > "$stage_dir/reactivegas/PROVISIONAL.md" <<NOTICE
 - commit: $commit
 - entrypoint: bin/reactivegas
 
-This is an **interim milestone artifact**, published as a GitHub *prerelease*.
+This is an **alpha** version of the program.
 It holds the server, the command line and the web page of a buying group, and
 runs with nothing installed. It carries no stability, compatibility, or support
-guarantee, and it is not a general availability release.
+guarantee.
 
 Start with: \`bin/reactivegas --help\`
 NOTICE
