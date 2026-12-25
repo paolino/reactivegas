@@ -52,6 +52,7 @@ it =
       , select: "Copia questo link e mandalo in un messaggio:"
       , notWhole: "Questo link non è intero: fattelo rimandare e aprilo tutto."
       , onlyAdmin: "Solo un responsabile del gruppo può aggiungere qualcuno. Gira la richiesta a uno di loro."
+      , elsewhere: "Questo browser non è nel gruppo. Se sei uno dei suoi responsabili, apri questo link nel browser in cui usi il gruppo."
       , already: "Questa persona è già nel gruppo."
       , byHandAdd: "Aggiungi qualcuno con la sua richiesta o il suo identificativo"
       , byHandSend: "Manda la richiesta a mano"

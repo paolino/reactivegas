@@ -51,6 +51,7 @@ en =
       , select: "Copy this link and send it in a message:"
       , notWhole: "This link is not whole: ask for it again, and open all of it."
       , onlyAdmin: "Only an admin of the group can add somebody. Send this request on to one."
+      , elsewhere: "This browser is not in the group. If you are one of its admins, open this link in the browser where you use the group."
       , already: "This person is in the group already."
       , byHandAdd: "Add somebody by their request or identifier"
       , byHandSend: "Send the request by hand"

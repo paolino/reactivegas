@@ -429,6 +429,8 @@ refresh = do
           H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
           when (isJust (entry.pending >>= _.request)) do
             liftEffect (Home.keep entry { pending = Nothing })
+            -- in the group, that the request left is no news
+            H.modify_ _ { said = Nothing }
             void reload
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->

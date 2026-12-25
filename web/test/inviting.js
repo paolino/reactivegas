@@ -143,6 +143,21 @@ async (page, people, T) => {
     await alone(dora);
   });
 
+  // An admin's messaging app can open the request in a window of its own,
+  // which has no identity: it is not an invitation to who reads it
+  const window = await visitor("window", "about:blank");
+  await phone(window);
+  await window.p.goto("about:blank");
+  await window.p.goto(request);
+  await must("a request opened where nobody is in the group looks like an invitation", async () => {
+    await card(window, T.adding.who).getByText(T.invite.elsewhere).waitFor(short);
+    check((await window.p.locator("input[name=your-name]").count()) === 0, "who reads it is asked to join");
+    await press(window, T.adding.who, T.invite.send);
+    check((await passed(window)) === request, "another link was sent on");
+    await press(window, T.adding.who, T.adding.notNow);
+    await window.p.locator("input[name=your-name]").waitFor(short);
+  });
+
   // Carla is no admin: she is told so, and can send the request on
   await must("a member who is no admin is not told that only an admin adds", async () => {
     await tap(carla, request);
@@ -185,6 +200,7 @@ async (page, people, T) => {
     await bruno.p.clock.runFor(25000);
     await idle(bruno);
     await bruno.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor(short);
+    check((await bruno.p.getByText(T.invite.sent, { exact: true }).count()) === 0, "it still says that the request was sent");
   });
   const rows = (w) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who") });
   await must("who joined does not read the inviter's name", async () => {

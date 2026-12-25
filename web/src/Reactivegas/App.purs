@@ -378,7 +378,8 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
       if Array.null st.home.secrets then
         [ slot
             -- an invitation comes first: the identity is made by asking
-            [ maybe (welcome st) (const (invitedCard st [] [])) st.group
+            [ slot asker
+            , if Array.null asker then maybe (welcome st) (const (invitedCard st [] [])) st.group else HH.text ""
             , card (if invited then w.invite.member else w.join.already) [ slot memberAlready, folded w.identity.replaced (bring st) ]
             , slot if invited then [] else [ card w.moved.startTitle [ folded w.moved.file (startRows st) ] ]
             ]
@@ -401,6 +402,8 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
     _, _ -> HH.text ""
   -- who came by an invitation has no file of a group to start it from
   invited = isJust st.joining
+  -- and who opened the request of somebody else is not invited by it
+  asker = askerCard st { members: [], admin: false }
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
 
 -- | The languages, the one in use chosen.
@@ -431,10 +434,12 @@ groupView st g = case st.untaken, st.loaded of
   known = maybe []
     (\e -> [ note (w.moved.knownAt e.server), row [ thereLink w e.server e.group ] ])
     (Array.find (\e -> e.group == g && e.server /= st.server) st.home.entries)
+  asker = askerCard st { members: [], admin: false }
   read =
     case Home.entryOf st.server g st.home, st.loaded of
       Nothing, _ ->
-        askerCard st { members: [], admin: false } <>
+        if not Array.null asker then asker
+        else
           [ invitedCard st (introduceField st g)
               [ note w.moved.memberAlready
               , HH.code_ [ HH.text g ]
@@ -443,7 +448,7 @@ groupView st g = case st.untaken, st.loaded of
           ]
       Just entry, Just l -> groupPage st entry.identity l
       Just entry, Nothing
-        | st.outside -> askerCard st { members: [], admin: false } <> [ outsideCard st entry ]
+        | st.outside -> asker <> [ outsideCard st entry ]
         | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
 
 outsideCard :: forall m. State -> Entry -> Html m

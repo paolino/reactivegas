@@ -60,6 +60,7 @@ type Words =
       , select :: String
       , notWhole :: String
       , onlyAdmin :: String
+      , elsewhere :: String
       , already :: String
       , byHandAdd :: String
       , byHandSend :: String

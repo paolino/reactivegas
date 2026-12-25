@@ -156,9 +156,11 @@ askerCard st reader = case st.asked, st.adding of
         , row [ strong st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]
         ]
       else
-        [ note w.invite.onlyAdmin
+        -- a messaging app may open a link in a window that is in no group
+        [ slot if Array.null reader.members then [ HH.p_ [ HH.text w.invite.elsewhere ] ] else []
+        , note w.invite.onlyAdmin
         , HH.code_ [ HH.text a.identity ]
-        , row [ strong st (PassRequest asked) w.invite.send ]
+        , row [ strong st (PassRequest asked) w.invite.send, button st NotAdd w.adding.notNow ]
         , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
         ]
   _, _ -> []
