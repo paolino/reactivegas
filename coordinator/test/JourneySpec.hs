@@ -18,6 +18,7 @@ import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
+import Data.IORef (IORef, atomicModifyIORef', newIORef)
 import Data.List (isInfixOf, isPrefixOf, sort)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, isJust)
@@ -41,6 +42,7 @@ import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO (hGetLine)
 import System.IO.Temp (withSystemTempDirectory)
+import System.IO.Unsafe (unsafePerformIO)
 import System.Posix.Files (accessModes, fileMode, getFileStatus, intersectFileModes, ownerModes, ownerReadMode, ownerWriteMode, unionFileModes)
 import System.Process
 import Test.Hspec
@@ -518,6 +520,13 @@ main = hspec $
                 files `shouldBe` ["group.db", "group.db.copies", "group.db.founders"]
                 for_ files $ \file ->
                     modeOf (to </> file) >>= (`shouldBe` unionFileModes ownerReadMode ownerWriteMode)
+
+        it "takes for itself ports the system hands to nobody" $ do
+            -- One the system hands out can be taken by a connection before
+            -- anybody listens there, and then nobody can
+            [lowest, _] <- map read . words <$> readFile "/proc/sys/net/ipv4/ip_local_port_range"
+            ours <- freePort
+            ours `shouldSatisfy` (< lowest)
 
         it "says where the file is, and that a new one holds no group" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
@@ -1893,13 +1902,21 @@ announced folder args = announcedWith folder args (pure ())
 kept :: Request -> RequestHeaders
 kept = filter ((`notElem` ["Content-Length", "Transfer-Encoding"]) . fst) . requestHeaders
 
+{- | A port nobody holds and none given before, below those the system hands
+to connections of its own: one of those can be taken by a connection before
+the test listens there.
+-}
 freePort :: IO PortNumber
 freePort = do
-    s <- socket AF_INET Stream defaultProtocol
-    bind s (SockAddrInet 0 (tupleToHostAddress (127, 0, 0, 1)))
-    p <- socketPort s
-    close s
-    pure p
+    p <- atomicModifyIORef' nextPort (\n -> (n + 1, n))
+    let bound s = bind s (SockAddrInet p (tupleToHostAddress (127, 0, 0, 1)))
+    held <- try (bracket (socket AF_INET Stream defaultProtocol) close bound)
+    either (\(_ :: IOException) -> freePort) (\() -> pure p) held
+
+-- | The next port to try.
+nextPort :: IORef PortNumber
+nextPort = unsafePerformIO (newIORef 20000)
+{-# NOINLINE nextPort #-}
 
 -- | The lines of a history under its heading, without the day.
 rows :: String -> [String]
