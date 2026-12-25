@@ -80,8 +80,12 @@
             decides = ../web/test/decides.js;
             typing = ../web/test/typing.js;
             quicker = ../web/test/quicker.js;
+            arriving = ../web/test/arriving.js;
+            parts = ../web/test/parts.js;
+            inviting = ../web/test/inviting.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
+        changing = ../web/test/changing.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;
@@ -111,6 +115,7 @@
           help
           journey
           ;
+        page-units = page.units;
         same-rules = import ./nix/same-rules.nix {
           inherit pkgs rules;
           native = project.rules;

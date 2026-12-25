@@ -7,6 +7,12 @@ async (page, T) => {
   const visit = async (address) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
     context.setDefaultTimeout(15000);
+    // the four parts of a group together, as in people.js
+    await context.addInitScript(() => {
+      const all = new CSSStyleSheet();
+      all.replaceSync("[data-part][hidden] { display: block !important }");
+      document.adoptedStyleSheets = [all];
+    });
     const p = await context.newPage();
     await p.goto(address);
     return p;
@@ -14,6 +20,10 @@ async (page, T) => {
   const card = (p, title) => p.locator("section").filter({ has: p.getByRole("heading", { name: title, exact: true }) });
   const press = async (p, title, name) => {
     await card(p, title).getByRole("button", { name, exact: true }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+  };
+  const again = async (p) => {
+    await p.reload();
     await p.locator(".busy").waitFor({ state: "detached" });
   };
   const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
@@ -39,7 +49,7 @@ async (page, T) => {
 
   // Safari forgets what a page stored: the page says so until this browser has
   // seen the key saved somewhere else
-  const warned = (p) => card(p, mine).getByText(T.identity.mayLose);
+  const warned = (p) => card(p, mine).getByText(T.identity.onlyHere);
   const warns = (p, when) => warned(p).waitFor().catch(() => {
     throw new Error(when + ": the page does not say that the browser can lose the identity");
   });
@@ -60,9 +70,10 @@ async (page, T) => {
   const computer = await visit(url);
   await press(computer, T.join.title, T.join.button);
   await warns(computer, "a new identity");
-  await computer.locator("select[name=majority]").selectOption("moreThanHalf");
-  await computer.locator("input[name=silence]").fill("14");
-  await computer.locator("input[name=wait]").fill("3");
+  for (const [question, answer] of [
+    [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
+  ])
+    await computer.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
   await press(computer, T.entrance.startTitle, T.entrance.create);
   const group = computer.url();
   const who = await computer.locator("code.mine").innerText();
@@ -89,7 +100,7 @@ async (page, T) => {
   await storedOnce(computer, "a copy left");
   await donate(phone);
   await said(phone, T.done.donated);
-  await press(computer, T.group.title, T.group.readAgain);
+  await again(computer);
   await donate(computer);
   await said(computer, T.done.donated);
 
@@ -114,7 +125,6 @@ async (page, T) => {
   await press(phone, mine, T.identity.replace);
   await said(phone, T.done.keyReplaced);
   await quiet(phone, "the key replaced in the copy too");
-  await press(computer, T.group.title, T.group.readAgain);
   await donate(computer);
   await refused(computer, T.refusals.notProven);
   await unfold(computer);
@@ -221,7 +231,7 @@ async (page, T) => {
   await open(last, first, "Anna", words);
   await refused(last, T.refusals.noCopy);
   // the first copy, left by another browser while the key is replaced here
-  await press(next, T.group.title, T.group.readAgain);
+  await again(next);
   let left = false;
   await computer.route("**/kel", async (r) => {
     if (!left) {

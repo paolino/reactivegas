@@ -35,6 +35,38 @@ type Words =
       , button :: String
       , already :: String
       }
+  -- joining by a link: what the link says is the word of who made it
+  , invite ::
+      { somebody :: String
+      , invited :: String
+      , invitedTo :: String -> String
+      , invitedBy :: String -> String
+      , explain :: String
+      , yourName :: String
+      , ask :: String
+      , askOne :: String -> String
+      , member :: String
+      , send :: String
+      , sendAgain :: String
+      , waiting :: String
+      , waitingFor :: String -> String
+      , waitingHow :: String
+      , waitingFrom :: String -> String
+      , invitationText :: String
+      , requestText :: String -> String
+      , claims :: String -> String
+      , sent :: String
+      , copied :: String
+      , select :: String
+      , notWhole :: String
+      , onlyAdmin :: String
+      , elsewhere :: String
+      , unproven :: String
+      , already :: String
+      , byHandAdd :: String
+      , byHandSend :: String
+      , recognised :: String
+      }
   , identity ::
       { title :: String
       , whereIt :: String
@@ -43,6 +75,9 @@ type Words =
       , copyUnknown :: String
       , mayLose :: String
       , lockedHow :: String
+      , onlyHere :: String
+      , choose :: String
+      , about :: String
       , password :: String
       , again :: String
       , writeDown :: String
@@ -79,11 +114,10 @@ type Words =
       , askTitle :: String
       , askExplain :: String
       , ask :: String
-      , joinTitle :: String
-      , joinExplain :: String
       , introduceBy :: String
       , introduceNone :: String
       , introduceNote :: String
+      , here :: String
       , member :: String
       -- the address of the other server
       , elsewhere :: String -> String
@@ -148,6 +182,12 @@ type Words =
       , needsHelp :: String
       , electionNever :: String
       , electionTime :: String -> String
+      , needsShort :: String
+      , silenceShort :: String
+      , waitShort :: String
+      , other :: String
+      , days :: String
+      , now :: String -> String
       , silenceHelp :: String
       , waitHelp :: String
       -- a threshold: more than, or at least, this fraction
@@ -167,6 +207,7 @@ type Words =
       , secondAdmin :: String
       , silent :: String
       , present :: String
+      , presentTitle :: String
       , chooseAdmin :: String
       }
   , purchase ::
@@ -270,6 +311,7 @@ type Words =
       , voteOver :: Boolean -> String
       , voting :: String
       , returned :: String
+      , rules :: String
       }
   , proposals ::
       { title :: String
@@ -330,10 +372,8 @@ type Words =
       { title :: String
       , changed :: String
       , change :: String
-      , choices :: String
-      , identity :: String
-      , how :: String
-      , howAt :: String
+      , voted :: String
+      , propose :: String
       }
   , unproven ::
       -- who let this person in
@@ -353,6 +393,7 @@ type Words =
       , readAgain :: String
       , another :: String
       , leave :: String
+      , leaveTitle :: String
       , leaving :: String -> String
       , leavingCash :: String -> String
       , leavingOwed :: String -> String
@@ -454,6 +495,17 @@ type Words =
       , wentOn :: String
       , before :: String -> String
       }
+  , parts ::
+      { title :: String
+      , purchases :: String
+      , money :: String
+      , group :: String
+      , you :: String
+      , waiting :: Int -> String
+      , needsYou :: String
+      , yourMoney :: String
+      , nothingOpen :: String
+      }
   , problem ::
       { copyName :: String
       , purchaseName :: String
@@ -475,6 +527,7 @@ type Words =
       , groupNeeded :: String
       , nothingToKeep :: String
       , notSynced :: String -> String
+      , unanswered :: String
       -- the group, and why
       , notReplaced :: String -> String -> String
       , olderKept :: String -> String

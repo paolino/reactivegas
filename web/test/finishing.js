@@ -6,7 +6,7 @@ async (page, past, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, idle, person, create, ask, join, close } = people(browser, url, T, problems);
+  const { card, again, idle, person, create, ask, join, close } = people(browser, url, T, problems);
   const press = async (w, where, name) => {
     await where.getByRole("button", { name, exact: true }).first().click();
     await idle(w);
@@ -15,8 +15,7 @@ async (page, past, loader, sweeping, people, T) => {
   // what is paid is part of the button and of the answer
   const paying = new RegExp("^" + T.purchase.pay(""));
   const paid = new RegExp("^" + T.done.paid("\n").split("\n")[0]);
-  const again = (w) => press(w, card(w, T.group.title), T.group.readAgain);
-  const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
+    const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
   const fund = (w) => card(w, T.fund.title).locator(".big").innerText();
   const check = (ok, what) => {
@@ -94,7 +93,7 @@ async (page, past, loader, sweeping, people, T) => {
     await w.p.goto(`${url}/#group=${orphans}`);
     await w.p.reload();
     await idle(w);
-    await press(w, card(w, T.account.title), T.account.present);
+    await press(w, card(w, T.account.presentTitle), T.account.present);
   };
   const approve = (w) => card(w, T.proposals.title).getByRole("button", { name: T.proposals.approve });
   await here(bea);
@@ -128,7 +127,11 @@ async (page, past, loader, sweeping, people, T) => {
 
   // copy says it copied only when it did: the clipboard is there, absent (as
   // on plain http from another computer) or refusing
-  const copyRequest = (w) => press(w, card(w, T.account.outside), T.groups.copyRequest);
+  const copyRequest = async (w) => {
+    // the way by hand is folded away
+    await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await press(w, card(w, T.invite.waiting), T.groups.copyRequest);
+  };
   const fede = await person("fede");
   // only Chromium lets a test read the clipboard back: elsewhere it is what
   // the browser took from the page
@@ -177,6 +180,7 @@ async (page, past, loader, sweeping, people, T) => {
   await deposit("50");
   await open("rice");
   await pledge("rice", "20");
+  await card(gina, "rice").locator("summary").click();
   await card(gina, "rice").getByRole("textbox", { name: T.purchase.newAmount }).fill("15");
   await press(gina, card(gina, "rice"), T.purchase.changeThis);
   await said(gina, T.done.pledgeChanged);

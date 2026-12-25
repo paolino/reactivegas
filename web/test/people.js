@@ -1,7 +1,7 @@
 // The people of the journeys, each in a browser of their own, and how one of
 // them comes into a group: they ask to join it, and an admin adds them after
 // seeing who asks. `problems` collects what a page should never say.
-(browser, url, T, problems) => {
+(browser, url, T, problems, { arriving = false, parted = false } = {}) => {
   const contexts = [];
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
@@ -9,12 +9,27 @@
     await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
     await idle(w);
   };
+  // Load the page again, as anybody can, to see what others did
+  const again = async (w) => {
+    await w.p.reload();
+    await idle(w);
+  };
   const said = (w, text) => w.p.getByRole("status").getByText(text).waitFor();
 
   // A browser that has only opened an address: it knows nobody
   const visitor = async (name, at = url) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, arriving });
     contexts.push(context);
+    // The journey moves this clock forward, and a server takes no action from
+    // the future: it begins a little in the past
+    if (arriving) await context.clock.install({ time: Date.now() - 200000 });
+    // The page shows a group in four parts, one at a time. Only the journey
+    // about them goes from part to part: the others see all four together
+    if (!parted) await context.addInitScript(() => {
+      const all = new CSSStyleSheet();
+      all.replaceSync("[data-part][hidden] { display: block !important }");
+      document.adoptedStyleSheets = [all];
+    });
     context.setDefaultTimeout(8000);
     const p = await context.newPage();
     // refusals the page expects show here too
@@ -44,11 +59,20 @@
     await idle(w);
   };
 
+  // Press one of the answers to one of the three questions about a group
+  const choose = (within, question, name) =>
+    within.getByRole("group", { name: question, exact: true }).getByRole("button", { name, exact: true }).click();
+
+  // The answers most journeys start a group with
+  const answer = async (w) => {
+    await choose(w.p, T.settings.needs, T.settings.moreThanHalf);
+    await choose(w.p, T.settings.silence, T.day(14));
+    await choose(w.p, T.settings.wait, T.day(3));
+  };
+
   // Create a group; the answer is its address
   const create = async (w) => {
-    await w.p.locator("select[name=majority]").selectOption("moreThanHalf");
-    await w.p.locator("input[name=silence]").fill("14");
-    await w.p.locator("input[name=wait]").fill("3");
+    await answer(w);
     await press(w, T.entrance.startTitle, T.entrance.create);
     await card(w, T.group.title).waitFor();
     w.id = await w.p.locator("code.mine").innerText();
@@ -59,15 +83,25 @@
   // identifier it is for is kept
   const ask = async (w, link, introducer) => {
     await follow(w, link);
-    if (introducer) await w.p.locator("select[name=introduce]").selectOption(introducer);
-    await press(w, T.groups.joinTitle, T.groups.ask);
-    const asked = card(w, T.account.outside);
-    w.id = await asked.locator("code:not(.request)").innerText();
-    return asked.locator("code.request").innerText();
+    if (introducer) {
+      await card(w, T.invite.invited).getByText(T.invite.recognised).click();
+      await w.p.locator("select[name=introduce]").selectOption(introducer);
+    }
+    await press(w, T.invite.invited, T.invite.ask);
+    const asked = card(w, T.invite.waiting);
+    w.id = await asked.locator("code.mine").innerText();
+    return asked.locator("code.request").textContent();
+  };
+
+  // Pasting a request or an identifier is folded away
+  const byHand = async (admin) => {
+    const fold = card(admin, T.members.title).locator("details").filter({ has: admin.p.locator("input[name=add]") });
+    if (!(await fold.evaluate((d) => d.open))) await fold.locator("summary").click();
   };
 
   // An admin adds who sent this request, having read what it says of them
   const add = async (admin, request, shown) => {
+    await byHand(admin);
     await admin.p.locator("input[name=add]").fill(request);
     await press(admin, T.members.title, T.members.add);
     await card(admin, T.members.title).getByText(shown).waitFor();
@@ -77,7 +111,7 @@
 
   // Once added, they read the group
   const admitted = async (w) => {
-    await press(w, T.account.outside, T.group.readAgain);
+    await press(w, T.invite.waiting, T.group.readAgain);
     await card(w, T.members.title).waitFor();
   };
 
@@ -92,5 +126,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, close };
+  return { card, again, idle, press, said, visitor, person, follow, create, ask, byHand, add, admitted, join, choose, answer, close };
 }

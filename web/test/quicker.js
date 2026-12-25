@@ -9,7 +9,7 @@
 async (page, past, people, T, E) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, close } =
+  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close, byHand } =
     people(page.context().browser(), url, T, problems);
   const must = async (what, look) => {
     try {
@@ -69,7 +69,8 @@ async (page, past, people, T, E) => {
   // -- A group of three admins, where a purchase needs all of them -----------
   const anna = await person("anna"), bruno = await person("bruno"),
     elena = await person("elena"), carla = await person("carla");
-  await anna.p.locator("select[name=majority]").selectOption("everyone");
+  await pick(anna.p, T.settings.needs, T.settings.everyone);
+  for (const question of [T.settings.silence, T.settings.wait]) await pick(anna.p, question, T.settings.other);
   const periods = async (silence, wait) => {
     await anna.p.locator("input[name=silence]").fill(silence);
     await anna.p.locator("input[name=wait]").fill(wait);
@@ -162,9 +163,10 @@ async (page, past, people, T, E) => {
   await read(anna);
   await press(anna, "oil", T.purchase.ask);
   await read(elena);
-  await card(anna, "oil").locator(`input[name="accepted-oil-${carla.id}"]`).fill("5");
-  await card(anna, "oil").locator("div.row, p").filter({ has: anna.p.locator(`input[name="accepted-oil-${carla.id}"]`) })
-    .getByRole("button", { name: T.purchase.changeThis, exact: true }).click();
+  const line = card(anna, "oil").locator("details").filter({ has: anna.p.locator(`input[name="accepted-oil-${carla.id}"]`) });
+  await line.locator("summary").click();
+  await line.locator("input").fill("5");
+  await line.getByRole("button", { name: T.purchase.changeThis, exact: true }).click();
   await idle(anna);
   await press(elena, "oil", T.vote.yes);
   await must("a vote on a total that changed meanwhile is signed", () =>
@@ -252,9 +254,10 @@ async (page, past, people, T, E) => {
 
   // somebody who left, added again by their identifier, is shown first
   await read(carla);
-  await press(carla, T.group.title, T.group.leave);
-  await press(carla, T.group.title, T.group.leaveNow);
+  await press(carla, T.group.leaveTitle, T.group.leave);
+  await press(carla, T.group.leaveTitle, T.group.leaveNow);
   await read(anna);
+  await byHand(anna);
   await anna.p.locator("input[name=add]").fill(carla.id);
   await press(anna, T.members.title, T.members.add);
   await must("an identifier alone is added without being shown", async () => {

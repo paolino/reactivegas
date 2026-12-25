@@ -19,6 +19,25 @@ let
       '') lock.packages
     )
   );
+  compile = ''
+    shopt -s globstar
+    purs compile ${web}/src/**/*.purs ${registry}/*/src/**/*.purs
+  '';
+  # What the page's modules promise where no browser is needed to see it
+  units =
+    pkgs.runCommand "reactivegas-page-units"
+      {
+        nativeBuildInputs = [
+          pkgs.purs
+          pkgs.nodejs
+        ];
+      }
+      ''
+        ${compile}
+        node ${web}/unit/invitation.mjs output
+        node ${web}/unit/period.mjs output
+        touch $out
+      '';
 in
 pkgs.runCommand "reactivegas-page"
   {
@@ -26,10 +45,10 @@ pkgs.runCommand "reactivegas-page"
       pkgs.purs
       pkgs.esbuild
     ];
+    passthru = { inherit units; };
   }
   ''
-    shopt -s globstar
-    purs compile ${web}/src/**/*.purs ${registry}/*/src/**/*.purs
+    ${compile}
     echo 'import { main } from "./output/Main/index.js"; main();' > entry.mjs
     mkdir -p $out
     esbuild --bundle entry.mjs --outfile=$out/index.js --format=esm --minify

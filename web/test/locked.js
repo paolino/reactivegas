@@ -6,12 +6,11 @@
 async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const problems = [];
-  const { card, idle, press, said, person, create, join, close } = people(page.context().browser(), url, T, problems);
+  const { card, again, idle, press, said, person, create, join, close } = people(page.context().browser(), url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
-  const again = (w) => press(w, T.group.title, T.group.readAgain);
-  // who it is, is written as the page writes it
+    // who it is, is written as the page writes it
   const [before, after] = T.unproven.comesFrom("|").split("|");
   const alone = async (w) =>
     (await w.p.locator("main").innerText()).split("\n").some((line) => line.includes(before) && line.includes(after));
@@ -50,7 +49,7 @@ async (page, people, T) => {
   // an action that does not count is shown with who signed it and why
   const shows = card(carla, T.unproven.title);
   check((await shows.count()) === 0, "something does not count in a group where all does");
-  await carla.p.evaluate((by) => {
+  await carla.p.addInitScript((by) => {
     const decode = TextDecoder.prototype.decode;
     TextDecoder.prototype.decode = function (...given) {
       return decode.apply(this, given).replace('"notCounted":[]', () =>

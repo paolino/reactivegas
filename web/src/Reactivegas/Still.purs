@@ -12,6 +12,7 @@ module Reactivegas.Still
   , mine
   , open
   , returning
+  , rules
   , total
   , voting
   , waiting
@@ -24,7 +25,7 @@ import Data.Maybe (Maybe(..), isNothing)
 import Data.Tuple (Tuple(..))
 import Foreign.Object (Object)
 import Foreign.Object as Object
-import Reactivegas.Model (Purchase, View, at, decided, questionsOn)
+import Reactivegas.Model (Purchase, Settings, View, at, decided, questionsOn)
 import Reactivegas.Model as Model
 import Reactivegas.Words (Words)
 
@@ -115,6 +116,10 @@ returning :: String -> Still
 returning q v =
   if Array.any (eq q <<< _.question) v.money.authorizations then Nothing
   else Just _.changed.returned
+
+-- | The group has the rules one read.
+rules :: Settings -> Still
+rules was v = if v.rules.config == was then Nothing else Just _.changed.rules
 
 -- | Several of these, the first that says something.
 agreed :: Array Still -> Still

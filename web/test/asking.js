@@ -53,12 +53,15 @@ async (page, allow, T) => {
   allow(asked);
   await press(T.letter.lookAgain);
   await heading(T.entrance.startTitle).waitFor();
-  await page.locator("select[name=majority]").selectOption("moreThanHalf");
-  await page.locator("input[name=silence]").fill("14");
-  await page.locator("input[name=wait]").fill("3");
+  for (const [question, answer] of [
+    [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
+  ])
+    await page.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
   await press(T.entrance.create);
+  await press(T.parts.group);
   await heading(T.members.title).waitFor();
 
+  await press(T.parts.you);
   await press(T.group.another);
   await heading(T.letter.title).waitFor();
   check((await heading(T.entrance.startTitle).count()) === 0, "a second group is offered");

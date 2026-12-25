@@ -1,0 +1,575 @@
+-- | What the page knows, what a person can do on it, and what every card's
+-- | buttons are done with: saying and failing, reading again, signing.
+module Reactivegas.Page.State
+  ( Action(..)
+  , Adding
+  , Founding
+  , Handler
+  , Joining
+  , Overdrawn
+  , Periods
+  , State
+  , chooseGroup
+  , chooseLanguage
+  , complain
+  , copy
+  , failed
+  , fresh
+  , goTo
+  , inView
+  , input
+  , keep
+  , look
+  , lookForCopy
+  , lookForStandings
+  , money
+  , notice
+  , passOn
+  , readAgain
+  , refresh
+  , reload
+  , rename
+  , say
+  , sign
+  , signAmount
+  , signAmountShown
+  , signShown
+  , signUnless
+  , start
+  , stored
+  , synced
+  , working
+  ) where
+
+import Prelude
+
+import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
+import Data.Argonaut.Decode (class DecodeJson)
+import Data.Argonaut.Encode (encodeJson, (:=), (~>))
+import Data.Array as Array
+import Data.Either (Either(..), either, hush)
+import Data.Foldable (for_, maximum, traverse_)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
+import Data.String as String
+import Data.Traversable (for)
+import Data.Tuple (Tuple(..), snd)
+import Effect.Aff.Class (class MonadAff, liftAff)
+import Effect.Class (liftEffect)
+import Foreign.Object (Object)
+import Foreign.Object as Object
+import Halogen as H
+import Halogen.Subscription as HS
+import Reactivegas.Browser as Browser
+import Reactivegas.Carry as Carry
+import Reactivegas.Groups (Standing)
+import Reactivegas.Groups as Groups
+import Reactivegas.Home (Entry, Home)
+import Reactivegas.Home as Home
+import Reactivegas.Invitation (Shared(..))
+import Reactivegas.Invitation as Invitation
+import Reactivegas.Languages (speaking)
+import Reactivegas.Memory as Memory
+import Reactivegas.Model (Departure, Names, Purchase, Target, departure, readAmount)
+import Reactivegas.Moving as Moving
+import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Rules (Trouble, ask, randomHex)
+import Reactivegas.Server (Loaded, Stopped(..))
+import Reactivegas.Server as Server
+import Reactivegas.Still (Still)
+import Reactivegas.Talk (decoded, parsed, request, (>>>=))
+import Reactivegas.Words (Words, refused)
+
+type State =
+  { server :: String
+  , home :: Home
+  , names :: Names
+  , group :: Maybe String
+  , loaded :: Maybe Loaded
+  -- | Who is signed in to look for news, while the server takes the session
+  , signed :: Maybe Server.Actor
+  -- | The server did not answer the last look for news
+  , unanswered :: Boolean
+  -- | The part of the group's page in view
+  , part :: Part
+  -- | The server says this person does not read the group in view
+  , outside :: Boolean
+  -- | Why this server takes none of one's keys for the group in view, in its
+  -- word, which can be none
+  , untaken :: Maybe String
+  -- | The newest action this browser had seen of the group in view, to say
+  -- | to who is no longer let in
+  , readBefore :: Maybe Number
+  -- | The server the person is about to propose to move the group to
+  , moving :: Maybe Moving.Place
+  -- | Whom to ask before this server takes a group in
+  , permission :: Maybe { group :: String, contact :: String }
+  , standings :: Object Standing
+  , adding :: Maybe Adding
+  -- | What is known of how the person comes into the group in view
+  , joining :: Maybe Joining
+  -- | The request link last opened, to add who it is about
+  , asked :: Maybe Invitation.Request
+  -- | A link that could not be passed on: it is shown, to be selected
+  , shown :: Maybe String
+  , overdrawn :: Maybe Overdrawn
+  -- The language of the page, and what it last has to say, in any language
+  , words :: Words
+  , trouble :: Maybe (Words -> String)
+  -- | Asked to leave: what the page said happens, and waits for the answer to.
+  -- | It stays what was read while the group goes on changing
+  , leaving :: Maybe Departure
+  -- | What the periods chosen for a group's rules leave to approve an election
+  , electionTime :: Maybe { asked :: Periods, seconds :: Number }
+  , said :: Maybe (Words -> String)
+  , founding :: Maybe Founding
+  -- | Nothing until the server says
+  , copied :: Maybe Boolean
+  , busy :: Boolean
+  -- The email could not be copied: it is shown, to be selected
+  , uncopied :: Boolean
+  , inputs :: Object String
+  , chosen :: Maybe String
+  , chosenGroup :: Maybe String
+  }
+
+-- | How a group is created on this server: by anybody, or by those who asked
+-- | at an address and were allowed; and the identity that would found it.
+type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry }
+
+-- | Somebody who asks to be added, with the first event their request brings,
+-- | and what their introduction shows.
+type Adding =
+  { identity :: String
+  , event :: Maybe Json
+  , shown :: Words -> String
+  , name :: Maybe String
+  -- | The name a link gives them, which proves nothing
+  , claimed :: Maybe String
+  }
+
+-- | The group's name and who invites, as the invitation said them, their
+-- | identifier until the group has been opened, and the name the person wrote
+-- | when they asked to be added.
+type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String }
+
+-- | Cash about to be recorded past what the admin who hands it over holds.
+type Overdrawn = { from :: String, amount :: Number, held :: Number }
+
+data Action
+  = Start
+  | Type String String
+  | CreateIdentity
+  | AskToJoin
+  -- | Send somebody an invitation to the group in view
+  | Invite
+  -- | Ask to be added under the name written, and pass the request on
+  | Join
+  -- | Pass on the link of a request to be added
+  | PassRequest Invitation.Request
+  -- | The address has another link, in a page that was open already
+  | Linked
+  | LookAgain
+  | OpenGroup String
+  | CloseGroup
+  | Refresh
+  -- | Look for news; true when time alone may have changed what is shown
+  | Notice Boolean
+  | GoTo Part
+  | GoOn
+  | NameMember String
+  | CreateGroup
+  | AskAdd
+  | ConfirmAdd
+  | NotAdd
+  -- | What is missing before anything can be signed
+  | Unwritten (Words -> String)
+  | Speak String
+  | Leaving (Maybe Departure)
+  | LeaveNow Departure
+  | FileChosen
+  | Sign (Words -> String) Json
+  | SignAmount (Words -> String) (Number -> Json) String
+  | AskVote Still String Target
+  | OpenPurchase String
+  | Pay Purchase
+  -- | Sign only if the group still says what the button showed
+  | SignShown Still (Words -> String) Json
+  | SignAmountShown Still (Words -> String) (Number -> Json) String
+  | Collect String Number
+  | CollectAnyway Overdrawn
+  | NotCollect
+  | NewKey
+  | DownloadGroup
+  | AskMove
+  | MoveNow String
+  | NotMove
+  | StartFromFile
+  | SuggestPassword
+  | SaveFile
+  | LeaveCopy
+  | DeleteCopy
+  | OpenCopy
+  | OpenFile
+  | Copy (Words -> String) String
+  -- | Propose other rules, if those the form started from are still in force
+  | ProposeRules Still Json
+
+-- | The two periods of a group's rules, in seconds
+type Periods = { silence :: Number, wait :: Number }
+
+-- | The page as it is opened.
+start :: forall o m. MonadAff m => Handler o m
+start = do
+  chosen <- liftEffect (Browser.load "language")
+  browsers <- liftEffect Browser.language
+  speak (speaking (fromMaybe browsers chosen))
+  liftEffect Browser.letAnswersGo
+  liftEffect Browser.keepCursor
+  { emitter, listener } <- liftEffect HS.create
+  _ <- H.subscribe emitter
+  liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
+  liftEffect (Browser.onAddress (HS.notify listener Linked))
+  server <- liftEffect Browser.origin
+  names <- stored "names"
+  kept <- liftEffect (Browser.load "group")
+  named <- liftEffect Browser.addressGroup
+  -- A link cut in the middle of the group names none
+  let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
+  for_ group (liftEffect <<< Browser.setAddressGroup)
+  H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
+  _ <- reload
+  working do
+    synced
+    refresh
+    look
+
+chooseLanguage :: forall o m. MonadAff m => String -> Handler o m
+chooseLanguage code = do
+  liftEffect (Browser.save "language" code)
+  speak (speaking code)
+
+goTo :: forall o m. MonadAff m => Part -> Handler o m
+goTo part = do
+  H.modify_ _ { part = part }
+  liftEffect Browser.toTop
+
+-- | What a person asks for who wants to see what the server has now.
+readAgain :: forall o m. MonadAff m => Handler o m
+readAgain = working do
+  synced
+  refresh
+  look
+
+-- | Sign what takes the amount written in this field.
+signAmount :: forall o m. MonadAff m => (Words -> String) -> (Number -> Json) -> String -> Handler o m
+signAmount done make key = do
+  text <- input key
+  case readAmount text of
+    Nothing -> complain _.problem.amount
+    Just v -> do
+      H.modify_ \s -> s { inputs = Object.delete key s.inputs }
+      sign done (make v)
+
+signAmountShown :: forall o m. MonadAff m => Still -> (Words -> String) -> (Number -> Json) -> String -> Handler o m
+signAmountShown still done make key = do
+  text <- input key
+  case readAmount text of
+    Nothing -> complain _.problem.amount
+    Just v -> do
+      H.modify_ \s -> s { inputs = Object.delete key s.inputs }
+      signShown still done (make v)
+
+copy :: forall o m. MonadAff m => (Words -> String) -> String -> Handler o m
+copy what text = do
+  done <- liftAff (Browser.copy text)
+  if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just what }
+  else do
+    complain _.problem.cannotCopy
+    H.modify_ _ { uncopied = true }
+
+type Handler o m = H.HalogenM State Action () o m Unit
+
+-- | Pass on a link of this page, with these words before it, and say how it
+-- | left. To be done straight from a press: browsers give their share menu and
+-- | their clipboard only then.
+passOn :: forall o m. MonadAff m => String -> (String -> String) -> Handler o m
+passOn text link = do
+  address <- liftEffect Browser.pageAddress
+  let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
+  H.modify_ _ { shown = Nothing }
+  liftAff (Invitation.share text url) >>= case _ of
+    SentByMenu -> say _.invite.sent
+    MenuClosed -> pure unit
+    Copied -> say _.invite.copied
+    ToSelect -> do
+      H.modify_ _ { shown = Just url }
+      say _.invite.select
+
+-- | Read the group again, then do this on it.
+fresh :: forall o m. MonadAff m => (Loaded -> Handler o m) -> Handler o m
+fresh go = working do
+  st <- H.get
+  inView >>= traverse_ \entry -> liftAff (Server.signIn st.home.secrets entry >>>= Server.see) >>= case _ of
+    Left t -> failed t
+    Right l -> do
+      H.modify_ _ { loaded = Just l }
+      -- What it shows is judged only on a group that lost no action
+      if isJust l.view.missing then complain _.lost.nothingSigned else go l
+
+-- | Every button that signs for something it showed goes through here: the
+-- | group is read again, and nothing is signed unless it still says that.
+signShown :: forall o m. MonadAff m => Still -> (Words -> String) -> Json -> Handler o m
+signShown still done payload = fresh \_ -> signUnless (still <<< _.view) done payload
+
+stored :: forall a o m. DecodeJson a => MonadAff m => String -> H.HalogenM State Action () o m (Maybe a)
+stored key = do
+  text <- liftEffect (Browser.load key)
+  pure (text >>= (hush <<< parsed))
+
+keep :: forall o m. MonadAff m => String -> Json -> Handler o m
+keep key = liftEffect <<< Browser.save key <<< stringify
+
+rename :: forall o m. MonadAff m => String -> String -> Handler o m
+rename i name = do
+  H.modify_ \s -> s { names = Object.insert i name s.names }
+  names <- H.gets _.names
+  keep "names" (encodeJson names)
+
+-- | A person reads their own identifiers as "me".
+myself :: forall o m. MonadAff m => String -> Handler o m
+myself i = H.gets _.names >>= \names -> unless (Object.member i names) (rename i "me")
+
+input :: forall o m. String -> H.HalogenM State Action () o m String
+input key = fromMaybe "" <<< Object.lookup key <$> H.gets _.inputs
+
+speak :: forall o m. MonadAff m => Words -> Handler o m
+speak words = do
+  liftEffect (Browser.setLanguage words.code)
+  H.modify_ _ { words = words }
+
+failed :: forall o m. Trouble -> Handler o m
+failed t = complain \w -> refused w t
+
+complain :: forall o m. (Words -> String) -> Handler o m
+complain why = H.modify_ _ { trouble = Just why, said = Nothing }
+
+say :: forall o m. (Words -> String) -> Handler o m
+say what = H.modify_ _ { said = Just what }
+
+working :: forall o m. Handler o m -> Handler o m
+working go = do
+  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing }
+  go
+  H.modify_ _ { busy = false }
+
+-- | What is kept now: another tab may have added to it.
+reload :: forall o m. MonadAff m => H.HalogenM State Action () o m Home
+reload = do
+  home <- liftEffect Home.read
+  H.modify_ _ { home = home }
+  for_ home.entries (myself <<< _.identity)
+  pure home
+
+-- | Bring the list of groups up to date. What the person asked for does not
+-- | depend on it, so a failure only says so.
+synced :: forall o m. MonadAff m => Handler o m
+synced = do
+  r <- liftAff Groups.sync
+  _ <- reload
+  case r of
+    Right _ -> pure unit
+    Left t -> complain \w -> w.problem.notSynced (refused w t)
+
+-- | What is shown around the group in view.
+look :: forall o m. MonadAff m => Handler o m
+look = do
+  lookForFounding
+  lookForCopy
+  lookForStandings
+
+lookForStandings :: forall o m. MonadAff m => Handler o m
+lookForStandings = do
+  home <- reload
+  server <- H.gets _.server
+  standings <- liftAff $ for (Home.here server home) \e -> Tuple e.identity <$> Groups.standing home.secrets e
+  H.modify_ _ { standings = Object.fromFoldable standings }
+
+chooseGroup :: forall o m. MonadAff m => String -> Handler o m
+chooseGroup id = do
+  liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
+  -- whom to be recognised by was chosen for the group left
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+
+-- | The identity of this person in the group in view.
+inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
+inView = do
+  home <- reload
+  st <- H.get
+  pure (st.group >>= \g -> Home.entryOf st.server g home)
+
+refresh :: forall o m. MonadAff m => Handler o m
+refresh = do
+  group <- H.gets _.group
+  before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
+  joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
+  H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
+  inView >>= case _ of
+    Nothing -> arrived
+    Just entry -> do
+      home <- H.gets _.home
+      first <- liftAff (Server.signIn home.secrets entry)
+      -- An admin who adds somebody who had lost their place sends their first
+      -- event alone: a replacement of the key is sent again
+      let older = either (const false) _.older first
+      entered <-
+        if older then do
+          liftAff (Groups.moveKeys home.secrets entry) >>= case _ of
+            Right _ -> say _.done.olderSent
+            Left t -> complain \w -> w.problem.olderKept (refused w t)
+          liftAff (Server.signIn home.secrets entry)
+        else pure first
+      liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
+        Right l -> do
+          H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
+          when (isJust (entry.pending >>= _.request)) do
+            liftEffect (Home.keep entry { pending = Nothing })
+            -- in the group, that the request left is no news
+            unless older (H.modify_ _ { said = Nothing })
+            void reload
+        Left t
+          | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
+              H.modify_ _ { loaded = Nothing, outside = true }
+        Left t -> do
+          H.modify_ _ { untaken = untakenBy t }
+          failed t
+
+-- | Look for news of the group in view without a word. Nothing is touched
+-- | while a button works, if what is shown changed meanwhile, or under the
+-- | hands of somebody: then it looks again a little later.
+notice :: forall o m. MonadAff m => Boolean -> Handler o m
+notice thorough = do
+  before <- H.get
+  unless (before.busy || isJust before.untaken) $ inView >>= traverse_ \entry -> do
+    let known = if map _.entry before.signed == Just entry then before.signed else Nothing
+    found <- liftAff (Server.news before.home.secrets known entry before.loaded thorough)
+    st <- H.get
+    still <- liftEffect Browser.still
+    when (not st.busy && st.group == before.group && map _.head st.loaded == map _.head before.loaded) case found of
+      Server.Unanswered -> H.modify_ _ { unanswered = true }
+      Server.Same actor -> H.modify_ _ { signed = actor, unanswered = false }
+      _ | not still -> liftEffect Browser.soon
+      Server.Newer actor l -> do
+        liftEffect Browser.settle
+        H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
+      Server.Otherwise -> do
+        H.modify_ _ { signed = Nothing, unanswered = false }
+        refresh
+        look
+
+-- | There is no identity here for the group in view, but there may be one kept
+-- | for another address: the group may have moved here.
+arrived :: forall o m. MonadAff m => Handler o m
+arrived = do
+  st <- H.get
+  case st.group >>= \g -> Array.find (\e -> e.group == g) st.home.entries of
+    Nothing -> H.modify_ _ { loaded = Nothing, outside = false }
+    Just entry -> do
+      let here = entry { server = st.server }
+      liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= case _ of
+        Right l -> do
+          liftEffect (Home.keep here)
+          _ <- reload
+          H.modify_ _ { loaded = Just l, outside = false }
+        Left t
+          | t.error == "notAMember" -> do
+              liftEffect (Home.keep here)
+              _ <- reload
+              H.modify_ _ { loaded = Nothing, outside = true }
+        Left t -> do
+          H.modify_ _ { loaded = Nothing, untaken = untakenBy t }
+          unless (t.error == Server.wrongKeys.error) (failed t)
+
+untakenBy :: Trouble -> Maybe String
+untakenBy t = if t.error == Server.wrongKeys.error then Just t.detail else Nothing
+
+sign :: forall o m. MonadAff m => (Words -> String) -> Json -> Handler o m
+sign = signUnless (const Nothing)
+
+-- | Sign something in the group in view, unless the group it would be signed
+-- | on says why not.
+signUnless :: forall o m. MonadAff m => (Loaded -> Maybe (Words -> String)) -> (Words -> String) -> Json -> Handler o m
+signUnless against done payload = working $ inView >>= traverse_ \entry -> do
+  st <- H.get
+  liftAff (Server.send st.home.secrets entry st.loaded against payload) >>= case _ of
+    -- the reason and the figures it was found on appear together
+    Left (Found why there) -> do
+      H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
+      complain why
+    -- nothing to confirm is left until the group has been read again
+    Left (Refused t) -> do
+      H.modify_ _ { leaving = Nothing }
+      refresh
+      -- what the group says now explains it better than the refusal does
+      now <- H.gets _.loaded
+      maybe (failed t) complain (now >>= against)
+    Right there -> do
+      -- Who left, or took themselves out, reads the group no more
+      when (isNothing there) (liftEffect (Memory.forget entry.group))
+      H.modify_ _ { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore }
+      say done
+
+-- | The identity that would found a group here: the same one until it does,
+-- | since a server that gives permissions gives them to it.
+founder :: forall o m. MonadAff m => H.HalogenM State Action () o m (Either Trouble Entry)
+founder = do
+  home <- reload
+  server <- H.gets _.server
+  stored "founder" >>= case _ of
+    Just entry | entry.server == server -> pure (Right entry)
+    _ -> do
+      tag <- liftEffect randomHex
+      r <- liftAff $
+        ask
+          ( "ask" := "identity"
+              ~> "secrets" := home.secrets
+              ~> "tag" := tag
+              ~> "group" := jsonNull
+              ~> jsonEmptyObject
+          )
+          >>>= (pure <<< decoded)
+      case r of
+        Left t -> pure (Left t)
+        Right (made :: { identity :: String, event :: Json, signed :: String }) -> do
+          let
+            entry =
+              { server
+              , group: made.identity
+              , identity: made.identity
+              , tag
+              , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing, sent: false }
+              }
+          keep "founder" (encodeJson entry)
+          pure (Right entry)
+
+-- | Whether this person can create a group here. Asked only when it is shown.
+lookForFounding :: forall o m. MonadAff m => Handler o m
+lookForFounding = do
+  st <- H.get
+  when (isNothing st.group && not (Array.null st.home.secrets)) $
+    founder >>= case _ of
+      Left t -> failed t
+      Right entry -> do
+        r <- liftAff $ map (_ >>= parsed) (request (Browser.get "/new-groups")) >>>= \(how :: { contact :: Maybe String }) ->
+          map (_ >>= parsed) (request (Browser.get ("/new-groups/" <> entry.identity))) >>>= \(may :: { allowed :: Boolean }) ->
+            pure (Right { contact: how.contact, allowed: may.allowed, founder: entry })
+        either failed (\f -> H.modify_ _ { founding = Just f }) r
+
+-- | Whether there is a copy on the server.
+lookForCopy :: forall o m. MonadAff m => Handler o m
+lookForCopy = do
+  st <- H.get
+  r <- liftAff (Carry.holder (Home.here st.server st.home))
+  H.modify_ _ { copied = map isJust (hush r) }
+
+money :: Json -> Json
+money event = encodeJson { t: "app", data: event }

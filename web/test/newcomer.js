@@ -7,7 +7,7 @@
 async (page, asking, people, T) => {
   const problems = [];
   const open = page.url();
-  const { card, idle, press, said, visitor, person, create, ask, add, admitted, close } =
+  const { card, again, idle, press, said, visitor, person, create, ask, add, admitted, close, byHand } =
     people(page.context().browser(), new URL(open).origin, T, problems);
   const failed = [];
   const must = async (what, check) => {
@@ -41,6 +41,10 @@ async (page, asking, people, T) => {
     early.p.getByRole("status").getByText(T.letter.notYet).waitFor({ timeout: 3000 }));
 
   const anna = await person("anna");
+  await must("a question does not open its explanation", async () => {
+    for (const line of [T.settings.needsShort, T.settings.silenceShort, T.settings.waitShort])
+      await card(anna, T.entrance.startTitle).getByText(line).click({ timeout: 3000 });
+  });
   for (const [what, text] of [
     ["majority", T.settings.needsHelp],
     ["silence", T.settings.silenceHelp],
@@ -112,7 +116,7 @@ async (page, asking, people, T) => {
   // Somebody asks, is added, and has no money yet
   const bruno = await person("bruno");
   const brunos = await ask(bruno, link);
-  await must("who asks is not told what they will be asked", () => shows(bruno, T.account.outside, T.groups.willBeAsked));
+  await must("who asks is not told what they will be asked", () => shows(bruno, T.invite.waiting, T.groups.willBeAsked));
   await add(anna, brunos, T.adding.noIntroduction);
   await admitted(bruno);
   await must("an empty account does not say how money gets there", () => shows(bruno, T.account.title, T.account.putMoney));
@@ -122,10 +126,25 @@ async (page, asking, people, T) => {
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await must("a purchase with no name is opened", () =>
     anna.p.getByRole("alert").getByText(T.problem.purchaseName).waitFor());
-  await card(anna, T.purchase.openTitle).locator("input").fill("oil");
+  const box = card(anna, T.purchase.openTitle).locator("input");
+  const holds = async (name) => {
+    const value = await box.inputValue();
+    if (value !== name) throw new Error("the box has «" + value + "»");
+  };
+  await box.fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
+  // its card says the name: the box is ready for the next one
+  await must("the name of the purchase just opened stays in its box", () => holds(""));
+  // a name the server refuses stays, to be changed
+  await box.fill("oil");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await must("a name that is refused is taken away", async () => {
+    await anna.p.getByRole("alert").waitFor({ timeout: 2000 });
+    await holds("oil");
+  });
+  await box.fill("");
   await must("the only admin is told to give cash to an admin", () =>
-    shows(anna, "oil", T.missing.emptyAccountOnlyAdmin));
+    anna.p.getByText(T.missing.emptyAccountOnlyAdmin, { exact: true }).waitFor({ timeout: 2000 }));
   await must("nothing says why her name is not among those who give cash", () =>
     shows(anna, T.cash.title, T.account.anotherRecords));
 
@@ -138,7 +157,7 @@ async (page, asking, people, T) => {
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
   await must("an admin with another admin is not told to give them the cash", () =>
-    shows(anna, "oil", T.missing.emptyAccountAdmin));
+    anna.p.getByText(T.missing.emptyAccountAdmin, { exact: true }).waitFor({ timeout: 2000 }));
 
   // Another member's account is short: the one who reads can record more of it
   const short = () => anna.p.getByRole("alert").getByText(T.refusals.memberBalanceTooLow).waitFor({ timeout: 3000 });
@@ -148,11 +167,12 @@ async (page, asking, people, T) => {
   await anna.p.locator("input[name=cash]").fill("500");
   await press(anna, T.cash.title, T.cash.withdraw);
   await must("giving back more than a member has sends the admin to another admin", short);
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   await card(bruno, "oil").locator("input[name^=pledge]").fill("5");
   await press(bruno, "oil", T.purchase.pledge);
-  await press(anna, T.group.title, T.group.readAgain);
+  await again(anna);
   await press(anna, "oil", T.purchase.accept);
+  await card(anna, "oil").locator("summary").click();
   await card(anna, "oil").locator("input[name^=accepted]").fill("500");
   await press(anna, "oil", T.purchase.changeThis);
   await must("raising a pledge past a member's account sends the buyer to another admin", short);
@@ -162,14 +182,14 @@ async (page, asking, people, T) => {
   await add(anna, await ask(carla, link), T.adding.noIntroduction);
   await admitted(carla);
   await press(carla, T.group.title, T.group.copyIdentifier);
-  await press(carla, T.group.title, T.group.leave);
+  await press(carla, T.group.leaveTitle, T.group.leave);
   await must("the answer to the last button stays when the next is pressed", () =>
     gone(carla.p.getByRole("status"), "still there"));
   await must("an empty account is said to go to the common fund", async () => {
-    await shows(carla, T.group.title, T.group.leavingNothing);
-    await gone(card(carla, T.group.title).getByText(T.group.leaving(T.amount(0))), "said");
+    await shows(carla, T.group.leaveTitle, T.group.leavingNothing);
+    await gone(card(carla, T.group.leaveTitle).getByText(T.group.leaving(T.amount(0))), "said");
   });
-  await press(carla, T.group.title, T.group.leaveNow);
+  await press(carla, T.group.leaveTitle, T.group.leaveNow);
   await said(carla, T.done.left);
   await must("who has left is shown a request to come back", async () => {
     await shows(carla, T.account.outside, T.groups.notAdded);
@@ -179,6 +199,7 @@ async (page, asking, people, T) => {
 
   // and comes back by the identifier that screen gives to copy
   await must("who has left cannot be added again by their identifier", async () => {
+    await byHand(anna);
     await anna.p.locator("input[name=add]").fill(carla.id);
     await press(anna, T.members.title, T.members.add);
     await press(anna, T.members.title, T.adding.add);

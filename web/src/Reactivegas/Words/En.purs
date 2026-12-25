@@ -27,6 +27,37 @@ en =
       , button: "Create my identity"
       , already: "I already have an identity"
       }
+  , invite:
+      { somebody: "Invite somebody"
+      , invited: "You are invited to a group"
+      , invitedTo: \group -> "You are invited to " <> group
+      , invitedBy: \by -> by <> " invites you."
+      , explain: "A purchasing group that buys together and keeps its accounts here. Only its members can read them."
+      , yourName: "Your name"
+      , ask: "Ask to join"
+      , askOne: \by -> "Ask " <> by <> " to let you in"
+      , member: "I am a member already"
+      , send: "Send the request"
+      , sendAgain: "Send it again"
+      , waiting: "Waiting to be added"
+      , waitingFor: \by -> "Waiting for " <> by
+      , waitingHow: "Once your request reaches an admin, they add you with one press. This page opens the group by itself when it is done."
+      , waitingFrom: \by -> "One press adds you once your request reaches an admin: if " <> by <> " is not one, they can send it on. This page opens the group by itself when it is done."
+      , invitationText: "Join our group on Reactivegas:"
+      , requestText: \who -> who <> " asks to be added to the group:"
+      , claims: \who -> "The link says this is " <> who <> ". It proves nothing: check the first characters of the identifier with them."
+      , sent: "Sent."
+      , copied: "The link is copied: paste it into a message."
+      , select: "Copy this link and send it in a message:"
+      , notWhole: "This link is not whole: ask for it again, and open all of it."
+      , onlyAdmin: "Only an admin of the group can add somebody. Send this request on to one."
+      , elsewhere: "This browser is not in the group. If you are one of its admins, open this link in the browser where you use the group."
+      , unproven: "The names come from whoever wrote the link. Ask only if you know who sent it to you."
+      , already: "This person is in the group already."
+      , byHandAdd: "Add somebody by their request or identifier"
+      , byHandSend: "Send the request by hand"
+      , recognised: "Be recognised by the people of another group"
+      }
   , identity:
       { title: "Your identity"
       , whereIt: "It is in this browser, for this address. Clearing the browser's data loses it, and an admin of each group must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
@@ -35,6 +66,9 @@ en =
       , copyUnknown: "The server did not say whether there is a copy."
       , mayLose: "A browser can also lose it by itself: Safari deletes it after seven days of using Safari without opening this page. To be safe, save it to a file or leave a copy on the server."
       , lockedHow: "The file and the copy are locked with a password, here in your browser. Whoever gets the file, or the data of the server, can try passwords on it for as long as they like and you would not know: a short password is found, several random words are not. Nobody can recover a forgotten password."
+      , onlyHere: "Your identity is only in this browser. If the browser loses it, an admin of each group has to add you again. To be safe, save it to a file, leave a copy on the server, or both."
+      , choose: "Both are locked with a password you choose here. Nobody can recover it, and a short one can be guessed."
+      , about: "What to know about it"
       , password: "Password"
       , again: "The same password again"
       , writeDown: "Write these six words down, in this order. They are your password:"
@@ -71,14 +105,13 @@ en =
       , askTitle: "Ask to join a group"
       , askExplain: "Write the identifier of the group, as one of its members gives it to you."
       , ask: "Ask to join"
-      , joinTitle: "Join this group"
-      , joinExplain: "You are not in this group. Ask to join it: the page writes a request that you send to one of its admins."
       , introduceBy: "A group of yours whose members should recognise you"
       , introduceNone: "none"
       , introduceNote: "The admins of the new group who are also in that one see that it is you. To them, the two identifiers are then one person."
       , member: "you are a member"
       , elsewhere: \address -> "on " <> address
       , notMember: "you are not a member"
+      , here: "you are here"
       , unsent: "not sent to the server yet"
       , name: "A name for this group, only you see it"
       , yourIdentifier: "Your identifier in this group:"
@@ -129,12 +162,12 @@ en =
       , subject: \name -> "A new Reactivegas group: " <> name
       }
   , settings:
-      { needs: "A purchase needs, of the active admins, a yes from"
-      , moreThanHalf: "more than half"
-      , twoThirds: "at least two thirds"
-      , everyone: "all of them"
-      , silence: "Days without signing before an admin stops counting"
-      , wait: "Days a decision waits when it passes only because someone is silent"
+      { needs: "Who must agree before a purchase is paid?"
+      , moreThanHalf: "More than half"
+      , twoThirds: "Two thirds"
+      , everyone: "Everyone"
+      , silence: "When does a quiet admin stop counting?"
+      , wait: "How long do they have to come back?"
       , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. With five active admins, more than half is three, at least two thirds is four, everyone is five."
       , electionTime: \time -> "If every admin goes silent, members have " <> time <> " to approve an election."
       , electionNever: "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: give more days to silence than to waiting."
@@ -144,6 +177,12 @@ en =
       , aPurchaseNeeds: \part -> "A purchase needs " <> part <> " of the active admins."
       , silentAfter: \time -> "An admin stops counting after " <> time <> " without signing."
       , silentWaits: \time -> "A decision that passes only because someone is silent waits " <> time <> " from the first signature after the silence."
+      , needsShort: "Counted among the admins who are active."
+      , silenceShort: "After this long without signing anything in the group."
+      , waitShort: "Before a decision passes without them."
+      , other: "Other"
+      , days: "Days"
+      , now: \time -> "Now: " <> time
       }
   , account:
       { title: "Your account"
@@ -153,10 +192,11 @@ en =
       , youOwed: \cash -> "You paid " <> cash <> " from your own pocket for the group."
       , putMoney: "To have money on your account, give cash to an admin: they record it here."
       , anotherRecords: "Your own cash is recorded by another admin: nobody records their own."
-      , secondAdmin: "You are the only admin. To have a second one, open a member's line under Members, press Propose as admin, then Approve under Proposals."
+      , secondAdmin: "You are the only admin. To have a second one, in Group open a member's line under Members, press Propose as admin, then Approve under Proposals."
       , silent: "You have been silent: you do not count in votes until you press I am here."
       , present: "I am here"
-      , chooseAdmin: "Every admin is silent, so the members can choose a new one: open a member's line below and propose them."
+      , presentTitle: "You are not counted"
+      , chooseAdmin: "Every admin is silent, so the members can choose a new one: open a member's line under Members, in Group, and propose them."
       }
   , purchase:
       { openTitle: "Open a purchase"
@@ -244,6 +284,7 @@ en =
       , voteOver: \yes -> "This vote is over: the answer was " <> (if yes then "yes" else "no") <> "."
       , voting: "An admin has already asked for this vote."
       , returned: "This share has already been returned."
+      , rules: "The group's rules have changed meanwhile. Nothing was signed."
       }
   , proposals:
       { title: "Proposals"
@@ -305,11 +346,9 @@ en =
   , rules:
       { title: "Rules"
       , changed: "The rules have changed since you last signed anything."
-      , change: "An admin changes the rules from the command line, with:"
-      , choices: "--majority takes more-than-1/2 (more than half), at-least-2/3 (at least two thirds) or at-least-1/1 (all of them); --silence and --wait take a time, such as 14d or 3d."
-      , identity: "The command line needs your identity first: save it to a file, under Your identity, and load it there with:"
-      , how: "How to take your identity to the command line"
-      , howAt: "https://paolino.github.io/reactivegas/usage/#your-identity-in-more-than-one-place"
+      , change: "Change the rules"
+      , voted: "The admins vote on a change."
+      , propose: "Propose the change"
       }
   , unproven:
       { comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
@@ -327,6 +366,7 @@ en =
       , readAgain: "Read again"
       , another: "Another group"
       , leave: "Leave the group"
+      , leaveTitle: "You in this group"
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."
       , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: if you leave, it is taken out of the common fund. Hand it to another admin first."
       , leavingOwed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you leave, it stays in the common fund. Have another admin hand you the cash first."
@@ -346,7 +386,7 @@ en =
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
       , emptyAccount: "Your account is empty: give an admin some cash before you pledge."
       , emptyAccountAdmin: "Your account is empty: give some cash to another admin, who records it, before you pledge."
-      , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (their line under Members, then Approve under Proposals) and give your cash to them."
+      , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (in Group: their line under Members, then Approve under Proposals) and give your cash to them."
       , nobodyElse: "There is nobody else to take cash from or give it to: add a member first."
       , nothingHeld: "No other member has money on their account, so there is no cash to give back."
       }
@@ -400,7 +440,7 @@ en =
       , title: "This group has moved"
       , gone: \address -> "It goes on at " <> address <> ". Nothing more is recorded here."
       , openThere: "Open the group there"
-      , takeIdentity: "This browser keeps your identity for this address only. Save it to a file, under Your identity below, and open that file at the new address. A copy left on this server stays on this server."
+      , takeIdentity: "This browser keeps your identity for this address only. Save it to a file, under Your identity, in You, and open that file at the new address. A copy left on this server stays on this server."
       , notThereYet: "If the new server does not have the group yet, somebody starts it there: download the whole group here, open the new address and choose Start a group from its file."
       , startTitle: "Start a group from its file"
       , startExplain: "For a group whose admins moved it to this address: choose the file downloaded after their vote."
@@ -427,6 +467,17 @@ en =
       , wentOn: "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
       , before: \day -> "You have read this group before, up to " <> day <> ": if nobody removed you, the server has lost actions you had seen. Whoever runs the server, or another member, may have them."
       }
+  , parts:
+      { title: "Parts of the group"
+      , purchases: "Purchases"
+      , money: "Money"
+      , group: "Group"
+      , you: "You"
+      , waiting: \n -> if n == 1 then "one thing needs you" else show n <> " things need you"
+      , needsYou: "Needs you"
+      , yourMoney: "your money"
+      , nothingOpen: "No purchase is open."
+      }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
       , purchaseName: "Write a name for the purchase."
@@ -448,6 +499,7 @@ en =
       , groupNeeded: "Write the identifier of the group."
       , nothingToKeep: "There is nothing to keep yet: create a group, or ask to join one, first."
       , notSynced: \why -> "The list of your groups on the server could not be brought up to date: another browser of yours may not see all of them. " <> why
+      , unanswered: "The server does not answer now: what you see may no longer be the latest."
       , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."
@@ -511,7 +563,7 @@ en =
       , signerNotAdmin: "Only an admin can do this. Ask one."
       , signerNotReferente: "Only the admin who opened the purchase can do this. Ask them."
       , signerNotOwner: "Only the member who made the pledge can do this."
-      , signerIsSubject: "You cannot do this on yourself: ask another admin. If you are the only one, make a member an admin from their line under Members."
+      , signerIsSubject: "You cannot do this on yourself: ask another admin. If you are the only one, make a member an admin from their line under Members, in Group."
       , purchaseExists: "A purchase with this name is already open. Choose another name."
       , noSuchPurchase: "There is no open purchase with this name. Read the group again."
       , noSuchPledge: "There is no such pledge in the purchase. Read the group again."

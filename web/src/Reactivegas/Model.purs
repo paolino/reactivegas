@@ -49,6 +49,8 @@ type Settings =
   { silence :: Number
   , wait :: Number
   , threshold :: { t :: String, num :: Int, den :: Int }
+  -- | The version of the money rules, when it is not the first
+  , rules :: Maybe Int
   }
 
 type Change =

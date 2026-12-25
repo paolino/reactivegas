@@ -1,0 +1,169 @@
+-- | Coming into a group by links: what somebody invited sees, what they see
+-- | while they wait, what is seen by who opens their request, and what a link
+-- | does when it is opened.
+module Reactivegas.Page.Joining
+  ( Opened
+  , arrive
+  , askerCard
+  , groupOf
+  , invitedCard
+  , meetInviter
+  , passRequest
+  , readLink
+  , remember
+  , waitingCard
+  ) where
+
+import Prelude
+
+import Control.Alt ((<|>))
+import Data.Argonaut.Encode (encodeJson)
+import Data.Array as Array
+import Data.Foldable (for_, traverse_)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
+import Data.String as String
+import Effect (Effect)
+import Effect.Aff.Class (class MonadAff)
+import Effect.Class (liftEffect)
+import Foreign.Object as Object
+import Halogen as H
+import Halogen.HTML as HH
+import Reactivegas.Browser as Browser
+import Reactivegas.Home (Entry)
+import Reactivegas.Home as Home
+import Reactivegas.Invitation (Link(..), Request)
+import Reactivegas.Invitation as Invitation
+import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong)
+import Reactivegas.Page.Members (whoAsks)
+import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, reload, rename, stored, working)
+
+-- | What the address said when it was read: a link, or one that is not whole.
+type Opened = { cut :: Boolean, link :: Maybe Link }
+
+-- | What the address says, read once: only the group stays in it.
+readLink :: Effect Opened
+readLink = do
+  address <- Browser.pageAddress
+  let written = maybe "" (\at -> String.drop at address) (String.indexOf (String.Pattern "#") address)
+  link <- Invitation.take
+  pure { cut: String.length written > 1 && isNothing link, link }
+
+groupOf :: Link -> String
+groupOf = case _ of
+  Invited i -> i.group
+  Asking r -> r.group
+
+-- | Keep what an invitation says of its group, for when the page is opened
+-- | again.
+remember :: forall o m. MonadAff m => Opened -> Handler o m
+remember { link } = case link of
+  Just (Invited i) | isJust i.name || isJust i.by -> do
+    kept :: Maybe Joining <- stored ("joining:" <> i.group)
+    home <- reload
+    server <- liftEffect Browser.origin
+    -- Who is in already meets nobody by an invitation; who has asked and
+    -- waits is not in yet
+    let
+      isIn = maybe false (\e -> isNothing (e.pending >>= _.request)) (Home.entryOf server i.group home)
+      from = if isIn then Nothing else i.from
+    keep ("joining:" <> i.group) (encodeJson { name: i.name, by: i.by, from, who: kept >>= _.who })
+  _ -> pure unit
+
+-- | Once the group opens, who invited is called by the name their invitation
+-- | gave, if they are a member of it and no name is kept for them.
+meetInviter :: forall o m. MonadAff m => Handler o m
+meetInviter = do
+  st <- H.get
+  for_ st.loaded \l -> for_ st.joining \joining -> for_ joining.from \from -> when (st.group == Just l.group) do
+    for_ joining.by \name ->
+      when (Array.elem from l.view.members && not (Object.member from st.names)) (rename from name)
+    let met = joining { from = Nothing }
+    keep ("joining:" <> l.group) (encodeJson met)
+    H.modify_ _ { joining = Just met }
+
+-- | What a link asks for, once its group is in view. Opening only shows: who
+-- | a request is about is added by a press.
+arrive :: forall o m. MonadAff m => Opened -> Handler o m
+arrive { cut, link } = do
+  case link of
+    Just (Asking r) -> do
+      H.modify_ _ { part = Group, asked = Just r, adding = Nothing }
+      working (whoAsks r.who r.request)
+    _ -> pure unit
+  when cut do
+    -- the address goes back to what is in view
+    H.gets _.group >>= traverse_ (liftEffect <<< Browser.setAddressGroup)
+    complain _.invite.notWhole
+
+-- | Pass on a request to be added, to whoever can add.
+passRequest :: forall o m. MonadAff m => Request -> Handler o m
+passRequest r = do
+  st <- H.get
+  mine <- inView
+  let
+    known i = String.take 10 i
+    who = r.who <|> map (known <<< _.identity) st.adding <|> map (known <<< _.identity) mine
+  passOn (maybe "" st.words.invite.requestText who) \page -> Invitation.asking page r
+
+-- | What somebody sees who is invited: the group and who invites, as the link
+-- | says them, and one button to ask.
+invitedCard :: forall m. State -> Array (Html m) -> Array (Html m) -> Html m
+invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo (st.joining >>= _.name)) $
+  maybe [] (\inviter -> [ HH.p_ [ HH.text (w.invite.invitedBy inviter) ] ]) by
+    <>
+      [ slot if isJust by || isJust (st.joining >>= _.name) then [ note w.invite.unproven ] else []
+      , note w.invite.explain
+      , field st "your-name" w.invite.yourName
+      , slot if Array.null introduce then [] else [ folded w.invite.recognised introduce ]
+      , row [ strong st Join (maybe w.invite.ask w.invite.askOne by) ]
+      ]
+    <> after
+  where
+  w = st.words
+  by = st.joining >>= _.by
+
+-- | What somebody sees who has asked, until they are added.
+waitingCard :: forall m. State -> Entry -> String -> Html m
+waitingCard st entry asked = card (maybe w.invite.waiting w.invite.waitingFor by)
+  [ HH.p_ [ HH.text (maybe w.invite.waitingHow w.invite.waitingFrom by) ]
+  , row [ strong st (PassRequest { group: entry.group, request: asked, who: st.joining >>= _.who }) w.invite.sendAgain ]
+  , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
+  , note w.groups.willBeAsked
+  , note w.groups.yourIdentifier
+  , HH.code [ cls "mine" ] [ HH.text entry.identity ]
+  , folded w.invite.byHandSend
+      [ note w.groups.sendRequest
+      , HH.code [ cls "request" ] [ HH.text asked ]
+      , row [ button st (Copy _.done.requestCopied asked) w.groups.copyRequest ]
+      ]
+  , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
+  ]
+  where
+  w = st.words
+  by = st.joining >>= _.by
+
+-- | What is shown to who opens a request link: an admin adds with a press,
+-- | anybody else is told that only an admin does, and can pass the link on.
+askerCard :: forall m. State -> { members :: Array String, admin :: Boolean } -> Array (Html m)
+askerCard st reader = case st.asked, st.adding of
+  Just asked, Just a -> Array.singleton $ card w.adding.who $
+    maybe [] (\name -> [ HH.p_ [ HH.text (w.invite.claims name) ] ]) a.claimed <>
+      if Array.elem a.identity reader.members then [ note w.invite.already ]
+      else if reader.admin then
+        [ HH.code_ [ HH.text a.identity ]
+        -- the name in the link has asked for the same check already
+        , slot if isJust a.claimed && a.shown w == w.adding.noIntroduction then [] else [ HH.p_ [ HH.text (a.shown w) ] ]
+        , row [ strong st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]
+        ]
+      else
+        -- a messaging app may open a link in a window that is in no group
+        [ slot if Array.null reader.members then [ HH.p_ [ HH.text w.invite.elsewhere ] ] else []
+        , note w.invite.onlyAdmin
+        , HH.code_ [ HH.text a.identity ]
+        , row [ strong st (PassRequest asked) w.invite.send, button st NotAdd w.adding.notNow ]
+        , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
+        ]
+  _, _ -> []
+  where
+  w = st.words

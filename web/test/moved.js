@@ -4,15 +4,14 @@
 // a page of a browser that has opened the server's address.
 async (page, people, T) => {
   const problems = [];
-  const { card, press, said, person, create, join, close } =
+  const { card, again, press, said, person, create, join, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
   const same = (got, want, what) => check(JSON.stringify(got) === JSON.stringify(want), what + ": " + JSON.stringify(got) + " instead of " + JSON.stringify(want));
   const signed = (cents) => (cents > 0 ? "+" : "") + T.amount(cents);
-  const again = (w) => press(w, T.group.title, T.group.readAgain);
-  const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
+    const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
   const call = async (w, who, name) => {
     const r = row(w, who.id.slice(0, 10));
     await r.locator("summary").click();
@@ -60,6 +59,7 @@ async (page, people, T) => {
   await said(anna, T.done.paid(T.amount(2500)));
   await purchase("flour", "2");
   // the buyer changes what was accepted: the line says who did
+  await card(anna, "flour").locator("summary").click();
   await anna.p.locator(`input[name="accepted-flour-${bruno.id}"]`).fill("3");
   await press(anna, "flour", T.purchase.changeThis);
   await said(anna, T.done.pledgeChanged);
