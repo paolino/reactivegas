@@ -199,7 +199,7 @@ model and the program differ here:
 | Subject | Program | Lean model |
 | --- | --- | --- |
 | Group rules | those of kelgroups at `92ac6b7`, where the server reads what members write and refuses what the money rules refuse | those of kelgroups at `9975c95`, where only members read it |
-| A step the compared histories mark refused | the server refuses it | the writer's own program would not have signed it; the server would have recorded it |
+| A step the compared histories mark refused | the server refuses it | either the group rules refuse it, and nothing is recorded, or only the money rules do: then the writer's own program would not have signed it, and the server would have recorded it |
 | What a member's program makes of the history | the server reads it, so there is no such reading | leaves out the encryption, and that an action counts only if its signer saw the same state as the reader |
 | Size of an amount | above 1,000,000,000,000 it is refused | no upper limit |
 | Sharing out the common fund | a share that was voted is paid | one more check can refuse it; the compared histories set it to allow every share |
