@@ -50,11 +50,9 @@ async (page, people, T) => {
   const shows = card(carla, T.unproven.title);
   check((await shows.count()) === 0, "something does not count in a group where all does");
   await carla.p.addInitScript((by) => {
-    const decode = TextDecoder.prototype.decode;
-    TextDecoder.prototype.decode = function (...given) {
-      return decode.apply(this, given).replace('"notCounted":[]', () =>
-        '"notCounted":' + JSON.stringify(["notReadable", "sawOther", "againstTheRules"].map((why) => ({ by, time: 0, why }))));
-    };
+    const parse = JSON.parse;
+    JSON.parse = (text, ...more) => parse(String(text).replace('"notCounted":[]', () =>
+        '"notCounted":' + JSON.stringify(["notReadable", "sawOther", "againstTheRules"].map((why) => ({ by, time: 0, why })))), ...more);
   }, bruno.id);
   await again(carla);
   for (const why of ["notReadable", "sawOther", "againstTheRules"])
