@@ -73,7 +73,8 @@ let
     };
     // No more journeys run at once than there are cores to carry their pages: a
     // wait for the page is then about the page, not about the queue for a core.
-    const atOnce = Math.max(2, require("os").availableParallelism());
+    // Firefox and WebKit work several times slower on a password: half as many
+    const atOnce = Math.max(2, Math.floor(require("os").availableParallelism() / (engine === "chromium" ? 1 : 2)));
     // All of them end before the browsers close: a failure is told as it was
     const inTurn = async (journeys) => {
       const ended = [];
