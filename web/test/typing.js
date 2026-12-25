@@ -100,6 +100,17 @@ async (page, people, T) => {
     press(anna, "salt", T.purchase.cancel));
   if ((await card(bruno, "salt").count()) !== 0) failed.push("the cancelled purchase is still shown");
 
+  // anna types the next purchase's name while the one before is on its way
+  const box = card(anna, T.purchase.openTitle).locator("input");
+  const opening = await holding(anna, "**/groups/*");
+  await box.fill("jam");
+  await card(anna, T.purchase.openTitle).getByRole("button", { name: T.purchase.open, exact: true }).click();
+  await box.fill("figs");
+  await opening();
+  await card(anna, "jam").waitFor();
+  const typed = await box.inputValue();
+  if (typed !== "figs") failed.push("a name typed while a purchase is opened: the box has «" + typed + "»");
+
   await close();
   if (problems.length) failed.push(...problems);
   if (failed.length) throw new Error("typing: " + failed.join("\n"));

@@ -4,7 +4,7 @@
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, ask, close } =
+  const { card, again, idle, press, said, person, ask, answer, close } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("parts: " + what);
@@ -28,9 +28,7 @@ async (page, people, T) => {
   // Anna starts a group and is in it, before its purchases
   const anna = await person("anna"), bruno = await person("bruno");
   check((await bar(anna).count()) === 0, "there is a bar before there is a group");
-  await anna.p.locator("select[name=majority]").selectOption("moreThanHalf");
-  await anna.p.locator("input[name=silence]").fill("14");
-  await anna.p.locator("input[name=wait]").fill("3");
+  await answer(anna);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await bar(anna).waitFor();
   const link = anna.p.url();
