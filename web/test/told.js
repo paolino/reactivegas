@@ -116,6 +116,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   await follow(bruno, oil);
   await press(bruno, "beans", T.vote.yes);
   await follow(anna, oil);
+  await card(anna, "beans").locator("summary").click();
   await card(anna, "beans").locator("input[name^=accepted]").fill("23");
   await press(anna, "beans", T.purchase.changeThis);
   await must("the buyer is not told the total is not the one voted", () =>

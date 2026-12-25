@@ -124,7 +124,6 @@ async (page, T) => {
   await press(phone, mine, T.identity.replace);
   await said(phone, T.done.keyReplaced);
   await quiet(phone, "the key replaced in the copy too");
-  await again(computer);
   await donate(computer);
   await refused(computer, T.refusals.notProven);
   await unfold(computer);
