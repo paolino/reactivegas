@@ -89,11 +89,11 @@ entriesKept = Browser.under "group:" <#> \all ->
 
 read :: Effect Home
 read = do
-  secrets <- map snd <$> secretsKept
+  numbered <- secretsKept
   entries <- map _.entry <$> entriesKept
-  filed <- map _.key <$> Browser.under "filed:"
-  copied <- map _.key <$> Browser.under "copied:"
-  pure { secrets, entries, filed, copied }
+  filed <- marked "filed:" numbered
+  copied <- marked "copied:" numbered
+  pure { secrets: map snd numbered, entries, filed, copied }
 
 -- | Keep these secrets too, after the ones here, in the order given.
 addSecrets :: Array String -> Effect Unit
@@ -103,13 +103,23 @@ addSecrets new = for_ new \s -> do
     let next = 1 + Array.foldl max 0 (map fst old)
     Browser.save ("secret:" <> s) (show next)
 
--- | These secrets are in a file.
+-- | These secrets, already kept here, are in a file.
 addFiled :: Array String -> Effect Unit
-addFiled = traverse_ \s -> Browser.save ("filed:" <> s) "1"
+addFiled = mark "filed:"
 
--- | These secrets are in a copy on the server.
+-- | These secrets, already kept here, are in a copy on the server.
 addCopied :: Array String -> Effect Unit
-addCopied = traverse_ \s -> Browser.save ("copied:" <> s) "1"
+addCopied = mark "copied:"
+
+-- A mark names a secret by its number, so that the secret itself is stored in
+-- one place only
+mark :: String -> Array String -> Effect Unit
+mark prefix secrets = secretsKept >>= traverse_ \(Tuple number secret) ->
+  when (Array.elem secret secrets) $ Browser.save (prefix <> show number) "1"
+
+marked :: String -> Array (Tuple Int String) -> Effect (Array String)
+marked prefix numbered = Browser.under prefix <#> \marks ->
+  map snd $ Array.filter (\(Tuple number _) -> Array.any (\m -> m.key == show number) marks) numbered
 
 -- | Keep an identity, or what is new about one already here.
 keep :: Entry -> Effect Unit

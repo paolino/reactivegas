@@ -47,6 +47,16 @@ async (page, T) => {
     throw new Error(when + ": the page still says that the browser can lose the identity");
   });
 
+  // whoever one day removes an identity from a browser removes it in one place
+  const storedOnce = async (p, when) => {
+    const [held, again] = await p.evaluate(() => {
+      const all = Object.keys(localStorage).map((name) => name + " " + localStorage.getItem(name)).join("\n");
+      const secrets = Object.keys(localStorage).filter((name) => name.startsWith("secret:")).map((name) => name.slice(7));
+      return [secrets.length, secrets.filter((secret) => all.split(secret).length > 2).length];
+    });
+    check(held > 0 && again === 0, when + ": of " + held + " secrets, " + again + " are stored more than once");
+  };
+
   const computer = await visit(url);
   await press(computer, T.join.title, T.join.button);
   await warns(computer, "a new identity");
@@ -75,6 +85,8 @@ async (page, T) => {
   await open(phone, first, " anna", words);
   await said(phone, T.done.identityHere);
   await quiet(phone, "opened from the copy");
+  await storedOnce(phone, "opened from the copy");
+  await storedOnce(computer, "a copy left");
   await donate(phone);
   await said(phone, T.done.donated);
   await press(computer, T.group.title, T.group.readAgain);
@@ -268,6 +280,7 @@ async (page, T) => {
   await warns(solo.p, "the key replaced after the file");
   await saving();
   await quiet(solo.p, "the new key saved to a file");
+  await storedOnce(solo.p, "two keys saved to a file");
 
   for (const p of [computer, phone, tablet, next, last, solo.p, fox.p]) await p.context().close();
   return "one identity, by the server and by a file";
