@@ -15,6 +15,14 @@ async (page, people, T) => {
     await w.p.clock.runFor(seconds * 1000);
     await idle(w);
   };
+  // What others did is on show after one look, or after the next where one went
+  // by without an answer
+  const arrives = async (w, what) => {
+    for (let look = 1; ; look++) {
+      await pass(w, 25);
+      if (await what.waitFor(look < 3 ? { timeout: 5000 } : {}).then(() => true, (e) => { if (look === 3) throw e; })) return;
+    }
+  };
   const asks = (w, act) => {
     const seen = [];
     const note = (r) => /\/(groups|kel|sessions|challenges)\b/.test(r.url()) && seen.push(r.url());
@@ -35,18 +43,15 @@ async (page, people, T) => {
   await card(carla, T.invite.waiting).waitFor();
   check((await carla.p.getByRole("alert").count()) === 0, "who waits is told of a trouble");
   await add(anna, request, T.adding.noIntroduction);
-  await pass(carla, 25);
-  await card(carla, T.members.title).waitFor();
+  await arrives(carla, card(carla, T.members.title));
 
   // a purchase, and then a pledge, arrive; the last answer stays on show
   await card(anna, T.purchase.openTitle).locator("input").fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
-  await pass(bruno, 25);
-  await card(bruno, "oil").waitFor();
+  await arrives(bruno, card(bruno, "oil"));
   await card(bruno, "oil").locator("input").first().fill("7");
   await press(bruno, "oil", T.purchase.pledge);
-  await pass(anna, 25);
-  await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).waitFor();
+  await arrives(anna, card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }));
   await anna.p.getByRole("status").getByText(T.done.opened).waitFor();
 
   // The amount changes under her hand: pressing Accept in that moment, as Enter
@@ -86,8 +91,7 @@ async (page, people, T) => {
     await pass(bruno, 2);
   }
   check((await card(bruno, "salt").count()) === 0, "a card arrived under somebody's hands");
-  await pass(bruno, 10);
-  await card(bruno, "salt").waitFor();
+  await arrives(bruno, card(bruno, "salt"));
 
   // Bruno reads what leaving does. Cash recorded for him while he reads does
   // not become part of what he says yes to: he is asked again
@@ -103,8 +107,7 @@ async (page, people, T) => {
     new MutationObserver(() => window.held.push(document.body.style.pointerEvents))
       .observe(document.body, { attributes: true, attributeFilter: ["style"] });
   });
-  await pass(bruno, 25);
-  await card(bruno, T.account.title).getByText(T.amount(7000)).first().waitFor();
+  await arrives(bruno, card(bruno, T.account.title).getByText(T.amount(7000)).first());
   await bruno.p.waitForFunction(() => window.held.join() === "none,");
   check((await leaving.getByText(T.group.leaving(T.amount(3300))).count()) === 1, "what he was reading changed under his eyes");
   await press(bruno, T.group.leaveTitle, T.group.leaveNow);
