@@ -129,7 +129,8 @@ askerCard st reader = case st.asked, st.adding of
       if Array.elem a.identity reader.members then [ note w.invite.already ]
       else if reader.admin then
         [ HH.code_ [ HH.text a.identity ]
-        , HH.p_ [ HH.text (a.shown w) ]
+        -- the name in the link has asked for the same check already
+        , slot if isJust a.claimed && a.shown w == w.adding.noIntroduction then [] else [ HH.p_ [ HH.text (a.shown w) ] ]
         , row [ strong st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]
         ]
       else
