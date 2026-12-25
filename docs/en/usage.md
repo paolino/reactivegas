@@ -623,10 +623,15 @@ active. Anything an admin does in the group in the meantime cancels it.
 `new-key` is not such an action, because it changes the identity and not the
 group.
 
-Choose a silence time longer than the waiting time, by five minutes at least:
-with a shorter one, whoever said yes is silent again when the wait ends, and the
-election never takes effect unless somebody signs meanwhile. The page and
-`group create` or `group change-rules` say so before such times are chosen.
+Choose a silence time well longer than the waiting time. Whoever is proposed must
+still be counting when the wait ends, so the others have to approve within the
+silence time less the waiting time and five minutes, counted from the last thing
+that person did in the group (the proposal, if they proposed themselves). With 30
+days of silence and 3 of waiting that is almost 27 days. Approved later than that,
+the election comes to nothing, unless that person does something in the group again
+while it waits. The page and `group create` or `group change-rules` warn before a
+silence time shorter than the waiting time and five minutes is chosen; one just as
+long is accepted without a word, and leaves the others no time at all.
 
 ## Your keys
 

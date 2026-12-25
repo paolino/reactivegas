@@ -636,11 +636,16 @@ stesso modo. Chi ha proposto approva solo se nessun altro membro è attivo.
 Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla.
 `new-key` non basta, perché cambia l'identità e non il gruppo.
 
-Scegli un tempo di silenzio più lungo di quello di attesa, di almeno cinque
-minuti: con uno più corto, chi ha detto sì è di nuovo in silenzio quando
-l'attesa finisce, e l'elezione non ha mai effetto a meno che qualcuno firmi nel
-frattempo. La pagina e `group create` o `group change-rules` lo dicono prima che
-si scelgano tempi così.
+Scegli un tempo di silenzio molto più lungo di quello di attesa. La persona
+proposta deve contare ancora quando l'attesa finisce: gli altri devono quindi
+approvare entro il tempo di silenzio meno quello di attesa e cinque minuti, contato
+dall'ultima cosa che quella persona ha fatto nel gruppo (la proposta, se si è
+proposta da sé). Con 30 giorni di silenzio e 3 di attesa sono quasi 27 giorni. Se
+l'approvazione arriva più tardi l'elezione non ha effetto, a meno che quella
+persona faccia ancora qualcosa nel gruppo mentre l'elezione aspetta. La pagina e
+`group create` o `group change-rules` avvertono prima che si scelga un silenzio
+più corto dell'attesa più cinque minuti; uno lungo appena così è accettato senza
+dire niente, e non lascia agli altri nessun tempo.
 
 ## Le tue chiavi
 
