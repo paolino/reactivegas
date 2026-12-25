@@ -68,11 +68,23 @@ let
         await Promise.all([...Array(10).keys()].map((n) => run("${reactivegas}/bin/reactivegas",
           ["--home", folder + "/stranger-" + code + (i + n), "join", "--server", open.replace(/\/$/, ""), "--group", group])));
     };
+    // No more journeys run at once than there are cores to carry their pages: a
+    // wait for the page is then about the page, not about the queue for a core.
+    const atOnce = Math.max(2, require("os").availableParallelism());
     // All of them end before the browsers close: a failure is told as it was
-    const all = async (journeys) => {
-      const ended = await Promise.allSettled(journeys);
-      for (const one of ended) if (one.status === "rejected") throw one.reason;
-      return ended.map((one) => one.value);
+    const inTurn = async (journeys) => {
+      const ended = [];
+      let next = 0;
+      const turn = async () => {
+        while (next < journeys.length) {
+          const i = next++, [name, run] = journeys[i], began = Date.now();
+          ended[i] = await run().then((line) => ({ line }), (reason) => ({ reason }));
+          console.log(name + " took " + Math.round((Date.now() - began) / 1000) + " s");
+        }
+      };
+      await Promise.all(Array.from({ length: atOnce }, turn));
+      for (const one of ended) if ("reason" in one) throw one.reason;
+      return ended.map((one) => one.line);
     };
     (async () => {
       // a browser each: two runs sharing one would share its clipboard
@@ -88,31 +100,40 @@ let
           await page.goto(address);
           return page;
         };
-        // the journeys share no group: the same ones in each language, side by side
-        const inLanguage = async (code) => {
-          const words = speaking(code);
-          const done = await all([
-            journey(await visit(open, code), people, words).then((r) => JSON.stringify(r)),
-            carrying(await visit(open, code), words),
-            locked(await visit(open, code), people, words),
-            asking(await visit(onRequest, code), allow, words),
-            moving(await visit(open, code), onRequest, allow, people, words),
-            waiting(await visit(open, code), flood(code), people, words),
-            moved(await visit(open, code), people, words),
-            finishing(await visit(open, code), past, fs.readFileSync("${loader}", "utf8"), sweep, people, words),
-            offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
-            newcomer(await visit(open, code), onRequest, people, words),
-            told(await visit(open, code), onRequest, allow, past, cli, later, people, words),
-            decides(await visit(open, code), past, cli, people, words, speaking("en")),
-            typing(await visit(open, code), people, words),
-            quicker(await visit(open, code), past, people, words, speaking("en")),
-          ]);
-          return done.map((line) => code + ": " + line).join("\n");
+        // Each on a page opened when its turn comes. The journeys share no group,
+        // and each runs once in each language.
+        const journeys = (code) => {
+          const words = speaking(code), loader = fs.readFileSync("${loader}", "utf8");
+          const at = (address) => visit(address, code);
+          return {
+            journey: async () => JSON.stringify(await journey(await at(open), people, words)),
+            carrying: async () => carrying(await at(open), words),
+            locked: async () => locked(await at(open), people, words),
+            asking: async () => asking(await at(onRequest), allow, words),
+            moving: async () => moving(await at(open), onRequest, allow, people, words),
+            waiting: async () => waiting(await at(open), flood(code), people, words),
+            moved: async () => moved(await at(open), people, words),
+            finishing: async () => finishing(await at(open), past, loader, sweep, people, words),
+            offers: async () => offers(await at(open), loader, sweep, people, words),
+            newcomer: async () => newcomer(await at(open), onRequest, people, words),
+            told: async () => told(await at(open), onRequest, allow, past, cli, later, people, words),
+            decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
+            typing: async () => typing(await at(open), people, words),
+            quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
+          };
         };
-        const said = await all([
-          inLanguage("en"),
-          inLanguage("it"),
-          languages(await visit(open, "en"), { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8")),
+        // The longest first, as timed on four cores, so that none is left to
+        // run alone at the end
+        const longest = [
+          "offers", "finishing", "decides", "quicker", "journey", "told", "carrying",
+          "moved", "moving", "newcomer", "waiting", "typing", "locked", "asking",
+        ];
+        const each = { en: journeys("en"), it: journeys("it") };
+        const said = await inTurn([
+          ...longest.flatMap((name) =>
+            ["en", "it"].map((code) => [code + " " + name, async () => code + ": " + await each[code][name]()])),
+          ["languages", async () => languages(await visit(open, "en"),
+            { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8"))],
         ]);
         console.log(said.join("\n"));
       } finally {
@@ -147,7 +168,9 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    timeout 240 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+    # A run takes 330 s on four processors: the limit is twice that, to end a
+    # run that has stopped going forward and not one on a slower machine.
+    timeout 660 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"
   '';
 }
