@@ -7,6 +7,7 @@ module Reactivegas.Page.Joining
   , askerCard
   , groupOf
   , invitedCard
+  , meetInviter
   , passRequest
   , readLink
   , remember
@@ -18,22 +19,24 @@ import Prelude
 import Control.Alt ((<|>))
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Foldable (traverse_)
+import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.String as String
 import Effect (Effect)
 import Effect.Aff.Class (class MonadAff)
 import Effect.Class (liftEffect)
+import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry)
+import Reactivegas.Home as Home
 import Reactivegas.Invitation (Link(..), Request)
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong)
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..))
-import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, stored, working)
+import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, reload, rename, stored, working)
 
 -- | What the address said when it was read: a link, or one that is not whole.
 type Opened = { cut :: Boolean, link :: Maybe Link }
@@ -57,8 +60,27 @@ remember :: forall o m. MonadAff m => Opened -> Handler o m
 remember { link } = case link of
   Just (Invited i) | isJust i.name || isJust i.by -> do
     kept :: Maybe Joining <- stored ("joining:" <> i.group)
-    keep ("joining:" <> i.group) (encodeJson { name: i.name, by: i.by, who: kept >>= _.who })
+    home <- reload
+    server <- liftEffect Browser.origin
+    -- Who is in already meets nobody by an invitation; who has asked and
+    -- waits is not in yet
+    let
+      isIn = maybe false (\e -> isNothing (e.pending >>= _.request)) (Home.entryOf server i.group home)
+      from = if isIn then Nothing else i.from
+    keep ("joining:" <> i.group) (encodeJson { name: i.name, by: i.by, from, who: kept >>= _.who })
   _ -> pure unit
+
+-- | Once the group opens, who invited is called by the name their invitation
+-- | gave, if they are a member of it and no name is kept for them.
+meetInviter :: forall o m. MonadAff m => Handler o m
+meetInviter = do
+  st <- H.get
+  for_ st.loaded \l -> for_ st.joining \joining -> for_ joining.from \from -> when (st.group == Just l.group) do
+    for_ joining.by \name ->
+      when (Array.elem from l.view.members && not (Object.member from st.names)) (rename from name)
+    let met = joining { from = Nothing }
+    keep ("joining:" <> l.group) (encodeJson met)
+    H.modify_ _ { joining = Just met }
 
 -- | What a link asks for, once its group is in view. Opening only shows: who
 -- | a request is about is added by a press.

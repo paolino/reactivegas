@@ -22,8 +22,8 @@ import Data.Maybe (Maybe(..), fromMaybe)
 import Effect (Effect)
 import Effect.Aff (Aff, makeAff, nonCanceler)
 
--- | The group, its name and the name of who invites.
-type Invitation = { group :: String, name :: Maybe String, by :: Maybe String }
+-- | The group, its name, the name of who invites and their identifier in it.
+type Invitation = { group :: String, name :: Maybe String, by :: Maybe String, from :: Maybe String }
 
 -- | The group, the request to be added to it and the newcomer's name.
 type Request = { group :: String, request :: String, who :: Maybe String }
@@ -32,11 +32,11 @@ data Link
   = Invited Invitation
   | Asking Request
 
-foreign import invitationImpl :: String -> String -> String -> String -> String
+foreign import invitationImpl :: String -> String -> String -> String -> String -> String
 foreign import askingImpl :: String -> String -> String -> String -> String
 foreign import readImpl
   :: Maybe Link
-  -> (String -> String -> String -> Maybe Link)
+  -> (String -> String -> String -> String -> Maybe Link)
   -> (String -> String -> String -> Maybe Link)
   -> String
   -> Maybe Link
@@ -48,7 +48,7 @@ foreign import shareImpl
 -- | The link that invites to a group, from the page at this address. Without
 -- | names it is the address as the page writes it for a group.
 invitation :: String -> Invitation -> String
-invitation page i = invitationImpl page i.group (fromMaybe "" i.name) (fromMaybe "" i.by)
+invitation page i = invitationImpl page i.group (fromMaybe "" i.name) (fromMaybe "" i.by) (fromMaybe "" i.from)
 
 -- | The link that asks to be added: the request as the rules wrote it.
 asking :: String -> Request -> String
@@ -58,10 +58,10 @@ asking page r = askingImpl page r.group r.request (fromMaybe "" r.who)
 -- | cut gives nothing, or what of it is still whole: never part of a request.
 read :: String -> Maybe Link
 read = readImpl Nothing
-  (\group name by -> Just (Invited { group, name: named name, by: named by }))
-  (\group request who -> Just (Asking { group, request, who: named who }))
+  (\group name by from -> Just (Invited { group, name: given name, by: given by, from: given from }))
+  (\group request who -> Just (Asking { group, request, who: given who }))
   where
-  named name = if name == "" then Nothing else Just name
+  given text = if text == "" then Nothing else Just text
 
 -- | What the address bar says, read once: the request and the names leave it,
 -- | and the group stays.

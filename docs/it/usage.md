@@ -131,6 +131,8 @@ tuo allo stesso modo, sotto **Questo gruppo**.
 3. Apri il suo link. La pagina va alla parte **Gruppo** e mostra chi chiede: premi
    **Aggiungi la persona**. Aprire il link non aggiunge nessuno.
 4. Chi ha chiesto lascia aperta la pagina: mostra il gruppo appena lo hanno aggiunto.
+   Se l'invito diceva il tuo nome, lo legge sulla tua riga sotto **Membri**; come ogni
+   nome lì, si può cambiare, e nessun altro lo vede.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
 identificativo, che vede sullo schermo. Un link dice quello che ci ha scritto chi

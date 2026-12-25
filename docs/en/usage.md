@@ -127,7 +127,9 @@ own in the same way, under **This group**.
    request as a link, which they send back to you in the same way.
 3. Open their link. The page goes to the **Group** part and shows who asks: press
    **Add them**. Opening the link adds nobody.
-4. They leave their page open: it shows the group once they are added.
+4. They leave their page open: it shows the group once they are added. If the
+   invitation said your name, they read it on your line under **Members**; like any
+   name there, it is theirs to change, and only they see it.
 
 Before adding somebody, ask them to read you the first characters of their
 identifier, which their screen shows. A link says whatever its maker wrote: the

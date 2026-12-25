@@ -32,7 +32,7 @@ import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
 import Reactivegas.Page.Members (askAdd, confirmAdd, invite, membersCard, nameMember, notAdd)
-import Reactivegas.Page.Joining (arrive, askerCard, groupOf, invitedCard, passRequest, readLink, remember, waitingCard)
+import Reactivegas.Page.Joining (arrive, askerCard, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Purchases (askVote, newPurchase, openPurchase, pay, purchaseCard)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
@@ -96,7 +96,7 @@ handleAction :: forall o m. MonadAff m => Action -> Handler o m
 handleAction action = do
   -- the answer to the last button goes when the next one is pressed
   when (pressed action) $ H.modify_ _ { trouble = Nothing, said = Nothing, shown = Nothing }
-  act action *> matchCaption
+  act action *> matchCaption *> meetInviter
   where
   pressed = case _ of
     Start -> false
@@ -322,7 +322,7 @@ askByLink = do
       liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
       void reload
     for_ st.group \g ->
-      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, who })
+      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who })
     askToJoin
   inView >>= traverse_ \entry -> unless (Home.unsent entry) do
     for_ (entry.pending >>= _.request) \request -> do

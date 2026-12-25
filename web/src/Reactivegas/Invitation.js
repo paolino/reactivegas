@@ -18,16 +18,16 @@ const written = (pairs) =>
     .map(([key, value]) => key + "=" + encodeURIComponent(value))
     .join("&");
 
-export const invitationImpl = (page) => (group) => (name) => (by) =>
-  page + "#" + written([["group", group], ["name", tidy(name)], ["by", tidy(by)]]);
+export const invitationImpl = (page) => (group) => (name) => (by) => (from) =>
+  page + "#" + written([["group", group], ["name", tidy(name)], ["by", tidy(by)], ["from", from]]);
 
 export const askingImpl = (page) => (group) => (request) => (who) =>
   page + "#" + written([["group", group], ["request", request], ["who", tidy(who)]]);
 
 // The group comes first: a link cut short loses what follows it
-const known = ["group", "name", "by", "request", "who"];
+const known = ["group", "name", "by", "from", "request", "who"];
 
-// A group is named by a digest, 44 letters
+// A group, and a member of one, is named by a digest, 44 letters
 const identifier = /^[A-Za-z0-9_-]{44}$/;
 
 const marker = "reactivegas-request:";
@@ -56,7 +56,8 @@ export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
     const value = parts.get(key) ?? "";
     return key === cut || value.includes("\uFFFD") ? "" : tidy(value);
   };
-  if (!parts.has("request")) return invited(group)(name("name"))(name("by"));
+  const from = parts.get("from") ?? "";
+  if (!parts.has("request")) return invited(group)(name("name"))(name("by"))(identifier.test(from) ? from : "");
   const request = parts.get("request");
   return whole(request, group) ? asks(group)(request)(name("who")) : nothing;
 };
