@@ -41,3 +41,6 @@ lean_lib KelTraceDriverV1 where
 
 lean_lib MoneyTraces where
   srcDir := "."
+
+lean_lib MoneyRecorded where
+  srcDir := "."

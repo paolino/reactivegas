@@ -205,7 +205,8 @@ the chain and counts for nothing
 A member who writes with the program does not send what the rules refuse:
 `lean:Reactivegas.written` is the production step kept only when the action
 counts. The stored histories, the corpora and the simulator's driver take their
-steps that way.
+steps that way, all but one history made to show what is recorded and counts for
+nothing ([MoneyRecorded.lean](https://github.com/paolino/reactivegas/blob/master/lean/MoneyRecorded.lean)).
 
 The guards of `lean:step`, per event (a responsabile is a member holding an admin
 role, `lean:isResponsabile`):

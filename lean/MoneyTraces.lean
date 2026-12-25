@@ -15,8 +15,9 @@ accounts, cash boxes, purchases, questions, decisions and authorizations.
 Random histories come first; after them the directed ones, each named by the
 case it is there for.
 
-The histories are a writer's: what the money rules refuse is not sent, so it is
-in no chain.
+These histories are a writer's: what the money rules refuse is not sent, so it
+is in no chain. `MoneyRecorded.lean` writes the other case, where it is sent
+all the same.
 
 The one difference from `Reactivegas.written` is the identifier of a proposal: the
 sequence number the generator writes in the action, not a digest.
@@ -165,9 +166,12 @@ def ruleJson : ThresholdRule → Json
   | .atLeast n d => tagged "atLeast" [("num", toJson n), ("den", toJson d)]
   | .moreThan n d => tagged "moreThan" [("num", toJson n), ("den", toJson d)]
 
+/-- The version of the money rules is written only when it is not the first:
+a configuration without it means the first. -/
 def configJson (c : Config) : Json :=
-  Json.mkObj [("silence", toJson c.silence), ("wait", toJson c.wait),
+  Json.mkObj ([("silence", toJson c.silence), ("wait", toJson c.wait),
     ("threshold", ruleJson c.threshold)]
+    ++ (if c.rules == 1 then [] else [("rules", toJson c.rules)]))
 
 def mutationJson : Mutation → Json
   | .remove x => tagged "remove" [("member", toJson (names x))]
@@ -175,7 +179,8 @@ def mutationJson : Mutation → Json
   | .revoke x => tagged "revoke" [("member", toJson (names x))]
   | .elect x => tagged "elect" [("member", toJson (names x))]
   | .configure c => tagged "configure" [("config", configJson c)]
-  | .move a => tagged "move" [("to", toJson a)]
+  -- the model's address is a number, the program's a host name
+  | .move a => tagged "move" [("to", toJson s!"host{a}")]
 
 /-- What somebody signs. -/
 inductive Move where
@@ -858,7 +863,15 @@ def directed : List Directed :=
           ++ answered "x" (.backdonation 3) .dissent
           ++ [ (1, .money "anna" (.backdonate 3))
              , (1, .money "anna" (.backdonate 2))
-             , (1, .money "anna" (.backdonate 2)) ] } ]
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "a group that moves keeps its money"
+    , moves :=
+        pledged
+          ++ [ (1, .group "anna" (.propose (.move 7)))
+             , (1, .group "bruno" (.approve 12))
+               -- moved already: the same move is refused
+             , (1, .group "anna" (.propose (.move 7)))
+             , (1, .money "bruno" (.deposit "carla" 5)) ] } ]
 
 /-- The history, its first step carrying what it shows. -/
 def told (d : Directed) : List Json :=
