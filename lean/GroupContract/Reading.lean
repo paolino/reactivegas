@@ -244,4 +244,45 @@ theorem reading_never_stops
     (reading integration program chain).isSome :=
   Sovereign.Reading.nobody_stops_it _ _ _ _ h
 
+
+/-- **A member's program shows as counted what the history counts, and nothing
+else**: asked about an action with data, after what passed before it. -/
+theorem shown_counted_iff_accepted (before rest : List Action) (action : Action)
+    {data : Nat} (happ : action.payload = .app data) :
+    (Sovereign.Reading.content
+        (opened integration (before ++ action :: rest)) (fun _ => 0)
+        (rulesOf integration)
+        (told integration (stepped integration before action).passed
+          (interpretChain integration before).appFold)
+        (some 0) (some before.length)).2 = .counted
+      ↔ (interpret integration (interpretChain integration before)
+          action).2 = .applied := by
+  have hasked : askedAt integration (before ++ action :: rest) before.length
+      = some ⟨(stepped integration before action).threshold,
+          integration.name action.signer,
+          keyedView integration.name (stepped integration before action).view,
+          data⟩ := by
+    simp only [askedAt, List.getElem?_append_right (Nat.le_refl _),
+      Nat.sub_self, List.getElem?_cons_zero, Option.bind_some,
+      List.take_left', happ]
+  simp only [Sovereign.Reading.content, rulesOf, opened, hasked,
+    Option.bind_some, Option.map_some]
+  unfold interpret
+  dsimp only
+  rw [interpretChain_chain]
+  simp only [happ]
+  cases hdecode : integration.decode data with
+  | none => simp
+  | some event =>
+    cases hoffer : offer integration (interpretChain integration before)
+        action event with
+    | ok next =>
+      have h := hoffer
+      simp only [offer, interpretChain_chain] at h
+      simp [h, hoffer, Except.toOption]
+    | error err =>
+      have h := hoffer
+      simp only [offer, interpretChain_chain] at h
+      simp [h, hoffer, Except.toOption]
+
 end KelGroups

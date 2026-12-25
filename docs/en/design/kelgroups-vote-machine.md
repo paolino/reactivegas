@@ -134,7 +134,10 @@ nothing (`lean:KelGroups.refused_event_counts_nothing`); what they accept counts
 through the chain (`lean:KelGroups.reading`), in the form of kelgroups' own
 reading model (`lean:KelGroups.Sovereign.Reading.read`). A program with the
 application's rules shows the state of the history
-(`lean:KelGroups.reader_with_the_rules`); two programs that agree on the rules
+(`lean:KelGroups.reader_with_the_rules`); about one action it shows that it
+counts exactly when the history counts it
+(`lean:KelGroups.shown_counted_iff_accepted`): a pledge of more than the member
+has is shown as not counted; two programs that agree on the rules
 they share come to the same state and count the same actions
 (`lean:KelGroups.readers_agree`, `lean:KelGroups.readers_count_the_same`); and
 nothing anybody writes stops a program that has every version the chain puts in
