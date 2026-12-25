@@ -507,8 +507,10 @@ The page and `group show` say what a decision still lacks, and what became of on
 that did not take effect.
 
 - A vote on a purchase says how many more yes it needs, who can still vote, and
-  which admins are silent and not counted. When the yes it needs can only come
-  from an admin who said no, it says who, and that the buyer can cancel.
+  which admins are silent and not counted. When those who have not voted are not
+  enough, it says either that a silent admin can still come back and say yes, or,
+  if it cannot pass unless a no is changed, who said no and that the buyer can
+  cancel.
 - A proposal that will take effect with time says when. It waits for nobody.
 - A proposal about somebody who is not in the group any more says that approving
   it changes nothing.

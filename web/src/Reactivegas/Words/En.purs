@@ -187,6 +187,7 @@ en =
       , stillToVote: \names -> "Can still vote: " <> names <> "."
       , notCounted: \names -> "Silent, not counted: " <> names <> "."
       , onlyIfChanged: \names -> "It can pass only if a no is changed: " <> names <> " said no."
+      , silentCanReturn: \names -> "It can still pass if a silent admin comes back and says yes: " <> names <> "."
       , youCanCancel: "You can cancel the purchase."
       , buyerCanCancel: \buyer -> buyer <> ", who opened it, can cancel the purchase."
       }

@@ -9,7 +9,9 @@ it to whoever is waiting.
 -}
 module Reactivegas.Waiting (
     Lacking (..),
+    Shortfall (..),
     lacking,
+    lackingIn,
     Moot (..),
     moot,
     othersDecide,
@@ -26,8 +28,9 @@ import KelGroups.Group (
     thresholdOf,
     viewOf,
  )
-import KelGroups.GroupView (adminCount, admins, hasAdmin, isMember, silentAdmins)
+import KelGroups.GroupView (GroupView, adminCount, admins, hasAdmin, isMember, silentAdmins)
 import KelGroups.Vote.State (Question (..))
+import KelGroups.Vote.Types (Threshold)
 
 -- | What an open vote lacks.
 data Lacking = Lacking
@@ -37,21 +40,51 @@ data Lacking = Lacking
     -- ^ The admins who count and have not voted
     , uncounted :: [Text]
     -- ^ The admins who are silent: their ballots are not read
+    , shortfall :: Maybe Shortfall
+    -- ^ Why the admins who count and have not voted are not enough
     }
     deriving stock (Eq, Show)
 
+-- | Why more yes are missing than the admins who have not voted can give.
+data Shortfall
+    = -- | It cannot pass unless one of these changes their no
+      NoHolds [Text]
+    | -- | These are silent, and can still come back and say yes
+      SilentCanReturn [Text]
+    deriving stock (Eq, Show)
+
 lacking :: Group -> Question -> Lacking
-lacking g Question{questionAssents, questionDissents} =
+lacking g = lackingIn (thresholdOf (threshold (config g))) (viewOf g)
+
+{- | The same, of a question under this rule, among these members. A yes is
+counted as the verdict counts it: unless whoever gave it is a silent admin.
+-}
+lackingIn :: Threshold -> GroupView -> Question -> Lacking
+lackingIn rule view Question{questionAssents, questionDissents} =
     Lacking
-        { missing = if null counting then Nothing else Just (max 0 (needed - yes))
-        , toVote = filter (`notElem` (questionAssents <> questionDissents)) counting
-        , uncounted = silentAdmins view
+        { missing
+        , toVote
+        , uncounted = silent
+        , shortfall =
+            if maybe False (> size toVote) missing
+                then Just (if best < needed (counting <> mayReturn) then NoHolds noes else SilentCanReturn mayReturn)
+                else Nothing
         }
   where
-    view = viewOf g
     counting = admins view
-    needed = fromIntegral (thresholdOf (threshold (config g)) (adminCount view))
-    yes = fromIntegral (length (filter (`elem` counting) questionAssents))
+    silent = silentAdmins view
+    toVote = filter (`notElem` (questionAssents <> questionDissents)) counting
+    yes = size (filter (`notElem` silent) questionAssents)
+    missing = if null counting then Nothing else Just (max 0 (needed counting - yes))
+    -- The most that can be had while nobody changes a no: every silent admin
+    -- who has not said one comes back and says yes, and so does whoever has not
+    -- voted. One who said no may as well stay away: coming back they would only
+    -- raise what is needed
+    mayReturn = filter (`notElem` questionDissents) silent
+    best = yes + size toVote + size mayReturn
+    noes = filter (`elem` (counting <> silent)) questionDissents
+    needed franchise = fromIntegral (rule (fromIntegral (length franchise)))
+    size = fromIntegral . length
 
 -- | Why a proposal can change nothing any more.
 data Moot

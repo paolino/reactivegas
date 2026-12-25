@@ -150,7 +150,7 @@ import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
-import Reactivegas.Waiting (Lacking (..), Moot (..), lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
 
@@ -540,8 +540,18 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
                ]
   where
     past = Movements.historyFrom steps
-    short Lacking{missing, toVote, uncounted} =
-        object ["missing" .= missing, "toVote" .= toVote, "uncounted" .= uncounted]
+    short Lacking{missing, toVote, uncounted, shortfall} =
+        object
+            [ "missing" .= missing
+            , "toVote" .= toVote
+            , "uncounted" .= uncounted
+            , "noHolds" .= case shortfall of
+                Just (NoHolds who) -> who
+                _ -> []
+            , "silentCanReturn" .= case shortfall of
+                Just (SilentCanReturn who) -> who
+                _ -> []
+            ]
     leaving (Departure account cash cancelled pledges) =
         object
             [ "account" .= account

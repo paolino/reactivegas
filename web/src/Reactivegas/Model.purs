@@ -83,7 +83,15 @@ type Stopped =
   }
 
 -- | What an open vote lacks: how many yes, from whom, and who is not counted.
-type Lacking = { missing :: Maybe Int, toVote :: Array String, uncounted :: Array String }
+type Lacking =
+  { missing :: Maybe Int
+  , toVote :: Array String
+  , uncounted :: Array String
+  -- | Whose no holds it, or who is silent and could still make it pass, when
+  -- | those who have not voted are not enough
+  , noHolds :: Array String
+  , silentCanReturn :: Array String
+  }
 
 type Purchase =
   { purchase :: String

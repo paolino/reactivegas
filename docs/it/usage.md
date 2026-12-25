@@ -519,9 +519,10 @@ La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fin
 ha fatto quella che non ha avuto effetto.
 
 - Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
-  responsabili sono in silenzio e non contano. Quando il sì che manca può venire
-  solo da un responsabile che ha detto no, dice chi, e che il referente può
-  annullare.
+  responsabili sono in silenzio e non contano. Quando chi non ha votato non
+  basta, dice che un responsabile in silenzio può ancora tornare e dire sì,
+  oppure, se non può passare senza che un no cambi, chi ha detto no e che il
+  referente può annullare.
 - Una proposta che avrà effetto col tempo dice quando. Non aspetta nessuno.
 - Una proposta su qualcuno che non è più nel gruppo dice che approvarla non cambia
   niente.

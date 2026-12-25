@@ -188,6 +188,7 @@ it =
       , stillToVote: \names -> "Possono ancora votare: " <> names <> "."
       , notCounted: \names -> "In silenzio, non contati: " <> names <> "."
       , onlyIfChanged: \names -> "Può passare solo se un no viene cambiato. Hanno detto no: " <> names <> "."
+      , silentCanReturn: \names -> "Può ancora passare se un responsabile in silenzio torna e dice sì: " <> names <> "."
       , youCanCancel: "Puoi annullare l'acquisto."
       , buyerCanCancel: \buyer -> buyer <> ", che l'ha aperto, può annullare l'acquisto."
       }

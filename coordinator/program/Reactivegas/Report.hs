@@ -36,7 +36,7 @@ import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
-import Reactivegas.Waiting (Lacking (..), Moot (..), lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them.
@@ -93,9 +93,7 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
         ]
     -- what a vote still waits for; whoever opened the purchase it is about
     wanted buyer q =
-        let Lacking{missing, toVote, uncounted} = lacking g q
-            -- more yes are missing than there are admins who have not voted
-            held = maybe False (> fromIntegral (length toVote)) missing && not (null (questionDissents q))
+        let Lacking{missing, toVote, uncounted, shortfall} = lacking g q
             cancels = case buyer of
                 Just who
                     | who == reader -> ["You can cancel the purchase."]
@@ -108,9 +106,10 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
             ]
                 <> ["Can still vote: " <> voters toVote <> "." | not (null toVote)]
                 <> ["Silent, not counted: " <> voters uncounted <> "." | not (null uncounted)]
-                <> if held
-                    then ("It can pass only if a no is changed: " <> voters (questionDissents q) <> " said no.") : cancels
-                    else []
+                <> case shortfall of
+                    Just (NoHolds who) -> ("It can pass only if a no is changed: " <> voters who <> " said no.") : cancels
+                    Just (SilentCanReturn who) -> ["It can still pass if a silent admin comes back and says yes: " <> voters who <> "."]
+                    Nothing -> []
     -- what the group as it is now does not say of this purchase
     moved c =
         [ "The admins voted on " <> money voted <> ". The total is now " <> money total <> "."

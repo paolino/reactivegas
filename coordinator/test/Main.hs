@@ -6,6 +6,7 @@ import MovementsSpec qualified
 import ReadingSpec qualified
 import SentenceSpec qualified
 import Test.Hspec (hspec)
+import WaitingSpec qualified
 
 main :: IO ()
 main = hspec $ do
@@ -14,3 +15,4 @@ main = hspec $ do
     ReadingSpec.spec
     LeanSpec.spec
     SentenceSpec.spec
+    WaitingSpec.spec

@@ -3,9 +3,10 @@
 // the group as it is, cash past what an admin holds is asked twice, and a vote
 // that cannot pass, a share above the fund, quiet admins and somebody coming back
 // say what they are. Run with a page of a browser that has opened the server,
-// the command line as of a while ago, and the words of the page. Every place
-// that says too little is gathered.
-async (page, past, people, T) => {
+// the command line as of a while ago, the words of the page, and those of the
+// page in English, which the command line speaks. Every place that says too
+// little is gathered.
+async (page, past, people, T, E) => {
   const problems = [], failed = [];
   const url = page.url();
   const { card, idle, press, said, follow, person, create, ask, add, admitted, join, close } =
@@ -47,6 +48,18 @@ async (page, past, people, T) => {
   const dan = await person("dan");
   await ask(dan, `${url}#group=${hushed}`);
   past(q, "group", "add", dan.id);
+  // -- And one whose founder will stop counting, with two admins who go on ---
+  const r = "quicker-r-" + T.code;
+  past(r, "join", "--server", url);
+  const half = last(past(r, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
+  const founder = past(r, "whoami").trim();
+  const fay = await person("fay"), gus = await person("gus");
+  for (const w of [fay, gus]) await ask(w, `${url}#group=${half}`);
+  for (const w of [fay, gus]) past(r, "group", "add", w.id);
+  past(r, "group", "make-admin", fay.id);
+  past(r, "group", "make-admin", gus.id);
+  await follow(fay, `${url}#group=${half}`);
+  await approve(fay, T.proposals.grant(id(gus)));
   // over by the time the other group has been through
   const lapsed = Date.now() + 68000;
 
@@ -228,6 +241,25 @@ async (page, past, people, T) => {
   const there = `${url}#group=${hushed}`;
   await follow(dan, there);
   await must("a member is not told they can choose an admin", () => shows(dan, T.account.title, T.account.chooseAdmin));
+  // -- One admin silent, one yes and one no: the silent one can still do it --
+  const rice = async (w) => follow(w, `${url}#group=${half}`);
+  await rice(fay);
+  await card(fay, T.purchase.openTitle).locator("input").fill("rice");
+  await press(fay, T.purchase.openTitle, T.purchase.open);
+  await press(fay, "rice", T.purchase.ask);
+  await press(fay, "rice", T.vote.yes);
+  await rice(gus);
+  await press(gus, "rice", T.vote.no);
+  await rice(fay);
+  await must("a silent admin who can still say yes is not said", () =>
+    shows(fay, "rice", T.vote.silentCanReturn(id(founder))));
+  await must("a vote that can still pass is said to hang on a no", async () =>
+    check((await card(fay, "rice").getByText(T.vote.onlyIfChanged(id(gus))).count()) === 0, "it is said"));
+  await must("the command line does not say a silent admin can still say yes", async () => {
+    const shown = past(r, "group", "show");
+    check(shown.includes(E.vote.silentCanReturn("me")), "it says: " + shown.replace(/\n/g, " | "));
+  });
+
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

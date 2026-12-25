@@ -1602,12 +1602,11 @@ groupPage st reader l =
       ( map w.vote.missing (Array.fromFoldable lacks.missing)
           <> (if Array.null lacks.toVote then [] else [ w.vote.stillToVote (voters lacks.toVote) ])
           <> (if Array.null lacks.uncounted then [] else [ w.vote.notCounted (voters lacks.uncounted) ])
-          <> (if held lacks then onlyIfChanged else [])
+          <> (if Array.null lacks.silentCanReturn then [] else [ w.vote.silentCanReturn (voters lacks.silentCanReturn) ])
+          <> (if Array.null lacks.noHolds then [] else [ w.vote.onlyIfChanged (voters lacks.noHolds) ] <> cancels)
       )
 
-    -- more yes are missing than there are admins who have not voted
-    held lacks = maybe false (_ > Array.length lacks.toVote) lacks.missing && not (Array.null no)
-    onlyIfChanged = [ w.vote.onlyIfChanged (voters no) ] <> case buyer of
+    cancels = case buyer of
       Just who
         | who == me -> [ w.vote.youCanCancel ]
         | otherwise -> [ w.vote.buyerCanCancel (name who) ]

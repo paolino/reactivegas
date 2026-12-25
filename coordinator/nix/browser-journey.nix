@@ -102,7 +102,7 @@ let
             newcomer(await visit(open, code), onRequest, people, words),
             told(await visit(open, code), onRequest, allow, past, cli, later, people, words),
             decides(await visit(open, code), past, cli, people, words, speaking("en")),
-            quicker(await visit(open, code), past, people, words),
+            quicker(await visit(open, code), past, people, words, speaking("en")),
           ]);
           return done.map((line) => code + ": " + line).join("\n");
         };
