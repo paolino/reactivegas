@@ -9,7 +9,7 @@
 async (page, past, people, T, E) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, close } =
+  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close } =
     people(page.context().browser(), url, T, problems);
   const must = async (what, look) => {
     try {
@@ -69,7 +69,8 @@ async (page, past, people, T, E) => {
   // -- A group of three admins, where a purchase needs all of them -----------
   const anna = await person("anna"), bruno = await person("bruno"),
     elena = await person("elena"), carla = await person("carla");
-  await anna.p.locator("select[name=majority]").selectOption("everyone");
+  await pick(anna.p, T.settings.needs, T.settings.everyone);
+  for (const question of [T.settings.silence, T.settings.wait]) await pick(anna.p, question, T.settings.other);
   const periods = async (silence, wait) => {
     await anna.p.locator("input[name=silence]").fill(silence);
     await anna.p.locator("input[name=wait]").fill(wait);

@@ -130,12 +130,12 @@ it =
       , subject: \name -> "Un nuovo gruppo Reactivegas: " <> name
       }
   , settings:
-      { needs: "Per pagare un acquisto serve il sì, tra i responsabili attivi, di"
-      , moreThanHalf: "più della metà"
-      , twoThirds: "almeno due terzi"
-      , everyone: "tutti"
-      , silence: "Giorni senza firmare dopo i quali un responsabile non conta più"
-      , wait: "Giorni di attesa per una decisione che passa solo perché qualcuno tace"
+      { needs: "Chi deve dire sì prima che un acquisto sia pagato?"
+      , moreThanHalf: "Più della metà"
+      , twoThirds: "Due terzi"
+      , everyone: "Tutti"
+      , silence: "Quando smette di contare un responsabile che tace?"
+      , wait: "Quanto tempo c'è per tornare?"
       , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Con cinque responsabili attivi, più della metà sono tre, almeno due terzi sono quattro, tutti sono cinque."
       , electionTime: \time -> "Se tutti i responsabili sono in silenzio, i membri hanno " <> time <> " per approvare un'elezione."
       , electionNever: "Con questi tempi un'elezione non ha mai effetto, a meno che la persona proposta faccia qualcosa mentre l'elezione aspetta, perché nel frattempo ha smesso di contare: dai più giorni al silenzio che all'attesa."
@@ -145,6 +145,12 @@ it =
       , aPurchaseNeeds: \part -> "Per un acquisto serve " <> part <> " dei responsabili attivi."
       , silentAfter: \time -> "Un responsabile non conta più dopo " <> time <> " senza firmare."
       , silentWaits: \time -> "Una decisione che passa solo perché qualcuno tace aspetta " <> time <> " dalla prima firma dopo il silenzio."
+      , needsShort: "Si contano i responsabili attivi."
+      , silenceShort: "Dopo questo tempo senza firmare nulla nel gruppo."
+      , waitShort: "Prima che una decisione passi senza chi tace."
+      , other: "Altro"
+      , days: "Giorni"
+      , now: \time -> "Adesso: " <> time
       }
   , account:
       { title: "Il tuo conto"
@@ -245,6 +251,7 @@ it =
       , voteOver: \yes -> "Questa votazione è finita: ha vinto il " <> (if yes then "sì" else "no") <> "."
       , voting: "Un responsabile ha già chiesto questa votazione."
       , returned: "Questa quota è già stata restituita."
+      , rules: "Nel frattempo le regole del gruppo sono cambiate. Non è stato firmato nulla."
       }
   , proposals:
       { title: "Proposte"
@@ -306,11 +313,8 @@ it =
   , rules:
       { title: "Regole"
       , changed: "Le regole sono cambiate dall'ultima volta che hai firmato qualcosa."
-      , change: "Le regole le cambia un responsabile dalla riga di comando, con:"
-      , choices: "--majority prende more-than-1/2 (più della metà), at-least-2/3 (almeno due terzi) o at-least-1/1 (tutti); --silence e --wait prendono un tempo, per esempio 14d o 3d."
-      , identity: "La riga di comando ha prima bisogno della tua identità: salvala in un file, sotto La tua identità, e caricala là con:"
-      , how: "Come portare la tua identità nella riga di comando"
-      , howAt: "https://paolino.github.io/reactivegas/it/usage/#la-tua-identita-in-piu-posti"
+      , change: "Per cambiare una regola votano gli altri responsabili."
+      , propose: "Proponi il cambiamento"
       }
   , unproven:
       { comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."

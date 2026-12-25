@@ -7,7 +7,7 @@
 async (page, there, allow, past, cli, later, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, close } =
+  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, close } =
     people(page.context().browser(), url, T, problems);
   const moved = new URL(there).origin;
   const address = new URL(there).host;
@@ -44,6 +44,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const coffeeId = anna.id;
   await join(anna, bruno);
   await press(anna, T.group.title, T.group.another);
+  await answer(anna);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await card(anna, T.group.title).waitFor();
   anna.id = await anna.p.locator("code.mine").innerText();

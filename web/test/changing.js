@@ -1,0 +1,194 @@
+// The three rules of a group, asked as three questions: when a group is
+// started, with the answers offered and with others; and when the admins change
+// one from the page, which the command line then reads. Run with a page of a
+// browser that has opened the server, the command line as of a while ago and as
+// of now, and the words of the page. Every place that says too little is gathered.
+async (page, past, cli, people, T) => {
+  const problems = [], failed = [];
+  const url = page.url();
+  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose, answer, close } =
+    people(page.context().browser(), url, T, problems);
+  const must = async (what, look) => {
+    try {
+      await look();
+    } catch (e) {
+      failed.push(what + ": " + e.message.split("\n")[0]);
+    }
+  };
+  const short = { timeout: 3000 };
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  const shows = (w, title, text) => card(w, title).getByText(text).first().waitFor(short);
+  const last = (text) => text.trim().split("\n").pop();
+
+  const question = (w, title, name) => card(w, title).getByRole("group", { name, exact: true });
+  // the answers of one question that are pressed
+  const chosen = (w, title, name) => question(w, title, name).locator("button[aria-pressed=true]").allInnerTexts();
+  const isChosen = async (w, title, name, answers) => {
+    await question(w, title, name).waitFor(short);
+    const got = (await chosen(w, title, name)).join(", ");
+    check(got === answers.join(", "), "«" + name + "» has «" + got + "» chosen, not «" + answers.join(", ") + "»");
+  };
+  const days = (w, title, name) => question(w, title, name).locator("xpath=..").getByLabel(T.settings.days);
+  const propose = (w) => card(w, T.rules.title).getByRole("button", { name: T.rules.propose, exact: true });
+  const offered = async (w, yes) => {
+    await idle(w);
+    check((await propose(w).count()) === (yes ? 1 : 0), yes ? "no change is offered" : "a change is offered");
+  };
+  const start = T.entrance.startTitle, rules = T.rules.title;
+  const threshold = (strict, fraction) => T.settings.aPurchaseNeeds(T.settings.threshold(strict)(fraction));
+  const proposal = (w) => card(w, T.proposals.title).locator(".proposal")
+    .filter({ hasText: T.proposals.configure("§").split("§")[0] });
+  // Approve what waits for this admin's yes, when something does: what the only
+  // admin proposes needs no other
+  const approve = async (w) => {
+    const button = card(w, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true });
+    if ((await button.count()) === 0) return;
+    await button.click(short);
+    await idle(w);
+  };
+
+  // -- Starting a group with the answers offered -----------------------------
+  const anna = await person("anna");
+  await must("something is chosen before anybody chooses", async () => {
+    for (const name of [T.settings.needs, T.settings.silence, T.settings.wait]) await isChosen(anna, start, name, []);
+    await press(anna, start, T.entrance.create);
+    await anna.p.getByRole("alert").getByText(T.problem.threeRules).waitFor(short);
+  });
+  await must("the long explanation does not open from the line under its question", async () => {
+    for (const [line, text] of [
+      [T.settings.needsShort, T.settings.needsHelp],
+      [T.settings.silenceShort, T.settings.silenceHelp],
+      [T.settings.waitShort, T.settings.waitHelp],
+    ]) {
+      check(!(await card(anna, start).getByText(text).isVisible()), "it is open already");
+      await card(anna, start).getByText(line).click(short);
+      await shows(anna, start, text);
+    }
+  });
+  const link = await create(anna);
+  const gid = anna.id;
+  await must("the rules in force are not the ones chosen", async () => {
+    await isChosen(anna, rules, T.settings.needs, [T.settings.moreThanHalf]);
+    await isChosen(anna, rules, T.settings.silence, [T.day(14)]);
+    await isChosen(anna, rules, T.settings.wait, [T.day(3)]);
+    await offered(anna, false);
+  });
+
+  // -- Starting one with other answers ---------------------------------------
+  await press(anna, T.group.title, T.group.another);
+  await must("the answers of the last group are chosen for the next", async () => {
+    for (const name of [T.settings.needs, T.settings.silence, T.settings.wait]) await isChosen(anna, start, name, []);
+  });
+  await choose(card(anna, start), T.settings.needs, T.settings.everyone);
+  await choose(card(anna, start), T.settings.silence, T.settings.other);
+  await days(anna, start, T.settings.silence).fill("10");
+  await choose(card(anna, start), T.settings.wait, T.settings.other);
+  await days(anna, start, T.settings.wait).fill("2");
+  await must("the time to approve an election is not said", () =>
+    shows(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23))));
+  await press(anna, start, T.entrance.create);
+  await card(anna, T.group.title).waitFor();
+  const alone = anna.p.url();
+  await must("the group does not have the periods typed", async () => {
+    await shows(anna, rules, T.settings.silentAfter(T.day(10)));
+    await shows(anna, rules, T.settings.silentWaits(T.day(2)));
+    await isChosen(anna, rules, T.settings.silence, [T.settings.other]);
+    check((await days(anna, rules, T.settings.silence).inputValue()) === "10", "the days are not shown");
+    await offered(anna, false);
+  });
+
+  // -- A change is refused if the rules changed meanwhile ---------------------
+  const second = { name: "anna", p: await anna.p.context().newPage() };
+  await follow(second, alone);
+  await choose(card(second, rules), T.settings.silence, T.day(30));
+  await choose(card(anna, rules), T.settings.wait, T.day(7));
+  await press(anna, rules, T.rules.propose);
+  await approve(anna);
+  await must("the change of the only admin is not in force", () =>
+    shows(anna, rules, T.settings.silentWaits(T.day(7))));
+  await must("a change of rules that changed meanwhile is signed", async () => {
+    await press(second, rules, T.rules.propose);
+    await second.p.getByRole("alert").getByText(T.changed.rules).waitFor(short);
+  });
+  await second.p.close();
+
+  // -- Two admins change a rule ----------------------------------------------
+  await follow(anna, link);
+  const bruno = await person("bruno");
+  await join(anna, bruno);
+  const row = card(anna, T.members.title).locator("details").filter({ hasText: bruno.id });
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: T.members.grant, exact: true }).click();
+  await idle(anna);
+  await approve(anna);
+  // and somebody who reads the group from the command line
+  const home = "changing-" + T.code;
+  const request = last(cli(home, "join", "--server", url, "--group", gid));
+  await add(anna, request, T.adding.noIntroduction);
+  await follow(bruno, link);
+  await must("a member who is no admin is offered the questions", async () => {
+    const carla = await person("carla");
+    await join(anna, carla);
+    check((await question(carla, rules, T.settings.needs).count()) === 0, "a question is there");
+  });
+  await follow(anna, link);
+  await must("a change is offered when nothing differs", async () => {
+    await choose(card(anna, rules), T.settings.needs, T.settings.twoThirds);
+    await offered(anna, true);
+    await choose(card(anna, rules), T.settings.needs, T.settings.moreThanHalf);
+    await offered(anna, false);
+  });
+  await choose(card(anna, rules), T.settings.needs, T.settings.twoThirds);
+  await choose(card(anna, rules), T.settings.silence, T.day(30));
+  await press(anna, rules, T.rules.propose);
+  await said(anna, T.done.proposed);
+  await must("the form still shows what is only proposed", async () => {
+    await isChosen(anna, rules, T.settings.needs, [T.settings.moreThanHalf]);
+    await offered(anna, false);
+  });
+  await approve(anna);
+  await follow(bruno, link);
+  await approve(bruno);
+  await must("the new rules are not in force", async () => {
+    await shows(bruno, rules, threshold(false, "2/3"));
+    await isChosen(bruno, rules, T.settings.needs, [T.settings.twoThirds]);
+    await isChosen(bruno, rules, T.settings.silence, [T.day(30)]);
+    await isChosen(bruno, rules, T.settings.wait, [T.day(3)]);
+  });
+  await must("the command line reads other rules", async () => {
+    const shown = cli(home, "group", "show");
+    for (const want of ["at least 2/3 of the active admins", "silent after 30 days", "waits 3 days"])
+      check(shown.includes(want), "it does not say «" + want + "»: " + shown.replace(/\n/g, " | "));
+  });
+
+  // -- Periods that are no whole number of days ------------------------------
+  const q = "changing-q-" + T.code;
+  past(q, "join", "--server", url);
+  const made = last(past(q, "group", "create", "--majority", "at-least-3/4", "--silence", "6m", "--wait", "6m"));
+  const dora = await person("dora");
+  await ask(dora, `${url}#group=${made}`);
+  past(q, "group", "add", dora.id);
+  past(q, "group", "make-admin", dora.id);
+  await admitted(dora);
+  await must("rules none of the buttons give are not shown as chosen", async () => {
+    await isChosen(dora, rules, T.settings.needs, [T.settings.threshold(false)("3/4")]);
+    await isChosen(dora, rules, T.settings.silence, [T.settings.other]);
+    await isChosen(dora, rules, T.settings.wait, [T.settings.other]);
+    await shows(dora, rules, T.settings.now(T.minute(6)));
+    await offered(dora, false);
+  });
+  await must("a period that is not asked about is changed", async () => {
+    await choose(card(dora, rules), T.settings.needs, T.settings.everyone);
+    await press(dora, rules, T.rules.propose);
+    const text = await proposal(dora).innerText(short);
+    for (const want of [T.settings.silentAfter(T.minute(6)), T.settings.silentWaits(T.minute(6))])
+      check(text.includes(want), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
+  });
+
+  await close();
+  check(failed.length === 0, "too little is said:\n  " + failed.join("\n  "));
+  check(problems.length === 0, problems.join("; "));
+  return "three questions, asked at the start and again to change them";
+}

@@ -24,6 +24,7 @@
   decides,
   typing,
   quicker,
+  changing,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -51,6 +52,7 @@ let
     const decides = eval(fs.readFileSync("${decides}", "utf8"));
     const typing = eval(fs.readFileSync("${typing}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
+    const changing = eval(fs.readFileSync("${changing}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -136,13 +138,14 @@ let
             decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
             typing: async () => typing(await at(open), people, words),
             quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
+            changing: async () => changing(await at(open), past, cli, people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "waiting", "typing", "locked", "asking",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         const said = await inTurn([

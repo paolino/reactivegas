@@ -118,9 +118,12 @@ async (page, url, loader, T) => {
       await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
       for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
         const name = await input.getAttribute("name");
-        if (!name.startsWith("name-")) await input.fill(name === "add" ? stranger.id : name === "purchase" ? "zz" : name === "move" ? "gas.example.org" : "0.01");
+        if (!name.startsWith("name-")) await input.fill(name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "purchase" ? "zz" : name === "move" ? "gas.example.org" : "0.01");
       }
       if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
+      // a change of the rules is offered only once an answer differs
+      const answers = w.p.getByRole("group", { name: T.settings.needs, exact: true }).locator("button[aria-pressed=false]");
+      if (await answers.count()) await answers.first().click();
     };
     const buttons = () => w.p.evaluate(({ local, elsewhere }) => {
       const seen = {};
@@ -128,7 +131,8 @@ async (page, url, loader, T) => {
       return all.flatMap((button, index) => {
         const card = button.closest("section")?.querySelector("h2, h3")?.textContent ?? "";
         const label = button.textContent;
-        if (button.disabled || local.includes(label) || elsewhere.includes(card)) return [];
+        // an answer to one of the three questions signs nothing
+        if (button.disabled || button.hasAttribute("aria-pressed") || local.includes(label) || elsewhere.includes(card)) return [];
         const key = card + ", " + label;
         seen[key] = (seen[key] ?? 0) + 1;
         return [{ index, card, label, key: key + " " + seen[key] }];

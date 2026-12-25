@@ -210,7 +210,7 @@ async (page, past, cli, people, T, E) => {
     shows(bruno, T.group.title, T.group.leavingPledged("beans " + T.amount(300))));
   await press(bruno, T.group.title, T.group.stay);
 
-  // the rules change: said once to who reads, and how an admin changes them
+  // the rules change: said once to who reads
   cli(hugo.home, "group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d");
   const rules = T.proposals.configure("§").split("§")[0];
   for (const admin of [anna, bruno]) {
@@ -222,15 +222,16 @@ async (page, past, cli, people, T, E) => {
   await must("the command line does not say the rules changed", async () =>
     has(cli(rita.home, "group", "show"), E.rules.changed));
   await follow(anna, oil);
-  await must("an admin is not told how the rules are changed", async () => {
-    for (const sentence of [T.rules.change, T.rules.choices, T.rules.identity])
-      await shows(anna, T.rules.title, sentence);
-    await shows(anna, T.rules.title, "reactivegas group change-rules");
-    const link = card(anna, T.rules.title).getByRole("link", { name: T.rules.how });
-    check((await link.getAttribute("href", short)) === T.rules.howAt, "the link goes elsewhere");
+  // an admin changes them on the page; who is no admin only reads them
+  const questions = (w) => card(w, T.rules.title).getByRole("group", { name: T.settings.silence, exact: true });
+  await must("an admin is not asked the three questions", async () => {
+    await shows(anna, T.rules.title, T.rules.change);
+    await questions(anna).waitFor(short);
   });
-  await must("a member who is no admin is told how to change the rules", () =>
-    none(card(carla, T.rules.title).getByText(T.rules.change), "the sentence"));
+  await must("a member who is no admin is offered a change of the rules", async () => {
+    await none(card(carla, T.rules.title).getByText(T.rules.change), "the sentence");
+    await none(questions(carla), "the question");
+  });
   await pledge(carla, "oil", "2");
   await must("the rules are still said to have changed after signing", () =>
     none(card(carla, T.rules.title).getByText(T.rules.changed), "the sentence"));

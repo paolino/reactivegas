@@ -53,9 +53,10 @@ async (page, allow, T) => {
   allow(asked);
   await press(T.letter.lookAgain);
   await heading(T.entrance.startTitle).waitFor();
-  await page.locator("select[name=majority]").selectOption("moreThanHalf");
-  await page.locator("input[name=silence]").fill("14");
-  await page.locator("input[name=wait]").fill("3");
+  for (const [question, answer] of [
+    [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
+  ])
+    await page.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
   await press(T.entrance.create);
   await heading(T.members.title).waitFor();
 
