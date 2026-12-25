@@ -173,7 +173,8 @@ l'ha fatto: il nome che porta non prova nulla.
 
 Solo un responsabile aggiunge. A un membro che apre una richiesta la pagina lo dice,
 e gli permette di girarla a un responsabile. Un link tagliato da un messaggio dice
-di non essere intero: fattelo rimandare.
+di non essere intero, o apre solo il gruppo quando non ne resta altro: fattelo
+rimandare.
 
 Anche l'indirizzo del gruppo vale come invito, senza nomi, e una richiesta si può
 passare a mano. Chi chiede apre **Manda la richiesta a mano** e preme **Copia la
@@ -658,9 +659,11 @@ ha fatto quella che non ha avuto effetto.
 Un responsabile cambia le regole nella pagina, in **Gruppo** sotto **Regole**, alla
 riga **Cambia le regole**. Ci sono le tre domande fatte quando il gruppo è stato creato, con le regole in vigore: premi
 un'altra risposta, poi **Proponi il cambiamento**, che compare solo quando
-qualcosa è diverso. Gli altri responsabili lo approvano sotto **Proposte**, e
-fino ad allora le regole restano quelle di prima. Se le regole sono cambiate
-mentre il responsabile sceglieva, la pagina lo dice e non firma nulla. Un tempo
+qualcosa è diverso. I responsabili lo approvano sotto **Proposte**, e fino ad
+allora le regole restano quelle di prima. Proporre non è approvare: anche un
+responsabile solo preme **Approva**. Se le regole sono cambiate mentre il
+responsabile sceglieva, la pagina lo dice, non firma nulla, e le domande ripartono
+dalle regole in vigore. Un tempo
 fissato dalla riga di comando che non è un numero intero di giorni è mostrato
 com'è, e resta se non si scrive un numero di giorni. Un gruppo che si è spostato
 su un altro server cambia le regole là.

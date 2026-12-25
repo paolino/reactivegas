@@ -70,7 +70,7 @@ import Reactivegas.Invitation (Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Names, Purchase, Target, readAmount)
+import Reactivegas.Model (Departure, Names, Purchase, Target, departure, readAmount)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -117,8 +117,9 @@ type State =
   -- The language of the page, and what it last has to say, in any language
   , words :: Words
   , trouble :: Maybe (Words -> String)
-  -- Asked to leave: the page has said what happens and waits for the answer
-  , leaving :: Boolean
+  -- | Asked to leave: what the page said happens, and waits for the answer to.
+  -- | It stays what was read while the group goes on changing
+  , leaving :: Maybe Departure
   -- | What the periods chosen for a group's rules leave to approve an election
   , electionTime :: Maybe { asked :: Periods, seconds :: Number }
   , said :: Maybe (Words -> String)
@@ -187,7 +188,7 @@ data Action
   -- | What is missing before anything can be signed
   | Unwritten (Words -> String)
   | Speak String
-  | Leaving Boolean
+  | Leaving (Maybe Departure)
   | LeaveNow Departure
   | FileChosen
   | Sign (Words -> String) Json
@@ -400,7 +401,8 @@ lookForStandings = do
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
-  H.modify_ _ { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = false }
+  -- whom to be recognised by was chosen for the group left
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -460,7 +462,9 @@ notice thorough = do
       Server.Unanswered -> H.modify_ _ { unanswered = true }
       Server.Same actor -> H.modify_ _ { signed = actor, unanswered = false }
       _ | not still -> liftEffect Browser.soon
-      Server.Newer actor l -> H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
+      Server.Newer actor l -> do
+        liftEffect Browser.settle
+        H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
       Server.Otherwise -> do
         H.modify_ _ { signed = Nothing, unanswered = false }
         refresh
@@ -503,11 +507,11 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
   liftAff (Server.send st.home.secrets entry st.loaded against payload) >>= case _ of
     -- the reason and the figures it was found on appear together
     Left (Found why there) -> do
-      H.modify_ _ { loaded = Just there }
+      H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
       complain why
     -- nothing to confirm is left until the group has been read again
     Left (Refused t) -> do
-      H.modify_ _ { leaving = false }
+      H.modify_ _ { leaving = Nothing }
       refresh
       -- what the group says now explains it better than the refusal does
       now <- H.gets _.loaded
@@ -515,7 +519,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group))
-      H.modify_ _ { loaded = there, outside = isNothing there, leaving = false, readBefore = if isNothing there then Nothing else st.readBefore }
+      H.modify_ _ { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore }
       say done
 
 -- | The identity that would found a group here: the same one until it does,

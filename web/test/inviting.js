@@ -108,6 +108,7 @@ async (page, people, T) => {
   const invited = card(bruno, T.invite.invitedTo("Borgo"));
   await must("an invitation does not name the group and who invites", async () => {
     await invited.getByText(T.invite.invitedBy("Anna")).waitFor(short);
+    await invited.getByText(T.invite.unproven).waitFor(short);
     check((await bruno.p.getByRole("heading", { name: T.join.title, exact: true }).count()) === 0, "a card about identities comes first");
   });
   await must("who is invited is offered what is not for them", async () => {
@@ -179,6 +180,7 @@ async (page, people, T) => {
     check((await asks.locator("code").innerText(short)).startsWith(brunoId), "not the identifier of who asks");
     check((await bar(anna).locator("[aria-current=page]").innerText()).startsWith(T.parts.group), "the group part is not in view");
     check((await members.filter({ hasText: "Bruno" }).count()) === 0, "opening the link added somebody");
+    check((await bar(anna).locator("[aria-current=page]").innerText()).includes("1"), "the bar does not count who asks");
     check((await card(anna, T.members.title).locator("textarea").count()) === 0, "the link shown before is still there");
   });
   await must("one press does not add who asks, with the name of the link", async () => {
@@ -243,6 +245,36 @@ async (page, people, T) => {
   await must("who is a member already takes a name from an invitation", async () => {
     await tap(carla, invitation);
     check(!(anna.id in (await names(carla))), "Anna is now " + (await names(carla))[anna.id]);
+  });
+
+  // Carla, in Borgo, chooses to be recognised by it in one group, and opens the
+  // invitation to another before she asks: nothing goes with that one
+  const found = async (w) => {
+    await answer(w);
+    await press(w, T.entrance.startTitle, T.entrance.create);
+    await bar(w).waitFor();
+    return w.p.url();
+  };
+  const gino = await person("gino"), ida = await person("ida");
+  const first = await found(gino), second = await found(ida);
+  await must("who one is recognised by goes with another invitation", async () => {
+    const recognised = carla.p.locator("select[name=introduce]");
+    const unfold = async () => {
+      const line = carla.p.getByText(T.invite.recognised, { exact: true });
+      await line.waitFor(short);
+      if (!(await recognised.isVisible())) await line.click(short);
+    };
+    await tap(carla, first);
+    await unfold();
+    await recognised.selectOption({ index: 1 }, short);
+    await tap(carla, second);
+    await unfold();
+    check((await recognised.inputValue(short)) === "", "it is chosen already");
+    // nor with a group asked for by its identifier, once that one is closed
+    await recognised.selectOption({ index: 1 }, short);
+    await carla.p.getByRole("button", { name: T.groups.title, exact: true }).click(short);
+    await carla.p.locator("input[name=join-group]").waitFor(short);
+    check((await recognised.inputValue(short)) === "", "it is chosen already for a group asked for by its identifier");
   });
 
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));

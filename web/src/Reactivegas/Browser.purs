@@ -33,6 +33,7 @@ module Reactivegas.Browser
   , keepCursor
   , whileSeen
   , still
+  , settle
   , soon
   ) where
 
@@ -148,6 +149,9 @@ foreign import whileSeen :: (Boolean -> Effect Unit) -> Effect Unit
 
 -- | Whether nobody touched the page in the last moments.
 foreign import still :: Effect Boolean
+
+-- | For a moment after something arrived, no press counts.
+foreign import settle :: Effect Unit
 
 -- | Look again as soon as nobody is busy with the page.
 foreign import soon :: Effect Unit

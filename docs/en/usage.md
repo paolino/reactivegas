@@ -167,8 +167,8 @@ identifier, which their screen shows. A link says whatever its maker wrote: the
 name in it proves nothing.
 
 Only an admin adds. A member who opens a request is told so, and can send it on to
-an admin. A link that a message cut short says that it is not whole: ask for it
-again.
+an admin. A link that a message cut short says that it is not whole, or opens only
+the group when nothing else is left of it: ask for it again.
 
 The group's address works as an invitation too, without names, and a request can
 be passed by hand. Who asks opens **Send the request by hand** and presses **Copy
@@ -649,9 +649,10 @@ that did not take effect.
 An admin changes the rules on the page, in **Group** under **Rules**, on the line
 **Change the rules**. The three questions asked when the group was started are there, showing the rules in force: press
 another answer, then **Propose the change**, which appears only when something
-differs. The other admins approve it under **Proposals**, and until then the
-rules stay as they are. If the rules changed while the admin was choosing, the
-page says so and signs nothing. A period set from the command line that is no
+differs. The admins approve it under **Proposals**, and until then the rules stay
+as they are. Proposing is not approving: an only admin presses **Approve** too. If
+the rules changed while the admin was choosing, the page says so, signs nothing, and
+the questions start again from the rules in force. A period set from the command line that is no
 whole number of days is shown as it is, and is kept unless a number of days is
 typed. A group that has moved to another server changes its rules there.
 

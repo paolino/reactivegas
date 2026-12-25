@@ -24,7 +24,8 @@ decisionsCard c = card w.proposals.title $
     else map
       ( \p ->
           let
-            may = p.mayApprove
+            -- nobody signs any more in a group that has moved
+            may = p.mayApprove && me /= ""
             waiting = Array.delete me p.awaited
           in
             HH.div [ cls "proposal" ] $

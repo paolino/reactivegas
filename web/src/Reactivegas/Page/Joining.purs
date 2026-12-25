@@ -112,7 +112,8 @@ invitedCard :: forall m. State -> Array (Html m) -> Array (Html m) -> Html m
 invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo (st.joining >>= _.name)) $
   maybe [] (\inviter -> [ HH.p_ [ HH.text (w.invite.invitedBy inviter) ] ]) by
     <>
-      [ note w.invite.explain
+      [ slot if isJust by || isJust (st.joining >>= _.name) then [ note w.invite.unproven ] else []
+      , note w.invite.explain
       , field st "your-name" w.invite.yourName
       , slot if Array.null introduce then [] else [ folded w.invite.recognised introduce ]
       , row [ strong st Join (maybe w.invite.ask w.invite.askOne by) ]

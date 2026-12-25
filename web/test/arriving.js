@@ -49,10 +49,33 @@ async (page, people, T) => {
   await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).waitFor();
   await anna.p.getByRole("status").getByText(T.done.opened).waitFor();
 
-  // with nothing new, only the newest action is asked for, in the same session
+  // The amount changes under her hand: pressing Accept in that moment, as Enter
+  // does, accepts nothing
+  await anna.p.evaluate((accept) => {
+    window.pressed = 0;
+    new MutationObserver((_, all) => {
+      if (document.body.style.pointerEvents !== "none") return;
+      all.disconnect();
+      setTimeout(() => {
+        window.now = document.body.innerText;
+        [...document.querySelectorAll("button")].find((b) => b.innerText === accept).click();
+        window.pressed = 1;
+      }, 100);
+    }).observe(document.body, { attributes: true, attributeFilter: ["style"] });
+  }, T.purchase.accept);
+  await card(bruno, "oil").locator("input[name=change-oil]").fill("17");
+  await press(bruno, "oil", T.purchase.changeMine);
+  await pass(anna, 25);
+  await anna.p.waitForFunction(() => window.pressed === 1);
+  await idle(anna);
+  check((await anna.p.evaluate(() => window.now)).includes(T.amount(1700)), "the new amount was not on show yet");
+  await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).waitFor();
+
+  // with nothing new, only the newest action is asked for, in the same session:
+  // once or twice in this while, which begins anywhere between two looks
   await pass(anna, 25);
   const quiet = await asks(anna, () => pass(anna, 25));
-  check(quiet.length === 1 && /\/groups\/[^/]+$/.test(quiet[0]), "with nothing new it asked for " + JSON.stringify(quiet));
+  check([1, 2].includes(quiet.length) && quiet.every((u) => /\/groups\/[^/]+$/.test(u)), "with nothing new it asked for " + JSON.stringify(quiet));
 
   // under the hands of somebody nothing moves; it comes when they stop
   await card(anna, T.purchase.openTitle).locator("input").fill("salt");
@@ -65,6 +88,29 @@ async (page, people, T) => {
   check((await card(bruno, "salt").count()) === 0, "a card arrived under somebody's hands");
   await pass(bruno, 10);
   await card(bruno, "salt").waitFor();
+
+  // Bruno reads what leaving does. Cash recorded for him while he reads does
+  // not become part of what he says yes to: he is asked again
+  const leaving = card(bruno, T.group.leaveTitle);
+  await press(bruno, T.group.leaveTitle, T.group.leave);
+  await leaving.getByText(T.group.leaving(T.amount(3300))).waitFor();
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("37");
+  await press(anna, T.cash.title, T.cash.deposit);
+  // and for a moment no press counts: it was meant for what stood there before
+  await bruno.p.evaluate(() => {
+    window.held = [];
+    new MutationObserver(() => window.held.push(document.body.style.pointerEvents))
+      .observe(document.body, { attributes: true, attributeFilter: ["style"] });
+  });
+  await pass(bruno, 25);
+  await card(bruno, T.account.title).getByText(T.amount(7000)).first().waitFor();
+  await bruno.p.waitForFunction(() => window.held.join() === "none,");
+  check((await leaving.getByText(T.group.leaving(T.amount(3300))).count()) === 1, "what he was reading changed under his eyes");
+  await press(bruno, T.group.leaveTitle, T.group.leaveNow);
+  await bruno.p.getByRole("alert").getByText(T.group.leaveChanged).waitFor();
+  await leaving.getByText(T.group.leaving(T.amount(7000))).waitFor();
+  await press(bruno, T.group.leaveTitle, T.group.stay);
 
   // a server that is silent is said, and no more once it answers
   const silent = (route) => route.abort();

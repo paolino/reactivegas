@@ -61,7 +61,7 @@ check("the inviter's identifier goes with their name", () => {
 check("what is no identifier is dropped, and the rest is read", () => {
   const today = { invited: true, group, name: "Gas", by: "Anna" };
   for (const from of ["", "short", other.slice(1), other + "x", other.slice(1) + "%20", "<" + other.slice(1)])
-    assert.deepEqual(read(fragment(invitation("Gas", "Anna")) + "&from=" + from), today, from);
+    assert.deepEqual(read(fragment(invitation("Gas", "Anna")).replace("&end=", "&from=" + from + "&end=")), today, from);
 });
 
 check("every request link is read back the same", () => {
@@ -89,50 +89,32 @@ check("a wrong link gives nothing", () => {
     "#group=" + group + "x",
     "#group=" + group.slice(0, 43) + "%20",
     "#name=Gas&by=Anna",
-    "#group=" + group + "&request=",
-    "#group=" + group + "&request=nothing",
-    "#group=" + group + "&request=reactivegas-request:",
-    "#group=" + group + "&request=reactivegas-request:!!!!",
-    "#group=" + group + "&request=" + Buffer.from("x").toString("base64url"),
-    "#group=" + group + "&request=" + coded("a text"),
-    "#group=" + group + "&request=" + coded({ group }),
-    "#group=" + group + "&request=" + coded({ group: other, event: {} }),
-    "#group=" + group + "&somethingElse=1",
+    "#group=" + group + "&request=&end=1",
+    "#group=" + group + "&request=nothing&end=1",
+    "#group=" + group + "&request=reactivegas-request:&end=1",
+    "#group=" + group + "&request=reactivegas-request:!!!!&end=1",
+    "#group=" + group + "&request=" + Buffer.from("x").toString("base64url") + "&end=1",
+    "#group=" + group + "&request=" + coded("a text") + "&end=1",
+    "#group=" + group + "&request=" + coded({ group }) + "&end=1",
+    "#group=" + group + "&request=" + coded({ group: other, event: {} }) + "&end=1",
+    "#group=" + group + "&somethingElse=1&end=1",
+    "#group=" + group + "&by=Anna",
+    "#group=" + group + "&by=Anna&end=",
   ];
   for (const w of wrong) assert.equal(read(w), undefined, w);
 });
 
-check("a cut request link gives nothing, or all of the request", () => {
-  const whole = fragment(asking("Niccolò 🍅"));
-  for (let n = 0; n < whole.length; n++) {
-    const got = read(whole.slice(0, n));
-    if (got === undefined) continue;
-    if (got.asking) {
-      assert.equal(got.request, request, "cut at " + n);
-      assert.ok(got.who === undefined || "Niccolò 🍅".startsWith(got.who), "cut at " + n + ": " + got.who);
-    } else {
-      // cut before anything of the request: the group alone
-      assert.ok(whole.slice(0, n).length <= ("#group=" + group + "&").length, "cut at " + n);
+// Cut right after the group it is the group's address, which invites too
+check("a link that was cut anywhere gives nothing, or the group alone", () => {
+  for (const whole of [fragment(asking("Niccolò 🍅")), fragment(asking(undefined)), fragment(invitation("Orto è 🍅 bello", "Niccolò", other))])
+    for (let n = 0; n < whole.length; n++) {
+      const alone = n >= ("#group=" + group).length && n <= ("#group=" + group + "&").length;
+      assert.deepEqual(read(whole.slice(0, n)), alone ? { invited: true, group, name: undefined, by: undefined } : undefined, "cut at " + n);
     }
-  }
-});
-
-check("a cut invitation gives the group or nothing, and no broken letters", () => {
-  const name = "Orto è 🍅 bello";
-  const by = "Niccolò";
-  const whole = fragment(invitation(name, by, other));
-  for (let n = 0; n < whole.length; n++) {
-    const got = read(whole.slice(0, n));
-    if (got === undefined) continue;
-    assert.equal(got.group, group, "cut at " + n);
-    assert.ok(got.name === undefined || name.startsWith(got.name), "cut at " + n + ": " + got.name);
-    assert.ok(got.by === undefined || by.startsWith(got.by), "cut at " + n + ": " + got.by);
-    assert.equal(got.from, undefined, "cut at " + n + ": part of an identifier");
-  }
 });
 
 check("a name is one short line of plain text", () => {
-  const by = (given) => read("#group=" + group + "&by=" + encodeURIComponent(given)).by;
+  const by = (given) => read("#group=" + group + "&by=" + encodeURIComponent(given) + "&end=1").by;
   assert.equal(by("  Anna  "), "Anna");
   assert.equal(by("Anna\n\tof the\r\nvalley"), "Anna of the valley");
   assert.equal(by("\u202Eanna\u0007\u2066"), "anna");

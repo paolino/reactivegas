@@ -43,7 +43,7 @@ it =
       , waiting: "In attesa che ti aggiungano"
       , waitingFor: \by -> "In attesa di " <> by
       , waitingHow: "Quando la richiesta arriva a un responsabile, gli basta un tocco per aggiungerti. Questa pagina apre il gruppo da sola a cosa fatta."
-      , waitingFrom: \by -> "Quando la richiesta arriva a " <> by <> ", basta un tocco per aggiungerti. Questa pagina apre il gruppo da sola a cosa fatta."
+      , waitingFrom: \by -> "Quando la richiesta arriva a un responsabile basta un tocco per aggiungerti: se " <> by <> " non lo è, può girarla. Questa pagina apre il gruppo da sola a cosa fatta."
       , invitationText: "Entra nel nostro gruppo su Reactivegas:"
       , requestText: \who -> who <> " chiede di entrare nel gruppo:"
       , claims: \who -> "Il link dice che è " <> who <> ". Non prova nulla: controlla con questa persona i primi caratteri dell'identificativo."
@@ -53,6 +53,7 @@ it =
       , notWhole: "Questo link non è intero: fattelo rimandare e aprilo tutto."
       , onlyAdmin: "Solo un responsabile del gruppo può aggiungere qualcuno. Gira la richiesta a uno di loro."
       , elsewhere: "Questo browser non è nel gruppo. Se sei uno dei suoi responsabili, apri questo link nel browser in cui usi il gruppo."
+      , unproven: "I nomi sono di chi ha scritto il link. Chiedi solo se sai chi te lo ha mandato."
       , already: "Questa persona è già nel gruppo."
       , byHandAdd: "Aggiungi qualcuno con la sua richiesta o il suo identificativo"
       , byHandSend: "Manda la richiesta a mano"

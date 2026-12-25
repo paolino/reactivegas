@@ -6,6 +6,7 @@ module Reactivegas.Tell
   , stopped
   , settingsText
   , spans
+  , whole
   ) where
 
 import Prelude
@@ -13,6 +14,7 @@ import Prelude
 import Data.Array as Array
 import Data.Int (floor)
 import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Number ((%))
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, called)
@@ -24,23 +26,36 @@ duration w seconds = case spans w seconds of
   [] -> w.noTime
   some -> String.joinWith " " some
 
+-- | A period of the rules, with nothing left out: what is read is what is
+-- | signed. Seconds are said only where there are some.
+whole :: Words -> Number -> String
+whole w seconds = case units w seconds <> odd of
+  [] -> w.noTime
+  some -> String.joinWith " " some
+  where
+  rest = floor (seconds % 60.0)
+  odd = if rest == 0 then [] else [ show rest <> " s" ]
+
 -- | The two largest units of a number of seconds, none under a minute.
 spans :: Words -> Number -> Array String
-spans w seconds = Array.take 2 (Array.mapMaybe said parts)
+spans w = Array.take 2 <<< units w
+
+units :: Words -> Number -> Array String
+units w seconds = Array.mapMaybe said parts
   where
-  s = floor seconds
+  -- the seconds of a long period are more than an Int holds
   parts =
-    [ Tuple (s / 86400) w.day
-    , Tuple ((s `mod` 86400) / 3600) w.hour
-    , Tuple ((s `mod` 3600) / 60) w.minute
+    [ Tuple (floor (seconds / 86400.0)) w.day
+    , Tuple (floor (seconds % 86400.0 / 3600.0)) w.hour
+    , Tuple (floor (seconds % 3600.0 / 60.0)) w.minute
     ]
   said (Tuple n unit) = if n == 0 then Nothing else Just (unit n)
 
 settingsText :: Words -> Settings -> Array String
 settingsText w c =
   [ w.settings.aPurchaseNeeds (w.settings.threshold (c.threshold.t == "moreThan") fraction)
-  , w.settings.silentAfter (duration w c.silence)
-  , w.settings.silentWaits (duration w c.wait)
+  , w.settings.silentAfter (whole w c.silence)
+  , w.settings.silentWaits (whole w c.wait)
   ]
   where
   fraction = show c.threshold.num <> "/" <> show c.threshold.den
