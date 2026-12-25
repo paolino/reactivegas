@@ -396,30 +396,27 @@ act = case _ of
     H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "cash" s.inputs }
     signShown (Still.holds (called names) over.from over.held) _.done.collected (handedOver over.from over.amount)
   NotCollect -> H.modify_ _ { overdrawn = Nothing }
-  Pay p -> working do
+  Pay p -> fresh \l -> do
     -- Two actions: what both need is looked up on the group before the first
     -- is sent, and again on every group either of them is about to be signed on
     st <- H.get
-    inView >>= traverse_ \entry -> liftAff (Server.signIn st.home.secrets entry >>>= Server.see) >>= case _ of
-      Left t -> failed t
-      Right l -> do
-        H.modify_ _ { loaded = Just l }
-        let
-          name = called st.names
-          shown = Still.agreed [ Still.open name p.purchase, Still.total name p.purchase (accepted p) ]
-        case shown l.view <|> payable entry.identity p _.problem.nothingSent l of
-          Just why -> complain why
-          Nothing -> do
-            unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
-              signUnless (payable entry.identity p _.problem.nothingSent) (const "")
-                (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
-            after <- H.get
-            let
-              held = maybe [] _.view.money.purchases after.loaded
-              total = accepted (fromMaybe p (Array.find (\x -> x.purchase == p.purchase) held))
-            when (isNothing after.trouble) $
-              signUnless (payable entry.identity p _.problem.notPaid) (\w -> w.done.paid (w.amount total))
-                (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
+    inView >>= traverse_ \entry -> do
+      let
+        name = called st.names
+        shown = Still.agreed [ Still.open name p.purchase, Still.total name p.purchase (accepted p) ]
+      case shown l.view <|> payable entry.identity p _.problem.nothingSent l of
+        Just why -> complain why
+        Nothing -> do
+          unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
+            signUnless (payable entry.identity p _.problem.nothingSent) (const "")
+              (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
+          after <- H.get
+          let
+            held = maybe [] _.view.money.purchases after.loaded
+            total = accepted (fromMaybe p (Array.find (\x -> x.purchase == p.purchase) held))
+          when (isNothing after.trouble) $
+            signUnless (payable entry.identity p _.problem.notPaid) (\w -> w.done.paid (w.amount total))
+              (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
   Copy what text -> do
     done <- liftAff (Browser.copy text)
     if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just what }
@@ -439,7 +436,8 @@ fresh go = working do
     Left t -> failed t
     Right l -> do
       H.modify_ _ { loaded = Just l }
-      go l
+      -- What it shows is judged only on a group that lost no action
+      if isJust l.view.missing then complain _.lost.nothingSigned else go l
 
 -- | Every button that signs for something it showed goes through here: the
 -- | group is read again, and nothing is signed unless it still says that.

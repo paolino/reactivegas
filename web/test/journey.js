@@ -275,6 +275,11 @@ async (page, people, T) => {
   await anna.p.reload();
   await card(anna, T.cash.title).waitFor();
   await idle(anna);
+  // a second admin, whose cash Anna can collect
+  await row(anna, "bruno").locator("summary").click();
+  await inRow(anna, row(anna, "bruno"), T.members.grant);
+  await press(anna, T.proposals.title, T.proposals.approve);
+  await said(anna, T.done.approved);
   await anna.p.route(readingGroup, keeping);
   await again(anna);
   await anna.p.unroute(readingGroup, keeping);
@@ -298,6 +303,12 @@ async (page, people, T) => {
   // answered so every time, it is said, and nothing is signed until one goes on
   const restored = (route) => (older.has(route.request().url()) ? asBefore(route) : route.fallback());
   await anna.p.route(readingGroup, restored);
+  // a button drawn before the server was put back: that actions are missing is
+  // said, and nothing is asked about what it showed
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("1000");
+  await press(anna, T.cash.title, T.cash.collect);
+  await refused(anna, T.lost.nothingSigned);
   await again(anna);
   await missingCard.waitFor();
   await noEnglish(anna);
