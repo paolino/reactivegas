@@ -93,11 +93,11 @@ async (page, url, loader, T) => {
   };
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download];
+  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it
-    T.groups.title, T.groups.joinTitle, T.account.outside,
+    T.groups.title, T.invite.invited, T.invite.waiting, T.account.outside,
     // a group that comes from another server
     T.moved.startTitle,
   ];
@@ -118,9 +118,12 @@ async (page, url, loader, T) => {
       await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
       for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
         const name = await input.getAttribute("name");
-        if (!name.startsWith("name-")) await input.fill(name === "add" ? stranger.id : name === "purchase" ? "zz" : name === "move" ? "gas.example.org" : "0.01");
+        if (!name.startsWith("name-")) await input.fill(name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "purchase" ? "zz" : name === "move" ? "gas.example.org" : "0.01");
       }
       if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
+      // a change of the rules is offered only once an answer differs
+      const answers = w.p.getByRole("group", { name: T.settings.needs, exact: true }).locator("button[aria-pressed=false]");
+      if (await answers.count()) await answers.first().click();
     };
     const buttons = () => w.p.evaluate(({ local, elsewhere }) => {
       const seen = {};
@@ -128,7 +131,10 @@ async (page, url, loader, T) => {
       return all.flatMap((button, index) => {
         const card = button.closest("section")?.querySelector("h2, h3")?.textContent ?? "";
         const label = button.textContent;
-        if (button.disabled || local.includes(label) || elsewhere.includes(card)) return [];
+        // an answer to one of the three questions signs nothing;
+        // the bar and one's money on top only go from part to part
+        if (button.closest("nav, header")) return [];
+        if (button.disabled || button.hasAttribute("aria-pressed") || local.includes(label) || elsewhere.includes(card)) return [];
         const key = card + ", " + label;
         seen[key] = (seen[key] ?? 0) + 1;
         return [{ index, card, label, key: key + " " + seen[key] }];

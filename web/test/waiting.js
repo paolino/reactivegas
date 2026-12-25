@@ -22,14 +22,14 @@ async (page, flood, people, T) => {
   await flood(anna.id);
 
   // before being added: the page asks again by itself, and says what is so
-  await press(erin, T.account.outside, T.group.readAgain);
-  await card(erin, T.account.outside).waitFor();
+  await press(erin, T.invite.waiting, T.group.readAgain);
+  await card(erin, T.invite.waiting).waitFor();
   for (const said of [T.refusals.wrongKeys, T.refusals.notProven])
     check((await erin.p.getByText(said).count()) === 0, "erin is told of keys replaced elsewhere");
 
   // added from the request, which holds the first key: the new one follows
   await add(anna, carlas, T.adding.noIntroduction);
-  await press(carla, T.account.outside, T.group.readAgain);
+  await press(carla, T.invite.waiting, T.group.readAgain);
   await said(carla, T.done.olderSent);
   await card(carla, T.members.title).waitFor();
   await add(anna, erins, T.adding.noIntroduction);

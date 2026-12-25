@@ -5,6 +5,8 @@ module Reactivegas.Browser
   , getAs
   , post
   , postAs
+  , toTop
+  , onAddress
   , under
   , origin
   , host
@@ -29,6 +31,10 @@ module Reactivegas.Browser
   , setLanguage
   , letAnswersGo
   , keepCursor
+  , whileSeen
+  , still
+  , settle
+  , soon
   ) where
 
 import Prelude
@@ -136,3 +142,22 @@ foreign import letAnswersGo :: Effect Unit
 
 -- | The field being typed in keeps the cursor when the page is drawn again.
 foreign import keepCursor :: Effect Unit
+
+-- | Told to look for news while the page is in view and nobody is busy with it;
+-- | true when time alone may have changed what is shown.
+foreign import whileSeen :: (Boolean -> Effect Unit) -> Effect Unit
+
+-- | Whether nobody touched the page in the last moments.
+foreign import still :: Effect Boolean
+
+-- | For a moment after something arrived, no press counts.
+foreign import settle :: Effect Unit
+
+-- | Look again as soon as nobody is busy with the page.
+foreign import soon :: Effect Unit
+
+-- | Another part of the page is seen from its beginning.
+foreign import toTop :: Effect Unit
+
+-- | Told when the address gets another link in a page that stays open.
+foreign import onAddress :: Effect Unit -> Effect Unit

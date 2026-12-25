@@ -3,6 +3,7 @@
 module Reactivegas.Server
   ( Actor
   , Loaded
+  , News(..)
   , Stopped(..)
   , announce
   , offer
@@ -10,6 +11,7 @@ module Reactivegas.Server
   , history
   , look
   , memberHistory
+  , news
   , see
   , send
   , signIn
@@ -155,7 +157,47 @@ announce secrets entry { event, signed } = do
 
 -- | Whether the server answers this person about their group.
 answered :: Actor -> Aff (Either Trouble Unit)
-answered actor = map (\(_ :: { head :: String }) -> unit) <$> get parsed actor ("/groups/" <> actor.entry.group)
+answered actor = map (const unit) <$> tip actor
+
+-- | The newest action of the group, and where the group went: whether there is
+-- | anything new to read.
+type Tip = { head :: String, movedTo :: Maybe String }
+
+tip :: Actor -> Aff (Either Trouble Tip)
+tip actor = get parsed actor ("/groups/" <> actor.entry.group)
+
+-- | The server did not answer, or failed: nothing is known of the group.
+unreachable :: Trouble -> Boolean
+unreachable t = t.error == "noAnswer" || String.take 7 t.error == "status5"
+
+-- | What a look at the group in view finds. `Otherwise` is all that needs the
+-- | group to be read from the start: let in, no longer in, other keys.
+data News = Same (Maybe Actor) | Newer Actor Loaded | Unanswered | Otherwise
+
+-- | Ask only for the newest action, and read the group if it is another, or if
+-- | time alone may have changed it. The session in use serves until the server
+-- | wants a new one.
+news :: Array String -> Maybe Actor -> Entry -> Maybe Loaded -> Boolean -> Aff News
+news secrets known entry loaded thorough = case known of
+  Just actor -> tip actor >>= case _ of
+    Left { error: "notSignedIn" } -> fresh
+    answer -> found actor answer
+  Nothing -> fresh
+  where
+  fresh = signIn secrets entry >>= case _ of
+    Left t -> pure (without Nothing t)
+    Right actor -> tip actor >>= found actor
+  found actor = case _, loaded of
+    Left t, _ -> pure (without (Just actor) t)
+    Right _, Nothing -> pure Otherwise
+    Right newest, Just l
+      | not thorough && newest.head == l.head && newest.movedTo == l.view.movedTo -> pure (Same (Just actor))
+      | otherwise -> either (without (Just actor)) (Newer actor) <$> see actor
+  -- who waits to be let in is told nothing until they are
+  without actor t
+    | unreachable t = Unanswered
+    | isNothing loaded = Same actor
+    | otherwise = Otherwise
 
 -- | Read a group and let the rules rebuild it from its signed histories.
 see :: Actor -> Aff (Either Trouble Loaded)
@@ -255,7 +297,7 @@ send secrets entry loaded against payload = go 5 [] loaded
                   Right <$> go (n - 1) (Array.cons made.signed tried) (Just there)
             Left { error: "notAMember" }, _ -> map (map Right) (gone made.signed sent)
             Right _, Left t | t.error /= "noAnswer" -> pure (Left t)
-            Left _, Left t | not (unsure t) -> pure (Left t)
+            Left _, Left t | not (unreachable t) -> pure (Left t)
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
   -- Nothing is signed on a group that lost actions until the person goes on
@@ -270,10 +312,8 @@ send secrets entry loaded against payload = go 5 [] loaded
     (signIn secrets entry >>>= \a -> holds a signed) <#> case _, sent of
       Right true, _ -> Right Nothing
       Right _, Left t | t.error /= "noAnswer" -> Left t
-      Left _, Left t | not (unsure t) -> Left t
+      Left _, Left t | not (unreachable t) -> Left t
       _, _ -> Left notKnown
-  -- no answer, or a server that failed: it may have recorded it before it did
-  unsure t = t.error == "noAnswer" || String.take 7 t.error == "status5"
   notKnown =
     { error: "notKnown"
     , detail: "It is not known whether this was recorded. Read the group again before you repeat it."

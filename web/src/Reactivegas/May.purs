@@ -9,6 +9,7 @@ module Reactivegas.May
   , owner
   , pledge
   , accept
+  , empty
   , pay
   , cancel
   , close
@@ -74,6 +75,14 @@ emptied v me
   | not (isAdmin v me) = EmptyAccount
   | v.admins == [ me ] = EmptyAccountOnlyAdmin
   | otherwise = EmptyAccountAdmin
+
+-- | Whether all that is missing is money on one's own account.
+empty :: Offer -> Boolean
+empty = case _ of
+  Lacking EmptyAccount -> true
+  Lacking EmptyAccountAdmin -> true
+  Lacking EmptyAccountOnlyAdmin -> true
+  _ -> false
 
 accept :: View -> String -> Purchase -> Offer
 accept v me p

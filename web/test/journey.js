@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
+  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -37,8 +37,7 @@ async (page, people, T) => {
     const left = shown.match(/(^|\s)(the|you|your|is|are|of|and|members?|group|pledged?|vote|admins?|cash|purchase)(?=[\s.,:]|$)/i);
     if (left) problems.push(w.name + " reads English: " + shown.slice(Math.max(0, left.index - 40), left.index + 40));
   };
-  const again = (w) => press(w, T.group.title, T.group.readAgain);
-  // folded away until it is needed
+    // folded away until it is needed
   const replace = async (w) => {
     const part = card(w, T.identity.title).locator("details:not([open]) > summary", { hasText: T.identity.lost });
     if (await part.count()) await part.click();
@@ -69,7 +68,7 @@ async (page, people, T) => {
   // somebody who asked and was not added reads nothing
   const dora = await person("dora");
   await ask(dora, link);
-  await press(dora, T.account.outside, T.group.readAgain);
+  await press(dora, T.invite.waiting, T.group.readAgain);
   check((await reads(dora)) === 0, "a stranger reads the group");
   await noEnglish(dora);
 
@@ -138,6 +137,7 @@ async (page, people, T) => {
   const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState(), locale: T.code })).newPage() };
   lost.p.setDefaultTimeout(8000);
   await lost.p.goto(link);
+  await lost.p.getByRole("button", { name: T.parts.money, exact: true }).click();
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
   await lost.p.locator("input[name=donate]").fill("9");
@@ -184,7 +184,7 @@ async (page, people, T) => {
   const choir = new URLSearchParams(new URL(link).hash.slice(1)).get("group");
   await anna.p.locator(`input[name="name-group ${choir}"]`).fill("choir");
   await press(anna, T.group.title, T.members.save);
-  await press(anna, T.group.title, T.group.another);
+  await press(anna, T.group.leaveTitle, T.group.another);
   const club = await create(anna);
   await add(anna, await ask(bruno, club, choir), T.adding.checked("bruno")("choir"));
   await row(anna, "bruno").waitFor();
@@ -225,7 +225,7 @@ async (page, people, T) => {
   // a server with no room: the request is kept, and sent again later
   await follow(emma, link);
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await press(emma, T.invite.invited, T.invite.ask);
   await refused(emma, T.refusals.tooManyWaiting);
   await noEnglish(emma);
   check((await kept(emma)) === 1, "a request kept for later is not kept");
@@ -235,22 +235,22 @@ async (page, people, T) => {
   await once(emma, "**/kel", refusal(410, "movedAway", moved));
   await press(emma, T.account.outside, T.groups.sendAgain);
   await refused(emma, T.problem.movedTo(moved));
-  await card(emma, T.groups.joinTitle).waitFor();
+  await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group is kept");
   await follow(emma, link);
-  await card(emma, T.groups.joinTitle).waitFor();
+  await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group came back from the list");
   // with room again it is sent, and sent again if it did not arrive
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.groups.joinTitle, T.groups.ask);
+  await press(emma, T.invite.invited, T.invite.ask);
   await press(emma, T.account.outside, T.groups.sendAgain);
-  await card(emma, T.account.outside).locator("code.request").waitFor();
+  await card(emma, T.invite.waiting).locator("code.request").waitFor({ state: "attached" });
   // a web server in front answers for itself, and the page says what it means
   const front = [[429, "status429"], [503, "status503"], [413, "status413"], [502, "status502"]];
   for (const [status, name] of front) {
     const answer = (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" });
     await anna.p.route("**/groups/*", answer);
-    await press(anna, T.group.title, T.group.readAgain);
+    await again(anna);
     await refused(anna, T.refusals[name]);
     await anna.p.unroute("**/groups/*", answer);
   }
@@ -282,8 +282,8 @@ async (page, people, T) => {
   };
   await anna.p.route("**/lists/*", noList);
   await anna.p.route("**/groups/*", stillReading);
+  await anna.p.reload();
   const readAgain = card(anna, T.group.title).getByRole("button", { name: T.group.readAgain, exact: true });
-  await readAgain.click();
   const notSynced = T.problem.notSynced("\u0000").split("\u0000")[0];
   await anna.p.getByRole("alert").getByText(notSynced).waitFor();
   check(await readAgain.isDisabled(), "a button can be pressed in the middle of a reading");
@@ -344,7 +344,7 @@ async (page, people, T) => {
   await noEnglish(bruno);
   // a group that moved says where it went
   await anna.p.route("**/groups/*", refusal(410, "movedAway", moved));
-  await press(anna, T.group.title, T.group.readAgain);
+  await again(anna);
   await refused(anna, T.problem.movedTo(moved));
 
   if (problems.length) throw new Error(JSON.stringify(problems));

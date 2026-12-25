@@ -7,7 +7,7 @@
 // group there, and the words of the page.
 async (page, there, allow, people, T) => {
   const problems = [];
-  const { card, idle, press, said, visitor, person, follow, create, ask, add, join, close } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, join, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -70,7 +70,7 @@ async (page, there, allow, people, T) => {
   await deposit(anna, bruno, "10");
 
   // any member takes the whole group
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   const early = await file(bruno, T.group.title, T.moved.download);
   await said(bruno, T.done.downloaded);
   check(JSON.parse(early).copy === "kelgroups 1", "the file is not a copy of a group");
@@ -97,8 +97,14 @@ async (page, there, allow, people, T) => {
   await start(dora, early);
   await refused(dora, T.refusals.notMovedHere);
 
-  // the only admin moves it, reading first what happens
-  await press(anna, T.group.title, T.group.readAgain);
+  // the only admin moves it, reading first what happens. A change of the rules
+  // that is still open goes with it, and cannot be approved here any more
+  await again(anna);
+  const form = card(anna, T.rules.title);
+  await form.locator("summary").getByText(T.rules.change, { exact: true }).click();
+  await form.getByRole("button", { name: T.settings.everyone, exact: true }).click();
+  await press(anna, T.rules.title, T.rules.propose);
+  await said(anna, T.done.proposed);
   await card(anna, T.group.title).locator("summary").getByText(T.moved.moveTitle).click();
   await anna.p.locator("input[name=move]").fill("not a server");
   await press(anna, T.group.title, T.moved.propose);
@@ -107,12 +113,14 @@ async (page, there, allow, people, T) => {
   await press(anna, T.group.title, T.moved.propose);
   await card(anna, T.group.title).getByText(T.moved.before(moved)).waitFor();
   await press(anna, T.group.title, T.moved.notNow);
-  await card(anna, T.proposals.title).getByText(T.proposals.none).waitFor();
+  check(await card(anna, T.proposals.title).locator(".proposal").count() === 1, "the move is proposed already");
   await press(anna, T.group.title, T.moved.propose);
   await press(anna, T.group.title, T.moved.confirm);
   await said(anna, T.done.proposed);
   await card(anna, T.proposals.title).getByText(T.proposals.move(address)).waitFor();
-  await press(anna, T.proposals.title, T.proposals.approve);
+  await card(anna, T.proposals.title).locator(".proposal").filter({ hasText: T.proposals.move(address) })
+    .getByRole("button", { name: T.proposals.approve, exact: true }).click();
+  await idle(anna);
 
   // the server it left says where it went, and offers nothing to sign
   const gone = async (w) => {
@@ -127,7 +135,7 @@ async (page, there, allow, people, T) => {
     await owns(w, bruno, 1000);
   };
   await gone(anna);
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   await gone(bruno);
   const late = await file(bruno, T.moved.title, T.moved.download);
   const brunos = await saveIdentity(bruno);
@@ -150,7 +158,7 @@ async (page, there, allow, people, T) => {
   await openIdentity(anna, annas);
   await said(anna, T.done.identityHere);
   await deposit(anna, bruno, "5");
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   await owns(bruno, bruno, 1500);
   // the server it moved to never heard of who had asked: the request brings
   // what it needs

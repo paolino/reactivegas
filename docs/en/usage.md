@@ -7,8 +7,7 @@ Every action is signed by the person who does it.
 You need the address of the group's server: ask whoever runs it, or
 [run one](installation.md). You can then use the [web page](#with-the-web-page)
 or the [command line](#with-the-command-line); members of one group can use
-either. The page has what a group does every day. Changing the group's rules is
-only in the command line.
+either. The page has everything a group does.
 
 ## Who is who
 
@@ -55,7 +54,7 @@ admin can then close it, and every pledge is returned, waiting ones too.
 ## With the web page
 
 The page speaks English or Italian, after the language of the browser; the choice
-at the top changes it, and stays in that browser.
+at the top changes it (in a group it is under **You**), and stays in that browser.
 
 The page needs Safari 16.4 or later (on an iPhone, iOS 16.4), Chrome 91 or
 later, or Firefox 89 or later; an older browser is told so.
@@ -63,39 +62,121 @@ later, or Firefox 89 or later; an older browser is told so.
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
 
+### Join by a link
+
+Somebody in a group sent you a link. You need nothing but your phone's browser.
+
+1. Open the link in the browser you will use for the group: your identity is kept
+   there. If your messaging app opens links in a window of its own, copy the link
+   and open it in your browser.
+2. Write **Your name** and press the button under it: **Ask to join**, or, when the
+   link says who invites you, for example **Ask Anna to let you in**.
+3. Your phone offers ways to send something: send it to whoever invited you. It is
+   your request, as a link. Where the phone offers nothing, the link is copied, or
+   shown for you to copy: paste it into a message. If whoever invited you is not an
+   admin, they can send it on to one.
+4. Wait. You can close the page: opening it again, in the same browser, shows that
+   you are waiting, and **Send it again** sends the request once more. When an admin
+   has added you, the page shows the group.
+
+The admin may ask you for the first characters of your identifier: the page shows
+it while you wait. To pledge to a purchase you need money on your account: give
+cash to an admin, who records it. Your identity is only in that browser until you
+save it: see [your identity in more than one place](#your-identity-in-more-than-one-place).
+
 ### Start a group
 
 1. Press **Create my identity**. You have one secret, kept in that browser, and you
    get a separate identifier in each group you are in.
-2. Under **Start a new group**, choose who has to say yes to a purchase, after
-   how many days without doing anything an admin stops counting, and how many
-   days a decision waits (see [When somebody disappears](#when-somebody-disappears)).
-   Press **Create the group**.
-3. Send the others the address the page has now: it contains the group.
+2. Under **Start a new group**, answer the three questions. Nothing is chosen for
+   you, and the line under each question opens what it means.
+   - **Who must agree before a purchase is paid?** **More than half**, **Two
+     thirds** (at least two thirds) or **Everyone**, of the admins who are active.
+   - **When does a quiet admin stop counting?** **7 days**, **14 days**,
+     **30 days**, or **Other** and a number of days.
+   - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
+     **Other** and a number of days.
+
+   The page says how long the members then have to approve an election (see
+   [When somebody disappears](#when-somebody-disappears)). Press
+   **Create the group**.
+3. Invite the others (see [Bring people in](#bring-people-in)).
 
 If the server gives groups only on request, you find **Ask for a new group**
 instead: fill in the form, send the email it writes, and after a yes press
 **They said yes: look again**. If you have already talked with whoever runs the server,
 your identifier is under the form: send them that.
 
+### The page of a group
+
+The page of a group has four parts. The bar at the bottom goes from one to another.
+
+| Part | What is there |
+| --- | --- |
+| **Purchases** | the open purchases, **Open a purchase** for an admin, and **Purchases that are over**. At the top is your money: press it to go to **Money** |
+| **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
+| **Group** | **Members**, **Proposals**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
+| **You** | **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), and the language |
+
+What waits for you comes first in its part, under **Needs you**, and the bar shows
+on each part how many things wait there:
+
+- in **Purchases**, a purchase that waits for your vote, your answer to a pledge or
+  your payment;
+- in **Money**, your vote on sharing the common fund;
+- in **Group**, a proposal to approve, or **You are not counted** with the button
+  **I am here**, when you have been silent.
+
+The page updates itself: it looks every twenty seconds while you have it in view,
+and when you come back to it. It waits while you are touching the page, so that
+nothing moves under your finger, and says so if the server does not answer. Where
+it cannot show the group yet, such as while you wait to be added, **Read again**
+looks at once.
+
+Members appear by the first letters of their identifier. Press a member's line to
+give them a name that only you see, with **Save**; the group takes a name of your
+own in the same way, under **This group**.
+
 ### Bring people in
 
-1. Each person opens the group's address, presses **Create my identity** and then
-   **Ask to join**.
-2. The page writes a request. They send it to an admin (**Copy the request**).
-3. The admin pastes it under **Members**, in **Request of a new member, or their
-   identifier**, presses **Add**, looks at who it is and presses **Add them**.
-4. The new member presses **Read again**.
+1. In the **Group** part, under **Members**, press **Invite somebody**. The first time, write **Your name**
+   above the button: the invitation says who sends it. It also says the name you
+   gave the group, if you gave it one. The phone offers its ways of sending the
+   link; where it cannot, the link is copied, or shown for you to copy, and the
+   page says which.
+2. Who opens the link writes their name and presses the button that asks you to
+   let them in. That makes their identity, if they have none, and writes their
+   request as a link, which they send back to you in the same way.
+3. Open their link in the browser where you use the group. The page goes to the
+   **Group** part and shows who asks: press **Add them**. Opening the link adds
+   nobody. If the page says that this browser is not in the group (some messaging
+   apps open links in a window of their own), copy the link from the message and
+   open it in your own browser.
+4. Their page shows the group once they are added, at once if it is open, otherwise
+   the next time they open it. If the invitation said your name, they read it
+   on your line under **Members**. Like any name there, they can change it, and only
+   they see it.
 
 Before adding somebody, ask them to read you the first characters of their
-identifier, which their screen shows with the request.
+identifier, which their screen shows. A link says whatever its maker wrote: the
+name in it proves nothing.
+
+Only an admin adds. A member who opens a request is told so, and can send it on to
+an admin. A link that a message cut short says that it is not whole, or opens only
+the group when nothing else is left of it: ask for it again.
+
+The group's address works as an invitation too, without names, and a request can
+be passed by hand. Who asks opens **Send the request by hand** and presses **Copy
+the request**; the admin opens **Add somebody by their request or identifier**,
+under **Members**, pastes it, presses **Add**, looks at who it is and presses
+**Add them**.
 
 ### Your own cash
 
 Nobody records their own cash: an admin's is recorded by another admin. If you are
-the only admin, make a member an admin first: open their line under **Members**,
-press **Propose as admin**, then **Approve** under **Proposals**. Then give them
-your cash.
+the only admin, make a member an admin first: in **Group**, open their line under
+**Members**, press **Propose as admin**, then **Approve** under **Proposals**. Then
+give them your cash.
 
 ### Who reads the group
 
@@ -111,34 +192,32 @@ Anna alone, until somebody else signs something." The whole history was handed t
 you by the one who let you in, and nobody else has confirmed it yet. In a group of
 two the sentence stays.
 
-The page does not update by itself: press **Read again** to see what the others
-did. Members appear by the first letters of their identifier. Press a member's
-line to give them a name that only you see, with **Save**.
-
 ### What you press
 
-| To | Press |
-| --- | --- |
-| make a member an admin | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
-| record cash a member gave you | choose the member under **Record cash**, write the amount, **They gave me cash** |
-| give a member money back | the same, then **I gave them cash back** |
-| take over cash another admin holds | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
-| start a purchase | write its name under **Open a purchase**, then **Open** |
-| take part in a purchase | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
-| answer a pledge, as the buyer | **Accept** or **Refuse** |
-| change an accepted pledge, as the buyer | in the purchase, a **New amount** and **Change this pledge** |
-| put a purchase to the vote | **Ask the admins to vote** |
-| vote | **Vote yes** or **Vote no** |
-| ask the admins again after a no | **Ask the admins to vote**, in the purchase |
-| pay the supplier, as the buyer | **Pay the supplier**, after a yes: the button says how much |
-| give up a purchase | the buyer presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
-| add to the common fund | under **Common fund**, an amount and **Record a donation** |
-| share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
-| propose removing a member or ending an admin role | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
-| see what moved your money | nothing: **What moved your account** lists it, latest first, and **Purchases that are over** what was bought and what each one paid; for the common fund, **What moved the common fund** under **Common fund** |
-| count again after being silent | **I am here**, under **Your account** |
-| go to another of your groups | **Another group**, then **Open** under **Your groups** |
-| leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
+| To | Part | Press |
+| --- | --- | --- |
+| make a member an admin | **Group** | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
+| record cash a member gave you | **Money** | choose the member under **Record cash**, write the amount, **They gave me cash** |
+| give a member money back | **Money** | the same, then **I gave them cash back** |
+| take over cash another admin holds | **Money** | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
+| start a purchase | **Purchases** | write its name under **Open a purchase**, then **Open** |
+| take part in a purchase | **Purchases** | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
+| answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
+| change an accepted pledge, as the buyer | **Purchases** | in the purchase, press the line of the pledge, write a **New amount** and **Change this pledge** |
+| put a purchase to the vote | **Purchases** | **Ask the admins to vote** |
+| vote | **Purchases** | **Vote yes** or **Vote no** |
+| ask the admins again after a no | **Purchases** | **Ask the admins to vote**, in the purchase |
+| pay the supplier, as the buyer | **Purchases** | **Pay the supplier**, after a yes: the button says how much |
+| give up a purchase | **Purchases** | the buyer presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
+| add to the common fund | **Money** | under **Common fund**, an amount and **Record a donation** |
+| share part of the common fund among all members | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
+| propose removing a member or ending an admin role | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
+| see what moved your money | **Money** | nothing: **What moved your account** lists it, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
+| see what was bought | **Purchases** | nothing: **Purchases that are over** lists each one and what each one paid |
+| count again after being silent | **Group** | **I am here**, under **You are not counted** |
+| go to another of your groups | **You** | **Open** beside it, under **Your groups** |
+| join or start one more group | **You** | **Another group**, under **You in this group** |
+| leave the group | **You** | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`.
 
@@ -159,7 +238,7 @@ read the group again first. If what the button showed is not so any more, such a
 the amount of a pledge or the total, nothing is signed: the page shows the group
 as it is and says what changed, and who paid or closed it.
 
-If you write more cash than an admin holds under **They handed me the group's
+If you write more cash than an admin holds and press **They handed me the group's
 cash**, the page says both figures and records it only after **Record it
 anyway**.
 
@@ -170,7 +249,7 @@ use the page from other browsers.
 
 A browser can also lose it by itself: Safari deletes what a page stored after seven
 days of using Safari without opening it. Until you have saved a file or left a copy on
-the server, the page says so under **Your identity**.
+the server, the page says so under **Your identity**, in **You**.
 
 ## With the command line
 
@@ -374,10 +453,10 @@ read, that you are the same person. The server keeps the list of your groups, se
 with your secret, so that on another computer or browser they are all there.
 
 To be recognised in a new group by the people of one you are in, say so when you ask
-to join: choose it in the page under **A group of yours whose members should
-recognise you**, or add `--introduce GROUP`. An admin of the new group who is also in
-that one reads *This is Bruno, as you know them*. To them, your two identifiers are
-then one person.
+to join: in the page, open **Be recognised by the people of another group** and
+choose the group, or add `--introduce GROUP`. An admin of the new group who is also
+in that one reads *This is Bruno, as you know them*. To them, your two identifiers
+are then one person.
 
 `reactivegas group list` shows your groups, `reactivegas group use` chooses the one
 you work in, and `reactivegas group name` gives it a name only you see. Asking to
@@ -390,8 +469,8 @@ and the admins can move it.
 
 ### Take a copy of the whole group
 
-In the page press **Download the whole group**, in the group's card. With the
-commands:
+In the page open **Group** and press **Download the whole group**, under **This
+group**. With the commands:
 
 ```console
 $ reactivegas group download choir.group
@@ -406,9 +485,9 @@ names you gave to others. It is what to keep in case the server is lost, togethe
 ### Move it
 
 The admins decide, as for every proposal. In the page an admin opens **Move the group
-to another server**, in the group's card, writes the new address, presses **Move the
-group**, reads what will happen and presses **Propose the move**; the admins approve
-it under **Proposals**.
+to another server**, a line under **This group** in **Group**, writes the new
+address, presses **Move the group**, reads what will happen and presses **Propose
+the move**; the admins approve it under **Proposals**.
 An admin who is the only active one approves their own proposal. With the commands,
 where the only active admin's proposal passes at once:
 
@@ -443,7 +522,8 @@ Each member goes on with the identity they had, and everything is as it was:
 balances, open purchases, votes and admins. With the commands `group follow` does it.
 
 In the page, a browser keeps your identity for one address only. On the old page,
-first save it to a file under **Your identity**. Then follow the old page's link to
+first save it to a file, in **You** under **Your identity**. Then follow the old
+page's link to
 the new address, and open the file there: under **I already have an identity**, or,
 if that browser already has an identity there, under **Open a file or the copy on the
 server**. A copy of your identity left on the old server stays there: leave a new one
@@ -510,8 +590,9 @@ Refused: That member's account does not hold enough. Use a smaller amount, or fi
 
 ### Recorded and not counted
 
-Now and then the page and `group show` have a section called **Recorded and not
-counted**. Each line says who signed an action, how long ago, and what is wrong
+Now and then the page, in **Group**, and `group show` have a section called
+**Recorded and not counted**. Each line says who signed an action, how long ago,
+and what is wrong
 with it: it does not open with the key of the group, whoever signed it saw other
 accounts, or it breaks the rules of the money. For example:
 
@@ -565,13 +646,21 @@ that did not take effect.
 
 ## Changing the rules
 
-The rules are changed from the command line, with `group change-rules`, and the
-other admins approve. `--majority` takes `more-than-1/2` (more than half),
-`at-least-2/3` (at least two thirds) or `at-least-1/1` (all of them).
-`--silence` and `--wait` take a time, such as `14d`.
+An admin changes the rules on the page, in **Group** under **Rules**, on the line
+**Change the rules**. The three questions asked when the group was started are there, showing the rules in force: press
+another answer, then **Propose the change**, which appears only when something
+differs. The admins approve it under **Proposals**, and until then the rules stay
+as they are. Proposing is not approving: an only admin presses **Approve** too. If
+the rules changed while the admin was choosing, the page says so, signs nothing, and
+the questions start again from the rules in force. A period set from the command line that is no
+whole number of days is shown as it is, and is kept unless a number of days is
+typed. A group that has moved to another server changes its rules there.
 
-The command line needs your identity first: in the page, save it to a file, and
-load it as told in [Your identity in more than one place](#your-identity-in-more-than-one-place).
+From the command line, `group change-rules` proposes the same: `--majority` takes
+`more-than-1/2` (more than half), `at-least-2/3` (at least two thirds) or
+`at-least-1/1` (all of them), and `--silence` and `--wait` take a time, such as
+`14d`. The command line needs your identity first: see
+[Your identity in more than one place](#your-identity-in-more-than-one-place).
 
 ## Leaving or being removed
 
@@ -621,8 +710,11 @@ nothing. Votes on purchases do not wait.
 If every admin is silent, the members choose a new one, and the page tells each
 member so. Any member proposes one
 who is active, themselves included, and the others approve. In the page, open that
-person's line under **Members**, press **Propose as the new admin**, and the others
-press **Approve** under **Proposals**. With commands (`me` is yourself):
+person's line under **Members** in **Group**, press **Propose as the new admin**,
+and the others press **Approve** under **Proposals**. A member who has been silent
+can only be proposed by themselves: for the others to propose them, they first
+press **I am here**, under **You are not counted**. With commands (`me` is
+yourself):
 
 ```console
 $ reactivegas group choose-admin carla
@@ -655,7 +747,8 @@ $ reactivegas new-key
 This replaces your key in every group. If it cannot in one of them, say because its
 server does not answer, it says which: run it again when it can. The lost device
 signs nothing from then on where the key was replaced. Copy the file again: the
-earlier copy no longer works either. In the web page the same is **Replace my key**.
+earlier copy no longer works either. In the web page the same is in **You**, under
+**Your identity**: open **If you lost a device** and press **Replace my key**.
 
 Do it at once. Whoever has a copy of your identity (the folder, the browser's data,
 or the file or the copy on the server with its password) can act as you, read what
@@ -676,8 +769,8 @@ enough to stop counting. A group's only admin cannot be removed while it keeps a
 ### Your identity in more than one place
 
 The same identity can be used from several computers and browsers. How is your
-choice, and you can change it at any time. In the page everything is under **Your
-identity**; the commands do the same, and open what the page wrote.
+choice, and you can change it at any time. In the page everything is in **You**,
+under **Your identity**; the commands do the same, and open what the page wrote.
 
 | Where | How, in the page | How, with commands | What it risks |
 |---|---|---|---|

@@ -142,3 +142,50 @@ export const persist = () => {
   if (/Firefox\//.test(navigator.userAgent)) return;
   navigator.storage?.persist?.().catch(() => {});
 };
+
+// While the page is in view, look for news: every twenty seconds, and at once
+// when somebody comes back to it. Not while they are doing something: a card
+// that arrives would move the button they are about to press. `thorough` is
+// true when time alone may have changed what is shown.
+const HANDS_OFF = 3000, EVERY = 20000, THOROUGH = 600000;
+let touched = 0, looked = 0;
+export const still = () => Date.now() - touched >= HANDS_OFF;
+// A finger already on its way down would press what has just arrived, and Enter
+// too: for a moment nothing can be pressed. What is typed goes on.
+let settling = 0;
+export const settle = () => {
+  settling = Date.now() + 700;
+  document.body.style.pointerEvents = "none";
+  setTimeout(() => { document.body.style.pointerEvents = ""; }, 700);
+};
+addEventListener("click", (e) => {
+  if (Date.now() >= settling) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
+// What was found could not be shown now: look again as soon as nobody is busy.
+export const soon = () => { looked = 0; };
+export const whileSeen = (look) => () => {
+  let thorough = looked = Date.now(), back = false;
+  for (const what of ["pointerdown", "keydown", "scroll", "input"])
+    addEventListener(what, () => { touched = Date.now(); }, { passive: true, capture: true });
+  const due = () => {
+    if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (!back && (now - looked < EVERY || !still())) return;
+    const all = back || now - thorough >= THOROUGH;
+    looked = now;
+    back = false;
+    if (all) thorough = now;
+    look(all)();
+  };
+  setInterval(due, 5000);
+  document.addEventListener("visibilitychange", () => {
+    back = document.visibilityState === "visible";
+    due();
+  });
+};
+
+export const toTop = () => scrollTo(0, 0);
+
+export const onAddress = (act) => () => addEventListener("hashchange", () => act());

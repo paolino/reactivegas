@@ -28,6 +28,37 @@ it =
       , button: "Crea la mia identità"
       , already: "Ho già un'identità"
       }
+  , invite:
+      { somebody: "Invita qualcuno"
+      , invited: "Hai un invito in un gruppo"
+      , invitedTo: \group -> "Hai un invito in " <> group
+      , invitedBy: \by -> by <> " ti invita."
+      , explain: "Un gruppo d'acquisto che compra insieme e tiene qui i suoi conti. Li possono leggere solo i membri."
+      , yourName: "Il tuo nome"
+      , ask: "Chiedi di entrare"
+      , askOne: \by -> "Chiedi a " <> by <> " di farti entrare"
+      , member: "Sono già un membro"
+      , send: "Manda la richiesta"
+      , sendAgain: "Mandala di nuovo"
+      , waiting: "In attesa che ti aggiungano"
+      , waitingFor: \by -> "In attesa di " <> by
+      , waitingHow: "Quando la richiesta arriva a un responsabile, gli basta un tocco per aggiungerti. Questa pagina apre il gruppo da sola a cosa fatta."
+      , waitingFrom: \by -> "Quando la richiesta arriva a un responsabile basta un tocco per aggiungerti: se " <> by <> " non lo è, può girarla. Questa pagina apre il gruppo da sola a cosa fatta."
+      , invitationText: "Entra nel nostro gruppo su Reactivegas:"
+      , requestText: \who -> who <> " chiede di entrare nel gruppo:"
+      , claims: \who -> "Il link dice che è " <> who <> ". Non prova nulla: controlla con questa persona i primi caratteri dell'identificativo."
+      , sent: "Inviato."
+      , copied: "Il link è copiato: incollalo in un messaggio."
+      , select: "Copia questo link e mandalo in un messaggio:"
+      , notWhole: "Questo link non è intero: fattelo rimandare e aprilo tutto."
+      , onlyAdmin: "Solo un responsabile del gruppo può aggiungere qualcuno. Gira la richiesta a uno di loro."
+      , elsewhere: "Questo browser non è nel gruppo. Se sei uno dei suoi responsabili, apri questo link nel browser in cui usi il gruppo."
+      , unproven: "I nomi sono di chi ha scritto il link. Chiedi solo se sai chi te lo ha mandato."
+      , already: "Questa persona è già nel gruppo."
+      , byHandAdd: "Aggiungi qualcuno con la sua richiesta o il suo identificativo"
+      , byHandSend: "Manda la richiesta a mano"
+      , recognised: "Fatti riconoscere dalle persone di un altro gruppo"
+      }
   , identity:
       { title: "La tua identità"
       , whereIt: "Sta in questo browser, per questo indirizzo. Cancellando i dati del browser la perdi, e un responsabile di ogni gruppo deve poi aggiungere quella nuova. Per evitarlo, e per usarla in altri browser, salvala in un file, lasciane una copia sul server, fai entrambe le cose o nessuna."
@@ -36,6 +67,9 @@ it =
       , copyUnknown: "Il server non ha detto se c'è una copia."
       , mayLose: "Un browser può anche perderla da solo: Safari la cancella dopo sette giorni in cui usi Safari senza aprire questa pagina. Per stare al sicuro, salvala in un file o lasciane una copia sul server."
       , lockedHow: "Il file e la copia sono chiusi con una password, qui nel tuo browser. Chi ottiene il file, o i dati del server, può provarci delle password quanto vuole senza che tu lo sappia: una password corta si trova, più parole a caso no. Nessuno può recuperare una password dimenticata."
+      , onlyHere: "La tua identità è solo in questo browser. Se il browser la perde, un responsabile di ogni gruppo deve aggiungerti di nuovo. Per stare al sicuro, salvala in un file, lasciane una copia sul server, o tutte e due."
+      , choose: "Tutti e due sono chiusi con una password che scegli qui. Nessuno può recuperarla, e una corta si può indovinare."
+      , about: "Cosa sapere"
       , password: "Password"
       , again: "Di nuovo la stessa password"
       , writeDown: "Scrivi queste sei parole, in quest'ordine. Sono la tua password:"
@@ -72,14 +106,13 @@ it =
       , askTitle: "Chiedi di entrare in un gruppo"
       , askExplain: "Scrivi l'identificativo del gruppo, come te lo dà uno dei suoi membri."
       , ask: "Chiedi di entrare"
-      , joinTitle: "Entra in questo gruppo"
-      , joinExplain: "Non sei in questo gruppo. Chiedi di entrare: la pagina scrive una richiesta da mandare a uno dei suoi responsabili."
       , introduceBy: "Un tuo gruppo i cui membri devono riconoscerti"
       , introduceNone: "nessuno"
       , introduceNote: "I responsabili del nuovo gruppo che sono anche in quello vedono che sei tu. Per loro i due identificativi sono allora una sola persona."
       , member: "sei un membro"
       , elsewhere: \address -> "su " <> address
       , notMember: "non sei un membro"
+      , here: "sei qui"
       , unsent: "non ancora inviato al server"
       , name: "Un nome per questo gruppo, che vedi solo tu"
       , yourIdentifier: "Il tuo identificativo in questo gruppo:"
@@ -130,12 +163,12 @@ it =
       , subject: \name -> "Un nuovo gruppo Reactivegas: " <> name
       }
   , settings:
-      { needs: "Per pagare un acquisto serve il sì, tra i responsabili attivi, di"
-      , moreThanHalf: "più della metà"
-      , twoThirds: "almeno due terzi"
-      , everyone: "tutti"
-      , silence: "Giorni senza firmare dopo i quali un responsabile non conta più"
-      , wait: "Giorni di attesa per una decisione che passa solo perché qualcuno tace"
+      { needs: "Chi deve dire sì prima che un acquisto sia pagato?"
+      , moreThanHalf: "Più della metà"
+      , twoThirds: "Due terzi"
+      , everyone: "Tutti"
+      , silence: "Quando smette di contare un responsabile che tace?"
+      , wait: "Quanto tempo c'è per tornare?"
       , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Con cinque responsabili attivi, più della metà sono tre, almeno due terzi sono quattro, tutti sono cinque."
       , electionTime: \time -> "Se tutti i responsabili sono in silenzio, i membri hanno " <> time <> " per approvare un'elezione."
       , electionNever: "Con questi tempi un'elezione non ha mai effetto, a meno che la persona proposta faccia qualcosa mentre l'elezione aspetta, perché nel frattempo ha smesso di contare: dai più giorni al silenzio che all'attesa."
@@ -145,6 +178,12 @@ it =
       , aPurchaseNeeds: \part -> "Per un acquisto serve " <> part <> " dei responsabili attivi."
       , silentAfter: \time -> "Un responsabile non conta più dopo " <> time <> " senza firmare."
       , silentWaits: \time -> "Una decisione che passa solo perché qualcuno tace aspetta " <> time <> " dalla prima firma dopo il silenzio."
+      , needsShort: "Si contano i responsabili attivi."
+      , silenceShort: "Dopo questo tempo senza firmare nulla nel gruppo."
+      , waitShort: "Prima che una decisione passi senza chi tace."
+      , other: "Altro"
+      , days: "Giorni"
+      , now: \time -> "Adesso: " <> time
       }
   , account:
       { title: "Il tuo conto"
@@ -154,10 +193,11 @@ it =
       , youOwed: \cash -> "Hai pagato " <> cash <> " di tasca tua per il gruppo."
       , putMoney: "Per avere denaro sul conto, dai dei contanti a un responsabile: li registra qui."
       , anotherRecords: "I tuoi contanti li registra un altro responsabile: nessuno registra i propri."
-      , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
+      , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri in Gruppo la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
       , silent: "Sei rimasto in silenzio: non conti nei voti finché non premi Ci sono."
       , present: "Ci sono"
-      , chooseAdmin: "Tutti i responsabili sono in silenzio, quindi i membri possono sceglierne uno nuovo: apri la riga di un membro qui sotto e proponilo."
+      , presentTitle: "Non conti"
+      , chooseAdmin: "Tutti i responsabili sono in silenzio, quindi i membri possono sceglierne uno nuovo: apri la riga di un membro sotto Membri, in Gruppo, e proponilo."
       }
   , purchase:
       { openTitle: "Apri un acquisto"
@@ -245,6 +285,7 @@ it =
       , voteOver: \yes -> "Questa votazione è finita: ha vinto il " <> (if yes then "sì" else "no") <> "."
       , voting: "Un responsabile ha già chiesto questa votazione."
       , returned: "Questa quota è già stata restituita."
+      , rules: "Nel frattempo le regole del gruppo sono cambiate. Non è stato firmato nulla."
       }
   , proposals:
       { title: "Proposte"
@@ -306,11 +347,9 @@ it =
   , rules:
       { title: "Regole"
       , changed: "Le regole sono cambiate dall'ultima volta che hai firmato qualcosa."
-      , change: "Le regole le cambia un responsabile dalla riga di comando, con:"
-      , choices: "--majority prende more-than-1/2 (più della metà), at-least-2/3 (almeno due terzi) o at-least-1/1 (tutti); --silence e --wait prendono un tempo, per esempio 14d o 3d."
-      , identity: "La riga di comando ha prima bisogno della tua identità: salvala in un file, sotto La tua identità, e caricala là con:"
-      , how: "Come portare la tua identità nella riga di comando"
-      , howAt: "https://paolino.github.io/reactivegas/it/usage/#la-tua-identita-in-piu-posti"
+      , change: "Cambia le regole"
+      , voted: "Un cambiamento lo votano i responsabili."
+      , propose: "Proponi il cambiamento"
       }
   , unproven:
       { comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
@@ -328,6 +367,7 @@ it =
       , readAgain: "Rileggi"
       , another: "Un altro gruppo"
       , leave: "Lascia il gruppo"
+      , leaveTitle: "Tu in questo gruppo"
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
       , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
       , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se vai via restano nella cassa comune. Prima fatti consegnare i contanti del gruppo da un altro responsabile."
@@ -347,7 +387,7 @@ it =
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
       , emptyAccount: "Il tuo conto è vuoto: dai dei contanti a un responsabile prima di impegnare."
       , emptyAccountAdmin: "Il tuo conto è vuoto: dai dei contanti a un altro responsabile, che li registra, prima di impegnare."
-      , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (la sua riga sotto Membri, poi Approva sotto Proposte) e dai i contanti a lui."
+      , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (in Gruppo: la sua riga sotto Membri, poi Approva sotto Proposte) e dai i contanti a lui."
       , nobodyElse: "Non c'è nessun altro da cui prendere contanti o a cui darli: prima aggiungi un membro."
       , nothingHeld: "Nessun altro membro ha denaro sul conto: non ci sono contanti da restituire."
       }
@@ -401,7 +441,7 @@ it =
       , title: "Questo gruppo si è spostato"
       , gone: \address -> "Continua su " <> address <> ". Qui non si registra più nulla."
       , openThere: "Apri il gruppo là"
-      , takeIdentity: "Questo browser tiene la tua identità solo per questo indirizzo. Salvala in un file, sotto La tua identità qui in basso, e apri quel file al nuovo indirizzo. Una copia lasciata su questo server resta su questo server."
+      , takeIdentity: "Questo browser tiene la tua identità solo per questo indirizzo. Salvala in un file, sotto La tua identità, in Tu, e apri quel file al nuovo indirizzo. Una copia lasciata su questo server resta su questo server."
       , notThereYet: "Se il nuovo server non ha ancora il gruppo, qualcuno lo fa ripartire là: scarica qui tutto il gruppo, apri il nuovo indirizzo e scegli Fai ripartire un gruppo dal suo file."
       , startTitle: "Fai ripartire un gruppo dal suo file"
       , startExplain: "Per un gruppo che i suoi responsabili hanno spostato a questo indirizzo: scegli il file scaricato dopo il loro voto."
@@ -428,6 +468,17 @@ it =
       , wentOn: "Prosegui con quello che il server ha adesso. Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo."
       , before: \day -> "Hai già letto questo gruppo, fino al " <> day <> ": se nessuno ti ha tolto, il server ha perso azioni che avevi visto. Chi gestisce il server, o un altro membro, potrebbe averle."
       }
+  , parts:
+      { title: "Parti del gruppo"
+      , purchases: "Acquisti"
+      , money: "Soldi"
+      , group: "Gruppo"
+      , you: "Tu"
+      , waiting: \n -> if n == 1 then "una cosa aspetta te" else show n <> " cose aspettano te"
+      , needsYou: "Tocca a te"
+      , yourMoney: "i tuoi soldi"
+      , nothingOpen: "Nessun acquisto aperto."
+      }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , purchaseName: "Scrivi un nome per l'acquisto."
@@ -449,6 +500,7 @@ it =
       , groupNeeded: "Scrivi l'identificativo del gruppo."
       , nothingToKeep: "Non c'è ancora niente da conservare: prima crea un gruppo, o chiedi di entrare in uno."
       , notSynced: \why -> "Non è stato possibile aggiornare l'elenco dei tuoi gruppi sul server: un altro tuo browser potrebbe non vederli tutti. " <> why
+      , unanswered: "Ora il server non risponde: quello che vedi potrebbe non essere aggiornato."
       , olderKept: \why -> "Il server ha una tua chiave vecchia in questo gruppo, e non ha accettato quella nuova: sarà mandata di nuovo la prossima volta. " <> why
       , notReplaced: \group why -> "Nel gruppo " <> group <> " non è stato possibile sostituirla: " <> why
       , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."
@@ -512,7 +564,7 @@ it =
       , signerNotAdmin: "Lo può fare solo un responsabile. Chiedi a uno di loro."
       , signerNotReferente: "Lo può fare solo il responsabile che ha aperto l'acquisto. Chiedi a lui."
       , signerNotOwner: "Lo può fare solo il membro che ha fatto l'impegno."
-      , signerIsSubject: "Non puoi farlo su te stesso: chiedi a un altro responsabile. Se sei l'unico, nominane un altro dalla sua riga sotto Membri."
+      , signerIsSubject: "Non puoi farlo su te stesso: chiedi a un altro responsabile. Se sei l'unico, nominane un altro dalla sua riga sotto Membri, in Gruppo."
       , purchaseExists: "C'è già un acquisto aperto con questo nome. Scegline un altro."
       , noSuchPurchase: "Non c'è un acquisto aperto con questo nome. Rileggi il gruppo."
       , noSuchPledge: "In questo acquisto non c'è un impegno così. Rileggi il gruppo."

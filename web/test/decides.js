@@ -205,12 +205,12 @@ async (page, past, cli, people, T, E) => {
 
   // leaving says the pledges stay
   await follow(bruno, oil);
-  await press(bruno, T.group.title, T.group.leave);
+  await press(bruno, T.group.leaveTitle, T.group.leave);
   await must("leaving does not say that pledges in others' purchases stay", () =>
-    shows(bruno, T.group.title, T.group.leavingPledged("beans " + T.amount(300))));
-  await press(bruno, T.group.title, T.group.stay);
+    shows(bruno, T.group.leaveTitle, T.group.leavingPledged("beans " + T.amount(300))));
+  await press(bruno, T.group.leaveTitle, T.group.stay);
 
-  // the rules change: said once to who reads, and how an admin changes them
+  // the rules change: said once to who reads
   cli(hugo.home, "group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d");
   const rules = T.proposals.configure("§").split("§")[0];
   for (const admin of [anna, bruno]) {
@@ -222,15 +222,17 @@ async (page, past, cli, people, T, E) => {
   await must("the command line does not say the rules changed", async () =>
     has(cli(rita.home, "group", "show"), E.rules.changed));
   await follow(anna, oil);
-  await must("an admin is not told how the rules are changed", async () => {
-    for (const sentence of [T.rules.change, T.rules.choices, T.rules.identity])
-      await shows(anna, T.rules.title, sentence);
-    await shows(anna, T.rules.title, "reactivegas group change-rules");
-    const link = card(anna, T.rules.title).getByRole("link", { name: T.rules.how });
-    check((await link.getAttribute("href", short)) === T.rules.howAt, "the link goes elsewhere");
+  // an admin changes them on the page; who is no admin only reads them
+  const questions = (w) => card(w, T.rules.title).getByRole("group", { name: T.settings.silence, exact: true });
+  await must("an admin is not asked the three questions", async () => {
+    await card(anna, T.rules.title).getByText(T.rules.change, { exact: true }).click(short);
+    await shows(anna, T.rules.title, T.rules.voted);
+    await questions(anna).waitFor(short);
   });
-  await must("a member who is no admin is told how to change the rules", () =>
-    none(card(carla, T.rules.title).getByText(T.rules.change), "the sentence"));
+  await must("a member who is no admin is offered a change of the rules", async () => {
+    await none(card(carla, T.rules.title).getByText(T.rules.change), "the sentence");
+    await none(questions(carla), "the question");
+  });
   await pledge(carla, "oil", "2");
   await must("the rules are still said to have changed after signing", () =>
     none(card(carla, T.rules.title).getByText(T.rules.changed), "the sentence"));
@@ -269,8 +271,8 @@ async (page, past, cli, people, T, E) => {
   await follow(bruno, oil);
   await propose(bruno, dan, T.members.remove);
   await follow(dan, oil);
-  await press(dan, T.group.title, T.group.leave);
-  await press(dan, T.group.title, T.group.leaveNow);
+  await press(dan, T.group.leaveTitle, T.group.leave);
+  await press(dan, T.group.leaveTitle, T.group.leaveNow);
   await follow(anna, oil);
   const moot = T.proposals.remove(id(dan));
   await must("a proposal about somebody gone does not say so", () =>
@@ -285,7 +287,7 @@ async (page, past, cli, people, T, E) => {
   for (const w of [early, member, idler]) await follow(w, `${url}#group=${hushed}`);
 
   await must("an ordinary member is not told they are silent when members have a say", () =>
-    shows(idler, T.account.title, T.account.silent));
+    shows(idler, T.account.presentTitle, T.account.silent));
   await propose(member, member, T.members.elect);
   await approve(member, T.proposals.elect("me"));
   await must("a choice that takes effect later also says it waits for somebody", async () => {
@@ -294,14 +296,14 @@ async (page, past, cli, people, T, E) => {
     check(!said.includes(around(T.proposals.waitsFor)[0]), "it says: " + said.replace(/\n/g, " | "));
   });
   await follow(early, `${url}#group=${hushed}`);
-  await press(early, T.account.title, T.account.present);
+  await press(early, T.account.presentTitle, T.account.present);
   await follow(member, `${url}#group=${hushed}`);
   await must("a choice that stopped just vanishes", () =>
     shows(member, T.proposals.title,
       T.proposals.stopped(T.proposals.elect("me"))("me")(T.proposals.adminCounts(id(early)))));
   await follow(idler, `${url}#group=${hushed}`);
   await must("an ordinary member is told to press to count in votes they have no part in", () =>
-    none(card(idler, T.account.title).getByText(T.account.silent), "the sentence"));
+    none(card(idler, T.account.presentTitle).getByText(T.account.silent), "the sentence"));
 
   // a vote says what it lacks
   await card(early, T.purchase.openTitle).locator("input").fill("jam");
