@@ -561,21 +561,49 @@ def moveAgreed : List (Nat × Move) :=
 def moveAgain : List (Nat × Move) :=
   [ (1, .group "anna" (.propose (.move 7))) ]
 
-/-- What the history of a group that moves is there for; without it, it shows
-nothing. The approvals pass the move: the group is at the new address with
-nothing left to decide. The same move proposed again is refused. The money,
-with an accepted pledge in it, is what it was before the move. -/
-def moveShows : Bool :=
-  let before := script pledged (found 400 (.moreThan 1 2))
-  let moved := script moveAgreed before
-  let again := script moveAgain moved
-  before.2.gs.appFold.collections.any (fun c => !c.accepted.isEmpty)
-    && (groupOf moved.2.gs).place == some 7
-    && (groupOf moved.2.gs).proposals.isEmpty
-    && decide (again.2.gs.chain = moved.2.gs.chain)
-    && decide (moved.2.gs.appFold = before.2.gs.appFold)
+/-- The history of a group that moves, as it is exported. -/
+def movingGroup : Directed :=
+  { shows := "a group that moves keeps its money"
+    moves :=
+      pledged ++ moveAgreed ++ moveAgain
+        ++ [ (1, .money "bruno" (.deposit "carla" 5)) ] }
 
-#guard moveShows
+/-- The world after the first `n` moves of a directed history, run as the export
+runs it. -/
+def worldAfter (d : Directed) (n : Nat) : World :=
+  (script (d.moves.take n) (found 400 d.rule)).2
+
+/-- Who proposes to move the group, and where. -/
+def proposesMove : Move → Option (String × Nat)
+  | .group who (.propose (.move address)) => some (who, address)
+  | _ => none
+
+/-- What the history of a group that moves is there for; without it, it shows
+nothing. The first proposal to move passes: the group ends at that address with
+no proposal open. Once it is there, the same member proposes the same address
+again and is refused. The money, with an accepted pledge in it, is then what it
+was before the first proposal. -/
+def moveShows (d : Directed) : Bool :=
+  let asked := d.moves.zipIdx.filterMap fun ((_, move), i) =>
+    (proposesMove move).map (·, i)
+  let last := (worldAfter d d.moves.length).gs
+  match asked with
+  | [] => false
+  | (first, i) :: later =>
+      let before := (worldAfter d i).gs
+      before.appFold.collections.any (fun c => !c.accepted.isEmpty)
+        && (groupOf before).place != some first.2
+        && (groupOf last).place == some first.2
+        && (groupOf last).proposals.isEmpty
+        && later.any fun (again, j) =>
+          let asking := (worldAfter d j).gs
+          let answer := (worldAfter d (j + 1)).gs
+          again == first
+            && (groupOf asking).place == some first.2
+            && decide (answer.chain = asking.chain)
+            && decide (answer.appFold = before.appFold)
+
+#guard moveShows movingGroup
 
 def directed : List Directed :=
   [ { shows := "nobody pledges another's money or nothing, and only the purchase's admin accepts and pays"
@@ -890,10 +918,7 @@ def directed : List Directed :=
           ++ [ (1, .money "anna" (.backdonate 3))
              , (1, .money "anna" (.backdonate 2))
              , (1, .money "anna" (.backdonate 2)) ] }
-  , { shows := "a group that moves keeps its money"
-    , moves :=
-        pledged ++ moveAgreed ++ moveAgain
-          ++ [ (1, .money "bruno" (.deposit "carla" 5)) ] } ]
+  , movingGroup ]
 
 /-- The history, its first step carrying what it shows. -/
 def told (d : Directed) : List Json :=
