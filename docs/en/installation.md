@@ -158,15 +158,20 @@ that is in the future or more than five minutes old, so keep the clocks right.
 
 ## Run a server for other groups
 
-One server can hold any number of groups. On a public one, give your email address,
-and only the people you allow can create a group:
+One server can hold any number of groups. On a public one, give your email
+address, and only the people you allow can create a group: add `--ask-at` to the
+end of the `ExecStart` line of the service file,
 
-```console
-$ reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/group.db \
-    --name gas.example.org --ask-at you@example.org
+```ini
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/group.db --name gas.example.org --ask-at you@example.org
 ```
 
-In the service file, add `--ask-at` to the `ExecStart` line and restart.
+and restart:
+
+```console
+$ sudo systemctl daemon-reload
+$ sudo systemctl restart reactivegas
+```
 
 Everybody else finds a form in the page, **Ask for a new group**. They write the
 group's name, who they are, the history of the group, where it is and why they

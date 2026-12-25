@@ -27,6 +27,7 @@ type Words =
   , hour :: Int -> String
   , minute :: Int -> String
   , noTime :: String
+  , and :: String
   , join ::
       { title :: String
       , explain :: String
@@ -144,6 +145,7 @@ type Words =
       , wait :: String
       , needsHelp :: String
       , electionNever :: String
+      , electionTime :: String -> String
       , silenceHelp :: String
       , waitHelp :: String
       -- a threshold: more than, or at least, this fraction
@@ -157,6 +159,7 @@ type Words =
       , stalled :: String
       , outside :: String
       , youHold :: String -> String
+      , youOwed :: String -> String
       , putMoney :: String
       , anotherRecords :: String
       , secondAdmin :: String
@@ -451,6 +454,7 @@ type Words =
       }
   , problem ::
       { copyName :: String
+      , purchaseName :: String
       , chooseFile :: String
       , threeRules :: String
       , writePassword :: String

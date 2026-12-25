@@ -151,7 +151,7 @@ import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
 
@@ -174,6 +174,10 @@ parse :: Value -> Parser (Either Trouble Value)
 parse = withObject "question" $ \o -> do
     ask <- o .: "ask"
     case ask :: Text of
+        "electionTime" -> do
+            silence <- o .: "silence"
+            wait <- o .: "wait"
+            pure $ pure (toJSON (electionTime silence wait))
         "see" -> do
             group <- o .: "group"
             headDigest <- o .: "head"

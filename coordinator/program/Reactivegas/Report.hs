@@ -10,6 +10,7 @@ module Reactivegas.Report (
     report,
     describe,
     ago,
+    spans,
     accountHistory,
     purchaseHistory,
 ) where
@@ -107,7 +108,7 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
                 <> ["Can still vote: " <> voters toVote <> "." | not (null toVote)]
                 <> ["Silent, not counted: " <> voters uncounted <> "." | not (null uncounted)]
                 <> case shortfall of
-                    Just (NoHolds who) -> ("It can pass only if a no is changed: " <> voters who <> " said no.") : cancels
+                    Just (NoHolds who) -> ("It can pass only if a no is changed. Said no: " <> voters who <> ".") : cancels
                     Just (SilentCanReturn who) -> ["It can still pass if a silent admin comes back and says yes: " <> voters who <> "."]
                     Nothing -> []
     -- what the group as it is now does not say of this purchase
@@ -279,9 +280,13 @@ describe name = \case
 
 -- | A number of seconds in the largest units that fit.
 ago :: Integer -> Text
-ago s = case [(n, u) | (k, u) <- units, let n = s `div` k, n > 0] of
+ago s = case spans s of
     [] -> "less than a minute"
-    _ -> T.unwords . take 2 $ go s units
+    some -> T.unwords some
+
+-- | The two largest units of a number of seconds, none under a minute.
+spans :: Integer -> [Text]
+spans s = take 2 $ go s units
   where
     units = [(86400, "day"), (3600, "hour"), (60, "minute")]
     go _ [] = []

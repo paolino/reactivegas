@@ -411,7 +411,7 @@ main = hspec $
             says w "anna" ["purchase", "open", "oil"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "bruno" ["purchase", "vote", "oil", "no"] "still open"
-            says w "bruno" ["group", "show"] "It can pass only if a no is changed: me said no."
+            says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: me."
             says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
             says w "anna" ["group", "show"] "You can cancel the purchase."
             says w "anna" ["money", "donate", "1"] "1.00 added"
@@ -423,7 +423,7 @@ main = hspec $
             says w "anna" ["group", "remove", "bruno"] "Proposed."
             says w "anna" ["group", "show"] "Cash handed back afterwards is recorded as a donation to the common fund."
 
-        it "says before it is done that with these periods an election never takes effect" $ withServer $ \w -> do
+        it "says before it is done how long members have to approve an election, or that they have none" $ withServer $ \w -> do
             let never = "With these periods an election never takes effect"
                 rules command silence = ["group", command, "--majority", "more-than-1/2", "--silence", silence, "--wait", "6m"]
             member w "anna"
@@ -432,10 +432,14 @@ main = hspec $
             -- and when the wait of such a decision starts
             says w "anna" ["group", "show"] "from the first signature after the silence"
             says w "anna" (rules "change-rules" "6m") never
-            out <- output w "anna" (rules "change-rules" "11m")
+            -- nothing left, zero included
+            says w "anna" (rules "change-rules" "11m") never
+            let has time = "If every admin goes silent, members have " <> time <> " to approve an election."
+            out <- output w "anna" (rules "change-rules" "12m")
+            out `shouldSatisfy` (has "1 minute" `isInfixOf`)
             out `shouldNotSatisfy` (never `isInfixOf`)
-            out' <- output w "bruno" (rules "create" "11m")
-            out' `shouldNotSatisfy` (never `isInfixOf`)
+            says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d"] (has "26 days and 23 hours")
+            says w "bruno" (rules "create" "12m") (has "1 minute")
 
         it "tells the answer that counts after a second vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -1050,6 +1054,59 @@ main = hspec $
             says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "20d", "--wait", "3d"] "Proposed and approved."
             shown <- output w "carla" ["group", "show"]
             words shown `shouldContain` ["me", "0.00"]
+
+        it "takes nothing blank for a name, or for the first letters of one" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            -- one proposal is open, and Bruno could approve it
+            says w "anna" ["group", "remove", "bruno"] "Proposed."
+            for_ ["", "  "] $ \blank -> do
+                let not' who args = do
+                        (code, _, err) <- command w who args
+                        (args, code) `shouldBe` (args, ExitFailure 2)
+                        err `shouldSatisfy` ("this is blank" `isInfixOf`)
+                not' "bruno" ["group", "approve", blank]
+                mapM_
+                    (not' "anna")
+                    [ ["group", "remove", blank]
+                    , ["group", "make-admin", blank]
+                    , ["group", "unmake-admin", blank]
+                    , ["group", "choose-admin", blank]
+                    , ["group", "add", blank]
+                    , ["group", "use", blank]
+                    , ["group", "name", blank]
+                    , ["name", blank, "carla"]
+                    , ["name", "bruno", blank]
+                    , ["money", "deposit", blank, "1"]
+                    , ["money", "withdraw", blank, "1"]
+                    , ["money", "collect", blank, "1"]
+                    , ["money", "history", blank]
+                    , ["purchase", "open", blank]
+                    , ["purchase", "pledge", blank, "1"]
+                    , ["purchase", "change", blank, "1"]
+                    , ["purchase", "change", "oil", "1", "--member", blank]
+                    , ["purchase", "accept", blank, "bruno"]
+                    , ["purchase", "accept", "oil", blank]
+                    , ["purchase", "refuse", "oil", blank]
+                    , ["purchase", "ask", blank]
+                    , ["purchase", "vote", blank, "yes"]
+                    , ["purchase", "pay", blank]
+                    , ["purchase", "cancel", blank]
+                    , ["join", "--server", address w, "--group", blank]
+                    , ["join", "--server", address w, "--introduce", blank]
+                    , ["identity", "upload", blank]
+                    , ["identity", "download", blank, "--server", address w]
+                    ]
+            -- nothing was done: the proposal still waits
+            says w "anna" ["group", "show"] "approved by nobody"
+
+        it "counts one member as one when a group starts again" $ withServer $ \w -> do
+            let copy = folderOf w </> "alone"
+            withServer $ \gone -> do
+                _ <- start gone{folderOf = folderOf w} "anna" []
+                says w "anna" ["group", "download", copy] "The whole group is in"
+            out <- readProcess "reactivegas" (["recover", copy, "--data", folderOf w </> "group.db"] <> serverOf w) ""
+            out `shouldSatisfy` ("with 1 member." `isInfixOf`)
 
         it "keeps every change when commands run at once" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]

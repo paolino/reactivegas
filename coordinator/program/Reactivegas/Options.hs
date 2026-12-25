@@ -22,6 +22,7 @@ module Reactivegas.Options (
     optionsParser,
 ) where
 
+import Data.Char (isSpace)
 import Data.Text (Text)
 import Data.Text qualified as T
 import OptEnvConf hiding (Command, name)
@@ -288,7 +289,7 @@ identityParser =
 
 groupSetting :: String -> String -> Parser Text
 groupSetting name description =
-    setting [help description, reader str, option, long name, metavar "GROUP"]
+    setting [help description, reader written, option, long name, metavar "GROUP"]
 
 serverSetting :: Parser Text
 serverSetting =
@@ -410,7 +411,7 @@ whoseParser =
             , switch Fund
             , long "fund"
             ]
-        , Of <$> setting [help "Whose account: a name you gave, or the first letters of an identifier (default: yours)", reader str, argument, metavar "MEMBER"]
+        , Of <$> setting [help "Whose account: a name you gave, or the first letters of an identifier (default: yours)", reader written, argument, metavar "MEMBER"]
         , pure Own
         ]
 
@@ -428,7 +429,7 @@ purchaseParser =
                 <*> optional
                     ( setting
                         [ help "Whose accepted pledge to change, if you opened the purchase"
-                        , reader str
+                        , reader written
                         , option
                         , long "member"
                         , metavar "MEMBER"
@@ -465,7 +466,16 @@ file what = setting [help what, reader str, argument, metavar "FILE"]
 
 text :: String -> String -> Parser Text
 text name description =
-    setting [help description, reader str, argument, metavar name]
+    setting [help description, reader written, argument, metavar name]
+
+{- | A name, or the first letters of one. The first letters of nothing are
+those of everything, so something has to be written.
+-}
+written :: Reader Text
+written = eitherReader $ \s ->
+    if all isSpace s
+        then Left "this is blank: write what the line above says"
+        else Right (T.pack s)
 
 member, purchase :: Parser Text
 member = text "MEMBER" "A name you gave, or the first letters of an identifier"

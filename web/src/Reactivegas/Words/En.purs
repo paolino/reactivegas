@@ -20,6 +20,7 @@ en =
   , hour: \n -> counted n "hour" "hours"
   , minute: \n -> counted n "minute" "minutes"
   , noTime: "less than a minute"
+  , and: " and "
   , join:
       { title: "Take part"
       , explain: "Create your identity on this server. Its secret stays in this browser: whoever holds it signs as you. You get a separate identifier in each group, and you can use them all in other browsers too."
@@ -134,7 +135,8 @@ en =
       , silence: "Days without signing before an admin stops counting"
       , wait: "Days a decision waits when it passes only because someone is silent"
       , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. With five active admins, more than half is three, at least two thirds is four, everyone is five."
-      , electionNever: "With these periods an election never takes effect unless somebody signs something while it waits, since whoever said yes is silent again by then: give more days to silence than to waiting."
+      , electionTime: \time -> "If every admin goes silent, members have " <> time <> " to approve an election."
+      , electionNever: "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: give more days to silence than to waiting."
       , silenceHelp: "With 14, an admin who does nothing in the group for two weeks no longer counts in votes, until they do something again. Looking is not enough. If every admin is silent, the members choose another."
       , waitHelp: "For members, admins and rules: a change that passes only because someone is silent waits this long, so that they can come back and be counted. With 3, three days. The wait starts with the first signature after the silence: while nobody signs, no wait starts. Votes on purchases do not wait."
       , threshold: \strict fraction -> (if strict then "more than " else "at least ") <> fraction
@@ -147,6 +149,7 @@ en =
       , stalled: "The common fund is negative: no money goes out until a donation."
       , outside: "You are not a member of this group"
       , youHold: \cash -> "You hold " <> cash <> " of the group's cash: money in your hands for the others."
+      , youOwed: \cash -> "You paid " <> cash <> " from your own pocket for the group."
       , putMoney: "To have money on your account, give cash to an admin: they record it here."
       , anotherRecords: "Your own cash is recorded by another admin: nobody records their own."
       , secondAdmin: "You are the only admin. To have a second one, open a member's line under Members, press Propose as admin, then Approve under Proposals."
@@ -187,7 +190,7 @@ en =
       , missing: \n -> if n == 1 then "1 more yes is needed." else show n <> " more yes are needed."
       , stillToVote: \names -> "Can still vote: " <> names <> "."
       , notCounted: \names -> "Silent, not counted: " <> names <> "."
-      , onlyIfChanged: \names -> "It can pass only if a no is changed: " <> names <> " said no."
+      , onlyIfChanged: \names -> "It can pass only if a no is changed. Said no: " <> names <> "."
       , silentCanReturn: \names -> "It can still pass if a silent admin comes back and says yes: " <> names <> "."
       , youCanCancel: "You can cancel the purchase."
       , buyerCanCancel: \buyer -> buyer <> ", who opened it, can cancel the purchase."
@@ -425,6 +428,7 @@ en =
       }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
+      , purchaseName: "Write a name for the purchase."
       , chooseFile: "Choose the file first."
       , threeRules: "Fill in the three rules with whole numbers."
       , writePassword: "Write a password, or let the page suggest one."

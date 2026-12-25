@@ -103,6 +103,8 @@ responsabile. Se sei l'unico, prima nomina responsabile un membro: apri la sua r
 sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
 **Proposte**. Poi dai a lui i tuoi contanti.
 
+### Chi legge il gruppo
+
 Un gruppo lo leggono solo i suoi membri. A chi non lo è, o non lo è più, il server
 non dà nulla. Ciò che si scrive sul denaro è chiuso con una chiave, quindi non lo
 legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
@@ -138,10 +140,10 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | rinunciare a un acquisto | il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
 | dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
-| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
+| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
 | vedere che cosa ha mosso il tuo denaro | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente, e **Acquisti conclusi** dice che cosa si è comprato e quanto ha pagato ciascuno; per la cassa comune, **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
-| passare a un altro dei tuoi gruppi | **Apri**, sotto **I tuoi gruppi** |
+| passare a un altro dei tuoi gruppi | **Un altro gruppo**, poi **Apri** sotto **I tuoi gruppi** |
 | lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
@@ -361,6 +363,10 @@ quelle, scritte al posto di `LETTERE`:
 $ reactivegas --home bruno group approve LETTERE
 ```
 
+Il resto di questa pagina scrive i comandi come ognuno li esegue sul proprio
+computer, senza `--home`. Se hai seguito i tre su un solo computer, aggiungi a
+ognuno `--home`, con la cartella di chi agisce.
+
 ## Una persona, tanti gruppi
 
 In ogni gruppo hai un identificativo diverso: due gruppi non possono capire, da ciò
@@ -401,8 +407,8 @@ dato agli altri. È quello da conservare nel caso il server vada perso, insieme 
 
 Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre
 **Sposta il gruppo su un altro server**, nel riquadro del gruppo, scrive il nuovo
-indirizzo, legge che cosa succederà e preme **Proponi lo spostamento**; i
-responsabili approvano sotto **Proposte**. Chi è l'unico responsabile attivo approva
+indirizzo, preme **Sposta il gruppo**, legge che cosa succederà e preme **Proponi
+lo spostamento**; i responsabili approvano sotto **Proposte**. Chi è l'unico responsabile attivo approva
 la propria proposta. Con i comandi, dove la proposta dell'unico responsabile attivo
 passa subito:
 
@@ -462,7 +468,7 @@ I membri continuano poi con `reactivegas group follow --server https://gas.examp
 oppure aprono quell'indirizzo e il file della loro identità. Quello che è stato firmato
 dopo che la copia è stata scaricata non c'è.
 
-## Quando mancano delle azioni
+## Quando mancano delle azioni { #when-actions-are-missing }
 
 Un server ripristinato da una copia, o a cui è stato rimesso un file più vecchio,
 non ha più quello che è stato firmato dopo. Il tuo browser, e la riga di comando
@@ -481,7 +487,7 @@ Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo.
   puoi sapere che manca qualcosa, e non viene detto nulla.
 - Se ti hanno aggiunto dopo la copia, non entri più. La pagina e il comando lo
   dicono, e dicono che il gruppo l'avevi già letto.
-- A un gruppo che i suoi amministratori hanno spostato non manca nulla: aprilo al
+- A un gruppo che i suoi responsabili hanno spostato non manca nulla: aprilo al
   nuovo indirizzo.
 - `reactivegas group follow` verso un server che ha meno di quello che avevi
   visto lo dice, quante azioni e da quale giorno, e prosegue lì.
@@ -629,12 +635,15 @@ $ reactivegas group approve LETTERE
 ```
 
 Serve l'approvazione di almeno metà dei membri attivi, e poi si aspetta allo
-stesso modo. Perciò scegli un tempo di silenzio più lungo di quello di attesa,
-di almeno cinque minuti: con uno più corto, chi ha detto sì è di nuovo in
-silenzio quando l'attesa finisce, e l'elezione non ha mai effetto a meno che
-qualcuno firmi nel frattempo. La pagina e `group create` o `group change-rules`
-lo dicono prima che si scelgano tempi così. Chi ha proposto approva solo se nessun altro membro è attivo.
-Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla. `new-key` non basta, perché cambia l'identità e non il gruppo.
+stesso modo. Chi ha proposto approva solo se nessun altro membro è attivo.
+Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla.
+`new-key` non basta, perché cambia l'identità e non il gruppo.
+
+Scegli un tempo di silenzio molto più lungo di quello di attesa, perché la persona
+proposta deve contare ancora quando l'attesa finisce. Con 30 giorni di silenzio e
+3 di attesa, i membri hanno 26 giorni e 23 ore per approvare un'elezione. La pagina
+e `group create` o `group change-rules` dicono questo tempo per i periodi che
+scegli, e avvertono quando non ne resta niente.
 
 ## Le tue chiavi
 

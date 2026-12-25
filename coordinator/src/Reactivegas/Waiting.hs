@@ -14,6 +14,7 @@ module Reactivegas.Waiting (
     lackingIn,
     Moot (..),
     moot,
+    electionTime,
     electionsStall,
     othersDecide,
 ) where
@@ -88,11 +89,18 @@ lackingIn rule view Question{questionAssents, questionDissents} =
     needed franchise = fromIntegral (rule (fromIntegral (length franchise)))
     size = fromIntegral . length
 
-{- | With these periods an election never takes effect unless somebody signs
-while it waits.
+{- | The seconds members have to approve an election, counted from the last
+thing done by the one proposed, who must still be counting when the wait ends:
+the silence less the wait and 'clockSkew'.
+-}
+electionTime :: Integer -> Integer -> Integer
+electionTime silencePeriod waitPeriod = silencePeriod - waitPeriod - clockSkew
+
+{- | With these periods nothing of that time is left: an election never takes
+effect unless the one proposed does something while it waits.
 -}
 electionsStall :: Config -> Bool
-electionsStall c = silence c < wait c + clockSkew
+electionsStall c = electionTime (silence c) (wait c) <= 0
 
 -- | Why a proposal can change nothing any more.
 data Moot

@@ -21,6 +21,7 @@ it =
   , hour: \n -> counted n "ora" "ore"
   , minute: \n -> counted n "minuto" "minuti"
   , noTime: "meno di un minuto"
+  , and: " e "
   , join:
       { title: "Partecipa"
       , explain: "Crea la tua identità su questo server. Il suo segreto resta in questo browser: chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo, e puoi usarli tutti anche in altri browser."
@@ -135,7 +136,8 @@ it =
       , silence: "Giorni senza firmare dopo i quali un responsabile non conta più"
       , wait: "Giorni di attesa per una decisione che passa solo perché qualcuno tace"
       , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Con cinque responsabili attivi, più della metà sono tre, almeno due terzi sono quattro, tutti sono cinque."
-      , electionNever: "Con questi tempi un'elezione non ha mai effetto, a meno che qualcuno firmi qualcosa mentre aspetta, perché chi ha detto sì nel frattempo è di nuovo in silenzio: dai più giorni al silenzio che all'attesa."
+      , electionTime: \time -> "Se tutti i responsabili sono in silenzio, i membri hanno " <> time <> " per approvare un'elezione."
+      , electionNever: "Con questi tempi un'elezione non ha mai effetto, a meno che la persona proposta faccia qualcosa mentre l'elezione aspetta, perché nel frattempo ha smesso di contare: dai più giorni al silenzio che all'attesa."
       , silenceHelp: "Con 14, un responsabile che non fa nulla nel gruppo per due settimane non conta più nei voti, finché non fa di nuovo qualcosa. Guardare non basta. Se tacciono tutti, i membri ne scelgono un altro."
       , waitHelp: "Per membri, responsabili e regole: un cambiamento che passa solo perché qualcuno tace aspetta questi giorni, così chi tace può tornare ed essere contato. Con 3, tre giorni. L'attesa comincia con la prima firma dopo il silenzio: finché nessuno firma, nessuna attesa comincia. I voti sugli acquisti non aspettano."
       , threshold: \strict fraction -> (if strict then "più di " else "almeno ") <> fraction
@@ -148,6 +150,7 @@ it =
       , stalled: "La cassa comune è sotto zero: nessun denaro esce fino a una donazione."
       , outside: "Non sei un membro di questo gruppo"
       , youHold: \cash -> "Tieni " <> cash <> " di contanti del gruppo: banconote che hai in mano per gli altri."
+      , youOwed: \cash -> "Hai pagato " <> cash <> " di tasca tua per il gruppo."
       , putMoney: "Per avere denaro sul conto, dai dei contanti a un responsabile: li registra qui."
       , anotherRecords: "I tuoi contanti li registra un altro responsabile: nessuno registra i propri."
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
@@ -426,6 +429,7 @@ it =
       }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
+      , purchaseName: "Scrivi un nome per l'acquisto."
       , chooseFile: "Scegli prima il file."
       , threeRules: "Compila le tre regole con numeri interi."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."

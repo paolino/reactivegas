@@ -97,6 +97,8 @@ the only admin, make a member an admin first: open their line under **Members**,
 press **Propose as admin**, then **Approve** under **Proposals**. Then give them
 your cash.
 
+### Who reads the group
+
 Only the members of a group can read it. Whoever is not one, or no longer is, is
 given nothing by the server. What is written about money is locked, so whoever
 runs the server cannot read it either: they see who the members and admins are,
@@ -132,10 +134,10 @@ line to give them a name that only you see, with **Save**.
 | give up a purchase | the buyer presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
 | add to the common fund | under **Common fund**, an amount and **Record a donation** |
 | share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
-| propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
+| propose removing a member or ending an admin role | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
 | see what moved your money | nothing: **What moved your account** lists it, latest first, and **Purchases that are over** what was bought and what each one paid; for the common fund, **What moved the common fund** under **Common fund** |
 | count again after being silent | **I am here**, under **Your account** |
-| go to another of your groups | **Open**, under **Your groups** |
+| go to another of your groups | **Another group**, then **Open** under **Your groups** |
 | leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`.
@@ -352,6 +354,10 @@ written in place of `LETTERS`:
 $ reactivegas --home bruno group approve LETTERS
 ```
 
+The rest of this page writes the commands as each person runs them on their own
+computer, without `--home`. If you followed the three on one computer, add
+`--home` to each, with the folder of whoever acts.
+
 ## One person, many groups
 
 In each group you have another identifier: two groups cannot tell, from what they
@@ -391,8 +397,9 @@ names you gave to others. It is what to keep in case the server is lost, togethe
 ### Move it
 
 The admins decide, as for every proposal. In the page an admin opens **Move the group
-to another server**, in the group's card, writes the new address, reads what will
-happen and presses **Propose the move**; the admins approve it under **Proposals**.
+to another server**, in the group's card, writes the new address, presses **Move the
+group**, reads what will happen and presses **Propose the move**; the admins approve
+it under **Proposals**.
 An admin who is the only active one approves their own proposal. With the commands,
 where the only active admin's proposal passes at once:
 
@@ -614,14 +621,16 @@ $ reactivegas group approve LETTERS
 ```
 
 It needs the approval of at least half of the active members, and then waits in
-the same way. So choose a silence time longer than the waiting time, by five
-minutes at least: with a shorter one, whoever said yes is silent again when the
-wait ends, and the election never takes effect unless somebody signs meanwhile.
-The page and `group create` or `group change-rules` say so before such times are
-chosen. The person who proposed approves only when no other member is
+the same way. The person who proposed approves only when no other member is
 active. Anything an admin does in the group in the meantime cancels it.
 `new-key` is not such an action, because it changes the identity and not the
 group.
+
+Choose a silence time well longer than the waiting time, because whoever is
+proposed must still be counting when the wait ends. With 30 days of silence and 3
+of waiting, the members have 26 days and 23 hours to approve an election. The page
+and `group create` or `group change-rules` say that time for the periods you
+choose, and warn when nothing is left of it.
 
 ## Your keys
 
