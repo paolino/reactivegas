@@ -254,7 +254,8 @@ with it. Take the copy with `sudo`, and keep it where only you can read it.
 A backup holds what was signed up to the moment it was made. What was signed
 afterwards is not in it, and is signed again: tell members from which day.
 Members added afterwards are added again, and permissions to create a group are
-given again.
+given again. Members who had seen what is missing are told so by their own page
+or command: see [When actions are missing](usage.md#when-actions-are-missing).
 
 ```console
 $ sudo systemctl stop reactivegas

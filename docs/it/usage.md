@@ -444,6 +444,30 @@ I membri continuano poi con `reactivegas group follow --server https://gas.examp
 oppure aprono quell'indirizzo e il file della loro identità. Quello che è stato firmato
 dopo che la copia è stata scaricata non c'è.
 
+## Quando mancano delle azioni
+
+Un server ripristinato da una copia, o a cui è stato rimesso un file più vecchio,
+non ha più quello che è stato firmato dopo. Il tuo browser, e la riga di comando
+nella sua cartella, ricordano le azioni che hanno letto di ogni gruppo. Quando il
+server non ne ha più una, lo dicono prima che si firmi qualcosa: da quale giorno,
+e quante. Chi gestisce il server, o un altro membro, potrebbe averle.
+
+Non si firma nulla finché non prosegui con quello che il server ha adesso:
+
+- nella pagina, **Prosegui senza**;
+- con la riga di comando, `reactivegas group go-on`.
+
+Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo.
+
+- Se leggi un gruppo per la prima volta, o da un browser o un computer nuovo, non
+  puoi sapere che manca qualcosa, e non viene detto nulla.
+- Se ti hanno aggiunto dopo la copia, non entri più. La pagina e il comando lo
+  dicono, e dicono che il gruppo l'avevi già letto.
+- A un gruppo che i suoi amministratori hanno spostato non manca nulla: aprilo al
+  nuovo indirizzo.
+- `reactivegas group follow` verso un server che ha meno di quello che avevi
+  visto lo dice, quante azioni e da quale giorno, e prosegue lì.
+
 ## Quando la risposta è no
 
 Un'azione che le regole non permettono è rifiutata con il motivo e con che cosa si

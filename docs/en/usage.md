@@ -434,6 +434,30 @@ Members then go on with `reactivegas group follow --server https://gas.example.o
 or open that address and their identity file. What was signed after the copy was
 downloaded is not in it.
 
+## When actions are missing
+
+A server restored from a backup, or given an older file, no longer has what was
+signed since. Your browser, and the command line in its folder, remember the
+actions they have read of each group. When the server no longer has one of them,
+they say so before anything is signed: from which day, and how many. Whoever runs
+the server, or another member, may have them.
+
+Nothing is signed until you go on with what the server has now:
+
+- in the page, **Go on without them**;
+- with the command line, `reactivegas group go-on`.
+
+What is missing is not part of the group: if it is still wanted, sign it again.
+
+- Reading a group for the first time, or from a new browser or computer, you
+  cannot know that something is missing, and nothing is said.
+- If you were added after the backup was made, you are no longer let in. The page
+  and the command say so, and that you had read the group before.
+- A group that its admins moved is not missing anything: open it at its new
+  address.
+- `reactivegas group follow` onto a server that holds less than you had seen says
+  so, how many actions and from which day, and goes on there.
+
 ## When the answer is no
 
 An action the rules do not allow is refused with its reason and what can be done,
