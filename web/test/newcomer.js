@@ -126,8 +126,23 @@ async (page, asking, people, T) => {
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await must("a purchase with no name is opened", () =>
     anna.p.getByRole("alert").getByText(T.problem.purchaseName).waitFor());
-  await card(anna, T.purchase.openTitle).locator("input").fill("oil");
+  const box = card(anna, T.purchase.openTitle).locator("input");
+  const holds = async (name) => {
+    const value = await box.inputValue();
+    if (value !== name) throw new Error("the box has «" + value + "»");
+  };
+  await box.fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
+  // its card says the name: the box is ready for the next one
+  await must("the name of the purchase just opened stays in its box", () => holds(""));
+  // a name the server refuses stays, to be changed
+  await box.fill("oil");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await must("a name that is refused is taken away", async () => {
+    await anna.p.getByRole("alert").waitFor({ timeout: 2000 });
+    await holds("oil");
+  });
+  await box.fill("");
   await must("the only admin is told to give cash to an admin", () =>
     anna.p.getByText(T.missing.emptyAccountOnlyAdmin, { exact: true }).waitFor({ timeout: 2000 }));
   await must("nothing says why her name is not among those who give cash", () =>

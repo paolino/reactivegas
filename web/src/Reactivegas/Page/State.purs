@@ -188,6 +188,7 @@ data Action
   | Sign (Words -> String) Json
   | SignAmount (Words -> String) (Number -> Json) String
   | AskVote Still String Target
+  | OpenPurchase String
   | Pay Purchase
   -- | Sign only if the group still says what the button showed
   | SignShown Still (Words -> String) Json
