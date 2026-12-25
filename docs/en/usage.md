@@ -585,7 +585,11 @@ $ reactivegas group approve LETTERS
 ```
 
 It needs the approval of at least half of the active members, and then waits in
-the same way. The person who proposed approves only when no other member is
+the same way. So choose a silence time longer than the waiting time, by five
+minutes at least: with a shorter one, whoever said yes is silent again when the
+wait ends, and the election never takes effect unless somebody signs meanwhile.
+The page and `group create` or `group change-rules` say so before such times are
+chosen. The person who proposed approves only when no other member is
 active. Anything an admin does in the group in the meantime cancels it.
 `new-key` is not such an action, because it changes the identity and not the
 group.

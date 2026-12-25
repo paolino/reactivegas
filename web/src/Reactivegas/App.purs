@@ -1432,9 +1432,14 @@ settingsFields st =
   , note w.settings.silenceHelp
   , field st "wait" w.settings.wait
   , note w.settings.waitHelp
-  ]
+  ] <> (if stalling then [ note w.settings.electionNever ] else [])
   where
   w = st.words
+  -- in whole days, a silence no longer than the wait is over before what
+  -- waits takes effect: nobody who said yes to an election counts by then
+  stalling = fromMaybe false (lessOrEqual <$> days "silence" <*> days "wait")
+  days key = Int.fromString (String.trim (fromMaybe "" (Object.lookup key st.inputs)))
+  lessOrEqual silence wait = silence > 0 && silence <= wait
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =

@@ -143,6 +143,7 @@ type Words =
       , silence :: String
       , wait :: String
       , needsHelp :: String
+      , electionNever :: String
       , silenceHelp :: String
       , waitHelp :: String
       -- a threshold: more than, or at least, this fraction

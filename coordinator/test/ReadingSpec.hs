@@ -25,6 +25,7 @@ import Control.Monad (forM_)
 import Data.Aeson (Value)
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
+import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
 import Data.Text (Text)
@@ -39,6 +40,7 @@ import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent)
 import Reactivegas.Money
 import Reactivegas.Reading
+import Reactivegas.Waiting (electionsStall)
 import Reactivegas.Walk (walk)
 import Test.Hspec hiding (pending)
 
@@ -88,6 +90,16 @@ spec = describe "a group read by its members" $ do
         -- and the member has seen it once they sign again
         fmap pledgesChanged (changed bruno (signs bruno (MakePledge (idOf bruno) "rice" 1) (signs anna (OpenPurchase "rice") raised)))
             `shouldBe` Right []
+
+    it "says an election stalls exactly when the library never lets it take effect" $
+        for_ [(659, 360), (660, 360), (661, 360), (360, 360), (1209600, 259200)] $ \(silence, wait) -> do
+            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = 1}
+                quiet = later (silence + 1) (togetherWith settings)
+                proposed = put bruno (Propose (Elect (idOf bruno))) quiet
+                approved = put bruno (Approve (end proposed)) proposed
+                long = later (wait + 1000) approved
+            (electionsStall settings, fmap chosen (changed anna long))
+                `shouldBe` if electionsStall settings then (True, Right []) else (False, Right [idOf bruno])
 
     it "tells who the members chose as an admin, until the reader signs again" $ do
         let quiet = later 90000 together
@@ -164,10 +176,12 @@ right :: (Show e) => Either e a -> a
 right = either (error . show) id
 
 together :: World
-together = put anna (Add (idOf bruno)) (put anna (Genesis settings) nobody)
+together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
+
+togetherWith :: Config -> World
+togetherWith settings = put anna (Add (idOf bruno)) (put anna (Genesis settings) nobody)
   where
     nobody = World (Map.fromList [(idOf p, inception' p) | p <- [anna, bruno]]) "" 1
-    settings = Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
 
 sees :: Person -> World -> Either Text Seen
 sees p World{kels, end, count} =

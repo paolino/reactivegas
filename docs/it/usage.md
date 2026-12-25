@@ -600,7 +600,11 @@ $ reactivegas group approve LETTERE
 ```
 
 Serve l'approvazione di almeno metà dei membri attivi, e poi si aspetta allo
-stesso modo. Chi ha proposto approva solo se nessun altro membro è attivo.
+stesso modo. Perciò scegli un tempo di silenzio più lungo di quello di attesa,
+di almeno cinque minuti: con uno più corto, chi ha detto sì è di nuovo in
+silenzio quando l'attesa finisce, e l'elezione non ha mai effetto a meno che
+qualcuno firmi nel frattempo. La pagina e `group create` o `group change-rules`
+lo dicono prima che si scelgano tempi così. Chi ha proposto approva solo se nessun altro membro è attivo.
 Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla. `new-key` non basta, perché cambia l'identità e non il gruppo.
 
 ## Le tue chiavi

@@ -51,7 +51,10 @@ async (page, past, people, T, E) => {
   // -- And one whose founder will stop counting, with two admins who go on ---
   const r = "quicker-r-" + T.code;
   past(r, "join", "--server", url);
-  const half = last(past(r, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
+  const made = past(r, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
+  const half = last(made);
+  await must("the command line does not say an election would never take effect", async () =>
+    check(made.includes(E.settings.electionNever.split(" something ")[0]), "it says: " + made.replace(/\n/g, " | ")));
   const founder = past(r, "whoami").trim();
   const fay = await person("fay"), gus = await person("gus");
   for (const w of [fay, gus]) await ask(w, `${url}#group=${half}`);
@@ -67,6 +70,18 @@ async (page, past, people, T, E) => {
   const anna = await person("anna"), bruno = await person("bruno"),
     elena = await person("elena"), carla = await person("carla");
   await anna.p.locator("select[name=majority]").selectOption("everyone");
+  const periods = async (silence, wait) => {
+    await anna.p.locator("input[name=silence]").fill(silence);
+    await anna.p.locator("input[name=wait]").fill(wait);
+  };
+  await must("periods that stop every election are chosen without a word", async () => {
+    await periods("3", "3");
+    await anna.p.getByText(T.settings.electionNever).waitFor(short);
+  });
+  await must("periods that let an election pass are warned of", async () => {
+    await periods("4", "3");
+    await anna.p.getByText(T.settings.electionNever).waitFor({ state: "detached", ...short });
+  });
   await anna.p.locator("input[name=silence]").fill("14");
   await anna.p.locator("input[name=wait]").fill("3");
   await press(anna, T.entrance.startTitle, T.entrance.create);

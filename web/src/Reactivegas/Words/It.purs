@@ -135,6 +135,7 @@ it =
       , silence: "Giorni senza firmare dopo i quali un responsabile non conta più"
       , wait: "Giorni di attesa per una decisione che passa solo perché qualcuno tace"
       , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Con cinque responsabili attivi, più della metà sono tre, almeno due terzi sono quattro, tutti sono cinque."
+      , electionNever: "Con questi tempi un'elezione non ha mai effetto, a meno che qualcuno firmi qualcosa mentre aspetta, perché chi ha detto sì nel frattempo è di nuovo in silenzio: dai più giorni al silenzio che all'attesa."
       , silenceHelp: "Con 14, un responsabile che non fa nulla nel gruppo per due settimane non conta più nei voti, finché non fa di nuovo qualcosa. Guardare non basta. Se tacciono tutti, i membri ne scelgono un altro."
       , waitHelp: "Per membri, responsabili e regole: un cambiamento che passa solo perché qualcuno tace aspetta questi giorni, così chi tace può tornare ed essere contato. Con 3, tre giorni. I voti sugli acquisti non aspettano."
       , threshold: \strict fraction -> (if strict then "più di " else "almeno ") <> fraction

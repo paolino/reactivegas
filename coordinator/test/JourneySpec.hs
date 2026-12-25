@@ -423,6 +423,18 @@ main = hspec $
             says w "anna" ["group", "remove", "bruno"] "Proposed."
             says w "anna" ["group", "show"] "Cash handed back afterwards is recorded as a donation to the common fund."
 
+        it "says before it is done that with these periods an election never takes effect" $ withServer $ \w -> do
+            let never = "With these periods an election never takes effect"
+                rules command silence = ["group", command, "--majority", "more-than-1/2", "--silence", silence, "--wait", "6m"]
+            member w "anna"
+            member w "bruno"
+            says w "anna" (rules "create" "10m") never
+            says w "anna" (rules "change-rules" "6m") never
+            out <- output w "anna" (rules "change-rules" "11m")
+            out `shouldNotSatisfy` (never `isInfixOf`)
+            out' <- output w "bruno" (rules "create" "11m")
+            out' `shouldNotSatisfy` (never `isInfixOf`)
+
         it "tells the answer that counts after a second vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["purchase", "open", "oil"] "open for pledges"

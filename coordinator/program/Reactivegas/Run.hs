@@ -103,7 +103,7 @@ import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, repor
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
-import Reactivegas.Waiting (othersDecide)
+import Reactivegas.Waiting (electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
@@ -934,7 +934,7 @@ inGroup folder h = \case
         let g = group (held m)
         _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
         T.putStrLn (name <> " is the group " <> g)
-    Create rules -> create folder h rules
+    Create rules -> sayIfElectionsStall rules *> create folder h rules
     Use which -> do
         m <- oneOf h (mine h) which
         _ <- keep folder $ \k -> k{inUse = Just (group (held m)), address = Locked.server (held m)}
@@ -952,7 +952,7 @@ inGroup folder h = \case
     MakeAdmin who -> propose who Group.Grant
     UnmakeAdmin who -> propose who Group.Revoke
     ChooseAdmin who -> propose who Group.Elect
-    ChangeRules rules -> proposal (\seen -> pure (Group.Configure (settings (Group.rulesVersion (Group.config (latest seen))) rules)))
+    ChangeRules rules -> sayIfElectionsStall rules *> proposal (\seen -> pure (Group.Configure (settings (Group.rulesVersion (Group.config (latest seen))) rules)))
     Options.Approve which -> do
         (_, a) <- current h
         seen <- sign a $ \seen -> do
@@ -1234,6 +1234,14 @@ settings version Rules{majority, silence, wait} =
             MoreThan a b -> Group.MoreThan (fromInteger a) (fromInteger b)
             AtLeast a b -> Group.AtLeast (fromInteger a) (fromInteger b)
         }
+
+-- | Said before such periods are chosen: each group sets its own.
+sayIfElectionsStall :: Rules -> IO ()
+sayIfElectionsStall rules =
+    when (Group.configValid Group.clockSkew chosenRules && electionsStall chosenRules) $
+        T.putStrLn "With these periods an election never takes effect unless somebody signs while it waits, since whoever said yes is silent again by then: choose a silence at least five minutes longer than the wait."
+  where
+    chosenRules = settings 1 rules
 
 -- | The person's groups, on every server they have one on.
 listGroups :: FilePath -> Home -> IO ()

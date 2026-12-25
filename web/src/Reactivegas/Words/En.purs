@@ -134,6 +134,7 @@ en =
       , silence: "Days without signing before an admin stops counting"
       , wait: "Days a decision waits when it passes only because someone is silent"
       , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. With five active admins, more than half is three, at least two thirds is four, everyone is five."
+      , electionNever: "With these periods an election never takes effect unless somebody signs something while it waits, since whoever said yes is silent again by then: give more days to silence than to waiting."
       , silenceHelp: "With 14, an admin who does nothing in the group for two weeks no longer counts in votes, until they do something again. Looking is not enough. If every admin is silent, the members choose another."
       , waitHelp: "For members, admins and rules: a change that passes only because someone is silent waits this long, so that they can come back and be counted. With 3, three days. Votes on purchases do not wait."
       , threshold: \strict fraction -> (if strict then "more than " else "at least ") <> fraction

@@ -14,16 +14,18 @@ module Reactivegas.Waiting (
     lackingIn,
     Moot (..),
     moot,
+    electionsStall,
     othersDecide,
 ) where
 
 import Control.Applicative ((<|>))
 import Data.Text (Text)
 import KelGroups.Group (
-    Config (threshold),
+    Config (silence, threshold, wait),
     Group (config),
     Mutation (..),
     Proposal (..),
+    clockSkew,
     electorate,
     thresholdOf,
     viewOf,
@@ -85,6 +87,12 @@ lackingIn rule view Question{questionAssents, questionDissents} =
     noes = filter (`elem` (counting <> silent)) questionDissents
     needed franchise = fromIntegral (rule (fromIntegral (length franchise)))
     size = fromIntegral . length
+
+{- | With these periods an election never takes effect unless somebody signs
+while it waits.
+-}
+electionsStall :: Config -> Bool
+electionsStall c = silence c < wait c + clockSkew
 
 -- | Why a proposal can change nothing any more.
 data Moot
