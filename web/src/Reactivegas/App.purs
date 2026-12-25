@@ -1515,7 +1515,7 @@ groupPage st reader l =
 
   mine = card w.account.title $
     [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
-    , if isAdmin v reader then note (w.account.youHold (w.amount (at reader v.money.cashBoxes))) else HH.text ""
+    , if isAdmin v reader then note (inHand (at reader v.money.cashBoxes)) else HH.text ""
     -- an ordinary member has a say only while no admin counts
     , if Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdmins) then row
         [ note w.account.silent
@@ -1525,6 +1525,11 @@ groupPage st reader l =
     , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
       else HH.text ""
     ] <> howMoneyGetsThere
+
+  -- Below nothing there is no cash in hand: the admin put in their own
+  inHand cash =
+    if cash < 0.0 then w.account.youOwed (w.amount (negate cash))
+    else w.account.youHold (w.amount cash)
 
   -- On an empty account with nothing open, or the purchase says it
   howMoneyGetsThere

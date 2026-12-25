@@ -107,7 +107,7 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
                 <> ["Can still vote: " <> voters toVote <> "." | not (null toVote)]
                 <> ["Silent, not counted: " <> voters uncounted <> "." | not (null uncounted)]
                 <> case shortfall of
-                    Just (NoHolds who) -> ("It can pass only if a no is changed: " <> voters who <> " said no.") : cancels
+                    Just (NoHolds who) -> ("It can pass only if a no is changed. Said no: " <> voters who <> ".") : cancels
                     Just (SilentCanReturn who) -> ["It can still pass if a silent admin comes back and says yes: " <> voters who <> "."]
                     Nothing -> []
     -- what the group as it is now does not say of this purchase

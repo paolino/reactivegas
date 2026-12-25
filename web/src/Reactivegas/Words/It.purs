@@ -148,6 +148,7 @@ it =
       , stalled: "La cassa comune è sotto zero: nessun denaro esce fino a una donazione."
       , outside: "Non sei un membro di questo gruppo"
       , youHold: \cash -> "Tieni " <> cash <> " di contanti del gruppo: banconote che hai in mano per gli altri."
+      , youOwed: \cash -> "Hai pagato " <> cash <> " di tasca tua per il gruppo."
       , putMoney: "Per avere denaro sul conto, dai dei contanti a un responsabile: li registra qui."
       , anotherRecords: "I tuoi contanti li registra un altro responsabile: nessuno registra i propri."
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."

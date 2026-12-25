@@ -217,6 +217,11 @@ async (page, past, people, T, E) => {
     await said(bruno, T.done.collected);
   });
 
+  // whoever is left with less than nothing paid it from their own pocket
+  await read(anna);
+  await must("cash below nothing is called money in one's hands", () =>
+    shows(anna, T.account.title, T.account.youOwed(T.amount(93800))));
+
   // a share past what the common fund holds is said before it is asked
   await read(bruno);
   await card(bruno, T.fund.title).locator("input[name=donate]").fill("10");

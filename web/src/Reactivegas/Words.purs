@@ -157,6 +157,7 @@ type Words =
       , stalled :: String
       , outside :: String
       , youHold :: String -> String
+      , youOwed :: String -> String
       , putMoney :: String
       , anotherRecords :: String
       , secondAdmin :: String

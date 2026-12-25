@@ -411,7 +411,7 @@ main = hspec $
             says w "anna" ["purchase", "open", "oil"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "bruno" ["purchase", "vote", "oil", "no"] "still open"
-            says w "bruno" ["group", "show"] "It can pass only if a no is changed: me said no."
+            says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: me."
             says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
             says w "anna" ["group", "show"] "You can cancel the purchase."
             says w "anna" ["money", "donate", "1"] "1.00 added"
