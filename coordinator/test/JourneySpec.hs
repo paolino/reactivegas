@@ -1051,6 +1051,59 @@ main = hspec $
             shown <- output w "carla" ["group", "show"]
             words shown `shouldContain` ["me", "0.00"]
 
+        it "takes nothing blank for a name, or for the first letters of one" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            -- one proposal is open, and Bruno could approve it
+            says w "anna" ["group", "remove", "bruno"] "Proposed."
+            for_ ["", "  "] $ \blank -> do
+                let not' who args = do
+                        (code, _, err) <- command w who args
+                        (args, code) `shouldBe` (args, ExitFailure 2)
+                        err `shouldSatisfy` ("this is blank" `isInfixOf`)
+                not' "bruno" ["group", "approve", blank]
+                mapM_
+                    (not' "anna")
+                    [ ["group", "remove", blank]
+                    , ["group", "make-admin", blank]
+                    , ["group", "unmake-admin", blank]
+                    , ["group", "choose-admin", blank]
+                    , ["group", "add", blank]
+                    , ["group", "use", blank]
+                    , ["group", "name", blank]
+                    , ["name", blank, "carla"]
+                    , ["name", "bruno", blank]
+                    , ["money", "deposit", blank, "1"]
+                    , ["money", "withdraw", blank, "1"]
+                    , ["money", "collect", blank, "1"]
+                    , ["money", "history", blank]
+                    , ["purchase", "open", blank]
+                    , ["purchase", "pledge", blank, "1"]
+                    , ["purchase", "change", blank, "1"]
+                    , ["purchase", "change", "oil", "1", "--member", blank]
+                    , ["purchase", "accept", blank, "bruno"]
+                    , ["purchase", "accept", "oil", blank]
+                    , ["purchase", "refuse", "oil", blank]
+                    , ["purchase", "ask", blank]
+                    , ["purchase", "vote", blank, "yes"]
+                    , ["purchase", "pay", blank]
+                    , ["purchase", "cancel", blank]
+                    , ["join", "--server", address w, "--group", blank]
+                    , ["join", "--server", address w, "--introduce", blank]
+                    , ["identity", "upload", blank]
+                    , ["identity", "download", blank, "--server", address w]
+                    ]
+            -- nothing was done: the proposal still waits
+            says w "anna" ["group", "show"] "approved by nobody"
+
+        it "counts one member as one when a group starts again" $ withServer $ \w -> do
+            let copy = folderOf w </> "alone"
+            withServer $ \gone -> do
+                _ <- start gone{folderOf = folderOf w} "anna" []
+                says w "anna" ["group", "download", copy] "The whole group is in"
+            out <- readProcess "reactivegas" (["recover", copy, "--data", folderOf w </> "group.db"] <> serverOf w) ""
+            out `shouldSatisfy` ("with 1 member." `isInfixOf`)
+
         it "keeps every change when commands run at once" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             bruno <- identifier w "bruno"

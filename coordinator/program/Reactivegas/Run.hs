@@ -1305,7 +1305,9 @@ recover file db at = do
         Left (Refused _ detail) -> stop detail
         Left e -> stop (told e)
         Right () -> do
-            T.putStrLn ("The group " <> gid <> " is on this server, with " <> T.pack (show (length (Group.members (groupRoster g)))) <> " members.")
+            let counted = length (Group.members (groupRoster g))
+                people = if counted == 1 then "1 member" else T.pack (show counted) <> " members"
+            T.putStrLn ("The group " <> gid <> " is on this server, with " <> people <> ".")
             T.putStrLn ("Its last action is of " <> ago (max 0 (clock - Group.lastTime g)) <> " ago: what came later is not in this copy.")
             T.putStrLn ("Its members go on here with: reactivegas group follow --server " <> at)
 
