@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 375 | 1853 |
-| EXCLUDED (generated) | 290 | 1434 |
+| DISCOVERED theorem constants | 375 | 1886 |
+| EXCLUDED (generated) | 290 | 1441 |
 | HELPER | 1 | 6 |
-| REQUIRED (authored − HELPER) | 84 | 413 |
-| KILLED | 55 | 273 |
-| OPEN | 29 | 140 |
+| REQUIRED (authored − HELPER) | 84 | 439 |
+| KILLED | 55 | 289 |
+| OPEN | 29 | 150 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 55 / 84 here, 273 / 413 over the whole ledger.
+KILLED / REQUIRED: 55 / 84 here, 289 / 439 over the whole ledger.
 
 ## Theorems
 
@@ -151,7 +151,7 @@ emits it, so there is no guard to mutate.
 
 | constructor | emitted by | guard mutants | kills | outcome |
 |---|---|---|---|---|
-| `KelGroups.Vote.VoteError.notResponsabile` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-vote-responsabile` | 7 | KILLS |
+| `KelGroups.Vote.VoteError.notResponsabile` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-vote-responsabile` | 9 | KILLS |
 | `KelGroups.Vote.VoteError.questionNotFound` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-vote-question-exists`, `guard-renounce-question-exists` | 1 | KILLS |
 | `KelGroups.Vote.VoteError.notDesignee` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-cast-designee` | 3 | KILLS |
 | `KelGroups.Vote.VoteError.notProposer` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-renounce-proposer` | 3 | KILLS |
@@ -160,7 +160,7 @@ emits it, so there is no guard to mutate.
 
 | mutant | target | guard | edit | line | kills |
 |---|---|---|---|---|---|
-| `guard-vote-responsabile` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notResponsabile` | `isResponsabile signer view` → `true` | GroupContract.Vote.Validate:60 | 7 |
+| `guard-vote-responsabile` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notResponsabile` | `isResponsabile signer view` → `true` | GroupContract.Vote.Validate:60 | 9 |
 | `guard-vote-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:70 | 1 |
 | `guard-app-fold-refusal` | `KelGroups.judge` |  | `false` → `true` | GroupContract.Integration:170 | 11 |
 | `guard-production-integrated` | `KelGroups.admitAction` |  | `none` → `some (gs, .changed)` | GroupContract.Integration:194 | 12 |
@@ -176,7 +176,7 @@ emits it, so there is no guard to mutate.
 | `view-lookupMember-misses` | `KelGroups.GroupView.isMember` |  | `view.members.contains key` → `false` | GroupContract.View:30 | 51 |
 | `adminCount-counts-all` | `KelGroups.GroupView.adminCount` |  | `(admins view).length` → `view.members.length` | GroupContract.View:50 | 1 |
 | `franchise-empty` | `KelGroups.Vote.franchise` |  | `GroupView.admins view` → `[]` | GroupContract.Vote.State:67 | 45 |
-| `vote-isResponsabile-true` | `KelGroups.Vote.isResponsabile` |  | `GroupView.isAdmin key view` → `true` | GroupContract.Vote.State:74 | 14 |
+| `vote-isResponsabile-true` | `KelGroups.Vote.isResponsabile` |  | `GroupView.isAdmin key view` → `true` | GroupContract.Vote.State:74 | 16 |
 | `verdict-collective-strict` | `KelGroups.Vote.verdictOf` |  | `≥` → `>` | GroupContract.Vote.State:98 | 17 |
 | `verdict-permission-ignores-dissent` | `KelGroups.Vote.verdictOf` |  | `(heard view question.dissents).contains designee` → `false` | GroupContract.Vote.State:103 | 0 |
 | `lookupQuestion-misses` | `KelGroups.Vote.lookupQuestion` |  | `assocLookup questionId gs.openQuestions` → `none` | GroupContract.Vote.State:108 | 47 |

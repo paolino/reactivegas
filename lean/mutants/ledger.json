@@ -133,6 +133,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -143,15 +144,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `CompositionTests.l7_departure_reachable` (killed by `appFoldCore-open-bound-unbound`), `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.appFoldCore_keeps_negative` (killed by `appFoldCore-backdonate-spends-negative`) and 16 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `CompositionTests.l7_departure_reachable` (killed by `appFoldCore-open-bound-unbound`), `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.about_supersede_installs` (killed by `supersede-keeps-earlier-answer`) and 37 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "CompositionTests.l7_departure_reachable",
@@ -327,6 +330,7 @@
         "stripCollections-keeps-referente",
         "sumBal-drops-first",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -337,15 +341,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l7_production_strands_nothing`: states that the hand-written transition `mintsNothingForV5` fails the stranding and refund checks. The deviation is written in the transition, not read from a shipped definition, so an edit of a shipped definition leaves it failing; the shipped transition is what `l7_production_strands_nothing` observes."
     },
     {
@@ -590,6 +596,7 @@
         "stripCollections-keeps-referente",
         "sumBal-drops-first",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -600,15 +607,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l7_production_strands_nothing`: states that the hand-written transition `denyLeavesPledge` fails the stranding and refund checks. The deviation is written in the transition, not read from a shipped definition, so an edit of a shipped definition leaves it failing; the shipped transition is what `l7_production_strands_nothing` observes."
     },
     {
@@ -736,6 +745,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -746,15 +756,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `CompositionTests.l7_renounce_reachable` (killed by `appFoldCore-open-bound-unbound`), `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.appFoldCore_keeps_negative` (killed by `appFoldCore-backdonate-spends-negative`) and 16 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `CompositionTests.l7_renounce_reachable` (killed by `appFoldCore-open-bound-unbound`), `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.about_supersede_installs` (killed by `supersede-keeps-earlier-answer`) and 37 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "CompositionTests.l7_renounce_reachable",
@@ -1368,10 +1380,45 @@
       "reason": "masked: its proof uses `KelGroups.admitAction_eq_none` (killed by `guard-production-integrated`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.admitted_data_applies` (killed by `guard-app-fold-refusal`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
+      "theorem": "Reactivegas.Composition.about_foldl_supersede",
+      "class": "OPEN",
+      "attempted": [
+        "supersede-keeps-earlier-answer",
+        "unvoted-answer-replaces"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Composition.about_supersede_installs` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.about_supersede_other` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.supersede_undecided_held` (killed by `unvoted-answer-replaces`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.about_supersede_installs",
+      "class": "KILLED",
+      "killedBy": [
+        "supersede-keeps-earlier-answer",
+        "unvoted-answer-replaces"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.about_supersede_other",
+      "class": "KILLED",
+      "killedBy": [
+        "supersede-keeps-earlier-answer"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Composition.appDecided_verdict_exhaustive",
       "class": "KILLED",
       "killedBy": [
         "appVerdictAllows-open-allowed"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.appFoldCore_bindings_subset",
+      "class": "KILLED",
+      "killedBy": [
+        "appFoldCore-deny-bypasses-closure",
+        "appFoldCore-open-bound-unbound",
+        "bindingsAt-drops-held",
+        "guard-vote-responsabile",
+        "vote-isResponsabile-true"
       ]
     },
     {
@@ -1380,14 +1427,17 @@
       "killedBy": [
         "appFoldCore-backdonate-spends-negative",
         "appFoldCore-deny-bypasses-closure",
-        "appFoldCore-grant-spends-negative"
+        "appFoldCore-grant-spends-negative",
+        "appFoldCore-open-bound-unbound",
+        "bindingsAt-drops-held"
       ]
     },
     {
       "theorem": "Reactivegas.Composition.appFoldCore_mints",
       "class": "KILLED",
       "killedBy": [
-        "appFoldCore-open-bound-unbound"
+        "appFoldCore-open-bound-unbound",
+        "bindingsAt-drops-held"
       ]
     },
     {
@@ -1544,6 +1594,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -1554,13 +1605,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.apply_app_ok` (killed by `appFold-skips-prune`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -1590,7 +1643,8 @@
       "theorem": "Reactivegas.Composition.apply_keeps_negative",
       "class": "KILLED",
       "killedBy": [
-        "pruneAuth-keeps-authorizations"
+        "pruneAuth-keeps-authorizations",
+        "pruneAuth-keeps-bindings"
       ]
     },
     {
@@ -1598,7 +1652,8 @@
       "class": "KILLED",
       "killedBy": [
         "closesNegativeBound-drops-presence",
-        "pruneAuth-keeps-authorizations"
+        "pruneAuth-keeps-authorizations",
+        "pruneAuth-keeps-bindings"
       ]
     },
     {
@@ -1726,6 +1781,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -1736,13 +1792,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -2019,6 +2077,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -2029,13 +2088,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.appFold_pruned` (killed by `appFold-skips-prune`), `Reactivegas.Composition.pruneAuth_present` (killed by `pruneAuth-drops-collections`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -2045,6 +2106,15 @@
       "killedBy": [
         "refundAll-refunds-nothing",
         "sumPledges-drops-head"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.baseHook_bindings_subset",
+      "class": "KILLED",
+      "killedBy": [
+        "baseHook-no-minting",
+        "baseHook-no-prune",
+        "pruneAuth-keeps-bindings"
       ]
     },
     {
@@ -2071,6 +2141,13 @@
         "pruneAuth-drops-collections",
         "targetPresent-permission-always",
         "windUpAdmin-keeps-collections"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.bindingsAt_mono",
+      "class": "KILLED",
+      "killedBy": [
+        "bindingsAt-drops-held"
       ]
     },
     {
@@ -2105,6 +2182,16 @@
       "killedBy": [
         "closeProposer-forgets-closed"
       ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.decidesAbout_false_iff",
+      "class": "OPEN",
+      "attempted": [
+        "bindingsAt-drops-held",
+        "withdrawal-counts-as-a-vote"
+      ],
+      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "States that the executable `decidesAbout` and the quantified form the other statements use say the same. Both read `votesDecided` and `bindingsAt`, so editing either leaves the two in agreement; what those mean is observed by `syncAuth_keeps_unvoted` and `apply_keeps_negative`."
     },
     {
       "theorem": "Reactivegas.Composition.denyByClosure_refunds",
@@ -2199,6 +2286,36 @@
       ]
     },
     {
+      "theorem": "Reactivegas.Composition.mem_mintedBy",
+      "class": "KILLED",
+      "killedBy": [
+        "syncAuth-mints-assent",
+        "syncAuth-reminting"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.mem_of_lookup",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": "inexpressible: a fact about `List.lookup` over the binding list; no shipped function occurs in the statement."
+    },
+    {
+      "theorem": "Reactivegas.Composition.mem_of_mem_foldl_supersede",
+      "class": "OPEN",
+      "attempted": [
+        "supersede-keeps-earlier-answer",
+        "unvoted-answer-replaces"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Composition.mem_of_mem_supersede` (killed by `supersede-keeps-earlier-answer`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.mem_of_mem_supersede",
+      "class": "KILLED",
+      "killedBy": [
+        "supersede-keeps-earlier-answer"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Composition.mem_rest_of_pullLive",
       "class": "OPEN",
       "attempted": [
@@ -2207,6 +2324,13 @@
         "pullLive-ignores-verdict"
       ],
       "reason": "masked: its proof uses `Reactivegas.Composition.pullLive_spec` (killed by `pullLive-drops-skipped`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.mintedBy_of_record",
+      "class": "KILLED",
+      "killedBy": [
+        "syncAuth-mints-assent"
+      ]
     },
     {
       "theorem": "Reactivegas.Composition.noStranding_of_history",
@@ -2236,6 +2360,7 @@
         "bindable-nonpositive-share",
         "bindable-reuses-closed-id",
         "bindable-reuses-open-id",
+        "bindingsAt-drops-held",
         "bump-subtracts",
         "cleanup-departure-no-windup",
         "closeProposer-cause-tally",
@@ -2334,6 +2459,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -2344,15 +2470,26 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.appFoldCore_keeps_negative` (killed by `appFoldCore-backdonate-spends-negative`), `Reactivegas.Composition.apply_app_ok` (killed by `appFold-skips-prune`) and 16 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.action_runs_hooks` (killed by `applyEvent-app-clears-members`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Composition.about_supersede_installs` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.about_supersede_other` (killed by `supersede-keeps-earlier-answer`) and 39 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.nothingDecidedAbout_part",
+      "class": "OPEN",
+      "attempted": [
+        "withdrawal-counts-as-a-vote"
+      ],
+      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Passes the condition \"the votes decided nothing about this thing\" from a step to a part of it, by inclusion of the closure records; it holds whatever `votesDecided` answers. It is a step of `apply_keeps_negative` and `told_keeps_live`."
     },
     {
       "theorem": "Reactivegas.Composition.ofOption_ok",
@@ -2360,6 +2497,74 @@
       "killedBy": [
         "guard-ofoption-refusal",
         "ofOption-ok-refuses"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.oneAnswerPerThing_of_history",
+      "class": "KILLED",
+      "killedBy": [
+        "appFold-skips-prune"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.oneAnswer_appFoldCore",
+      "class": "KILLED",
+      "killedBy": [
+        "appFoldCore-deny-bypasses-closure",
+        "guard-vote-apply-refusal",
+        "guard-vote-responsabile",
+        "vote-isResponsabile-true",
+        "voteApply-skips-minting"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.oneAnswer_prune",
+      "class": "OPEN",
+      "attempted": [
+        "bindable-any-collection",
+        "bindable-nonpositive-share",
+        "bindable-reuses-closed-id",
+        "bindable-reuses-open-id",
+        "pruneAuth-drops-collections",
+        "pruneAuth-keeps-authorizations",
+        "pruneAuth-keeps-bindings",
+        "targetPresent-permission-always",
+        "targetPresent-share-never"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Composition.pruneAuth_live_sublist` (killed by `pruneAuth-keeps-authorizations`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.oneAnswer_spend",
+      "class": "OPEN",
+      "attempted": [
+        "pullLive-drops-skipped",
+        "pullLive-ignores-target",
+        "pullLive-ignores-verdict"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Composition.pullLive_spec` (killed by `pullLive-drops-skipped`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.oneAnswer_syncAuth",
+      "class": "OPEN",
+      "attempted": [
+        "assocLookup-misses",
+        "lookupQuestion-misses",
+        "supersede-keeps-earlier-answer",
+        "syncAuth-keeps-closed-bindings",
+        "syncAuth-mints-assent",
+        "syncAuth-mints-nothing",
+        "syncAuth-reminting",
+        "unvoted-answer-replaces",
+        "withdrawal-counts-as-a-vote"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Composition.about_supersede_installs` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.about_supersede_other` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.supersede_undecided_held` (killed by `unvoted-answer-replaces`), `Reactivegas.Composition.syncAuth_about` (killed by `syncAuth-mints-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.oneAnswer_told",
+      "class": "KILLED",
+      "killedBy": [
+        "baseHook-no-minting",
+        "baseHook-no-prune"
       ]
     },
     {
@@ -2486,6 +2691,20 @@
       ]
     },
     {
+      "theorem": "Reactivegas.Composition.subset_bindingsAt",
+      "class": "KILLED",
+      "killedBy": [
+        "bindingsAt-drops-held"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.supersede_undecided_held",
+      "class": "KILLED",
+      "killedBy": [
+        "unvoted-answer-replaces"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Composition.sweepClosures_keeps_closed",
       "class": "KILLED",
       "killedBy": [
@@ -2493,18 +2712,63 @@
       ]
     },
     {
-      "theorem": "Reactivegas.Composition.syncAuth_mints",
+      "theorem": "Reactivegas.Composition.syncAuth_about",
       "class": "KILLED",
       "killedBy": [
-        "syncAuth-mints-assent",
         "syncAuth-mints-nothing"
       ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.syncAuth_keeps",
+      "class": "OPEN",
+      "attempted": [
+        "assocLookup-misses",
+        "lookupQuestion-misses",
+        "supersede-keeps-earlier-answer",
+        "syncAuth-keeps-closed-bindings",
+        "syncAuth-mints-assent",
+        "syncAuth-mints-nothing",
+        "syncAuth-reminting",
+        "unvoted-answer-replaces",
+        "withdrawal-counts-as-a-vote"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Composition.about_supersede_installs` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.about_supersede_other` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.mem_mintedBy` (killed by `syncAuth-mints-assent`), `Reactivegas.Composition.supersede_undecided_held` (killed by `unvoted-answer-replaces`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Composition.syncAuth_keeps_unvoted",
+      "class": "KILLED",
+      "killedBy": [
+        "withdrawal-counts-as-a-vote"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.syncAuth_mints",
+      "class": "OPEN",
+      "attempted": [
+        "assocLookup-misses",
+        "lookupQuestion-misses",
+        "supersede-keeps-earlier-answer",
+        "syncAuth-keeps-closed-bindings",
+        "syncAuth-mints-assent",
+        "syncAuth-mints-nothing",
+        "syncAuth-reminting",
+        "unvoted-answer-replaces",
+        "withdrawal-counts-as-a-vote"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Composition.about_supersede_installs` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.about_supersede_other` (killed by `supersede-keeps-earlier-answer`), `Reactivegas.Composition.mem_mintedBy` (killed by `syncAuth-mints-assent`), `Reactivegas.Composition.mintedBy_of_record` (killed by `syncAuth-mints-assent`) and 2 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Composition.targetPresent_pruneAuth",
       "class": "KILLED",
       "killedBy": [
         "pruneAuth-drops-collections"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.told_bindings_subset",
+      "class": "KILLED",
+      "killedBy": [
+        "baseHook-no-sweep"
       ]
     },
     {
@@ -2534,6 +2798,14 @@
       "class": "KILLED",
       "killedBy": [
         "baseHook-no-prune"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Composition.voteApply_bindings_subset",
+      "class": "KILLED",
+      "killedBy": [
+        "guard-vote-apply-refusal",
+        "voteApply-skips-minting"
       ]
     },
     {
@@ -2685,6 +2957,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -2695,15 +2968,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 139 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 142 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "The list form of `run_production`: induction on the actions. It only carries fixtures into the hypothesis of the history theorems."
     },
     {
@@ -2832,6 +3107,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -2842,15 +3118,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 139 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 142 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Construction lemma for fixtures: it extends a production history by one step of `run`, and both its branches are read off the result of the same `apply` call, so it holds for every definition of `apply`. It only carries fixtures into the hypothesis of the history theorems."
     },
     {
@@ -3111,6 +3389,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -3121,15 +3400,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l1_holds`: states that the hand-written machine `mutRenounceNoop` fails `checkL1` while production passes (`l1_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL1` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -3267,6 +3548,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -3277,15 +3559,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l2_holds`: states that the hand-written machine `mutDepartNone` fails `checkL2` while production passes (`l2_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL2` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -3457,6 +3741,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -3467,15 +3752,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative control: `checkL2 mutHookNoClosure = false` says a hand-written deviating machine fails the check that the production machine passes (`l2_holds`). The deviation is written in the machine, not read from a shipped definition. The one mutant that broke this row removed a membership check that now lives in kelgroups, so no mutant of this repository reaches it."
     },
     {
@@ -3613,6 +3900,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -3623,15 +3911,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative control: `checkL2 mutDeferredClosure = false` says a hand-written deviating machine fails the check that the production machine passes (`l2_holds`). The deviation is written in the machine, not read from a shipped definition. The one mutant that broke this row removed a membership check that now lives in kelgroups, so no mutant of this repository reaches it."
     },
     {
@@ -3813,6 +4103,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -3823,15 +4114,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l3_holds`: states that the hand-written machine `mutDepartPositive` fails `checkL3` while production passes (`l3_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL3` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -4005,6 +4298,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -4015,15 +4309,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l3_holds`: states that the hand-written machine `mutRenouncePositive` fails `checkL3` while production passes (`l3_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL3` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -4161,6 +4457,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -4171,15 +4468,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l4_holds`: states that the hand-written machine `mutDepartTally` fails `checkL4` while production passes (`l4_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL4` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -4353,6 +4652,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -4363,15 +4663,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l4_holds`: states that the hand-written machine `mutRenounceTally` fails `checkL4` while production passes (`l4_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL4` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -4509,6 +4811,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -4519,15 +4822,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l5_holds`: states that the hand-written machine `mutDepartDiscard` fails `checkL5` while production passes (`l5_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL5` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -4710,6 +5015,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -4720,15 +5026,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l5_holds`: states that the hand-written machine `mutRenounceDiscard` fails `checkL5` while production passes (`l5_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL5` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -4866,6 +5174,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -4876,15 +5185,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l6_holds`: states that the hand-written machine `mutDepartAll` fails `checkL6` while production passes (`l6_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL6` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -5057,6 +5368,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -5067,15 +5379,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l6_holds`: states that the hand-written machine `mutRenounceAll` fails `checkL6` while production passes (`l6_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL6` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -5213,6 +5527,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -5223,15 +5538,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative control: `checkL6a mutCollapsedCauses = false` says a hand-written deviating machine fails the check that the production machine passes (`l6a_holds`). The deviation is written in the machine, not read from a shipped definition. The one mutant that broke this row removed a membership check that now lives in kelgroups, so no mutant of this repository reaches it."
     },
     {
@@ -5416,6 +5733,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -5426,15 +5744,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative control: `checkL6a mutNoSweepOnDeparture = false` says a hand-written deviating machine fails the check that the production machine passes (`l6a_holds`). The deviation is written in the machine, not read from a shipped definition. The one mutant that broke this row removed a membership check that now lives in kelgroups, so no mutant of this repository reaches it."
     },
     {
@@ -5708,6 +6028,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -5718,15 +6039,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative control: `checkL6a mutHookNoClosure = false` says a hand-written deviating machine fails the check that the production machine passes (`l6a_holds`). The deviation is written in the machine, not read from a shipped definition. The one mutant that broke this row removed a membership check that now lives in kelgroups, so no mutant of this repository reaches it."
     },
     {
@@ -5864,6 +6187,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -5874,15 +6198,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative control: `checkL6a mutSweepFirst = false` says a hand-written deviating machine fails the check that the production machine passes (`l6a_holds`). The deviation is written in the machine, not read from a shipped definition. The one mutant that broke this row removed a membership check that now lives in kelgroups, so no mutant of this repository reaches it."
     },
     {
@@ -6020,6 +6346,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -6030,15 +6357,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `l6b_holds`: states that the hand-written machine `mutRenounceAlsoUnrelated` fails `checkL6b` while production passes (`l6b_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkL6b` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -6235,6 +6564,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -6245,15 +6575,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `order_holds`: states that the hand-written machine `mutIdentityFirst` fails `checkOrder` while production passes (`order_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkOrder` takes its expectations from the shipped refusal order, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -6422,6 +6754,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -6432,15 +6765,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `r1_holds`: states that the hand-written machine `mutAnyRenouncer` fails `checkR1` while production passes (`r1_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkR1` takes its expectations from the shipped refusals over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -6601,6 +6936,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -6611,15 +6947,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 148 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 151 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `r2_holds`: states that the hand-written machine `mutAnyCaster` fails `checkR2` while production passes (`r2_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkR2` takes its expectations from the shipped refusals over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -6824,6 +7162,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -6834,15 +7173,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 147 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 150 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Negative half of a pair with `v3_holds`: states that the hand-written machine `mutNoSweepOnDeparture` fails `checkV3` while production passes (`v3_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkV3` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
@@ -6970,6 +7311,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -6980,15 +7322,17 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 138 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 141 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Frame lemma: a step consults the hosting predicate only for the identity it adds. Both sides run the same `apply`, so no edit that keeps the two sides on one definition can break it. It is what lets a finite record of answers replay a history."
     },
     {
@@ -7328,6 +7672,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -7338,13 +7683,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.eq_some_of_ofOption@Reactivegas.Invariants` (killed by `guard-ofoption-refusal`), `Reactivegas.moneySound_absorbConto` (killed by `absorbConto-keeps`), `Reactivegas.moneySound_appFold` (killed by `appFold-skips-prune`) and 36 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -7483,6 +7830,7 @@
         "stripCollections-keeps-referente",
         "sumBal-drops-first",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -7493,13 +7841,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.eq_some_of_ofOption@Reactivegas.Invariants` (killed by `guard-ofoption-refusal`), `Reactivegas.moneySound_absorbConto` (killed by `absorbConto-keeps`), `Reactivegas.moneySound_appFold` (killed by `appFold-skips-prune`) and 38 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -7631,6 +7981,7 @@
         "stripCollections-keeps-referente",
         "sumBal-drops-first",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -7641,13 +7992,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.eq_some_of_ofOption@Reactivegas.Invariants` (killed by `guard-ofoption-refusal`), `Reactivegas.moneySound_absorbConto` (killed by `absorbConto-keeps`), `Reactivegas.moneySound_appFold` (killed by `appFold-skips-prune`) and 38 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -8215,12 +8568,15 @@
         "lookupQuestion-misses",
         "sumBal-drops-first",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "syncAuth-keeps-closed-bindings",
         "syncAuth-mints-assent",
         "syncAuth-mints-nothing",
-        "syncAuth-reminting"
+        "syncAuth-reminting",
+        "unvoted-answer-replaces",
+        "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 13 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 16 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Frame lemma: `syncAuth` records authorizations and leaves every money field alone, which is all the statement asks. A mutant of `syncAuth` that moved money would break it; none in the catalogue does."
     },
     {
@@ -8456,6 +8812,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -8466,13 +8823,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.storedRefusal_none_iff` (killed by `finitehistory-step-accepts-stored-accepted-refusal`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -9021,6 +9380,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -9031,13 +9391,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.genesisRefusal_none_iff` (killed by `finitehistory-genesis-accepts-any-output`), `Reactivegas.historyRefusal_none` (killed by `finitehistory-skips-steps`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -9182,6 +9544,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -9192,13 +9555,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.historyRefusal_none` (killed by `finitehistory-skips-steps`), `Reactivegas.stepRefusal_none_outcome` (killed by `finitehistory-refused-step-may-move`), `Reactivegas.stepsRefusal_outcome` (killed by `finitehistory-steps-stop-after-first`), `Reactivegas.storedRefusal_none_iff` (killed by `finitehistory-step-accepts-stored-accepted-refusal`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -9363,6 +9728,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -9373,13 +9739,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.base_change_can_close_without_ballot` (killed by `admins-non-admins`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -9517,6 +9885,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -9527,13 +9896,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.base_recompute_reachable_holds` (killed by `admins-non-admins`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -9742,6 +10113,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -9752,13 +10124,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.sweep_idempotent_mutant_caught` (killed by `admins-non-admins`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -9896,6 +10270,7 @@
         "stripCollections-keeps-modified",
         "stripCollections-keeps-referente",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -9906,13 +10281,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.sweep_idempotent_witness` (killed by `admins-non-admins`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
@@ -10423,6 +10800,7 @@
         "stripCollections-keeps-referente",
         "sumBal-drops-first",
         "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
         "sweepClosures-discards-records",
         "sweepClosures-keeps-open",
         "sweepStep-cause-tally",
@@ -10433,13 +10811,15 @@
         "syncAuth-reminting",
         "targetPresent-permission-always",
         "targetPresent-share-never",
+        "unvoted-answer-replaces",
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "view-lookupMember-misses",
         "vote-isResponsabile-true",
         "voteApply-skips-minting",
         "windUpAdmin-keeps-cassa",
-        "windUpAdmin-keeps-collections"
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
       ],
       "reason": "masked: its proof uses `Reactivegas.eq_some_of_ofOption@Reactivegas.Invariants` (killed by `guard-ofoption-refusal`), `Reactivegas.moneySound_absorbConto` (killed by `absorbConto-keeps`), `Reactivegas.moneySound_appFold` (killed by `appFold-skips-prune`), `Reactivegas.moneySound_baseHook` (killed by `baseHook-no-minting`) and 36 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
