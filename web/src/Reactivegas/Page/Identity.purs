@@ -315,7 +315,7 @@ openHere seenIn what = do
     if p.server /= server then pure (Tuple kept Nothing)
     else
       Server.signIn what.secrets
-        { server: p.server, group: p.group, identity: p.identity, tag: p.tag, replaces: p.replaces, pending: Nothing }
+        { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
         <#> \answer -> Tuple (if notHere answer then kept else p) (Just answer)
   let
     places = map fst asked
@@ -332,7 +332,9 @@ openHere seenIn what = do
   if not (Array.null home.entries) && not shared then complain _.problem.somebodyElse
   else if Array.null opened && (usedBefore || refusedHere && not elsewhere) then failed { error: "oldKeys", detail: "" }
   else case silent of
-    Just t | Array.null opened && not (elsewhere && t.error == Server.wrongKeys.error) -> failed t
+    -- an identity of this server that it has no history of is kept too: who
+    -- waited may have lost the place, and can have the request written again
+    Just t | Array.null opened && not (t.error == Server.wrongKeys.error && (elsewhere || t.detail == "notHere")) -> failed t
     _ -> do
       keepHere seenIn what { identities = places }
       clearPasswords

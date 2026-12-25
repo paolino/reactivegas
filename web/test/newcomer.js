@@ -238,6 +238,12 @@ async (page, asking, allow, people, T) => {
     await press(tablet, T.account.outside, T.group.readAgain);
     await card(tablet, T.members.title).waitFor({ timeout: 4000 });
   });
+  await must("a member who asks to join again is not told they are one", async () => {
+    await press(tablet, T.group.leaveTitle, T.group.another);
+    await tablet.p.locator("input[name=join-group]").fill(anna.id);
+    await press(tablet, T.groups.askTitle, T.groups.ask);
+    await tablet.p.getByRole("status").getByText(T.done.memberThere).waitFor({ timeout: 4000 });
+  });
 
   // A phone closed while the group was being made: the server has it, and the
   // page never heard
@@ -421,30 +427,6 @@ async (page, asking, allow, people, T) => {
     const hers = card(lea, T.letter.title).locator("code");
     await hers.waitFor({ timeout: 4000 });
     if ((await hers.innerText()) === spent) throw new Error("the spent identifier");
-  });
-
-  // Two phones of one person, each asking before it knew of the other's request:
-  // the one that was let in is the one used
-  const kate = await person("kate");
-  for (const name of ["identity-password", "identity-again"])
-    await card(kate, T.identity.title).locator(`input[name=${name}]`).fill("parola della zia");
-  const [kept] = await Promise.all([kate.p.waitForEvent("download"), press(kate, T.identity.title, T.identity.saveFile)]);
-  const second = await visitor("second", link);
-  const open2 = card(second, T.join.already);
-  await open2.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
-  await open2.locator("input[name=open-file]").setInputFiles(await kept.path());
-  await open2.locator("input[name=open-password]").fill("parola della zia");
-  await press(second, T.join.already, T.identity.openFile);
-  const kates = await ask(kate, link);
-  await second.p.route(/\/lists(\/|$)/, (route) => route.fulfill({ status: 503, body: "" }));
-  await ask(second, link);
-  await second.p.unroute(/\/lists(\/|$)/);
-  await add(anna, kates, T.adding.noIntroduction);
-  await must("with two places in a group, the page does not use the one that was let in", async () => {
-    await again(second);
-    await card(second, T.members.title).waitFor({ timeout: 4000 });
-    const rows = await card(second, T.groups.title).locator(".row").count();
-    if (rows !== 1) throw new Error("the group is listed " + rows + " times");
   });
 
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));

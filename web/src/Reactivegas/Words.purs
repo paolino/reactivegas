@@ -428,6 +428,8 @@ type Words =
       , keyReplaced :: String
       , identityHere :: String
       , groupThere :: String
+      , memberThere :: String
+      , introductionLost :: String
       , identityOld :: String
       , canVote :: String
       , paid :: String -> String
@@ -516,6 +518,7 @@ type Words =
       , writePassword :: String
       , differentPasswords :: String
       , groupNotYours :: String
+      , cannotWrite :: String
       , amount :: String
       , somebodyElse :: String
       , cannotCopy :: String

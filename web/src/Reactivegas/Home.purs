@@ -12,11 +12,9 @@ module Reactivegas.Home
   , addPlaces
   , entryOf
   , forget
-  , giveUp
   , here
   , keep
   , place
-  , prefer
   , read
   , together
   , unsent
@@ -29,7 +27,7 @@ import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (hush)
 import Data.Int as Int
-import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Traversable (for_, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Effect (Effect)
@@ -37,9 +35,7 @@ import Reactivegas.Browser as Browser
 import Reactivegas.Talk (parsed)
 
 -- | The identity a person has in one group, as it moves between devices.
--- | `replaces` is the identifier this one was made in place of, which is given
--- | up.
-type Place = { server :: String, group :: String, identity :: String, tag :: String, replaces :: Maybe String }
+type Place = { server :: String, group :: String, identity :: String, tag :: String }
 
 -- | The first event of an identity, kept to send it again, the request an
 -- | admin needs, if it asked to join, and whether the server took the event.
@@ -50,7 +46,6 @@ type Entry =
   , group :: String
   , identity :: String
   , tag :: String
-  , replaces :: Maybe String
   , pending :: Maybe Pending
   }
 
@@ -64,7 +59,7 @@ type Home =
   }
 
 place :: Entry -> Place
-place e = { server: e.server, group: e.group, identity: e.identity, tag: e.tag, replaces: e.replaces }
+place e = { server: e.server, group: e.group, identity: e.identity, tag: e.tag }
 
 -- | An identity not known to have reached the server.
 unsent :: Entry -> Boolean
@@ -134,29 +129,7 @@ keep entry = do
     order = case Array.find (\o -> o.entry.identity == entry.identity) old of
       Just o -> o.order
       Nothing -> 1 + Array.foldl max 0 (map _.order old)
-  store { order, entry }
-
--- | Where two identities are of one group, put this one first: `entryOf` takes
--- | it.
-prefer :: String -> Effect Unit
-prefer identity = do
-  old <- entriesKept
-  for_ (Array.find (\o -> o.entry.identity == identity) old) \chosen ->
-    for_ (Array.find (\o -> o.entry.server == chosen.entry.server && o.entry.group == chosen.entry.group) old) \first ->
-      unless (first.entry.identity == identity) do
-        store (chosen { order = first.order })
-        store (first { order = chosen.order })
-
--- | A place another was made in place of keeps no request: signing in never
--- | takes it a waiting place again, and nothing sends it.
-giveUp :: Effect Unit
-giveUp = read >>= \home ->
-  for_ home.entries \e ->
-    when (isJust e.pending && Array.any (\o -> o.replaces == Just e.identity) home.entries) $
-      keep (e { pending = Nothing })
-
-store :: Ordered -> Effect Unit
-store o = Browser.save ("group:" <> o.entry.identity) (stringify (encodeJson o))
+  Browser.save ("group:" <> entry.identity) (stringify (encodeJson { order, entry }))
 
 -- | Drop an identity that will never come to anything.
 forget :: Entry -> Effect Unit
@@ -168,4 +141,4 @@ addPlaces places = do
   home <- read
   for_ places \p ->
     unless (Array.any (\e -> e.identity == p.identity) home.entries) $
-      keep { server: p.server, group: p.group, identity: p.identity, tag: p.tag, replaces: p.replaces, pending: Nothing }
+      keep { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }

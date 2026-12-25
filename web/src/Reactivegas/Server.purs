@@ -151,6 +151,8 @@ announce secrets entry { event, signed } = do
   held <- signIn secrets entry >>>= \actor -> holds actor signed
   pure case sent, held of
     _, Right true -> Right unit
+    -- there already, and these keys do not sign for it: they were replaced
+    Left there, Left keys | there.error == "alreadyHosted" && keys.error == wrongKeys.error -> Left keys
     Left t, _ -> Left t
     _, Left t -> Left t
     _, _ -> Left notThere

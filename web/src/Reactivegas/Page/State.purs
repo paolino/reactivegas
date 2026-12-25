@@ -555,7 +555,6 @@ founder = do
               , group: made.identity
               , identity: made.identity
               , tag
-              , replaces: Nothing
               , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing, sent: false }
               }
           keep "founder" (encodeJson entry)

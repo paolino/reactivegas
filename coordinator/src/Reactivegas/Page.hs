@@ -73,7 +73,6 @@ their groups is kept there too, see "Reactivegas.Locked":
 > {"ask": "sealList", "identities": [..], "secrets": [..], "time": n,
 >  "after": n, "random": [<64 hex>]}
 > {"ask": "openList", "secrets": [..], "list": ..}
-> {"ask": "use", "places": [..], "members": [..]}
 -}
 module Reactivegas.Page (
     answer,
@@ -104,7 +103,7 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (asum)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isNothing, listToMaybe)
+import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
@@ -125,7 +124,7 @@ import KelGroups.Group (
     viewOf,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
+import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (Broken, TooOld), Unwritten (..))
@@ -147,7 +146,7 @@ import Reactivegas.Identity (
     signWith,
  )
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Locked (Change (..), GroupIdentity (identity), Opener (..), listPlace, lock, open, openList, opener, placeToUse, seal, sealList, signChange, signListChange, unlock)
+import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Departure (..), Money (votes), Pledge (..), departure)
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
@@ -275,7 +274,12 @@ parse = withObject "question" $ \o -> do
                 first' <- maybe (Left (Trouble (ownName HistoryNotBelievable) "an empty history")) Right (listToMaybe (kelEvents kel))
                 let asked = Request group first' Nothing
                 _ <- named DamagedRequest (newcomer group asked)
-                pure (object ["request" .= writeRequest asked])
+                pure $
+                    object
+                        [ "request" .= writeRequest asked
+                        , -- said of them in another group, and not in this request
+                          "introduced" .= isJust (kelIntroduction kel)
+                        ]
         "asked" -> do
             text <- o .: "request"
             group <- o .: "group"
@@ -414,10 +418,6 @@ parse = withObject "question" $ \o -> do
             sealed <- o .: "list"
             pure . maybe wrongKeys (Right . toJSON) $
                 asum [openList s sealed | s <- reverse secrets]
-        "use" -> do
-            places <- o .: "places"
-            members <- o .: "members"
-            pure . pure $ object ["identity" .= (identity <$> placeToUse (`elem` (members :: [Text])) places)]
         "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where

@@ -1276,31 +1276,68 @@ main = hspec $
                 shown `shouldSatisfy` ("You are a member of this group already" `isInfixOf`)
                 shown `shouldSatisfy` (not . ("reactivegas-request:" `isInfixOf`))
 
-        it "writes again a request that said who asks, or makes a new one and says so" $ withServer $ \w -> do
-            _ <- start w "anna" ["carla"]
+        it "never makes a second identity for a group, whatever join finds" $ withServer $ \w -> do
+            _ <- start w "anna" ["carla", "dora"]
             choir <- groupOf w "anna"
             club <- create w "anna"
-            asked <- request w "carla" club ["--introduce", choir]
-            carla <- asker asked
-            let file = folderOf w </> "carla.file"
-                again = ["join", "--server", address w, "--group", club]
-                restored home = do
+            plain <- request w "carla" club []
+            introduced <- request w "dora" club ["--introduce", choir]
+            carla <- asker plain
+            dora <- asker introduced
+            let joining = ["join", "--server", address w, "--group", club]
+                saved who = do
+                    let file = folderOf w </> (who <> ".file")
+                    done (typed w who "a b c" ["identity", "save", file]) "Your identity is in"
+                restored who home = do
+                    let file = folderOf w </> (who <> ".file")
                     done (typed w home "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
-                    output w home again
-            done (typed w "carla" "a b c" ["identity", "save", file]) "Your identity is in"
-            written <- restored "phone"
+                one home = placesIn w home club `shouldReturn` 1
+                -- the request of this identity, and it is the only one kept
+                writes home who = do
+                    shown <- output w home joining
+                    asker (last (lines shown)) >>= (`shouldBe` who)
+                    one home
+                    pure shown
+                cannot home = do
+                    (code, out, err) <- command w home joining
+                    code `shouldBe` ExitFailure 1
+                    for_ ["cannot be written again", "where you asked", "reactivegas --home"] $ \said ->
+                        err `shouldSatisfy` (said `isInfixOf`)
+                    out `shouldSatisfy` (not . ("reactivegas-request:" `isInfixOf`))
+                    one home
+            saved "carla"
+            saved "dora"
+            _ <- writes "carla" carla
+            _ <- writes "dora" dora
+            restored "carla" "phone"
+            _ <- writes "phone" carla
+            restored "dora" "desk"
+            written <- writes "desk" dora
             written `shouldSatisfy` ("It no longer says who you are in another group" `isInfixOf`)
-            asker (last (lines written)) >>= (`shouldBe` carla)
-            -- The server gave the place of who waits to somebody else
+            -- The server gives the places of who waits to others
             at <- reach (address w)
             replicateM_ 250 (made (somebody at (Join (T.pack club))))
             eventsOf w carla `shouldReturn` 0
-            anew <- restored "tablet"
-            anew `shouldSatisfy` ("this is a new request, with a new identifier" `isInfixOf`)
-            new <- asker (last (lines anew))
-            new `shouldNotBe` carla
-            says w "anna" ["group", "add", last (lines anew), "--yes"] "is a member"
-            says w "tablet" again "You are a member of this group already"
+            eventsOf w dora `shouldReturn` 0
+            -- The request with an introduction is only where it was made
+            restored "dora" "tablet"
+            cannot "tablet"
+            eventsOf w dora `shouldReturn` 0
+            _ <- writes "dora" dora
+            _ <- writes "tablet" dora
+            -- Without one, the identity writes it again, on two computers
+            restored "carla" "lamp"
+            restored "carla" "stick"
+            _ <- writes "lamp" carla
+            _ <- writes "stick" carla
+            says w "anna" ["group", "add", plain, "--yes"] "is a member"
+            says w "anna" ["group", "add", introduced, "--yes"] "is a member"
+            for_ ["carla", "phone", "lamp", "stick", "dora", "desk", "tablet"] $ \home -> do
+                says w home joining "You are a member of this group already"
+                one home
+            restored "carla" "later"
+            says w "later" joining "You are a member of this group already"
+            one "later"
 
         it "makes no new request with keys that were replaced on another computer" $ withServer $ \w -> do
             _ <- start w "anna" ["carla"]
@@ -1312,6 +1349,7 @@ main = hspec $
             done (typed w "stale" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
             says w "carla" ["new-key"] "replaced"
             refuses w "stale" ["join", "--server", address w, "--group", club] "it was replaced on another computer"
+            placesIn w "stale" club `shouldReturn` 1
 
         it "keeps the identifier of a creation until it has told of the group" $ withServer $ \w -> do
             member w "anna"
@@ -1327,46 +1365,6 @@ main = hspec $
             length (lines listed) `shouldBe` 1
             second <- create w "anna"
             second `shouldNotBe` first'
-
-        it "never leaves a person with two places in a group by following what it says" $ withServer $ \w -> do
-            _ <- start w "anna" ["carla"]
-            choir <- groupOf w "anna"
-            club <- create w "anna"
-            asked <- request w "carla" club ["--introduce", choir]
-            old <- asker asked
-            let file = folderOf w </> "carla.file"
-                joining = ["join", "--server", address w, "--group", club]
-                restored home = done (typed w home "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
-                usesTheMember home = do
-                    says w home ["group", "use", club] "You are a member of this group."
-                    says w home ["group", "use", club] "two places"
-                    shown <- output w home joining
-                    shown `shouldSatisfy` ("You are a member of this group already" `isInfixOf`)
-                    shown `shouldSatisfy` (not . ("reactivegas-request:" `isInfixOf`))
-                    listed <- output w home ["group", "list"]
-                    [l | l <- lines listed, club `isInfixOf` l] `shouldSatisfy` \case
-                        [one] -> "you are a member" `isInfixOf` one
-                        _ -> False
-            done (typed w "carla" "a b c" ["identity", "save", file]) "Your identity is in"
-            -- The server gave the place of who waits to somebody else
-            at <- reach (address w)
-            replicateM_ 250 (made (somebody at (Join (T.pack club))))
-            eventsOf w old `shouldReturn` 0
-            restored "tablet"
-            anew <- last . lines <$> output w "tablet" joining
-            new <- asker anew
-            new `shouldNotBe` old
-            -- The computer that asked first sends the new request, not its own
-            again <- last . lines <$> output w "carla" joining
-            asker again >>= (`shouldBe` new)
-            -- and the first identity is not brought back to the server
-            eventsOf w old `shouldReturn` 0
-            -- An admin who still has the first request lets the person in with it
-            says w "anna" ["group", "add", asked, "--yes"] "is a member"
-            says w "tablet" joining "You are a member of this group already"
-            says w "anna" ["group", "add", anew, "--yes"] "is a member"
-            restored "later"
-            for_ ["carla", "tablet", "later"] usesTheMember
 
         it "takes a whole identifier typed by the person for that identifier, before any name" $ withServer $ \w -> do
             _ <- start w "anna" []
@@ -1995,6 +1993,14 @@ filled = describe "with a limit that a stranger has filled" $ do
         asked <- request w newcomer group []
         says w "anna" ["group", "add", asked, "--yes"] "is a member"
         says w newcomer ["group", "show"] "me"
+
+-- | How many identities somebody keeps for a group.
+placesIn :: World -> String -> String -> IO Int
+placesIn w who group = do
+    saved <- decodeFileStrict (folderOf w </> who </> "identity.json") >>= maybe (fail "no identity") pure
+    let groups = withObject "identity" $ \o ->
+            o .: "identities" >>= traverse (withObject "identity in a group" (.: "group"))
+    either fail (pure . length . filter (== group)) (parseEither groups saved)
 
 -- | The identity somebody uses from their folder.
 keptBy :: World -> There -> String -> IO Somebody

@@ -292,8 +292,8 @@ join asks with it, and gets a request to send to an admin: it is the last line t
 command prints.
 
 If `group create` is stopped before it prints the identifier, run it again: when
-the group was made, it says so and shows the rules it was made with, which are the
-ones in force. The next `group create` then starts another group.
+the group was made, it says so and shows the rules in force now, which the admins
+may have changed since. The next `group create` then starts another group.
 
 ```console
 $ bruno_asks=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
@@ -802,11 +802,11 @@ You go on as the same member of all your groups, with the names you gave to the
 others: the groups you joined after you saved the file are on the server's list.
 
 A file saved while you were still waiting to be added does not hold your request:
-`join --server URL --group GROUP` writes it again. When the server has given your
-place to somebody else and you had said who you are in another group, it cannot be
-written again: the command says so and makes a new request. Send that one. It takes
-the place of the first on all your devices; if an admin lets you in with either,
-that is the one they use.
+`join --server URL --group GROUP` writes it again, for the same identifier. When the
+server has given your place to somebody else and you had said who you are in another
+group, it cannot be written again, and no second identifier is made: send the request
+from the computer or browser where you asked, or ask anew from a new folder
+(`--home FOLDER`), in the page from another browser or profile.
 
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the

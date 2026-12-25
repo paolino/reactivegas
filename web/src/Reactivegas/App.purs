@@ -3,6 +3,7 @@ module Reactivegas.App (app) where
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
@@ -255,7 +256,10 @@ askToJoin = do
   else do
     synced
     home <- reload
-    made <- case Home.entryOf st.server gid home of
+    -- an identity for this group is the one, also if the group was elsewhere
+    -- when it was made
+    let there = (_ { server = st.server }) <$> Array.find (\e -> e.group == gid) home.entries
+    made <- case Home.entryOf st.server gid home <|> there of
       Just entry -> pure (Right entry)
       Nothing -> do
         tag <- liftEffect randomHex
@@ -283,7 +287,10 @@ askToJoin = do
             synced
             refresh
             look
-            say
+            -- which came here without a request: it is written again, or one
+            -- is a member
+            if isNothing entry.pending && entry.identity /= entry.group then writeAgain entry
+            else say
               if isNothing (entry.pending >>= _.request) then const ""
               else _.done.requestReady
   where
@@ -304,7 +311,6 @@ askToJoin = do
           , group: gid
           , identity: r.identity
           , tag
-          , replaces: Nothing
           , pending: Just { event: stringify r.event, signed: r.signed, request: Just r.request, sent: false }
           }
   -- The identity of this person in a group whose members should know them
@@ -314,16 +320,66 @@ askToJoin = do
       Server.signIn home.secrets theirs >>>= Server.history >>>= \events ->
         pure (Right (encodeJson { group: there, tag: theirs.tag, history: events }))
 
--- | Pass on to an admin the request of an identity that came here without it,
--- | written again from the history the server keeps of it.
+-- | Write again the request of an identity that came here without it, and pass
+-- | it on to an admin. No second identity is made.
 askAgain :: forall o m. MonadAff m => Handler o m
-askAgain = working $ inView >>= traverse_ \entry -> do
+askAgain = working $ inView >>= traverse_ writeAgain
+
+-- | From the history the server keeps of it; where the server has none, from
+-- | the identity itself, which takes its place again; where neither can be
+-- | done, say where the request can still be sent from.
+writeAgain :: forall o m. MonadAff m => Entry -> Handler o m
+writeAgain entry = do
   st <- H.get
-  written <- liftAff $ Server.signIn st.home.secrets entry >>>= Server.history >>>= \events ->
-    ask ("ask" := "written" ~> "group" := entry.group ~> "history" := events ~> jsonEmptyObject) >>>= (pure <<< decoded)
-  case written of
-    Left t -> failed t
-    Right ({ request } :: { request :: String }) -> passRequest { group: entry.group, request, who: st.joining >>= _.who }
+  let
+    pass request = passRequest { group: entry.group, request, who: st.joining >>= _.who }
+    noSignIn t = if t.error == Server.wrongKeys.error then fromItself else failed t
+    fromItself = liftAff (firstMade st.home.secrets (Array.length st.home.secrets)) >>= case _ of
+      Left t -> failed t
+      Right Nothing -> complain _.problem.cannotWrite
+      Right (Just made) -> liftAff (Groups.announced st.home.secrets made) >>= case _ of
+        Left t -> failed t
+        Right _ -> do
+          H.modify_ _ { trouble = Nothing }
+          refresh
+          for_ (made.pending >>= _.request) pass
+  liftAff (Server.signIn st.home.secrets entry) >>= case _ of
+    Left t -> noSignIn t
+    Right actor -> liftAff (Server.see actor) >>= case _ of
+      Right _ -> say _.done.memberThere
+      Left t | t.error /= "notAMember" -> failed t
+      Left _ -> do
+        written <- liftAff $ Server.history actor >>>= \events ->
+          ask ("ask" := "written" ~> "group" := entry.group ~> "history" := events ~> jsonEmptyObject) >>>= (pure <<< decoded)
+        case written of
+          Left t -> failed t
+          Right ({ request, introduced } :: { request :: String, introduced :: Boolean }) -> do
+            pass request
+            when introduced $ H.modify_ \s -> s { said = Just \w -> maybe "" (\before -> before w <> " ") s.said <> w.done.introductionLost }
+  where
+  -- the first event of an identity nothing introduces, made with the secrets
+  -- there were then
+  firstMade secrets count
+    | count == 0 = pure (Right Nothing)
+    | otherwise = do
+        nonce <- liftEffect randomHex
+        made <-
+          ask
+            ( "ask" := "request"
+                ~> "secrets" := Array.take count secrets
+                ~> "tag" := entry.tag
+                ~> "group" := entry.group
+                ~> "nonce" := nonce
+                ~> "vouching" := jsonNull
+                ~> jsonEmptyObject
+            )
+            >>>= (pure <<< decoded)
+        case made of
+          Left t -> pure (Left t)
+          Right (r :: { identity :: String, event :: Json, signed :: String, request :: String })
+            | r.identity == entry.identity -> pure $ Right $ Just entry
+                { pending = Just { event: stringify r.event, signed: r.signed, request: Just r.request, sent: false } }
+            | otherwise -> firstMade secrets (count - 1)
 
 -- | Ask to be added to the group of an invitation, under the name written, with
 -- | an identity made now if there is none, and pass the request on.
@@ -339,14 +395,16 @@ askByLink = do
       void reload
     for_ st.group \g ->
       keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who })
+    before <- inView
     askToJoin
-  inView >>= traverse_ \entry -> unless (Home.unsent entry) do
-    for_ (entry.pending >>= _.request) \request -> do
-      -- the group is called here as the invitation calls it
-      names <- H.gets _.names
-      for_ (st.joining >>= _.name) \name ->
-        unless (Object.member (groupKey entry.group) names) (rename (groupKey entry.group) name)
-      passRequest { group: entry.group, request, who }
+    -- one that came here without a request has been passed on already
+    unless (maybe false (isNothing <<< _.pending) before) $ inView >>= traverse_ \entry -> unless (Home.unsent entry) do
+      for_ (entry.pending >>= _.request) \request -> do
+        -- the group is called here as the invitation calls it
+        names <- H.gets _.names
+        for_ (st.joining >>= _.name) \name ->
+          unless (Object.member (groupKey entry.group) names) (rename (groupKey entry.group) name)
+        passRequest { group: entry.group, request, who }
 
 -- | Create a group, as the identity made to found it. A creation stopped before
 -- | its answer leaves a group that is there: that one is opened, with the rules
@@ -453,17 +511,22 @@ groupView :: forall m. State -> String -> Array (Html m)
 groupView st g = case st.untaken, st.loaded of
   Just "notHere", Nothing ->
     [ card st.words.moved.notHereTitle
-        ([ note st.words.moved.notHere ] <> known <> about)
+        ([ note st.words.moved.notHere ] <> known <> about <> again)
     , startCard st
     ]
   Just "olderKey", Nothing ->
     [ card st.words.moved.untakenTitle ([ note st.words.moved.keyReplaced ] <> about) ]
   Just _, Nothing ->
-    [ card st.words.moved.untakenTitle ([ note st.words.moved.untaken ] <> about)
+    -- or somebody else has the place of who waited in the list: who came here
+    -- without their request can have it written again
+    [ card st.words.moved.untakenTitle ([ note st.words.moved.untaken ] <> about <> again)
     , startCard st
     ]
   _, _ -> read
   where
+  again = case Home.entryOf st.server g st.home of
+    Just e | isNothing e.pending && e.identity /= e.group -> [ row [ button st AskAgain st.words.groups.askAgain ] ]
+    _ -> []
   about =
     [ HH.code_ [ HH.text g ]
     , row [ button st Refresh st.words.group.readAgain, button st CloseGroup st.words.group.another ]
@@ -587,8 +650,7 @@ groupsCard st = card w.groups.title
     mine
   where
   w = st.words
-  -- a group is listed once: the identity used for it comes first
-  mine = Array.nubByEq (\a b -> a.group == b.group) (Home.here st.server st.home)
+  mine = Home.here st.server st.home
   elsewhere = Array.nubBy (comparing _.group)
     (Array.filter (\e -> e.server /= st.server && not (Array.any (\m -> m.group == e.group) mine)) st.home.entries)
   elsewhereRow e = row
@@ -772,7 +834,6 @@ groupPage st reader l =
     , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
     ]
 
-
   groupName = row
     [ field st ("name-" <> groupKey l.group) w.groups.name
     , button st (NameMember (groupKey l.group)) w.members.save
@@ -803,25 +864,25 @@ groupPage st reader l =
   leaving =
     offered (May.leave v me)
       ( case st.leaving of
-        Just going ->
-          [ note
-              if going.account > 0.0 then w.group.leaving (w.amount going.account)
-              else w.group.leavingNothing
-          ]
-            <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
-            <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
-            <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
-            <>
-              ( if Array.null going.pledged then []
-                else [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged))) ]
-              )
-            <>
-              [ row
-                  [ danger st (LeaveNow going) w.group.leaveNow
-                  , button st (Leaving Nothing) w.group.stay
-                  ]
-              ]
-        Nothing -> [ row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
+          Just going ->
+            [ note
+                if going.account > 0.0 then w.group.leaving (w.amount going.account)
+                else w.group.leavingNothing
+            ]
+              <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
+              <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
+              <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
+              <>
+                ( if Array.null going.pledged then []
+                  else [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged))) ]
+                )
+              <>
+                [ row
+                    [ danger st (LeaveNow going) w.group.leaveNow
+                    , button st (Leaving Nothing) w.group.stay
+                    ]
+                ]
+          Nothing -> [ row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
       )
       <> instead w [ May.leave v me ]
 

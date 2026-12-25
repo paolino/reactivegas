@@ -301,8 +301,9 @@ entrare lo chiede con quello, e riceve una richiesta da mandare a un responsabil
 è l'ultima riga che il comando stampa.
 
 Se `group create` viene interrotto prima di stampare l'identificativo, ripetilo:
-quando il gruppo era stato creato, lo dice e mostra le regole con cui è nato, che
-sono quelle in vigore. Il `group create` successivo avvia un altro gruppo.
+quando il gruppo era stato creato, lo dice e mostra le regole in vigore adesso, che i
+responsabili possono aver cambiato nel frattempo. Il `group create` successivo avvia
+un altro gruppo.
 
 ```console
 $ bruno_chiede=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
@@ -820,11 +821,12 @@ altri: i gruppi in cui sei entrato dopo aver salvato il file sono nell'elenco su
 server.
 
 Un file salvato mentre aspettavi ancora di essere aggiunto non contiene la tua
-richiesta: `join --server URL --group GRUPPO` la scrive di nuovo. Quando il server ha
-dato il tuo posto a un altro e tu avevi detto chi sei in un altro gruppo, non si può
-riscrivere: il comando lo dice e prepara una richiesta nuova. Manda quella. Prende il
-posto della prima su tutti i tuoi dispositivi; se un responsabile ti fa entrare con
-l'una o con l'altra, è quella che usano.
+richiesta: `join --server URL --group GRUPPO` la scrive di nuovo, per lo stesso
+identificativo. Quando il server ha dato il tuo posto a un altro e tu avevi detto chi
+sei in un altro gruppo, non si può riscrivere, e non viene creato un secondo
+identificativo: manda la richiesta dal computer o dal browser da cui l'hai chiesta,
+oppure chiedi di nuovo da una cartella nuova (`--home CARTELLA`), nella pagina da un
+altro browser o profilo.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un
