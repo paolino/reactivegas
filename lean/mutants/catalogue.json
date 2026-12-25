@@ -3403,7 +3403,7 @@
       "target": "Reactivegas.genesisRefusal",
       "guard": null,
       "patch": {
-        "line": 119,
+        "line": 122,
         "before": "  if gs = { chain := [], appFold := State.empty } then none else some .initialNotEmpty",
         "after": "  if true then none else some .initialNotEmpty"
       },
@@ -3417,7 +3417,7 @@
       "target": "Reactivegas.genesisRefusal",
       "guard": null,
       "patch": {
-        "line": 119,
+        "line": 122,
         "before": "  if gs = { chain := [], appFold := State.empty } then none else some .initialNotEmpty",
         "after": "  if gs.appFold = State.empty then none else some .initialNotEmpty"
       },
@@ -3431,7 +3431,7 @@
       "target": "Reactivegas.storedRefusal",
       "guard": null,
       "patch": {
-        "line": 126,
+        "line": 129,
         "before": "  if accepted && !st.accepted then some (.appliedButStoredRefused i)",
         "after": "  if false then some (.appliedButStoredRefused i)"
       },
@@ -3445,7 +3445,7 @@
       "target": "Reactivegas.storedRefusal",
       "guard": null,
       "patch": {
-        "line": 128,
+        "line": 131,
         "before": "  else if st.state ≠ next then some (.postStateDiffers i)",
         "after": "  else if false then some (.postStateDiffers i)"
       },
@@ -3459,7 +3459,7 @@
       "target": "Reactivegas.storedRefusal",
       "guard": null,
       "patch": {
-        "line": 127,
+        "line": 130,
         "before": "  else if !accepted && st.accepted then some (.refusedButStoredAccepted i)",
         "after": "  else if false then some (.refusedButStoredAccepted i)"
       },
@@ -3473,7 +3473,7 @@
       "target": "Reactivegas.stepRefusal",
       "guard": null,
       "patch": {
-        "line": 160,
+        "line": 165,
         "before": "  | none => storedRefusal i st gs false []",
         "after": "  | none => storedRefusal i st st.state false []"
       },
@@ -3483,11 +3483,40 @@
       "note": "a refused step may store a state other than its predecessor"
     },
     {
+      "id": "finitehistory-recorder-drops-changes",
+      "target": "Reactivegas.stepResult",
+      "guard": null,
+      "patch": {
+        "line": 86,
+        "before": "  | some (next, .refused _) => (next, false, changesOf name auth C skew gs action)",
+        "after": "  | some (next, .refused _) => (next, false, [])"
+      },
+      "claimedKills": [
+        "Reactivegas.stepRefusal_of_apply_ok"
+      ],
+      "note": "a recorded action that counts for nothing is stored without the changes it brought"
+    },
+    {
+      "id": "finitehistory-step-accepts-dropped-changes",
+      "target": "Reactivegas.stepRefusal",
+      "guard": null,
+      "patch": {
+        "line": 162,
+        "before": "      storedRefusal i st next false (changesOf name auth C skew gs st.action)",
+        "after": "      storedRefusal i st next false []"
+      },
+      "claimedKills": [
+        "Reactivegas.stepRefusal_none_outcome",
+        "Reactivegas.stepRefusal_of_apply_ok"
+      ],
+      "note": "the validator asks no change of a recorded action that counts for nothing"
+    },
+    {
       "id": "finitehistory-steps-stop-after-first",
       "target": "Reactivegas.stepsRefusal",
       "guard": null,
       "patch": {
-        "line": 171,
+        "line": 176,
         "before": "      | none => stepsRefusal name auth C skew (i + 1) st.state rest",
         "after": "      | none => none"
       },
@@ -3503,7 +3532,7 @@
       "target": "Reactivegas.historyRefusal",
       "guard": null,
       "patch": {
-        "line": 180,
+        "line": 185,
         "before": "  | none => stepsRefusal name auth C skew 0 h.initial h.steps",
         "after": "  | none => none"
       },
@@ -3518,7 +3547,7 @@
       "target": "Reactivegas.storedStates",
       "guard": null,
       "patch": {
-        "line": 216,
+        "line": 221,
         "before": "  h.initial :: h.steps.map (·.state)",
         "after": "  h.steps.map (·.state)"
       },
@@ -3533,7 +3562,7 @@
       "target": "Reactivegas.finalFrom",
       "guard": null,
       "patch": {
-        "line": 228,
+        "line": 233,
         "before": "  | _, st :: rest => finalFrom st.state rest",
         "after": "  | gs, st :: rest => finalFrom gs rest"
       },
@@ -3548,7 +3577,7 @@
       "target": "Reactivegas.traceNext",
       "guard": null,
       "patch": {
-        "line": 540,
+        "line": 552,
         "before": "  | .refused _ => cur",
         "after": "  | .refused _ => State.empty"
       },
@@ -3562,7 +3591,7 @@
       "target": "Reactivegas.traceStepRefusal",
       "guard": null,
       "patch": {
-        "line": 546,
+        "line": 558,
         "before": "  if st.input ≠ cur then some (.inputDiffers i)",
         "after": "  if false then some (.inputDiffers i)"
       },
@@ -3576,7 +3605,7 @@
       "target": "Reactivegas.traceStepRefusal",
       "guard": null,
       "patch": {
-        "line": 550,
+        "line": 562,
         "before": "        if stored = actual then none else some (.postStateDiffers i)",
         "after": "        if stored = actual then none else none"
       },
@@ -3590,7 +3619,7 @@
       "target": "Reactivegas.traceRefusal",
       "guard": null,
       "patch": {
-        "line": 571,
+        "line": 583,
         "before": "  if KelGroups.GroupView.isMember comuneId view then some .comuneInView",
         "after": "  if false then some .comuneInView"
       },
@@ -3604,7 +3633,7 @@
       "target": "Reactivegas.traceRefusal",
       "guard": null,
       "patch": {
-        "line": 572,
+        "line": 584,
         "before": "  else if t.initial ≠ State.empty then some .initialNotEmpty",
         "after": "  else if false then some .initialNotEmpty"
       },

@@ -27,12 +27,12 @@ change and fails when a claim here is not what Lean reports.
 | EXCLUDED (generated) | 311 | 1463 |
 | HELPER | 1 | 6 |
 | REQUIRED (authored − HELPER) | 95 | 453 |
-| KILLED | 63 | 301 |
-| OPEN | 32 | 152 |
+| KILLED | 63 | 302 |
+| OPEN | 32 | 151 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 63 / 95 here, 301 / 453 over the whole ledger.
+KILLED / REQUIRED: 63 / 95 here, 302 / 453 over the whole ledger.
 
 ## Theorems
 
