@@ -176,6 +176,7 @@ async (page, past, loader, sweeping, people, T) => {
   await deposit("50");
   await open("rice");
   await pledge("rice", "20");
+  await card(gina, "rice").locator("summary").click();
   await card(gina, "rice").getByRole("textbox", { name: T.purchase.newAmount }).fill("15");
   await press(gina, card(gina, "rice"), T.purchase.changeThis);
   await said(gina, T.done.pledgeChanged);
