@@ -15,7 +15,7 @@ class Exit extends Error {
   }
 }
 
-const run = async (question) => {
+const once = async (question) => {
   const module = await load();
   const input = new TextEncoder().encode(question);
   let read = 0;
@@ -107,9 +107,24 @@ const run = async (question) => {
     instance.exports._start();
   } catch (e) {
     if (!(e instanceof Exit) || e.code !== 0)
-      throw new Error((await text(errors)) || String(e));
+      throw Object.assign(new Error(text(errors) || String(e)), {
+        crashed: e instanceof WebAssembly.RuntimeError,
+      });
   }
   return text(output);
+};
+
+// A question changes nothing, so a copy of the program that crashed is thrown
+// away and the question asked once more. WebKit has been seen to stop one with
+// an access out of bounds that the same question does not bring back.
+const run = async (question) => {
+  try {
+    return await once(question);
+  } catch (e) {
+    if (!e.crashed) throw e;
+    console.warn("The rules program crashed and is asked again: " + e.message);
+    return once(question);
+  }
 };
 
 export const askImpl = (question) => (fail) => (done) => () => {

@@ -135,5 +135,52 @@ async (page, words, sweeping, loader) => {
   const alerts = await reader.getByRole("alert").allInnerTexts();
   check(alerts.length === 0, "where nothing can be read back the page says: " + alerts.join(" "));
   await unread.close();
+
+  // WebKit now and then stops the rules' program where the same question,
+  // asked again, is answered: it is asked once more, and only for that
+  const crashing = async (times, error) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB" });
+    context.setDefaultTimeout(8000);
+    const p = await context.newPage();
+    const warnings = [];
+    p.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    await p.goto(url);
+    await p.getByRole("button", { name: en.join.button }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+    // from here on, the next question crashes
+    await p.evaluate(([times, error]) => {
+      const instantiate = WebAssembly.instantiate;
+      let left = times;
+      window.crashed = 0;
+      WebAssembly.instantiate = async (...args) => {
+        const instance = await instantiate(...args);
+        if (left === 0) return instance;
+        left--;
+        const _start = () => {
+          window.crashed++;
+          throw new (error === "crash" ? WebAssembly.RuntimeError : Error)("made to crash");
+        };
+        return { exports: { memory: instance.exports.memory, _start } };
+      };
+    }, [times, error]);
+    for (const field of ["identity-password", "identity-again"])
+      await p.locator(`input[name=${field}]`).fill("parola della nonna");
+    const saved = p.waitForEvent("download", { timeout: 8000 }).then(() => true, () => false);
+    await p.getByRole("button", { name: en.identity.saveFile }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+    const alerts = await p.getByRole("alert").allInnerTexts();
+    const answer = { saved: alerts.length === 0 && (await saved), alerts, crashed: await p.evaluate(() => window.crashed), warnings };
+    await context.close();
+    return answer;
+  };
+  const once = await crashing(1, "crash");
+  check(once.saved && once.crashed === 1, "after one crash of the rules the page says: " + once.alerts.join(" "));
+  check(once.warnings.length === 1 && once.warnings[0].startsWith("The rules program crashed"),
+    "the crash is not told: " + once.warnings.join(" "));
+  const twice = await crashing(2, "crash");
+  check(twice.alerts.length === 1 && twice.crashed === 2, "after two crashes: " + twice.crashed + " tries, " + twice.alerts.join(" "));
+  const other = await crashing(1, "another error");
+  check(other.alerts.length === 1 && other.crashed === 1 && other.warnings.length === 0, "another error is tried again");
+
   return "the browser's language, a switch that is remembered, every sentence in both, and a browser that cannot is told";
 }
