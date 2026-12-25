@@ -454,6 +454,14 @@ type Words =
       , wentOn :: String
       , before :: String -> String
       }
+  , parts ::
+      { title :: String
+      , purchases :: String
+      , money :: String
+      , group :: String
+      , you :: String
+      , waiting :: Int -> String
+      }
   , problem ::
       { copyName :: String
       , purchaseName :: String

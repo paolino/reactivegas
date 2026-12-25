@@ -427,6 +427,14 @@ en =
       , wentOn: "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
       , before: \day -> "You have read this group before, up to " <> day <> ": if nobody removed you, the server has lost actions you had seen. Whoever runs the server, or another member, may have them."
       }
+  , parts:
+      { title: "Parts of the group"
+      , purchases: "Purchases"
+      , money: "Money"
+      , group: "Group"
+      , you: "You"
+      , waiting: \n -> if n == 1 then "one thing needs you" else show n <> " things need you"
+      }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
       , purchaseName: "Write a name for the purchase."

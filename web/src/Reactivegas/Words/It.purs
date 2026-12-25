@@ -428,6 +428,14 @@ it =
       , wentOn: "Prosegui con quello che il server ha adesso. Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo."
       , before: \day -> "Hai già letto questo gruppo, fino al " <> day <> ": se nessuno ti ha tolto, il server ha perso azioni che avevi visto. Chi gestisce il server, o un altro membro, potrebbe averle."
       }
+  , parts:
+      { title: "Parti del gruppo"
+      , purchases: "Acquisti"
+      , money: "Soldi"
+      , group: "Gruppo"
+      , you: "Tu"
+      , waiting: \n -> if n == 1 then "una cosa aspetta te" else show n <> " cose aspettano te"
+      }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , purchaseName: "Scrivi un nome per l'acquisto."
