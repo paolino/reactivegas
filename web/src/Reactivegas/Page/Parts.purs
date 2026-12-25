@@ -1,9 +1,11 @@
 -- | The four parts of a group's page, the bar that goes from one to another,
 -- | and what in each waits for the person who reads.
 module Reactivegas.Page.Parts
-  ( Part(..)
+  ( absent
   , bar
+  , deciding
   , heading
+  , key
   , needsMe
   , waiting
   ) where
@@ -11,18 +13,14 @@ module Reactivegas.Page.Parts
 import Prelude
 
 import Data.Array as Array
-import Data.Foldable (sum)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Question, View, closing, isAdmin, questionsOn)
+import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Words (Words)
-
-data Part = Purchases | Money | Group | You
-
-derive instance Eq Part
 
 heading :: Words -> Part -> String
 heading w = case _ of
@@ -47,11 +45,28 @@ waiting :: View -> String -> Part -> Int
 waiting v me = case _ of
   Purchases -> count (needsMe v me) v.money.purchases
   Money -> count (\q -> map _.t q.target == pure "share" && unvoted v me q) v.money.questions
-  Group -> count (\p -> p.mayApprove && not (Array.elem me p.approvals)) v.proposals
+  Group -> deciding v me + if absent v me then 1 else 0
   You -> 0
-  where
-  count :: forall a. (a -> Boolean) -> Array a -> Int
-  count which = sum <<< map (if _ then 1 else 0) <<< map which
+
+count :: forall a. (a -> Boolean) -> Array a -> Int
+count which = Array.length <<< Array.filter which
+
+-- | How many proposals wait for this person's approval.
+deciding :: View -> String -> Int
+deciding v me = count (\p -> p.mayApprove && not (Array.elem me p.approvals)) v.proposals
+
+-- | Somebody whose say counts again once they sign. An ordinary member has one
+-- | only while no admin counts.
+absent :: View -> String -> Boolean
+absent v me = Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdmins)
+
+-- | The name of a part that is the same in every language.
+key :: Part -> String
+key = case _ of
+  Purchases -> "purchases"
+  Money -> "money"
+  Group -> "group"
+  You -> "you"
 
 -- | The bar at the bottom: where one is, and where something waits.
 bar :: forall w i. Words -> Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i

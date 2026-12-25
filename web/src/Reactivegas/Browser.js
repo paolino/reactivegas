@@ -172,3 +172,5 @@ export const whileSeen = (look) => () => {
     due();
   });
 };
+
+export const toTop = () => scrollTo(0, 0);

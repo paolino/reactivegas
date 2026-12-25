@@ -89,7 +89,7 @@ async (page, T) => {
   await storedOnce(computer, "a copy left");
   await donate(phone);
   await said(phone, T.done.donated);
-  await press(computer, T.group.title, T.group.readAgain);
+  await again(computer);
   await donate(computer);
   await said(computer, T.done.donated);
 
@@ -114,7 +114,7 @@ async (page, T) => {
   await press(phone, mine, T.identity.replace);
   await said(phone, T.done.keyReplaced);
   await quiet(phone, "the key replaced in the copy too");
-  await press(computer, T.group.title, T.group.readAgain);
+  await again(computer);
   await donate(computer);
   await refused(computer, T.refusals.notProven);
   await unfold(computer);
@@ -221,7 +221,7 @@ async (page, T) => {
   await open(last, first, "Anna", words);
   await refused(last, T.refusals.noCopy);
   // the first copy, left by another browser while the key is replaced here
-  await press(next, T.group.title, T.group.readAgain);
+  await again(next);
   let left = false;
   await computer.route("**/kel", async (r) => {
     if (!left) {

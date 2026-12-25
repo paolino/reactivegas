@@ -7,7 +7,7 @@
 // group there, and the words of the page.
 async (page, there, allow, people, T) => {
   const problems = [];
-  const { card, idle, press, said, visitor, person, follow, create, ask, add, join, close } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, join, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -70,7 +70,7 @@ async (page, there, allow, people, T) => {
   await deposit(anna, bruno, "10");
 
   // any member takes the whole group
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   const early = await file(bruno, T.group.title, T.moved.download);
   await said(bruno, T.done.downloaded);
   check(JSON.parse(early).copy === "kelgroups 1", "the file is not a copy of a group");
@@ -98,7 +98,7 @@ async (page, there, allow, people, T) => {
   await refused(dora, T.refusals.notMovedHere);
 
   // the only admin moves it, reading first what happens
-  await press(anna, T.group.title, T.group.readAgain);
+  await again(anna);
   await card(anna, T.group.title).locator("summary").getByText(T.moved.moveTitle).click();
   await anna.p.locator("input[name=move]").fill("not a server");
   await press(anna, T.group.title, T.moved.propose);
@@ -127,7 +127,7 @@ async (page, there, allow, people, T) => {
     await owns(w, bruno, 1000);
   };
   await gone(anna);
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   await gone(bruno);
   const late = await file(bruno, T.moved.title, T.moved.download);
   const brunos = await saveIdentity(bruno);
@@ -150,7 +150,7 @@ async (page, there, allow, people, T) => {
   await openIdentity(anna, annas);
   await said(anna, T.done.identityHere);
   await deposit(anna, bruno, "5");
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   await owns(bruno, bruno, 1500);
   // the server it moved to never heard of who had asked: the request brings
   // what it needs

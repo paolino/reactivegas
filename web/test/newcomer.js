@@ -7,7 +7,7 @@
 async (page, asking, people, T) => {
   const problems = [];
   const open = page.url();
-  const { card, idle, press, said, visitor, person, create, ask, add, admitted, close } =
+  const { card, again, idle, press, said, visitor, person, create, ask, add, admitted, close } =
     people(page.context().browser(), new URL(open).origin, T, problems);
   const failed = [];
   const must = async (what, check) => {
@@ -148,10 +148,10 @@ async (page, asking, people, T) => {
   await anna.p.locator("input[name=cash]").fill("500");
   await press(anna, T.cash.title, T.cash.withdraw);
   await must("giving back more than a member has sends the admin to another admin", short);
-  await press(bruno, T.group.title, T.group.readAgain);
+  await again(bruno);
   await card(bruno, "oil").locator("input[name^=pledge]").fill("5");
   await press(bruno, "oil", T.purchase.pledge);
-  await press(anna, T.group.title, T.group.readAgain);
+  await again(anna);
   await press(anna, "oil", T.purchase.accept);
   await card(anna, "oil").locator("input[name^=accepted]").fill("500");
   await press(anna, "oil", T.purchase.changeThis);

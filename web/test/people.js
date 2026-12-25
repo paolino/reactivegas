@@ -1,12 +1,17 @@
 // The people of the journeys, each in a browser of their own, and how one of
 // them comes into a group: they ask to join it, and an admin adds them after
 // seeing who asks. `problems` collects what a page should never say.
-(browser, url, T, problems, { arriving = false } = {}) => {
+(browser, url, T, problems, { arriving = false, parted = false } = {}) => {
   const contexts = [];
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
   const press = async (w, title, name, nth = 0) => {
     await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
+    await idle(w);
+  };
+  // Load the page again, as anybody can, to see what others did
+  const again = async (w) => {
+    await w.p.reload();
     await idle(w);
   };
   const said = (w, text) => w.p.getByRole("status").getByText(text).waitFor();
@@ -18,6 +23,13 @@
     // The journey moves this clock forward, and a server takes no action from
     // the future: it begins a little in the past
     if (arriving) await context.clock.install({ time: Date.now() - 200000 });
+    // The page shows a group in four parts, one at a time. Only the journey
+    // about them goes from part to part: the others see all four together
+    if (!parted) await context.addInitScript(() => {
+      const all = new CSSStyleSheet();
+      all.replaceSync("[data-part][hidden] { display: block !important }");
+      document.adoptedStyleSheets = [all];
+    });
     context.setDefaultTimeout(8000);
     const p = await context.newPage();
     // refusals the page expects show here too
@@ -95,5 +107,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, close };
+  return { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, close };
 }

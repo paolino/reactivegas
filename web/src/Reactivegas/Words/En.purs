@@ -156,6 +156,7 @@ en =
       , secondAdmin: "You are the only admin. To have a second one, open a member's line under Members, press Propose as admin, then Approve under Proposals."
       , silent: "You have been silent: you do not count in votes until you press I am here."
       , present: "I am here"
+      , presentTitle: "You are not counted"
       , chooseAdmin: "Every admin is silent, so the members can choose a new one: open a member's line below and propose them."
       }
   , purchase:
@@ -327,6 +328,7 @@ en =
       , readAgain: "Read again"
       , another: "Another group"
       , leave: "Leave the group"
+      , leaveTitle: "You in this group"
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."
       , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: if you leave, it is taken out of the common fund. Hand it to another admin first."
       , leavingOwed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you leave, it stays in the common fund. Have another admin hand you the cash first."
@@ -434,6 +436,9 @@ en =
       , group: "Group"
       , you: "You"
       , waiting: \n -> if n == 1 then "one thing needs you" else show n <> " things need you"
+      , needsYou: "Needs you"
+      , yourMoney: "your money"
+      , nothingOpen: "No purchase is open."
       }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."

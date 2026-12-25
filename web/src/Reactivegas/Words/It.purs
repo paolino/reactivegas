@@ -157,6 +157,7 @@ it =
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
       , silent: "Sei rimasto in silenzio: non conti nei voti finché non premi Ci sono."
       , present: "Ci sono"
+      , presentTitle: "Non conti"
       , chooseAdmin: "Tutti i responsabili sono in silenzio, quindi i membri possono sceglierne uno nuovo: apri la riga di un membro qui sotto e proponilo."
       }
   , purchase:
@@ -328,6 +329,7 @@ it =
       , readAgain: "Rileggi"
       , another: "Un altro gruppo"
       , leave: "Lascia il gruppo"
+      , leaveTitle: "Tu in questo gruppo"
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
       , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
       , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se vai via restano nella cassa comune. Prima fatti consegnare i contanti del gruppo da un altro responsabile."
@@ -435,6 +437,9 @@ it =
       , group: "Gruppo"
       , you: "Tu"
       , waiting: \n -> if n == 1 then "una cosa aspetta te" else show n <> " cose aspettano te"
+      , needsYou: "Tocca a te"
+      , yourMoney: "i tuoi soldi"
+      , nothingOpen: "Nessun acquisto aperto."
       }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."

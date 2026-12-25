@@ -6,7 +6,7 @@ async (page, past, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, idle, person, create, ask, join, close } = people(browser, url, T, problems);
+  const { card, again, idle, person, create, ask, join, close } = people(browser, url, T, problems);
   const press = async (w, where, name) => {
     await where.getByRole("button", { name, exact: true }).first().click();
     await idle(w);
@@ -15,8 +15,7 @@ async (page, past, loader, sweeping, people, T) => {
   // what is paid is part of the button and of the answer
   const paying = new RegExp("^" + T.purchase.pay(""));
   const paid = new RegExp("^" + T.done.paid("\n").split("\n")[0]);
-  const again = (w) => press(w, card(w, T.group.title), T.group.readAgain);
-  const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
+    const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
   const fund = (w) => card(w, T.fund.title).locator(".big").innerText();
   const check = (ok, what) => {

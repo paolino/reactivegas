@@ -5,6 +5,7 @@ module Reactivegas.Browser
   , getAs
   , post
   , postAs
+  , toTop
   , under
   , origin
   , host
@@ -149,3 +150,6 @@ foreign import still :: Effect Boolean
 
 -- | Look again as soon as nobody is busy with the page.
 foreign import soon :: Effect Unit
+
+-- | Another part of the page is seen from its beginning.
+foreign import toTop :: Effect Unit

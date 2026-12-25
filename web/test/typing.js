@@ -5,7 +5,7 @@
 async (page, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, visitor, person, create, join, close } =
+  const { card, again, idle, press, said, visitor, person, create, join, close } =
     people(page.context().browser(), url, T, problems);
 
   // Type, put the cursor between the two, let the page change, type on: the
@@ -62,8 +62,7 @@ async (page, people, T) => {
     await card(anna, T.purchase.openTitle).locator("input").fill(name);
     await press(anna, T.purchase.openTitle, T.purchase.open);
   }
-  const again = (w) => press(w, T.group.title, T.group.readAgain);
-  await again(bruno);
+    await again(bruno);
   await again(carla);
   const pledgeFor = (w, name) => card(w, name).locator(`input[name=pledge-${name}]`);
   const pledge = async (w, name) => {
