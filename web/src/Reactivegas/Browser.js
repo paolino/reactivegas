@@ -1,18 +1,36 @@
 // An answer that never comes would keep the page waiting, and the group on show
-// as it was: after a minute it counts as no answer.
-const DEADLINE = 60000;
+// as it was: a minute of silence counts as no answer. A slow line is not silent:
+// the minute begins again at every piece that arrives. Of what is sent nothing
+// is heard on its way, so it has more time the longer it is, for a line of two
+// kilobytes a second.
+const SILENCE = 60000;
 export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
   const headers = { "Content-Type": "application/json" };
   if (session !== "") headers.Authorization = "Bearer " + session;
-  const late = new AbortController();
-  const timer = setTimeout(() => late.abort(new Error("no answer in time")), DEADLINE);
+  const silent = new AbortController();
+  let timer;
+  const wait = (ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => silent.abort(new Error("no answer in time")), ms);
+  };
+  wait(SILENCE + body.length / 2);
   fetch(url, {
     method,
     headers,
     body: body === "" ? undefined : body,
-    signal: late.signal,
+    signal: silent.signal,
   }).then(async (r) => {
-    const text = await r.text();
+    let text = "";
+    if (r.body) {
+      const reader = r.body.getReader(), decoder = new TextDecoder();
+      for (;;) {
+        wait(SILENCE);
+        const { done: ended, value } = await reader.read();
+        if (ended) break;
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    }
     clearTimeout(timer);
     done({ status: r.status, body: text })();
   }).catch((e) => {
