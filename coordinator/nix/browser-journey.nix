@@ -82,7 +82,7 @@ let
         while (next < journeys.length) {
           const i = next++, [name, run] = journeys[i], began = Date.now();
           ended[i] = await run().then((line) => ({ line }), (reason) => ({ reason }));
-          console.log(name + " took " + Math.round((Date.now() - began) / 1000) + " s");
+          console.log(name + ("reason" in ended[i] ? " failed after " : " took ") + Math.round((Date.now() - began) / 1000) + " s");
         }
       };
       await Promise.all(Array.from({ length: atOnce }, turn));
