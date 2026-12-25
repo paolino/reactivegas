@@ -32,19 +32,20 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
+import Reactivegas.Page.Members (askAdd, confirmAdd, membersCard, nameMember, notAdd)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
 import Reactivegas.Page.Html (Html, button, card, cls, field, folded, instead, longField, note, offered, reading, row, slot, thereLink, voters)
-import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, inView, input, keep, look, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
-import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
+import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, inView, input, keep, look, readAgain, refresh, reload, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
+import Reactivegas.Model (called, departure, groupCalled, groupKey, isAdmin)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
 import Reactivegas.Tell as Tell
-import Reactivegas.Words (Words, refused)
+import Reactivegas.Words (refused)
 
 app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
@@ -159,21 +160,11 @@ act = case _ of
     sign _.done.proposed (encodeJson { t: "propose", mutation: { t: "move", to: address } })
   NotMove -> H.modify_ _ { moving = Nothing }
   StartFromFile -> working startFromFile
-  NameMember i -> do
-    name <- String.trim <$> input ("name-" <> i)
-    when (name /= "") (rename i name)
+  NameMember i -> nameMember i
   CreateGroup -> working createGroup
   AskAdd -> working askAdd
-  ConfirmAdd -> H.gets _.adding >>= traverse_ \adding -> do
-    -- The server may have given their place to another since they asked
-    traverse_ (liftAff <<< Server.offer) adding.event
-    sign _.done.added (encodeJson { t: "add", member: adding.identity })
-    after <- H.get
-    when (isNothing after.trouble) do
-      for_ adding.name \name ->
-        unless (Object.member adding.identity after.names) (rename adding.identity name)
-      H.modify_ \s -> s { adding = Nothing, inputs = Object.delete "add" s.inputs }
-  NotAdd -> H.modify_ _ { adding = Nothing }
+  ConfirmAdd -> confirmAdd
+  NotAdd -> notAdd
   Leaving asked -> H.modify_ _ { leaving = asked }
   -- Confirmed is what was read: on a group where leaving would do something
   -- else, it is asked again
@@ -286,67 +277,6 @@ askToJoin = do
     Just theirs ->
       Server.signIn home.secrets theirs >>>= Server.history >>>= \events ->
         pure (Right (encodeJson { group: there, tag: theirs.tag, history: events }))
-
--- | Show who asks to be added, before adding. An identifier alone is added as
--- | it is.
-askAdd :: forall o m. MonadAff m => Handler o m
-askAdd = do
-  text <- String.trim <$> input "add"
-  H.modify_ _ { adding = Nothing }
-  if text == "" then complain _.problem.identifierNeeded
-  else if isNothing (String.stripPrefix (String.Pattern "reactivegas-request:") text) then
-    H.modify_ _ { adding = Just { identity: text, event: Nothing, shown: _.adding.bare, name: Nothing } }
-  else do
-    st <- H.get
-    for_ st.group \gid -> do
-      r <- liftAff $ ask ("ask" := "asked" ~> "request" := text ~> "group" := gid ~> jsonEmptyObject)
-        >>>= (pure <<< decoded)
-      case r of
-        Left t -> failed t
-        Right (asked :: { identity :: String, event :: Json, introducedBy :: Maybe { identity :: String, group :: String } }) -> do
-          shown <- case asked.introducedBy of
-            Nothing -> pure { shown: _.adding.noIntroduction, name: Nothing }
-            Just by -> introduced text by
-          H.modify_ _ { adding = Just { identity: asked.identity, event: Just asked.event, shown: shown.shown, name: shown.name } }
-
--- | What the introduction of a request shows, checked here against the group
--- | it comes from.
-introduced
-  :: forall o m
-   . MonadAff m
-  => String
-  -> { identity :: String, group :: String }
-  -> H.HalogenM State Action () o m { shown :: Words -> String, name :: Maybe String }
-introduced text by = do
-  st <- H.get
-  case Home.entryOf st.server by.group st.home of
-    Nothing -> pure (unchecked _.adding.notInThatGroup)
-    Just theirs ->
-      liftAff (Server.signIn st.home.secrets theirs >>>= \actor -> map (map (Tuple actor)) (Server.see actor)) >>= case _ of
-        Left _ -> pure (unchecked _.adding.notInThatGroup)
-        Right (Tuple actor there) -> do
-          r <- liftAff $ Server.memberHistory actor by.identity >>>= \events ->
-            ask
-              ( "ask" := "introduced"
-                  ~> "request" := text
-                  ~> "history" := events
-                  ~> "members" := there.view.members
-                  ~> jsonEmptyObject
-              )
-              >>>= (pure <<< decoded)
-          pure case r of
-            Left _ -> unchecked _.adding.notAMemberThere
-            Right (c :: { checked :: Boolean, why :: Maybe String })
-              | c.checked ->
-                  { shown: \w -> w.adding.checked (called st.names by.identity) (groupCalled st.names by.group)
-                  , name: Object.lookup by.identity st.names
-                  }
-              | otherwise -> unchecked case c.why of
-                  Just "notAMemberThere" -> _.adding.notAMemberThere
-                  Just "notSignedByThem" -> _.adding.notSignedByThem
-                  _ -> _.adding.notOfThisRequest
-  where
-  unchecked why = { shown: \w -> w.adding.unchecked (why w), name: Nothing }
 
 -- | Create a group, as the identity made to found it.
 createGroup :: forall o m. MonadAff m => Handler o m
@@ -733,7 +663,7 @@ groupPage st reader l =
         <>
           [ Tuple "movements" (Past.movements (reading c) reader v.movements)
           , Tuple "over" (Past.purchasesOver (reading c) v.over)
-          , Tuple "members" membersCard
+          , Tuple "members" (membersCard c)
           ]
         <> (if admin then [ Tuple "cash" (cashCard c) ] else [])
         <> [ Tuple "fund" (fundCard c), Tuple "proposals" decisionsCard ]
@@ -769,59 +699,6 @@ groupPage st reader l =
     , row [ thereLink w url l.group ]
     , row [ button st DownloadGroup w.moved.download ]
     ]
-
-  membersCard = card w.members.title $
-    [ HK.div_ (map (\i -> Tuple i (memberRow i)) v.members) ]
-      <>
-        if admin then
-          [ row
-              [ field st "add" w.members.newMember
-              , button st AskAdd w.members.add
-              ]
-          ] <> maybe []
-            ( \a ->
-                [ HH.div [ cls "proposal" ]
-                    [ note w.adding.who
-                    , HH.code_ [ HH.text a.identity ]
-                    , HH.p_ [ HH.text (a.shown w) ]
-                    , row [ button st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]
-                    ]
-                ]
-            )
-            st.adding
-        else []
-
-  memberRow i = HH.details_
-    [ HH.summary_
-        [ HH.span [ cls "who" ] [ HH.text (name i) ]
-        , HH.span_ [ HH.text (w.amount (at i v.money.accounts)) ]
-        , HH.span [ cls "note" ]
-            [ HH.text
-                ( String.joinWith ", " $ Array.filter (_ /= "")
-                    [ if isAdmin v i then w.members.admin else ""
-                    , if at i v.money.cashBoxes /= 0.0 then w.members.holds (w.amount (at i v.money.cashBoxes)) else ""
-                    , if Array.elem i v.silent then w.members.silent else ""
-                    ]
-                )
-            ]
-        ]
-    , HH.code_ [ HH.text i ]
-    , row [ field st ("name-" <> i) w.members.name, button st (NameMember i) w.members.save ]
-    , if admin && i /= me then HH.div_
-        [ row
-            [ button st (propose "remove" i) w.members.remove
-            , if isAdmin v i then button st (propose "revoke" i) w.members.revoke
-              else button st (propose "grant" i) w.members.grant
-            ]
-        ]
-      else HH.text ""
-    , if May.elect v me i then
-        row [ button st (propose "elect" i) w.members.elect ]
-      else HH.text ""
-    ]
-
-  propose kind i =
-    Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
 
   decisionsCard = card w.proposals.title $
     ( if Array.null v.proposals then [ note w.proposals.none ]
