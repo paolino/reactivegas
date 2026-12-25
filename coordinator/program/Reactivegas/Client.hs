@@ -95,6 +95,10 @@ data Problem
       NotBelievable Text
     | -- | The group is as it should be, and this member cannot read it
       CannotRead Text
+    | -- | Not taken now: too busy, or asked too often
+      Overloaded
+    | -- | Larger than what takes it
+      Oversized
     deriving stock (Eq, Show)
 
 -- | What a refusal carries.
@@ -123,9 +127,16 @@ request Server{manager, base} session path body = do
             | statusCode (responseStatus res) == 200 -> Right (responseBody res)
             | Right (Refusal name detail) <- eitherDecode (responseBody res) ->
                 Left (Refused name detail)
-            | otherwise ->
-                Left . NotBelievable $
-                    "status " <> T.pack (show (statusCode (responseStatus res)))
+            | otherwise -> Left $ case statusCode (responseStatus res) of
+                -- A web server in front answers these for itself
+                429 -> Overloaded
+                503 -> Overloaded
+                413 -> Oversized
+                502 -> noAnswerBehind
+                504 -> noAnswerBehind
+                other -> NotBelievable ("status " <> T.pack (show other))
+  where
+    noAnswerBehind = Unreachable (base <> ": the web server there gets no answer from the program behind it")
 
 -- | Why there is no answer, in one sentence.
 whyNot :: HttpException -> Text

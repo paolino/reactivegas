@@ -245,6 +245,15 @@ async (page, people, T) => {
   await press(emma, T.groups.joinTitle, T.groups.ask);
   await press(emma, T.account.outside, T.groups.sendAgain);
   await card(emma, T.account.outside).locator("code.request").waitFor();
+  // a web server in front answers for itself, and the page says what it means
+  const front = [[429, "status429"], [503, "status503"], [413, "status413"], [502, "status502"]];
+  for (const [status, name] of front) {
+    const answer = (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" });
+    await anna.p.route("**/groups/*", answer);
+    await press(anna, T.group.title, T.group.readAgain);
+    await refused(anna, T.refusals[name]);
+    await anna.p.unroute("**/groups/*", answer);
+  }
   // a group that moved says where it went
   await anna.p.route("**/groups/*", refusal(410, "movedAway", moved));
   await press(anna, T.group.title, T.group.readAgain);

@@ -314,6 +314,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/recover.txt"
 ```
 
+## reactivegas backup
+
+```text
+--8<-- "coordinator/test/help/backup.txt"
+```
+
 ## reactivegas founder
 
 ```text

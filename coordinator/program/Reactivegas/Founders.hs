@@ -55,7 +55,7 @@ withFounders :: FilePath -> (Founders -> IO a) -> IO a
 withFounders histories use =
     bracket (open (histories <> ".founders")) close $ \c -> do
         -- The server and the commands use the file at once
-        execute_ c "PRAGMA busy_timeout = 5000"
+        execute_ c "PRAGMA busy_timeout = 30000"
         execute_ c "CREATE TABLE IF NOT EXISTS founders (identity TEXT PRIMARY KEY, created TEXT)"
         execute_ c "CREATE TABLE IF NOT EXISTS recoveries (copy TEXT PRIMARY KEY)"
         use (Founders c)

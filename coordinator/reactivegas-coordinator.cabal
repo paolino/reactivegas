@@ -140,6 +140,7 @@ test-suite journey
     , temporary                >=1.3  && <1.4
     , text                     >=2.0  && <2.2
     , time                     >=1.12 && <1.15
+    , unix                     >=2.8  && <2.9
     , wai                      >=3.2  && <3.3
     , warp                     >=3.3  && <3.5
 
@@ -165,6 +166,7 @@ executable reactivegas
   other-modules:
     Paths_reactivegas_coordinator
     Reactivegas.Amount
+    Reactivegas.Backup
     Reactivegas.Client
     Reactivegas.Copies
     Reactivegas.Founders

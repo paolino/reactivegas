@@ -314,6 +314,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/recover.txt"
 ```
 
+## reactivegas backup
+
+```text
+--8<-- "coordinator/test/help/backup.txt"
+```
+
 ## reactivegas founder
 
 ```text

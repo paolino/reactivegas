@@ -12,9 +12,12 @@ module Reactivegas.Serve (
     serve,
 ) where
 
-import Control.Exception (bracket, catch, throwIO)
+import Control.Exception (bracket, catch, handle, throwIO)
+import Control.Monad (when)
+import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe)
+import Data.String (fromString)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time.Clock.POSIX (getPOSIXTime)
@@ -29,19 +32,25 @@ import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
 import Reactivegas.Limits (largest, upTo)
 import Reactivegas.Proof (sayWhy)
+import System.Directory (doesFileExist, makeAbsolute)
 import System.Environment (getExecutablePath)
 import System.Exit (die)
 import System.FilePath (takeDirectory, (</>))
-import System.IO (hFlush, stdout)
+import System.IO (BufferMode (..), hSetBuffering, stdout)
 import System.IO.Error (ioeGetErrorString)
 
 {- | Serve the groups of one file. A member signs the name they reach the
 server under, and only these names are taken: the ones given, or else the
 loopback names of the port.
 -}
-serve :: Int -> FilePath -> Maybe FilePath -> Maybe Text -> [Text] -> IO ()
-serve port db web contact given = do
+serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> [Text] -> IO ()
+serve port listen db web contact given = do
     program <- getExecutablePath
+    -- Read at once by who keeps the server running
+    hSetBuffering stdout LineBuffering
+    path <- makeAbsolute db
+    new <- not <$> doesFileExist db
+    listening <- newIORef False
     let page = fromMaybe (takeDirectory (takeDirectory program) </> "share/reactivegas/web") web
         clock = floor <$> getPOSIXTime
         names = if null given then loopback else map T.toLower given
@@ -55,16 +64,35 @@ serve port db web contact given = do
             | host <- ["localhost", "127.0.0.1", "[::1]"]
             , name <- (host <> ":" <> T.pack (show port)) : [host | port == 80]
             ]
+        at = case listen of
+            Nothing -> ""
+            Just address -> " of " <> address <> if address `elem` everywhere then "" else " only"
+        everywhere = ["0.0.0.0", "::", "*", "*4", "*6"]
         settings =
-            Warp.setPort port . flip Warp.setBeforeMainLoop Warp.defaultSettings $ do
-                putStrLn ("Listening on port " <> show port <> ", keeping the group in " <> db)
-                putStrLn ("Members reach it as " <> T.unpack (T.intercalate ", " names))
-                hFlush stdout
+            maybe id (Warp.setHost . fromString) listen
+                . Warp.setPort port
+                . flip Warp.setBeforeMainLoop Warp.defaultSettings
+                $ do
+                    writeIORef listening True
+                    putStrLn ("Listening on port " <> show port <> at <> ", keeping the group in " <> path)
+                    when new $
+                        putStrLn "This file is new: the server starts with no group. If there should be some, stop it and give --data the file that holds them."
+                    putStrLn ("Members reach it as " <> T.unpack (T.intercalate ", " names))
+        cannotListen e = do
+            already <- readIORef listening
+            when already $ throwIO e
+            die $
+                "Cannot listen on "
+                    <> fromMaybe "this computer" listen
+                    <> ", port "
+                    <> show port
+                    <> ": "
+                    <> ioeGetErrorString e
     access <- newAccess defaultLimits (`elem` names) clock
     bracket (openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
-            Warp.runSettings settings . small . copies . asked . sayWhy kels $
+            handle cannotListen . Warp.runSettings settings . small . copies . asked . sayWhy kels $
                 kelApp access kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
   where
     -- Said for whoever starts the server; anything else is as it was

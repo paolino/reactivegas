@@ -24,6 +24,7 @@ Available commands:
   new-key    Replace your keys in every group, say after losing a device        
   identity   Use your identities on another computer or browser too             
   serve      Run a server, for any number of groups                             
+  backup     Copy everything your server keeps, while it runs                   
   founder    Choose who can create a group on your server                       
   recover    Start a group on your server from a copy, if its old server is gone
 

@@ -56,7 +56,7 @@ milliseconds. Who writes a list is told by the session, if there is one.
 withCopies :: FilePath -> IO Integer -> Access -> MemberKels s -> (Middleware -> IO a) -> IO a
 withCopies histories clock access kels use =
     bracket (open (histories <> ".copies")) close $ \c -> do
-        execute_ c "PRAGMA busy_timeout = 5000"
+        execute_ c "PRAGMA busy_timeout = 30000"
         execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT, stranger INTEGER NOT NULL)"
         execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL, writer TEXT)"
         lock <- newMVar ()

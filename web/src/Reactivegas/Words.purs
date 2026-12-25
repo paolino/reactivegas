@@ -469,6 +469,11 @@ type Refusals =
   , badRequest :: String
   , badQuery :: String
   , tooLarge :: String
+  , status413 :: String
+  , status429 :: String
+  , status502 :: String
+  , status503 :: String
+  , status504 :: String
   , notAllowed :: String
   , noCopy :: String
   , notAChange :: String

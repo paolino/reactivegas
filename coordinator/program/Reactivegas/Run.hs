@@ -19,7 +19,7 @@ module Reactivegas.Run (
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
-import Control.Monad (forM, guard, unless, when)
+import Control.Monad (forM, guard, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
@@ -59,6 +59,7 @@ import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount)
+import Reactivegas.Backup (backup)
 import Reactivegas.Changes (changesOf)
 import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
@@ -125,7 +126,8 @@ run :: Options -> IO ()
 run (Options folder' command) = do
     folder <- homeFolder folder'
     case command of
-        Serve port db web contact reached -> serve port db web contact reached
+        Serve port listen db web contact reached -> serve port listen db web contact reached
+        Backup db to -> backup db to
         InFounders db c -> inFounders db c
         Recovering file db at -> recover file db at
         Joining at Nothing Nothing -> setUp folder at
@@ -287,6 +289,8 @@ told = \case
     Refused name detail -> "Refused: " <> sentenceFor name detail <> " (" <> name <> ")"
     NotBelievable e -> "What the server shows does not hold together: " <> e
     CannotRead e -> e
+    Overloaded -> "The server is busy or limits how often it is asked: wait a minute and try again."
+    Oversized -> "This is too large for the server, or for the web server in front of it. Tell whoever runs it."
   where
     replaced = "The server does not take the key kept here: it was replaced on another computer or browser. Bring the new one here with identity download, or identity load."
 
@@ -803,8 +807,9 @@ confirmed a digest answer = do
     case (after, answer) of
         (Right seen, _) | recorded seen digest -> pure (Right (Just seen))
         (Right _, Left e@(Refused _ _)) -> pure (Left e)
-        (Right _, _) ->
-            stop "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
+        (Right _, Left e@Overloaded) -> stop (told e <> " " <> absent)
+        (Right _, Left e@Oversized) -> stop (told e <> " " <> absent)
+        (Right _, _) -> stop absent
         (Left _, Left e@(Refused _ _)) ->
             ownHistory (session a) >>= \case
                 Right kel | not (holdsEvent digest kel) -> pure (Left e)
@@ -819,8 +824,10 @@ confirmed a digest answer = do
         look a >>= \case
             Left (Unreachable _) | n > 1 -> again n
             Left (NotBelievable _) | n > 1 -> again n
+            Left Overloaded | n > 1 -> again n
             other -> pure other
     again n = threadDelay 300_000 *> patient (n - 1)
+    absent = "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
     unknown =
         stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
 
@@ -1148,6 +1155,7 @@ follow folder h to file = do
                                     goOn (n - 1) (urlOf next) (learn known'' whole)
                         | otherwise -> pure (url, seen, known'')
                     Left e@(Unreachable _) -> stop (told e)
+                    Left e@Overloaded -> stop (told e)
                     Left e -> maybe (stop (told e)) (begin url . snd) (listToMaybe known'')
           where
             begin at body = do
@@ -1234,18 +1242,23 @@ listGroups folder h0 = do
     h <- known folder
     when (null (mine h)) $
         T.putStrLn "You are in no group yet. Create one, or ask to join one: reactivegas join --server URL --group GROUP"
+    let why = \case
+            Refused name detail -> sentenceFor name detail
+            e -> told e
     for_ (mine h) $ \m -> do
         standing <-
             signedIn h m >>= \case
                 Left (Refused "notProven" _)
-                    | founding m -> pure "not created yet"
+                    | founding m -> pure "not created yet: run group create again"
                     | unsent m -> pure "your request has not reached the server: ask again with join --group"
-                Left e -> pure (told e)
+                Left e
+                    | founding m -> pure ("not created yet: " <> why e)
+                    | otherwise -> pure (told e)
                 Right a ->
                     look a >>= \case
                         Right _ -> pure "you are a member"
                         Left (Refused "notAMember" _)
-                            | founding m -> pure "not created yet"
+                            | founding m -> pure "not created yet: run group create again"
                             | otherwise -> pure "you are not a member"
                         Left e -> pure (told e)
         let g = group (held m)
@@ -1273,9 +1286,9 @@ create folder h0 rules = do
     let i = identity (held m)
     to <- connect server
     -- The inception on the secrets of the time it was made
-    for_ (inceptionOf h m) (believed . announce to i (keysOf h m))
+    for_ (inceptionOf h m) (announce to i (keysOf h m) >=> either notMade pure)
     _ <- keep folder (remember m{unsent = False})
-    a <- actor h m
+    a <- signedIn h m >>= either notMade pure
     moment <- now
     (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
     confirmed a digest answer >>= \case
@@ -1287,6 +1300,10 @@ create folder h0 rules = do
     _ <- synced folder server
     T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
     T.putStrLn i
+  where
+    notMade :: Problem -> IO a
+    notMade e =
+        stop ("The group is not created. " <> told e <> " When that is put right, run group create again: it uses the same identifier.")
 
 -- | The first event of a founder's identity, as it was made.
 inceptionOf :: Home -> Mine -> Maybe SignedEvent
