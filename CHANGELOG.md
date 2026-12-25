@@ -1,5 +1,150 @@
 # Changelog
 
+## [2.0.0-alpha](https://github.com/paolino/reactivegas/compare/v2021.13.0...v2.0.0-alpha) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* strangers no longer close the waiting room or grow without limit
+* only the members read what a group writes, in the web page too
+* only the members read what a group writes, from the command line
+* the page has an identity for each group
+* histories that KERI programs read, and a limit on who waits
+* the command line has an identity for each group
+* the list of a person's groups has a key of its own
+* a person has one secret and an identity for each group
+* **lean:** an admin has no say on their own removal
+* **lean:** the vote corpora take their threshold from the founding action
+* an admin has no say on their own removal
+
+### Features
+
+* a changed pledge says who changed it, and one name for each thing after the merges ([cf67f6f](https://github.com/paolino/reactivegas/commit/cf67f6f9e35d6fc17ab8ab5c83489923dd8d48cd))
+* a group moves to another server, or starts again from a copy ([0c03e3e](https://github.com/paolino/reactivegas/commit/0c03e3ed49275e5f141791e241381ad4bff07124))
+* a person has one secret and an identity for each group ([0a7a7a4](https://github.com/paolino/reactivegas/commit/0a7a7a4dcdaf5024cf0bb47f941d3a53fb6886a1))
+* an admin has no say on their own removal ([1346c47](https://github.com/paolino/reactivegas/commit/1346c47e9b7ce0ca49bcb97a7b3abd64fe7dacda))
+* an opened identity adds its keys to this browser ([3ff4755](https://github.com/paolino/reactivegas/commit/3ff4755a8a220410c48d72bb3e48337328eb7995))
+* back up a running server, listen where told, and say what happened ([59cde1c](https://github.com/paolino/reactivegas/commit/59cde1c6f08e8fd285509fc7cde483056f8e9438))
+* each reason a group cannot be read has its own name ([c220f52](https://github.com/paolino/reactivegas/commit/c220f525b8b10cd1643fa9e50405e552a538f051))
+* group show says what changed without you ([84b9f1e](https://github.com/paolino/reactivegas/commit/84b9f1eacf0447af96b1fa90f91575f07f47f519))
+* histories that KERI programs read, and a limit on who waits ([6efc66a](https://github.com/paolino/reactivegas/commit/6efc66afe9b46b292ca490bb3a30846042d6d965))
+* **lean:** an admin has no say on their own removal ([6d12712](https://github.com/paolino/reactivegas/commit/6d127122ddc90f903d96bbea879469c8e61a0cfb))
+* move a group to another server from the page ([bc07d63](https://github.com/paolino/reactivegas/commit/bc07d636efcec8a208bd88aea987f7218cabcf19))
+* on a public server a new group is asked for by email ([b2b6762](https://github.com/paolino/reactivegas/commit/b2b6762661f74939f1ebfdeef132079fb607f727))
+* on a public server a new group is asked for by email ([c3e30e2](https://github.com/paolino/reactivegas/commit/c3e30e2f666088ed56fe7e89ebe0d22b4ecdc655))
+* only the members read what a group writes, from the command line ([9392d05](https://github.com/paolino/reactivegas/commit/9392d05b4c9921663cb77d2aa4f4eb20259662b5))
+* only the members read what a group writes, in the web page too ([d36d5c0](https://github.com/paolino/reactivegas/commit/d36d5c0ebf872c56d91c866fc4dca0c251fef370))
+* say when a server no longer has actions a member has seen ([3697002](https://github.com/paolino/reactivegas/commit/36970026a0b572ab57c0db9ece9a9ecc9517c1ef))
+* **simulator:** propose and approve membership changes ([cdb3b61](https://github.com/paolino/reactivegas/commit/cdb3b61205e510b4e853ddd0e97fd8920a81adaf))
+* the command line has an identity for each group ([6728dbf](https://github.com/paolino/reactivegas/commit/6728dbfd8689b5091195fbab647429b528af7402))
+* the command line lists what moved the money and the purchases that are over ([a201de5](https://github.com/paolino/reactivegas/commit/a201de510a517e0a0a2af39cca97a262102c0cc7))
+* the identifier is shown beside the form that asks for a new group ([1094fa3](https://github.com/paolino/reactivegas/commit/1094fa3f050541f754446c7523ff01bc2da8437a))
+* the list of a person's groups has a key of its own ([e3aa08e](https://github.com/paolino/reactivegas/commit/e3aa08eb659daf2fb663f521bb93c75129749a11))
+* the page has an identity for each group ([a531f51](https://github.com/paolino/reactivegas/commit/a531f51521aaa3c323bbfb8ea97264946327c32e))
+* the page shows what moved the money and the purchases that are over ([9aa9cce](https://github.com/paolino/reactivegas/commit/9aa9cce84c652d6d1c9c771c1b4c7a6f49673d81))
+* the page speaks Italian too ([493149d](https://github.com/paolino/reactivegas/commit/493149d0b2707b29e0310d496afac36392a53796))
+* the page speaks Italian too ([3ef2ff6](https://github.com/paolino/reactivegas/commit/3ef2ff61b1f43c9d4334368cb70e88319325c4b0))
+* use one identity from several browsers, in the way each person chooses ([8b69a8b](https://github.com/paolino/reactivegas/commit/8b69a8b0bf4a6ab99e5c4a56e337f2e0c951be12))
+* what is rarely needed of an identity is folded away ([50be497](https://github.com/paolino/reactivegas/commit/50be497158f531467b188419c645ad289bbd8465))
+* what moved the money, worked out from the history ([050d2a0](https://github.com/paolino/reactivegas/commit/050d2a041a44273fe61c67720580e94528635903))
+* why something is not counted has a name, for each language to say ([00a7cc0](https://github.com/paolino/reactivegas/commit/00a7cc0bebd38c2c15f9f7fa8fe68f23cef884b5))
+
+
+### Bug Fixes
+
+* a browser never writes over keys that another of its tabs saved ([f89f597](https://github.com/paolino/reactivegas/commit/f89f59710fba8c7f5c4928998479b824caf43f3d))
+* a browser too old for the page is told so ([302014c](https://github.com/paolino/reactivegas/commit/302014cad15bf2f241705d84cbb131adef009d22))
+* a button is there when the rules accept it from this person now ([21804b2](https://github.com/paolino/reactivegas/commit/21804b288b5274e809aad80018c167baa4db49af))
+* a creation that was interrupted leaves the permission unused, for the owner too ([39c3e58](https://github.com/paolino/reactivegas/commit/39c3e5864305b4f1f28a836a5546e277895eb08b))
+* a download is refused where it cannot be written whole, and only another vote sends elsewhere ([00b06b8](https://github.com/paolino/reactivegas/commit/00b06b84d5e84183f8ec0e8c583fe88ef4fbb536))
+* a first copy left while the key is replaced is not taken for a good one ([6c3ea06](https://github.com/paolino/reactivegas/commit/6c3ea06fefd0899a7554072cdf72a48546d31369))
+* a followed group stays where the members went on, and no file is replaced ([b96ff3d](https://github.com/paolino/reactivegas/commit/b96ff3d9f6f1a3e8c307338fc7f3bf00a92be2d2))
+* a group moved away and back is found by a copy that knows it ([e856bac](https://github.com/paolino/reactivegas/commit/e856bac565cdcf71f5a781d21b53722e97eee3df))
+* a group's name is not its founder's, and an address may end in a slash ([0ea40e2](https://github.com/paolino/reactivegas/commit/0ea40e2976a7b434825e2534dcb951f0585d366a))
+* a line of a name and an amount is not a sentence to translate ([915cb55](https://github.com/paolino/reactivegas/commit/915cb5567592d815e284356a756a19b1a3ca13d1))
+* a lost device signs nothing after the key is replaced ([bae04eb](https://github.com/paolino/reactivegas/commit/bae04eba3a9caea033cf1ac489789275da1af88c))
+* a move can be finished, repeated and undone, and an older copy is noticed ([c906244](https://github.com/paolino/reactivegas/commit/c9062448c3d47c8aad7708558f54e5acf5663b2f))
+* a move that came by waiting is recorded, and a newcomer told wrong is put right ([ab68166](https://github.com/paolino/reactivegas/commit/ab68166102ede8613bce135bc79042fd0b2c2d13))
+* a new key's action has room for a thousand members ([6aaae04](https://github.com/paolino/reactivegas/commit/6aaae04e402758a86e349e7ce670ac1b8b116e15))
+* a newcomer is told who records an admin's cash, and sees every answer ([6246c17](https://github.com/paolino/reactivegas/commit/6246c173a714efb6fe865dff3a2e8f757825d30a))
+* a refusal says what is wrong and what can be done ([01610ac](https://github.com/paolino/reactivegas/commit/01610ac3abb7352323ff3aeab58bd068adf17a8c))
+* a refused sign-in costs little, however many keys an identity had ([55b76c6](https://github.com/paolino/reactivegas/commit/55b76c63485f072b5886ebd8ad2a182cb82f9553))
+* a request that did not reach the server says so, and can be sent again ([ea1bd15](https://github.com/paolino/reactivegas/commit/ea1bd155a660f66fbe389f81420195c6cca4383f))
+* a returned pledge is not returned by the purchase, and the departed admin's cash reads straight ([c57bb7e](https://github.com/paolino/reactivegas/commit/c57bb7e2dad9f18ad30ae31cfbc5dfc4e88634a9))
+* a server says when its file is of an older version, and the browser journeys tell which one failed ([07026b3](https://github.com/paolino/reactivegas/commit/07026b34703ee1d00dce3f4ccfdb6b940ca1b9e3))
+* a share of the common fund can be voted on and paid in the page ([a6eb172](https://github.com/paolino/reactivegas/commit/a6eb172d979fad82d8d184b8727b50af6c723b5d))
+* a short account says whose it is, and an answer lets go ([be954f4](https://github.com/paolino/reactivegas/commit/be954f4d70abc773f7f231c1e5ac27a68dad9702))
+* adding somebody who has not asked says so ([b6fd919](https://github.com/paolino/reactivegas/commit/b6fd91979d68ae4d00ba6f9fe49b5fc7abe85213))
+* after a no the admins can be asked again in the page ([e1216bf](https://github.com/paolino/reactivegas/commit/e1216bfe12029e9ca98f2de5cc376b661059baf9))
+* ask the rules once more when their program crashes ([e0d8fdc](https://github.com/paolino/reactivegas/commit/e0d8fdc0ab491a30391b771a5e686e6176e4e1ab))
+* Copy says it copied only when it did ([ed1a885](https://github.com/paolino/reactivegas/commit/ed1a88505cb672377c8aeb367638e25fee2c14f0))
+* do not call a server that fails one that lies ([d3a4a09](https://github.com/paolino/reactivegas/commit/d3a4a0905ca682300360f5ee5f476236f713f50c))
+* end a run of the browser journeys at twice what one takes ([3ba8006](https://github.com/paolino/reactivegas/commit/3ba8006d14ebab12b63f5cae8d0bd387f550e73f))
+* every button of the group page is one the rules accept ([16096b0](https://github.com/paolino/reactivegas/commit/16096b09313575247627b0460bd172b8c8d13aef))
+* every key has its own entry in the browser, only ever added ([4e7e8c6](https://github.com/paolino/reactivegas/commit/4e7e8c66b284e4bd6c2b9da2f92ed65d60e486ec))
+* following keeps the later history, and a download overwrites nothing else ([dfb5955](https://github.com/paolino/reactivegas/commit/dfb595599032d084a7bfdc3946e609b756fd35e8))
+* give a browser the new page after the program is updated ([76622b6](https://github.com/paolino/reactivegas/commit/76622b65ffe37fa3cd5e7e64d87684176ec1a5e6))
+* keep backups and the server's folders for their owner alone ([b2926d9](https://github.com/paolino/reactivegas/commit/b2926d9a66041262c415066b0487ea9905f10a5f))
+* keep each secret in one place ([5503412](https://github.com/paolino/reactivegas/commit/5503412e49feca22050899a473e179308c3433ee))
+* keep the buttons off while the page is still reading ([b4754c0](https://github.com/paolino/reactivegas/commit/b4754c0dec3762ee8b70f431c0b51c199d2bae24))
+* leaving does what was confirmed, and the answer reports only that ([6ac25de](https://github.com/paolino/reactivegas/commit/6ac25de02228a3660572e3bb3b7f166eebe3449e))
+* merge master, and keep nothing of a request for what is no group ([91fca5c](https://github.com/paolino/reactivegas/commit/91fca5cce587c54ee3816207eceeb9ed0df96525))
+* no Approve button on one's own election while another member is there ([76ba0ac](https://github.com/paolino/reactivegas/commit/76ba0acdc23202714f569b170f15304e156f5b5b))
+* only a web address kept or received becomes a link ([1281b17](https://github.com/paolino/reactivegas/commit/1281b17db902b0b01960c437123e78a63bf4ae6a))
+* open no purchase without a name ([5c3473b](https://github.com/paolino/reactivegas/commit/5c3473b109a19dc9ac4c2f209bb79209a9ae0ce5))
+* **page:** the language choice keeps its own width beside the title ([74e9007](https://github.com/paolino/reactivegas/commit/74e90077865102032518b148122597e9422e788e))
+* read the rules' answers without a Blob ([7c03997](https://github.com/paolino/reactivegas/commit/7c03997388636935d4c1e9f44eeae4a903c7b9fc))
+* refuse an identity from an older version with the sentence alone ([d72a68b](https://github.com/paolino/reactivegas/commit/d72a68b0060862e12ddbf2abd0ed422803c73172))
+* **release:** the stranger journey asks to join a group before adding anybody ([2676157](https://github.com/paolino/reactivegas/commit/267615739d839674507eba57e741bf270b0ebb03))
+* run no more browser journeys at once than the cores carry ([71fa13d](https://github.com/paolino/reactivegas/commit/71fa13d62497617e22ebaa76c52a6b0829d07eb8))
+* say a no holds a vote only when no silent admin could save it ([f1d6637](https://github.com/paolino/reactivegas/commit/f1d66377e7b5d8817b834edb1125eafede2f6022))
+* say actions are missing before anything about a button ([b8e4bc6](https://github.com/paolino/reactivegas/commit/b8e4bc6856b2ca1be214b99ea323dc6ec39b2d12))
+* say how long members have to approve an election ([3967a56](https://github.com/paolino/reactivegas/commit/3967a560e5a6d4bdbf5d96f0e49bedd350cd8fa2))
+* say only that no wait starts while nobody signs ([d4e4fe0](https://github.com/paolino/reactivegas/commit/d4e4fe009381a607541449c6a90443555548fe46))
+* say so when nobody can tell whether the copy has the new key ([8bc8d4f](https://github.com/paolino/reactivegas/commit/8bc8d4f5c22a3d2cff5b3b377430f5a4fe71c865))
+* say that a browser can lose the identity, and ask it to keep it ([c3e2f66](https://github.com/paolino/reactivegas/commit/c3e2f66ceb59a778c2e36c9059734777502ed462))
+* say that a request to join has more keys than a server takes ([11c5334](https://github.com/paolino/reactivegas/commit/11c53348e7c3128607aad78f354e14ebd0b734d1))
+* say that a wait starts with the first signature after a silence ([de3d526](https://github.com/paolino/reactivegas/commit/de3d526e2b2c044e3d6fd09bfab3855d69648497))
+* say what changed when a group moves, a pledge changes or an admin is silent ([fa3f8f9](https://github.com/paolino/reactivegas/commit/fa3f8f9876933d328f3fd7f2d8f6c583a8e037f4))
+* say what ending an admin's role does with the money ([1b9319e](https://github.com/paolino/reactivegas/commit/1b9319e99185e0765c36b26ae97b299362e98be6))
+* say what happened when others were quicker, and at a season's end ([01b9bc8](https://github.com/paolino/reactivegas/commit/01b9bc822226bab76afcc5d40fc9f427b29527f6))
+* say when the chosen periods stop every election ([4ecf2a0](https://github.com/paolino/reactivegas/commit/4ecf2a0121ea6a9777857af389e7d5862d59644e))
+* say who decides, what waits, and what a removal does ([5e47938](https://github.com/paolino/reactivegas/commit/5e47938e3d14d6fa1b9edf9e1bf95dcd132cd1e5))
+* say who said no, and what an admin paid from their pocket ([e585ff2](https://github.com/paolino/reactivegas/commit/e585ff21989b6a6e78c24626c26e70c9caad83b1))
+* show a release only once its archive is on it ([62105d9](https://github.com/paolino/reactivegas/commit/62105d94b267dba57389b99d664ea36ed9c87b88))
+* show the figures a refusal was made on, and keep the file name in step ([ac4fce0](https://github.com/paolino/reactivegas/commit/ac4fce0d85ac0089be9a1bfeac0f74ef64a1dbec))
+* **simulator:** say what the step did and why a question closed ([01b7578](https://github.com/paolino/reactivegas/commit/01b75785f3eb44f2cf7440778074dddbec971a27))
+* strangers no longer close the waiting room or grow without limit ([06277d1](https://github.com/paolino/reactivegas/commit/06277d1d1579429ad4d8929ce5f8fc11da6a4b98))
+* take nothing blank for a name or its first letters ([8edb80b](https://github.com/paolino/reactivegas/commit/8edb80b2baf016afe5d46ec76fa3e1dce2d3d690))
+* the buyer can change an accepted pledge in the page ([b0a9f8e](https://github.com/paolino/reactivegas/commit/b0a9f8eb2f9c2b91106127ddfdd162741e86f08e))
+* the identifier is there before the form is filled in ([995f42a](https://github.com/paolino/reactivegas/commit/995f42af520d60e2360f90dd986332941d754b42))
+* the last address in a copy comes first, and a name is taken before it is written ([1d019dc](https://github.com/paolino/reactivegas/commit/1d019dc1064eb26ef3852548e3fe0c8e0b57a979))
+* the page can finish every vote and payment it starts ([fdca7d8](https://github.com/paolino/reactivegas/commit/fdca7d82d99f6fc782119f82bf80411a1f5a7d4d))
+* the page sends a request's first event again when it adds who sent it ([22463f9](https://github.com/paolino/reactivegas/commit/22463f968de50a45cc6caa442732db3a34e03adf))
+* the page takes a lost place again and sends a replaced key after it ([b3a0e15](https://github.com/paolino/reactivegas/commit/b3a0e159bfd9a15ac1d442c0d2dce1ca25f5adad))
+* the recorded cause past the card, and two specification rules ([fc3d62d](https://github.com/paolino/reactivegas/commit/fc3d62d48dde61592d02425a36b040388f6845eb))
+* the server refuses a request larger than 64 kilobytes ([0810848](https://github.com/paolino/reactivegas/commit/0810848290741ed28726279aa2d6a45efb565f55))
+* what is being typed stays when the page is drawn again ([ec94338](https://github.com/paolino/reactivegas/commit/ec9433825e78ebd02eaee419277c95bc91387bda))
+* what two devices put in the copy at once is kept, or said ([dc588ba](https://github.com/paolino/reactivegas/commit/dc588ba9398fe469700e719a60783fcdcf44bbc3))
+* who has signed something no longer takes a newcomer's place for copies ([743a903](https://github.com/paolino/reactivegas/commit/743a903579397d9db67c39240f68ff32881a1fc8))
+* who lost their place takes it again, and a replaced key follows them ([26332d2](https://github.com/paolino/reactivegas/commit/26332d2d4cce5828e60f4a7a32b21ccb5975cee6))
+* who may not create a group reads which address to write to ([c94f7cc](https://github.com/paolino/reactivegas/commit/c94f7cc39bdb12a81af17bb09b4808bcce7f6832))
+
+
+### Performance Improvements
+
+* a large group is read faster, and only when it is looked at ([763243f](https://github.com/paolino/reactivegas/commit/763243f94ea1c5994de18f426a080d5ed63f7a91))
+
+
+### Miscellaneous Chores
+
+* **release:** number the releases from 2.0.0-alpha ([5a56b61](https://github.com/paolino/reactivegas/commit/5a56b61c0980a7453ea72a1af96aba4edda1227f))
+
+
+### Code Refactoring
+
+* **lean:** the vote corpora take their threshold from the founding action ([27bf392](https://github.com/paolino/reactivegas/commit/27bf392287971db0166693d0405019c3a2b8e619))
+
 ## [2021.13.0](https://github.com/paolino/reactivegas/compare/v2021.12.0...v2021.13.0) (2026-12-24)
 
 
