@@ -271,10 +271,26 @@ async (page, people, T) => {
     await anna.p.locator("input[name=cash]").fill("1");
     await press(anna, T.cash.title, T.cash.deposit);
   };
-  // nothing the refusals above started is still reading
-  await anna.p.reload();
-  await card(anna, T.cash.title).waitFor();
+  // the list of one's groups cannot be brought up to date: it is said at once,
+  // and nothing else can be pressed while the group is still being read
+  let release;
+  const held = new Promise((done) => (release = done));
+  const noList = (route) => route.fulfill({ status: 503, body: "" });
+  const stillReading = async (route) => {
+    await held;
+    await route.fallback();
+  };
+  await anna.p.route("**/lists/*", noList);
+  await anna.p.route("**/groups/*", stillReading);
+  const readAgain = card(anna, T.group.title).getByRole("button", { name: T.group.readAgain, exact: true });
+  await readAgain.click();
+  const notSynced = T.problem.notSynced("\u0000").split("\u0000")[0];
+  await anna.p.getByRole("alert").getByText(notSynced).waitFor();
+  check(await readAgain.isDisabled(), "a button can be pressed in the middle of a reading");
+  release();
   await idle(anna);
+  await anna.p.unroute("**/lists/*", noList);
+  await anna.p.unroute("**/groups/*", stillReading);
   // a second admin, whose cash Anna can collect
   await row(anna, "bruno").locator("summary").click();
   await inRow(anna, row(anna, "bruno"), T.members.grant);
