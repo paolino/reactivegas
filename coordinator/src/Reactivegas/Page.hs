@@ -18,6 +18,7 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
 >  "vouching": {"group": .., "tag": .., "history": [<event>]} | null}
+> {"ask": "written", "group": .., "history": [<event>]}
 > {"ask": "replace", "secrets": [..], "tag": .., "history": [<event>]}
 > {"ask": "sign", "history": [<event>], "secrets": [..], "tag": .., "time": n,
 >  "place": {"group": .., "head": ..} | null, "payload": <group payload>,
@@ -34,6 +35,8 @@ opened now, if the server says that it moved and its admins voted that
 address; a server that says anything else is not believed. @place@ reads the
 address of a server as people write it, and @copy@ replays a whole group from
 its copy, says where its admins put it, and whether it has an action.
+@written@ writes the request again from the history a server keeps of who
+asks, without an introduction, for a browser that was not the one to write it.
 @identity@, @request@, @replace@ and
 @sign@ answer with a signed event to be posted and its digest as @signed@.
 @replace@ gives the next rotation towards the newest secret, and no event once
@@ -263,6 +266,15 @@ parse = withObject "question" $ \o -> do
                 asked <- maybe wrongKeys Right (requestToJoin group secrets tag by)
                 pure . object $
                     madeFields (requestEvent asked) <> ["request" .= writeRequest asked]
+        "written" -> do
+            group <- o .: "group"
+            events <- o .: "history"
+            pure $ do
+                kel <- history events
+                first' <- maybe (Left (Trouble (ownName HistoryNotBelievable) "an empty history")) Right (listToMaybe (kelEvents kel))
+                let asked = Request group first' Nothing
+                _ <- named DamagedRequest (newcomer group asked)
+                pure (object ["request" .= writeRequest asked])
         "asked" -> do
             text <- o .: "request"
             group <- o .: "group"

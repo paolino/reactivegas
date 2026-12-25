@@ -177,7 +177,7 @@ async (page, past, cli, people, T) => {
   const made = last(past(q, "group", "create", "--majority", "at-least-3/4", "--silence", "6m", "--wait", "6m"));
   const dora = await person("dora");
   await ask(dora, `${url}#group=${made}`);
-  past(q, "group", "add", dora.id);
+  past(q, "group", "add", dora.id, "--yes");
   past(q, "group", "make-admin", dora.id);
   await admitted(dora);
   await must("rules none of the buttons give are not shown as chosen", async () => {

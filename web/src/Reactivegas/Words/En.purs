@@ -118,6 +118,7 @@ en =
       , willBeAsked: "Whoever adds you may ask you for the first characters of your identifier, below."
       , copyRequest: "Copy the request"
       , notAdded: "No admin has added you, or you are no longer in the group. To be added, send an admin your identifier in this group:"
+      , askAgain: "Send my request to an admin"
       , notSent: "Your request has not reached the server yet."
       , sendAgain: "Send it again"
       }
@@ -399,6 +400,7 @@ en =
       , olderSent: "The server had an older key of yours in this group: the newer one was sent again."
       , keyReplaced: "Your key was replaced. The old one signs nothing any more, on any device."
       , identityHere: "Your identity is in this browser."
+      , groupThere: "This group was already made: an earlier try did not hear back. These are its rules, whatever is chosen here now:"
       , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
       , canVote: "The admins can vote now."
       , paid: \total -> "Paid " <> total <> " from your cash."
@@ -484,6 +486,7 @@ en =
       , threeRules: "Fill in the three rules with whole numbers."
       , writePassword: "Write a password, or let the page suggest one."
       , differentPasswords: "The two passwords are different."
+      , groupNotYours: "This group exists already and you are not a member of it. Press Create the group again to start another."
       , amount: "Write an amount like 12.50."
       , somebodyElse: "This is the identity of somebody else. Use another browser, or another profile of this one."
       , cannotCopy: "This browser cannot copy here: select the text and copy it yourself."

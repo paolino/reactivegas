@@ -20,6 +20,7 @@ module Reactivegas.Page.State
   , input
   , keep
   , look
+  , madeBefore
   , lookForCopy
   , lookForStandings
   , money
@@ -75,6 +76,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
+import Reactivegas.Tell as Tell
 import Reactivegas.Still (Still)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Words (Words, refused)
@@ -177,6 +179,8 @@ data Action
   | GoOn
   | NameMember String
   | CreateGroup
+  -- | Pass on the request of an identity that came here without it
+  | AskAgain
   | AskAdd
   | ConfirmAdd
   | NotAdd
@@ -558,7 +562,29 @@ lookForFounding = do
         r <- liftAff $ map (_ >>= parsed) (request (Browser.get "/new-groups")) >>>= \(how :: { contact :: Maybe String }) ->
           map (_ >>= parsed) (request (Browser.get ("/new-groups/" <> entry.identity))) >>>= \(may :: { allowed :: Boolean }) ->
             pure (Right { contact: how.contact, allowed: may.allowed, founder: entry })
-        either failed (\f -> H.modify_ _ { founding = Just f }) r
+        either failed
+          ( \f -> do
+              home <- reload
+              -- A group made has used the permission: the identity that made it
+              -- is not one to ask with
+              if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
+                H.modify_ _ { founding = Just f }
+              else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
+                Left _ -> H.modify_ _ { founding = Just f }
+                Right l -> madeBefore entry l *> lookForFounding
+          )
+          r
+
+-- | A creation stopped before its answer leaves a group that is there, and an
+-- | identity that can found no other. Say so, with the rules it has, and be
+-- | done with creating it.
+madeBefore :: forall o m. MonadAff m => Entry -> Loaded -> Handler o m
+madeBefore entry l = do
+  liftEffect (Home.keep entry { pending = Nothing })
+  liftEffect (Browser.save "founder" "")
+  H.modify_ _ { founding = Nothing }
+  synced
+  say \w -> String.joinWith " " ([ w.done.groupThere ] <> Tell.settingsText w l.view.rules.config)
 
 -- | Whether there is a copy on the server.
 lookForCopy :: forall o m. MonadAff m => Handler o m
