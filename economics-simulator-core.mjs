@@ -737,7 +737,7 @@ const CLAIMS = {
   'comp-routing':      { c: 'Instradamento TOTALE e senza wildcard dei 14 costruttori accettati: voteDerived e = true ↔ route e ≠ direct — provato al pin accettato della composizione', k: 'teorema', d: 'Reactivegas.Composition.voteDerived_iff_not_direct', f: 'lean/Reactivegas/Composition.lean', l: 73, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
   'comp-app-verdict':  { c: 'Canale app: l’eliminazione del verdetto è ESAUSTIVA — un ClosureRecord permette un evento esattamente quando chiuse positive o negative; open non permette nulla', k: 'teorema', d: 'Reactivegas.Composition.appDecided_verdict_exhaustive', f: 'lean/Reactivegas/Composition.lean', l: 93, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
   'comp-witness':      { c: 'Testimone di raggiungibilità (anti-vacuità) del canale app: usa zeroThreshold, quindi NON è MAI evidenza della forza reale della soglia', k: 'definizione', d: 'Reactivegas.Composition.productionVerdictWitness', f: 'lean/Reactivegas/Composition.lean', l: 106, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
-  'kg-admission':      { c: 'Appartenenza: date le verifiche del server su firma, registro e testa del gruppo, con contratto e server che identificano le azioni allo stesso modo e, alla fondazione, con l’identificativo del gruppo uguale a quello dell’azione stessa, il contratto ammette un’azione esattamente quando la ammette il server di kelgroups. Il toy non modella firme, legami né identità senza registro ospitato', k: 'teorema', d: 'KelGroups.admits_iff_admissible', f: 'lean/GroupContract/Invariants.lean', l: 187 },
+  'kg-admission':      { c: 'Appartenenza: date le verifiche del server su firma, registro e testa del gruppo, con contratto e server che identificano le azioni allo stesso modo e, alla fondazione, con il gruppo nominato dal fondatore, la cui identità è stata creata per quel gruppo, e contando come ospitate le identità create per il gruppo, il contratto ammette un’azione esattamente quando la ammette il server di kelgroups. Il toy non modella firme, legami né identità senza registro ospitato', k: 'teorema', d: 'KelGroups.admits_iff_admissible', f: 'lean/GroupContract/Invariants.lean', l: 189 },
   'kg-last-admin':     { c: 'Un gruppo con membri ha sempre almeno un responsabile', k: 'teorema', d: 'KelGroups.history_keeps_an_admin', f: 'lean/GroupContract/Invariants.lean', l: 163 },
   'kg-listed-once':    { c: 'Ogni membro compare una volta sola nel gruppo che l’applicazione legge, se i nomi distinguono le identità', k: 'teorema', d: 'KelGroups.history_view_listed_once', f: 'lean/GroupContract/Invariants.lean', l: 171 },
   'kg-same-step':      { c: 'Le conseguenze di un cambio di appartenenza avvengono nello stesso passo e non possono rifiutarlo', k: 'teorema', d: 'KelGroups.action_runs_hooks', f: 'lean/GroupContract/Invariants.lean', l: 68 },
@@ -770,7 +770,7 @@ const CLAIMS = {
    extraction and runs fresh in the repository lake environment. The gate
    exits nonzero on any dangling citation, hash drift, or binding mismatch. */
 const CHECK_RECEIPT = {
-  sha: '6cee95ee5c1fc66e084e218607ab0daa31991cbe2b07a82fecd2781c962c0681',
+  sha: '15d10c96fc5a58dfe93d9e25e87a7281ef39e4a0f4c56ecf857b845f17047247',
   decls: [
     'KelGroups.Vote.QuestionKind', 'KelGroups.Vote.VoteEvent',
     'KelGroups.Vote.applyVoteEvent', 'KelGroups.Vote.ballots_nodup_disjoint',
@@ -905,7 +905,7 @@ const CHECK_RECEIPT = {
     'lean/Reactivegas/CompositionRoot.lean': 'dac5747d82397df0615fb77b1407d5e855b19ef34ab8b154d3b905d2a1131a05',
     'lean/GroupContract.lean': '2b9c13f265b91664a0be30e06a93a9147805ce67b62500ac8750e73fc887daa6',
     'lean/GroupContract/Integration.lean': '7a92ca98cb792fa3531666f2b5845dc15417cf70067198adcbac338ea6af7b04',
-    'lean/GroupContract/Invariants.lean': 'e4ca82fde6aca4bfc4e11d2a7ad834ae29c47f788e2170802cbc21fa39f78a86',
+    'lean/GroupContract/Invariants.lean': '6c206085dc149a8825a5f272810c5033f638a8584292cc2945b222fe891d5d26',
     'lean/GroupContract/Mirrors.lean': 'b52c5c1e9ccb0e418a0cc70a07e3a6d245c4232d736ec78e3ed8b1942d7649e5',
     'lean/GroupContract/Types.lean': 'd3ec71bc17b94e6706fc4f5e8657e2f837ffba57e161b6d3293087dd798dc011',
     'lean/GroupContract/View.lean': '9712cfd5f894c1ace862b1d000f7a975268963e4c1f2da0338eec369c65d05da',
@@ -932,7 +932,7 @@ const CHECK_RECEIPT = {
     'lean/Reactivegas/CompositionRoot.lean': '36a0c3b943e931ee7487b3e68e00fcc7134eff11',
     'lean/GroupContract.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
     'lean/GroupContract/Integration.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
-    'lean/GroupContract/Invariants.lean': '724459f9667940b3b352610e282be7cf6b7b1eaa',
+    'lean/GroupContract/Invariants.lean': '80b9a28bf593277b7f7380e60fbe1e00bfaf5740',
     'lean/GroupContract/Mirrors.lean': 'c45f58072dddcdfd6e64d043aba4d58b1fbbef85',
     'lean/GroupContract/Types.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
     'lean/GroupContract/View.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
