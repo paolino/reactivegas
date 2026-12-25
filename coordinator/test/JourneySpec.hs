@@ -1045,6 +1045,13 @@ main = hspec $
             (code', _, _) <- upload "anna"
             code' `shouldBe` ExitSuccess
 
+        it "says in one sentence that an identity is from an older version" $ withServer $ \w -> do
+            createDirectory (folderOf w </> "before")
+            writeFile (folderOf w </> "before" </> "identity.json") "{\"server\":\"http://localhost:8080\"}"
+            (code, _, err) <- command w "before" ["group", "show"]
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` ("cannot be read: it is from an older version" `isInfixOf`)
+
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             createDirectory (folderOf w </> "lost")
