@@ -296,6 +296,7 @@ told = \case
     Refused name@"notStarted" detail -> "Refused: " <> detail <> " (" <> name <> ")"
     Refused name detail -> "Refused: " <> sentenceFor name detail <> " (" <> name <> ")"
     NotBelievable e -> "What the server shows does not hold together: " <> e
+    ServerFailed -> "The server could not do it. Try again later."
     CannotRead e -> e
     Overloaded -> "The server is busy or limits how often it is asked: wait a minute and try again."
     Oversized -> "This is too large for the server, or for the web server in front of it. Tell whoever runs it."
@@ -875,6 +876,7 @@ confirmed a digest answer = do
         (Right _, Left e@(Refused _ _)) -> pure (Left e)
         (Right _, Left e@Overloaded) -> stop (told e <> " " <> absent)
         (Right _, Left e@Oversized) -> stop (told e <> " " <> absent)
+        (Right _, Left e@ServerFailed) -> stop (told e <> " " <> absent)
         (Right _, _) -> stop absent
         (Left _, Left e@(Refused _ _)) ->
             ownHistory (session a) >>= \case
@@ -891,6 +893,7 @@ confirmed a digest answer = do
             Left (Unreachable _) | n > 1 -> again n
             Left (NotBelievable _) | n > 1 -> again n
             Left Overloaded | n > 1 -> again n
+            Left ServerFailed | n > 1 -> again n
             other -> pure other
     again n = threadDelay 300_000 *> patient (n - 1)
     absent = "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
@@ -1237,6 +1240,7 @@ follow folder h to file = do
                         | otherwise -> pure (url, seen, known'')
                     Left e@(Unreachable _) -> stop (told e)
                     Left e@Overloaded -> stop (told e)
+                    Left e@ServerFailed -> stop (told e)
                     Left e -> maybe (stop (told e)) (begin url . snd) (listToMaybe known'')
           where
             begin at body = do

@@ -497,6 +497,7 @@ it =
       , tooLarge: "È troppo grande per il server. Usa nomi più corti."
       , status413: "È troppo grande per il server, o per il server web che gli sta davanti. Avvisa chi lo gestisce."
       , status429: "Il server è occupato o limita le richieste: aspetta un minuto e riprova."
+      , status500: "Il server non è riuscito a farlo. Riprova più tardi."
       , status502: "Il server web non riceve risposta dal programma che sta dietro. Aspetta un minuto e riprova."
       , status503: "Il server è occupato o limita le richieste: aspetta un minuto e riprova."
       , status504: "Il server web non riceve risposta dal programma che sta dietro. Aspetta un minuto e riprova."

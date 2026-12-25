@@ -10,6 +10,7 @@ module Reactivegas.Words
 import Prelude
 
 import Data.Maybe (fromMaybe)
+import Data.String as String
 import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
@@ -528,6 +529,7 @@ type Refusals =
   , tooLarge :: String
   , status413 :: String
   , status429 :: String
+  , status500 :: String
   , status502 :: String
   , status503 :: String
   , status504 :: String
@@ -624,6 +626,10 @@ refused words trouble
   -- the server says which of the two it is, when it can
   | trouble.error == "wrongKeys" && trouble.detail == "notHere" = words.moved.notHereTitle <> "."
   | trouble.error == "wrongKeys" && trouble.detail == "olderKey" = words.refusals.notProven
-  | otherwise =
-      fromMaybe (words.problem.other trouble.error)
-        (Object.lookup trouble.error (Object.fromHomogeneous words.refusals))
+  | otherwise = fromMaybe unnamed (Object.lookup trouble.error said)
+      where
+      said = Object.fromHomogeneous words.refusals
+      -- a server that fails, however it numbers the failure
+      unnamed
+        | String.take 7 trouble.error == "status5" = words.refusals.status500
+        | otherwise = words.problem.other trouble.error

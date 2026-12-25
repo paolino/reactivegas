@@ -30,7 +30,7 @@ import KelGroups.Kel (kelPrefix)
 import Keri.Event (eventPrefix)
 import Keri.Kel qualified
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (RequestHeaders, Status, status200, status409, status410, status413, status429, status503, statusCode)
+import Network.HTTP.Types (RequestHeaders, Status, mkStatus, status200, status409, status410, status413, status429, status500, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
@@ -580,6 +580,15 @@ main = hspec $
                 (code, _, err) <- readProcessWithExitCode "reactivegas" (args ["--listen", "203.0.113.7"]) ""
                 code `shouldBe` ExitFailure 1
                 err `shouldSatisfy` ("Cannot listen on 203.0.113.7" `isInfixOf`)
+
+        for_ [status500, mkStatus 507 "Insufficient Storage"] $ \status ->
+            it ("does not call a server that fails with " <> show (statusCode status) <> " one that lies") $
+                withServer $ \w ->
+                    standing (spare w) (\_ respond -> respond (responseLBS status [] "<html>no</html>")) $ \there -> do
+                        (code, _, err) <- command w "anna" ["join", "--server", there]
+                        code `shouldBe` ExitFailure 1
+                        err `shouldSatisfy` ("The server could not do it. Try again later." `isInfixOf`)
+                        err `shouldSatisfy` (not . ("hold together" `isInfixOf`))
 
         for_
             [ (status429, "The server is busy or limits how often it is asked: wait a minute and try again.")

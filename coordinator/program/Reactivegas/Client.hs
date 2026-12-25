@@ -93,6 +93,8 @@ data Problem
       Refused Text Text
     | -- | The server's answer does not hold together
       NotBelievable Text
+    | -- | The server failed
+      ServerFailed
     | -- | The group is as it should be, and this member cannot read it
       CannotRead Text
     | -- | Not taken now: too busy, or asked too often
@@ -134,7 +136,9 @@ request Server{manager, base} session path body = do
                 413 -> Oversized
                 502 -> noAnswerBehind
                 504 -> noAnswerBehind
-                other -> NotBelievable ("status " <> T.pack (show other))
+                other
+                    | other >= 500 -> ServerFailed
+                    | otherwise -> NotBelievable ("status " <> T.pack (show other))
   where
     noAnswerBehind = Unreachable (base <> ": the web server there gets no answer from the program behind it")
 

@@ -496,6 +496,7 @@ en =
       , tooLarge: "This is too large for the server. Use shorter names."
       , status413: "This is too large for the server, or for the web server in front of it. Tell whoever runs it."
       , status429: "The server is busy or limits how often it is asked: wait a minute and try again."
+      , status500: "The server could not do it. Try again later."
       , status502: "The web server there gets no answer from the program behind it. Wait a minute and try again."
       , status503: "The server is busy or limits how often it is asked: wait a minute and try again."
       , status504: "The web server there gets no answer from the program behind it. Wait a minute and try again."

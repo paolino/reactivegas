@@ -182,5 +182,23 @@ async (page, words, sweeping, loader) => {
   const other = await crashing(1, "another error");
   check(other.alerts.length === 1 && other.crashed === 1 && other.warnings.length === 0, "another error is tried again");
 
+  // a server that fails is not a server that lies
+  for (const [status, T] of [[500, en], [507, it]]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T === en ? "en-GB" : "it-IT" });
+    context.setDefaultTimeout(8000);
+    const p = await context.newPage();
+    await p.route("**/copies/**", (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" }));
+    await p.goto(url);
+    await p.getByRole("button", { name: T.join.button }).click();
+    await p.locator(".busy").waitFor({ state: "detached" });
+    await p.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+    await p.locator("input[name=open-name]").fill("Anna");
+    await p.locator("input[name=open-password]").fill("parola della nonna");
+    await p.getByRole("button", { name: T.identity.openCopy }).click();
+    await p.getByRole("alert").getByText(T.refusals.status500).waitFor().catch(async () => {
+      throw new Error("a server answering " + status + " makes the page say: " + (await p.getByRole("alert").allInnerTexts()).join(" "));
+    });
+    await context.close();
+  }
   return "the browser's language, a switch that is remembered, every sentence in both, and a browser that cannot is told";
 }

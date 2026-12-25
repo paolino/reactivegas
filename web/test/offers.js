@@ -179,6 +179,18 @@ async (page, loader, sweeping, people, T) => {
   await bo.p.unroute(actions);
   await bo.p.unroute(index);
   await press(bo, T.group.title, T.group.leave);
+  // the server fails on what was sent and then cannot be read: nothing says
+  // that the action was not recorded
+  await bo.p.route(actions, (route) => route.fulfill({ status: 502, body: "" }));
+  await bo.p.route(index, down);
+  same(await posts(bo, () => confirm().click()), 1, "actions sent when the server fails");
+  await bo.p.getByRole("alert").getByText(T.refusals.notKnown).waitFor().catch(async () => {
+    throw new Error("after a failure nobody can check, the page says: " + (await bo.p.getByRole("alert").allInnerTexts()).join(" "));
+  });
+  await bo.p.unroute(actions);
+  await bo.p.unroute(index);
+  await again(bo);
+  if ((await confirm().count()) === 0) await press(bo, T.group.title, T.group.leave);
   // cash is recorded for bo after the warning was read: what was confirmed is
   // not what would happen, so it is asked again, with the figures it was checked
   // against: one reading of the group answers, no later one does
