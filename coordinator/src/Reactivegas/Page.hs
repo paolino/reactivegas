@@ -270,6 +270,8 @@ parse = withObject "question" $ \o -> do
                 asked <- named NotARequest (readRequest text)
                 when (requestGroup asked /= group) . Left $
                     Trouble "madeForAnotherGroup" "This request is to join another group."
+                unless (fits asked) . Left $
+                    Trouble "requestTooLarge" "This request has more keys than a server takes."
                 who <- named DamagedRequest (newcomer group asked)
                 pure $
                     object

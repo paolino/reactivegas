@@ -556,6 +556,7 @@ it =
       , notAnIdentifier: "Un identificativo ha 44 lettere e numeri, così come te lo hanno scritto: questo è tagliato o sbagliato. Fattelo mandare di nuovo."
       , damagedRequest: "Questa richiesta è rovinata. Fattela mandare di nuovo."
       , madeForAnotherGroup: "Questa richiesta è stata fatta per un altro gruppo. Chiedi alla persona di rifarla per questo."
+      , requestTooLarge: "Questa richiesta ha più chiavi di quante ne accetta un server. Chiedi alla persona di rifarla con una chiave sola."
       , notAFounder: "Un'identità fatta per entrare in un gruppo non può crearne uno. Crea il gruppo come nuovo."
       , alreadyThere: "Il gruppo è già stato spostato a questo indirizzo."
       , movedAway: "Questo gruppo si è spostato a un altro indirizzo. Chiedilo a un responsabile."

@@ -30,8 +30,9 @@ import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssM
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
-import Reactivegas.Limits (largest, largestStep, upTo)
+import Reactivegas.Limits (largest, upTo)
 import Reactivegas.Proof (sayWhy)
+import Reactivegas.Request (largestStep)
 import System.Directory (doesFileExist, makeAbsolute)
 import System.Environment (getExecutablePath)
 import System.Exit (die)

@@ -20,6 +20,8 @@ module Reactivegas.Request (
     requestToJoin,
     writeRequest,
     readRequest,
+    largestStep,
+    fits,
     newcomer,
     introductionDigest,
     checkIntroduction,
@@ -181,6 +183,19 @@ readRequest text = first (const "This is not a request to join: copy the whole o
             <*> o .: "nonce"
             <*> o .: "signature"
 
+{- | One step of an identity, in bytes: less than a thousand for one made by
+these programs. A stranger may post them, and each key in one is tried when
+that identity signs in: this has room for some eighty.
+-}
+largestStep :: Int
+largestStep = 8192
+
+{- | Whether a server takes the first event of who asks. Another program could
+write a request with a great many keys.
+-}
+fits :: Request -> Bool
+fits = (<= largestStep) . fromIntegral . LB.length . encodingToLazyByteString . encodeSignedEvent . requestEvent
+
 {- | The identifier of who asks, if the request is a sound one for this
 group.
 -}
@@ -188,7 +203,9 @@ newcomer :: Text -> Request -> Either Text Text
 newcomer group = fmap kelPrefix . hosted group
 
 hosted :: Text -> Request -> Either Text MemberKel
-hosted group Request{requestGroup, requestEvent} = do
+hosted group asked@Request{requestGroup, requestEvent} = do
+    unless (fits asked) $
+        Left "This request has more keys than a server takes. Ask the person to ask again with one key."
     kel <- first (const "The request is damaged.") (replayKel requestEvent [])
     unless (requestGroup == group && kelHome kel == group) $
         Left "This request is to join another group."

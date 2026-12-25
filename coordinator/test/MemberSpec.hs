@@ -119,6 +119,8 @@ main = hspec $ do
                 refusal = field "error" . asked
                 signedBy = requestEvent (fromJust (requestToJoin club carla "cc" Nothing))
                 forged = request{requestEvent = (requestEvent request){signatures = signatures signedBy}}
+                -- another program could write one with a great many keys and signatures
+                crowded = request{requestEvent = (requestEvent request){signatures = concat (replicate 100 (signatures (requestEvent request)))}}
                 why =
                     pageAnswer
                         [ ("ask", "introduced")
@@ -129,6 +131,8 @@ main = hspec $ do
             refusal "hello" `shouldBe` Just (String "notARequest")
             refusal (writeRequest request{requestGroup = choir}) `shouldBe` Just (String "madeForAnotherGroup")
             refusal (writeRequest forged) `shouldBe` Just (String "damagedRequest")
+            (fits request, refusal (writeRequest crowded)) `shouldBe` (True, Just (String "requestTooLarge"))
+            either (T.isInfixOf "more keys than a server takes") (const False) (newcomer club crowded) `shouldBe` True
             (field "ok" why >>= field "why") `shouldBe` Just (String "notAMemberThere")
         it "is not made for what is no group, so that nothing of it is kept" $ do
             let asking gid =

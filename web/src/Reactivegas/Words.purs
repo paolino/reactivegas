@@ -588,6 +588,7 @@ type Refusals =
   , notAnIdentifier :: String
   , damagedRequest :: String
   , madeForAnotherGroup :: String
+  , requestTooLarge :: String
   , notAFounder :: String
   , alreadyThere :: String
   , movedAway :: String
