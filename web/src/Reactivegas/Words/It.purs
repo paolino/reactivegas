@@ -449,6 +449,7 @@ it =
       , groupNeeded: "Scrivi l'identificativo del gruppo."
       , nothingToKeep: "Non c'è ancora niente da conservare: prima crea un gruppo, o chiedi di entrare in uno."
       , notSynced: \why -> "Non è stato possibile aggiornare l'elenco dei tuoi gruppi sul server: un altro tuo browser potrebbe non vederli tutti. " <> why
+      , unanswered: "Ora il server non risponde: quello che vedi potrebbe non essere aggiornato."
       , olderKept: \why -> "Il server ha una tua chiave vecchia in questo gruppo, e non ha accettato quella nuova: sarà mandata di nuovo la prossima volta. " <> why
       , notReplaced: \group why -> "Nel gruppo " <> group <> " non è stato possibile sostituirla: " <> why
       , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."

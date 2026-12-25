@@ -1,7 +1,7 @@
 // The people of the journeys, each in a browser of their own, and how one of
 // them comes into a group: they ask to join it, and an admin adds them after
 // seeing who asks. `problems` collects what a page should never say.
-(browser, url, T, problems) => {
+(browser, url, T, problems, { arriving = false } = {}) => {
   const contexts = [];
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
@@ -13,8 +13,11 @@
 
   // A browser that has only opened an address: it knows nobody
   const visitor = async (name, at = url) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, arriving });
     contexts.push(context);
+    // The journey moves this clock forward, and a server takes no action from
+    // the future: it begins a little in the past
+    if (arriving) await context.clock.install({ time: Date.now() - 200000 });
     context.setDefaultTimeout(8000);
     const p = await context.newPage();
     // refusals the page expects show here too

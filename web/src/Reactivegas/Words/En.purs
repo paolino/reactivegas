@@ -448,6 +448,7 @@ en =
       , groupNeeded: "Write the identifier of the group."
       , nothingToKeep: "There is nothing to keep yet: create a group, or ask to join one, first."
       , notSynced: \why -> "The list of your groups on the server could not be brought up to date: another browser of yours may not see all of them. " <> why
+      , unanswered: "The server does not answer now: what you see may no longer be the latest."
       , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."

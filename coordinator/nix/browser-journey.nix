@@ -24,6 +24,7 @@
   decides,
   typing,
   quicker,
+  arriving,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -51,6 +52,7 @@ let
     const decides = eval(fs.readFileSync("${decides}", "utf8"));
     const typing = eval(fs.readFileSync("${typing}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
+    const arriving = eval(fs.readFileSync("${arriving}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -100,8 +102,14 @@ let
         for (const code of ["en", "it"]) {
           browsers[code] = await playwright[engine].launch(engine === "chromium" ? { channel: "chromium" } : {});
           const newContext = browsers[code].newContext.bind(browsers[code]);
-          browsers[code].newContext = async (options) => {
+          browsers[code].newContext = async ({ arriving = false, ...options } = {}) => {
             const context = await newContext(options);
+            // A page looks for news by itself every so often. Only the journey
+            // about that wants it: in the others news come when they are read
+            if (!arriving) await context.addInitScript(() => {
+              const every = setInterval;
+              window.setInterval = (act, ms, ...more) => ms === 5000 ? 0 : every(act, ms, ...more);
+            });
             context.on("console", (m) => m.type() === "warning" && m.text().startsWith("The rules program crashed")
               && !m.text().includes("made to crash") && crashed.push(m.text()));
             return context;
@@ -136,13 +144,14 @@ let
             decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
             typing: async () => typing(await at(open), people, words),
             quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
+            arriving: async () => arriving(await at(open), people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "waiting", "typing", "locked", "asking",
+          "moved", "moving", "newcomer", "waiting", "typing", "arriving", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         const said = await inTurn([

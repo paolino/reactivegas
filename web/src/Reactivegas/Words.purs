@@ -475,6 +475,7 @@ type Words =
       , groupNeeded :: String
       , nothingToKeep :: String
       , notSynced :: String -> String
+      , unanswered :: String
       -- the group, and why
       , notReplaced :: String -> String -> String
       , olderKept :: String -> String

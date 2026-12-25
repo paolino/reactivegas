@@ -27,6 +27,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
+import Halogen.Subscription as HS
 import Reactivegas.Past as Past
 import Reactivegas.Memory as Memory
 import Reactivegas.Browser as Browser
@@ -56,6 +57,10 @@ type State =
   , names :: Names
   , group :: Maybe String
   , loaded :: Maybe Loaded
+  -- | Who is signed in to look for news, while the server takes the session
+  , signed :: Maybe Server.Actor
+  -- | The server did not answer the last look for news
+  , unanswered :: Boolean
   -- | The server says this person does not read the group in view
   , outside :: Boolean
   -- | It takes none of the keys kept for the group in view
@@ -111,6 +116,8 @@ data Action
   | OpenGroup String
   | CloseGroup
   | Refresh
+  -- | Look for news; true when time alone may have changed what is shown
+  | Notice Boolean
   | GoOn
   | NameMember String
   | CreateGroup
@@ -155,6 +162,8 @@ app = H.mkComponent
       , names: Object.empty
       , group: Nothing
       , loaded: Nothing
+      , signed: Nothing
+      , unanswered: false
       , outside: false
       , untaken: Nothing
       , readBefore: Nothing
@@ -197,6 +206,7 @@ handleAction action = do
     Type _ _ -> false
     FileChosen -> false
     Speak _ -> false
+    Notice _ -> false
     _ -> true
 
 -- | The file named beside the file choice is the one the browser holds: the
@@ -217,6 +227,9 @@ act = case _ of
     speak (speaking (fromMaybe browsers chosen))
     liftEffect Browser.letAnswersGo
     liftEffect Browser.keepCursor
+    { emitter, listener } <- liftEffect HS.create
+    _ <- H.subscribe emitter
+    liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
     server <- liftEffect Browser.origin
     names <- stored "names"
     kept <- liftEffect (Browser.load "group")
@@ -326,6 +339,7 @@ act = case _ of
     synced
     refresh
     look
+  Notice thorough -> notice thorough
   DownloadGroup -> working do
     st <- H.get
     inView >>= traverse_ \entry ->
@@ -577,7 +591,7 @@ refresh = do
         answer -> pure answer
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
-          H.modify_ _ { loaded = Just l, outside = false }
+          H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
           when (isJust (entry.pending >>= _.request)) do
             liftEffect (Home.keep entry { pending = Nothing })
             void reload
@@ -587,6 +601,27 @@ refresh = do
         Left t -> do
           H.modify_ _ { untaken = untakenBy t }
           failed t
+
+-- | Look for news of the group in view without a word. Nothing is touched
+-- | while a button works, if what is shown changed meanwhile, or under the
+-- | hands of somebody: then it looks again a little later.
+notice :: forall o m. MonadAff m => Boolean -> Handler o m
+notice thorough = do
+  before <- H.get
+  unless (before.busy || isJust before.untaken) $ inView >>= traverse_ \entry -> do
+    let known = if map _.entry before.signed == Just entry then before.signed else Nothing
+    found <- liftAff (Server.news before.home.secrets known entry before.loaded thorough)
+    st <- H.get
+    still <- liftEffect Browser.still
+    when (not st.busy && st.group == before.group && map _.head st.loaded == map _.head before.loaded) case found of
+      Server.Unanswered -> H.modify_ _ { unanswered = true }
+      Server.Same actor -> H.modify_ _ { signed = actor, unanswered = false }
+      _ | not still -> liftEffect Browser.soon
+      Server.Newer actor l -> H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
+      Server.Otherwise -> do
+        H.modify_ _ { signed = Nothing, unanswered = false }
+        refresh
+        look
 
 -- | There is no identity here for the group in view, but there may be one kept
 -- | for another address: the group may have moved here.
@@ -1087,7 +1122,8 @@ render st = HH.main_ $
             ]
         ]
       else
-        [ place case st.group of
+        [ place (if st.unanswered && isJust st.group then [ note w.problem.unanswered ] else [])
+        , place case st.group of
             Nothing -> entrance st
             Just g -> groupView st g
         , yourIdentity st
