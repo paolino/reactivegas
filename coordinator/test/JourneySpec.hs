@@ -36,7 +36,7 @@ import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Identity (Purpose (..), newSecret, readSecret)
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
-import System.Directory (copyFile, createDirectory, listDirectory)
+import System.Directory (copyFile, createDirectory, getModificationTime, listDirectory, setModificationTime)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO (hGetLine)
@@ -530,6 +530,30 @@ main = hspec $
                 second <- shown
                 take 1 second `shouldBe` [path]
                 second `shouldSatisfy` notElem new
+
+        it "gives a browser the new page after the program is updated" $
+            withServer $ \w -> do
+                manager <- Http.newManager Http.defaultManagerSettings
+                let file = folderOf w </> "index.html"
+                    ask headers = do
+                        to <- Http.parseRequest (address w <> "/")
+                        Http.httpLbs to{Http.requestHeaders = headers} manager
+                    status = statusCode . Http.responseStatus
+                    said name = lookup name . Http.responseHeaders
+                writeFile file "the old page"
+                built <- getModificationTime file
+                first <- ask []
+                -- A browser is to ask each time whether what it has still holds
+                said "Cache-Control" first `shouldBe` Just "no-cache"
+                let holding =
+                        [("If-None-Match", v) | Just v <- [said "ETag" first]]
+                            <> [("If-Modified-Since", v) | Just v <- [said "Last-Modified" first]]
+                (status <$> ask holding) >>= (`shouldBe` 304)
+                -- Two builds of the program date their files alike
+                writeFile file "the new page"
+                setModificationTime file built
+                later <- ask holding
+                (status later, Http.responseBody later) `shouldBe` (200, "the new page")
 
         it "listens only where it is told to" $
             withSystemTempDirectory "reactivegas" $ \folder -> do

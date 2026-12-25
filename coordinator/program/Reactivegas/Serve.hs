@@ -26,7 +26,7 @@ import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Server (kelApp)
 import Network.Wai (pathInfo, requestMethod)
-import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, staticApp)
+import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssMaxAge, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
@@ -38,6 +38,7 @@ import System.Exit (die)
 import System.FilePath (takeDirectory, (</>))
 import System.IO (BufferMode (..), hSetBuffering, stdout)
 import System.IO.Error (ioeGetErrorString)
+import WaiAppStatic.Types (MaxAge (NoCache), ssUseHash)
 
 {- | Serve the groups of one file. A member signs the name they reach the
 server under, and only these names are taken: the ones given, or else the
@@ -93,8 +94,16 @@ serve port listen db web contact given = do
         withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
             handle cannotListen . Warp.runSettings settings . small . copies . asked . sayWhy kels $
-                kelApp access kels (Just (staticApp (defaultFileServerSettings page){ssListing = Nothing}))
+                kelApp access kels (Just (staticApp (pageFiles page)))
   where
+    -- A browser asks each time whether its copy of the page still holds,
+    -- and what says so is the content: every build dates its files alike
+    pageFiles page =
+        (defaultFileServerSettings page)
+            { ssListing = Nothing
+            , ssUseHash = True
+            , ssMaxAge = NoCache
+            }
     -- Said for whoever starts the server; anything else is as it was
     notRead e
         | "refuses to open" `isInfixOf` show e =
