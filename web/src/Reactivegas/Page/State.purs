@@ -415,22 +415,24 @@ refresh = do
     Nothing -> arrived
     Just entry -> do
       home <- H.gets _.home
-      entered <- liftAff (Server.signIn home.secrets entry) >>= case _ of
-        -- An admin who adds somebody who had lost their place sends their
-        -- first event alone: a replacement of the key is sent again
-        Right actor | actor.older -> do
+      first <- liftAff (Server.signIn home.secrets entry)
+      -- An admin who adds somebody who had lost their place sends their first
+      -- event alone: a replacement of the key is sent again
+      let older = either (const false) _.older first
+      entered <-
+        if older then do
           liftAff (Groups.moveKeys home.secrets entry) >>= case _ of
             Right _ -> say _.done.olderSent
             Left t -> complain \w -> w.problem.olderKept (refused w t)
           liftAff (Server.signIn home.secrets entry)
-        answer -> pure answer
+        else pure first
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
           H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
           when (isJust (entry.pending >>= _.request)) do
             liftEffect (Home.keep entry { pending = Nothing })
             -- in the group, that the request left is no news
-            H.modify_ _ { said = Nothing }
+            unless older (H.modify_ _ { said = Nothing })
             void reload
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
