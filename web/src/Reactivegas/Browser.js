@@ -119,3 +119,18 @@ export const letAnswersGo = () => {
       for (const answers of document.querySelectorAll(".answers")) answers.classList.add("passed");
   }, { passive: true });
 };
+
+// The page is drawn again around somebody who is typing. Where that moves the
+// field with the cursor, the browser drops the cursor: it is given back, and
+// stays at the same point of what is typed. Where somebody pressed elsewhere,
+// it is not.
+export const keepCursor = () => {
+  let at = null;
+  document.addEventListener("focusin", (e) => { at = e.target; }, true);
+  document.addEventListener("pointerdown", (e) => { if (e.target !== at) at = null; }, true);
+  new MutationObserver((changes) => {
+    if (!at?.isConnected || document.activeElement === at) return;
+    const moved = changes.some(({ removedNodes }) => [...removedNodes].some((node) => node.contains(at)));
+    if (moved) at.focus({ preventScroll: true });
+  }).observe(document.body, { childList: true, subtree: true });
+};

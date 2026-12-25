@@ -210,6 +210,7 @@ act = case _ of
     browsers <- liftEffect Browser.language
     speak (speaking (fromMaybe browsers chosen))
     liftEffect Browser.letAnswersGo
+    liftEffect Browser.keepCursor
     server <- liftEffect Browser.origin
     names <- stored "names"
     kept <- liftEffect (Browser.load "group")
@@ -489,7 +490,7 @@ failed :: forall o m. Trouble -> Handler o m
 failed t = complain \w -> refused w t
 
 complain :: forall o m. (Words -> String) -> Handler o m
-complain why = H.modify_ _ { trouble = Just why, said = Nothing, busy = false }
+complain why = H.modify_ _ { trouble = Just why, said = Nothing }
 
 say :: forall o m. (Words -> String) -> Handler o m
 say what = H.modify_ _ { said = Just what }
@@ -1063,13 +1064,18 @@ render st = HH.main_ $
   ]
     <>
       if Array.null st.home.secrets then
-        [ welcome st
-        , card w.join.already (memberAlready <> [ folded w.identity.replaced (bring st) ])
-        , card w.moved.startTitle [ folded w.moved.file (startRows st) ]
+        [ place
+            [ welcome st
+            , card w.join.already [ place memberAlready, folded w.identity.replaced (bring st) ]
+            , card w.moved.startTitle [ folded w.moved.file (startRows st) ]
+            ]
         ]
-      else case st.group of
-        Nothing -> entrance st <> [ yourIdentity st ]
-        Just g -> groupView st g <> [ yourIdentity st ]
+      else
+        [ place case st.group of
+            Nothing -> entrance st
+            Just g -> groupView st g
+        , yourIdentity st
+        ]
   where
   w = st.words
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
@@ -1188,6 +1194,12 @@ button :: forall m. State -> Action -> String -> Html m
 button st action label =
   HH.button [ HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
 
+-- | A place of its own for what may be there or not, or be more or fewer: what
+-- | stands below it keeps its own place, so a field there is not drawn again
+-- | under somebody who is typing in it.
+place :: forall m. Array (Html m) -> Html m
+place = HH.div_
+
 card :: forall m. String -> Array (Html m) -> Html m
 card title rows = HH.section_ ([ HH.h2_ [ HH.text title ] ] <> rows)
 
@@ -1273,7 +1285,9 @@ entrance st =
           <> introduceField st ""
           <> [ row [ button st AskToJoin w.groups.ask ] ]
       )
-  ] <> founding <> [ startCard st ]
+  , place founding
+  , startCard st
+  ]
   where
   w = st.words
   founding = case st.founding of
@@ -1554,28 +1568,29 @@ groupPage st reader l =
       about t u = money (encodeJson { t, member: u, purchase: p.purchase })
       corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
     in
-      card p.purchase $
-        [ note
-            ( w.purchase.openedBy (name p.referente) (w.amount total) <> " "
-                <>
-                  if p.permitted || outcome == Just "yes" then w.purchase.votedYes
-                  else if not (Array.null questions) then w.purchase.voting
-                  else if outcome == Just "no" then w.purchase.votedNo
-                  else w.purchase.collecting
-            )
-        ]
-          <> Array.mapMaybe
-            ( \voted ->
-                if voted == total then Nothing
-                else Just (note (w.purchase.votedOn (w.amount voted) (w.amount total)))
-            )
-            (Array.fromFoldable (Object.lookup p.purchase v.votedTotals))
-          <> map (\silent -> note (w.purchase.votedWithout (voters silent)))
-            (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
-          <> map (\c -> note (w.purchase.changedYours (name c.by) (w.amount c.from) (w.amount c.to)))
-            (Array.filter (\c -> c.purchase == p.purchase) v.pledgesChanged)
-          <> map
-            ( \(Tuple u a) ->
+      card p.purchase
+        [ place $
+            [ note
+                ( w.purchase.openedBy (name p.referente) (w.amount total) <> " "
+                    <>
+                      if p.permitted || outcome == Just "yes" then w.purchase.votedYes
+                      else if not (Array.null questions) then w.purchase.voting
+                      else if outcome == Just "no" then w.purchase.votedNo
+                      else w.purchase.collecting
+                )
+            ]
+              <> Array.mapMaybe
+                ( \voted ->
+                    if voted == total then Nothing
+                    else Just (note (w.purchase.votedOn (w.amount voted) (w.amount total)))
+                )
+                (Array.fromFoldable (Object.lookup p.purchase v.votedTotals))
+              <> map (\silent -> note (w.purchase.votedWithout (voters silent)))
+                (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
+              <> map (\c -> note (w.purchase.changedYours (name c.by) (w.amount c.from) (w.amount c.to)))
+                (Array.filter (\c -> c.purchase == p.purchase) v.pledgesChanged)
+        , HK.div_ $ map
+            ( \(Tuple u a) -> Tuple u
                 if isOwner then
                   row
                     [ HH.span_ [ HH.text (name u <> ": " <> w.amount a) ]
@@ -1589,7 +1604,7 @@ groupPage st reader l =
                 else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
             )
             (pairs p.accepted)
-          <> map
+        , place $ map
             ( \(Tuple u a) -> row $
                 [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
                   <> offered accepting [ button st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeAccepted (about "acceptPledge" u)) w.purchase.accept ]
@@ -1598,25 +1613,27 @@ groupPage st reader l =
                     else []
             )
             (pairs p.pending)
-          <> offered pledging [ shownAmountButton (Still.open name p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
-          <> maybe []
+        , place $ offered pledging [ shownAmountButton (Still.open name p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
+        , place $ maybe []
             ( \own -> [ shownAmountButton (Still.mine name p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged (corrected me) ]
             )
             (Object.lookup me p.pending)
-          <> (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (name p.referente)) ] else [])
-          <> Array.concatMap
-            ( \q -> voting (Still.agreed [ Still.voting q.question, Still.total name p.purchase total ])
-                (Just p.referente)
-                q.question
-                q.yes
-                q.no
-            )
-            questions
-          <> offered (May.askVote v me p) [ row [ button st (AskVote (Still.asking name p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
-          <> offered paying [ row [ button st (Pay p) (w.purchase.pay (w.amount total)) ] ]
-          <> offered closingIt [ row [ button st (SignShown (Still.closing name p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
-          <> offered cancelling [ row [ button st (SignShown (Still.open name p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
-          <> instead w [ pledging, accepting, paying, cancelling ]
+        , place $
+            (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (name p.referente)) ] else [])
+              <> Array.concatMap
+                ( \q -> voting (Still.agreed [ Still.voting q.question, Still.total name p.purchase total ])
+                    (Just p.referente)
+                    q.question
+                    q.yes
+                    q.no
+                )
+                questions
+              <> offered (May.askVote v me p) [ row [ button st (AskVote (Still.asking name p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
+              <> offered paying [ row [ button st (Pay p) (w.purchase.pay (w.amount total)) ] ]
+              <> offered closingIt [ row [ button st (SignShown (Still.closing name p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
+              <> offered cancelling [ row [ button st (SignShown (Still.open name p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
+              <> instead w [ pledging, accepting, paying, cancelling ]
+        ]
 
   voting shown buyer question yes no =
     [ note (w.vote.tally (voters yes) (voters no)) ]
@@ -1714,7 +1731,7 @@ groupPage st reader l =
     Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
 
   cashCard = card w.cash.title $
-    (if Array.null howMoneyGetsThere then [ note w.account.anotherRecords ] else [])
+    [ place (if Array.null howMoneyGetsThere then [ note w.account.anotherRecords ] else []) ]
       <>
         [ HH.label_
             [ HH.span_ [ HH.text w.cash.member ]
@@ -1922,7 +1939,7 @@ groupPage st reader l =
       ]
 
   groupCard = card w.group.title $
-    (if isJust v.movedTo then [] else [ note w.group.share ]) <> identifiers
+    [ place (if isJust v.movedTo then [] else [ note w.group.share ]) ] <> identifiers
       <>
         [ row $
             (if isJust v.movedTo then [] else [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier ])
@@ -1931,30 +1948,32 @@ groupPage st reader l =
                 , button st CloseGroup w.group.another
                 ]
         ]
-      <> offered (May.leave v me)
-        ( if st.leaving then
-            [ note
-                if going.account > 0.0 then w.group.leaving (w.amount going.account)
-                else w.group.leavingNothing
-            ]
-              <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
-              <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
-              <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
-              <>
-                ( if Array.null going.pledged then []
-                  else [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged))) ]
-                )
-              <>
-                [ row
-                    [ button st (LeaveNow going) w.group.leaveNow
-                    , button st (Leaving false) w.group.stay
-                    ]
-                ]
-          else [ row [ button st (Leaving true) w.group.leave ] ]
-        )
+      <> [ place leaving, place download ]
+      <> (if admin then [ move ] else [])
+
+  leaving =
+    offered (May.leave v me)
+      ( if st.leaving then
+          [ note
+              if going.account > 0.0 then w.group.leaving (w.amount going.account)
+              else w.group.leavingNothing
+          ]
+            <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
+            <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
+            <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
+            <>
+              ( if Array.null going.pledged then []
+                else [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged))) ]
+              )
+            <>
+              [ row
+                  [ button st (LeaveNow going) w.group.leaveNow
+                  , button st (Leaving false) w.group.stay
+                  ]
+              ]
+        else [ row [ button st (Leaving true) w.group.leave ] ]
+      )
       <> instead w [ May.leave v me ]
-      <> download
-      <> if admin then [ move ] else []
 
   -- A moved group is downloaded from the card that says where it went
   download =

@@ -22,6 +22,7 @@
   newcomer,
   told,
   decides,
+  typing,
   quicker,
   people,
 }:
@@ -45,6 +46,7 @@ let
     const newcomer = eval(fs.readFileSync("${newcomer}", "utf8"));
     const told = eval(fs.readFileSync("${told}", "utf8"));
     const decides = eval(fs.readFileSync("${decides}", "utf8"));
+    const typing = eval(fs.readFileSync("${typing}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
@@ -102,6 +104,7 @@ let
             newcomer(await visit(open, code), onRequest, people, words),
             told(await visit(open, code), onRequest, allow, past, cli, later, people, words),
             decides(await visit(open, code), past, cli, people, words, speaking("en")),
+            typing(await visit(open, code), people, words),
             quicker(await visit(open, code), past, people, words, speaking("en")),
           ]);
           return done.map((line) => code + ": " + line).join("\n");

@@ -78,6 +78,7 @@
             newcomer = ../web/test/newcomer.js;
             told = ../web/test/told.js;
             decides = ../web/test/decides.js;
+            typing = ../web/test/typing.js;
             quicker = ../web/test/quicker.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
