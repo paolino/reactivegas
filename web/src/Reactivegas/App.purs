@@ -35,7 +35,7 @@ import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
 import Reactivegas.Page.Members (askAdd, confirmAdd, membersCard, nameMember, notAdd)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
-import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
+import Reactivegas.Page.Purchases (askVote, newPurchase, openPurchase, pay, purchaseCard)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, longField, note, offered, reading, row, slot, strong, thereLink)
 import Reactivegas.Page.Part (Part(..))
@@ -186,6 +186,7 @@ act = case _ of
   Unwritten why -> complain why
   SignAmount done make key -> signAmount done make key
   AskVote still stem target -> askVote still stem target
+  OpenPurchase purchase -> openPurchase purchase
   SignShown still done payload -> signShown still done payload
   SignAmountShown still done make key -> signAmountShown still done make key
   Collect from shown -> collect from shown

@@ -2,6 +2,7 @@
 module Reactivegas.Page.Purchases
   ( askVote
   , newPurchase
+  , openPurchase
   , pay
   , purchaseCard
   , voting
@@ -27,7 +28,7 @@ import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Target, called, closing, decided, questionsOn)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, note, offered, row, shownAmountButton, slot, strong, typed, voters)
-import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
+import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, sign, signUnless)
 import Reactivegas.Server (Loaded)
 import Reactivegas.Still (Still)
 import Reactivegas.Still as Still
@@ -163,9 +164,7 @@ newPurchase c = card w.purchase.openTitle
   [ field st "purchase" w.purchase.name
   , row
       [ strong st
-          ( if itsName == "" then Unwritten _.problem.purchaseName
-            else Sign _.done.opened (money (encodeJson { t: "openPurchase", purchase: itsName }))
-          )
+          (if itsName == "" then Unwritten _.problem.purchaseName else OpenPurchase itsName)
           w.purchase.open
       ]
   ]
@@ -173,6 +172,15 @@ newPurchase c = card w.purchase.openTitle
   { st } = c
   w = c.words
   itsName = String.trim (typed st "purchase")
+
+-- | Its card then says the name, so the box is emptied for the next one. A name
+-- | that is refused stays, to be changed, and so does one typed meanwhile.
+openPurchase :: forall o m. MonadAff m => String -> Handler o m
+openPurchase purchase = do
+  sign _.done.opened (money (encodeJson { t: "openPurchase", purchase }))
+  after <- H.get
+  when (isNothing after.trouble && String.trim (typed after "purchase") == purchase) $
+    H.modify_ \s -> s { inputs = Object.delete "purchase" s.inputs }
 
 askVote :: forall o m. MonadAff m => Still -> String -> Target -> Handler o m
 askVote still stem target = fresh \l -> do
