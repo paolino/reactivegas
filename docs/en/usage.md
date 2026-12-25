@@ -480,13 +480,37 @@ action again if it was meant.
   on it: their approval does not count, and at least half of the other admins must
   approve. Of three admins that is one of the two others, of four or five it is
   two. As always, not the one who proposed it. With two admins, the other one
-  must agree while they are active.
+  must agree while they are active. Whoever has no say is offered no **Approve**
+  and is never among those waited for: the page and `group show` tell them that
+  the others decide.
 - An open proposal is judged against the admins the group has at that moment.
 - **Paying for a purchase** and **sharing out the common fund** need the part of
   the admins chosen with `--majority`.
 
-The rules are changed with `group change-rules`, which takes the same three
-choices as `group create`.
+## What is said while waiting
+
+The page and `group show` say what a decision still lacks, and what became of one
+that did not take effect.
+
+- A vote on a purchase says how many more yes it needs, who can still vote, and
+  which admins are silent and not counted.
+- A proposal that will take effect with time says when. It waits for nobody.
+- A proposal about somebody who is not in the group any more says that approving
+  it changes nothing.
+- A proposal that stops, for example because whoever made it is no admin any
+  more, or that changes nothing, is said to have done so until you next sign
+  something.
+- A change of the rules is said in the same way.
+
+## Changing the rules
+
+The rules are changed from the command line, with `group change-rules`, and the
+other admins approve. `--majority` takes `more-than-1/2` (more than half),
+`at-least-2/3` (at least two thirds) or `at-least-1/1` (all of them).
+`--silence` and `--wait` take a time, such as `14d`.
+
+The command line needs your identity first: in the page, save it to a file, and
+load it as told in [Your identity in more than one place](#your-identity-in-more-than-one-place).
 
 ## Leaving or being removed
 
@@ -494,8 +518,10 @@ Somebody who left or was removed reads nothing that is written afterwards. What
 was written before, they could read, and may have kept.
 
 Settle the money first. The page, before it asks you to confirm, and `group leave`
-say how much goes to the common fund and which purchases are cancelled. If the
-figures change meanwhile, the page shows them again and asks you to confirm again.
+say how much goes to the common fund, which purchases are cancelled, and which
+pledges stay in other people's purchases. If the figures change meanwhile, the
+page shows them again and asks you to confirm again. Before anybody approves a
+removal, the proposal says the same of whoever would be removed.
 
 - Whatever is left on a member's account when they leave or are removed goes to
   the common fund. Give it back with `money withdraw` before that.

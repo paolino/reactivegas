@@ -491,13 +491,38 @@ l'azione se la voleva fare.
   la sua approvazione non conta, e deve approvare almeno metà degli altri
   responsabili. Con tre responsabili ne basta uno degli altri due, con quattro o
   cinque ne servono due. Come sempre, non chi ha proposto. Con due responsabili,
-  l'altro deve essere d'accordo finché è attivo.
+  l'altro deve essere d'accordo finché è attivo. A chi non decide non si offre
+  **Approva**, e non è mai fra quelli che si aspettano: la pagina e `group show`
+  gli dicono che decidono gli altri.
 - Una proposta aperta si giudica sui responsabili che il gruppo ha in quel momento.
 - **Pagare un acquisto** e **dividere la cassa comune** richiedono la parte di
   responsabili scelta con `--majority`.
 
-Le regole si cambiano con `group change-rules`, che prende le stesse tre scelte di
-`group create`.
+## Che cosa si dice mentre si aspetta
+
+La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fine
+ha fatto quella che non ha avuto effetto.
+
+- Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
+  responsabili sono in silenzio e non contano.
+- Una proposta che avrà effetto col tempo dice quando. Non aspetta nessuno.
+- Una proposta su qualcuno che non è più nel gruppo dice che approvarla non cambia
+  niente.
+- Di una proposta che si ferma, per esempio perché chi l'ha fatta non è più
+  responsabile, o che non cambia niente, lo si dice finché non firmi di nuovo
+  qualcosa.
+- Un cambiamento delle regole si dice allo stesso modo.
+
+## Cambiare le regole
+
+Le regole si cambiano dalla riga di comando, con `group change-rules`, e gli altri
+responsabili approvano. `--majority` prende `more-than-1/2` (più della metà),
+`at-least-2/3` (almeno due terzi) o `at-least-1/1` (tutti). `--silence` e
+`--wait` prendono un tempo, per esempio `14d`.
+
+La riga di comando ha prima bisogno della tua identità: nella pagina, salvala in
+un file, e caricala come è detto in
+[La tua identità in più posti](#la-tua-identita-in-piu-posti).
 
 ## Andarsene o essere tolti
 
@@ -505,9 +530,11 @@ Chi se n'è andato o è stato tolto non legge niente di quello che si scrive dop
 Quello che era scritto prima lo poteva leggere, e può averlo tenuto.
 
 Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
-dicono quanto passa alla cassa comune e quali acquisti vengono annullati. Se nel
-frattempo le cifre cambiano, la pagina te le mostra di nuovo e chiede un'altra
-conferma.
+dicono quanto passa alla cassa comune, quali acquisti vengono annullati e quali
+impegni restano negli acquisti di altri. Se nel frattempo le cifre cambiano, la
+pagina te le mostra di nuovo e chiede un'altra conferma. Prima che qualcuno
+approvi di togliere un membro, la proposta dice le stesse cose di chi verrebbe
+tolto.
 
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.
