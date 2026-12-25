@@ -1200,8 +1200,8 @@ main = hspec $
 
         it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
             manager <- Http.newManager Http.defaultManagerSettings
-            let answered body = do
-                    req <- Http.parseRequest (address w <> "/kel")
+            let answered path body = do
+                    req <- Http.parseRequest (address w <> path)
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
                 of' n = LB.replicate n 'x'
@@ -1211,11 +1211,11 @@ main = hspec $
                     give . modifyMVar left $ \case
                         [] -> pure ([], "")
                         c : cs -> pure (cs, c)
-            for_ [Http.RequestBodyLBS, unsaid] $ \send -> do
-                (large, said) <- answered (send (of' 262_145))
+            for_ [(p, most, s) | (p, most) <- [("/actions", 262_144), ("/kel", 8192)], s <- [Http.RequestBodyLBS, unsaid]] $ \(path, most, send) -> do
+                (large, said) <- answered path (send (of' (most + 1)))
                 (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
                 -- at the limit it is read, and is no signed action
-                (read', _) <- answered (send (of' 262_144))
+                (read', _) <- answered path (send (of' most))
                 read' `shouldBe` 400
             _ <- start w "anna" []
             pure ()

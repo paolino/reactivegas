@@ -71,11 +71,11 @@ the table speaks of the file.
 
 One thing is told to whoever asks. A refused sign-in says why, so that a person
 is not left to guess: that the server has no history of the identifier that
-asked (`notHere`), or that the key used is one the identifier had before
-(`olderKey`). So anyone who knows an identifier can learn whether this server has
-a history of it. An identifier is known only to those it was shown to. That a
-key was had before is told only to whoever holds it. Neither answer says anything
-of a group.
+asked (`notHere`), or that the key used is one of the last sixteen the
+identifier had before (`olderKey`). So anyone who knows an identifier can learn
+whether this server has a history of it, and with that whether its group, or a
+request to join that group, is here. An identifier is known only to those it was
+shown to. That a key was had before is told only to whoever holds it.
 
 ## The key of the group
 

@@ -73,6 +73,16 @@ main = hspec $ do
                 holdsKey (keysFor [secretOf 99] "aa") kel `shouldBe` True
                 holdsNext (keysFor [secretOf 99] "aa") kel `shouldBe` True
                 length (fst (currentKeys kel)) `shouldBe` 1
+        it "keeps in mind only the last sixteen keys, for who signs in with one that was replaced" $ do
+            let step (secrets, kel) n = do
+                    let now = secrets <> [secretOf n]
+                    (kel', _) <- replaced now "aa" kel
+                    pure (now, kel')
+                allBut n = drop n . reverse . map publicKeyText . (`keysFor` "aa")
+            (few, once) <- step (anna, started) 10
+            keysReplaced once `shouldBe` allBut 2 few
+            (many, often) <- foldlM step (anna, started) [10 .. 21]
+            keysReplaced often `shouldBe` take 16 (allBut 2 many)
         it "is refused with somebody else's secret" $
             isNothing (replacement bruno "aa" started) `shouldBe` True
         it "signs in with whichever key is in use, the newest tried first" $ do

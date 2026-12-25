@@ -7,6 +7,7 @@ License     : BSD-3-Clause
 module Reactivegas.Limits (
     upTo,
     largest,
+    largestStep,
     largestCopy,
     replay,
     refusal,
@@ -28,6 +29,13 @@ thousand members.
 -}
 largest :: Int
 largest = 262144
+
+{- | One step of an identity is less than one kilobyte. A stranger may post
+them, and each key in one is tried when that identity signs in: this has room
+for some eighty.
+-}
+largestStep :: Int
+largestStep = 8192
 
 -- | A whole group: tens of thousands of actions.
 largestCopy :: Int
