@@ -86,7 +86,8 @@ async (page, asking, people, T) => {
   // and it does not stay over what is read next
   await must("the answer stays over the page after scrolling on", async () => {
     await anna.p.evaluate(() => scrollBy(0, 300));
-    await anna.p.waitForTimeout(300);
+    // a browser tells of a scroll when it next draws, which can take a while
+    await anna.p.locator(".answers.passed").waitFor({ timeout: 5000 }).catch(() => {});
     const bottom = await anna.p.getByRole("status").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
     if (bottom > 0) throw new Error("its end is " + bottom + " down the screen");
   });
