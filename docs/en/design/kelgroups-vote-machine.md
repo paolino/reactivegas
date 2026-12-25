@@ -14,7 +14,7 @@ The substrate has two sources.
 
 - **Membership is kelgroups'.** The model imports it from the
   [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
-  revision (`9975c95ddaae288f01f4e6cce80e9c37d04c834d`, directory
+  revision (`94ebf4f66834cc8ecad4606cf1dc5c45dc951a9c`, directory
   `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
   Lean.
 - **The interpretation of a log and the vote machine are this repository's**,

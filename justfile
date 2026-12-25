@@ -167,6 +167,7 @@ ci:
         return "$rc"
     }
     stage lean-toolchain-contract just lean-toolchain-contract
+    stage kelgroups-pin just kelgroups-pin
     stage build just build
     stage format-check just format-check
     stage hlint just hlint
@@ -205,6 +206,12 @@ lean-toolchain-contract:
     #!/usr/bin/env bash
     set -euo pipefail
     scripts/check-lean-toolchain
+
+# The Lean model and the program are built against one kelgroups
+kelgroups-pin:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    scripts/check-kelgroups-pin
 
 # Resolve the design record against the built Lean library: every citation
 # resolves, no code span names a declaration without the marker, and a library

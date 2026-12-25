@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+#
+# The Lean model and the program are built against one revision of kelgroups.
+#
+#   check-kelgroups-pin [REPO_ROOT]
+#
+# The revision is read from the four places that fix what is built: the
+# model's requirement and its resolved manifest, the program's flake input and
+# its lock. All four must name one full commit. The control then moves each
+# place alone, in a copy, and requires the same comparison to fail.
+
+TOOL=check-kelgroups-pin
+
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd -- "${1:-$script_dir/..}" && pwd)
+
+files=(
+    lean/lakefile.lean
+    lean/lake-manifest.json
+    coordinator/flake.nix
+    coordinator/flake.lock
+)
+
+# ROOT -> one line "PLACE REVISION" for each place; nonzero if a place does not
+# name exactly one full commit.
+pins() {
+    local dir=$1 place rev
+    for place in "${files[@]}"; do
+        case $place in
+            lean/lakefile.lean)
+                rev=$(sed -nE \
+                    's|.*"https://github.com/paolino/kelgroups" @ "([0-9a-f]{40})".*|\1|p' \
+                    "$dir/$place")
+                ;;
+            lean/lake-manifest.json)
+                rev=$(jq -r '[.packages[] | select(.name == "kelgroups")
+                    | .rev, .inputRev] | unique | .[]' "$dir/$place")
+                ;;
+            coordinator/flake.nix)
+                rev=$(sed -nE \
+                    's|.*url = "github:paolino/kelgroups/([0-9a-f]{40})".*|\1|p' \
+                    "$dir/$place")
+                ;;
+            coordinator/flake.lock)
+                rev=$(jq -r '.nodes[.nodes.root.inputs.kelgroups]
+                    | [.locked.rev, .original.rev] | unique | .[]' "$dir/$place")
+                ;;
+        esac
+        if [[ ! $rev =~ ^[0-9a-f]{40}$ ]]; then
+            printf '%s: %s does not name one full commit: %s\n' \
+                "$TOOL" "$place" "${rev:-<none>}" >&2
+            return 1
+        fi
+        printf '%s %s\n' "$place" "$rev"
+    done
+}
+
+# ROOT -> succeeds only if every place names the same commit.
+agree() {
+    local found
+    found=$(pins "$1") || return 1
+    if [ "$(cut -d' ' -f2 <<<"$found" | sort -u | wc -l)" -ne 1 ]; then
+        printf '%s: the model and the program do not pin one kelgroups:\n%s\n' \
+            "$TOOL" "$found" >&2
+        return 1
+    fi
+    printf '%s: one kelgroups, %s\n' \
+        "$TOOL" "$(head -n 1 <<<"$found" | cut -d' ' -f2)"
+}
+
+agree "$root"
+
+fixture=$(mktemp -d)
+trap 'rm -rf -- "$fixture"' EXIT
+found=$(pins "$root")
+rev=$(head -n 1 <<<"$found" | cut -d' ' -f2)
+other=$(printf '%040d' 0)
+for moved in "${files[@]}"; do
+    for place in "${files[@]}"; do
+        mkdir -p "$fixture/$(dirname -- "$place")"
+        cp -- "$root/$place" "$fixture/$place"
+    done
+    sed -i "s/$rev/$other/g" "$fixture/$moved"
+    if agree "$fixture" >/dev/null 2>&1; then
+        printf '%s: control failed: %s moved alone was accepted\n' \
+            "$TOOL" "$moved" >&2
+        exit 1
+    fi
+    printf '%s: control: %s moved alone is refused\n' "$TOOL" "$moved"
+done

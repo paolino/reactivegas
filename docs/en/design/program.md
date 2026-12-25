@@ -315,7 +315,8 @@ approves it themselves, since that approval is their last action.
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
-from kelgroups at revision `9975c95`. The program's tests replay histories judged
+from kelgroups at revision `94ebf4f`, the one the program is built with; a check
+fails when the two differ. The program's tests replay histories judged
 by the money model and require the same answer at every step. The model also
 writes one history of actions signed although the money rules refuse them, which
 it records and counts for nothing; no test of the program replays it yet. A step
