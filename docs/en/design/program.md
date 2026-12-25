@@ -103,13 +103,18 @@ again: each key opens the one before it.
 So a newcomer reads everything, from the first action. Somebody who left or was
 removed can still read what was written before, if they kept it or get the
 server's file, and cannot read what is written after. A key that was replaced
-reads nothing written from the next action on.
+reads nothing written from the next action on, if the server shows the others that
+it was replaced: a server that hides it can keep the old key reading.
 
 A copy is made from the group's key by a fixed recipe, so whoever opens theirs
 can make the others again and see whether they are right. A new key with a wrong
 copy counts for nobody who can open their own. A newcomer whose copy is wrong
-reads nothing until somebody else signs, which brings another key. The server
-cannot make this check, because it has no key.
+reads nothing until somebody else signs, which brings another key. Whoever lets
+somebody in could also give a key that leaves out what the others have: the
+newcomer then sees other accounts, until somebody else signs. From then on their
+program judges the whole history again with the keys it has found, and shows what
+everybody sees; what they signed meanwhile may count for nothing. The server
+cannot make these checks, because it has no key.
 
 A newcomer has only the word of whoever let them in for the history they open:
 the page and the command that shows the group say "What you see here comes from Anna alone, until
@@ -117,7 +122,7 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/9975c95ddaae288f01f4e6cce80e9c37d04c834d/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/94ebf4f66834cc8ecad4606cf1dc5c45dc951a9c/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## One action
@@ -283,7 +288,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/9975c95ddaae288f01f4e6cce80e9c37d04c834d/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/94ebf4f66834cc8ecad4606cf1dc5c45dc951a9c/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the
