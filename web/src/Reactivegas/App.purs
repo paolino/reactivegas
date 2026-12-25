@@ -40,7 +40,7 @@ import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, in
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, told, working)
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
@@ -304,6 +304,7 @@ askToJoin = do
           , group: gid
           , identity: r.identity
           , tag
+          , replaces: Nothing
           , pending: Just { event: stringify r.event, signed: r.signed, request: Just r.request, sent: false }
           }
   -- The identity of this person in a group whose members should know them
@@ -389,10 +390,11 @@ createGroup = do
                 Left (Refused refusal)
                   | refusal.error == "groupExists" -> spent
                   | otherwise -> failed refusal
+                -- shown, the group makes the identity that founded it done with
                 Right there -> do
-                  liftEffect (Browser.save "founder" "")
                   H.modify_ _ { founding = Nothing }
                   opened first.group there
+                  liftEffect (told first)
 
 -- ----------------------------------------------------------
 -- What is shown
@@ -585,7 +587,8 @@ groupsCard st = card w.groups.title
     mine
   where
   w = st.words
-  mine = Home.here st.server st.home
+  -- a group is listed once: the identity used for it comes first
+  mine = Array.nubByEq (\a b -> a.group == b.group) (Home.here st.server st.home)
   elsewhere = Array.nubBy (comparing _.group)
     (Array.filter (\e -> e.server /= st.server && not (Array.any (\m -> m.group == e.group) mine)) st.home.entries)
   elsewhereRow e = row

@@ -20,6 +20,7 @@ module Reactivegas.Locked (
     Kept (..),
     GroupIdentity (..),
     together,
+    placeToUse,
     movedTo,
 
     -- * The list of groups
@@ -46,6 +47,7 @@ module Reactivegas.Locked (
     signedChange,
 ) where
 
+import Control.Applicative ((<|>))
 import Control.Monad (guard, unless)
 import Crypto.Cipher.ChaChaPoly1305 qualified as C
 import Crypto.Error (maybeCryptoError)
@@ -58,9 +60,9 @@ import Data.ByteArray.Encoding (Base (Base16), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
-import Data.List (nub, nubBy)
+import Data.List (find, nub, nubBy)
 import Data.Map.Strict (Map)
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, listToMaybe, mapMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -76,20 +78,35 @@ data GroupIdentity = GroupIdentity
     , group :: Text
     , identity :: Text
     , tag :: Text
+    , replaces :: Maybe Text
+    {- ^ The identifier this one was made in place of, in the same group: that
+    one is given up, on every device that reads the list
+    -}
     }
     deriving stock (Eq, Show)
 
 instance ToJSON GroupIdentity where
-    toJSON GroupIdentity{server, group, identity, tag} =
-        object ["server" .= server, "group" .= group, "identity" .= identity, "tag" .= tag]
+    toJSON GroupIdentity{server, group, identity, tag, replaces} =
+        object $
+            ["server" .= server, "group" .= group, "identity" .= identity, "tag" .= tag]
+                <> ["replaces" .= old | Just old <- [replaces]]
 
 instance FromJSON GroupIdentity where
     parseJSON = withObject "identity in a group" $ \o ->
-        GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag"
+        GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag" <*> o .:? "replaces"
 
 -- | Both lists, each identity once, in the order they had.
 together :: [GroupIdentity] -> [GroupIdentity] -> [GroupIdentity]
 together one two = nubBy (\a b -> identity a == identity b) (one <> two)
+
+{- | Of the places one person has in one group, the one to use: one that is a
+member, or else the first that no other was made to replace. The one chosen is
+then kept first, so it stays chosen.
+-}
+placeToUse :: (Text -> Bool) -> [GroupIdentity] -> Maybe GroupIdentity
+placeToUse member places = find (member . identity) places <|> find live places <|> listToMaybe places
+  where
+    live p = identity p `notElem` mapMaybe replaces places
 
 {- | The groups of a file or a copy, opened with the address of a server: if
 they are all on one server, that is its address now.

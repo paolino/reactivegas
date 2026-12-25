@@ -1313,6 +1313,121 @@ main = hspec $
             says w "carla" ["new-key"] "replaced"
             refuses w "stale" ["join", "--server", address w, "--group", club] "it was replaced on another computer"
 
+        it "keeps the identifier of a creation until it has told of the group" $ withServer $ \w -> do
+            member w "anna"
+            let asking = ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+            -- stopped once the group is made and read, and then once more
+            createUntold w "anna"
+            createUntold w "anna"
+            shown <- output w "anna" asking
+            shown `shouldSatisfy` ("This group exists already" `isInfixOf`)
+            first' <- groupOf w "anna"
+            last (lines shown) `shouldBe` first'
+            listed <- output w "anna" ["group", "list"]
+            length (lines listed) `shouldBe` 1
+            second <- create w "anna"
+            second `shouldNotBe` first'
+
+        it "never leaves a person with two places in a group by following what it says" $ withServer $ \w -> do
+            _ <- start w "anna" ["carla"]
+            choir <- groupOf w "anna"
+            club <- create w "anna"
+            asked <- request w "carla" club ["--introduce", choir]
+            old <- asker asked
+            let file = folderOf w </> "carla.file"
+                joining = ["join", "--server", address w, "--group", club]
+                restored home = done (typed w home "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+                usesTheMember home = do
+                    says w home ["group", "use", club] "You are a member of this group."
+                    says w home ["group", "use", club] "two places"
+                    shown <- output w home joining
+                    shown `shouldSatisfy` ("You are a member of this group already" `isInfixOf`)
+                    shown `shouldSatisfy` (not . ("reactivegas-request:" `isInfixOf`))
+                    listed <- output w home ["group", "list"]
+                    [l | l <- lines listed, club `isInfixOf` l] `shouldSatisfy` \case
+                        [one] -> "you are a member" `isInfixOf` one
+                        _ -> False
+            done (typed w "carla" "a b c" ["identity", "save", file]) "Your identity is in"
+            -- The server gave the place of who waits to somebody else
+            at <- reach (address w)
+            replicateM_ 250 (made (somebody at (Join (T.pack club))))
+            eventsOf w old `shouldReturn` 0
+            restored "tablet"
+            anew <- last . lines <$> output w "tablet" joining
+            new <- asker anew
+            new `shouldNotBe` old
+            -- The computer that asked first sends the new request, not its own
+            again <- last . lines <$> output w "carla" joining
+            asker again >>= (`shouldBe` new)
+            -- and the first identity is not brought back to the server
+            eventsOf w old `shouldReturn` 0
+            -- An admin who still has the first request lets the person in with it
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            says w "tablet" joining "You are a member of this group already"
+            says w "anna" ["group", "add", anew, "--yes"] "is a member"
+            restored "later"
+            for_ ["carla", "tablet", "later"] usesTheMember
+
+        it "takes a whole identifier typed by the person for that identifier, before any name" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            [first', second] <- for ["bruno", "carla"] $ \name -> do
+                member w name
+                _ <- request w name group []
+                identifier w name
+            refuses w "anna" ["name", first', second] "looks like an identifier"
+            refuses w "anna" ["group", "name", first'] "looks like an identifier"
+            -- a name that came from a file or from another device
+            let file = folderOf w </> "anna" </> "identity.json"
+            kept <- T.readFile file
+            let named = T.pack ("\"names\":{\"" <> first' <> "\":\"" <> second <> "\",")
+            T.length (T.replace "\"names\":{" named kept) `shouldSatisfy` (> T.length kept)
+            T.writeFile file (T.replace "\"names\":{}" (T.replace ",\"" "\"" named <> "}") kept)
+            _ <- output w "anna" ["group", "add", second, "--yes"]
+            says w "carla" ["group", "list"] "you are a member"
+            says w "bruno" ["group", "list"] "you are not a member"
+
+        it "says that the key was replaced, not that one is not in a group" $ withServer $ \w -> do
+            member w "anna"
+            club <- create w "anna"
+            member w "carla"
+            _ <- request w "carla" club []
+            member w "dora"
+            createStopped w "dora"
+            theirs <- groupOf w "dora"
+            let joining group = ["join", "--server", address w, "--group", group]
+                loaded who home = do
+                    let file = folderOf w </> (home <> ".file")
+                    done (typed w who "a b c" ["identity", "save", file]) "Your identity is in"
+                    done (typed w home "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+                replaced home args = do
+                    (code, out, err) <- command w home args
+                    (code, out <> err) `shouldSatisfy` \(c, said) ->
+                        c == ExitFailure 1 && "it was replaced on another computer" `isInfixOf` said
+                    err `shouldSatisfy` (not . ("not in it" `isInfixOf`))
+                    err `shouldSatisfy` (not . ("is not created" `isInfixOf`))
+            loaded "anna" "phone"
+            loaded "carla" "laptop"
+            loaded "carla" "bare"
+            _ <- request w "laptop" club []
+            loaded "dora" "other"
+            says w "anna" ["new-key"] "replaced"
+            says w "carla" ["new-key"] "replaced"
+            says w "other" ["new-key"] "replaced"
+            replaced "phone" (joining club)
+            replaced "laptop" (joining club)
+            replaced "bare" (joining club)
+            replaced "dora" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+            replaced "dora" (joining theirs)
+            listed <- output w "dora" ["group", "list"]
+            listed `shouldSatisfy` (not . ("not created" `isInfixOf`))
+
+        it "writes the periods of the rules in full" $ withServer $ \w -> do
+            member w "anna"
+            says w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "1501m", "--wait", "1441m"] "The group exists"
+            says w "anna" ["group", "show"] "silent after 1 day 1 hour 1 minute without signing"
+            says w "anna" ["group", "show"] "waits 1 day 1 minute from the first signature"
+
         it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
             manager <- Http.newManager Http.defaultManagerSettings
             let answered path body = do
@@ -2026,6 +2141,28 @@ createStopped w who = do
             program <- programAt (later w) ["--home", folderOf w </> who, "group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
             withCreateProcess program{std_out = CreatePipe, std_err = CreatePipe} $ \_ _ _ running -> do
                 timeout 60000000 (takeMVar recorded) >>= maybe (fail "the group was never sent") pure
+                terminateProcess running
+                _ <- waitForProcess running
+                putMVar release ()
+
+{- | Ask for a group, and stop the program at the first reading of its list that
+comes after it asked about the group: it has not told of it yet.
+-}
+createUntold :: World -> String -> IO ()
+createUntold w who = do
+    reached <- newEmptyMVar
+    release <- newEmptyMVar
+    asked <- newMVar False
+    let seen req = do
+            let path = rawPathInfo req
+            when (path == "/actions" || "/groups" `B.isPrefixOf` path) $ () <$ swapMVar asked True
+            after <- readMVar asked
+            when (after && "/lists" `B.isPrefixOf` path) $ putMVar reached () *> takeMVar release
+    through w (const (pure False)) seen (const (pure ())) $ \there ->
+        movedTo w who there $ do
+            program <- programAt (later w) ["--home", folderOf w </> who, "group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+            withCreateProcess program{std_out = CreatePipe, std_err = CreatePipe} $ \_ _ _ running -> do
+                timeout 60000000 (takeMVar reached) >>= maybe (fail "the list was never read") pure
                 terminateProcess running
                 _ <- waitForProcess running
                 putMVar release ()

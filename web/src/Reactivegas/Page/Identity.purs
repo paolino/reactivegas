@@ -315,7 +315,7 @@ openHere seenIn what = do
     if p.server /= server then pure (Tuple kept Nothing)
     else
       Server.signIn what.secrets
-        { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
+        { server: p.server, group: p.group, identity: p.identity, tag: p.tag, replaces: p.replaces, pending: Nothing }
         <#> \answer -> Tuple (if notHere answer then kept else p) (Just answer)
   let
     places = map fst asked

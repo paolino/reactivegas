@@ -39,6 +39,7 @@ module Reactivegas.Page.State
   , start
   , stored
   , synced
+  , told
   , working
   ) where
 
@@ -55,6 +56,7 @@ import Data.String as String
 import Data.Traversable (for)
 import Data.Tuple (Tuple(..), snd)
 import Effect.Aff.Class (class MonadAff, liftAff)
+import Effect (Effect)
 import Effect.Class (liftEffect)
 import Foreign.Object (Object)
 import Foreign.Object as Object
@@ -435,6 +437,9 @@ refresh = do
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
           H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
+          -- however it was opened, the group is on show
+          liftEffect (told entry)
+          when (entry.identity == entry.group) (H.modify_ _ { founding = Nothing })
           when (isJust (entry.pending >>= _.request)) do
             liftEffect (Home.keep entry { pending = Nothing })
             -- in the group, that the request left is no news
@@ -550,6 +555,7 @@ founder = do
               , group: made.identity
               , identity: made.identity
               , tag
+              , replaces: Nothing
               , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing, sent: false }
               }
           keep "founder" (encodeJson entry)
@@ -585,10 +591,19 @@ lookForFounding = do
 madeBefore :: forall o m. MonadAff m => Entry -> Loaded -> Handler o m
 madeBefore entry l = do
   liftEffect (Home.keep entry { pending = Nothing })
-  liftEffect (Browser.save "founder" "")
   H.modify_ _ { founding = Nothing }
   synced
   say \w -> String.joinWith " " ([ w.done.groupThere ] <> Tell.settingsText w l.view.rules.config)
+  -- the last thing done: closed before it, the same group is given again
+  liftEffect (told entry)
+
+-- | Who made this identity to create a group has been told of the group: the
+-- | next one is created with another.
+told :: Entry -> Effect Unit
+told entry = do
+  kept <- Browser.load "founder"
+  let made = kept >>= (hush <<< parsed) :: Maybe Entry
+  when (map _.identity made == Just entry.identity) $ Browser.save "founder" ""
 
 -- | Whether there is a copy on the server.
 lookForCopy :: forall o m. MonadAff m => Handler o m

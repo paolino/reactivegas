@@ -290,6 +290,8 @@ announce at who keys event = do
     after <- signIn at who keys >>= either (pure . Left) ownHistory
     pure $ case (sent, after) of
         (_, Right kel) | holdsEvent (eventDigest (Keri.event event)) kel -> Right ()
+        -- There already, and these keys do not sign for it: they were replaced
+        (Left (Refused "alreadyHosted" _), Left old@(Refused "notProven" _)) -> Left old
         (Left e, _) -> Left e
         (_, Left e) -> Left e
         _ -> Left (NotBelievable "it does not show the key it accepted")

@@ -15,6 +15,8 @@ import Data.Argonaut.Encode ((:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Maybe (Maybe(..), maybe)
+import Data.Traversable (for, for_)
+import Data.Tuple (Tuple(..), fst, snd)
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Reactivegas.Browser as Browser
@@ -68,10 +70,14 @@ sync = go 5
         let
           newest = found >>= \f -> if f.at == 0 then Just f.listed else Nothing
           same = maybe (Array.null merged) (\f -> f.at == 0 && merged == theirs) found
-        if same then pure (Right unit)
-        else write now server merged (maybe 0.0 _.time newest) >>= case _ of
+        liftEffect Home.giveUp
+        written <-
+          if same then pure (Right unit)
+          else write now server merged (maybe 0.0 _.time newest)
+        case written of
           Left { error: "olderChange" } | tries > 1 -> go (tries - 1)
-          r -> pure r
+          Left t -> pure (Left t)
+          Right _ -> Right <$> arrange
 
   opened :: Array String -> Maybe { at :: Int, listed :: Listed } -> Aff (Either Trouble (Array Place))
   opened secrets = case _ of
@@ -100,6 +106,35 @@ sync = go 5
           (Array.head (Home.here server home))
         map (map (const unit))
           (request (Browser.postAs (maybe "" _.session writer) "/lists" (stringify change)))
+
+-- | Where one has two places in a group, put the one to use first. The server
+-- | says which is a member; it stays as it was if it does not answer for each.
+arrange :: Aff Unit
+arrange = do
+  server <- liftEffect Browser.origin
+  home <- liftEffect Home.read
+  let
+    mine = Home.here server home
+    places = map (\one -> Array.filter (\e -> e.group == one.group) mine) (Array.nubByEq (\a b -> a.group == b.group) mine)
+  for_ (Array.filter (\p -> Array.length p > 1) places) \several -> do
+    stands <- for several \e -> Tuple e.identity <$> standing home.secrets e
+    when (Array.all (definite <<< snd) stands) do
+      used <-
+        ask
+          ( "ask" := "use"
+              ~> "places" := map Home.place several
+              ~> "members" := map fst (Array.filter (\s -> snd s == Member) stands)
+              ~> jsonEmptyObject
+          )
+          >>>= (pure <<< decoded)
+      case used of
+        Right ({ identity } :: { identity :: String }) -> liftEffect (Home.prefer identity)
+        Left _ -> pure unit
+  where
+  -- keys the server does not take for one of them are no member's
+  definite = case _ of
+    Unknown t -> t.error == wrongKeys.error
+    _ -> true
 
 -- | What one is in a group.
 data Standing = Member | NotMember | Unsent | Unknown Trouble

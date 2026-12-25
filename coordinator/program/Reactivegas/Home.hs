@@ -100,7 +100,7 @@ readHome folder = do
     one :: Value -> Parser Mine
     one = withObject "identity in a group" $ \o ->
         Mine
-            <$> (GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag")
+            <$> (GroupIdentity <$> o .: "server" <*> o .: "group" <*> o .: "identity" <*> o .: "tag" <*> o .:? "replaces")
             <*> o .:? "request"
             <*> o .:? "founding" .!= False
             <*> o .:? "unsent" .!= False
@@ -148,12 +148,13 @@ writeHome folder Home{address, secrets, mine, inUse, names} = do
     renameFile temporary (file folder)
   where
     temporary = file folder <> ".new"
-    one Mine{held = GroupIdentity{server, group, identity, tag}, request, founding, unsent} =
+    one Mine{held = GroupIdentity{server, group, identity, tag, replaces}, request, founding, unsent} =
         object
             [ "server" .= server
             , "group" .= group
             , "identity" .= identity
             , "tag" .= tag
+            , "replaces" .= replaces
             , "request" .= request
             , "founding" .= founding
             , "unsent" .= unsent

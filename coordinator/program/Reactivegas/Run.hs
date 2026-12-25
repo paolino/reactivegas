@@ -19,7 +19,7 @@ module Reactivegas.Run (
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
-import Control.Monad (forM, guard, unless, when, (>=>))
+import Control.Monad (foldM, forM, guard, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
@@ -27,10 +27,10 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
 import Data.Foldable (foldl', for_)
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
-import Data.List (find, nub)
+import Data.List (find, nub, nubBy)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
+import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe, mapMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T
@@ -67,7 +67,7 @@ import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recov
 import Reactivegas.Home (Home (..), Mine (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent, encodeMoney)
-import Reactivegas.Locked (GroupIdentity (..), Kept (Kept), Opener (place), lock, movedTo, open, openList, opener, seal, sealList, signChange, signListChange, together, unlock)
+import Reactivegas.Locked (GroupIdentity (..), Kept (Kept), Opener (place), lock, movedTo, open, openList, opener, placeToUse, seal, sealList, signChange, signListChange, together, unlock)
 import Reactivegas.Locked qualified as Locked
 import Reactivegas.Memory qualified as Memory
 import Reactivegas.Money (
@@ -111,7 +111,7 @@ import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
-import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, isEOF, openBinaryTempFile, stderr, stdin)
+import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, isEOF, openBinaryTempFile, stderr, stdin, stdout)
 import System.IO.Error (isAlreadyExistsError)
 import System.Posix.Files (createLink)
 
@@ -325,7 +325,7 @@ sync folder server = go (5 :: Int)
             Right (theirs, newestList) -> do
                 let here = [g{Locked.server = server} | g <- theirs]
                     others = [g | g <- here, identity g `notElem` map (identity . held) (mine h)]
-                h' <- keep folder $ \k -> foldl (flip remember) k [Mine g Nothing False False | g <- others]
+                h' <- keep folder $ \k -> givenUp (foldl (flip remember) k [Mine g Nothing False False | g <- others])
                 -- An identity the server does not have is nobody else's business yet
                 let onIt = [held m | m <- mine h', Locked.server (held m) == server, not (unsent m)]
                     merged = together here onIt
@@ -375,11 +375,20 @@ sync folder server = go (5 :: Int)
         let by = listToMaybe [session a | Right a <- writer]
         changeList to by (signListChange newest time after sealed)
 
+{- | A place another was made in place of keeps no request: signing in never
+takes it a waiting place again, and nothing sends it.
+-}
+givenUp :: Home -> Home
+givenUp h =
+    h{mine = [if identity (held m) `elem` replaced then m{request = Nothing} else m | m <- mine h]}
+  where
+    replaced = mapMaybe (Locked.replaces . held) (mine h)
+
 -- | The same, going on without it: the command itself does not depend on it.
 synced :: FilePath -> Text -> IO Home
 synced folder server =
     sync folder server >>= \case
-        Right h -> pure h
+        Right _ -> arrange folder server
         Left e -> do
             T.hPutStrLn stderr ("The list of your groups on the server could not be brought up to date (" <> told e <> "). Run this again later: reactivegas group list")
             known folder
@@ -413,8 +422,8 @@ askToJoin folder server gid introduce = do
     unless (isIdentifier gid) $ stop (sentenceFor (ownName NotAnIdentifier) "" <> " (" <> ownName NotAnIdentifier <> ")")
     _ <- ensureHome folder server
     h <- synced folder server
-    case find ((== gid) . group . held) (mine h) of
-        Nothing -> newAsking h >>= sendAsking
+    case find (\m -> group (held m) == gid && Locked.server (held m) == server) (mine h) <|> find ((== gid) . group . held) (mine h) of
+        Nothing -> newAsking Nothing h >>= sendAsking
         Just found -> do
             -- What did not reach the server is finished by the next time
             let m = found{held = (held found){Locked.server = server}}
@@ -444,6 +453,8 @@ askToJoin folder server gid introduce = do
         -- As with a group created: in use only if there is no other
         now' <- keep folder $ \k -> (remember m{unsent = False, request = Just (writeRequest asked)} k){inUse = inUse k <|> Just gid}
         _ <- synced folder server
+        kept' <- known folder
+        saysTwo kept' m "asks with this one"
         T.putStrLn "Send this request to an admin of the group, who adds you with: reactivegas group add REQUEST"
         unless (inUse now' == Just gid) . T.putStrLn $
             "Once you are added, work in it with: reactivegas group use " <> gid
@@ -452,14 +463,19 @@ askToJoin folder server gid introduce = do
         now' <- keep folder $ \k -> (remember m{unsent = False} k){inUse = inUse k <|> Just gid}
         _ <- synced folder (Locked.server (held m))
         T.putStrLn ("You are a member of this group already, " <> groupCalled h gid <> ": there is nothing to send.")
+        saysTwo h m "uses the one that is a member"
         unless (inUse now' == Just gid) . T.putStrLn $
             "Work in it with: reactivegas group use " <> gid
     -- The request of an identity that is here already. A file or a copy of it
     -- does not hold the request: it is written again.
     askingAgain h m signed'
         -- Only a create can tell whether the group was made
-        | founding m = stop "You made this identity to create a group, and are not in it: run reactivegas group create, which says what became of it."
+        | founding m && isJust signed' = stop "You made this identity to create a group, and are not in it: run reactivegas group create, which says what became of it."
+        | founding m && unsent m = stop "You made this identity to create a group: run reactivegas group create, which says what became of it."
+        | founding m = wrongKeys
         | Just text <- request m = (m,) <$> either stop pure (readRequest text)
+        -- Who founded it and does not sign in was not told anything of it
+        | gid == identity (held m) && isNothing signed' = wrongKeys
         | gid == identity (held m) =
             stop ("You founded this group and are not in it. Ask an admin to add you back: reactivegas group add " <> identity (held m))
         | Just a <- signed' = do
@@ -473,15 +489,17 @@ askToJoin folder server gid introduce = do
             -- With none of the identities here taken, the keys are old
             others <- forM [o | o <- mine h, Locked.server (held o) == server, identity (held o) /= identity (held m)] (signedIn h)
             when (null (rights others)) wrongKeys
-            _ <- keep folder (forget m)
+            -- Kept, and not sent again: an admin who has its request can
+            -- still let it in
+            _ <- keep folder (remember m{request = Nothing})
             T.putStrLn "Your earlier request cannot be written again: the server no longer has it. So this is a new request, with a new identifier."
-            known folder >>= newAsking
+            known folder >>= newAsking (Just (identity (held m)))
     -- The first event of an identity nothing introduces, as it was made
     plain h Mine{held} =
         find
             ((== identity held) . eventPrefix . Keri.event)
             (catMaybes [identityFor (Join gid) Nothing (take n (secrets h)) (tag held) | n <- [length (secrets h), length (secrets h) - 1 .. 1]])
-    newAsking h = do
+    newAsking old h = do
         tag <- random
         vouching <- forM introduce $ \there -> do
             theirs <- oneOf h [m | m <- mine h, Locked.server (held m) == server] there
@@ -490,7 +508,7 @@ askToJoin folder server gid introduce = do
             Vouching (group (held theirs)) kel (keys a) <$> random
         asked <-
             maybe wrongKeys pure (requestToJoin gid (secrets h) tag vouching)
-        let held' = GroupIdentity server gid (eventPrefix (Keri.event (requestEvent asked))) tag
+        let held' = GroupIdentity server gid (eventPrefix (Keri.event (requestEvent asked))) tag old
             m = Mine held' (Just (writeRequest asked)) False True
         -- Saved first: an identity the server knows is never lost here
         _ <- keep folder (myself m . remember m)
@@ -499,14 +517,56 @@ askToJoin folder server gid introduce = do
 -- | One of these groups of the person, by identifier, name or start.
 oneOf :: Home -> [Mine] -> Text -> IO Mine
 oneOf h among which =
-    case filter fits among of
+    -- Two places in one group are one group: the first is the one used
+    case nubBy samePlace (if null exact then filter fits among else exact) of
         [m] -> pure m
         [] -> stop ("You have no identity for a group " <> which <> " here. See: reactivegas group list")
         _ -> stop (which <> " fits more than one of your groups; write more letters.")
   where
+    exact = filter ((== which) . group . held) among
     fits m =
         let g = group (held m)
-         in g == which || Map.lookup (groupKey g) (names h) == Just which || which `T.isPrefixOf` g
+         in Map.lookup (groupKey g) (names h) == Just which || which `T.isPrefixOf` g
+
+-- | Two identities of the person for one group of one server.
+samePlace :: Mine -> Mine -> Bool
+samePlace a b = group (held a) == group (held b) && Locked.server (held a) == Locked.server (held b)
+
+{- | Where the person has two places in a group, put the one to use before the
+others: every command takes the first. Asked of the server, and left as it is
+if it does not answer for each.
+-}
+arrange :: FilePath -> Text -> IO Home
+arrange folder server = do
+    h <- known folder
+    let onIt = [m | m <- mine h, Locked.server (held m) == server]
+        several = [places | m <- nubBy samePlace onIt, let places = filter (samePlace m) onIt, length places > 1]
+    foldM (settled h) h several
+  where
+    settled h now' places = do
+        stands <- forM places $ \m -> (,) (identity (held m)) <$> standsIn h m
+        case (mapM snd stands, placeToUse (\i -> lookup i stands == Just (Just True)) (map held places)) of
+            (Just _, Just use) | Just m <- find ((== identity use) . identity . held) places -> keep folder (first' m)
+            _ -> pure now'
+    -- A member, not one, or no saying
+    standsIn h m =
+        signedIn h m >>= \case
+            Left (Refused "notProven" _) -> pure (Just False)
+            Left _ -> pure Nothing
+            Right a ->
+                look a >>= \case
+                    Right _ -> pure (Just True)
+                    Left (Refused "notAMember" _) -> pure (Just False)
+                    Left _ -> pure Nothing
+    first' m k =
+        let (before, after) = break (samePlace m) (mine k)
+         in k{mine = before <> (m : filter ((/= identity (held m)) . identity . held) after)}
+
+-- | Say which of two places in a group is the one used.
+saysTwo :: Home -> Mine -> Text -> IO ()
+saysTwo h m how =
+    when (length (filter (samePlace m) (mine h)) > 1) $
+        T.putStrLn ("You have two places in this group: this computer " <> how <> ", " <> T.take 10 (identity (held m)) <> ".")
 
 -- --------------------------------------------------------
 -- Replacing the keys
@@ -698,7 +758,7 @@ settle folder server (Kept theirSecrets theirGroups theirNames) = do
         pure ()
     h <- synced folder server
     T.putStrLn "Your identity is here."
-    for_ (mine h) $ \m ->
+    for_ (nubBy samePlace (mine h)) $ \m ->
         T.putStrLn ("  group " <> groupCalled h (group (held m)) <> "  you are " <> identity (held m))
     -- Saved while a key was being replaced, it may sign and not replace
     histories' <- rights <$> mapM ownHistory opened
@@ -987,8 +1047,10 @@ send a tried time seen payload = do
 
 -- | A name the user gave, or the first letters of an identifier.
 resolve :: Home -> [Text] -> Text -> IO Text
-resolve h candidates who =
-    case filter (`elem` candidates) (Map.keys (Map.filter (== who) (names h))) of
+resolve h candidates who
+    | isIdentifier who =
+        if who `elem` candidates then pure who else stop ("Nobody here is called " <> who <> ".")
+    | otherwise = case filter (`elem` candidates) (Map.keys (Map.filter (== who) (names h))) of
         [i] -> pure i
         _ -> case filter (who `T.isPrefixOf`) candidates of
             [i] -> pure i
@@ -1007,11 +1069,18 @@ groupKey = ("group " <>)
 groupCalled :: Home -> Text -> Text
 groupCalled h g = Map.findWithDefault (T.take 10 g) (groupKey g) (names h)
 
+-- | An identifier typed later means that identifier: no name can stand for it.
+notAnIdentifier :: Text -> IO ()
+notAnIdentifier name =
+    when (isIdentifier name) $
+        stop (name <> " looks like an identifier: give a name that is something else.")
+
 somebody :: Home -> Seen -> Text -> IO Text
 somebody h seen = resolve h (Group.members (groupRoster (latest seen)))
 
 nameSomebody :: FilePath -> Text -> Text -> IO ()
 nameSomebody folder who name = do
+    notAnIdentifier name
     h <- known folder
     -- A whole identifier can be named before its owner is in the group
     i <-
@@ -1060,19 +1129,24 @@ inGroup folder h = \case
                 Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
                 stop "Look at the group with reactivegas group show, then run group go-on again."
     NameGroup name -> do
+        notAnIdentifier name
         m <- chosen h
         let g = group (held m)
         _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
         T.putStrLn (name <> " is the group " <> g)
     Create rules -> create folder h rules
     Use which -> do
-        m <- oneOf h (mine h) which
+        asked <- oneOf h (mine h) which
+        arranged <- arrange folder (Locked.server (held asked))
+        m <- oneOf arranged (mine arranged) which
         _ <- keep folder $ \k -> k{inUse = Just (group (held m)), address = Locked.server (held m)}
         signedIn h m >>= \case
             Left e -> stop (told e)
             Right a ->
                 look a >>= \case
-                    Right _ -> T.putStrLn "You are a member of this group."
+                    Right _ -> do
+                        T.putStrLn "You are a member of this group."
+                        saysTwo arranged m "uses the one that is a member"
                     Left (Refused "notAMember" _) -> T.putStrLn notIn
                     Left e -> stop (told e)
     Options.Add who yes -> do
@@ -1402,21 +1476,21 @@ listGroups folder h0 = do
     let why = \case
             Refused name detail -> sentenceFor name detail
             e -> told e
-    for_ (mine h) $ \m -> do
+    for_ (nubBy samePlace (mine h)) $ \m -> do
         standing <-
             signedIn h m >>= \case
                 Left (Refused "notProven" _)
-                    | founding m -> pure "not created yet: run group create again"
+                    | unsent m && founding m -> pure "not created yet: run group create again"
                     | unsent m -> pure "your request has not reached the server: ask again with join --group"
                 Left e
-                    | founding m -> pure ("not created yet: " <> why e)
+                    | founding m && unsent m -> pure ("not created yet: " <> why e)
                     | otherwise -> pure (told e)
                 Right a ->
                     look a >>= \case
                         Right Seen{lost = Nothing} -> pure "you are a member"
                         Right _ -> pure "you are a member; you had seen actions it no longer has: reactivegas group show"
                         Left (Refused "notAMember" _)
-                            | founding m -> pure "not created yet: run group create again"
+                            | founding m -> pure "not created yet, or you are no longer in it: run group create again"
                             | otherwise -> pure "you are not a member"
                         Left e -> pure (told e)
         let g = group (held m)
@@ -1438,15 +1512,17 @@ create folder h0 rules = do
             tag <- random
             event <- maybe (stop "There is no secret here.") pure (identityFor Found Nothing (secrets h) tag)
             let i = eventPrefix (Keri.event event)
-            pure (Mine (GroupIdentity server i i tag) Nothing True True)
+            pure (Mine (GroupIdentity server i i tag Nothing) Nothing True True)
     -- A group not created yet is in use only if there is no other
     _ <- keep folder $ \k -> (myself m (remember m k)){inUse = inUse k <|> Just (group (held m))}
     let i = identity (held m)
     to <- connect server
+    -- Whether an earlier try may have made the group
+    let reached = not (unsent m)
     -- The inception on the secrets of the time it was made
-    for_ (inceptionOf h m) (announce to i (keysOf h m) >=> either notMade pure)
+    for_ (inceptionOf h m) (announce to i (keysOf h m) >=> either (notMade reached) pure)
     _ <- keep folder (remember m{unsent = False})
-    a <- signedIn h m >>= either notMade pure
+    a <- signedIn h m >>= either (notMade reached) pure
     -- A create stopped before the answer leaves a group that is there
     look a >>= \case
         Right seen -> do
@@ -1455,6 +1531,7 @@ create folder h0 rules = do
             for_ (Report.rules (Group.config (latest seen))) (T.putStrLn . ("  " <>))
             T.putStrLn "To start another group, run group create again. Its identifier, for those you add:"
             T.putStrLn i
+            toldOf m
         Left (Refused "notAMember" _) -> do
             sayElectionTime rules
             moment <- now
@@ -1471,15 +1548,25 @@ create folder h0 rules = do
             inIt m
             T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
             T.putStrLn i
+            toldOf m
         Left e -> stop (told e)
   where
     inIt m = do
-        _ <- keep folder $ \k -> (remember m{founding = False, unsent = False} k){inUse = Just (identity (held m))}
+        _ <- keep folder $ \k -> (remember m{unsent = False} k){inUse = Just (identity (held m))}
         _ <- synced folder (address h0)
         pure ()
-    notMade :: Problem -> IO a
-    notMade e =
-        stop ("The group is not created. " <> told e <> " When that is put right, run group create again: it uses the same identifier.")
+    -- The last thing done: stopped before it, the same command again tells of
+    -- the same group
+    toldOf m = do
+        hFlush stdout
+        _ <- keep folder (remember m{founding = False, unsent = False})
+        pure ()
+    notMade :: Bool -> Problem -> IO a
+    notMade reached e = stop $ case e of
+        Refused "notProven" _ -> told e
+        _
+            | reached -> "Nothing was done now. " <> told e <> " Run group create again later: it uses the same identifier."
+            | otherwise -> "The group is not created. " <> told e <> " When that is put right, run group create again: it uses the same identifier."
 
 -- | The first event of a founder's identity, as it was made.
 inceptionOf :: Home -> Mine -> Maybe SignedEvent
@@ -1512,7 +1599,7 @@ add folder h a who yes = do
                 -- names them
                 let people = Map.filterWithKey (\k _ -> not ("group " `T.isPrefixOf` k)) (names h)
                     i = case Map.keys (Map.filter (== who) people) of
-                        [one] -> one
+                        [one] | not (isIdentifier who) -> one
                         _ -> who
                 unless (isIdentifier i) $
                     stop "Nobody with this identifier has asked to join this group. They ask with: reactivegas join --server URL --group GROUP"

@@ -138,9 +138,12 @@ Members appear by the first letters of their identifier. Press a member's line t
 give them a name that only you see, with **Save**; the group takes a name of your
 own in the same way, under **This group**.
 
-If the page closed before the group showed, press **Create the group** again: when
-the group had been made, it opens with the rules it was made with, and says them.
-The next time, **Create the group** starts another.
+If the page closed before the group showed, open it again. A group that was made is
+listed under **Your groups**: press **Open**. Where anybody may start a group,
+pressing **Create the group** again opens that same group, whatever you choose this
+time, and says the rules it has. Where a new group needs a permission, the page
+says at once that the group was made, and its letter asks for a new one. After you
+have seen the group, **Create the group** starts another.
 
 ### Bring people in
 
@@ -288,9 +291,9 @@ The last line that `group create` prints is the group's identifier. Who wants to
 join asks with it, and gets a request to send to an admin: it is the last line the
 command prints.
 
-If `group create` is stopped before it answers, run it again: when the group was
-made, it says so and shows the rules it was made with, which are the ones in force.
-The next `group create` then starts another group.
+If `group create` is stopped before it prints the identifier, run it again: when
+the group was made, it says so and shows the rules it was made with, which are the
+ones in force. The next `group create` then starts another group.
 
 ```console
 $ bruno_asks=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
@@ -801,7 +804,9 @@ others: the groups you joined after you saved the file are on the server's list.
 A file saved while you were still waiting to be added does not hold your request:
 `join --server URL --group GROUP` writes it again. When the server has given your
 place to somebody else and you had said who you are in another group, it cannot be
-written again: the command says so and makes a new request.
+written again: the command says so and makes a new request. Send that one. It takes
+the place of the first on all your devices; if an admin lets you in with either,
+that is the one they use.
 
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the

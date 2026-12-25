@@ -143,9 +143,13 @@ I membri compaiono con le prime lettere del loro identificativo. Premi la riga d
 membro per dargli un nome che vedi solo tu, con **Salva**; al gruppo si dà un nome
 tuo allo stesso modo, sotto **Questo gruppo**.
 
-Se la pagina si è chiusa prima di mostrare il gruppo, premi di nuovo **Crea il
-gruppo**: quando il gruppo era stato creato, si apre con le regole con cui è nato, e
-le dice. La volta dopo, **Crea il gruppo** ne avvia un altro.
+Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
+è nella lista **I tuoi gruppi**: premi **Apri**. Dove chiunque può creare un gruppo,
+premendo di nuovo **Crea il gruppo** si apre quello stesso gruppo, qualunque cosa tu
+scelga questa volta, e la pagina dice le regole che ha. Dove per un gruppo nuovo
+serve un permesso, la pagina dice subito che il gruppo è stato creato, e la sua
+lettera ne chiede uno nuovo. Dopo che hai visto il gruppo, **Crea il gruppo** ne
+avvia un altro.
 
 ### Far entrare le persone
 
@@ -296,9 +300,9 @@ L'ultima riga che `group create` stampa è l'identificativo del gruppo. Chi vuol
 entrare lo chiede con quello, e riceve una richiesta da mandare a un responsabile:
 è l'ultima riga che il comando stampa.
 
-Se `group create` viene interrotto prima della risposta, ripetilo: quando il gruppo
-era stato creato, lo dice e mostra le regole con cui è nato, che sono quelle in
-vigore. Il `group create` successivo avvia un altro gruppo.
+Se `group create` viene interrotto prima di stampare l'identificativo, ripetilo:
+quando il gruppo era stato creato, lo dice e mostra le regole con cui è nato, che
+sono quelle in vigore. Il `group create` successivo avvia un altro gruppo.
 
 ```console
 $ bruno_chiede=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
@@ -818,7 +822,9 @@ server.
 Un file salvato mentre aspettavi ancora di essere aggiunto non contiene la tua
 richiesta: `join --server URL --group GRUPPO` la scrive di nuovo. Quando il server ha
 dato il tuo posto a un altro e tu avevi detto chi sei in un altro gruppo, non si può
-riscrivere: il comando lo dice e prepara una richiesta nuova.
+riscrivere: il comando lo dice e prepara una richiesta nuova. Manda quella. Prende il
+posto della prima su tutti i tuoi dispositivi; se un responsabile ti fa entrare con
+l'una o con l'altra, è quella che usano.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un

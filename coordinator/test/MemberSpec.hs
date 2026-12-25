@@ -190,7 +190,7 @@ main = hspec $ do
             checkIntroduction choirKel members (Request choir there (Just i)) `shouldBe` Left NotOfThisRequest
 
     describe "what a person keeps" $ do
-        let groups = [GroupIdentity "here" "group one" "identity one" "aa", GroupIdentity "here" "group two" "identity two" "bb"]
+        let groups = [GroupIdentity "here" "group one" "identity one" "aa" Nothing, GroupIdentity "here" "group two" "identity two" "bb" Nothing]
             kept = Kept{secrets = anna, identities = groups, names = mempty}
         it "is locked in a file that opens with its password, and with no other" $ do
             let file = fromJust (lock (BS.replicate 16 1) (BS.replicate 24 2) pass kept)
@@ -216,11 +216,24 @@ main = hspec $ do
             listPlace s `shouldNotBe` listPlace ((secretOf 2))
             T.isInfixOf "group one" sealed `shouldBe` False
         it "keeps every group when two lists are put together" $
-            together groups [GroupIdentity "there" "group three" "identity three" "cc", GroupIdentity "moved" "group one" "identity one" "aa"]
-                `shouldBe` groups <> [GroupIdentity "there" "group three" "identity three" "cc"]
+            together groups [GroupIdentity "there" "group three" "identity three" "cc" Nothing, GroupIdentity "moved" "group one" "identity one" "aa" Nothing]
+                `shouldBe` groups <> [GroupIdentity "there" "group three" "identity three" "cc" Nothing]
         it "takes the address given for the one server its groups are on" $ do
-            movedTo "now" groups `shouldBe` [GroupIdentity "now" "group one" "identity one" "aa", GroupIdentity "now" "group two" "identity two" "bb"]
-            let two = [GroupIdentity "here" "group one" "identity one" "aa", GroupIdentity "there" "group two" "identity two" "bb"]
+            let places = [GroupIdentity "here" "club" "first" "aa" Nothing, GroupIdentity "here" "club" "second" "bb" (Just "first"), GroupIdentity "here" "club" "third" "cc" Nothing]
+                used members = identity <$> placeToUse (`elem` members) (take 2 places)
+            -- a member, whichever was made first; else the one not given up
+            (used ["first"], used ["second"], used []) `shouldBe` (Just "first", Just "second", Just "second")
+            identity <$> placeToUse (const False) (reverse (take 2 places)) `shouldBe` Just "second"
+            -- the one chosen is put first where it is kept, and stays chosen:
+            -- a person is never shown one request and then the other
+            let apart = take 1 places <> drop 2 places
+                once = fromJust (placeToUse (const False) apart)
+            placeToUse (const False) (once : filter (/= once) apart) `shouldBe` Just once
+            identity <$> placeToUse (const False) places `shouldBe` Just "second"
+            let asked' = pageAnswer [("ask", "use"), ("places", toJSON (take 2 places)), ("members", toJSON ["first" :: String])]
+            (field "identity" =<< field "ok" asked') `shouldBe` Just (String "first")
+            movedTo "now" groups `shouldBe` [GroupIdentity "now" "group one" "identity one" "aa" Nothing, GroupIdentity "now" "group two" "identity two" "bb" Nothing]
+            let two = [GroupIdentity "here" "group one" "identity one" "aa" Nothing, GroupIdentity "there" "group two" "identity two" "bb" Nothing]
             movedTo "now" two `shouldBe` two
 
     describe "a change of a copy on the server" $ do
