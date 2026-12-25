@@ -120,5 +120,20 @@ async (page, words, sweeping, loader) => {
       check((await p.getByRole("button").count()) === 0, "a browser " + which + " is offered something to press");
       await context.close();
     }
+
+  // WebKit now and then cannot read back what was put together in the browser:
+  // the rules' answers must not depend on it
+  const unread = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB" });
+  unread.setDefaultTimeout(8000);
+  await unread.addInitScript(() => (Blob.prototype.text = () =>
+    Promise.reject(new DOMException("The I/O read operation failed.", "NotReadableError"))));
+  const reader = await unread.newPage();
+  await reader.goto(url);
+  await reader.getByRole("button", { name: en.join.button }).click();
+  await reader.getByRole("heading", { name: en.identity.title, exact: true }).waitFor();
+  await reader.locator(".busy").waitFor({ state: "detached" });
+  const alerts = await reader.getByRole("alert").allInnerTexts();
+  check(alerts.length === 0, "where nothing can be read back the page says: " + alerts.join(" "));
+  await unread.close();
   return "the browser's language, a switch that is remembered, every sentence in both, and a browser that cannot is told";
 }

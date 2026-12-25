@@ -93,7 +93,16 @@ const run = async (question) => {
   }
   const instance = await WebAssembly.instantiate(module, imports);
   memory = instance.exports.memory;
-  const text = (parts) => new Blob(parts).text();
+  // put together and decoded here: WebKit now and then fails to read back a Blob
+  const text = (parts) => {
+    const whole = new Uint8Array(parts.reduce((size, part) => size + part.length, 0));
+    let at = 0;
+    for (const part of parts) {
+      whole.set(part, at);
+      at += part.length;
+    }
+    return new TextDecoder().decode(whole);
+  };
   try {
     instance.exports._start();
   } catch (e) {
