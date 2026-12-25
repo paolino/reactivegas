@@ -259,12 +259,22 @@ async (page, people, T) => {
   const first = await found(gino), second = await found(ida);
   await must("who one is recognised by goes with another invitation", async () => {
     const recognised = carla.p.locator("select[name=introduce]");
+    const unfold = async () => {
+      const line = carla.p.getByText(T.invite.recognised, { exact: true });
+      await line.waitFor(short);
+      if (!(await recognised.isVisible())) await line.click(short);
+    };
     await tap(carla, first);
-    await carla.p.getByText(T.invite.recognised, { exact: true }).click(short);
+    await unfold();
     await recognised.selectOption({ index: 1 }, short);
     await tap(carla, second);
-    await carla.p.getByText(T.invite.recognised, { exact: true }).click(short);
+    await unfold();
     check((await recognised.inputValue(short)) === "", "it is chosen already");
+    // nor with a group asked for by its identifier, once that one is closed
+    await recognised.selectOption({ index: 1 }, short);
+    await carla.p.getByRole("button", { name: T.groups.title, exact: true }).click(short);
+    await carla.p.locator("input[name=join-group]").waitFor(short);
+    check((await recognised.inputValue(short)) === "", "it is chosen already for a group asked for by its identifier");
   });
 
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));

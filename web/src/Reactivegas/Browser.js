@@ -150,12 +150,19 @@ export const persist = () => {
 const HANDS_OFF = 3000, EVERY = 20000, THOROUGH = 600000;
 let touched = 0, looked = 0;
 export const still = () => Date.now() - touched >= HANDS_OFF;
-// A finger already on its way down would land on what has just arrived: for a
-// moment nothing can be pressed. What is typed goes on.
+// A finger already on its way down would press what has just arrived, and Enter
+// too: for a moment nothing can be pressed. What is typed goes on.
+let settling = 0;
 export const settle = () => {
+  settling = Date.now() + 700;
   document.body.style.pointerEvents = "none";
   setTimeout(() => { document.body.style.pointerEvents = ""; }, 700);
 };
+addEventListener("click", (e) => {
+  if (Date.now() >= settling) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
 // What was found could not be shown now: look again as soon as nobody is busy.
 export const soon = () => { looked = 0; };
 export const whileSeen = (look) => () => {
