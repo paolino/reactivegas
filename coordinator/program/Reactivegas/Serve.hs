@@ -30,7 +30,7 @@ import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssM
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (onlyFounders, withFounders)
-import Reactivegas.Limits (largest, upTo)
+import Reactivegas.Limits (largest, largestStep, upTo)
 import Reactivegas.Proof (sayWhy)
 import System.Directory (doesFileExist, makeAbsolute)
 import System.Environment (getExecutablePath)
@@ -58,6 +58,7 @@ serve port listen db web contact given = do
         -- A copy of a group is measured where it is let in
         small app req
             | requestMethod req == "POST" && pathInfo req == ["groups"] = app req
+            | pathInfo req == ["kel"] = upTo largestStep app req
             | otherwise = upTo largest app req
         -- A browser and the commands leave port 80 out
         loopback =

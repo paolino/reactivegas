@@ -30,6 +30,12 @@ let
         ${kelgroups}
         ${keri-hs}
     '';
+    # A journey puts the clock forward
+    modules = [
+      {
+        packages.reactivegas-coordinator.components.tests.journey.build-tools = [ pkgs.libfaketime ];
+      }
+    ];
     shell = {
       withHoogle = false;
       tools = {
@@ -41,6 +47,7 @@ let
       buildInputs = with pkgs; [
         esbuild
         just
+        libfaketime
         nixfmt-classic
         nodejs_20
         purs

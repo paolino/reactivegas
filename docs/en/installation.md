@@ -201,7 +201,9 @@ server is gone and whose admins did not move it starts only with
 `reactivegas recover`, which you run yourself.
 
 A request to the server can be of 256 kilobytes at most, which leaves room for a
-group of about a thousand members, and the file of a group that moves in of 64 megabytes: a web server in front must let that through, as
+group of about a thousand members. A step of somebody's identity can be of 8
+kilobytes, and the file of a group that moves in of 64 megabytes: a web server in
+front must let that through, as
 `client_max_body_size` does in the file for nginx. Each identity has one locked copy
 at most. For people who never signed anything in a group the server keeps 1000 copies and 1000 lists of
 groups, and one identity starts at most 50 lists: none of these is ever deleted, since a copy may be

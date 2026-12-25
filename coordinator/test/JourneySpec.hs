@@ -37,9 +37,10 @@ import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Identity (Purpose (..), newSecret, readSecret)
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
-import System.Directory (copyFile, createDirectory, getModificationTime, listDirectory, setModificationTime)
+import System.Directory (copyFile, createDirectory, findExecutable, getModificationTime, listDirectory, setModificationTime)
+import System.Environment (getEnvironment)
 import System.Exit (ExitCode (..))
-import System.FilePath ((</>))
+import System.FilePath (takeDirectory, (</>))
 import System.IO (hGetLine)
 import System.IO.Temp (withSystemTempDirectory)
 import System.IO.Unsafe (unsafePerformIO)
@@ -620,7 +621,7 @@ main = hspec $
         it "says what became of a group the server did not take under its name" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
-                let w = World folder ("http://127.0.0.1:" <> show port) port
+                let w = World folder ("http://127.0.0.1:" <> show port) port ""
                     args more = ["serve", "--port", show port, "--data", folder </> "group.db"] <> more
                     make = command w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
                 _ <- announcedWith folder (args ["--name", "elsewhere.example"]) $ do
@@ -1199,8 +1200,8 @@ main = hspec $
 
         it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
             manager <- Http.newManager Http.defaultManagerSettings
-            let answered body = do
-                    req <- Http.parseRequest (address w <> "/kel")
+            let answered path body = do
+                    req <- Http.parseRequest (address w <> path)
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
                 of' n = LB.replicate n 'x'
@@ -1210,11 +1211,11 @@ main = hspec $
                     give . modifyMVar left $ \case
                         [] -> pure ([], "")
                         c : cs -> pure (cs, c)
-            for_ [Http.RequestBodyLBS, unsaid] $ \send -> do
-                (large, said) <- answered (send (of' 262_145))
+            for_ [(p, most, s) | (p, most) <- [("/actions", 262_144), ("/kel", 8192)], s <- [Http.RequestBodyLBS, unsaid]] $ \(path, most, send) -> do
+                (large, said) <- answered path (send (of' (most + 1)))
                 (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
                 -- at the limit it is read, and is no signed action
-                (read', _) <- answered (send (of' 262_144))
+                (read', _) <- answered path (send (of' most))
                 read' `shouldBe` 400
             _ <- start w "anna" []
             pure ()
@@ -1299,6 +1300,26 @@ main = hspec $
                 there <- output w "carla" ["group", "show"]
                 there `shouldSatisfy` ("reactivegas group follow" `isInfixOf`)
 
+        it "moves by a decision that waited, recorded by who signs next" $
+            withSystemTempDirectory "reactivegas" $ \old -> withSystemTempDirectory "reactivegas" $ \new -> do
+                here <- freePort
+                there <- freePort
+                let after hence use =
+                        servingLater hence [] here old $ \w -> servingLater hence [] there new $ \other -> use w other
+                after "" $ \w _ -> do
+                    _ <- start w "anna" ["bruno", "carla"]
+                    says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+                -- Bruno has not signed for so long that Anna decides without him, after a wait
+                after "+31d" $ \w other -> do
+                    says w "anna" ["group", "present"] "You signed that you are taking part."
+                    says w "anna" ["group", "move", address other] "Proposed and approved."
+                    says w "anna" ["group", "show"] "takes effect in"
+                    refuses w "anna" ["group", "follow"] "have not moved this group"
+                after "+40d" $ \w other -> do
+                    says w "anna" ["group", "present"] "has moved to"
+                    for_ ["carla", "anna"] $ \who ->
+                        says w who ["group", "follow"] ("You go on with this group on " <> address other)
+                    says w "anna" ["money", "deposit", "carla", "1"] "1.00 deposited"
         it "starts again from a copy when its server is gone" $ withServer $ \w -> do
             let copy = folderOf w </> "choir"
                 on db args = readProcessWithExitCode "reactivegas" (["recover"] <> args <> ["--data", folderOf db </> "group.db"] <> serverOf db) ""
@@ -1491,7 +1512,7 @@ main = hspec $
                 again <- serving port folder $ \w -> output w "anna" ["group", "show", "--json"]
                 money again `shouldBe` money shown
                 money shown `shouldNotBe` Nothing
-                (code, _, err) <- command (World folder ("http://127.0.0.1:" <> show port) 0) "anna" ["group", "show"]
+                (code, _, err) <- command (World folder ("http://127.0.0.1:" <> show port) 0 "") "anna" ["group", "show"]
                 code `shouldBe` ExitFailure 1
                 err `shouldSatisfy` ("nobody listens there" `isInfixOf`)
 
@@ -1776,6 +1797,8 @@ data World = World
     {- ^ Where somebody can stand between the people and the server, under a
     name the server takes
     -}
+    , later :: String
+    -- ^ How long after now they all are, as faketime reads it; nothing for now
     }
 
 withServer :: (World -> IO a) -> IO a
@@ -1790,16 +1813,18 @@ serving = servingWith []
 
 -- | The same, with more settings.
 servingWith :: [String] -> PortNumber -> FilePath -> (World -> IO a) -> IO a
-servingWith more port folder use = do
+servingWith = servingLater ""
+
+-- | The same, some time after now.
+servingLater :: String -> [String] -> PortNumber -> FilePath -> (World -> IO a) -> IO a
+servingLater hence more port folder use = do
     other <- freePort
     let named p = ["--name", "127.0.0.1:" <> show p]
-        server =
-            (proc "reactivegas" (["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder] <> named port <> named other <> more))
-                { std_out = CreatePipe
-                }
+    program <- programAt hence (["serve", "--port", show port, "--data", folder </> "group.db", "--web", folder] <> named port <> named other <> more)
+    let server = program{std_out = CreatePipe}
     withCreateProcess server $ \_ _ _ running -> do
         starting ("The server at port " <> show port) (answering (100 :: Int))
-        use (World folder ("http://127.0.0.1:" <> show port) other)
+        use (World folder ("http://127.0.0.1:" <> show port) other hence)
             `finally` (terminateProcess running *> waitForProcess running)
   where
     answering n = do
@@ -2004,7 +2029,16 @@ command = commandWith ""
 -- | The same, with something typed.
 commandWith :: String -> World -> String -> [String] -> IO (ExitCode, String, String)
 commandWith input w who args =
-    readProcessWithExitCode "reactivegas" (["--home", folderOf w </> who] <> args) input
+    programAt (later w) (["--home", folderOf w </> who] <> args) >>= (`readCreateProcessWithExitCode` input)
+
+-- | The program, with its clock put forward.
+programAt :: String -> [String] -> IO CreateProcess
+programAt "" args = pure (proc "reactivegas" args)
+programAt hence args = do
+    -- Not through faketime itself, which is all that would be stopped
+    library <- maybe (fail "faketime is not here") (pure . (</> "../lib/libfaketimeMT.so.1") . takeDirectory) =<< findExecutable "faketime"
+    already <- getEnvironment
+    pure (proc "reactivegas" args){env = Just ([("LD_PRELOAD", library), ("FAKETIME", hence)] <> already)}
 
 output :: World -> String -> [String] -> IO String
 output w who args = do
