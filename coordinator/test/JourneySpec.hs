@@ -429,6 +429,8 @@ main = hspec $
             member w "anna"
             member w "bruno"
             says w "anna" (rules "create" "10m") never
+            -- and when the wait of such a decision starts
+            says w "anna" ["group", "show"] "from the first signature after the silence"
             says w "anna" (rules "change-rules" "6m") never
             out <- output w "anna" (rules "change-rules" "11m")
             out `shouldNotSatisfy` (never `isInfixOf`)

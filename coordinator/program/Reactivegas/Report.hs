@@ -259,7 +259,7 @@ rules :: Config -> [Text]
 rules Config{silence, wait, threshold} =
     [ "a purchase needs " <> part threshold <> " of the active admins"
     , "an admin is silent after " <> ago silence <> " without signing"
-    , "a decision that passes only because someone is silent waits " <> ago wait
+    , "a decision that passes only because someone is silent waits " <> ago wait <> " from the first signature after the silence"
     ]
   where
     part = \case
