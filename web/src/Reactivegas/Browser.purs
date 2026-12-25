@@ -23,6 +23,7 @@ module Reactivegas.Browser
   , chosenFile
   , chosenName
   , saveFile
+  , persist
   , sixWords
   , language
   , setLanguage
@@ -81,6 +82,9 @@ foreign import plain :: String -> String
 
 foreign import chosenFileImpl :: String -> (Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit
 foreign import saveFile :: String -> String -> Effect Unit
+
+-- | Ask the browser to keep what the page stored.
+foreign import persist :: Effect Unit
 foreign import sixWordsImpl :: (Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit
 
 later :: ((Error -> Effect Unit) -> (String -> Effect Unit) -> Effect Unit) -> Aff String

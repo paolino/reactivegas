@@ -168,6 +168,10 @@ it, and an admin of each group then has to add your new identifier. See [your id
 in more than one place](#your-identity-in-more-than-one-place) to avoid that, and to
 use the page from other browsers.
 
+A browser can also lose it by itself: Safari deletes what a page stored after seven
+days of using Safari without opening it. Until you have saved a file or left a copy on
+the server, the page says so under **Your identity**.
+
 ## With the command line
 
 The commands below follow three people, Anna, Bruno and Carla, from an empty

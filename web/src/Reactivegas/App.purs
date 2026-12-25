@@ -150,7 +150,7 @@ app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
   { initialState: const
       { server: ""
-      , home: { secrets: [], entries: [] }
+      , home: { secrets: [], entries: [], filed: [], copied: [] }
       , names: Object.empty
       , group: Nothing
       , loaded: Nothing
@@ -236,7 +236,7 @@ act = case _ of
   FileChosen -> pure unit
   CreateIdentity -> working do
     secret <- liftEffect randomHex
-    liftEffect (Home.addSecrets [ secret ])
+    liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
     _ <- reload
     synced
     look
@@ -257,7 +257,10 @@ act = case _ of
       Left t -> failed t
       Right text -> do
         let name = maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries)
-        liftEffect (Browser.saveFile ("reactivegas-" <> name <> ".json") text)
+        liftEffect do
+          Browser.saveFile ("reactivegas-" <> name <> ".json") text
+          Home.addFiled home.secrets
+        void reload
         forget
         say _.done.savedToFile
   LeaveCopy -> working $ withPassword \secret -> do
@@ -276,6 +279,7 @@ act = case _ of
           Just entry -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by (Carry.kept home names)) >>= case _ of
             Left t -> failed t
             Right what -> do
+              liftEffect (Home.addCopied what.secrets)
               take what
               H.modify_ _ { copied = Just true }
               forget
@@ -291,14 +295,15 @@ act = case _ of
     name <- input "open-name"
     secret <- input "open-password"
     r <- liftAff (Carry.opener name secret >>>= Carry.openCopy)
-    either failed settle r
+    either failed (\what -> liftEffect (Home.addCopied what.secrets) *> settle what) r
   OpenFile -> working do
     secret <- input "open-password"
     text <- liftAff (attempt (Browser.chosenFile "open-file"))
     case text of
       Left e -> failed { error: "notAFile", detail: message e }
       Right "" -> complain _.problem.chooseFile
-      Right t -> liftAff (Carry.unlock secret t) >>= either failed settle
+      Right t -> liftAff (Carry.unlock secret t) >>= either failed
+        \what -> liftEffect (Home.addFiled what.secrets) *> settle what
   LookAgain -> working do
     look
     st <- H.get
@@ -923,6 +928,9 @@ replaceKeys copy = do
   whole <- liftAff case copy of
     Just c -> Carry.hasSecret c.by secret
     Nothing -> map (Array.all (either (const false) (not <<< _.copy))) (traverse (Carry.copyState <<< _.identity) mine)
+  for_ copy \_ -> when whole do
+    liftEffect (Home.addCopied home.secrets)
+    void reload
   lookForCopy
   lookForStandings
   refresh
@@ -1236,6 +1244,7 @@ yourIdentity st = card w.identity.title
           Just false -> w.identity.copyNotThere
           Nothing -> w.identity.copyUnknown
       ]
+  , if Array.all elsewhere st.home.secrets then HH.text "" else note w.identity.mayLose
   , note w.identity.lockedHow
   , password st "identity-password" w.identity.password
   , password st "identity-again" w.identity.again
@@ -1257,6 +1266,10 @@ yourIdentity st = card w.identity.title
   where
   w = st.words
   there = st.copied == Just true
+  -- a copy since deleted, here or in another browser, holds nothing
+  elsewhere secret =
+    Array.elem secret st.home.filed
+      || st.copied /= Just false && Array.elem secret st.home.copied
 
 -- | What is needed rarely: only its title shows until it is opened.
 folded :: forall m. String -> Array (Html m) -> Html m

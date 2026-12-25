@@ -6,6 +6,8 @@ module Reactivegas.Home
   , Home
   , Place
   , Pending
+  , addCopied
+  , addFiled
   , addSecrets
   , addPlaces
   , entryOf
@@ -26,7 +28,7 @@ import Data.Array as Array
 import Data.Either (hush)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
-import Data.Traversable (for_)
+import Data.Traversable (for_, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Effect (Effect)
 import Reactivegas.Browser as Browser
@@ -47,7 +49,14 @@ type Entry =
   , pending :: Maybe Pending
   }
 
-type Home = { secrets :: Array String, entries :: Array Entry }
+-- | `filed` and `copied` are the secrets this browser has seen somewhere else:
+-- | in a file it saved or opened, and in a copy on the server.
+type Home =
+  { secrets :: Array String
+  , entries :: Array Entry
+  , filed :: Array String
+  , copied :: Array String
+  }
 
 place :: Entry -> Place
 place e = { server: e.server, group: e.group, identity: e.identity, tag: e.tag }
@@ -82,7 +91,9 @@ read :: Effect Home
 read = do
   secrets <- map snd <$> secretsKept
   entries <- map _.entry <$> entriesKept
-  pure { secrets, entries }
+  filed <- map _.key <$> Browser.under "filed:"
+  copied <- map _.key <$> Browser.under "copied:"
+  pure { secrets, entries, filed, copied }
 
 -- | Keep these secrets too, after the ones here, in the order given.
 addSecrets :: Array String -> Effect Unit
@@ -91,6 +102,14 @@ addSecrets new = for_ new \s -> do
   unless (Array.elem s (map snd old)) do
     let next = 1 + Array.foldl max 0 (map fst old)
     Browser.save ("secret:" <> s) (show next)
+
+-- | These secrets are in a file.
+addFiled :: Array String -> Effect Unit
+addFiled = traverse_ \s -> Browser.save ("filed:" <> s) "1"
+
+-- | These secrets are in a copy on the server.
+addCopied :: Array String -> Effect Unit
+addCopied = traverse_ \s -> Browser.save ("copied:" <> s) "1"
 
 -- | Keep an identity, or what is new about one already here.
 keep :: Entry -> Effect Unit

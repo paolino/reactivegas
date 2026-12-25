@@ -33,6 +33,7 @@ en =
       , copyThere: "There is a copy on the server."
       , copyNotThere: "There is no copy on the server."
       , copyUnknown: "The server did not say whether there is a copy."
+      , mayLose: "A browser can also lose it by itself: Safari deletes it after seven days of using Safari without opening this page. To be safe, save it to a file or leave a copy on the server."
       , lockedHow: "The file and the copy are locked with a password, here in your browser. Whoever gets the file, or the data of the server, can try passwords on it for as long as they like and you would not know: a short password is found, several random words are not. Nobody can recover a forgotten password."
       , password: "Password"
       , again: "The same password again"

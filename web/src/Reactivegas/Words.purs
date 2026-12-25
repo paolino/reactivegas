@@ -40,6 +40,7 @@ type Words =
       , copyThere :: String
       , copyNotThere :: String
       , copyUnknown :: String
+      , mayLose :: String
       , lockedHow :: String
       , password :: String
       , again :: String

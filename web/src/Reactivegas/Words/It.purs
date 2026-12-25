@@ -34,6 +34,7 @@ it =
       , copyThere: "C'è una copia sul server."
       , copyNotThere: "Non c'è nessuna copia sul server."
       , copyUnknown: "Il server non ha detto se c'è una copia."
+      , mayLose: "Un browser può anche perderla da solo: Safari la cancella dopo sette giorni in cui usi Safari senza aprire questa pagina. Per stare al sicuro, salvala in un file o lasciane una copia sul server."
       , lockedHow: "Il file e la copia sono chiusi con una password, qui nel tuo browser. Chi ottiene il file, o i dati del server, può provarci delle password quanto vuole senza che tu lo sappia: una password corta si trova, più parole a caso no. Nessuno può recuperare una password dimenticata."
       , password: "Password"
       , again: "Di nuovo la stessa password"

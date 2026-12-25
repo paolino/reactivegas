@@ -175,6 +175,10 @@ browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il t
 identificativo nuovo. Per evitarlo, e per usare la pagina da altri browser, vedi [la
 tua identità in più posti](#la-tua-identita-in-piu-posti).
 
+Un browser può anche perderlo da solo: Safari cancella ciò che una pagina ha
+conservato dopo sette giorni in cui usi Safari senza aprirla. Finché non hai salvato
+un file o lasciato una copia sul server, la pagina lo dice sotto **La tua identità**.
+
 ## Con la riga di comando
 
 I comandi qui sotto seguono tre persone, Anna, Bruno e Carla, da un gruppo vuoto
