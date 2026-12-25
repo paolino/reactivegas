@@ -57,8 +57,10 @@ async (page, allow, T) => {
   await page.locator("input[name=silence]").fill("14");
   await page.locator("input[name=wait]").fill("3");
   await press(T.entrance.create);
+  await press(T.parts.group);
   await heading(T.members.title).waitFor();
 
+  await press(T.parts.you);
   await press(T.group.another);
   await heading(T.letter.title).waitFor();
   check((await heading(T.entrance.startTitle).count()) === 0, "a second group is offered");

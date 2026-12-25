@@ -7,6 +7,12 @@ async (page, T) => {
   const visit = async (address) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
     context.setDefaultTimeout(15000);
+    // the four parts of a group together, as in people.js
+    await context.addInitScript(() => {
+      const all = new CSSStyleSheet();
+      all.replaceSync("[data-part][hidden] { display: block !important }");
+      document.adoptedStyleSheets = [all];
+    });
     const p = await context.newPage();
     await p.goto(address);
     return p;
@@ -39,7 +45,7 @@ async (page, T) => {
 
   // Safari forgets what a page stored: the page says so until this browser has
   // seen the key saved somewhere else
-  const warned = (p) => card(p, mine).getByText(T.identity.mayLose);
+  const warned = (p) => card(p, mine).getByText(T.identity.onlyHere);
   const warns = (p, when) => warned(p).waitFor().catch(() => {
     throw new Error(when + ": the page does not say that the browser can lose the identity");
   });

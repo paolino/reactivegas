@@ -51,7 +51,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   await anna.p.locator(`input[name="name-group ${oilId}"]`).fill("Oil");
   await press(anna, T.group.title, T.members.save);
   await must("nothing at the top says which group this is", () =>
-    anna.p.getByRole("heading", { level: 2, name: "Oil", exact: true }).first().waitFor(short));
+    anna.p.getByRole("heading", { level: 1, name: "Oil", exact: true }).first().waitFor(short));
 
   // on a phone the request does not fill the screen
   await follow(carla, oil);

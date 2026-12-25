@@ -35,7 +35,7 @@ import Reactivegas.May as May
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, button, card, cls, field, folded, instead, longField, note, offered, reading, row, slot, strong, thereLink, voters)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, longField, note, offered, reading, row, slot, strong, thereLink, voters)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
@@ -480,7 +480,7 @@ groupView st g = case st.untaken, st.loaded of
               , HH.code_ [ HH.text g ]
               ]
                 <> introduceField st g
-                <> [ row [ button st AskToJoin w.groups.ask, button st CloseGroup w.groups.title ] ]
+                <> [ row [ strong st AskToJoin w.groups.ask, button st CloseGroup w.groups.title ] ]
             )
         ]
       Just entry, Just l -> groupPage st entry.identity l
@@ -492,13 +492,13 @@ outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
   if Home.unsent entry then card w.account.outside
     [ note w.groups.notSent
-    , row [ button st AskToJoin w.groups.sendAgain, button st CloseGroup w.group.another ]
+    , row [ strong st AskToJoin w.groups.sendAgain, button st CloseGroup w.group.another ]
     ]
   else case entry.pending >>= _.request of
     Just asked -> card w.account.outside
       [ note w.groups.sendRequest
       , HH.code [ cls "request" ] [ HH.text asked ]
-      , row [ button st (Copy _.done.requestCopied asked) w.groups.copyRequest ]
+      , row [ strong st (Copy _.done.requestCopied asked) w.groups.copyRequest ]
       , note w.groups.willBeAsked
       , note w.groups.yourIdentifier
       , HH.code_ [ HH.text entry.identity ]
@@ -527,7 +527,7 @@ entrance st =
         , field st "join-group" w.entrance.groupIdentifier
         ]
           <> introduceField st ""
-          <> [ row [ button st AskToJoin w.groups.ask ] ]
+          <> [ row [ strong st AskToJoin w.groups.ask ] ]
       )
   , slot founding
   , startCard st
@@ -540,7 +540,7 @@ entrance st =
       [ card w.entrance.startTitle
           ( [ note w.entrance.firstAdmin ]
               <> settingsFields st
-              <> [ row [ button st CreateGroup w.entrance.create ] ]
+              <> [ row [ strong st CreateGroup w.entrance.create ] ]
           )
       ]
     Nothing -> []
@@ -560,7 +560,7 @@ startRows st =
           ]
       , HH.span [ cls "note" ] [ HH.text (fromMaybe w.identity.noFile st.chosenGroup) ]
       ]
-  , row [ button st StartFromFile w.moved.start ]
+  , row [ strong st StartFromFile w.moved.start ]
   ]
     <> maybe []
       ( \p ->
@@ -758,7 +758,8 @@ groupPage st reader l =
     Purchases ->
       let
         shared = Array.partition (Parts.needsMe v me) v.money.purchases
-        one p = Tuple ("purchase " <> p.purchase) (purchaseCard c p)
+        one p = Tuple ("purchase " <> p.purchase)
+          (HH.div [ cls (if Parts.needsMe v me p then "needs" else "") ] [ purchaseCard c p ])
       in
         needing (map one shared.yes)
           <> map one shared.no
@@ -811,7 +812,7 @@ groupPage st reader l =
     [ note (w.lost.missing gone.count (Past.onDay w.code gone.since))
     , note w.lost.who
     , note w.lost.nothing
-    , row [ button st GoOn w.lost.goOn ]
+    , row [ strong st GoOn w.lost.goOn ]
     ]
   movedCard url = card w.moved.title
     [ note (w.moved.gone url)
@@ -840,7 +841,7 @@ groupPage st reader l =
                     [ note w.adding.who
                     , HH.code_ [ HH.text a.identity ]
                     , HH.p_ [ HH.text (a.shown w) ]
-                    , row [ button st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]
+                    , row [ strong st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]
                     ]
                 ]
             )
@@ -865,8 +866,8 @@ groupPage st reader l =
     , row [ field st ("name-" <> i) w.members.name, button st (NameMember i) w.members.save ]
     , if admin && i /= me then HH.div_
         [ row
-            [ button st (propose "remove" i) w.members.remove
-            , if isAdmin v i then button st (propose "revoke" i) w.members.revoke
+            [ danger st (propose "remove" i) w.members.remove
+            , if isAdmin v i then danger st (propose "revoke" i) w.members.revoke
               else button st (propose "grant" i) w.members.grant
             ]
         ]
@@ -901,7 +902,7 @@ groupPage st reader l =
                     [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
                     -- what takes effect with time waits for nobody
                     , if may || me == "" || isJust p.due || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters c waiting))
-                    , if may then row [ button st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
+                    , if may then row [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
                       else HH.text ""
                     ]
         )
@@ -1031,11 +1032,11 @@ groupPage st reader l =
               )
             <>
               [ row
-                  [ button st (LeaveNow going) w.group.leaveNow
+                  [ danger st (LeaveNow going) w.group.leaveNow
                   , button st (Leaving false) w.group.stay
                   ]
               ]
-        else [ row [ button st (Leaving true) w.group.leave ] ]
+        else [ row [ danger st (Leaving true) w.group.leave ] ]
       )
       <> instead w [ May.leave v me ]
 
@@ -1051,5 +1052,5 @@ groupPage st reader l =
       ]
     Just there ->
       [ note (w.moved.before there.url)
-      , row [ button st (MoveNow there.address) w.moved.confirm, button st NotMove w.moved.notNow ]
+      , row [ strong st (MoveNow there.address) w.moved.confirm, button st NotMove w.moved.notNow ]
       ]

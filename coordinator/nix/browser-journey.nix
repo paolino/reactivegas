@@ -25,6 +25,7 @@
   typing,
   quicker,
   arriving,
+  parts,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -53,6 +54,7 @@ let
     const typing = eval(fs.readFileSync("${typing}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
     const arriving = eval(fs.readFileSync("${arriving}", "utf8"));
+    const parts = eval(fs.readFileSync("${parts}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -86,6 +88,7 @@ let
           const i = next++, [name, run] = journeys[i], began = Date.now();
           ended[i] = await run().then((line) => ({ line }), (reason) => ({ reason }));
           console.log(name + ("reason" in ended[i] ? " failed after " : " took ") + Math.round((Date.now() - began) / 1000) + " s");
+          if ("reason" in ended[i]) console.log(String(ended[i].reason.stack).slice(0, 2000));
         }
       };
       await Promise.all(Array.from({ length: atOnce }, turn));
@@ -145,21 +148,24 @@ let
             typing: async () => typing(await at(open), people, words),
             quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
             arriving: async () => arriving(await at(open), people, words),
+            parts: async () => parts(await at(open), people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "waiting", "typing", "arriving", "locked", "asking",
+          "moved", "moving", "newcomer", "waiting", "typing", "arriving", "parts", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
+        // JOURNEYS names the only ones to run
+        const only = process.env.JOURNEYS?.split(" ");
         const said = await inTurn([
           ...longest.flatMap((name) =>
             ["en", "it"].map((code) => [code + " " + name, async () => code + ": " + await each[code][name]()])),
           ["languages", async () => languages(await visit(open, "en"),
             { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8"))],
-        ]);
+        ].filter(([name]) => !only || only.includes(name.split(" ").pop())));
         console.log(said.join("\n"));
       } finally {
         console.log(engine + ": the rules program crashed and was asked again " + crashed.length + " times");

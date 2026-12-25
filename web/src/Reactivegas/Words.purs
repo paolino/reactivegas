@@ -43,6 +43,9 @@ type Words =
       , copyUnknown :: String
       , mayLose :: String
       , lockedHow :: String
+      , onlyHere :: String
+      , choose :: String
+      , about :: String
       , password :: String
       , again :: String
       , writeDown :: String

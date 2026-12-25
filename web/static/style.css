@@ -26,7 +26,8 @@ h2 { font-size: 1.15rem; line-height: 1.3; margin: 0 0 .5rem; overflow-wrap: any
 p { margin: .35rem 0; overflow-wrap: anywhere; }
 section { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem; margin: 0 0 .85rem; }
 /* what waits for the person who reads */
-section.needs { border-color: var(--you); background: var(--you-paper); }
+.needs > section { border-color: var(--you); background: var(--you-paper); }
+h2.part { font-size: .84rem; color: var(--you); text-transform: uppercase; letter-spacing: .05em; margin: .4rem 0 .5rem; }
 .note, .busy { color: var(--soft); font-size: .92rem; }
 .big { font-size: 2.3rem; line-height: 1.15; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 0; }
 .answers { position: sticky; top: .5rem; z-index: 1; max-height: 33vh; overflow-y: auto; }

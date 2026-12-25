@@ -81,6 +81,7 @@
             typing = ../web/test/typing.js;
             quicker = ../web/test/quicker.js;
             arriving = ../web/test/arriving.js;
+            parts = ../web/test/parts.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         sweep = ../web/test/sweep.js;

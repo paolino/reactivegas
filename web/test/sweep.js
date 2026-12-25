@@ -128,6 +128,8 @@ async (page, url, loader, T) => {
       return all.flatMap((button, index) => {
         const card = button.closest("section")?.querySelector("h2, h3")?.textContent ?? "";
         const label = button.textContent;
+        // the bar and one's money on top only go from part to part
+        if (button.closest("nav, header")) return [];
         if (button.disabled || local.includes(label) || elsewhere.includes(card)) return [];
         const key = card + ", " + label;
         seen[key] = (seen[key] ?? 0) + 1;

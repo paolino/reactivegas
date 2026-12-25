@@ -42,7 +42,7 @@ import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Model (groupCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, password, row)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, strong)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, keep, look, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
@@ -130,7 +130,7 @@ openFile = working do
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
   [ note w.join.explain
-  , row [ button st CreateIdentity w.join.button ]
+  , row [ strong st CreateIdentity w.join.button ]
   ]
   where
   w = st.words
@@ -139,26 +139,27 @@ welcome st = card w.join.title
 -- | person's choice: the page says what it risks.
 yourIdentity :: forall m. State -> Html m
 yourIdentity st = card w.identity.title
-  [ note w.identity.whereIt
-  , HH.p_
+  [ HH.p_
       [ HH.text case st.copied of
           Just true -> w.identity.copyThere
           Just false -> w.identity.copyNotThere
           Nothing -> w.identity.copyUnknown
       ]
-  , if Array.all elsewhere st.home.secrets then HH.text "" else note w.identity.mayLose
-  , note w.identity.lockedHow
+  , if kept then HH.text "" else note w.identity.onlyHere
+  , folded w.identity.about
+      ( [ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ] )
+  , note w.identity.choose
   , password st "identity-password" w.identity.password
   , password st "identity-again" w.identity.again
   , case Object.lookup "suggested" st.inputs of
       Just six | Just six == Object.lookup "identity-password" st.inputs ->
         HH.div_ [ note w.identity.writeDown, HH.code_ [ HH.text six ] ]
       _ -> HH.text ""
-  , row [ button st SuggestPassword w.identity.suggest, button st SaveFile w.identity.saveFile ]
+  , row [ button st SuggestPassword w.identity.suggest, strong st SaveFile w.identity.saveFile ]
   , field st "identity-name" w.identity.copyName
   , row $
       [ button st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
-        <> if there then [ button st DeleteCopy w.identity.deleteCopy ] else []
+        <> if there then [ danger st DeleteCopy w.identity.deleteCopy ] else []
   , folded w.identity.lost
       [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
       , row [ button st NewKey w.identity.replace ]
@@ -168,6 +169,7 @@ yourIdentity st = card w.identity.title
   where
   w = st.words
   there = st.copied == Just true
+  kept = Array.all elsewhere st.home.secrets
   -- a copy since deleted, here or in another browser, holds nothing
   elsewhere secret =
     Array.elem secret st.home.filed
