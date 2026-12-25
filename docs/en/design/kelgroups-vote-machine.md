@@ -162,6 +162,13 @@ reach is a history of this model (`lean:KelGroups.history_of_reachable`, law).
 An identity takes part in one group: on such a server nobody is a member in the
 histories of two (`lean:KelGroups.member_of_one_group`, law).
 
+**A group that moves.** The application's state is a function of the chain, so
+moving a group moves no money. Once a server has recorded the move, whatever it
+is asked, short of starting the group there again, the accounts stay as they were
+(`lean:KelGroups.moved_group_money_stands`). A server that starts the group from
+a copy holding all that was recorded has the same accounts
+(`lean:KelGroups.moved_money_is_the_same`). Both are laws.
+
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
 empty chain. Along a history the group keeps an admin while it has members
 (`lean:KelGroups.history_keeps_an_admin`), admins are members and approvals come
