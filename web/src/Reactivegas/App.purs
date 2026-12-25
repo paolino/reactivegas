@@ -3,7 +3,6 @@ module Reactivegas.App (app) where
 
 import Prelude
 
-import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify, toNumber)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
@@ -34,10 +33,11 @@ import Reactivegas.Home as Home
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
+import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard, voting)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, button, card, cls, field, folded, instead, lacking, longField, note, offered, row, slot, thereLink)
+import Reactivegas.Page.Html (Html, amountButton, button, card, cls, field, folded, instead, longField, note, offered, row, slot, thereLink, typed, voters)
 import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, fresh, inView, input, keep, look, money, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
-import Reactivegas.Model (Purchase, Target, at, called, closing, decided, departure, groupCalled, groupKey, isAdmin, questionsOn, readAmount, share, showAmount)
+import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, readAmount, share, showAmount)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
@@ -186,12 +186,7 @@ act = case _ of
   Sign done payload -> sign done payload
   Unwritten why -> complain why
   SignAmount done make key -> signAmount done make key
-  AskVote still stem target -> fresh \l -> do
-    let
-      used = map _.question l.view.money.questions <> map _.question l.view.money.decisions
-      free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
-    signUnless (still <<< _.view) _.done.canVote
-      (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
+  AskVote still stem target -> askVote still stem target
   SignShown still done payload -> signShown still done payload
   SignAmountShown still done make key -> signAmountShown still done make key
   -- Cash past what an admin holds has a meaning, so it is not refused: it is
@@ -215,47 +210,12 @@ act = case _ of
     H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "cash" s.inputs }
     signShown (Still.holds (called names) over.from over.held) _.done.collected (handedOver over.from over.amount)
   NotCollect -> H.modify_ _ { overdrawn = Nothing }
-  Pay p -> fresh \l -> do
-    -- Two actions: what both need is looked up on the group before the first
-    -- is sent, and again on every group either of them is about to be signed on
-    st <- H.get
-    inView >>= traverse_ \entry -> do
-      let
-        name = called st.names
-        shown = Still.agreed [ Still.open name p.purchase, Still.total name p.purchase (accepted p) ]
-      case shown l.view <|> payable entry.identity p _.problem.nothingSent l of
-        Just why -> complain why
-        Nothing -> do
-          unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
-            signUnless (payable entry.identity p _.problem.nothingSent) (const "")
-              (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
-          after <- H.get
-          let
-            held = maybe [] _.view.money.purchases after.loaded
-            total = accepted (fromMaybe p (Array.find (\x -> x.purchase == p.purchase) held))
-          when (isNothing after.trouble) $
-            signUnless (payable entry.identity p _.problem.notPaid) (\w -> w.done.paid (w.amount total))
-              (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
+  Pay p -> pay p
   Copy what text -> copy what text
 
 -- | Cash an admin hands to the one who records it.
 handedOver :: String -> Number -> Json
 handedOver from amount = money (encodeJson { t: "transferCash", from, amount })
-
--- | What the accepted pledges of a purchase come to.
-accepted :: Purchase -> Number
-accepted p = Array.foldl (+) 0.0 (Object.values p.accepted)
-
--- | Why this purchase cannot be paid by this person on this group, if it
--- | cannot.
-payable :: String -> Purchase -> (Words -> String -> String) -> Loaded -> Maybe (Words -> String)
-payable me p told l =
-  map (\why w -> told w (why w)) case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
-    Nothing -> Just _.problem.purchaseClosed
-    Just now -> case May.pay l.view me now of
-      Offered -> Nothing
-      Lacking m -> Just \w -> lacking w m
-      NotYours -> Just _.problem.cannotPay
 
 -- | Give this server the file of a group its admins moved here.
 startFromFile :: forall o m. MonadAff m => Handler o m
@@ -455,11 +415,6 @@ settings = do
   days text = do
     n <- Int.fromString (String.trim text)
     if n > 0 then Just (n * 86400) else Nothing
-
-targetJson :: Target -> Json
-targetJson target = case target of
-  { t: "purchase", purchase: Just p } -> encodeJson { t: "purchase", purchase: p }
-  _ -> encodeJson { t: "share", amount: fromMaybe 0.0 target.amount }
 
 -- ----------------------------------------------------------
 -- What is shown
@@ -796,8 +751,8 @@ groupPage st reader l =
         <> [ Tuple "me" mine ]
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
-        <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard p)) v.money.purchases
-        <> (if admin then [ Tuple "open" newPurchase ] else [])
+        <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard c p)) v.money.purchases
+        <> (if admin then [ Tuple "open" (newPurchase c) ] else [])
         <>
           [ Tuple "movements" (Past.movements reading reader v.movements)
           , Tuple "over" (Past.purchasesOver reading v.over)
@@ -817,10 +772,7 @@ groupPage st reader l =
   -- moved: every card below is drawn for nobody
   me = if member && isNothing v.movedTo then reader else ""
   admin = isAdmin v me
-  amountButton key label done make =
-    row [ field st key w.purchase.amount, button st (SignAmount done make key) label ]
-  shownAmountButton still key label done make =
-    row [ field st key w.purchase.amount, button st (SignAmountShown still done make key) label ]
+  c = { st, view: v, me, admin, name, words: w, reader, group: l.group }
 
   going = departure v me
 
@@ -867,135 +819,6 @@ groupPage st reader l =
     | not admin = [ note w.account.putMoney ]
     | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
     | otherwise = [ note w.account.anotherRecords ]
-
-  purchaseCard p =
-    let
-      target = closing p.purchase
-      isOwner = May.owner v me p
-      pledging = May.pledge v me p
-      accepting = May.accept v me p
-      paying = May.pay v me p
-      closingIt = May.close v me p
-      cancelling = if closingIt == Offered then NotYours else May.cancel v me p
-      total = accepted p
-      outcome = decided v target
-      questions = questionsOn v target
-      event t = money (encodeJson { t, purchase: p.purchase })
-      about t u = money (encodeJson { t, member: u, purchase: p.purchase })
-      corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
-    in
-      card p.purchase
-        [ slot $
-            [ note
-                ( w.purchase.openedBy (name p.referente) (w.amount total) <> " "
-                    <>
-                      if p.permitted || outcome == Just "yes" then w.purchase.votedYes
-                      else if not (Array.null questions) then w.purchase.voting
-                      else if outcome == Just "no" then w.purchase.votedNo
-                      else w.purchase.collecting
-                )
-            ]
-              <> Array.mapMaybe
-                ( \voted ->
-                    if voted == total then Nothing
-                    else Just (note (w.purchase.votedOn (w.amount voted) (w.amount total)))
-                )
-                (Array.fromFoldable (Object.lookup p.purchase v.votedTotals))
-              <> map (\silent -> note (w.purchase.votedWithout (voters silent)))
-                (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
-              <> map (\c -> note (w.purchase.changedYours (name c.by) (w.amount c.from) (w.amount c.to)))
-                (Array.filter (\c -> c.purchase == p.purchase) v.pledgesChanged)
-        , HK.div_ $ map
-            ( \(Tuple u a) -> Tuple u
-                if isOwner then
-                  row
-                    [ HH.span_ [ HH.text (name u <> ": " <> w.amount a) ]
-                    , field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
-                    , button st
-                        ( SignAmountShown (Still.accepted name p.purchase u a) _.done.pledgeChanged (corrected u)
-                            ("accepted-" <> p.purchase <> "-" <> u)
-                        )
-                        w.purchase.changeThis
-                    ]
-                else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
-            )
-            (pairs p.accepted)
-        , slot $ map
-            ( \(Tuple u a) -> row $
-                [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
-                  <> offered accepting [ button st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeAccepted (about "acceptPledge" u)) w.purchase.accept ]
-                  <>
-                    if isOwner then [ button st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeRefused (about "refusePledge" u)) w.purchase.refuse ]
-                    else []
-            )
-            (pairs p.pending)
-        , slot $ offered pledging [ shownAmountButton (Still.open name p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
-        , slot $ maybe []
-            ( \own -> [ shownAmountButton (Still.mine name p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged (corrected me) ]
-            )
-            (Object.lookup me p.pending)
-        , slot $
-            (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (name p.referente)) ] else [])
-              <> Array.concatMap
-                ( \q -> voting (Still.agreed [ Still.voting q.question, Still.total name p.purchase total ])
-                    (Just p.referente)
-                    q.question
-                    q.yes
-                    q.no
-                )
-                questions
-              <> offered (May.askVote v me p) [ row [ button st (AskVote (Still.asking name p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
-              <> offered paying [ row [ button st (Pay p) (w.purchase.pay (w.amount total)) ] ]
-              <> offered closingIt [ row [ button st (SignShown (Still.closing name p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
-              <> offered cancelling [ row [ button st (SignShown (Still.open name p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
-              <> instead w [ pledging, accepting, paying, cancelling ]
-        ]
-
-  voting shown buyer question yes no =
-    [ note (w.vote.tally (voters yes) (voters no)) ]
-      <> Array.concatMap still (Array.fromFoldable (Object.lookup question v.lacking))
-      <>
-        if admin then
-          [ row
-              [ button st (SignShown shown _.done.votedYes (ballot "yes")) w.vote.yes
-              , button st (SignShown shown _.done.votedNo (ballot "no")) w.vote.no
-              ]
-          ]
-        else []
-    where
-    ballot b = money (encodeJson { t: "vote", question, ballot: b })
-    still lacks = map note
-      ( map w.vote.missing (Array.fromFoldable lacks.missing)
-          <> (if Array.null lacks.toVote then [] else [ w.vote.stillToVote (voters lacks.toVote) ])
-          <> (if Array.null lacks.uncounted then [] else [ w.vote.notCounted (voters lacks.uncounted) ])
-          <> (if Array.null lacks.silentCanReturn then [] else [ w.vote.silentCanReturn (voters lacks.silentCanReturn) ])
-          <> (if Array.null lacks.noHolds then [] else [ w.vote.onlyIfChanged (voters lacks.noHolds) ] <> cancels)
-      )
-
-    cancels = case buyer of
-      Just who
-        | who == me -> [ w.vote.youCanCancel ]
-        | otherwise -> [ w.vote.buyerCanCancel (name who) ]
-      Nothing -> []
-
-  voters = case _ of
-    [] -> w.nobody
-    some -> String.joinWith ", " (map name some)
-
-  newPurchase = card w.purchase.openTitle
-    [ field st "purchase" w.purchase.name
-    , row
-        [ button st
-            ( if itsName == "" then Unwritten _.problem.purchaseName
-              else Sign _.done.opened (money (encodeJson { t: "openPurchase", purchase: itsName }))
-            )
-            w.purchase.open
-        ]
-    ]
-
-  itsName = String.trim (typed "purchase")
-
-  typed key = fromMaybe "" (Object.lookup key st.inputs)
 
   membersCard = card w.members.title $
     [ HK.div_ (map (\i -> Tuple i (memberRow i)) v.members) ]
@@ -1057,7 +880,7 @@ groupPage st reader l =
             [ HH.span_ [ HH.text w.cash.member ]
             , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
                 ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
-                    (map (\i -> HH.option [ HP.value i, HP.selected (typed "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
+                    (map (\i -> HH.option [ HP.value i, HP.selected (typed st "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
                 )
             ]
         , field st "cash" w.purchase.amount
@@ -1068,14 +891,14 @@ groupPage st reader l =
             , if May.giveBack v me == Offered then
                 button st (SignAmount _.done.withdrawn (cash "withdraw") "cash") w.cash.withdraw
               else HH.text ""
-            , if isAdmin v (typed "cash-member") then
-                button st (Collect (typed "cash-member") (at (typed "cash-member") v.money.cashBoxes)) w.cash.collect
+            , if isAdmin v (typed st "cash-member") then
+                button st (Collect (typed st "cash-member") (at (typed st "cash-member") v.money.cashBoxes)) w.cash.collect
               else HH.text ""
             ]
         ]
       <> maybe []
         ( \over ->
-            if over.from /= typed "cash-member" then []
+            if over.from /= typed st "cash-member" then []
             else
               [ HH.div [ cls "proposal" ]
                   [ HH.p [ cls "trouble" ] [ HH.text (w.cash.over (name over.from) (w.amount over.held) (w.amount over.amount)) ]
@@ -1086,7 +909,7 @@ groupPage st reader l =
         st.overdrawn
       <> instead w [ May.deposit v me, May.giveBack v me ]
 
-  cash t a = money (encodeJson { t, member: typed "cash-member", amount: a })
+  cash t a = money (encodeJson { t, member: typed st "cash-member", amount: a })
 
   -- the common fund's name among the accounts, as the rules keep it
   commonFund = "comune"
@@ -1097,7 +920,7 @@ groupPage st reader l =
     ]
       <>
         ( if admin then
-            [ amountButton "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
+            [ amountButton st "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
             , row [ field st "share" w.fund.each, shareButton ]
             ] <> tooMuch
           else []
@@ -1105,7 +928,7 @@ groupPage st reader l =
       <> Array.concatMap
         ( \q -> case q.target of
             Just { t: "share", amount: Just a } ->
-              [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting (Still.voting q.question) Nothing q.question q.yes q.no
+              [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting c (Still.voting q.question) Nothing q.question q.yes q.no
             _ -> []
         )
         v.money.questions
@@ -1124,13 +947,13 @@ groupPage st reader l =
 
   -- said before the admins are asked; they may still be asked, for the
   -- donation that is on its way
-  tooMuch = case readAmount (typed "share") of
+  tooMuch = case readAmount (typed st "share") of
     Just a
       | total <- a * Int.toNumber (Array.length v.members)
       , total > v.money.commonFund -> [ note (w.fund.tooMuch (w.amount total) (w.amount v.money.commonFund)) ]
     _ -> []
 
-  shareButton = case readAmount (typed "share") of
+  shareButton = case readAmount (typed st "share") of
     Just a -> button st (AskVote (const Nothing) ("share-" <> showAmount a) (share a)) w.purchase.ask
     Nothing -> HH.button [ HP.disabled true ] [ HH.text w.purchase.ask ]
 
@@ -1145,7 +968,7 @@ groupPage st reader l =
               HH.div [ cls "proposal" ] $
                 [ HH.p_ [ HH.text (Tell.change w st.names p.change) ]
                 , note
-                    ( w.proposals.by (name p.proposer) (voters p.approvals)
+                    ( w.proposals.by (name p.proposer) (voters c p.approvals)
                         <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
                     )
                 ]
@@ -1155,7 +978,7 @@ groupPage st reader l =
                   <>
                     [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
                     -- what takes effect with time waits for nobody
-                    , if may || me == "" || isJust p.due || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters waiting))
+                    , if may || me == "" || isJust p.due || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters c waiting))
                     , if may then row [ button st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
                       else HH.text ""
                     ]
@@ -1309,6 +1132,3 @@ groupPage st reader l =
       [ note (w.moved.before there.url)
       , row [ button st (MoveNow there.address) w.moved.confirm, button st NotMove w.moved.notNow ]
       ]
-
-pairs :: Object Number -> Array (Tuple String Number)
-pairs = Object.toUnfoldable

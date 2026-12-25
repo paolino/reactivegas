@@ -1,6 +1,8 @@
 -- | What every card is drawn with.
 module Reactivegas.Page.Html
-  ( Html
+  ( Card
+  , Html
+  , amountButton
   , button
   , card
   , cls
@@ -13,14 +15,19 @@ module Reactivegas.Page.Html
   , offered
   , password
   , row
+  , shownAmountButton
   , slot
   , thereLink
+  , typed
+  , voters
   ) where
 
 import Prelude
 
+import Data.Argonaut.Core (Json)
 import Data.Array as Array
 import Data.Maybe (fromMaybe)
+import Data.String as String
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
@@ -29,8 +36,24 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
+import Reactivegas.Model (View)
 import Reactivegas.Page.State (Action(..), State)
+import Reactivegas.Still (Still)
 import Reactivegas.Words (Words)
+
+-- | What every card of a group's page is drawn from.
+type Card =
+  { st :: State
+  , view :: View
+  -- | Who the card is drawn for: nobody, for who signs nothing here
+  , me :: String
+  , admin :: Boolean
+  , name :: String -> String
+  , words :: Words
+  -- | Who reads the page, a member or not
+  , reader :: String
+  , group :: String
+  }
 
 type Html m = H.ComponentHTML Action () m
 
@@ -119,3 +142,23 @@ lacking w = case _ of
   EmptyAccountOnlyAdmin -> w.missing.emptyAccountOnlyAdmin
   NobodyElse -> w.missing.nobodyElse
   NothingHeld -> w.missing.nothingHeld
+
+-- | What is written in this field.
+typed :: State -> String -> String
+typed st key = fromMaybe "" (Object.lookup key st.inputs)
+
+-- | A field for an amount and the button that signs for it.
+amountButton :: forall m. State -> String -> String -> (Words -> String) -> (Number -> Json) -> Html m
+amountButton st key label done make =
+  row [ field st key st.words.purchase.amount, button st (SignAmount done make key) label ]
+
+-- | The same, signed only if the group still says what the button showed.
+shownAmountButton :: forall m. State -> Still -> String -> String -> (Words -> String) -> (Number -> Json) -> Html m
+shownAmountButton st still key label done make =
+  row [ field st key st.words.purchase.amount, button st (SignAmountShown still done make key) label ]
+
+-- | These people by name, or that there is nobody.
+voters :: Card -> Array String -> String
+voters { words: w, name } = case _ of
+  [] -> w.nobody
+  some -> String.joinWith ", " (map name some)
