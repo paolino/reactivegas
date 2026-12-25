@@ -342,6 +342,7 @@ type Words =
       { title :: String
       , changed :: String
       , change :: String
+      , voted :: String
       , propose :: String
       }
   , unproven ::

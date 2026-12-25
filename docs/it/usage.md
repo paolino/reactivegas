@@ -7,9 +7,8 @@ responsabili. Ogni azione è firmata da chi la compie.
 Serve l'indirizzo del server del gruppo: chiedilo a chi lo tiene, o
 [avviane uno](installation.md). Poi puoi usare la
 [pagina web](#con-la-pagina-web) o la [riga di comando](#con-la-riga-di-comando);
-i membri di uno stesso gruppo possono usare l'una o l'altra. La pagina ha quello
-che un gruppo fa ogni giorno. Cambiare le regole del gruppo si può solo dalla riga
-di comando.
+i membri di uno stesso gruppo possono usare l'una o l'altra. La pagina ha tutto
+quello che fa un gruppo.
 
 La pagina parla italiano o inglese: segue la lingua del browser, la puoi cambiare
 con la scelta in alto, e la scelta resta in quel browser. Qui i nomi dei pulsanti
@@ -580,8 +579,8 @@ ha fatto quella che non ha avuto effetto.
 
 ## Cambiare le regole
 
-Un responsabile cambia le regole nella pagina, sotto **Regole**. Ci sono le tre
-domande fatte quando il gruppo è stato creato, con le regole in vigore: premi
+Un responsabile cambia le regole nella pagina, sotto **Regole**, alla riga
+**Cambia le regole**. Ci sono le tre domande fatte quando il gruppo è stato creato, con le regole in vigore: premi
 un'altra risposta, poi **Proponi il cambiamento**, che compare solo quando
 qualcosa è diverso. Gli altri responsabili lo approvano sotto **Proposte**, e
 fino ad allora le regole restano quelle di prima. Se le regole sono cambiate

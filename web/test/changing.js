@@ -22,10 +22,17 @@ async (page, past, cli, people, T) => {
   const shows = (w, title, text) => card(w, title).getByText(text).first().waitFor(short);
   const last = (text) => text.trim().split("\n").pop();
 
+  // the rules in force are read; the questions that change them are behind a line
+  const form = async (w) => {
+    const line = card(w, T.rules.title).locator("details").filter({ has: w.p.getByText(T.rules.change, { exact: true }) }).first();
+    if (!(await line.evaluate((d) => d.open))) await line.locator("summary").first().click(short);
+    return card(w, T.rules.title);
+  };
   const question = (w, title, name) => card(w, title).getByRole("group", { name, exact: true });
   // the answers of one question that are pressed
   const chosen = (w, title, name) => question(w, title, name).locator("button[aria-pressed=true]").allInnerTexts();
   const isChosen = async (w, title, name, answers) => {
+    if (title === T.rules.title) await form(w);
     await question(w, title, name).waitFor(short);
     const got = (await chosen(w, title, name)).join(", ");
     check(got === answers.join(", "), "«" + name + "» has «" + got + "» chosen, not «" + answers.join(", ") + "»");
@@ -34,6 +41,7 @@ async (page, past, cli, people, T) => {
   const propose = (w) => card(w, T.rules.title).getByRole("button", { name: T.rules.propose, exact: true });
   const offered = async (w, yes) => {
     await idle(w);
+    await form(w);
     check((await propose(w).count()) === (yes ? 1 : 0), yes ? "no change is offered" : "a change is offered");
   };
   const start = T.entrance.startTitle, rules = T.rules.title;
@@ -102,8 +110,8 @@ async (page, past, cli, people, T) => {
   // -- A change is refused if the rules changed meanwhile ---------------------
   const second = { name: "anna", p: await anna.p.context().newPage() };
   await follow(second, alone);
-  await choose(card(second, rules), T.settings.silence, T.day(30));
-  await choose(card(anna, rules), T.settings.wait, T.day(7));
+  await choose(await form(second), T.settings.silence, T.day(30));
+  await choose(await form(anna), T.settings.wait, T.day(7));
   await press(anna, rules, T.rules.propose);
   await approve(anna);
   await must("the change of the only admin is not in force", () =>
@@ -135,13 +143,13 @@ async (page, past, cli, people, T) => {
   });
   await follow(anna, link);
   await must("a change is offered when nothing differs", async () => {
-    await choose(card(anna, rules), T.settings.needs, T.settings.twoThirds);
+    await choose(await form(anna), T.settings.needs, T.settings.twoThirds);
     await offered(anna, true);
-    await choose(card(anna, rules), T.settings.needs, T.settings.moreThanHalf);
+    await choose(await form(anna), T.settings.needs, T.settings.moreThanHalf);
     await offered(anna, false);
   });
-  await choose(card(anna, rules), T.settings.needs, T.settings.twoThirds);
-  await choose(card(anna, rules), T.settings.silence, T.day(30));
+  await choose(await form(anna), T.settings.needs, T.settings.twoThirds);
+  await choose(await form(anna), T.settings.silence, T.day(30));
   await press(anna, rules, T.rules.propose);
   await said(anna, T.done.proposed);
   await must("the form still shows what is only proposed", async () => {
@@ -180,7 +188,7 @@ async (page, past, cli, people, T) => {
     await offered(dora, false);
   });
   await must("a period that is not asked about is changed", async () => {
-    await choose(card(dora, rules), T.settings.needs, T.settings.everyone);
+    await choose(await form(dora), T.settings.needs, T.settings.everyone);
     await press(dora, rules, T.rules.propose);
     const text = await proposal(dora).innerText(short);
     for (const want of [T.settings.silentAfter(T.minute(6)), T.settings.silentWaits(T.minute(6))])

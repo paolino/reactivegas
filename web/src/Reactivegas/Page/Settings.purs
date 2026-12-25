@@ -297,12 +297,12 @@ rulesCard :: forall m. State -> View -> Boolean -> Html m
 rulesCard st v may = card w.rules.title $
   (if v.rulesChanged then [ note w.rules.changed ] else [])
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
-    <> if may then [ slot form ] else []
+    <> if may then [ folded w.rules.change form ] else []
   where
   w = st.words
   here = change st
   proposed = answers st here
-  form = [ note w.rules.change ] <> questions st here <>
+  form = [ note w.rules.voted ] <> questions st here <>
     [ slot case proposed of
         Just c | proposed /= here.current ->
           [ strong st (ProposeRules (Still.rules v.rules.config) (proposal c)) w.rules.propose ]

@@ -225,7 +225,8 @@ async (page, past, cli, people, T, E) => {
   // an admin changes them on the page; who is no admin only reads them
   const questions = (w) => card(w, T.rules.title).getByRole("group", { name: T.settings.silence, exact: true });
   await must("an admin is not asked the three questions", async () => {
-    await shows(anna, T.rules.title, T.rules.change);
+    await card(anna, T.rules.title).getByText(T.rules.change, { exact: true }).click(short);
+    await shows(anna, T.rules.title, T.rules.voted);
     await questions(anna).waitFor(short);
   });
   await must("a member who is no admin is offered a change of the rules", async () => {

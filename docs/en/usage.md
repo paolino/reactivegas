@@ -7,8 +7,7 @@ Every action is signed by the person who does it.
 You need the address of the group's server: ask whoever runs it, or
 [run one](installation.md). You can then use the [web page](#with-the-web-page)
 or the [command line](#with-the-command-line); members of one group can use
-either. The page has what a group does every day. Changing the group's rules is
-only in the command line.
+either. The page has everything a group does.
 
 ## Who is who
 
@@ -570,8 +569,8 @@ that did not take effect.
 
 ## Changing the rules
 
-An admin changes the rules on the page, under **Rules**. The three questions
-asked when the group was started are there, showing the rules in force: press
+An admin changes the rules on the page, under **Rules**, on the line
+**Change the rules**. The three questions asked when the group was started are there, showing the rules in force: press
 another answer, then **Propose the change**, which appears only when something
 differs. The other admins approve it under **Proposals**, and until then the
 rules stay as they are. If the rules changed while the admin was choosing, the

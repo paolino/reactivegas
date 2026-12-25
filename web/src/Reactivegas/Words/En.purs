@@ -317,7 +317,8 @@ en =
   , rules:
       { title: "Rules"
       , changed: "The rules have changed since you last signed anything."
-      , change: "The other admins vote on a change."
+      , change: "Change the rules"
+      , voted: "The admins vote on a change."
       , propose: "Propose the change"
       }
   , unproven:

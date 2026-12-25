@@ -318,7 +318,8 @@ it =
   , rules:
       { title: "Regole"
       , changed: "Le regole sono cambiate dall'ultima volta che hai firmato qualcosa."
-      , change: "Per cambiare una regola votano gli altri responsabili."
+      , change: "Cambia le regole"
+      , voted: "Un cambiamento lo votano i responsabili."
       , propose: "Proponi il cambiamento"
       }
   , unproven:
