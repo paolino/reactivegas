@@ -157,6 +157,7 @@ it =
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
       , silent: "Sei rimasto in silenzio: non conti nei voti finché non premi Ci sono."
       , present: "Ci sono"
+      , presentTitle: "Non conti"
       , chooseAdmin: "Tutti i responsabili sono in silenzio, quindi i membri possono sceglierne uno nuovo: apri la riga di un membro qui sotto e proponilo."
       }
   , purchase:
@@ -328,6 +329,7 @@ it =
       , readAgain: "Rileggi"
       , another: "Un altro gruppo"
       , leave: "Lascia il gruppo"
+      , leaveTitle: "Tu in questo gruppo"
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
       , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
       , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se vai via restano nella cassa comune. Prima fatti consegnare i contanti del gruppo da un altro responsabile."
@@ -428,6 +430,17 @@ it =
       , wentOn: "Prosegui con quello che il server ha adesso. Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo."
       , before: \day -> "Hai già letto questo gruppo, fino al " <> day <> ": se nessuno ti ha tolto, il server ha perso azioni che avevi visto. Chi gestisce il server, o un altro membro, potrebbe averle."
       }
+  , parts:
+      { title: "Parti del gruppo"
+      , purchases: "Acquisti"
+      , money: "Soldi"
+      , group: "Gruppo"
+      , you: "Tu"
+      , waiting: \n -> if n == 1 then "una cosa aspetta te" else show n <> " cose aspettano te"
+      , needsYou: "Tocca a te"
+      , yourMoney: "i tuoi soldi"
+      , nothingOpen: "Nessun acquisto aperto."
+      }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , purchaseName: "Scrivi un nome per l'acquisto."
@@ -449,6 +462,7 @@ it =
       , groupNeeded: "Scrivi l'identificativo del gruppo."
       , nothingToKeep: "Non c'è ancora niente da conservare: prima crea un gruppo, o chiedi di entrare in uno."
       , notSynced: \why -> "Non è stato possibile aggiornare l'elenco dei tuoi gruppi sul server: un altro tuo browser potrebbe non vederli tutti. " <> why
+      , unanswered: "Ora il server non risponde: quello che vedi potrebbe non essere aggiornato."
       , olderKept: \why -> "Il server ha una tua chiave vecchia in questo gruppo, e non ha accettato quella nuova: sarà mandata di nuovo la prossima volta. " <> why
       , notReplaced: \group why -> "Nel gruppo " <> group <> " non è stato possibile sostituirla: " <> why
       , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."

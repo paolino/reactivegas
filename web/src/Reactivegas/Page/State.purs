@@ -14,6 +14,7 @@ module Reactivegas.Page.State
   , copy
   , failed
   , fresh
+  , goTo
   , inView
   , input
   , keep
@@ -21,6 +22,7 @@ module Reactivegas.Page.State
   , lookForCopy
   , lookForStandings
   , money
+  , notice
   , readAgain
   , refresh
   , reload
@@ -52,6 +54,7 @@ import Effect.Class (liftEffect)
 import Foreign.Object (Object)
 import Foreign.Object as Object
 import Halogen as H
+import Halogen.Subscription as HS
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
 import Reactivegas.Groups (Standing)
@@ -62,6 +65,7 @@ import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (Departure, Names, Purchase, Target, readAmount)
 import Reactivegas.Moving as Moving
+import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
@@ -75,6 +79,12 @@ type State =
   , names :: Names
   , group :: Maybe String
   , loaded :: Maybe Loaded
+  -- | Who is signed in to look for news, while the server takes the session
+  , signed :: Maybe Server.Actor
+  -- | The server did not answer the last look for news
+  , unanswered :: Boolean
+  -- | The part of the group's page in view
+  , part :: Part
   -- | The server says this person does not read the group in view
   , outside :: Boolean
   -- | Why this server takes none of one's keys for the group in view, in its
@@ -129,6 +139,9 @@ data Action
   | OpenGroup String
   | CloseGroup
   | Refresh
+  -- | Look for news; true when time alone may have changed what is shown
+  | Notice Boolean
+  | GoTo Part
   | GoOn
   | NameMember String
   | CreateGroup
@@ -176,6 +189,9 @@ start = do
   speak (speaking (fromMaybe browsers chosen))
   liftEffect Browser.letAnswersGo
   liftEffect Browser.keepCursor
+  { emitter, listener } <- liftEffect HS.create
+  _ <- H.subscribe emitter
+  liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
   server <- liftEffect Browser.origin
   names <- stored "names"
   kept <- liftEffect (Browser.load "group")
@@ -192,6 +208,11 @@ chooseLanguage :: forall o m. MonadAff m => String -> Handler o m
 chooseLanguage code = do
   liftEffect (Browser.save "language" code)
   speak (speaking code)
+
+goTo :: forall o m. MonadAff m => Part -> Handler o m
+goTo part = do
+  H.modify_ _ { part = part }
+  liftEffect Browser.toTop
 
 -- | What a person asks for who wants to see what the server has now.
 readAgain :: forall o m. MonadAff m => Handler o m
@@ -321,7 +342,7 @@ lookForStandings = do
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
-  H.modify_ _ { group = Just id, loaded = Nothing, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, overdrawn = Nothing, leaving = false }
+  H.modify_ _ { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, overdrawn = Nothing, leaving = false }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -350,7 +371,7 @@ refresh = do
         answer -> pure answer
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
-          H.modify_ _ { loaded = Just l, outside = false }
+          H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
           when (isJust (entry.pending >>= _.request)) do
             liftEffect (Home.keep entry { pending = Nothing })
             void reload
@@ -360,6 +381,27 @@ refresh = do
         Left t -> do
           H.modify_ _ { untaken = untakenBy t }
           failed t
+
+-- | Look for news of the group in view without a word. Nothing is touched
+-- | while a button works, if what is shown changed meanwhile, or under the
+-- | hands of somebody: then it looks again a little later.
+notice :: forall o m. MonadAff m => Boolean -> Handler o m
+notice thorough = do
+  before <- H.get
+  unless (before.busy || isJust before.untaken) $ inView >>= traverse_ \entry -> do
+    let known = if map _.entry before.signed == Just entry then before.signed else Nothing
+    found <- liftAff (Server.news before.home.secrets known entry before.loaded thorough)
+    st <- H.get
+    still <- liftEffect Browser.still
+    when (not st.busy && st.group == before.group && map _.head st.loaded == map _.head before.loaded) case found of
+      Server.Unanswered -> H.modify_ _ { unanswered = true }
+      Server.Same actor -> H.modify_ _ { signed = actor, unanswered = false }
+      _ | not still -> liftEffect Browser.soon
+      Server.Newer actor l -> H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
+      Server.Otherwise -> do
+        H.modify_ _ { signed = Nothing, unanswered = false }
+        refresh
+        look
 
 -- | There is no identity here for the group in view, but there may be one kept
 -- | for another address: the group may have moved here.

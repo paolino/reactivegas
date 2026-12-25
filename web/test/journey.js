@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
+  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -37,8 +37,7 @@ async (page, people, T) => {
     const left = shown.match(/(^|\s)(the|you|your|is|are|of|and|members?|group|pledged?|vote|admins?|cash|purchase)(?=[\s.,:]|$)/i);
     if (left) problems.push(w.name + " reads English: " + shown.slice(Math.max(0, left.index - 40), left.index + 40));
   };
-  const again = (w) => press(w, T.group.title, T.group.readAgain);
-  // folded away until it is needed
+    // folded away until it is needed
   const replace = async (w) => {
     const part = card(w, T.identity.title).locator("details:not([open]) > summary", { hasText: T.identity.lost });
     if (await part.count()) await part.click();
@@ -250,7 +249,7 @@ async (page, people, T) => {
   for (const [status, name] of front) {
     const answer = (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" });
     await anna.p.route("**/groups/*", answer);
-    await press(anna, T.group.title, T.group.readAgain);
+    await again(anna);
     await refused(anna, T.refusals[name]);
     await anna.p.unroute("**/groups/*", answer);
   }
@@ -344,7 +343,7 @@ async (page, people, T) => {
   await noEnglish(bruno);
   // a group that moved says where it went
   await anna.p.route("**/groups/*", refusal(410, "movedAway", moved));
-  await press(anna, T.group.title, T.group.readAgain);
+  await again(anna);
   await refused(anna, T.problem.movedTo(moved));
 
   if (problems.length) throw new Error(JSON.stringify(problems));

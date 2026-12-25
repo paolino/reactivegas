@@ -142,3 +142,35 @@ export const persist = () => {
   if (/Firefox\//.test(navigator.userAgent)) return;
   navigator.storage?.persist?.().catch(() => {});
 };
+
+// While the page is in view, look for news: every twenty seconds, and at once
+// when somebody comes back to it. Not while they are doing something: a card
+// that arrives would move the button they are about to press. `thorough` is
+// true when time alone may have changed what is shown.
+const HANDS_OFF = 3000, EVERY = 20000, THOROUGH = 600000;
+let touched = 0, looked = 0;
+export const still = () => Date.now() - touched >= HANDS_OFF;
+// What was found could not be shown now: look again as soon as nobody is busy.
+export const soon = () => { looked = 0; };
+export const whileSeen = (look) => () => {
+  let thorough = looked = Date.now(), back = false;
+  for (const what of ["pointerdown", "keydown", "scroll", "input"])
+    addEventListener(what, () => { touched = Date.now(); }, { passive: true, capture: true });
+  const due = () => {
+    if (document.visibilityState !== "visible") return;
+    const now = Date.now();
+    if (!back && (now - looked < EVERY || !still())) return;
+    const all = back || now - thorough >= THOROUGH;
+    looked = now;
+    back = false;
+    if (all) thorough = now;
+    look(all)();
+  };
+  setInterval(due, 5000);
+  document.addEventListener("visibilitychange", () => {
+    back = document.visibilityState === "visible";
+    due();
+  });
+};
+
+export const toTop = () => scrollTo(0, 0);

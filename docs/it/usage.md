@@ -91,7 +91,7 @@ modulo c'è il tuo identificativo: manda quello.
 3. Il responsabile la incolla sotto **Membri**, in **Richiesta di un nuovo membro, o
    il suo identificativo**, preme **Aggiungi**, guarda chi è e preme **Aggiungi la
    persona**.
-4. Il nuovo membro preme **Rileggi**.
+4. Il nuovo membro lascia aperta la pagina: mostra il gruppo appena lo hanno aggiunto.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
 identificativo, che vede sullo schermo insieme alla richiesta.
@@ -117,8 +117,9 @@ altro non firma qualcosa.", e `group show` lo dice in inglese. Tutta la storia t
 l'ha data chi ti ha fatto entrare, e nessun altro l'ha ancora confermata. In un
 gruppo di due la frase resta.
 
-La pagina non si aggiorna da sola: premi **Rileggi** per vedere che cosa hanno
-fatto gli altri. I membri compaiono con le prime lettere del loro identificativo.
+La pagina mostra da sola quello che fanno gli altri: guarda ogni venti secondi finché
+la tieni in vista, e quando ci torni. Aspetta mentre la stai toccando, così nulla si
+sposta sotto il dito, e avvisa se il server non risponde. **Rileggi** guarda subito. I membri compaiono con le prime lettere del loro identificativo.
 Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 
 ### Che cosa si preme

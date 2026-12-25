@@ -36,9 +36,11 @@ import Reactivegas.Page.Members (askAdd, confirmAdd, membersCard, nameMember, no
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, button, card, cls, field, folded, instead, longField, note, offered, reading, row, slot, thereLink, voters)
-import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, inView, input, keep, look, readAgain, refresh, reload, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
-import Reactivegas.Model (called, departure, groupCalled, groupKey, isAdmin)
+import Reactivegas.Page.Html (Html, button, card, cls, field, folded, instead, longField, note, offered, reading, row, slot, strong, thereLink, voters)
+import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Parts as Parts
+import Reactivegas.Page.State (Action(..), Handler, Periods, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, notice, readAgain, refresh, reload, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, working)
+import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
@@ -55,6 +57,9 @@ app = H.mkComponent
       , names: Object.empty
       , group: Nothing
       , loaded: Nothing
+      , signed: Nothing
+      , unanswered: false
+      , part: Purchases
       , outside: false
       , untaken: Nothing
       , readBefore: Nothing
@@ -95,6 +100,7 @@ handleAction action = do
     Type _ _ -> false
     FileChosen -> false
     Speak _ -> false
+    Notice _ -> false
     _ -> true
 
 -- | The file named beside the file choice is the one the browser holds: the
@@ -115,6 +121,8 @@ act = case _ of
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
     when (key == "silence" || key == "wait") askElectionTime
   FileChosen -> pure unit
+  Notice thorough -> notice thorough
+  GoTo part -> goTo part
   CreateIdentity -> createIdentity
   AskToJoin -> working askToJoin
   NewKey -> working newKey
@@ -328,7 +336,7 @@ settings = do
 -- ----------------------------------------------------------
 
 render :: forall m. State -> Html m
-render st = HH.main_ $
+render st = HH.main (if paged then [ cls "barred" ] else []) $
   [ HH.header_
       [ HH.h1_ [ HH.text "Reactivegas" ]
       , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ] else HH.text ""
@@ -349,13 +357,16 @@ render st = HH.main_ $
             ]
         ]
       else
-        [ slot case st.group of
+        [ slot (if st.unanswered && isJust st.group then [ note w.problem.unanswered ] else [])
+        , slot case st.group of
             Nothing -> entrance st
             Just g -> groupView st g
-        , yourIdentity st
+        , slot (if paged then [] else [ yourIdentity st ])
         ]
   where
   w = st.words
+  -- The page of a group is in view, with its parts
+  paged = isJust st.loaded && isJust (st.group >>= \g -> Home.entryOf st.server g st.home)
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
 
 groupView :: forall m. State -> String -> Array (Html m)
@@ -652,25 +663,61 @@ askElectionTime = H.gets (periods <<< _.inputs) >>= traverse_ \typed -> do
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =
   [ HK.div_ $
-      [ Tuple "title" (HH.h2 [ cls "group-name" ] [ HH.text (groupCalled st.names l.group) ]) ]
+      [ Tuple "title" title ]
         <> maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
-        <> [ Tuple "me" (myAccount c) ]
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
-        <> map (\p -> Tuple ("purchase " <> p.purchase) (purchaseCard c p)) v.money.purchases
-        <> (if admin then [ Tuple "open" (newPurchase c) ] else [])
-        <>
-          [ Tuple "movements" (Past.movements (reading c) reader v.movements)
-          , Tuple "over" (Past.purchasesOver (reading c) v.over)
-          , Tuple "members" (membersCard c)
-          ]
-        <> (if admin then [ Tuple "cash" (cashCard c) ] else [])
-        <> [ Tuple "fund" (fundCard c), Tuple "proposals" decisionsCard ]
-        <> (if Array.null v.notCounted then [] else [ Tuple "notCounted" notCountedCard ])
-        <> [ Tuple "rules" rulesCard, Tuple "group" groupCard, Tuple "groups" (groupsCard st) ]
+        <> map (\p -> Tuple (Parts.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Parts.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
+          [ Purchases, Money, Group, You ]
+  , Parts.bar w st.part (Parts.waiting v me) GoTo
   ]
   where
+  title = HH.div [ cls "title" ]
+    [ HH.h2 [ cls "group-name" ] [ HH.text (groupCalled st.names l.group) ]
+    , HH.button [ cls "balance", hidden (st.part /= Purchases), HE.onClick (const (GoTo Money)) ]
+        [ HH.text (w.amount (at reader v.money.accounts)), HH.small_ [ HH.text w.parts.yourMoney ] ]
+    ]
+  hidden = HP.prop (HH.PropName "hidden") :: forall r i. Boolean -> HP.IProp r i
+
+  -- What waits for the reader comes first, under a title that says so
+  inPart = case _ of
+    Purchases ->
+      let
+        shared = Array.partition (Parts.needsMe v me) v.money.purchases
+        one p = Tuple ("purchase " <> p.purchase) (purchaseCard c p)
+      in
+        needing (map one shared.yes)
+          <> map one shared.no
+          <> (if Array.null v.money.purchases then [ Tuple "nothing" (note w.parts.nothingOpen) ] else [])
+          <> (if admin then [ Tuple "open" (newPurchase c) ] else [])
+          <> [ Tuple "over" (Past.purchasesOver (reading c) v.over) ]
+    Money ->
+      needing (if waits Money then [ Tuple "fund" (fundCard c) ] else [])
+        <> [ Tuple "me" (myAccount c) ]
+        <> (if admin then [ Tuple "cash" (cashCard c) ] else [])
+        <> (if waits Money then [] else [ Tuple "fund" (fundCard c) ])
+        <> [ Tuple "movements" (Past.movements (reading c) reader v.movements) ]
+    Group ->
+      needing
+        ( (if Parts.absent v me then [ Tuple "absent" absentCard ] else [])
+            <> (if deciding then [ Tuple "proposals" decisionsCard ] else [])
+        )
+        <> [ Tuple "members" (membersCard c) ]
+        <> (if deciding then [] else [ Tuple "proposals" decisionsCard ])
+        <> (if Array.null v.notCounted then [] else [ Tuple "notCounted" notCountedCard ])
+        <> [ Tuple "rules" rulesCard, Tuple "group" groupCard ]
+    You ->
+      [ Tuple "identity" (yourIdentity st)
+      , Tuple "groups" (groupsCard st)
+      , Tuple "leave" leaveCard
+      ]
+  waits p = Parts.waiting v me p > 0
+  deciding = Parts.deciding v me > 0
+  needing cards =
+    if Array.null cards then [ Tuple "needs" (slot []) ]
+    else [ Tuple "needs" (HH.h2 [ cls "part" ] [ HH.text w.parts.needsYou ]) ] <> cards
+
   v = l.view
   w = st.words
   name = called st.names
@@ -698,6 +745,11 @@ groupPage st reader l =
     , note w.moved.notThereYet
     , row [ thereLink w url l.group ]
     , row [ button st DownloadGroup w.moved.download ]
+    ]
+
+  absentCard = card w.account.presentTitle
+    [ note w.account.silent
+    , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
     ]
 
   decisionsCard = card w.proposals.title $
@@ -820,8 +872,6 @@ groupPage st reader l =
     else
       [ HH.code_ [ HH.text l.group ]
       , groupName
-      , note w.groups.yourIdentifier
-      , HH.code [ cls "mine" ] [ HH.text reader ]
       ]
 
   groupCard = card w.group.title $
@@ -829,13 +879,14 @@ groupPage st reader l =
       <>
         [ row $
             (if isJust v.movedTo then [] else [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier ])
-              <>
-                [ button st Refresh w.group.readAgain
-                , button st CloseGroup w.group.another
-                ]
         ]
-      <> [ slot leaving, slot download ]
+      <> [ slot download ]
       <> (if admin then [ move ] else [])
+
+  leaveCard = card w.group.leaveTitle $
+    ( if l.group == reader then []
+      else [ note w.groups.yourIdentifier, HH.code [ cls "mine" ] [ HH.text reader ] ]
+    ) <> [ row [ button st CloseGroup w.group.another ], slot leaving ]
 
   leaving =
     offered (May.leave v me)

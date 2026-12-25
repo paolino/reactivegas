@@ -156,6 +156,7 @@ en =
       , secondAdmin: "You are the only admin. To have a second one, open a member's line under Members, press Propose as admin, then Approve under Proposals."
       , silent: "You have been silent: you do not count in votes until you press I am here."
       , present: "I am here"
+      , presentTitle: "You are not counted"
       , chooseAdmin: "Every admin is silent, so the members can choose a new one: open a member's line below and propose them."
       }
   , purchase:
@@ -327,6 +328,7 @@ en =
       , readAgain: "Read again"
       , another: "Another group"
       , leave: "Leave the group"
+      , leaveTitle: "You in this group"
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."
       , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: if you leave, it is taken out of the common fund. Hand it to another admin first."
       , leavingOwed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you leave, it stays in the common fund. Have another admin hand you the cash first."
@@ -427,6 +429,17 @@ en =
       , wentOn: "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
       , before: \day -> "You have read this group before, up to " <> day <> ": if nobody removed you, the server has lost actions you had seen. Whoever runs the server, or another member, may have them."
       }
+  , parts:
+      { title: "Parts of the group"
+      , purchases: "Purchases"
+      , money: "Money"
+      , group: "Group"
+      , you: "You"
+      , waiting: \n -> if n == 1 then "one thing needs you" else show n <> " things need you"
+      , needsYou: "Needs you"
+      , yourMoney: "your money"
+      , nothingOpen: "No purchase is open."
+      }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
       , purchaseName: "Write a name for the purchase."
@@ -448,6 +461,7 @@ en =
       , groupNeeded: "Write the identifier of the group."
       , nothingToKeep: "There is nothing to keep yet: create a group, or ask to join one, first."
       , notSynced: \why -> "The list of your groups on the server could not be brought up to date: another browser of yours may not see all of them. " <> why
+      , unanswered: "The server does not answer now: what you see may no longer be the latest."
       , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."

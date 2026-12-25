@@ -37,17 +37,11 @@ myAccount :: forall m. Card -> Html m
 myAccount c = card w.account.title $
   [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
   , if isAdmin v reader then note (inHand w (at reader v.money.cashBoxes)) else HH.text ""
-  -- an ordinary member has a say only while no admin counts
-  , if Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdmins) then row
-      [ note w.account.silent
-      , button st (Sign _.done.present (encodeJson { t: "present" })) w.account.present
-      ]
-    else HH.text ""
   , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
     else HH.text ""
   ] <> howMoneyGetsThere c
   where
-  { st, me, reader } = c
+  { me, reader } = c
   v = c.view
   w = c.words
 

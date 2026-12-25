@@ -85,7 +85,7 @@ your identifier is under the form: send them that.
 2. The page writes a request. They send it to an admin (**Copy the request**).
 3. The admin pastes it under **Members**, in **Request of a new member, or their
    identifier**, presses **Add**, looks at who it is and presses **Add them**.
-4. The new member presses **Read again**.
+4. The new member leaves the page open: it shows the group once they are added.
 
 Before adding somebody, ask them to read you the first characters of their
 identifier, which their screen shows with the request.
@@ -111,8 +111,10 @@ Anna alone, until somebody else signs something." The whole history was handed t
 you by the one who let you in, and nobody else has confirmed it yet. In a group of
 two the sentence stays.
 
-The page does not update by itself: press **Read again** to see what the others
-did. Members appear by the first letters of their identifier. Press a member's
+The page shows by itself what the others do: it looks every twenty seconds while you
+have it in view, and when you come back to it. It waits while you are touching the page,
+so that nothing moves under your finger, and says so if the server does not answer.
+**Read again** looks at once. Members appear by the first letters of their identifier. Press a member's
 line to give them a name that only you see, with **Save**.
 
 ### What you press

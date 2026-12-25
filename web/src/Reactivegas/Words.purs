@@ -167,6 +167,7 @@ type Words =
       , secondAdmin :: String
       , silent :: String
       , present :: String
+      , presentTitle :: String
       , chooseAdmin :: String
       }
   , purchase ::
@@ -353,6 +354,7 @@ type Words =
       , readAgain :: String
       , another :: String
       , leave :: String
+      , leaveTitle :: String
       , leaving :: String -> String
       , leavingCash :: String -> String
       , leavingOwed :: String -> String
@@ -454,6 +456,17 @@ type Words =
       , wentOn :: String
       , before :: String -> String
       }
+  , parts ::
+      { title :: String
+      , purchases :: String
+      , money :: String
+      , group :: String
+      , you :: String
+      , waiting :: Int -> String
+      , needsYou :: String
+      , yourMoney :: String
+      , nothingOpen :: String
+      }
   , problem ::
       { copyName :: String
       , purchaseName :: String
@@ -475,6 +488,7 @@ type Words =
       , groupNeeded :: String
       , nothingToKeep :: String
       , notSynced :: String -> String
+      , unanswered :: String
       -- the group, and why
       , notReplaced :: String -> String -> String
       , olderKept :: String -> String

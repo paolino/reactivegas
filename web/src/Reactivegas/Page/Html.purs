@@ -6,6 +6,7 @@ module Reactivegas.Page.Html
   , button
   , card
   , cls
+  , danger
   , field
   , folded
   , instead
@@ -18,6 +19,7 @@ module Reactivegas.Page.Html
   , row
   , shownAmountButton
   , slot
+  , strong
   , thereLink
   , typed
   , voters
@@ -97,6 +99,18 @@ longField st key label = HH.label_
 button :: forall m. State -> Action -> String -> Html m
 button st action label =
   HH.button [ HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+
+-- | The one thing a card is there for.
+strong :: forall m. State -> Action -> String -> Html m
+strong = weighed "strong"
+
+-- | What removes somebody, or leaves.
+danger :: forall m. State -> Action -> String -> Html m
+danger = weighed "danger"
+
+weighed :: forall m. String -> State -> Action -> String -> Html m
+weighed weight st action label =
+  HH.button [ cls weight, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
 
 -- | A place of its own for what may be there or not, or be more or fewer: what
 -- | stands below it keeps its own place, so a field there is not drawn again
