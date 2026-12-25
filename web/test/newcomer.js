@@ -258,8 +258,9 @@ async (page, asking, allow, people, T) => {
     await answer(w);
     await card(w, T.entrance.startTitle).getByRole("button", { name: T.entrance.create, exact: true }).click();
     await made;
-    await w.p.unroute("**/actions");
+    // reload first: with the interception gone the held request goes on, and the page would hear of the group
     await again(w);
+    await w.p.unroute("**/actions");
     return w;
   };
   // Other rules than were asked the first time
