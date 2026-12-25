@@ -551,6 +551,32 @@ def approved : List (Nat × Move) :=
     ++ answered "q" (.permission 0) .assent
     ++ answered "s" (.backdonation 2) .assent
 
+/-- The purchase is under way when the move is proposed. -/
+def moveAgreed : List (Nat × Move) :=
+  [ (1, .group "anna" (.propose (.move 7)))
+  , (1, .group "bruno" (.approve 12))
+  , (1, .group "carla" (.approve 12)) ]
+
+/-- Moved already: the same move is refused. -/
+def moveAgain : List (Nat × Move) :=
+  [ (1, .group "anna" (.propose (.move 7))) ]
+
+/-- What the history of a group that moves is there for; without it, it shows
+nothing. The approvals pass the move: the group is at the new address with
+nothing left to decide. The same move proposed again is refused. The money,
+with an accepted pledge in it, is what it was before the move. -/
+def moveShows : Bool :=
+  let before := script pledged (found 400 (.moreThan 1 2))
+  let moved := script moveAgreed before
+  let again := script moveAgain moved
+  before.2.gs.appFold.collections.any (fun c => !c.accepted.isEmpty)
+    && (groupOf moved.2.gs).place == some 7
+    && (groupOf moved.2.gs).proposals.isEmpty
+    && decide (again.2.gs.chain = moved.2.gs.chain)
+    && decide (moved.2.gs.appFold = before.2.gs.appFold)
+
+#guard moveShows
+
 def directed : List Directed :=
   [ { shows := "nobody pledges another's money or nothing, and only the purchase's admin accepts and pays"
     , moves :=
@@ -866,12 +892,8 @@ def directed : List Directed :=
              , (1, .money "anna" (.backdonate 2)) ] }
   , { shows := "a group that moves keeps its money"
     , moves :=
-        pledged
-          ++ [ (1, .group "anna" (.propose (.move 7)))
-             , (1, .group "bruno" (.approve 12))
-               -- moved already: the same move is refused
-             , (1, .group "anna" (.propose (.move 7)))
-             , (1, .money "bruno" (.deposit "carla" 5)) ] } ]
+        pledged ++ moveAgreed ++ moveAgain
+          ++ [ (1, .money "bruno" (.deposit "carla" 5)) ] } ]
 
 /-- The history, its first step carrying what it shows. -/
 def told (d : Directed) : List Json :=
