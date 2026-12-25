@@ -182,6 +182,9 @@ it =
       { tally: \yes no -> "Sì: " <> yes <> ". No: " <> no <> "."
       , yes: "Vota sì"
       , no: "Vota no"
+      , missing: \n -> if n == 1 then "Manca ancora 1 sì." else "Mancano ancora " <> show n <> " sì."
+      , stillToVote: \names -> "Possono ancora votare: " <> names <> "."
+      , notCounted: \names -> "In silenzio, non contati: " <> names <> "."
       }
   , members:
       { title: "Membri"
@@ -228,8 +231,54 @@ it =
       , configure: \rules -> "Cambiare le regole: " <> rules
       , unknown: "Un cambiamento sconosciuto"
       , move: \address -> "Spostare il gruppo su " <> address
+      , removing:
+          { account: \name amount -> "Togliendo " <> name <> " dal gruppo, " <> amount <> " sul suo conto passano alla cassa comune."
+          , nothing: \name -> "Togliendo " <> name <> " dal gruppo, niente passa alla cassa comune: il suo conto è vuoto."
+          , cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la rimozione escono dalla cassa comune. Prima li prenda in consegna un altro responsabile."
+          , owed: \name owed -> name <> " ha pagato " <> owed <> " di tasca propria per il gruppo: con la rimozione restano nella cassa comune."
+          , purchases: \name names -> "Gli acquisti aperti da " <> name <> " vengono annullati e gli impegni restituiti: " <> names <> "."
+          , pledged: \name list -> name <> " ha impegni in acquisti di altri, che vi restano: " <> list <> "."
+          }
+      , removingYou:
+          { account: \amount -> "Se ti tolgono dal gruppo, " <> amount <> " sul tuo conto passano alla cassa comune."
+          , nothing: "Se ti tolgono dal gruppo, niente passa alla cassa comune: il tuo conto è vuoto."
+          , cash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se ti tolgono, escono dalla cassa comune."
+          , owed: \owed -> "Hai pagato " <> owed <> " di tasca tua per il gruppo: se ti tolgono, restano nella cassa comune."
+          , purchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
+          , pledged: \list -> "I tuoi impegni in acquisti di altri vi restano: " <> list <> "."
+          }
+      , revoking:
+          { cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la revoca escono dalla cassa comune. Prima li prenda in consegna un altro responsabile."
+          , owed: \name owed -> name <> " ha pagato " <> owed <> " di tasca propria per il gruppo: con la revoca restano nella cassa comune."
+          }
+      , revokingYou:
+          { cash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se ti revocano il ruolo, escono dalla cassa comune."
+          , owed: \owed -> "Hai pagato " <> owed <> " di tasca tua per il gruppo: se ti revocano il ruolo, restano nella cassa comune."
+          }
+      , aboutYou: "Riguarda te: decidono gli altri."
+      , mootGone: \name -> name <> " non è più nel gruppo: approvare non cambia niente."
+      , mootNotAdmin: \name -> name <> " non è più responsabile: approvare non cambia niente."
+      , mootAdmin: \name -> name <> " è già responsabile: approvare non cambia niente."
+      , stopped: \what by why -> "Fermata: " <> what <> ", proposta da " <> by <> ". " <> why
+      , nothingChanged: \what why -> "Non è cambiato niente: " <> what <> ". " <> why
+      , notMember: \name -> name <> " non è più nel gruppo."
+      , notAdmin: \name -> name <> " non è più responsabile."
+      , notAdminYou: "Non sei più responsabile."
+      , adminCounts: \name -> name <> ", responsabile, conta di nuovo."
+      , adminCountsYou: "Tu, responsabile, conti di nuovo."
+      , alreadyAdmin: \name -> name <> " è già responsabile."
+      , alreadyAdminYou: "Sei già responsabile."
+      , notDone: "Non si è potuto fare."
       }
-  , rules: { title: "Regole" }
+  , rules:
+      { title: "Regole"
+      , changed: "Le regole sono cambiate dall'ultima volta che hai firmato qualcosa."
+      , change: "Le regole le cambia un responsabile dalla riga di comando, con:"
+      , choices: "--majority prende more-than-1/2 (più della metà), at-least-2/3 (almeno due terzi) o at-least-1/1 (tutti); --silence e --wait prendono un tempo, per esempio 14d o 3d."
+      , identity: "La riga di comando ha prima bisogno della tua identità: salvala in un file, sotto La tua identità, e caricala là con:"
+      , how: "Come portare la tua identità nella riga di comando"
+      , howAt: "https://paolino.github.io/reactivegas/it/usage/#la-tua-identita-in-piu-posti"
+      }
   , unproven:
       { comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
       , title: "Registrato, ma non conta"
@@ -250,6 +299,7 @@ it =
       , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
       , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se vai via restano nella cassa comune. Prima fatti consegnare i contanti del gruppo da un altro responsabile."
       , leavingPurchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
+      , leavingPledged: \list -> "I tuoi impegni in acquisti di altri vi restano: " <> list <> "."
       , leaveChanged: "Nel frattempo è cambiato quello che succede se lasci il gruppo. Leggi le nuove cifre e conferma di nuovo."
       , leaveNow: "Sì, lascio"
       , stay: "Resto"

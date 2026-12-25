@@ -33,11 +33,11 @@ spec = describe "what moved the money" $ do
                        ]
         lines' (idOf carla) h
             `shouldBe` [ (Deposited, 1000, 1000)
-                       , (AccountToFund (idOf carla), -1000, 0)
+                       , (AccountToFund (idOf carla) RemovedFromGroup, -1000, 0)
                        ]
         lines' commonFundKey h
             `shouldBe` [ (Donated, 700, 700)
-                       , (AccountToFund (idOf carla), 1000, 1700)
+                       , (AccountToFund (idOf carla) RemovedFromGroup, 1000, 1700)
                        ]
         [(overPurchase o, boughtBy o, shares o, outcome o) | o <- over h]
             `shouldBe` [ ("oil", idOf anna, [Pledge (idOf bruno) 2500], Paid)
@@ -54,7 +54,7 @@ spec = describe "what moved the money" $ do
                        ]
         lines' commonFundKey h
             `shouldBe` [ (CashTaken gone LeftGroup, -1000, -1000)
-                       , (AccountToFund gone, 50, -950)
+                       , (AccountToFund gone LeftGroup, 50, -950)
                        ]
         [(overPurchase o, outcome o) | o <- over h]
             `shouldBe` [("salt", Cancelled (BuyerGone LeftGroup))]
@@ -69,7 +69,7 @@ spec = describe "what moved the money" $ do
             gone w =
                 [ (movedAt m, movedBy m)
                 | m <- movements (historyOf anna w)
-                , cause m == AccountToFund (idOf carla)
+                , cause m == AccountToFund (idOf carla) RemovedFromGroup
                 ]
         length due' `shouldBe` 1
         gone waitingOne `shouldBe` []
@@ -115,7 +115,7 @@ spec = describe "what moved the money" $ do
         [left | (_, _, left) <- ls] === drop 1 (scanl (+) 0 [a | (_, a, _) <- ls])
     isPledge = \case Pledged _ -> True; _ -> False
     isDeparture = \case
-        AccountToFund _ -> True
+        AccountToFund _ _ -> True
         CashTaken _ _ -> True
         _ -> False
 

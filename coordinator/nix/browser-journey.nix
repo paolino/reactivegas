@@ -21,6 +21,7 @@
   moved,
   newcomer,
   told,
+  decides,
   people,
 }:
 let
@@ -42,6 +43,7 @@ let
     const moved = eval(fs.readFileSync("${moved}", "utf8"));
     const newcomer = eval(fs.readFileSync("${newcomer}", "utf8"));
     const told = eval(fs.readFileSync("${told}", "utf8"));
+    const decides = eval(fs.readFileSync("${decides}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -97,6 +99,7 @@ let
             offers(await visit(open, code), fs.readFileSync("${loader}", "utf8"), sweep, people, words),
             newcomer(await visit(open, code), onRequest, people, words),
             told(await visit(open, code), onRequest, allow, past, cli, later, people, words),
+            decides(await visit(open, code), past, cli, people, words, speaking("en")),
           ]);
           return done.map((line) => code + ": " + line).join("\n");
         };

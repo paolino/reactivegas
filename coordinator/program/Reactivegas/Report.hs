@@ -26,31 +26,34 @@ import KelGroups.Group (
     Roster (..),
     ThresholdRule (..),
     silentMembers,
+    viewOf,
  )
 import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
-import Reactivegas.Changes (Changes (..), PledgeChange (..))
+import Reactivegas.Changes (Changes (..), Gone (..), PledgeChange (..), Why (..))
 import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
+import Reactivegas.Waiting (Lacking (..), Moot (..), lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them.
 -}
-report :: (Text -> Text) -> Changes -> Seen -> [Text]
-report name changes Seen{latest = g, money = m, time = now, notCounted} =
+report :: Text -> (Text -> Text) -> Changes -> Seen -> [Text]
+report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
         , section "Purchases" (map purchase (purchases m))
         , section "Shares of the common fund" shares
-        , section "Proposals" (map proposal (proposals g))
+        , section "Proposals" (map proposal (proposals g) <> map ended (stopped changes))
         , section "Recorded and not counted" (map wrong notCounted)
-        , section "Rules" (rules (config g))
+        , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
+    rulesAreNew = "The rules have changed since you last signed anything."
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showAmount
@@ -71,11 +74,29 @@ report name changes Seen{latest = g, money = m, time = now, notCounted} =
     purchase c =
         T.intercalate "\n    " $
             (purchaseId c <> ", opened by " <> name (referente c) <> ": " <> status c)
-                : moved c
+                : stillWanted c
+                    <> moved c
                     <> [name u <> " " <> money v | Pledge u v <- accepted c]
                     <> [ name u <> " " <> money v <> " (waiting to be accepted)"
                        | Pledge u v <- pending c
                        ]
+    stillWanted c
+        | permitted c || Positive `elem` answersOn c = []
+        | otherwise = maybe [] wanted (open (ClosePermission (purchaseId c)))
+    answersOn c =
+        [ authorizationVerdict a
+        | a <- authorizations m
+        , authorizationTarget a == ClosePermission (purchaseId c)
+        ]
+    wanted q =
+        let Lacking{missing, toVote, uncounted} = lacking g q
+         in [ if n == 1
+                then "1 more yes is needed."
+                else T.pack (show n) <> " more yes are needed."
+            | Just n <- [missing]
+            ]
+                <> ["Can still vote: " <> voters toVote <> "." | not (null toVote)]
+                <> ["Silent, not counted: " <> voters uncounted <> "." | not (null uncounted)]
     -- what the group as it is now does not say of this purchase
     moved c =
         [ "The admins voted on " <> money voted <> ". The total is now " <> money total <> "."
@@ -93,18 +114,12 @@ report name changes Seen{latest = g, money = m, time = now, notCounted} =
     status c
         | permitted c = "ready to be paid"
         -- a yes stands over an earlier no, and a question asked again over it
-        | Positive `elem` answers = verdict Positive
+        | Positive `elem` answersOn c = verdict Positive
         | Just q <- open (ClosePermission (purchaseId c)) = "voting, " <> tally q
-        | Negative `elem` answers = verdict Negative
+        | Negative `elem` answersOn c = verdict Negative
         | otherwise = "collecting pledges"
-      where
-        answers =
-            [ authorizationVerdict a
-            | a <- authorizations m
-            , authorizationTarget a == ClosePermission (purchaseId c)
-            ]
     shares =
-        [ money w <> " to each member: voting, " <> tally q
+        [ T.intercalate "\n    " ((money w <> " to each member: voting, " <> tally q) : wanted q)
         | (i, q) <- openQuestions (votes m)
         , Just (EqualShare w) <- [lookup i (bindings m)]
         ]
@@ -129,7 +144,89 @@ report name changes Seen{latest = g, money = m, time = now, notCounted} =
             <> voters (questionDissents q)
     voters [] = "nobody"
     voters xs = T.intercalate ", " (map name xs)
-    proposal Proposal{proposalId, proposer, mutation, approvals, due} =
+    proposal p@Proposal{mutation} =
+        T.intercalate "\n    " (heading p : said p mutation)
+    said p mutation =
+        ["This is about you: the others decide." | othersDecide reader g p]
+            <> [ about x <> ": approving this changes nothing."
+               | Just why' <- [moot g mutation]
+               , let (about, x) = pointless why'
+               ]
+            <> case mutation of
+                Remove x | x `elem` members (groupRoster g) -> removal x
+                Revoke x | x `elem` admins (groupRoster g) -> revocation x
+                _ -> []
+    -- what becomes of the money of whoever is removed
+    removal x =
+        accountOf x
+            <> cashOf ("if you are removed", "removed") x
+            <> purchasesOf x
+            <> pledgesOf x
+    -- with the role go the cash and the purchases: the account and the
+    -- pledges stay theirs
+    revocation x =
+        cashOf ("if your admin role ends", "without the role") x <> purchasesOf x
+    going x = departure (viewOf g) x m
+    accountOf x =
+        let account = departingAccount (going x)
+         in [ case (account > 0, x == reader) of
+                (True, True) -> "If you are removed, " <> money account <> " from your account go to the common fund."
+                (True, False) -> "If " <> name x <> " is removed, " <> money account <> " from their account go to the common fund."
+                (False, True) -> "If you are removed, nothing goes to the common fund: your account is empty."
+                (False, False) -> "If " <> name x <> " is removed, nothing goes to the common fund: the account is empty."
+            ]
+    cashOf (ifYou, forThem) x =
+        let cash = departingCash (going x)
+            yours = x == reader
+         in [ if yours
+                then "You hold " <> money cash <> " of the group's cash: " <> ifYou <> ", it is taken out of the common fund."
+                else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> ", it is taken out of the common fund. Another admin should take it over first."
+            | cash > 0
+            ]
+                <> [ if yours
+                        then "You paid " <> money (negate cash) <> " from your own pocket for the group: " <> ifYou <> ", it stays in the common fund."
+                        else name x <> " paid " <> money (negate cash) <> " from their own pocket for the group: " <> forThem <> ", it stays in the common fund."
+                   | cash < 0
+                   ]
+    purchasesOf x =
+        let cancelled = departingPurchases (going x)
+         in [ (if x == reader then "The purchases you opened" else "The purchases " <> name x <> " opened")
+                <> " are cancelled and their pledges returned: "
+                <> T.intercalate ", " cancelled
+                <> "."
+            | not (null cancelled)
+            ]
+    pledgesOf x =
+        let pledges = departingPledges (going x)
+         in [ (if x == reader then "Your pledges in others' purchases stay in them: " else name x <> " has pledges in others' purchases, which stay in them: ")
+                <> T.intercalate ", " [c <> " " <> money v | (c, v) <- pledges]
+                <> "."
+            | not (null pledges)
+            ]
+    ended Gone{goneMutation, goneProposer, goneWhy} = case goneWhy of
+        Pointless m' ->
+            let (about, x) = pointless m'
+             in "Nothing changed: " <> describe name goneMutation <> ". " <> about x <> "."
+        ProposerGone x -> halted (notHere x)
+        ProposerNotAdmin x -> halted (notAdmin x)
+        AdminCounts x
+            | x == reader -> halted "You, an admin, count again"
+            | otherwise -> halted (name x <> ", an admin, counts again")
+        NotDone -> halted "It could not be done"
+      where
+        halted because = "Stopped: " <> describe name goneMutation <> ", proposed by " <> name goneProposer <> ". " <> because <> "."
+    pointless = \case
+        NotAMemberAnyMore x -> (notHere, x)
+        NotAnAdminAnyMore x -> (notAdmin, x)
+        AnAdminAlready x -> (isAdmin', x)
+    notHere x = name x <> " is not in the group any more"
+    notAdmin x
+        | x == reader = "You are no admin any more"
+        | otherwise = name x <> " is no admin any more"
+    isAdmin' x
+        | x == reader = "You are an admin already"
+        | otherwise = name x <> " is an admin already"
+    heading Proposal{proposalId, proposer, mutation, approvals, due} =
         T.take 10 proposalId
             <> "  "
             <> describe name mutation
@@ -212,9 +309,10 @@ accountHistory name day k h = case rows of
         PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
         PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
         CashTaken x lost -> "the group's cash held by " <> name x <> ", who " <> gone lost
-        AccountToFund x
-            | x == who -> "to the common fund, on leaving the group"
-            | otherwise -> "the account of " <> name x <> ", who left the group"
+        AccountToFund x lost
+            | x /= who -> "the account of " <> name x <> ", who " <> gone lost
+            | lost == RemovedFromGroup -> "to the common fund, on being removed from the group"
+            | otherwise -> "to the common fund, on leaving the group"
       where
         recorded = by' ", recorded by "
         by' words' = maybe "" ((words' <>) . name) movedBy
@@ -224,6 +322,7 @@ accountHistory name day k h = case rows of
             BuyerGone lost -> ", its buyer " <> gone lost
     gone = \case
         LeftGroup -> "left the group"
+        RemovedFromGroup -> "was removed from the group"
         NotAdminAnyMore -> "is no admin any more"
 
 -- | The purchases that are over, latest first, with what each one paid.
@@ -243,6 +342,7 @@ purchaseHistory name day h = concatMap purchase (reverse (over h))
             ByBuyer -> "cancelled" <> maybe "" ((" by " <>) . name) overBy
             ByVote -> "cancelled after the vote said no"
             BuyerGone LeftGroup -> "cancelled when " <> name boughtBy <> " left the group,"
+            BuyerGone RemovedFromGroup -> "cancelled when " <> name boughtBy <> " was removed from the group,"
             BuyerGone NotAdminAnyMore -> "cancelled when " <> name boughtBy <> " stopped being an admin,"
         returned
             | outcome == Movements.Paid = ""

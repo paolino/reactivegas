@@ -41,6 +41,7 @@ library
     Reactivegas.Request
     Reactivegas.Rules
     Reactivegas.Sentences
+    Reactivegas.Waiting
     Reactivegas.Walk
     Reactivegas.Whole
 

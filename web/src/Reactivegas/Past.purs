@@ -107,10 +107,14 @@ happened r m = case m.what of
   "cancelled" -> case m.why of
     Just "vote" -> w.cancelledByVote purchase
     Just "left" -> w.cancelledLeft purchase
+    Just "removed" -> w.cancelledRemoved purchase
     Just "notAdmin" -> w.cancelledNotAdmin purchase
     _ -> w.cancelledBy purchase by
-  "cashTaken" -> (if m.why == Just "left" then w.cashOfGone else w.cashOfNotAdmin) who
-  "accountToFund" -> w.accountOfGone who
+  "cashTaken" -> case m.why of
+    Just "left" -> w.cashOfGone who
+    Just "removed" -> w.cashOfRemoved who
+    _ -> w.cashOfNotAdmin who
+  "accountToFund" -> (if m.why == Just "removed" then w.accountOfRemoved else w.accountOfGone) who
   other -> other
   where
   w = r.words
@@ -160,6 +164,7 @@ purchasesOver r all = card w.overTitle
           ( case why of
               "vote" -> w.byVote
               "left" -> w.whenLeft buyer
+              "removed" -> w.whenRemoved buyer
               "notAdmin" -> w.whenNotAdmin buyer
               _ -> w.byBuyer (r.name (fromMaybe "" o.by))
           )

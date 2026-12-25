@@ -2,6 +2,8 @@
 module Reactivegas.Tell
   ( change
   , duration
+  , moot
+  , stopped
   , settingsText
   ) where
 
@@ -9,10 +11,10 @@ import Prelude
 
 import Data.Array as Array
 import Data.Int (floor)
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
 import Data.Tuple (Tuple(..))
-import Reactivegas.Model (Change, Names, Settings, called)
+import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, called)
 import Reactivegas.Words (Words)
 
 -- | A number of seconds in the largest units that fit.
@@ -37,6 +39,32 @@ settingsText w c =
   ]
   where
   fraction = show c.threshold.num <> "/" <> show c.threshold.den
+
+-- | What is said of an open proposal that can change nothing any more.
+moot :: Words -> Names -> Reason -> String
+moot w names reason = case reason.why of
+  "notMember" -> w.proposals.mootGone who
+  "notAdmin" -> w.proposals.mootNotAdmin who
+  _ -> w.proposals.mootAdmin who
+  where
+  who = called names (fromMaybe "" reason.who)
+
+-- | What became of a proposal that ended without effect, and why, to this
+-- | reader.
+stopped :: Words -> Names -> String -> Stopped -> String
+stopped w names reader s =
+  if s.pointless then w.proposals.nothingChanged what because
+  else w.proposals.stopped what (called names s.proposer) because
+  where
+  what = change w names s.change
+  who = called names (fromMaybe "" s.who)
+  yours = s.who == Just reader
+  because = case s.why of
+    "notMember" -> w.proposals.notMember who
+    "notAdmin" -> if yours then w.proposals.notAdminYou else w.proposals.notAdmin who
+    "alreadyAdmin" -> if yours then w.proposals.alreadyAdminYou else w.proposals.alreadyAdmin who
+    "adminCounts" -> if yours then w.proposals.adminCountsYou else w.proposals.adminCounts who
+    _ -> w.proposals.notDone
 
 -- | A proposed change as a phrase.
 change :: Words -> Names -> Change -> String

@@ -77,6 +77,7 @@
             moving = ../web/test/moving.js;
             newcomer = ../web/test/newcomer.js;
             told = ../web/test/told.js;
+            decides = ../web/test/decides.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         sweep = ../web/test/sweep.js;

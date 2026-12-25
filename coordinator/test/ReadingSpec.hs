@@ -113,7 +113,7 @@ spec = describe "a group read by its members" $ do
             . signs anna (Donate 100)
             $ signs anna (Deposit (idOf bruno) 700) together
     moneyOf who = fmap money . sees who
-    changed who = fmap (changesOf (idOf who) . walk) . sees who
+    changed who = fmap (\seen -> changesOf (idOf who) (latest seen) (walk seen)) . sees who
     pledged =
         signs anna (AcceptPledge (idOf bruno) "oil")
             . signs bruno (MakePledge (idOf bruno) "oil" 300)

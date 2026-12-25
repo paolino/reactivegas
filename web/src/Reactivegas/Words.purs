@@ -195,6 +195,9 @@ type Words =
       { tally :: String -> String -> String
       , yes :: String
       , no :: String
+      , missing :: Int -> String
+      , stillToVote :: String -> String
+      , notCounted :: String -> String
       }
   , members ::
       { title :: String
@@ -241,8 +244,52 @@ type Words =
       , configure :: String -> String
       , unknown :: String
       , move :: String -> String
+      -- what removing somebody else does to the money
+      , removing ::
+          { account :: String -> String -> String
+          , nothing :: String -> String
+          , cash :: String -> String -> String
+          , owed :: String -> String -> String
+          , purchases :: String -> String -> String
+          , pledged :: String -> String -> String
+          }
+      -- the same, to the one who would be removed
+      , removingYou ::
+          { account :: String -> String
+          , nothing :: String
+          , cash :: String -> String
+          , owed :: String -> String
+          , purchases :: String -> String
+          , pledged :: String -> String
+          }
+      -- the same of the cash, when only the admin role would end: the account
+      -- and the pledges stay theirs
+      , revoking :: { cash :: String -> String -> String, owed :: String -> String -> String }
+      , revokingYou :: { cash :: String -> String, owed :: String -> String }
+      , aboutYou :: String
+      , mootGone :: String -> String
+      , mootNotAdmin :: String -> String
+      , mootAdmin :: String -> String
+      , stopped :: String -> String -> String -> String
+      , nothingChanged :: String -> String -> String
+      , notMember :: String -> String
+      , notAdmin :: String -> String
+      , notAdminYou :: String
+      , adminCounts :: String -> String
+      , adminCountsYou :: String
+      , alreadyAdmin :: String -> String
+      , alreadyAdminYou :: String
+      , notDone :: String
       }
-  , rules :: { title :: String }
+  , rules ::
+      { title :: String
+      , changed :: String
+      , change :: String
+      , choices :: String
+      , identity :: String
+      , how :: String
+      , howAt :: String
+      }
   , unproven ::
       -- who let this person in
       { comesFrom :: String -> String
@@ -265,6 +312,7 @@ type Words =
       , leavingCash :: String -> String
       , leavingOwed :: String -> String
       , leavingPurchases :: String -> String
+      , leavingPledged :: String -> String
       , leaveChanged :: String
       , leaveNow :: String
       , stay :: String

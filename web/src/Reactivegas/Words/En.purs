@@ -181,6 +181,9 @@ en =
       { tally: \yes no -> "Yes: " <> yes <> ". No: " <> no <> "."
       , yes: "Vote yes"
       , no: "Vote no"
+      , missing: \n -> if n == 1 then "1 more yes is needed." else show n <> " more yes are needed."
+      , stillToVote: \names -> "Can still vote: " <> names <> "."
+      , notCounted: \names -> "Silent, not counted: " <> names <> "."
       }
   , members:
       { title: "Members"
@@ -227,8 +230,54 @@ en =
       , configure: \rules -> "Change the rules: " <> rules
       , unknown: "An unknown change"
       , move: \address -> "Move the group to " <> address
+      , removing:
+          { account: \name amount -> "If " <> name <> " is removed, " <> amount <> " from their account go to the common fund."
+          , nothing: \name -> "If " <> name <> " is removed, nothing goes to the common fund: the account is empty."
+          , cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: removed, it is taken out of the common fund. Another admin should take it over first."
+          , owed: \name owed -> name <> " paid " <> owed <> " from their own pocket for the group: removed, it stays in the common fund."
+          , purchases: \name names -> "The purchases " <> name <> " opened are cancelled and their pledges returned: " <> names <> "."
+          , pledged: \name list -> name <> " has pledges in others' purchases, which stay in them: " <> list <> "."
+          }
+      , removingYou:
+          { account: \amount -> "If you are removed, " <> amount <> " from your account go to the common fund."
+          , nothing: "If you are removed, nothing goes to the common fund: your account is empty."
+          , cash: \cash -> "You hold " <> cash <> " of the group's cash: if you are removed, it is taken out of the common fund."
+          , owed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you are removed, it stays in the common fund."
+          , purchases: \names -> "The purchases you opened are cancelled and their pledges returned: " <> names <> "."
+          , pledged: \list -> "Your pledges in others' purchases stay in them: " <> list <> "."
+          }
+      , revoking:
+          { cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: without the role, it is taken out of the common fund. Another admin should take it over first."
+          , owed: \name owed -> name <> " paid " <> owed <> " from their own pocket for the group: without the role, it stays in the common fund."
+          }
+      , revokingYou:
+          { cash: \cash -> "You hold " <> cash <> " of the group's cash: if your admin role ends, it is taken out of the common fund."
+          , owed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if your admin role ends, it stays in the common fund."
+          }
+      , aboutYou: "This is about you: the others decide."
+      , mootGone: \name -> name <> " is not in the group any more: approving this changes nothing."
+      , mootNotAdmin: \name -> name <> " is no admin any more: approving this changes nothing."
+      , mootAdmin: \name -> name <> " is an admin already: approving this changes nothing."
+      , stopped: \what by why -> "Stopped: " <> what <> ", proposed by " <> by <> ". " <> why
+      , nothingChanged: \what why -> "Nothing changed: " <> what <> ". " <> why
+      , notMember: \name -> name <> " is not in the group any more."
+      , notAdmin: \name -> name <> " is no admin any more."
+      , notAdminYou: "You are no admin any more."
+      , adminCounts: \name -> name <> ", an admin, counts again."
+      , adminCountsYou: "You, an admin, count again."
+      , alreadyAdmin: \name -> name <> " is an admin already."
+      , alreadyAdminYou: "You are an admin already."
+      , notDone: "It could not be done."
       }
-  , rules: { title: "Rules" }
+  , rules:
+      { title: "Rules"
+      , changed: "The rules have changed since you last signed anything."
+      , change: "An admin changes the rules from the command line, with:"
+      , choices: "--majority takes more-than-1/2 (more than half), at-least-2/3 (at least two thirds) or at-least-1/1 (all of them); --silence and --wait take a time, such as 14d or 3d."
+      , identity: "The command line needs your identity first: save it to a file, under Your identity, and load it there with:"
+      , how: "How to take your identity to the command line"
+      , howAt: "https://paolino.github.io/reactivegas/usage/#your-identity-in-more-than-one-place"
+      }
   , unproven:
       { comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
       , title: "Recorded and not counted"
@@ -249,6 +298,7 @@ en =
       , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: if you leave, it is taken out of the common fund. Hand it to another admin first."
       , leavingOwed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you leave, it stays in the common fund. Have another admin hand you the cash first."
       , leavingPurchases: \names -> "The purchases you opened are cancelled and their pledges returned: " <> names <> "."
+      , leavingPledged: \list -> "Your pledges in others' purchases stay in them: " <> list <> "."
       , leaveChanged: "What leaving does has changed since you read it. Read the new figures and confirm again."
       , leaveNow: "Yes, leave"
       , stay: "Stay"
