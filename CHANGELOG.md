@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.1](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha...v2.0.0-alpha.1) (2026-12-25)
+
+
+### Features
+
+* a group's page in four parts, and joining by link ([67ccd6f](https://github.com/paolino/reactivegas/commit/67ccd6f87755cfd6286da6711ccd3fbae33cc091))
+
+
+### Bug Fixes
+
+* no key either presses what has just arrived ([f897a34](https://github.com/paolino/reactivegas/commit/f897a34781a54c4029589b50d4f6b1b19aeaaaa7))
+* what somebody says yes to is what they read ([17add83](https://github.com/paolino/reactivegas/commit/17add83854bb092ee7fe296fe7cae34de7f9a93d))
+
 ## [2.0.0-alpha](https://github.com/paolino/reactivegas/compare/v2021.13.0...v2.0.0-alpha) (2026-12-25)
 
 
