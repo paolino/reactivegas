@@ -37,9 +37,11 @@ import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry, Home)
 import Reactivegas.Home as Home
 import Reactivegas.Languages (languages, speaking)
-import Reactivegas.May (Missing(..), Offer(..))
+import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Departure, Names, Purchase, Target, at, called, closing, decided, departure, groupCalled, groupKey, isAdmin, questionsOn, readAmount, share, showAmount)
+import Reactivegas.Page.Html (Html, button, card, cls, field, folded, instead, lacking, longField, note, offered, password, row, slot, thereLink)
+import Reactivegas.Page.State (Action(..), Periods, State)
+import Reactivegas.Model (Purchase, Target, at, called, closing, decided, departure, groupCalled, groupKey, isAdmin, questionsOn, readAmount, share, showAmount)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
@@ -49,103 +51,6 @@ import Reactivegas.Still as Still
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words, refused)
-
-type State =
-  { server :: String
-  , home :: Home
-  , names :: Names
-  , group :: Maybe String
-  , loaded :: Maybe Loaded
-  -- | The server says this person does not read the group in view
-  , outside :: Boolean
-  -- | It takes none of the keys kept for the group in view
-  -- | Why this server takes none of one's keys for the group in view, in its
-  -- word, which can be none
-  , untaken :: Maybe String
-  -- | The newest action this browser had seen of the group in view, to say
-  -- | to who is no longer let in
-  , readBefore :: Maybe Number
-  -- | The server the person is about to propose to move the group to
-  , moving :: Maybe Moving.Place
-  -- | Whom to ask before this server takes a group in
-  , permission :: Maybe { group :: String, contact :: String }
-  , standings :: Object Standing
-  , adding :: Maybe Adding
-  , overdrawn :: Maybe Overdrawn
-  -- The language of the page, and what it last has to say, in any language
-  , words :: Words
-  , trouble :: Maybe (Words -> String)
-  -- Asked to leave: the page has said what happens and waits for the answer
-  , leaving :: Boolean
-  -- | What the periods typed for a new group leave to approve an election
-  , electionTime :: Maybe { asked :: Periods, seconds :: Number }
-  , said :: Maybe (Words -> String)
-  , founding :: Maybe Founding
-  -- | Nothing until the server says
-  , copied :: Maybe Boolean
-  , busy :: Boolean
-  -- The email could not be copied: it is shown, to be selected
-  , uncopied :: Boolean
-  , inputs :: Object String
-  , chosen :: Maybe String
-  , chosenGroup :: Maybe String
-  }
-
--- | How a group is created on this server: by anybody, or by those who asked
--- | at an address and were allowed; and the identity that would found it.
-type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry }
-
--- | Somebody who asks to be added, and what their introduction shows.
--- | Who asks to be added, with the first event their request brings.
-type Adding = { identity :: String, event :: Maybe Json, shown :: Words -> String, name :: Maybe String }
-
--- | Cash about to be recorded past what the admin who hands it over holds.
-type Overdrawn = { from :: String, amount :: Number, held :: Number }
-
-data Action
-  = Start
-  | Type String String
-  | CreateIdentity
-  | AskToJoin
-  | LookAgain
-  | OpenGroup String
-  | CloseGroup
-  | Refresh
-  | GoOn
-  | NameMember String
-  | CreateGroup
-  | AskAdd
-  | ConfirmAdd
-  | NotAdd
-  -- | What is missing before anything can be signed
-  | Unwritten (Words -> String)
-  | Speak String
-  | Leaving Boolean
-  | LeaveNow Departure
-  | FileChosen
-  | Sign (Words -> String) Json
-  | SignAmount (Words -> String) (Number -> Json) String
-  | AskVote Still String Target
-  | Pay Purchase
-  -- | Sign only if the group still says what the button showed
-  | SignShown Still (Words -> String) Json
-  | SignAmountShown Still (Words -> String) (Number -> Json) String
-  | Collect String Number
-  | CollectAnyway Overdrawn
-  | NotCollect
-  | NewKey
-  | DownloadGroup
-  | AskMove
-  | MoveNow String
-  | NotMove
-  | StartFromFile
-  | SuggestPassword
-  | SaveFile
-  | LeaveCopy
-  | DeleteCopy
-  | OpenCopy
-  | OpenFile
-  | Copy (Words -> String) String
 
 app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
@@ -1060,11 +965,6 @@ targetJson target = case target of
 -- What is shown
 -- ----------------------------------------------------------
 
-type Html m = H.ComponentHTML Action () m
-
-cls :: forall r i. String -> HP.IProp (class :: String | r) i
-cls = HP.class_ <<< HH.ClassName
-
 render :: forall m. State -> Html m
 render st = HH.main_ $
   [ HH.header_
@@ -1080,14 +980,14 @@ render st = HH.main_ $
   ]
     <>
       if Array.null st.home.secrets then
-        [ place
+        [ slot
             [ welcome st
-            , card w.join.already [ place memberAlready, folded w.identity.replaced (bring st) ]
+            , card w.join.already [ slot memberAlready, folded w.identity.replaced (bring st) ]
             , card w.moved.startTitle [ folded w.moved.file (startRows st) ]
             ]
         ]
       else
-        [ place case st.group of
+        [ slot case st.group of
             Nothing -> entrance st
             Just g -> groupView st g
         , yourIdentity st
@@ -1136,13 +1036,6 @@ groupView st g = case st.untaken, st.loaded of
         | st.outside -> [ outsideCard st entry ]
         | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
 
--- | The way to the group on another server. The address was kept or received:
--- | it is a link only if it is a web address.
-thereLink :: forall m. Words -> String -> String -> Html m
-thereLink w address group = case Browser.webOrigin address of
-  "" -> HH.text ""
-  server -> HH.a [ cls "button", HP.href (server <> "/#group=" <> group) ] [ HH.text w.moved.openThere ]
-
 outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
   if Home.unsent entry then card w.account.outside
@@ -1173,57 +1066,6 @@ outsideCard st entry =
       )
   where
   w = st.words
-
-field :: forall m. State -> String -> String -> Html m
-field st key label = HH.label_
-  [ HH.span_ [ HH.text label ]
-  , HH.input
-      [ HP.value (fromMaybe "" (Object.lookup key st.inputs))
-      , HP.name key
-      , HE.onValueInput (Type key)
-      ]
-  ]
-
-password :: forall m. State -> String -> String -> Html m
-password st key label = HH.label_
-  [ HH.span_ [ HH.text label ]
-  , HH.input
-      [ HP.type_ HP.InputPassword
-      , HP.value (fromMaybe "" (Object.lookup key st.inputs))
-      , HP.name key
-      , HE.onValueInput (Type key)
-      ]
-  ]
-
-longField :: forall m. State -> String -> String -> Html m
-longField st key label = HH.label_
-  [ HH.span_ [ HH.text label ]
-  , HH.textarea
-      [ HP.value (fromMaybe "" (Object.lookup key st.inputs))
-      , HP.name key
-      , HP.rows 3
-      , HE.onValueInput (Type key)
-      ]
-  ]
-
-button :: forall m. State -> Action -> String -> Html m
-button st action label =
-  HH.button [ HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
-
--- | A place of its own for what may be there or not, or be more or fewer: what
--- | stands below it keeps its own place, so a field there is not drawn again
--- | under somebody who is typing in it.
-place :: forall m. Array (Html m) -> Html m
-place = HH.div_
-
-card :: forall m. String -> Array (Html m) -> Html m
-card title rows = HH.section_ ([ HH.h2_ [ HH.text title ] ] <> rows)
-
-note :: forall m. String -> Html m
-note text = HH.p [ cls "note" ] [ HH.text text ]
-
-row :: forall m. Array (Html m) -> Html m
-row = HH.div [ cls "row" ]
 
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
@@ -1271,10 +1113,6 @@ yourIdentity st = card w.identity.title
     Array.elem secret st.home.filed
       || st.copied /= Just false && Array.elem secret st.home.copied
 
--- | What is needed rarely: only its title shows until it is opened.
-folded :: forall m. String -> Array (Html m) -> Html m
-folded title = HH.details_ <<< Array.cons (HH.summary_ [ HH.text title ])
-
 -- | Opening a file or the copy on the server.
 bring :: forall m. State -> Array (Html m)
 bring st =
@@ -1306,7 +1144,7 @@ entrance st =
           <> introduceField st ""
           <> [ row [ button st AskToJoin w.groups.ask ] ]
       )
-  , place founding
+  , slot founding
   , startCard st
   ]
   where
@@ -1493,9 +1331,6 @@ settingsFields st =
   where
   w = st.words
 
--- | The two periods of a new group, in seconds, once both are typed in days
-type Periods = { silence :: Number, wait :: Number }
-
 periods :: Object String -> Maybe Periods
 periods inputs = do
   silence <- days "silence"
@@ -1617,7 +1452,7 @@ groupPage st reader l =
       corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
     in
       card p.purchase
-        [ place $
+        [ slot $
             [ note
                 ( w.purchase.openedBy (name p.referente) (w.amount total) <> " "
                     <>
@@ -1652,7 +1487,7 @@ groupPage st reader l =
                 else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
             )
             (pairs p.accepted)
-        , place $ map
+        , slot $ map
             ( \(Tuple u a) -> row $
                 [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
                   <> offered accepting [ button st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeAccepted (about "acceptPledge" u)) w.purchase.accept ]
@@ -1661,12 +1496,12 @@ groupPage st reader l =
                     else []
             )
             (pairs p.pending)
-        , place $ offered pledging [ shownAmountButton (Still.open name p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
-        , place $ maybe []
+        , slot $ offered pledging [ shownAmountButton (Still.open name p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
+        , slot $ maybe []
             ( \own -> [ shownAmountButton (Still.mine name p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged (corrected me) ]
             )
             (Object.lookup me p.pending)
-        , place $
+        , slot $
             (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (name p.referente)) ] else [])
               <> Array.concatMap
                 ( \q -> voting (Still.agreed [ Still.voting q.question, Still.total name p.purchase total ])
@@ -1783,7 +1618,7 @@ groupPage st reader l =
     Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
 
   cashCard = card w.cash.title $
-    [ place (if Array.null howMoneyGetsThere then [ note w.account.anotherRecords ] else []) ]
+    [ slot (if Array.null howMoneyGetsThere then [ note w.account.anotherRecords ] else []) ]
       <>
         [ HH.label_
             [ HH.span_ [ HH.text w.cash.member ]
@@ -1991,7 +1826,7 @@ groupPage st reader l =
       ]
 
   groupCard = card w.group.title $
-    [ place (if isJust v.movedTo then [] else [ note w.group.share ]) ] <> identifiers
+    [ slot (if isJust v.movedTo then [] else [ note w.group.share ]) ] <> identifiers
       <>
         [ row $
             (if isJust v.movedTo then [] else [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier ])
@@ -2000,7 +1835,7 @@ groupPage st reader l =
                 , button st CloseGroup w.group.another
                 ]
         ]
-      <> [ place leaving, place download ]
+      <> [ slot leaving, slot download ]
       <> (if admin then [ move ] else [])
 
   leaving =
@@ -2041,27 +1876,6 @@ groupPage st reader l =
       [ note (w.moved.before there.url)
       , row [ button st (MoveNow there.address) w.moved.confirm, button st NotMove w.moved.notNow ]
       ]
-
--- | What is shown only where the rules would accept it.
-offered :: forall a. Offer -> Array a -> Array a
-offered offer what = if offer == Offered then what else []
-
--- | In the place of the buttons that are missing, what they wait for.
-instead :: forall m. Words -> Array Offer -> Array (Html m)
-instead w = map (note <<< lacking w) <<< May.missing
-
-lacking :: Words -> Missing -> String
-lacking w = case _ of
-  PledgesWaiting -> w.missing.pledgesWaiting
-  CancelWaiting -> w.missing.cancelWaiting
-  FundNegative -> w.missing.fundNegative
-  FundShort total -> w.missing.fundShort (w.amount total)
-  LastAdmin -> w.missing.lastAdmin
-  EmptyAccount -> w.missing.emptyAccount
-  EmptyAccountAdmin -> w.missing.emptyAccountAdmin
-  EmptyAccountOnlyAdmin -> w.missing.emptyAccountOnlyAdmin
-  NobodyElse -> w.missing.nobodyElse
-  NothingHeld -> w.missing.nothingHeld
 
 pairs :: Object Number -> Array (Tuple String Number)
 pairs = Object.toUnfoldable
