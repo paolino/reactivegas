@@ -350,6 +350,17 @@ type Words =
       , knownAt :: String -> String
       , keyReplaced :: String
       }
+  -- what is said of a server that no longer has what was seen
+  , lost ::
+      { title :: String
+      , missing :: Int -> String -> String
+      , who :: String
+      , nothing :: String
+      , goOn :: String
+      , nothingSigned :: String
+      , wentOn :: String
+      , before :: String -> String
+      }
   , problem ::
       { copyName :: String
       , chooseFile :: String

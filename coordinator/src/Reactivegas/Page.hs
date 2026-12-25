@@ -76,7 +76,7 @@ module Reactivegas.Page (
     encodeGroup,
 ) where
 
-import Control.Monad (forM, unless, when)
+import Control.Monad (forM, guard, unless, when)
 import Data.Aeson (
     ToJSON (toJSON),
     Value (Null),
@@ -84,6 +84,7 @@ import Data.Aeson (
     encode,
     object,
     withObject,
+    (.!=),
     (.:),
     (.:?),
     (.=),
@@ -176,6 +177,7 @@ parse = withObject "question" $ \o -> do
             who <- o .: "identity"
             keys <- keysOf o
             served <- o .:? "movedTo"
+            before <- o .:? "remembered" .!= []
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 seen <- seenBy (readerOf who keys) asked kels group headDigest
@@ -191,7 +193,11 @@ parse = withObject "question" $ \o -> do
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
                             (mine :: Maybe Text)
-                            <> ["movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)]
+                            <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
+                               , "actions" .= actionsOf seen
+                               , -- A server the group left has rightly less
+                                 "missing" .= (gone <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
+                               ]
                             <> [ "votedTotals" .= Changes.votedTotals changes
                                , "votedWithout" .= Changes.votedWithout changes
                                , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
@@ -426,6 +432,7 @@ parse = withObject "question" $ \o -> do
             CopyAhead -> "copyAhead"
             NotMovedHere _ -> "notMovedHere"
     because name = Trouble name (sentenceFor name "")
+    gone Missing{missingSince, missingCount} = object ["since" .= missingSince, "count" .= missingCount]
     madeFields event =
         [ "identity" .= eventPrefix (Keri.event event)
         , "event" .= wire event

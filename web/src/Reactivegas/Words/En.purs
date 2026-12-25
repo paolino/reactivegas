@@ -334,6 +334,16 @@ en =
       , keyReplaced: "You replaced your key elsewhere. Bring the new one here, from a file or from the copy on the server."
       }
 
+  , lost:
+      { title: "Actions are missing"
+      , missing: \count day -> "The server no longer has actions you have seen: " <> (if count == 1 then "1 action, signed on " <> day else show count <> " actions, the first signed on " <> day) <> "."
+      , who: "Whoever runs the server, or another member, may have them. If the group has moved, open it at its new address."
+      , nothing: "Nothing can be signed until you go on with what the server has now."
+      , goOn: "Go on without them"
+      , nothingSigned: "Nothing was signed: actions you have seen are missing. Read what is said about them first."
+      , wentOn: "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
+      , before: \day -> "You have read this group before, up to " <> day <> ": if nobody removed you, the server has lost actions you had seen. Whoever runs the server, or another member, may have them."
+      }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
       , chooseFile: "Choose the file first."

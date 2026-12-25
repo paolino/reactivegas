@@ -72,6 +72,7 @@ data GroupCommand
     | Show' Bool
     | Add Text Bool
     | List'
+    | GoOn
     | Remove Text
     | MakeAdmin Text
     | UnmakeAdmin Text
@@ -342,6 +343,7 @@ groupParser =
             Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
         , command "leave" "Leave the group: your account goes to the common fund" $ pure LeaveGroup
+        , command "go-on" "Sign again after the server lost actions you had seen" $ pure GoOn
         , command "download" "Write the whole group to a file, to start it again on any server" $
             DownloadGroup <$> file "The file to write; it must not exist"
         , command "move" "Propose to move the group to another server (admins vote)" $

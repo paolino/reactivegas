@@ -23,6 +23,7 @@ module Reactivegas.Model
   , decided
   , isAdmin
   , Departure
+  , Lost
   , departure
   ) where
 
@@ -31,6 +32,7 @@ import Prelude
 import Data.Array as Array
 import Data.Int (floor, toNumber)
 import Data.Int as Int
+import Data.Tuple (Tuple)
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.Number as Number
 import Data.String as String
@@ -97,6 +99,10 @@ type View =
   , comesFrom :: Maybe String
   -- | Where the group is opened now, if it has moved from this server
   , movedTo :: Maybe String
+  -- | Every action of the group, by digest and time, oldest first
+  , actions :: Array (Tuple String Number)
+  -- | What had been seen here and the server no longer has
+  , missing :: Maybe Lost
   , movements :: Array Past.Movement
   , over :: Array Past.Over
   , money ::
@@ -110,6 +116,9 @@ type View =
       , authorizations :: Array { question :: String, target :: Target, result :: String }
       }
   }
+
+-- | Actions seen before that a group no longer holds.
+type Lost = { since :: Number, count :: Int }
 
 -- | A member's own secrets, kept in this browser only.
 type Identity = { identity :: String, secrets :: Array String }

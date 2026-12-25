@@ -51,6 +51,8 @@ data Home = Home
     -- ^ The group in use
     , names :: Map Text Text
     -- ^ Identifier of a member or of a group to the name this user gave it
+    , homeIn :: FilePath
+    -- ^ The folder all this is read from
     }
 
 -- | One of the person's identities, and what only this computer knows of it.
@@ -89,7 +91,7 @@ readHome folder = do
         mine <- o .: "identities" >>= traverse one
         inUse <- o .:? "group"
         names <- o .: "names"
-        pure Home{address, secrets, mine, inUse, names}
+        pure Home{address, secrets, mine, inUse, names, homeIn = folder}
     one :: Value -> Parser Mine
     one = withObject "identity in a group" $ \o ->
         Mine

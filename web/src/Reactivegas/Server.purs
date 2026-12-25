@@ -18,12 +18,13 @@ module Reactivegas.Server
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
-import Data.Maybe (Maybe(..), maybe)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..))
 import Effect.Aff (Aff)
@@ -32,6 +33,7 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry)
+import Reactivegas.Memory as Memory
 import Reactivegas.Model (View)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
@@ -160,7 +162,16 @@ see actor = map _.loaded <$> look actor ""
 
 -- | The same, and whether a signed event, by its digest, is part of it.
 look :: Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
-look actor signed =
+look actor signed = once >>= case _ of
+  -- Said only if it is still missing on a second reading, made after what is
+  -- remembered was read
+  Right { loaded } | isJust loaded.view.missing -> once
+  answer -> pure answer
+  where
+  once = liftEffect (Memory.remembered actor.entry.group) >>= \before -> read before actor signed
+
+read :: Memory.Actions -> Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+read before actor signed =
   get parsed actor ("/groups/" <> actor.entry.group)
     >>>= \(index :: { head :: String, kels :: Array { prefix :: String }, movedTo :: Maybe String }) -> do
       histories <- traverse (\k -> map (Tuple k.prefix) <$> memberHistory actor k.prefix) index.kels
@@ -182,13 +193,20 @@ look actor signed =
                 ~> "now" := now
                 ~> "signed" := signed
                 ~> "movedTo" := index.movedTo
+                ~> "remembered" := before
                 ~> jsonEmptyObject
             )
-          pure do
-            json <- r
-            view <- decoded json
-            { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
-            pure { loaded: { group, head: index.head, histories: given, view }, recorded }
+          let
+            answer = do
+              json <- r
+              view <- decoded json
+              { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
+              pure { loaded: { group, head: index.head, histories: given, view }, recorded }
+          case answer of
+            Right { loaded: { view } } | isNothing view.missing, isNothing view.movedTo ->
+              liftEffect (Memory.keep group view.actions)
+            _ -> pure unit
+          pure answer
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
@@ -204,7 +222,7 @@ send :: Array String -> Entry -> Maybe Loaded -> (Loaded -> Maybe (Words -> Stri
 send secrets entry loaded against payload = go 5 [] loaded
   where
   go :: Int -> Array String -> Maybe Loaded -> Aff (Either Stopped (Maybe Loaded))
-  go n tried top = case top >>= \l -> map (\why -> Found why l) (against l) of
+  go n tried top = case top >>= \l -> map (\why -> Found why l) (lost l <|> against l) of
     Just stopped -> pure (Left stopped)
     Nothing -> map (either (Left <<< Refused) identity) $ signIn secrets entry >>>= \actor -> history actor >>>= \events -> letIn actor >>>= \theirs -> do
       now <- liftEffect Browser.now
@@ -238,6 +256,8 @@ send secrets entry loaded against payload = go 5 [] loaded
             _, Left t | t.error /= "noAnswer" -> pure (Left t)
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
+  -- Nothing is signed on a group that lost actions until the person goes on
+  lost l = map (\_ -> \w -> w.lost.nothingSigned) l.view.missing
   -- The key of the group is locked for who is let in: their history has theirs
   letIn actor = case decodeJson payload of
     Right ({ t: "add", member } :: { t :: String, member :: String }) ->
