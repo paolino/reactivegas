@@ -125,8 +125,8 @@ let
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
-          "offers", "finishing", "decides", "quicker", "waiting", "told", "moving",
-          "newcomer", "journey", "carrying", "locked", "moved", "typing", "asking",
+          "offers", "finishing", "decides", "quicker", "journey", "told", "carrying",
+          "moved", "moving", "newcomer", "waiting", "typing", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         const said = await inTurn([
@@ -168,7 +168,9 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    timeout 1800 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
+    # A run takes 330 s on four processors: the limit is twice that, to end a
+    # run that has stopped going forward and not one on a slower machine.
+    timeout 660 node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"
   '';
 }
