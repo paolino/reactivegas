@@ -137,10 +137,10 @@ Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
 | rinunciare a un acquisto | il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
 | dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
-| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**; gli altri premono **Approva** |
+| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
 | vedere che cosa ha mosso il tuo denaro | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente, e **Acquisti conclusi** dice che cosa si è comprato e quanto ha pagato ciascuno; per la cassa comune, **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
-| passare a un altro dei tuoi gruppi | **Apri**, sotto **I tuoi gruppi** |
+| passare a un altro dei tuoi gruppi | **Un altro gruppo**, poi **Apri** sotto **I tuoi gruppi** |
 | lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
@@ -404,8 +404,8 @@ dato agli altri. È quello da conservare nel caso il server vada perso, insieme 
 
 Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre
 **Sposta il gruppo su un altro server**, nel riquadro del gruppo, scrive il nuovo
-indirizzo, legge che cosa succederà e preme **Proponi lo spostamento**; i
-responsabili approvano sotto **Proposte**. Chi è l'unico responsabile attivo approva
+indirizzo, preme **Sposta il gruppo**, legge che cosa succederà e preme **Proponi
+lo spostamento**; i responsabili approvano sotto **Proposte**. Chi è l'unico responsabile attivo approva
 la propria proposta. Con i comandi, dove la proposta dell'unico responsabile attivo
 passa subito:
 

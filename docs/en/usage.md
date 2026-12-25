@@ -131,10 +131,10 @@ line to give them a name that only you see, with **Save**.
 | give up a purchase | the buyer presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
 | add to the common fund | under **Common fund**, an amount and **Record a donation** |
 | share part of the common fund among all members | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
-| propose removing a member or ending an admin role | their line under **Members**; the others **Approve** |
+| propose removing a member or ending an admin role | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
 | see what moved your money | nothing: **What moved your account** lists it, latest first, and **Purchases that are over** what was bought and what each one paid; for the common fund, **What moved the common fund** under **Common fund** |
 | count again after being silent | **I am here**, under **Your account** |
-| go to another of your groups | **Open**, under **Your groups** |
+| go to another of your groups | **Another group**, then **Open** under **Your groups** |
 | leave the group | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`.
@@ -394,8 +394,9 @@ names you gave to others. It is what to keep in case the server is lost, togethe
 ### Move it
 
 The admins decide, as for every proposal. In the page an admin opens **Move the group
-to another server**, in the group's card, writes the new address, reads what will
-happen and presses **Propose the move**; the admins approve it under **Proposals**.
+to another server**, in the group's card, writes the new address, presses **Move the
+group**, reads what will happen and presses **Propose the move**; the admins approve
+it under **Proposals**.
 An admin who is the only active one approves their own proposal. With the commands,
 where the only active admin's proposal passes at once:
 
