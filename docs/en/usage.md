@@ -62,6 +62,28 @@ later, or Firefox 89 or later; an older browser is told so.
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
 
+### Join by a link
+
+Somebody in a group sent you a link. You need nothing but your phone's browser.
+
+1. Open the link in the browser you will use for the group: your identity is kept
+   there. If your messaging app opens links in a window of its own, copy the link
+   and open it in your browser.
+2. Write **Your name** and press the button under it: **Ask to join**, or, when the
+   link says who invites you, for example **Ask Anna to let you in**.
+3. Your phone offers ways to send something: send it to whoever invited you. It is
+   your request, as a link. Where the phone offers nothing, the link is copied, or
+   shown for you to copy: paste it into a message. If whoever invited you is not an
+   admin, they can send it on to one.
+4. Wait. You can close the page: opening it again, in the same browser, shows that
+   you are waiting, and **Send it again** sends the request once more. When an admin
+   has added you, the page shows the group.
+
+The admin may ask you for the first characters of your identifier: the page shows
+it while you wait. To pledge to a purchase you need money on your account: give
+cash to an admin, who records it. Your identity is only in that browser until you
+save it: see [your identity in more than one place](#your-identity-in-more-than-one-place).
+
 ### Start a group
 
 1. Press **Create my identity**. You have one secret, kept in that browser, and you
@@ -125,9 +147,13 @@ own in the same way, under **This group**.
 2. Who opens the link writes their name and presses the button that asks you to
    let them in. That makes their identity, if they have none, and writes their
    request as a link, which they send back to you in the same way.
-3. Open their link. The page goes to the **Group** part and shows who asks: press
-   **Add them**. Opening the link adds nobody.
-4. They leave their page open: it shows the group once they are added.
+3. Open their link in the browser where you use the group. The page goes to the
+   **Group** part and shows who asks: press **Add them**. Opening the link adds
+   nobody. If you see an invitation instead, that browser does not have your
+   identity (some messaging apps open links in a window of their own): copy the link
+   and open it in your own browser.
+4. Their page shows the group once they are added, at once if it is open, otherwise
+   the next time they open it.
 
 Before adding somebody, ask them to read you the first characters of their
 identifier, which their screen shows. A link says whatever its maker wrote: the

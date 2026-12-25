@@ -66,6 +66,30 @@ successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
+### Entrare con un link
+
+Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
+
+1. Apri il link nel browser che userai per il gruppo: la tua identità resta lì. Se
+   la tua app di messaggi apre i link in una finestra sua, copia il link e aprilo
+   nel tuo browser.
+2. Scrivi **Il tuo nome** e premi il pulsante sotto: **Chiedi di entrare**, oppure,
+   quando il link dice chi ti invita, per esempio **Chiedi a Anna di farti
+   entrare**.
+3. Il telefono propone i suoi modi di mandare qualcosa: mandalo a chi ti ha
+   invitato. È la tua richiesta, in forma di link. Dove il telefono non propone
+   nulla, il link viene copiato, oppure mostrato perché tu lo copi: incollalo in un
+   messaggio. Se chi ti ha invitato non è un responsabile, può girarlo a uno di loro.
+4. Aspetta. Puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei
+   in attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti
+   ha aggiunto, la pagina mostra il gruppo.
+
+Il responsabile può chiederti i primi caratteri del tuo identificativo: la pagina lo
+mostra mentre aspetti. Per impegnare denaro in un acquisto devi averne sul conto:
+dai dei contanti a un responsabile, che li registra. La tua identità sta solo in quel
+browser finché non la salvi: vedi [la tua identità in più
+posti](#la-tua-identita-in-piu-posti).
+
 ### Creare un gruppo
 
 1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
@@ -128,9 +152,13 @@ tuo allo stesso modo, sotto **Questo gruppo**.
 2. Chi apre il link scrive il proprio nome e preme il pulsante che ti chiede di
    farlo entrare. Così si crea la sua identità, se non ne ha, e la sua richiesta
    diventa un link, che ti rimanda allo stesso modo.
-3. Apri il suo link. La pagina va alla parte **Gruppo** e mostra chi chiede: premi
-   **Aggiungi la persona**. Aprire il link non aggiunge nessuno.
-4. Chi ha chiesto lascia aperta la pagina: mostra il gruppo appena lo hanno aggiunto.
+3. Apri il suo link nel browser in cui usi il gruppo. La pagina va alla parte
+   **Gruppo** e mostra chi chiede: premi **Aggiungi la persona**. Aprire il link non
+   aggiunge nessuno. Se invece vedi un invito, quel browser non ha la tua identità
+   (certe app di messaggi aprono i link in una finestra loro): copia il link e aprilo
+   nel tuo browser.
+4. La pagina di chi ha chiesto mostra il gruppo appena lo hanno aggiunto: subito se
+   è aperta, altrimenti la prossima volta che la apre.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
 identificativo, che vede sullo schermo. Un link dice quello che ci ha scritto chi
