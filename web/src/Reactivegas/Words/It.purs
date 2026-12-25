@@ -28,6 +28,29 @@ it =
       , button: "Crea la mia identità"
       , already: "Ho già un'identità"
       }
+  , invite:
+      { somebody: "Invita qualcuno"
+      , invited: "Hai un invito in un gruppo"
+      , invitedTo: \group -> "Hai un invito in " <> group
+      , invitedBy: \by -> by <> " ti invita."
+      , explain: "Un gruppo d'acquisto che compra insieme e tiene qui i suoi conti. Li possono leggere solo i membri."
+      , yourName: "Il tuo nome"
+      , ask: "Chiedi di entrare"
+      , askOne: \by -> "Chiedi a " <> by <> " di farti entrare"
+      , member: "Sono già un membro"
+      , send: "Manda la richiesta"
+      , sendAgain: "Mandala di nuovo"
+      , waiting: "In attesa che ti aggiungano"
+      , waitingFor: \by -> "In attesa di " <> by
+      , waitingHow: "Quando la richiesta arriva a un responsabile, gli basta un tocco per aggiungerti. Questa pagina apre il gruppo da sola a cosa fatta."
+      , waitingFrom: \by -> "Quando la richiesta arriva a " <> by <> ", basta un tocco per aggiungerti. Questa pagina apre il gruppo da sola a cosa fatta."
+      , invitationText: "Entra nel nostro gruppo su Reactivegas:"
+      , requestText: \who -> who <> " chiede di entrare nel gruppo:"
+      , claims: \who -> "Il link dice che è " <> who <> ". Non prova nulla: controlla con questa persona i primi caratteri dell'identificativo."
+      , sent: "Inviato."
+      , copied: "Il link è copiato: incollalo in un messaggio."
+      , select: "Copia questo link e mandalo in un messaggio:"
+      }
   , identity:
       { title: "La tua identità"
       , whereIt: "Sta in questo browser, per questo indirizzo. Cancellando i dati del browser la perdi, e un responsabile di ogni gruppo deve poi aggiungere quella nuova. Per evitarlo, e per usarla in altri browser, salvala in un file, lasciane una copia sul server, fai entrambe le cose o nessuna."
