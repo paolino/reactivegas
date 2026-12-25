@@ -1422,7 +1422,8 @@ groupPage st reader l =
   mine = card w.account.title $
     [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
     , if isAdmin v reader then note (w.account.youHold (w.amount (at reader v.money.cashBoxes))) else HH.text ""
-    , if Array.elem me v.silent then row
+    -- an ordinary member has a say only while no admin counts
+    , if Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdmins) then row
         [ note w.account.silent
         , button st (Sign _.done.present (encodeJson { t: "present" })) w.account.present
         ]
@@ -1504,6 +1505,7 @@ groupPage st reader l =
 
   voting question yes no =
     [ note (w.vote.tally (voters yes) (voters no)) ]
+      <> Array.concatMap still (Array.fromFoldable (Object.lookup question v.lacking))
       <>
         if admin then
           [ row
@@ -1514,6 +1516,11 @@ groupPage st reader l =
         else []
     where
     ballot b = money (encodeJson { t: "vote", question, ballot: b })
+    still lacks = map note
+      ( map w.vote.missing (Array.fromFoldable lacks.missing)
+          <> (if Array.null lacks.toVote then [] else [ w.vote.stillToVote (voters lacks.toVote) ])
+          <> (if Array.null lacks.uncounted then [] else [ w.vote.notCounted (voters lacks.uncounted) ])
+      )
 
   voters = case _ of
     [] -> w.nobody
@@ -1654,28 +1661,69 @@ groupPage st reader l =
     Nothing -> HH.button [ HP.disabled true ] [ HH.text w.purchase.ask ]
 
   decisionsCard = card w.proposals.title $
-    if Array.null v.proposals then [ note w.proposals.none ]
-    else map
-      ( \p ->
-          let
-            may = May.approve v me p
-            waiting = Array.filter (\u -> u /= me && May.approve v u p) v.members
-          in
-            HH.div [ cls "proposal" ]
-              [ HH.p_ [ HH.text (Tell.change w st.names p.change) ]
-              , note
-                  ( w.proposals.by (name p.proposer) (voters p.approvals)
-                      <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
-                  )
-              , if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
-              , if may || me == "" || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters waiting))
-              , if may then row [ button st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
-                else HH.text ""
-              ]
-      )
-      v.proposals
+    ( if Array.null v.proposals then [ note w.proposals.none ]
+      else map
+        ( \p ->
+            let
+              may = p.mayApprove
+              waiting = Array.delete me p.awaited
+            in
+              HH.div [ cls "proposal" ] $
+                [ HH.p_ [ HH.text (Tell.change w st.names p.change) ]
+                , note
+                    ( w.proposals.by (name p.proposer) (voters p.approvals)
+                        <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
+                    )
+                ]
+                  <> (if p.othersDecide then [ note w.proposals.aboutYou ] else [])
+                  <> map (note <<< Tell.moot w st.names) (Array.fromFoldable p.moot)
+                  <> consequences p
+                  <>
+                    [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
+                    -- what takes effect with time waits for nobody
+                    , if may || me == "" || isJust p.due || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters waiting))
+                    , if may then row [ button st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
+                      else HH.text ""
+                    ]
+        )
+        v.proposals
+    ) <> map (note <<< Tell.stopped w st.names me) v.stopped
 
-  rulesCard = card w.rules.title $ map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
+  -- What approving a removal does to the money of whoever is removed
+  consequences p = case p.change.mutation of
+    Just { t: "remove", member: Just x } | Array.elem x v.members -> map note
+      let
+        gone = departure v x
+        yours = x == me
+        they = w.proposals.removing
+        you = w.proposals.removingYou
+        list = String.joinWith ", "
+        pledged = list (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) gone.pledged)
+      in
+        [ if gone.account > 0.0 then
+            if yours then you.account (w.amount gone.account) else they.account (name x) (w.amount gone.account)
+          else if yours then you.nothing
+          else they.nothing (name x)
+        ]
+          <> (if gone.cash > 0.0 then [ if yours then you.cash (w.amount gone.cash) else they.cash (name x) (w.amount gone.cash) ] else [])
+          <> (if gone.cash < 0.0 then [ if yours then you.owed (w.amount (negate gone.cash)) else they.owed (name x) (w.amount (negate gone.cash)) ] else [])
+          <> (if Array.null gone.purchases then [] else [ if yours then you.purchases (list gone.purchases) else they.purchases (name x) (list gone.purchases) ])
+          <> (if Array.null gone.pledged then [] else [ if yours then you.pledged pledged else they.pledged (name x) pledged ])
+    _ -> []
+
+  rulesCard = card w.rules.title $
+    (if v.rulesChanged then [ note w.rules.changed ] else [])
+      <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
+      <>
+        if admin && isNothing v.movedTo then
+          [ note w.rules.change
+          , HH.p_ [ HH.code_ [ HH.text "reactivegas group change-rules --majority PART --silence TIME --wait TIME" ] ]
+          , note w.rules.choices
+          , note w.rules.identity
+          , HH.p_ [ HH.code_ [ HH.text "reactivegas identity load FILE --server ADDRESS" ] ]
+          , HH.p [ cls "note" ] [ HH.a [ HP.href w.rules.howAt ] [ HH.text w.rules.how ] ]
+          ]
+        else []
 
   notCountedCard = card w.unproven.title $
     [ note w.unproven.explain ] <> map
@@ -1724,6 +1772,10 @@ groupPage st reader l =
               <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
               <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
               <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
+              <>
+                ( if Array.null going.pledged then []
+                  else [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged))) ]
+                )
               <>
                 [ row
                     [ button st (LeaveNow going) w.group.leaveNow

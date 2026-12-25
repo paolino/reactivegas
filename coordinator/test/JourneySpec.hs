@@ -361,7 +361,8 @@ main = hspec $
             mapM_ (\who -> says w who ["group", "approve", fourth] "Approved.") ["bruno", "carla"]
             -- Four admins: Dora's own approval is not one of the two needed
             dorasEnd <- removing "dora"
-            mapM_ (\who -> says w who ["group", "approve", dorasEnd] "Approved.") ["dora", "bruno"]
+            refuses w "dora" ["group", "approve", dorasEnd] "This is about you: the others decide."
+            says w "bruno" ["group", "approve", dorasEnd] "Approved."
             says w "dora" ["group", "present"] ""
             says w "carla" ["group", "approve", dorasEnd] "Approved."
             refuses w "dora" ["group", "present"] ""
@@ -432,7 +433,7 @@ main = hspec $
             fund <- output w "bruno" ["money", "history", "--fund"]
             take 1 (lines fund) `shouldBe` ["The common fund: 17.00"]
             rows fund
-                `shouldBe` [ "+10.00 17.00 the account of carla, who left the group"
+                `shouldBe` [ "+10.00 17.00 the account of carla, who was removed from the group"
                            , "+7.00 7.00 donation, recorded by anna"
                            ]
             over <- output w "bruno" ["purchase", "history"]
@@ -446,7 +447,7 @@ main = hspec $
             gone <- output w "anna" ["money", "history", "carla"]
             take 1 (lines gone) `shouldBe` ["The account of carla: 0.00"]
             rows gone
-                `shouldBe` [ "-10.00 0.00 to the common fund, on leaving the group"
+                `shouldBe` [ "-10.00 0.00 to the common fund, on being removed from the group"
                            , "+10.00 10.00 deposit, recorded by me"
                            ]
 

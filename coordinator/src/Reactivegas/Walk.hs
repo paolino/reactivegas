@@ -16,11 +16,12 @@ module Reactivegas.Walk (
 
 import Data.List (mapAccumL, nub, sort)
 import Data.Text (Text)
-import KelGroups.App (Happening)
+import KelGroups.App (Change (Removed), Happening (Happening, change))
 import KelGroups.Group (
     Action (signer),
     Group (lastTime, proposals),
     Move (..),
+    Payload (Leave),
     Proposal (..),
     Stepped (..),
     advance,
@@ -37,6 +38,8 @@ import Reactivegas.Reading (Seen (..))
 data What
     = -- | The members changed
       Told Happening
+    | -- | A member left: nobody removed them
+      Quit Happening
     | -- | Somebody signed an action, whatever it was
       Signed Text
     | -- | An event about money that counted
@@ -78,13 +81,17 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
                         (judged, [took money2 judged (Did who event)])
                 _ -> (money2, [])
             (money4, caused') = told now (Just who) (stepGroup stepped) money3 (caused stepped)
+            -- the signer who leaves is gone by their own action
+            own s@Step{what = Told h@Happening{change = Removed k}}
+                | moved move == Leave, k == who = s{what = Quit h}
+            own s = s
             took old new = Step now (Just who) (stepGroup stepped) old new
          in ( (stepGroup stepped, money4)
             , waitedFirst
                 <> passedBy
                 <> [took money2 money2 (Signed who)]
                 <> did
-                <> caused'
+                <> map own caused'
             )
 
 {- | Let the decisions that waited take effect, each at its own instant, up

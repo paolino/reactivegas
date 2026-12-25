@@ -24,6 +24,9 @@ module Reactivegas.Model
   , isAdmin
   , Departure
   , departure
+  , Reason
+  , Stopped
+  , Lacking
   ) where
 
 import Prelude
@@ -57,7 +60,30 @@ type Proposal =
   , change :: Change
   , approvals :: Array String
   , due :: Maybe Number
+  -- | Whether the reader's approval would be taken and counted now
+  , mayApprove :: Boolean
+  -- | Those who are there whose approval would be
+  , awaited :: Array String
+  -- | It is about the reader, who has no say in it
+  , othersDecide :: Boolean
+  -- | Why it can change nothing any more
+  , moot :: Maybe Reason
   }
+
+type Reason = { why :: String, who :: Maybe String }
+
+-- | A proposal that ended without effect.
+type Stopped =
+  { change :: Change
+  , proposer :: String
+  -- | It could change nothing already, rather than being stopped
+  , pointless :: Boolean
+  , why :: String
+  , who :: Maybe String
+  }
+
+-- | What an open vote lacks: how many yes, from whom, and who is not counted.
+type Lacking = { missing :: Maybe Int, toVote :: Array String, uncounted :: Array String }
 
 type Purchase =
   { purchase :: String
@@ -93,6 +119,14 @@ type View =
   , votedWithout :: Object (Array String)
   -- | The reader's pledges another changed since the reader last signed
   , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number }
+  -- | The proposals that ended without effect since the reader last signed
+  , stopped :: Array Stopped
+  -- | Whether the rules changed since the reader last signed
+  , rulesChanged :: Boolean
+  -- | By question, what each open vote lacks
+  , lacking :: Object Lacking
+  -- | By member, what leaving or removal does to their money
+  , departures :: Object Departure
   -- who let this person in, until somebody else signs what they saw too
   , comesFrom :: Maybe String
   -- | Where the group is opened now, if it has moved from this server
@@ -180,17 +214,17 @@ decided v target = if Array.elem "yes" results then Just "yes" else Array.head r
 isAdmin :: View -> String -> Boolean
 isAdmin v i = Array.elem i v.admins
 
--- | What leaving does to somebody's money, as the rules would do it (the
--- | rules' `departure`): what goes from their account to the common fund, the
--- | cash taken out of it with them, and the purchases cancelled.
-type Departure = { account :: Number, cash :: Number, purchases :: Array String }
+-- | What leaving or removal does to somebody's money, as the program works
+-- | it out with the rules: what goes from their account to the common fund,
+-- | the cash taken out of it with them, the purchases cancelled, and their
+-- | pledges that stay in others' purchases.
+type Departure =
+  { account :: Number
+  , cash :: Number
+  , purchases :: Array String
+  , pledged :: Array { purchase :: String, amount :: Number }
+  }
 
 departure :: View -> String -> Departure
-departure v me =
-  { account: at me v.money.accounts + Array.foldl (+) 0.0 (opened >>= \p -> [ at me p.accepted, at me p.pending ])
-  , cash: if admin then at me v.money.cashBoxes else 0.0
-  , purchases: map _.purchase opened
-  }
-  where
-  admin = isAdmin v me
-  opened = Array.filter (\p -> admin && p.referente == me) v.money.purchases
+departure v me = fromMaybe { account: 0.0, cash: 0.0, purchases: [], pledged: [] }
+  (Object.lookup me v.departures)

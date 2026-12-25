@@ -42,7 +42,7 @@ import Reactivegas.Reading (Seen)
 import Reactivegas.Walk
 
 -- | How somebody stopped being what they were.
-data Lost = LeftGroup | NotAdminAnyMore
+data Lost = LeftGroup | RemovedFromGroup | NotAdminAnyMore
     deriving stock (Eq, Show)
 
 -- | Why a purchase was cancelled.
@@ -67,7 +67,7 @@ data Cause
     | -- | The cash box of an admin who is gone comes out of the common fund
       CashTaken Text Lost
     | -- | The account of a member who is gone goes to the common fund
-      AccountToFund Text
+      AccountToFund Text Lost
     deriving stock (Eq, Show)
 
 -- | One account, or the common fund, in a movement.
@@ -128,20 +128,25 @@ historyFrom steps =
     record sofar Step{at, by, before, after, what} =
         case what of
             Told happening ->
-                (changed at by happening before sofar){replayed = after}
+                (changed RemovedFromGroup at by happening before sofar){replayed = after}
+            Quit happening ->
+                (changed LeftGroup at by happening before sofar){replayed = after}
             Did who event ->
                 (signedEvent who at event before after sofar){replayed = after}
             Signed _ -> sofar
 
--- | What one change to the members did to the money.
-changed :: Integer -> Maybe Text -> Happening -> Money -> History -> History
-changed at who happening before sofar =
+{- | What one change to the members did to the money. The first argument says
+how a member who is gone went.
+-}
+changed ::
+    Lost -> Integer -> Maybe Text -> Happening -> Money -> History -> History
+changed went at who happening before sofar =
     fst $ foldl' one (sofar, before) $ consequences happening before
   where
     one (h, money) (consequence, apply) =
         let money' = apply money
             lost = case change happening of
-                Removed _ -> LeftGroup
+                Removed _ -> went
                 _ -> NotAdminAnyMore
             moved c = moves at who c money money' h
          in case consequence of
@@ -152,7 +157,7 @@ changed at who happening before sofar =
                         , money'
                         )
                 Money.CashWrittenOff k -> (moved (CashTaken k lost), money')
-                Money.AccountClosed k -> (moved (AccountToFund k), money')
+                Money.AccountClosed k -> (moved (AccountToFund k lost), money')
 
 -- | What one event a member signed, and that counted, did to it.
 signedEvent ::

@@ -89,6 +89,7 @@ import Data.Aeson (
     (.=),
  )
 import Data.Aeson.Encoding (encodingToLazyByteString)
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.Types (Pair, Parser, parseEither)
 import Data.Bifunctor (first)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
@@ -110,10 +111,13 @@ import KelGroups.Group (
     Payload (..),
     Proposal (..),
     Roster (..),
+    awaited,
     decodePayload,
     encodePayload,
+    mayApprove,
     presentAdmins,
     silentMembers,
+    viewOf,
  )
 import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
@@ -121,6 +125,7 @@ import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (Broken, TooOld), Unwritten (..))
 import KelGroups.Reading qualified as Reading (Stopped (NoKeyYet))
+import KelGroups.Vote.State (VoteState (openQuestions))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -138,13 +143,14 @@ import Reactivegas.Identity (
  )
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
-import Reactivegas.Money (Pledge (..))
+import Reactivegas.Money (Departure (..), Money (votes), Pledge (..), departure)
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
+import Reactivegas.Waiting (Lacking (..), Moot (..), lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
 
@@ -181,10 +187,11 @@ parse = withObject "question" $ \o -> do
                 seen <- seenBy (readerOf who keys) asked kels group headDigest
                 let voted = Group.place (latest seen)
                     steps = walk seen
-                    changes = Changes.changesOf who steps
+                    changes = Changes.changesOf who (latest seen) steps
                 unless (isNothing served || served == fmap addressText voted) $ Left moved
                 pure $
                     encodeGroup
+                        who
                         seen
                         steps
                         ( maybe
@@ -195,6 +202,8 @@ parse = withObject "question" $ \o -> do
                             <> [ "votedTotals" .= Changes.votedTotals changes
                                , "votedWithout" .= Changes.votedWithout changes
                                , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
+                               , "stopped" .= map stoppedProposal (Changes.stopped changes)
+                               , "rulesChanged" .= Changes.rulesChanged changes
                                ]
                         )
         "place" -> do
@@ -382,6 +391,20 @@ parse = withObject "question" $ \o -> do
         "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where
+    stoppedProposal Changes.Gone{Changes.goneMutation, Changes.goneProposer, Changes.goneWhy} =
+        object $
+            [ "change" .= encodePayload (Propose goneMutation)
+            , "proposer" .= goneProposer
+            , "pointless" .= case goneWhy of
+                Changes.Pointless _ -> True
+                _ -> False
+            ]
+                <> case goneWhy of
+                    Changes.ProposerGone x -> reasonFor "notMember" (Just x)
+                    Changes.ProposerNotAdmin x -> reasonFor "notAdmin" (Just x)
+                    Changes.AdminCounts x -> reasonFor "adminCounts" (Just x)
+                    Changes.Pointless m -> pointless m
+                    Changes.NotDone -> reasonFor "notDone" Nothing
     pledgeChange c =
         object
             [ "purchase" .= Changes.purchase c
@@ -484,9 +507,19 @@ wire :: SignedEvent -> Value
 wire =
     either error id . eitherDecode . encodingToLazyByteString . encodeSignedEvent
 
--- | A group and its money at a time, for pages and scripts.
-encodeGroup :: Seen -> [Step] -> [Pair] -> Value
-encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more =
+-- | Why a change can change nothing any more, and who it is about.
+pointless :: Moot -> [Pair]
+pointless = \case
+    NotAMemberAnyMore x -> reasonFor "notMember" (Just x)
+    NotAnAdminAnyMore x -> reasonFor "notAdmin" (Just x)
+    AnAdminAlready x -> reasonFor "alreadyAdmin" (Just x)
+
+reasonFor :: Text -> Maybe Text -> [Pair]
+reasonFor name who = ["why" .= name, "who" .= who]
+
+-- | A group and its money at a time, as one identity reads them.
+encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
+encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} steps more =
     object $
         more
             <> [ "time" .= time
@@ -497,6 +530,8 @@ encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more 
                , "rules" .= encodePayload (Genesis (config g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
+               , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
+               , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
                , "comesFrom" .= comesFrom
                , "movements" .= map movement (movements past)
@@ -504,6 +539,15 @@ encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more 
                ]
   where
     past = Movements.historyFrom steps
+    short Lacking{missing, toVote, uncounted} =
+        object ["missing" .= missing, "toVote" .= toVote, "uncounted" .= uncounted]
+    leaving (Departure account cash cancelled pledges) =
+        object
+            [ "account" .= account
+            , "cash" .= cash
+            , "purchases" .= cancelled
+            , "pledged" .= [object ["purchase" .= c, "amount" .= v] | (c, v) <- pledges]
+            ]
     movement Movement{movedAt, movedBy, cause, entries} =
         object $
             [ "time" .= movedAt
@@ -522,7 +566,7 @@ encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more 
         PledgeRefused p -> named "pledgeRefused" (Just p) Nothing Nothing
         PurchaseCancelled p why -> named "cancelled" (Just p) (Just (cancelledBy why)) Nothing
         CashTaken who how -> named "cashTaken" Nothing (Just (lost how)) (Just who)
-        AccountToFund who -> named "accountToFund" Nothing Nothing (Just who)
+        AccountToFund who how -> named "accountToFund" Nothing (Just (lost how)) (Just who)
     named what purchase why who =
         [ "what" .= (what :: Text)
         , "purchase" .= (purchase :: Maybe Text)
@@ -535,6 +579,7 @@ encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more 
         BuyerGone how -> lost how
     lost = \case
         LeftGroup -> "left"
+        RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
     ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
         object
@@ -547,9 +592,13 @@ encodeGroup Seen{time, latest = g, money = m, notCounted, comesFrom} steps more 
                 Cancelled why -> Just (cancelledBy why :: Text)
             , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
             ]
-    proposal Proposal{proposalId, proposer, mutation, approvals, due} =
+    proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object
             [ "proposal" .= proposalId
+            , "mayApprove" .= mayApprove reader g p
+            , "awaited" .= awaited g p
+            , "othersDecide" .= othersDecide reader g p
+            , "moot" .= fmap (object . pointless) (moot g mutation)
             , "proposer" .= proposer
             , "change" .= encodePayload (Propose mutation)
             , "approvals" .= approvals

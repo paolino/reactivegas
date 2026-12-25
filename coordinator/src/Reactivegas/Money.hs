@@ -535,6 +535,8 @@ data Departure = Departure
     -}
     , departingPurchases :: [PurchaseId]
     -- ^ Opened by them: cancelled
+    , departingPledges :: [(PurchaseId, Integer)]
+    -- ^ Their pledges in the purchases that go on: they stay there
     }
     deriving stock (Eq, Show)
 
@@ -546,7 +548,16 @@ departure view k s
             (balance k (accounts (foldl' (\money (_, apply) -> apply money) s (windUp k s))))
             (balance k (cashBoxes s))
             [purchaseId c | c <- purchases s, referente c == k]
-    | otherwise = Departure (balance k (accounts s)) 0 []
+            (staying [c | c <- purchases s, referente c /= k])
+    | otherwise =
+        Departure (balance k (accounts s)) 0 [] (staying (purchases s))
+  where
+    staying going =
+        [ (purchaseId c, v)
+        | c <- going
+        , Pledge u v <- accepted c <> pending c
+        , u == k
+        ]
 
 absorb :: Text -> Money -> Money
 absorb k s =

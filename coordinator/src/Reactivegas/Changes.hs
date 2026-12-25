@@ -4,12 +4,15 @@ Description : What changed under somebody's feet
 Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 
-A buyer changes a pledge, or an admin stops counting, and the group as it
-is now does not say so. It is read off the steps of the history.
+A buyer changes a pledge, an admin stops counting, a proposal stops or the
+rules change, and the group as it is now does not say so. It is read off
+the steps of the history.
 -}
 module Reactivegas.Changes (
     Changes (..),
     PledgeChange (..),
+    Gone (..),
+    Why (..),
     changesOf,
 ) where
 
@@ -17,9 +20,19 @@ import Data.List (find, foldl')
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
-import KelGroups.Group (Group (groupRoster), Roster (..), silentMembers)
+import KelGroups.Group (
+    Config,
+    Group (config, groupRoster, place, proposals),
+    Mutation (..),
+    Proposal (..),
+    Roster (..),
+    emptyGroup,
+    presentAdmins,
+    silentMembers,
+ )
 import KelGroups.Vote.Types (Verdict (Positive))
 import Reactivegas.Money
+import Reactivegas.Waiting (Moot, moot)
 import Reactivegas.Walk
 
 -- | A pledge that somebody else changed.
@@ -31,6 +44,27 @@ data PledgeChange = PledgeChange
     }
     deriving stock (Eq, Show)
 
+-- | Why a proposal is open no more, when it did not take effect.
+data Why
+    = -- | Its proposer is not in the group any more
+      ProposerGone Text
+    | -- | Its proposer is no admin any more
+      ProposerNotAdmin Text
+    | -- | A choice of a new admin ends when an admin counts again
+      AdminCounts Text
+    | -- | It could change nothing any more
+      Pointless Moot
+    | NotDone
+    deriving stock (Eq, Show)
+
+-- | A proposal that is open no more and did not take effect.
+data Gone = Gone
+    { goneMutation :: Mutation
+    , goneProposer :: Text
+    , goneWhy :: Why
+    }
+    deriving stock (Eq, Show)
+
 data Changes = Changes
     { votedTotals :: Map PurchaseId Integer
     -- ^ What was accepted when the admins began voting on a purchase
@@ -38,21 +72,77 @@ data Changes = Changes
     -- ^ The admins who did not count when its vote passed
     , pledgesChanged :: [PledgeChange]
     -- ^ The reader's, changed by another since the reader last signed
+    , stopped :: [Gone]
+    -- ^ Proposals that ended without effect since the reader last signed
+    , rulesChanged :: Bool
+    -- ^ Since the reader last signed
     }
     deriving stock (Eq, Show)
 
--- | What changed for this reader, from the steps of the history.
-changesOf :: Text -> [Step] -> Changes
-changesOf reader = snd . foldl' note (Map.empty, Changes Map.empty Map.empty [])
+{- | What changed for this reader, from the steps of the history and the
+group as it is now.
+-}
+changesOf :: Text -> Group -> [Step] -> Changes
+changesOf reader now steps = since end Nothing now noted
   where
-    -- beside what is found, the questions asked about purchases
-    note (asked, found) Step{group, before, after, what} =
+    none = Changes Map.empty Map.empty [] [] False
+    -- beside what is found, the questions asked about purchases, and the
+    -- group of the step before
+    ((_, end), noted) = foldl' note ((Map.empty, emptyGroup), none) steps
+    note ((asked, earlier), sofar) Step{by, group, before, after, what} =
         let (asked', found') = case what of
                 Signed who
-                    | who == reader -> (asked, found{pledgesChanged = []})
-                Did who event -> signed asked found who before event
-                _ -> (asked, found)
-         in (asked', noticed group before after found')
+                    | who == reader ->
+                        ( asked
+                        , sofar{pledgesChanged = [], stopped = [], rulesChanged = False}
+                        )
+                Did who event -> signed asked sofar who before event
+                _ -> (asked, sofar)
+         in ( (asked', group)
+            , since earlier by group (noticed group before after found')
+            )
+
+    -- what is different from one group to the next
+    since old by new sofar
+        -- whoever has just come in is told of nothing older
+        | reader `notElem` members' old
+        , reader `elem` members' new =
+            sofar{stopped = [], rulesChanged = False}
+        | otherwise =
+            sofar
+                { stopped = stopped sofar <> ended old by new
+                , rulesChanged =
+                    rulesChanged sofar
+                        || not (null (members' old)) && config old /= config new
+                }
+    members' = members . groupRoster
+    admins' = admins . groupRoster
+    open = map proposalId . proposals
+
+    ended old by new =
+        [ Gone mutation proposer reason
+        | p@Proposal{proposalId, proposer, mutation} <- proposals old
+        , proposalId `notElem` open new
+        , Just reason <- [fate old by new p]
+        ]
+    fate old by new Proposal{proposer, mutation}
+        -- it was pointless already, so it changed nothing
+        | Just m <- moot old mutation = Just (Pointless m)
+        | tookEffect new mutation = Nothing
+        | proposer `notElem` members' new = Just (ProposerGone proposer)
+        | Elect _ <- mutation
+        , counted@(first : _) <- presentAdmins new =
+            Just (AdminCounts (maybe first (\b -> if b `elem` counted then b else first) by))
+        | Elect _ <- mutation = Just NotDone
+        | proposer `notElem` admins' new = Just (ProposerNotAdmin proposer)
+        | otherwise = Just NotDone
+    tookEffect g = \case
+        Remove x -> x `notElem` members' g
+        Grant x -> x `elem` admins' g
+        Elect x -> x `elem` admins' g
+        Revoke x -> x `notElem` admins' g
+        Configure c -> config g == (c :: Config)
+        MoveTo a -> place g == Just a
 
     signed asked found who money = \case
         OpenPurchase p -> (asked, forget p found)

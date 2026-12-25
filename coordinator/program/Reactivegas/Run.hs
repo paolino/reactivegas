@@ -102,6 +102,7 @@ import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, repor
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
+import Reactivegas.Waiting (othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
@@ -916,9 +917,10 @@ inGroup folder h = \case
                 for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
                 for_ (Reading.comesFrom (within seen)) $ \who ->
                     T.putStrLn ("What you see here comes from " <> called h who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
-                let mine = changesOf (identity (held (me a))) (walk (within seen))
+                let self = identity (held (me a))
+                    mine = changesOf self (latest seen) (walk (within seen))
                 mapM_ T.putStrLn $
-                    report (called h) mine (within seen)
+                    report self (called h) mine (within seen)
     List' -> listGroups folder h
     NameGroup name -> do
         m <- chosen h
@@ -948,6 +950,8 @@ inGroup folder h = \case
         (_, a) <- current h
         seen <- sign a $ \seen -> do
             p <- pick seen which
+            when (othersDecide (identity (held (me a))) (latest seen) p) $
+                stop "This is about you: the others decide."
             pure (Group.Approve (Group.proposalId p))
         T.putStrLn "Approved."
         mapM_ waiting seen
@@ -961,13 +965,17 @@ inGroup folder h = \case
         (_, on, _) <- signedOn a (const (pure Leave))
         _ <- keep folder $ \k -> k{inUse = Nothing}
         -- What this leaving did, whatever else was recorded around it
-        let Departure account cash cancelled = departure (viewOf (latest on)) (identity (held (me a))) (money on)
+        let Departure account cash cancelled pledges = departure (viewOf (latest on)) (identity (held (me a))) (money on)
         T.putStrLn
             ( "You left the group. "
                 <> if account > 0
                     then euros account <> " from your account went to the common fund."
                     else "Your account was empty: nothing went to the common fund."
             )
+        unless (null pledges) . T.putStrLn $
+            "Your pledges in others' purchases stay in them: "
+                <> T.intercalate ", " [c <> " " <> euros v | (c, v) <- pledges]
+                <> "."
         when (cash > 0) . T.putStrLn $
             "The " <> euros cash <> " of the group's cash you held is taken out of the common fund."
         when (cash < 0) . T.putStrLn $
@@ -1015,14 +1023,11 @@ inGroup folder h = \case
                         T.putStrLn "Proposed and approved."
                         mapM_ waiting approved
                 _ -> T.putStrLn "Proposed." >> waiting seen
-    alone a seen p = voters seen p == [identity (held (me a))]
-    voters seen p =
-        filter
-            (`notElem` silentMembers (latest seen))
-            ( case Group.mutation p of
-                Group.Elect _ -> Group.members (groupRoster (latest seen))
-                _ -> Group.admins (groupRoster (latest seen))
-            )
+    -- whoever signs can approve, and nobody else who is there can
+    alone a seen p =
+        let my = identity (held (me a))
+         in Group.mayApprove my (latest seen) p
+                && all (== my) (Group.awaited (latest seen) p)
     pick seen which =
         case filter ((which `T.isPrefixOf`) . Group.proposalId) (Group.proposals (latest seen)) of
             [p] -> pure p

@@ -18,7 +18,6 @@ module Reactivegas.May
   , returnShare
   , leave
   , elect
-  , approve
   ) where
 
 import Prelude
@@ -27,7 +26,7 @@ import Data.Array as Array
 import Data.Int (toNumber)
 import Data.Maybe (Maybe(..))
 import Foreign.Object as Object
-import Reactivegas.Model (Proposal, Purchase, View, at, closing, decided, isAdmin, questionsOn)
+import Reactivegas.Model (Purchase, View, at, closing, decided, isAdmin, questionsOn)
 
 -- | The button is there; or this is not for this person to do; or it would be,
 -- | and the page says what is missing in its place.
@@ -160,15 +159,3 @@ elect v me candidate =
     && not (isAdmin v candidate)
     && (candidate == me || not (Array.elem candidate v.silent))
     && Array.null (presentAdmins v me)
-
--- | Admins decide, members elect; one's own proposal only when nobody else who
--- | votes on it is there.
-approve :: View -> String -> Proposal -> Boolean
-approve v me p =
-  not (Array.elem me p.approvals) && (p.proposer /= me || Array.null others) &&
-    if election then Array.elem me v.members && Array.null (presentAdmins v me)
-    else isAdmin v me
-  where
-  election = map _.t p.change.mutation == Just "elect"
-  others = Array.delete me
-    (if election then Array.difference v.members v.silent else v.presentAdmins)

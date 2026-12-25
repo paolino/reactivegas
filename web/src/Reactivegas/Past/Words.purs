@@ -27,6 +27,10 @@ type Words =
   , cancelledByVote :: String -> String
   , cancelledLeft :: String -> String
   , cancelledNotAdmin :: String -> String
+  , cancelledRemoved :: String -> String
+  , cashOfRemoved :: String -> String
+  , accountOfRemoved :: String -> String
+  , whenRemoved :: String -> String
   , cashOfGone :: String -> String
   , cashOfNotAdmin :: String -> String
   , accountOfGone :: String -> String
@@ -60,6 +64,10 @@ en =
   , cancelledByVote: \purchase -> "Back from " <> purchase <> ", cancelled after the vote said no"
   , cancelledLeft: \purchase -> "Back from " <> purchase <> ", whose buyer left the group"
   , cancelledNotAdmin: \purchase -> "Back from " <> purchase <> ", whose buyer is no admin any more"
+  , cancelledRemoved: \purchase -> "Back from " <> purchase <> ", whose buyer was removed from the group"
+  , cashOfRemoved: \who -> "The group's cash held by " <> who <> ", who was removed from the group"
+  , accountOfRemoved: \who -> "The account of " <> who <> ", who was removed from the group"
+  , whenRemoved: \buyer -> "cancelled when " <> buyer <> " was removed from the group"
   , cashOfGone: \who -> "The group's cash held by " <> who <> ", who left the group"
   , cashOfNotAdmin: \who -> "The group's cash held by " <> who <> ", who is no admin any more"
   , accountOfGone: \who -> "The account of " <> who <> ", who left the group"
@@ -93,6 +101,10 @@ it =
   , cancelledByVote: \purchase -> "Impegno per " <> purchase <> " restituito: acquisto annullato dopo il no del voto"
   , cancelledLeft: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava ha lasciato il gruppo"
   , cancelledNotAdmin: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava non è più responsabile"
+  , cancelledRemoved: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava è stato tolto dal gruppo"
+  , cashOfRemoved: \who -> "I contanti del gruppo tenuti da " <> who <> ", che è stato tolto dal gruppo"
+  , accountOfRemoved: \who -> "Il conto di " <> who <> ", che è stato tolto dal gruppo"
+  , whenRemoved: \buyer -> "annullato quando " <> buyer <> " è stato tolto dal gruppo"
   , cashOfGone: \who -> "I contanti del gruppo tenuti da " <> who <> ", che ha lasciato il gruppo"
   , cashOfNotAdmin: \who -> "I contanti del gruppo tenuti da " <> who <> ", che non è più responsabile"
   , accountOfGone: \who -> "Il conto di " <> who <> ", che ha lasciato il gruppo"
