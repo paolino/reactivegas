@@ -515,7 +515,8 @@ groupsCard st = card w.groups.title
     ( \e -> row
         [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
         , HH.span [ cls "note" ] [ HH.text (maybe "" standing (Object.lookup e.identity st.standings)) ]
-        , button st (OpenGroup e.group) w.entrance.open
+        , if isJust st.loaded && st.group == Just e.group then HH.span [ cls "note" ] [ HH.text w.groups.here ]
+          else button st (OpenGroup e.group) w.entrance.open
         ]
     )
     mine
@@ -690,26 +691,27 @@ groupPage st reader l =
       let
         shared = Array.partition (Parts.needsMe v me) v.money.purchases
         one p = Tuple ("purchase " <> p.purchase)
-          (HH.div [ cls (if Parts.needsMe v me p then "needs" else "") ] [ purchaseCard c p ])
+          (boxed (Parts.needsMe v me p) (purchaseCard c p))
       in
         needing (map one shared.yes)
+          <> [ Tuple "empty" (slot (instead w (Array.take 1 (Array.filter May.empty (map (May.pledge v me) v.money.purchases))))) ]
           <> map one shared.no
           <> (if Array.null v.money.purchases then [ Tuple "nothing" (note w.parts.nothingOpen) ] else [])
           <> (if admin then [ Tuple "open" (newPurchase c) ] else [])
           <> [ Tuple "over" (Past.purchasesOver (reading c) v.over) ]
     Money ->
-      needing (if waits Money then [ Tuple "fund" (fundCard c) ] else [])
+      needing (if waits Money then [ Tuple "fund" (boxed (waits Money) (fundCard c)) ] else [])
         <> [ Tuple "me" (myAccount c) ]
         <> (if admin then [ Tuple "cash" (cashCard c) ] else [])
-        <> (if waits Money then [] else [ Tuple "fund" (fundCard c) ])
+        <> (if waits Money then [] else [ Tuple "fund" (boxed (waits Money) (fundCard c)) ])
         <> [ Tuple "movements" (Past.movements (reading c) reader v.movements) ]
     Group ->
       needing
-        ( (if Parts.absent v me then [ Tuple "absent" absentCard ] else [])
-            <> (if deciding then [ Tuple "proposals" (decisionsCard c) ] else [])
+        ( (if Parts.absent v me then [ Tuple "absent" (boxed true absentCard) ] else [])
+            <> (if deciding then [ Tuple "proposals" (boxed deciding (decisionsCard c)) ] else [])
         )
         <> [ Tuple "members" (membersCard c) ]
-        <> (if deciding then [] else [ Tuple "proposals" (decisionsCard c) ])
+        <> (if deciding then [] else [ Tuple "proposals" (boxed deciding (decisionsCard c)) ])
         <> (if Array.null v.notCounted then [] else [ Tuple "notCounted" (notCountedCard c) ])
         <> [ Tuple "rules" rulesCard, Tuple "group" groupCard ]
     You ->
@@ -718,6 +720,8 @@ groupPage st reader l =
       , Tuple "leave" leaveCard
       , Tuple "language" (card w.language [ language st ])
       ]
+  -- always in a box, so that a card which starts or stops waiting is the same
+  boxed yes one = HH.div [ cls (if yes then "needs" else "") ] [ one ]
   waits p = Parts.waiting v me p > 0
   deciding = Parts.deciding v me > 0
   needing cards =

@@ -26,7 +26,7 @@ import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Target, called, closing, decided, questionsOn)
-import Reactivegas.Page.Html (Card, Html, button, card, danger, field, instead, lacking, note, offered, row, shownAmountButton, slot, strong, typed, voters)
+import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, note, offered, row, shownAmountButton, slot, strong, typed, voters)
 import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
 import Reactivegas.Server (Loaded)
 import Reactivegas.Still (Still)
@@ -76,14 +76,15 @@ purchaseCard c p =
       , HK.div_ $ map
           ( \(Tuple u a) -> Tuple u
               if isOwner then
-                row
-                  [ HH.span_ [ HH.text (name u <> ": " <> w.amount a) ]
-                  , field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
+                folded (name u <> ": " <> w.amount a)
+                  [ row
+                      [ field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
                   , button st
                       ( SignAmountShown (Still.accepted name p.purchase u a) _.done.pledgeChanged (corrected u)
                           ("accepted-" <> p.purchase <> "-" <> u)
                       )
                       w.purchase.changeThis
+                      ]
                   ]
               else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
           )
@@ -112,11 +113,11 @@ purchaseCard c p =
                   q.no
               )
               questions
-            <> offered (May.askVote v me p) [ row [ strong st (AskVote (Still.asking name p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
+            <> offered (May.askVote v me p) [ row [ (if total > 0.0 && Object.isEmpty p.pending then strong else button) st (AskVote (Still.asking name p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
             <> offered paying [ row [ strong st (Pay p) (w.purchase.pay (w.amount total)) ] ]
             <> offered closingIt [ row [ danger st (SignShown (Still.closing name p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
             <> offered cancelling [ row [ danger st (SignShown (Still.open name p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
-            <> instead w [ pledging, accepting, paying, cancelling ]
+            <> instead w [ if May.empty pledging then NotYours else pledging, accepting, paying, cancelling ]
       ]
   where
   { st, me, name } = c

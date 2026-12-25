@@ -82,6 +82,7 @@ en =
       , member: "you are a member"
       , elsewhere: \address -> "on " <> address
       , notMember: "you are not a member"
+      , here: "you are here"
       , unsent: "not sent to the server yet"
       , name: "A name for this group, only you see it"
       , yourIdentifier: "Your identifier in this group:"

@@ -87,6 +87,7 @@ type Words =
       , introduceBy :: String
       , introduceNone :: String
       , introduceNote :: String
+      , here :: String
       , member :: String
       -- the address of the other server
       , elsewhere :: String -> String

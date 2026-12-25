@@ -125,7 +125,7 @@ async (page, asking, people, T) => {
   await card(anna, T.purchase.openTitle).locator("input").fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await must("the only admin is told to give cash to an admin", () =>
-    shows(anna, "oil", T.missing.emptyAccountOnlyAdmin));
+    anna.p.getByText(T.missing.emptyAccountOnlyAdmin, { exact: true }).waitFor({ timeout: 2000 }));
   await must("nothing says why her name is not among those who give cash", () =>
     shows(anna, T.cash.title, T.account.anotherRecords));
 
@@ -138,7 +138,7 @@ async (page, asking, people, T) => {
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
   await must("an admin with another admin is not told to give them the cash", () =>
-    shows(anna, "oil", T.missing.emptyAccountAdmin));
+    anna.p.getByText(T.missing.emptyAccountAdmin, { exact: true }).waitFor({ timeout: 2000 }));
 
   // Another member's account is short: the one who reads can record more of it
   const short = () => anna.p.getByRole("alert").getByText(T.refusals.memberBalanceTooLow).waitFor({ timeout: 3000 });

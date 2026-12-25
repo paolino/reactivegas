@@ -57,6 +57,7 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
 code { display: block; overflow-wrap: anywhere; background: var(--ground); border-radius: .5rem; padding: .5rem; font-size: .85rem; }
 details { border-top: 1px solid var(--line); padding: .5rem 0; }
+.row + details { margin-top: .8rem; }
 h2 + details, section > details:first-child, h2 + div > details:first-child { border-top: 0; }
 /* a line that opens says so: its arrow turns when it is open */
 summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto .6rem; align-items: center; gap: 0 .85rem; min-height: 2.75rem; list-style: none; }

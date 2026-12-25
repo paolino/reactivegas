@@ -59,6 +59,7 @@ async (page, people, T) => {
   await said(anna, T.done.paid(T.amount(2500)));
   await purchase("flour", "2");
   // the buyer changes what was accepted: the line says who did
+  await card(anna, "flour").locator("summary").click();
   await anna.p.locator(`input[name="accepted-flour-${bruno.id}"]`).fill("3");
   await press(anna, "flour", T.purchase.changeThis);
   await said(anna, T.done.pledgeChanged);

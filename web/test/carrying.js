@@ -22,6 +22,10 @@ async (page, T) => {
     await card(p, title).getByRole("button", { name, exact: true }).click();
     await p.locator(".busy").waitFor({ state: "detached" });
   };
+  const again = async (p) => {
+    await p.reload();
+    await p.locator(".busy").waitFor({ state: "detached" });
+  };
   const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
   const mine = T.identity.title, first = T.join.already;
   // what is needed rarely is folded away

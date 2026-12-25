@@ -83,6 +83,7 @@ it =
       , member: "sei un membro"
       , elsewhere: \address -> "su " <> address
       , notMember: "non sei un membro"
+      , here: "sei qui"
       , unsent: "non ancora inviato al server"
       , name: "Un nome per questo gruppo, che vedi solo tu"
       , yourIdentifier: "Il tuo identificativo in questo gruppo:"
