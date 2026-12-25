@@ -149,11 +149,13 @@ own in the same way, under **This group**.
    request as a link, which they send back to you in the same way.
 3. Open their link in the browser where you use the group. The page goes to the
    **Group** part and shows who asks: press **Add them**. Opening the link adds
-   nobody. If you see an invitation instead, that browser does not have your
-   identity (some messaging apps open links in a window of their own): copy the link
-   and open it in your own browser.
+   nobody. If the page says that this browser is not in the group (some messaging
+   apps open links in a window of their own), copy the link from the message and
+   open it in your own browser.
 4. Their page shows the group once they are added, at once if it is open, otherwise
-   the next time they open it.
+   the next time they open it. If the invitation said your name, they read it
+   on your line under **Members**. Like any name there, they can change it, and only
+   they see it.
 
 Before adding somebody, ask them to read you the first characters of their
 identifier, which their screen shows. A link says whatever its maker wrote: the

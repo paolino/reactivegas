@@ -85,7 +85,7 @@ invite = do
         if typedName /= "" then Just typedName
         else Object.lookup mine st.names >>= \kept -> if kept == "me" then Nothing else Just kept
       name = Object.lookup (groupKey entry.group) st.names
-    passOn st.words.invite.invitationText \page -> Invitation.invitation page { group: entry.group, name, by }
+    passOn st.words.invite.invitationText \page -> Invitation.invitation page { group: entry.group, name, by, from: Just mine }
     when (typedName /= "") do
       rename mine typedName
       H.modify_ \s -> s { inputs = Object.delete "inviter-name" s.inputs }

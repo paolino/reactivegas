@@ -23,12 +23,12 @@ const read = (fragment) => {
   const link = got.value0;
   const v = link.value0;
   return link instanceof Invitation.Invited
-    ? { invited: true, group: v.group, name: plain(v.name), by: plain(v.by) }
+    ? { invited: true, group: v.group, name: plain(v.name), by: plain(v.by), ...(plain(v.from) && { from: plain(v.from) }) }
     : { asking: true, group: v.group, request: v.request, who: plain(v.who) };
 };
 const fragment = (link) => link.slice(link.indexOf("#"));
-const invitation = (name, by) =>
-  Invitation.invitation(page)({ group, name: maybe(name), by: maybe(by) });
+const invitation = (name, by, from) =>
+  Invitation.invitation(page)({ group, name: maybe(name), by: maybe(by), from: maybe(from) });
 const coded = (value) => "reactivegas-request:" + Buffer.from(JSON.stringify(value)).toString("base64url");
 const request = coded({ group, event: { t: "icp", i: other, k: ["D" + "a".repeat(43)] }, introduction: null });
 const asking = (who, r = request) => Invitation.asking(page)({ group, request: r, who: maybe(who) });
@@ -52,6 +52,16 @@ check("every invitation is read back the same", () => {
       assert.deepEqual(read(fragment(invitation(name, by))), { invited: true, group, name, by });
   assert.deepEqual(read(fragment(invitation(undefined, "Anna"))), { invited: true, group, name: undefined, by: "Anna" });
   assert.deepEqual(read(fragment(invitation("Gas", undefined))), { invited: true, group, name: "Gas", by: undefined });
+});
+
+check("the inviter's identifier goes with their name", () => {
+  assert.deepEqual(read(fragment(invitation("Gas", "Anna", other))), { invited: true, group, name: "Gas", by: "Anna", from: other });
+});
+
+check("what is no identifier is dropped, and the rest is read", () => {
+  const today = { invited: true, group, name: "Gas", by: "Anna" };
+  for (const from of ["", "short", other.slice(1), other + "x", other.slice(1) + "%20", "<" + other.slice(1)])
+    assert.deepEqual(read(fragment(invitation("Gas", "Anna")) + "&from=" + from), today, from);
 });
 
 check("every request link is read back the same", () => {
@@ -110,13 +120,14 @@ check("a cut request link gives nothing, or all of the request", () => {
 check("a cut invitation gives the group or nothing, and no broken letters", () => {
   const name = "Orto è 🍅 bello";
   const by = "Niccolò";
-  const whole = fragment(invitation(name, by));
+  const whole = fragment(invitation(name, by, other));
   for (let n = 0; n < whole.length; n++) {
     const got = read(whole.slice(0, n));
     if (got === undefined) continue;
     assert.equal(got.group, group, "cut at " + n);
     assert.ok(got.name === undefined || name.startsWith(got.name), "cut at " + n + ": " + got.name);
     assert.ok(got.by === undefined || by.startsWith(got.by), "cut at " + n + ": " + got.by);
+    assert.equal(got.from, undefined, "cut at " + n + ": part of an identifier");
   }
 });
 

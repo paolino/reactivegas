@@ -146,9 +146,10 @@ type Adding =
   , claimed :: Maybe String
   }
 
--- | The group's name and who invites, as the invitation said them, and the
--- | name the person wrote when they asked to be added.
-type Joining = { name :: Maybe String, by :: Maybe String, who :: Maybe String }
+-- | The group's name and who invites, as the invitation said them, their
+-- | identifier until the group has been opened, and the name the person wrote
+-- | when they asked to be added.
+type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String }
 
 -- | Cash about to be recorded past what the admin who hands it over holds.
 type Overdrawn = { from :: String, amount :: Number, held :: Number }

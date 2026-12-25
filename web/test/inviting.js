@@ -186,6 +186,48 @@ async (page, people, T) => {
     await idle(bruno);
     await bruno.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor(short);
   });
+  const rows = (w) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who") });
+  await must("who joined does not read the inviter's name", async () => {
+    await go(bruno, T.parts.group);
+    await rows(bruno).filter({ hasText: "Anna" }).waitFor(short);
+  });
+
+  // A name already kept is not changed, nothing is kept for who is no member,
+  // and who is in already keeps what they had
+  const names = (w) => w.p.evaluate(() => JSON.parse(localStorage.getItem("names") ?? "{}"));
+  const come = async (w, link) => {
+    await w.p.goto("about:blank");
+    await w.p.goto(link);
+    await card(w, T.invite.invited).or(card(w, T.invite.invitedTo("Borgo"))).waitFor();
+    await w.p.locator("input[name=your-name]").fill(w.name);
+    await w.p.getByRole("button", { name: T.invite.askOne("Anna"), exact: true }).or(w.p.getByRole("button", { name: T.invite.askOne("Mallory"), exact: true })).click();
+    await idle(w);
+    const request = await w.p.locator("code.request").textContent();
+    const fold = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("input[name=add]") });
+    if (!(await fold.evaluate((d) => d.open))) await fold.locator("summary").click();
+    await anna.p.locator("input[name=add]").fill(request);
+    await press(anna, T.members.title, T.members.add);
+    await press(anna, T.members.title, T.adding.add);
+    await said(anna, T.done.added);
+    await again(w);
+    await bar(w).waitFor();
+  };
+  await go(anna, T.parts.group);
+  const eve = await person("eve"), fran = await person("fran");
+  await must("a name already kept is changed by an invitation", async () => {
+    await eve.p.evaluate((id) => localStorage.setItem("names", JSON.stringify({ [id]: "Fornaia" })), anna.id);
+    await come(eve, invitation);
+    check((await names(eve))[anna.id] === "Fornaia", "Anna is now " + (await names(eve))[anna.id]);
+  });
+  await must("a name is kept for who is not a member", async () => {
+    const nobody = "A".repeat(44);
+    await come(fran, invitation.replace(/from=[^&]*/, "from=" + nobody).replace("by=Anna", "by=Mallory"));
+    check(!(nobody in (await names(fran))), "nobody is called " + (await names(fran))[nobody]);
+  });
+  await must("who is a member already takes a name from an invitation", async () => {
+    await tap(carla, invitation);
+    check(!(anna.id in (await names(carla))), "Anna is now " + (await names(carla))[anna.id]);
+  });
 
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));
   if (problems.length) throw new Error(JSON.stringify(problems));

@@ -154,11 +154,13 @@ tuo allo stesso modo, sotto **Questo gruppo**.
    diventa un link, che ti rimanda allo stesso modo.
 3. Apri il suo link nel browser in cui usi il gruppo. La pagina va alla parte
    **Gruppo** e mostra chi chiede: premi **Aggiungi la persona**. Aprire il link non
-   aggiunge nessuno. Se invece vedi un invito, quel browser non ha la tua identità
-   (certe app di messaggi aprono i link in una finestra loro): copia il link e aprilo
-   nel tuo browser.
+   aggiunge nessuno. Se la pagina dice che questo browser non è nel gruppo (certe
+   app di messaggi aprono i link in una finestra loro), copia il link dal messaggio e
+   aprilo nel tuo browser.
 4. La pagina di chi ha chiesto mostra il gruppo appena lo hanno aggiunto: subito se
-   è aperta, altrimenti la prossima volta che la apre.
+   è aperta, altrimenti la prossima volta che la apre. Se l'invito diceva il tuo
+   nome, lo legge sulla tua riga sotto **Membri**. Come ogni nome lì, può cambiarlo, e
+   nessun altro lo vede.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
 identificativo, che vede sullo schermo. Un link dice quello che ci ha scritto chi
