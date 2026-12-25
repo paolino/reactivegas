@@ -10,6 +10,7 @@ module Reactivegas.Report (
     report,
     describe,
     ago,
+    spans,
     accountHistory,
     purchaseHistory,
 ) where
@@ -279,9 +280,13 @@ describe name = \case
 
 -- | A number of seconds in the largest units that fit.
 ago :: Integer -> Text
-ago s = case [(n, u) | (k, u) <- units, let n = s `div` k, n > 0] of
+ago s = case spans s of
     [] -> "less than a minute"
-    _ -> T.unwords . take 2 $ go s units
+    some -> T.unwords some
+
+-- | The two largest units of a number of seconds, none under a minute.
+spans :: Integer -> [Text]
+spans s = take 2 $ go s units
   where
     units = [(86400, "day"), (3600, "hour"), (60, "minute")]
     go _ [] = []

@@ -91,15 +91,20 @@ spec = describe "a group read by its members" $ do
         fmap pledgesChanged (changed bruno (signs bruno (MakePledge (idOf bruno) "rice" 1) (signs anna (OpenPurchase "rice") raised)))
             `shouldBe` Right []
 
-    it "says an election stalls exactly when the library never lets it take effect" $
-        for_ [(659, 360), (660, 360), (661, 360), (360, 360), (1209600, 259200)] $ \(silence, wait) -> do
+    it "leaves the members the silence less the wait and five minutes to approve an election" $
+        for_ [(659, 360), (660, 360), (661, 360), (720, 360), (360, 360), (1209600, 259200)] $ \(silence, wait) -> do
             let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = 1}
-                quiet = later (silence + 1) (togetherWith settings)
-                proposed = put bruno (Propose (Elect (idOf bruno))) quiet
-                approved = put bruno (Approve (end proposed)) proposed
-                long = later (wait + 1000) approved
-            (electionsStall settings, fmap chosen (changed anna long))
-                `shouldBe` if electionsStall settings then (True, Right []) else (False, Right [idOf bruno])
+                three = put anna (Add (idOf carla)) (with [carla] (togetherWith settings))
+                proposed = put bruno (Propose (Elect (idOf bruno))) (later (silence + 1) three)
+                -- Carla approves this long after Bruno, who is proposed, last signed
+                elected after = fmap chosen (changed anna (later (wait + 1000) approved))
+                  where
+                    approved = put carla (Approve (end proposed)) (later (after - 1) proposed)
+                left = silence - wait - 300
+            electionsStall settings `shouldBe` (left <= 0)
+            if left > 0
+                then (elected left, elected (left + 1)) `shouldBe` (Right [idOf bruno], Right [])
+                else elected 1 `shouldBe` Right []
 
     it "tells who the members chose as an admin, until the reader signs again" $ do
         let quiet = later 90000 together
@@ -143,9 +148,10 @@ spec = describe "a group read by its members" $ do
             $ signs anna (Deposit (idOf bruno) 700) together
     anything = (fromJust (version moneyProgram 1)){appJudge = \_ _ _ _ s -> Right s}
 
-anna, bruno :: Person
+anna, bruno, carla :: Person
 anna = person 1 "aa" Found
 bruno = person 2 "bb" (Join (idOf anna))
+carla = person 3 "cc" (Join (idOf anna))
 
 person :: Int -> Text -> Purpose -> Person
 person n t purpose =

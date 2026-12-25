@@ -27,6 +27,7 @@ type Words =
   , hour :: Int -> String
   , minute :: Int -> String
   , noTime :: String
+  , and :: String
   , join ::
       { title :: String
       , explain :: String
@@ -144,6 +145,7 @@ type Words =
       , wait :: String
       , needsHelp :: String
       , electionNever :: String
+      , electionTime :: String -> String
       , silenceHelp :: String
       , waitHelp :: String
       -- a threshold: more than, or at least, this fraction

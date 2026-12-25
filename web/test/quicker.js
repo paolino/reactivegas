@@ -54,7 +54,7 @@ async (page, past, people, T, E) => {
   const made = past(r, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
   const half = last(made);
   await must("the command line does not say an election would never take effect", async () =>
-    check(made.includes(E.settings.electionNever.split(" something ")[0]), "it says: " + made.replace(/\n/g, " | ")));
+    check(made.includes(E.settings.electionNever.split(": ")[0]), "it says: " + made.replace(/\n/g, " | ")));
   const founder = past(r, "whoami").trim();
   const fay = await person("fay"), gus = await person("gus");
   for (const w of [fay, gus]) await ask(w, `${url}#group=${half}`);
@@ -81,6 +81,14 @@ async (page, past, people, T, E) => {
   await must("periods that let an election pass are warned of", async () => {
     await periods("4", "3");
     await anna.p.getByText(T.settings.electionNever).waitFor({ state: "detached", ...short });
+  });
+  // beside the two periods, the time they leave, following what is typed
+  await must("the time the periods leave to approve an election is not said", async () => {
+    await anna.p.getByText(T.settings.electionTime(T.hour(23) + T.and + T.minute(55))).waitFor(short);
+    await periods("30", "3");
+    await anna.p.getByText(T.settings.electionTime(T.day(26) + T.and + T.hour(23))).waitFor(short);
+    await periods("3", "3");
+    await anna.p.getByText(T.settings.electionTime(T.day(26) + T.and + T.hour(23))).waitFor({ state: "detached", ...short });
   });
   await anna.p.locator("input[name=silence]").fill("14");
   await anna.p.locator("input[name=wait]").fill("3");

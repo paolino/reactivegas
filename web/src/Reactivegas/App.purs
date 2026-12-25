@@ -4,7 +4,7 @@ module Reactivegas.App (app) where
 import Prelude
 
 import Control.Alt ((<|>))
-import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
+import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify, toNumber)
 import Data.Argonaut.Decode (class DecodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
@@ -76,6 +76,8 @@ type State =
   , trouble :: Maybe (Words -> String)
   -- Asked to leave: the page has said what happens and waits for the answer
   , leaving :: Boolean
+  -- | What the periods typed for a new group leave to approve an election
+  , electionTime :: Maybe { asked :: Periods, seconds :: Number }
   , said :: Maybe (Words -> String)
   , founding :: Maybe Founding
   -- | Nothing until the server says
@@ -163,6 +165,7 @@ app = H.mkComponent
       , words: speaking "en"
       , trouble: Nothing
       , leaving: false
+      , electionTime: Nothing
       , said: Nothing
       , founding: Nothing
       , copied: Nothing
@@ -227,7 +230,9 @@ act = case _ of
   Speak code -> do
     liftEffect (Browser.save "language" code)
     speak (speaking code)
-  Type key value -> H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+  Type key value -> do
+    H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+    when (key == "silence" || key == "wait") askElectionTime
   FileChosen -> pure unit
   CreateIdentity -> working do
     secret <- liftEffect randomHex
@@ -1465,14 +1470,41 @@ settingsFields st =
   , note w.settings.silenceHelp
   , field st "wait" w.settings.wait
   , note w.settings.waitHelp
-  ] <> (if stalling then [ note w.settings.electionNever ] else [])
+  ] <> case periods st.inputs, st.electionTime of
+    Just typed, Just { asked, seconds } | asked == typed ->
+      [ note
+          if seconds <= 0.0 then w.settings.electionNever
+          else w.settings.electionTime (String.joinWith w.and (Tell.spans w seconds))
+      ]
+    _, _ -> []
   where
   w = st.words
-  -- in whole days, a silence no longer than the wait is over before what
-  -- waits takes effect: nobody who said yes to an election counts by then
-  stalling = fromMaybe false (lessOrEqual <$> days "silence" <*> days "wait")
-  days key = Int.fromString (String.trim (fromMaybe "" (Object.lookup key st.inputs)))
-  lessOrEqual silence wait = silence > 0 && silence <= wait
+
+-- | The two periods of a new group, in seconds, once both are typed in days
+type Periods = { silence :: Number, wait :: Number }
+
+periods :: Object String -> Maybe Periods
+periods inputs = do
+  silence <- days "silence"
+  wait <- days "wait"
+  pure { silence, wait }
+  where
+  days key = do
+    n <- Int.fromString (String.trim (fromMaybe "" (Object.lookup key inputs)))
+    if n > 0 then Just (Int.toNumber n * 86400.0) else Nothing
+
+-- | How long the periods typed leave to approve an election, as the rules
+-- | work it out
+askElectionTime :: forall o m. MonadAff m => Handler o m
+askElectionTime = H.gets (periods <<< _.inputs) >>= traverse_ \typed -> do
+  answer <- liftAff $ ask
+    ( "ask" := "electionTime" ~> "silence" := typed.silence ~> "wait" := typed.wait
+        ~> jsonEmptyObject
+    )
+  case answer of
+    Right json | Just seconds <- toNumber json ->
+      H.modify_ _ { electionTime = Just { asked: typed, seconds } }
+    _ -> pure unit
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage st reader l =

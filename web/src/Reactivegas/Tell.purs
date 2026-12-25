@@ -5,6 +5,7 @@ module Reactivegas.Tell
   , moot
   , stopped
   , settingsText
+  , spans
   ) where
 
 import Prelude
@@ -19,9 +20,13 @@ import Reactivegas.Words (Words)
 
 -- | A number of seconds in the largest units that fit.
 duration :: Words -> Number -> String
-duration w seconds = case Array.take 2 (Array.mapMaybe said parts) of
+duration w seconds = case spans w seconds of
   [] -> w.noTime
   some -> String.joinWith " " some
+
+-- | The two largest units of a number of seconds, none under a minute.
+spans :: Words -> Number -> Array String
+spans w seconds = Array.take 2 (Array.mapMaybe said parts)
   where
   s = floor seconds
   parts =

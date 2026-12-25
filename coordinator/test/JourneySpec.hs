@@ -423,7 +423,7 @@ main = hspec $
             says w "anna" ["group", "remove", "bruno"] "Proposed."
             says w "anna" ["group", "show"] "Cash handed back afterwards is recorded as a donation to the common fund."
 
-        it "says before it is done that with these periods an election never takes effect" $ withServer $ \w -> do
+        it "says before it is done how long members have to approve an election, or that they have none" $ withServer $ \w -> do
             let never = "With these periods an election never takes effect"
                 rules command silence = ["group", command, "--majority", "more-than-1/2", "--silence", silence, "--wait", "6m"]
             member w "anna"
@@ -432,10 +432,14 @@ main = hspec $
             -- and when the wait of such a decision starts
             says w "anna" ["group", "show"] "from the first signature after the silence"
             says w "anna" (rules "change-rules" "6m") never
-            out <- output w "anna" (rules "change-rules" "11m")
+            -- nothing left, zero included
+            says w "anna" (rules "change-rules" "11m") never
+            let has time = "If every admin goes silent, members have " <> time <> " to approve an election."
+            out <- output w "anna" (rules "change-rules" "12m")
+            out `shouldSatisfy` (has "1 minute" `isInfixOf`)
             out `shouldNotSatisfy` (never `isInfixOf`)
-            out' <- output w "bruno" (rules "create" "11m")
-            out' `shouldNotSatisfy` (never `isInfixOf`)
+            says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d"] (has "26 days and 23 hours")
+            says w "bruno" (rules "create" "12m") (has "1 minute")
 
         it "tells the answer that counts after a second vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]

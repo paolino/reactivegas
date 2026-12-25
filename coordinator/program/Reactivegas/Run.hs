@@ -102,11 +102,11 @@ import Reactivegas.Options (
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, report)
+import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, report, spans)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
-import Reactivegas.Waiting (electionsStall, othersDecide)
+import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
 import System.FilePath (takeDirectory, takeFileName)
@@ -1014,7 +1014,7 @@ inGroup folder h = \case
         let g = group (held m)
         _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
         T.putStrLn (name <> " is the group " <> g)
-    Create rules -> sayIfElectionsStall rules *> create folder h rules
+    Create rules -> sayElectionTime rules *> create folder h rules
     Use which -> do
         m <- oneOf h (mine h) which
         _ <- keep folder $ \k -> k{inUse = Just (group (held m)), address = Locked.server (held m)}
@@ -1032,7 +1032,7 @@ inGroup folder h = \case
     MakeAdmin who -> propose who Group.Grant
     UnmakeAdmin who -> propose who Group.Revoke
     ChooseAdmin who -> propose who Group.Elect
-    ChangeRules rules -> sayIfElectionsStall rules *> proposal (\seen -> pure (Group.Configure (settings (Group.rulesVersion (Group.config (latest seen))) rules)))
+    ChangeRules rules -> sayElectionTime rules *> proposal (\seen -> pure (Group.Configure (settings (Group.rulesVersion (Group.config (latest seen))) rules)))
     Options.Approve which -> do
         (_, a) <- current h
         seen <- sign a $ \seen -> do
@@ -1325,13 +1325,21 @@ settings version Rules{majority, silence, wait} =
             AtLeast a b -> Group.AtLeast (fromInteger a) (fromInteger b)
         }
 
--- | Said before such periods are chosen: each group sets its own.
-sayIfElectionsStall :: Rules -> IO ()
-sayIfElectionsStall rules =
-    when (Group.configValid Group.clockSkew chosenRules && electionsStall chosenRules) $
-        T.putStrLn "With these periods an election never takes effect unless somebody signs while it waits, since whoever said yes is silent again by then: choose a silence at least five minutes longer than the wait."
+-- | Said before the periods of a group are chosen: the time they leave.
+sayElectionTime :: Rules -> IO ()
+sayElectionTime rules =
+    when (Group.configValid Group.clockSkew chosenRules) $
+        T.putStrLn $
+            if electionsStall chosenRules
+                then "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+                else "If every admin goes silent, members have " <> time <> " to approve an election."
   where
     chosenRules = settings 1 rules
+    -- the periods are longer than what the clocks may differ by, so this
+    -- can be under a minute only when a time is given in seconds
+    time = case spans (electionTime (Group.silence chosenRules) (Group.wait chosenRules)) of
+        [] -> "less than a minute"
+        some -> T.intercalate " and " some
 
 -- | The person's groups, on every server they have one on.
 listGroups :: FilePath -> Home -> IO ()
