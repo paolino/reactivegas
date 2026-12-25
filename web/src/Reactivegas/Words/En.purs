@@ -27,6 +27,29 @@ en =
       , button: "Create my identity"
       , already: "I already have an identity"
       }
+  , invite:
+      { somebody: "Invite somebody"
+      , invited: "You are invited to a group"
+      , invitedTo: \group -> "You are invited to " <> group
+      , invitedBy: \by -> by <> " invites you."
+      , explain: "A purchasing group that buys together and keeps its accounts here. Only its members can read them."
+      , yourName: "Your name"
+      , ask: "Ask to join"
+      , askOne: \by -> "Ask " <> by <> " to let you in"
+      , member: "I am a member already"
+      , send: "Send the request"
+      , sendAgain: "Send it again"
+      , waiting: "Waiting to be added"
+      , waitingFor: \by -> "Waiting for " <> by
+      , waitingHow: "Once your request reaches an admin, they add you with one press. This page opens the group by itself when it is done."
+      , waitingFrom: \by -> "Once your request reaches " <> by <> ", one press adds you. This page opens the group by itself when it is done."
+      , invitationText: "Join our group on Reactivegas:"
+      , requestText: \who -> who <> " asks to be added to the group:"
+      , claims: \who -> "The link says this is " <> who <> ". It proves nothing: check the first characters of the identifier with them."
+      , sent: "Sent."
+      , copied: "The link is copied: paste it into a message."
+      , select: "Copy this link and send it in a message:"
+      }
   , identity:
       { title: "Your identity"
       , whereIt: "It is in this browser, for this address. Clearing the browser's data loses it, and an admin of each group must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."

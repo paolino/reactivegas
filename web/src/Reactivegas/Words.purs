@@ -35,6 +35,30 @@ type Words =
       , button :: String
       , already :: String
       }
+  -- joining by a link: what the link says is the word of who made it
+  , invite ::
+      { somebody :: String
+      , invited :: String
+      , invitedTo :: String -> String
+      , invitedBy :: String -> String
+      , explain :: String
+      , yourName :: String
+      , ask :: String
+      , askOne :: String -> String
+      , member :: String
+      , send :: String
+      , sendAgain :: String
+      , waiting :: String
+      , waitingFor :: String -> String
+      , waitingHow :: String
+      , waitingFrom :: String -> String
+      , invitationText :: String
+      , requestText :: String -> String
+      , claims :: String -> String
+      , sent :: String
+      , copied :: String
+      , select :: String
+      }
   , identity ::
       { title :: String
       , whereIt :: String
