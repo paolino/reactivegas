@@ -11,7 +11,7 @@ i membri di uno stesso gruppo possono usare l'una o l'altra. La pagina ha tutto
 quello che fa un gruppo.
 
 La pagina parla italiano o inglese: segue la lingua del browser, la puoi cambiare
-con la scelta in alto, e la scelta resta in quel browser. Qui i nomi dei pulsanti
+con la scelta in alto (in un gruppo è sotto **Tu**), e la scelta resta in quel browser. Qui i nomi dei pulsanti
 sono quelli della pagina in italiano. Il programma parla inglese.
 
 ## Chi è chi
@@ -89,13 +89,42 @@ gruppo**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **Ha
 detto sì: guarda di nuovo**. Se hai già parlato con chi gestisce il server, sotto il
 modulo c'è il tuo identificativo: manda quello.
 
+### La pagina di un gruppo
+
+La pagina di un gruppo ha quattro parti. La barra in basso porta dall'una all'altra.
+
+| Parte | Che cosa c'è |
+| --- | --- |
+| **Acquisti** | gli acquisti aperti, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
+| **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
+| **Gruppo** | **Membri**, **Proposte**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
+| **Tu** | **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), e la lingua |
+
+Quello che aspetta te viene per primo nella sua parte, sotto **Tocca a te**, e la
+barra mostra su ogni parte quante cose aspettano lì:
+
+- in **Acquisti**, un acquisto che aspetta il tuo voto, la tua risposta a un impegno
+  o il tuo pagamento;
+- in **Soldi**, il tuo voto sulla divisione della cassa comune;
+- in **Gruppo**, una proposta da approvare, oppure **Non conti** con il pulsante
+  **Ci sono**, quando sei rimasto in silenzio.
+
+La pagina si aggiorna da sola: guarda ogni venti secondi finché la tieni in vista, e
+quando ci torni. Aspetta mentre la stai toccando, così nulla si sposta sotto il
+dito, e avvisa se il server non risponde. Dove non può ancora mostrare il gruppo,
+per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
+
+I membri compaiono con le prime lettere del loro identificativo. Premi la riga di un
+membro per dargli un nome che vedi solo tu, con **Salva**; al gruppo si dà un nome
+tuo allo stesso modo, sotto **Questo gruppo**.
+
 ### Far entrare le persone
 
 1. Ognuno apre l'indirizzo del gruppo, preme **Crea la mia identità** e poi **Chiedi
    di entrare**.
 2. La pagina scrive una richiesta, da mandare a un responsabile (**Copia la
    richiesta**).
-3. Il responsabile la incolla sotto **Membri**, in **Richiesta di un nuovo membro, o
+3. Il responsabile la incolla in **Gruppo**, sotto **Membri**, in **Richiesta di un nuovo membro, o
    il suo identificativo**, preme **Aggiungi**, guarda chi è e preme **Aggiungi la
    persona**.
 4. Il nuovo membro lascia aperta la pagina: mostra il gruppo appena lo hanno aggiunto.
@@ -106,8 +135,8 @@ identificativo, che vede sullo schermo insieme alla richiesta.
 ### I tuoi contanti
 
 Nessuno registra i propri contanti: quelli di un responsabile li registra un altro
-responsabile. Se sei l'unico, prima nomina responsabile un membro: apri la sua riga
-sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
+responsabile. Se sei l'unico, prima nomina responsabile un membro: in **Gruppo**,
+apri la sua riga sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
 **Proposte**. Poi dai a lui i tuoi contanti.
 
 ### Chi legge il gruppo
@@ -124,35 +153,32 @@ altro non firma qualcosa.", e `group show` lo dice in inglese. Tutta la storia t
 l'ha data chi ti ha fatto entrare, e nessun altro l'ha ancora confermata. In un
 gruppo di due la frase resta.
 
-La pagina mostra da sola quello che fanno gli altri: guarda ogni venti secondi finché
-la tieni in vista, e quando ci torni. Aspetta mentre la stai toccando, così nulla si
-sposta sotto il dito, e avvisa se il server non risponde. **Rileggi** guarda subito. I membri compaiono con le prime lettere del loro identificativo.
-Premi la riga di un membro per dargli un nome che vedi solo tu, con **Salva**.
-
 ### Che cosa si preme
 
-| Per | Premi |
-| --- | --- |
-| nominare un responsabile | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
-| registrare i contanti che un membro ti dà | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
-| restituire denaro a un membro | lo stesso, poi **Ho restituito contanti** |
-| prendere in consegna i contanti di un altro responsabile | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
-| aprire un acquisto | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
-| partecipare a un acquisto | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
-| rispondere a un impegno, da referente | **Accetta** o **Rifiuta** |
-| cambiare un impegno già accettato, da referente | nell'acquisto, la nuova cifra in **Nuova cifra** e **Cambia questo impegno** |
-| mettere ai voti un acquisto | **Chiedi il voto ai responsabili** |
-| votare | **Vota sì** o **Vota no** |
-| richiedere il voto dopo un no | **Chiedi il voto ai responsabili**, nell'acquisto |
-| pagare il fornitore, da referente | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
-| rinunciare a un acquisto | il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
-| dare alla cassa comune | sotto **Cassa comune**, una cifra e **Registra una donazione** |
-| dividere parte della cassa comune fra tutti | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
-| proporre di togliere un membro o di revocare un responsabile | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
-| vedere che cosa ha mosso il tuo denaro | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente, e **Acquisti conclusi** dice che cosa si è comprato e quanto ha pagato ciascuno; per la cassa comune, **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
-| tornare a contare dopo un silenzio | **Ci sono**, sotto **Il tuo conto** |
-| passare a un altro dei tuoi gruppi | **Un altro gruppo**, poi **Apri** sotto **I tuoi gruppi** |
-| lasciare il gruppo | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
+| Per | Parte | Premi |
+| --- | --- | --- |
+| nominare un responsabile | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
+| registrare i contanti che un membro ti dà | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
+| restituire denaro a un membro | **Soldi** | lo stesso, poi **Ho restituito contanti** |
+| prendere in consegna i contanti di un altro responsabile | **Soldi** | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
+| aprire un acquisto | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
+| partecipare a un acquisto | **Acquisti** | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
+| rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
+| cambiare un impegno già accettato, da referente | **Acquisti** | nell'acquisto, premi la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
+| mettere ai voti un acquisto | **Acquisti** | **Chiedi il voto ai responsabili** |
+| votare | **Acquisti** | **Vota sì** o **Vota no** |
+| richiedere il voto dopo un no | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
+| pagare il fornitore, da referente | **Acquisti** | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
+| rinunciare a un acquisto | **Acquisti** | il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| dare alla cassa comune | **Soldi** | sotto **Cassa comune**, una cifra e **Registra una donazione** |
+| dividere parte della cassa comune fra tutti | **Soldi** | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
+| proporre di togliere un membro o di revocare un responsabile | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
+| vedere che cosa ha mosso il tuo denaro | **Soldi** | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
+| vedere che cosa si è comprato | **Acquisti** | niente: **Acquisti conclusi** elenca ogni acquisto e quanto ha pagato ciascuno |
+| tornare a contare dopo un silenzio | **Gruppo** | **Ci sono**, sotto **Non conti** |
+| passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
+| entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** |
+| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
 
@@ -174,8 +200,8 @@ mostrava non è più così, per esempio la cifra di un impegno o il totale, non 
 firma nulla: la pagina mostra il gruppo com'è e dice che cosa è cambiato, e chi
 ha pagato o chiuso.
 
-Se sotto **Mi ha consegnato i contanti del gruppo** scrivi più contanti di quelli
-che il responsabile tiene, la pagina dice le due cifre e registra solo dopo
+Se scrivi più contanti di quelli che il responsabile tiene e premi **Mi ha
+consegnato i contanti del gruppo**, la pagina dice le due cifre e registra solo dopo
 **Registra comunque**.
 
 Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
@@ -185,7 +211,8 @@ tua identità in più posti](#la-tua-identita-in-piu-posti).
 
 Un browser può anche perderlo da solo: Safari cancella ciò che una pagina ha
 conservato dopo sette giorni in cui usi Safari senza aprirla. Finché non hai salvato
-un file o lasciato una copia sul server, la pagina lo dice sotto **La tua identità**.
+un file o lasciato una copia sul server, la pagina lo dice sotto **La tua identità**,
+in **Tu**.
 
 ## Con la riga di comando
 
@@ -402,8 +429,8 @@ responsabili possono spostarlo.
 
 ### Prendere una copia di tutto il gruppo
 
-Nella pagina premi **Scarica tutto il gruppo**, nel riquadro del gruppo. Con i
-comandi:
+Nella pagina apri **Gruppo** e premi **Scarica tutto il gruppo**, sotto **Questo
+gruppo**. Con i comandi:
 
 ```console
 $ reactivegas group download coro.group
@@ -418,8 +445,8 @@ dato agli altri. È quello da conservare nel caso il server vada perso, insieme 
 ### Spostarlo
 
 Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre
-**Sposta il gruppo su un altro server**, nel riquadro del gruppo, scrive il nuovo
-indirizzo, preme **Sposta il gruppo**, legge che cosa succederà e preme **Proponi
+**Sposta il gruppo su un altro server**, una riga sotto **Questo gruppo** in
+**Gruppo**, scrive il nuovo indirizzo, preme **Sposta il gruppo**, legge che cosa succederà e preme **Proponi
 lo spostamento**; i responsabili approvano sotto **Proposte**. Chi è l'unico responsabile attivo approva
 la propria proposta. Con i comandi, dove la proposta dell'unico responsabile attivo
 passa subito:
@@ -456,7 +483,7 @@ Ogni membro continua con l'identità che aveva, e tutto resta com'era: conti, ac
 aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
 
 Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
-pagina prima salvala in un file, sotto **La tua identità**. Poi segui il collegamento
+pagina prima salvala in un file, in **Tu** sotto **La tua identità**. Poi segui il collegamento
 della vecchia pagina fino al nuovo indirizzo e apri là il file: sotto **Ho già
 un'identità**, oppure, se quel browser ha già un'identità là, sotto **Apri un file o
 la copia sul server**. Una copia della tua identità lasciata sul vecchio server resta
@@ -523,7 +550,7 @@ Refused: That member's account does not hold enough. Use a smaller amount, or fi
 
 ### Registrato, ma non conta
 
-Può capitare che la pagina abbia una sezione **Registrato, ma non conta**, e
+Può capitare che la pagina, in **Gruppo**, abbia una sezione **Registrato, ma non conta**, e
 `group show` la stessa sezione in inglese, "Recorded and not counted". Ogni riga
 dice chi ha firmato un'azione, quanto tempo fa e che cosa non va: non si apre con
 la chiave del gruppo, chi l'ha firmata vedeva altri conti, o non rispetta le regole
@@ -579,8 +606,8 @@ ha fatto quella che non ha avuto effetto.
 
 ## Cambiare le regole
 
-Un responsabile cambia le regole nella pagina, sotto **Regole**, alla riga
-**Cambia le regole**. Ci sono le tre domande fatte quando il gruppo è stato creato, con le regole in vigore: premi
+Un responsabile cambia le regole nella pagina, in **Gruppo** sotto **Regole**, alla
+riga **Cambia le regole**. Ci sono le tre domande fatte quando il gruppo è stato creato, con le regole in vigore: premi
 un'altra risposta, poi **Proponi il cambiamento**, che compare solo quando
 qualcosa è diverso. Gli altri responsabili lo approvano sotto **Proposte**, e
 fino ad allora le regole restano quelle di prima. Se le regole sono cambiate
@@ -644,8 +671,10 @@ voti sugli acquisti non aspettano.
 Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo, e la pagina lo
 dice a ogni membro. Un membro ne
 propone uno attivo, anche se stesso, e gli altri approvano. Nella pagina si apre la
-riga di quella persona sotto **Membri**, si preme **Proponi come nuovo
-responsabile**, e gli altri premono **Approva** sotto **Proposte**. Con i comandi
+riga di quella persona sotto **Membri** in **Gruppo**, si preme **Proponi come nuovo
+responsabile**, e gli altri premono **Approva** sotto **Proposte**. Un membro che è
+rimasto in silenzio può essere proposto solo da sé stesso: perché lo propongano gli
+altri, prima preme **Ci sono**, sotto **Non conti**. Con i comandi
 (`me` sei tu):
 
 ```console
@@ -679,7 +708,8 @@ Il comando sostituisce la tua chiave in ogni gruppo. Se in uno non ci riesce, pe
 esempio perché il suo server non risponde, dice quale: ripetilo quando si può. Da
 quel momento il dispositivo perso non firma più nulla dove la chiave è stata
 sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
-pagina web la stessa cosa è **Sostituisci la mia chiave**.
+pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri **Se hai
+perso un dispositivo** e premi **Sostituisci la mia chiave**.
 
 Fallo subito. Chi ha una copia della tua identità (la cartella, i dati del browser,
 oppure il file o la copia sul server con la sua password) può agire al tuo posto,
@@ -702,7 +732,7 @@ può togliere finché continua ad agire.
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }
 
 La stessa identità si può usare da più computer e browser. Il modo lo scegli tu, e
-puoi cambiarlo quando vuoi. Nella pagina è tutto sotto **La tua identità**; i comandi
+puoi cambiarlo quando vuoi. Nella pagina è tutto in **Tu**, sotto **La tua identità**; i comandi
 fanno lo stesso, e aprono quello che ha scritto la pagina.
 
 | Dove | Come, nella pagina | Come, con i comandi | Che cosa rischi |
