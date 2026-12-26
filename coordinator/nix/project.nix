@@ -6,9 +6,10 @@
 }:
 let
   inherit (pkgs) lib;
-  indexState = "2026-02-01T00:00:00Z";
+  # mlkem 0.2.4.0, which kelgroups needs, is newer than the tools are
+  indexState = "2026-12-20T00:00:00Z";
   tool = {
-    index-state = indexState;
+    index-state = "2026-02-01T00:00:00Z";
   };
   project = pkgs.haskell-nix.cabalProject' {
     src = lib.fileset.toSource {

@@ -140,11 +140,11 @@
     "hackage": {
       "flake": false,
       "locked": {
-        "lastModified": 1773707609,
-        "narHash": "sha256-FzUTRaFtI7SKNeuD8f5NRdzIoJ3TCywCy5vObUEMJPc=",
+        "lastModified": 1798281631,
+        "narHash": "sha256-DyXZAWE9bp/rJQdxRM21N/+h3uBPUUDXlyt51Tfn45M=",
         "owner": "input-output-hk",
         "repo": "hackage.nix",
-        "rev": "b472c8e49349a0b5e292e8ffda491c2daf3a9b00",
+        "rev": "6483e4c8a23678a7fecff4a690bf5267e1d42495",
         "type": "github"
       },
       "original": {
@@ -514,34 +514,34 @@
     "kelgroups": {
       "flake": false,
       "locked": {
-        "lastModified": 1798281421,
-        "narHash": "sha256-b9vHaV/+Js818vd2KtBUhXFXhU82ND67k8wZHgNntK0=",
+        "lastModified": 1798292139,
+        "narHash": "sha256-TvFlSQYVl9EInwboGjL44oE0DoQtHvBe78EYlrlmvH0=",
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "06e41fafc39d16c7826594a8622bd9242649d73a",
+        "rev": "9f5c78c67d63492b97144d01a66508458c5fb975",
         "type": "github"
       },
       "original": {
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "06e41fafc39d16c7826594a8622bd9242649d73a",
+        "rev": "9f5c78c67d63492b97144d01a66508458c5fb975",
         "type": "github"
       }
     },
     "keri-hs": {
       "flake": false,
       "locked": {
-        "lastModified": 1798126175,
-        "narHash": "sha256-MuNi8R8qA9GPPl/Vz3D5URKhQyJBpLoZmb+KTZmmbdg=",
+        "lastModified": 1798288187,
+        "narHash": "sha256-QmFiHdsUViv0echROCFcLhY2J5NUirjaelm9ao6ZPKY=",
         "owner": "paolino",
         "repo": "keri-hs",
-        "rev": "92352ee75ce7dc933ddce02a833ff12720e3e2ec",
+        "rev": "4cfe8ad8b06411ccececb0f578529292b20bbcb5",
         "type": "github"
       },
       "original": {
         "owner": "paolino",
         "repo": "keri-hs",
-        "rev": "92352ee75ce7dc933ddce02a833ff12720e3e2ec",
+        "rev": "4cfe8ad8b06411ccececb0f578529292b20bbcb5",
         "type": "github"
       }
     },

@@ -481,6 +481,7 @@ parse = withObject "question" $ \o -> do
         NotBelievable _ -> ownName GroupNotBelievable
         InClear -> ownName GroupOfBefore
         EarlierTrial -> ownName TrialRules
+        NewerLock -> ownName Sentences.NewerRecipe
         Unreadable (TooOld _ _) -> ownName NewerRules
         Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
         Unreadable (Reading.Broken _ _) -> ownName GroupNotBelievable

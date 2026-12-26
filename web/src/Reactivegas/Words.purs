@@ -719,6 +719,7 @@ type Refusals =
   , groupOfBefore :: String
   , trialRules :: String
   , newerRules :: String
+  , newerRecipe :: String
   , noKeyYet :: String
   , noKeyFor :: String
   , historyNotBelievable :: String
@@ -751,6 +752,8 @@ type Refusals =
   , keyNeeded :: String
   , keyNotForThem :: String
   , noGroupNamed :: String
+  , noQuantumKey :: String
+  , unknownRecipe :: String
   , notAsKeriWrites :: String
   , tooManyWaiting :: String
   , tooManyAfterRemoval :: String

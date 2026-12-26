@@ -62,6 +62,7 @@ import KelGroups.Group (
     Chain,
     Config (rulesVersion),
     Group (config, lastTime),
+    GroupRefusal (UnknownRecipe),
     Locking (content),
     Move (..),
     Payload (Add, App, Genesis, Present),
@@ -72,7 +73,7 @@ import KelGroups.Group (
     head,
     moveOf,
  )
-import KelGroups.Kel (MemberKel, currentKeys)
+import KelGroups.Kel (MemberKel)
 import KelGroups.Locked (groupKey)
 import KelGroups.Reading (
     Fresh (..),
@@ -88,7 +89,7 @@ import KelGroups.Reading (
     readChain,
     write,
  )
-import KelGroups.Replay (ReplayError, lineOf)
+import KelGroups.Replay (ReplayError (ReplayRuleBroken), lineOf)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
 import Reactivegas.Buying (Buying (Buying), nothingYet)
@@ -210,6 +211,8 @@ data Unreadable
       InClear
     | -- | A group made with a version of the money's rules tried out before
       EarlierTrial
+    | -- | Its key was locked by a recipe this program does not know
+      NewerLock
     | Unreadable Stopped
 
 -- | Why a group cannot be shown, where reading it stops.
@@ -223,6 +226,7 @@ unreadable = \case
     NotBelievable e -> T.pack (show e)
     InClear -> "This group was made by an older version, which this one does not read."
     EarlierTrial -> "This group was made with an earlier trial version, and has to be started again."
+    NewerLock -> "This group locks its key in a newer way than this program knows. Get the newer one."
     Unreadable (TooOld n _) ->
         "The admins chose newer rules for the money (version "
             <> T.pack (show n)
@@ -231,6 +235,14 @@ unreadable = \case
         "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
     Unreadable (Broken _ _) -> "An action of this group breaks the rules."
 
+{- | Why the histories give no line of actions. A recipe this program does
+not know is one it is behind on: nothing says the histories are wrong.
+-}
+lineRefused :: ReplayError -> Unreadable
+lineRefused = \case
+    ReplayRuleBroken _ UnknownRecipe -> NewerLock
+    e -> NotBelievable e
+
 -- | The group with this identifier and last action, at this time or later.
 seeGroup :: Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Unreadable Seen
 seeGroup = seeGroupBy buyingProgram
@@ -238,9 +250,9 @@ seeGroup = seeGroupBy buyingProgram
 -- | The same, by a program that is not the one everybody has.
 seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Unreadable Seen
 seeGroupBy program me now kels group digest = do
-    chain <- first NotBelievable (lineOf kels group digest)
+    chain <- first lineRefused (lineOf kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
-    reading <- first stoppedBy (readChain program me chain)
+    reading <- first stoppedBy (readChain program me kels chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
     (latest, Buying money supply) <-
@@ -325,9 +337,8 @@ signedAnchor ::
 signedAnchor me kels here fresh now payload = case (here, payload) of
     (Nothing, Genesis{}) -> do
         kel <- maybe missing Right (Map.lookup (readerId me) kels)
-        key <- maybe missing Right (listToMaybe (fst (currentKeys kel)))
         actionAnchor now Nothing payload
-            <$> maybe missing Right (found (readerId me) (readerId me, key) fresh)
+            <$> maybe missing Right (found kel fresh)
     (Just (group, Seen{chain, reading}), _) -> do
         let (shown, given) = case payload of
                 App d -> (Present, Just d)

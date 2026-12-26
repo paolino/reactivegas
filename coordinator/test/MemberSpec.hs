@@ -12,6 +12,7 @@ import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (parseMaybe)
+import Data.ByteArray.Encoding (Base (Base64URLUnpadded), convertToBase)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (foldlM)
@@ -21,8 +22,9 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Data.Word (Word8)
-import KelGroups.Kel (MemberKel, currentKeys, kelHome, kelIntroduction, kelPrefix, replayKel, rotate)
+import KelGroups.Kel (MemberKel, currentKeys, kelHome, kelIntroduction, kelPrefix, quantumFor, replayKel, rotate)
 import KelGroups.Kel.Codec (encodeSignedEvent)
+import KelGroups.Locked (quantumOf)
 import Keri.Event (eventPrefix)
 import Keri.Kel (SignedEvent (event, signatures))
 import Reactivegas.Identity
@@ -62,6 +64,18 @@ main = hspec $ do
             holdsKey (keysFor bruno "aa") kel `shouldBe` True
             holdsNext (keysFor bruno "aa") kel `shouldBe` True
             holdsKey (keysFor anna "aa") kel `shouldBe` False
+        it "writes the ML-KEM key of each signing key, when the identity is made and when replaced" $ do
+            let both = anna <> bruno
+            (kel, _) <- replaced both "aa" started
+            let used =
+                    [ s
+                    | s <- keysFor both "aa"
+                    , quantumFor kel (publicKeyText s) /= Nothing
+                    ]
+            length used `shouldBe` 3
+            forM_ used $ \s ->
+                quantumFor kel (publicKeyText s)
+                    `shouldBe` Just (base64Url (quantumOf (seedBytes s)))
         it "gets there again and again, however often it was interrupted" $
             property $ \stops -> do
                 let step (secrets, kel) (n, Small k) = do
@@ -491,6 +505,9 @@ field name = \case
 
 isLeft' :: Either a b -> Bool
 isLeft' = either (const True) (const False)
+
+base64Url :: BS.ByteString -> Text
+base64Url = TE.decodeUtf8 . convertToBase Base64URLUnpadded
 
 secretOf :: Word8 -> Secret
 secretOf n = fromJust (secretFromBytes (BS.pack (n : replicate 31 7)))

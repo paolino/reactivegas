@@ -76,8 +76,8 @@
   },
   {
     "name": "crypton",
-    "version": "1.1.2",
-    "sha256": "81ccaada7f0c1262c9662a49a5552501636a7fe7ad8f12dc9ceb1510ff59cd9e"
+    "version": "1.1.5",
+    "sha256": "bcff846a537429eaa3d64c1ea888c2dfb24805cb3ad9ce6c57b1ae0f39462394"
   },
   {
     "name": "data-fix",
@@ -123,6 +123,11 @@
     "name": "integer-logarithms",
     "version": "1.0.5",
     "sha256": "66dff6f1f778fe1ec689139fe125cd4e6a95643734c651c891eafa2c50669459"
+  },
+  {
+    "name": "mlkem",
+    "version": "0.2.4.0",
+    "sha256": "687124315e991e2d77171bef322c531c366060b6bdcb063647cfaf84a28203a2"
   },
   {
     "name": "network-uri",
