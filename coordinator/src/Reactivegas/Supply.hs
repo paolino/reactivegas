@@ -309,7 +309,8 @@ judge view p = case producerPoll p of
         | null (present view) -> p
         | length (pollYes poll) >= needed view poll ->
             p{producerListed = not (producerListed p), producerPoll = Nothing}
-        | length (pollNo poll) >= needed view poll -> p{producerPoll = Nothing}
+        -- half saying no is enough: the others cannot be more than half
+        | 2 * length (pollNo poll) >= length (counted view poll) -> p{producerPoll = Nothing}
     _ -> p
 
 cast :: Text -> Ballot -> Poll -> Poll

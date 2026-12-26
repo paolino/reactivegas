@@ -90,6 +90,15 @@ spec = describe "what the group buys, and from whom" $ do
             let split = [signs everyone "dora" (ProposeProducer "mill" ""), signs everyone "dora" (VoteProducer "mill" Dissent)]
             onTheList (run (split <> [signs (heard ["bruno", "carla"]) "carla" (VoteProducer "mill" Assent)])) `shouldBe` False
 
+        it "ends without a change once half of those who count say no" $ do
+            let split =
+                    take 1 listed
+                        <> [signs everyone "bruno" (VoteProducer "mill" Dissent), signs everyone "dora" (VoteProducer "mill" Dissent)]
+                polls = map producerPoll . producers . supply . run
+            polls (take 2 split) `shouldSatisfy` all isJust
+            onTheList (run split) `shouldBe` False
+            polls split `shouldBe` [Nothing]
+
         it "judges the vote again when somebody leaves" $ do
             let two = run [signs everyone "carla" (ProposeProducer "mill" ""), signs everyone "bruno" (VoteProducer "mill" Assent)]
                 three = ["anna", "bruno", "carla"]
