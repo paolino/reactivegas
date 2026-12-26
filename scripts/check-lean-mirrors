@@ -167,6 +167,8 @@ example : governanceEnactsB "u" State.empty = true := by decide
 example : doubleEntryB State.empty State.empty "a" "u" 0 = true := by decide
 example : canCloseGroupB { members := [], adminKeys := [], presentKeys := [] } State.empty = true := by decide
 example : Reactivegas.moneySoundB State.empty = true := by decide
+example : Reactivegas.booksB { members := [], adminKeys := [], presentKeys := [] } State.empty = true := by decide
+example : Reactivegas.booksB { members := [], adminKeys := [], presentKeys := [] } { State.empty with conti := [("gone", 1)] } = false := by decide
 example : KelGroups.Vote.questionCleanB { kind := .collective, proposer := "a", assents := [], dissents := [] } = true := by decide
 example : KelGroups.Vote.sweepReadyB { members := [], adminKeys := [], presentKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
 example : KelGroups.Vote.quieterB { members := ["a"], adminKeys := ["a"], presentKeys := ["a"] } { members := ["a"], adminKeys := ["a"], presentKeys := [] } = true := by decide
@@ -188,6 +190,7 @@ def s4bCorrTable : Array (String × Option String × String) := #[
   ("doubleEntry", some "doubleEntryB", "doubleEntry_corr"),
   ("canCloseGroup", some "canCloseGroupB", "canCloseGroup_corr"),
   ("Reactivegas.MoneySound", some "Reactivegas.moneySoundB", "Reactivegas.moneySound_corr"),
+  ("Reactivegas.Books", some "Reactivegas.booksB", "Reactivegas.books_corr"),
   ("KelGroups.Vote.QuestionClean", some "KelGroups.Vote.questionCleanB", "KelGroups.Vote.questionClean_corr"),
   ("KelGroups.Vote.SweepReady", some "KelGroups.Vote.sweepReadyB", "KelGroups.Vote.sweepReady_corr"),
   ("KelGroups.Vote.VoteWellFormed", some "KelGroups.Vote.voteWellFormedB", "KelGroups.Vote.voteWellFormed_corr"),

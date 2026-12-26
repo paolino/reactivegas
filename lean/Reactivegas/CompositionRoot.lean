@@ -352,15 +352,15 @@ theorem apply_backdonate_spends {data : Nat} {w : Int}
   exact List.Sublist.refl _
 
 /-- The negative continuation spends a negative authorization for `c` and
-refunds every accepted and pending pledge of `c`. -/
-theorem denyByClosure_spec {s s' : State} {c : CollId}
-    (h : denyByClosure s c = some s') :
+refunds every accepted and pending pledge of `c` to its payee. -/
+theorem denyByClosure_spec {view : KelGroups.GroupView} {s s' : State} {c : CollId}
+    (h : denyByClosure view s c = some s') :
     ∃ a rest col cs,
       pullLive (.permission c) .negative s.live = some (a, rest)
         ∧ pullCollection c s.collections = some (col, cs)
         ∧ s' = { s with
             live := rest
-            conti := refundAll s.conti (col.accepted ++ col.pending)
+            conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending))
             collections := cs } := by
   unfold denyByClosure at h
   split at h
