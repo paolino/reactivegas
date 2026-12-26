@@ -86,6 +86,7 @@
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;
+        elsewhere = ../web/test/elsewhere.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;

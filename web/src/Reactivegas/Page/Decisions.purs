@@ -1,5 +1,6 @@
 -- | What the admins decide: the proposals waiting for them, and the actions
--- | the rules did not count.
+-- | the rules did not count. Nobody signs in a group that has moved, and `me` is
+-- | then nobody: what is said of somebody asks `reader`, who reads the page.
 module Reactivegas.Page.Decisions
   ( decisionsCard
   , notCountedCard
@@ -36,7 +37,7 @@ decisionsCard c = card w.proposals.title $
                   )
               ]
                 <> (if p.othersDecide then [ note w.proposals.aboutYou ] else [])
-                <> map (note <<< Tell.moot w st.names) (Array.fromFoldable p.moot)
+                <> map (note <<< Tell.moot w st.names reader) (Array.fromFoldable p.moot)
                 <> consequences c p
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
@@ -47,10 +48,10 @@ decisionsCard c = card w.proposals.title $
                   ]
       )
       v.proposals
-  ) <> map (note <<< Tell.stopped w st.names me) v.stopped
-    <> map (\x -> note (if x == me then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
+  ) <> map (note <<< Tell.stopped w st.names reader) v.stopped
+    <> map (\x -> note (if x == reader then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
   where
-  { st, me, name } = c
+  { st, me, name, reader } = c
   v = c.view
   w = c.words
 
