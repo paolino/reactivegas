@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 454 | 2040 |
-| EXCLUDED (generated) | 347 | 1538 |
+| DISCOVERED theorem constants | 454 | 2518 |
+| EXCLUDED (generated) | 347 | 1939 |
 | HELPER | 1 | 6 |
-| REQUIRED (authored − HELPER) | 106 | 496 |
-| KILLED | 71 | 327 |
-| OPEN | 35 | 169 |
+| REQUIRED (authored − HELPER) | 106 | 573 |
+| KILLED | 71 | 397 |
+| OPEN | 35 | 176 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 71 / 106 here, 327 / 496 over the whole ledger.
+KILLED / REQUIRED: 71 / 106 here, 397 / 573 over the whole ledger.
 
 ## Theorems
 
@@ -205,11 +205,11 @@ emits it, so there is no guard to mutate.
 | `assocErase-keeps` | `KelGroups.assocErase` |  | `` → `(candidate, value) :: ` | GroupContract.Types:25 | 28 |
 | `assocAdjust-ignores-f` | `KelGroups.assocAdjust` |  | `f ` → `` | GroupContract.Types:34 | 0 |
 | `hasAdmin-all` | `KelGroups.GroupView.hasAdmin` |  | `view.adminKeys.contains key && isMember key view` → `true` | GroupContract.View:34 | 15 |
-| `isMember-negated` | `KelGroups.GroupView.isMember` |  | `` → `!` | GroupContract.View:30 | 56 |
+| `isMember-negated` | `KelGroups.GroupView.isMember` |  | `` → `!` | GroupContract.View:30 | 58 |
 | `isAdmin-absent-true` | `KelGroups.GroupView.isAdmin` |  | `view.presentKeys.contains key && hasAdmin key view` → `!isMember key view || (view.presentKeys.contains key && hasAdmin key view)` | GroupContract.View:39 | 3 |
 | `admins-non-admins` | `KelGroups.GroupView.admins` |  | `view.adminKeys.filter (fun key => isMember key view` → `view.members.filter (fun key => !view.adminKeys.contains key` | GroupContract.View:43 | 3 |
 | `assocInsert-appends` | `KelGroups.assocInsert` |  | `assocErase key ` → `` | GroupContract.Types:29 | 29 |
-| `view-lookupMember-misses` | `KelGroups.GroupView.isMember` |  | `view.members.contains key` → `false` | GroupContract.View:30 | 54 |
+| `view-lookupMember-misses` | `KelGroups.GroupView.isMember` |  | `view.members.contains key` → `false` | GroupContract.View:30 | 55 |
 | `adminCount-counts-all` | `KelGroups.GroupView.adminCount` |  | `(admins view).length` → `view.members.length` | GroupContract.View:50 | 1 |
 | `franchise-empty` | `KelGroups.Vote.franchise` |  | `GroupView.admins view` → `[]` | GroupContract.Vote.State:67 | 2 |
 | `vote-isResponsabile-true` | `KelGroups.Vote.isResponsabile` |  | `GroupView.isAdmin key view` → `true` | GroupContract.Vote.State:74 | 13 |

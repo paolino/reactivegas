@@ -569,6 +569,7 @@ it =
       , held: \day -> "Questo browser ha ancora tutto il gruppo, come l'ha letto il " <> day <> ". I responsabili possono farlo ripartire da lì."
       , notYet: "Il server non ha ancora risposto"
       , hasMissing: "Questo browser ha ancora il gruppo con le azioni che mancano: salvalo in un file prima di proseguire, perché poi la sua copia segue il server."
+      , hasSome: "Questo browser ha il gruppo con una parte delle azioni che mancano, non le ultime: salvalo in un file prima di proseguire, perché poi la sua copia segue il server."
       , lastOne: "Potrebbe essere l'ultima copia rimasta. Prima salvala in un file."
       , removeAnyway: "Toglila lo stesso"
       , leaveIt: "Lasciala qui"

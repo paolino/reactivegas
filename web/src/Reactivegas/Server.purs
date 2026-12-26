@@ -2,6 +2,7 @@
 -- | read, and sending what is signed.
 module Reactivegas.Server
   ( Actor
+  , Holding(..)
   , Loaded
   , fromCopy
   , News(..)
@@ -63,12 +64,15 @@ type Loaded =
   , read :: Number
   -- | Whether this browser has a copy of it
   , copied :: Boolean
-  -- | Whether the copy has the last action this browser has seen, also where the
-  -- | server no longer shows it
-  , whole :: Boolean
+  -- | How much of what the server no longer shows is in the copy
+  , holding :: Holding
   -- | Whether it is that copy, because the server does not answer
   , own :: Boolean
   }
+
+data Holding = Nought | Some | All
+
+derive instance Eq Holding
 
 -- | Why nothing was recorded: a refusal, or what the group about to be signed
 -- | on says against it, with that group.
@@ -262,11 +266,17 @@ read before saidBefore actor signed =
                 seen <- Memory.remembered group
                 when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
               copied <- Kept.keep group copy
-              pure (Right found { loaded = found.loaded { copied = copied, whole = copied } })
+              pure (Right found { loaded = found.loaded { copied = copied } })
             -- what is missing now may still be in the copy, which stays as it is
             Right found -> do
               there <- Kept.kept group
-              pure (Right found { loaded = found.loaded { copied = isJust there, whole = isJust there && map _.head there == map fst (Array.last before) } })
+              let
+                holding = case _.head <$> there of
+                  Just head
+                    | Just head == map fst (Array.last before) -> All
+                    | not (Array.any (\(Tuple shown _) -> shown == head) found.loaded.view.actions) -> Some
+                  _ -> Nought
+              pure (Right found { loaded = found.loaded { copied = isJust there, holding = holding } })
             _ -> pure answer
 
 -- | What the rules make of the signed histories of a group.
@@ -297,7 +307,7 @@ rebuilt secrets entry now { read: given, head, movedTo, histories } { signed, be
     json <- answer
     view <- decoded json
     { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
-    pure { loaded: { group: entry.group, head, histories, view, read: given, copied: false, whole: false, own: false }, recorded }
+    pure { loaded: { group: entry.group, head, histories, view, read: given, copied: false, holding: Nought, own: false }, recorded }
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
 fromCopy :: Array String -> Entry -> Aff (Maybe Loaded)
@@ -307,7 +317,7 @@ fromCopy secrets entry = Kept.kept entry.group >>= case _ of
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
     answer <- rebuilt secrets entry now copy { signed: "", before: [], said, saidBefore: Nothing }
-    pure (hush answer <#> \{ loaded } -> loaded { copied = true, whole = true, own = true })
+    pure (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's

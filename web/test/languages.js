@@ -101,7 +101,7 @@ async (page, words, sweeping, loader) => {
     // older than what the rules are built with, and than the page's own script
     "too old": async (context) => {
       await context.addInitScript(() => (WebAssembly.validate = () => false));
-      await context.route("**/index.js", (route) => route.fulfill({ contentType: "text/javascript", body: "let ) = ;" }));
+      await context.route("**/index.js*", (route) => route.fulfill({ contentType: "text/javascript", body: "let ) = ;" }));
     },
   };
   const told = {

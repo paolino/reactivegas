@@ -58,7 +58,7 @@ import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLa
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
-import Reactivegas.Server (Loaded, Stopped(..))
+import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, request, (>>>=))
 import Reactivegas.Words (refused)
@@ -247,7 +247,7 @@ act = case _ of
   AskRemoveCopy asked -> H.modify_ _ { removingCopy = asked }
   RemoveCopy -> H.gets _.group >>= traverse_ \group -> do
     liftAff (Kept.refuse group)
-    H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false, whole = false }, held = Nothing, removingCopy = false }
+    H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false }, held = Nothing, removingCopy = false }
     say _.kept.removed
   AllowCopy -> do
     H.gets _.group >>= traverse_ (liftEffect <<< Kept.allow)
@@ -1029,13 +1029,13 @@ groupPage kept reader l =
   lostCard gone = card w.lost.title
     ( [ note (w.lost.missing gone.count (Past.onDay w.code gone.since)) ]
         <> maybe [] (\s -> [ note ((if s.byAnother then w.server.anotherHadSigned else w.server.hadSigned) s.count (Past.onDay w.code s.at)) ]) gone.signed
-        <> (if l.whole then [ note w.kept.hasMissing ] else [])
+        <> (if not l.copied || l.holding == Nought then [] else [ note (if l.holding == All then w.kept.hasMissing else w.kept.hasSome) ])
         <>
           [ note w.lost.who
           , note w.lost.nothing
           , row
               ( maybe [] (\s -> [ button st (SaveProof s.proof) (if s.byAnother then w.server.saveSigned else w.server.saveProof) ]) gone.signed
-                  <> (if l.whole then [ button st SaveCopy w.kept.save ] else [])
+                  <> (if not l.copied || l.holding == Nought then [] else [ button st SaveCopy w.kept.save ])
                   <> [ strong st GoOn w.lost.goOn ]
               )
           ]
@@ -1170,7 +1170,7 @@ groupPage kept reader l =
 keepCopy :: forall o m. MonadAff m => Handler o m
 keepCopy = H.gets _.loaded >>= traverse_ \l -> unless (isJust l.view.missing) do
   copied <- liftAff (Kept.keep l.group { read: l.read, head: l.head, movedTo: fromMaybe "" l.view.movedTo, histories: l.histories })
-  H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied, whole = copied } }
+  H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied } }
 
 -- | The copy of a group whose server does not show it, or not to this member:
 -- | often the last there is, so it is removed only after asking.

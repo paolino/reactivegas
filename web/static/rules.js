@@ -6,7 +6,7 @@ let compiled = null;
 
 const load = () => {
   // what could not be fetched is fetched again at the next question
-  compiled ??= WebAssembly.compileStreaming(fetch("rules.wasm")).catch((e) => {
+  compiled ??= WebAssembly.compileStreaming(fetch("rules.wasm" + self.location.search)).catch((e) => {
     compiled = null;
     throw e;
   });
