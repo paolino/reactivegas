@@ -33,7 +33,7 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Said (Said)
-import Reactivegas.Reading (Actions)
+import Reactivegas.Reading (Actions, namesOfChecks)
 import Reactivegas.ServerWord (Signed (..))
 import System.Directory (createDirectoryIfMissing, doesFileExist, removeFile, renameFile)
 import System.FilePath ((</>))
@@ -63,7 +63,8 @@ readKept folder group = do
             <$> o .:? "seen" .!= []
             <*> o .:? "shown"
             <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
-            <*> o .:? "checked" .!= Set.empty
+            -- read by itself: damaged, it takes nothing else with it
+            <*> (namesOfChecks <$> o .:? "checked")
 
 writeKept :: FilePath -> Text -> Kept -> IO ()
 writeKept folder group kept@(Kept seen shown said checks) = do

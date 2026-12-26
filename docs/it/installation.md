@@ -148,6 +148,10 @@ server {
 
 All'esterno devono essere aperte solo le porte di nginx, 80 e 443.
 
+Poi apri `https://gas.example.org` in un browser: c'è la pagina web, e puoi
+[creare un gruppo](usage.md#creare-un-gruppo). L'indirizzo è quello che serve ai
+membri.
+
 Il limite dice quanto in fretta può chiedere un indirizzo: 300 richieste insieme,
 poi 10 al secondo. Tienilo almeno così largo. Leggere la pagina di un gruppo
 chiede la storia di ogni membro, e un gruppo di quaranta membri ci sta largamente;

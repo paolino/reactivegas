@@ -172,7 +172,10 @@ is not waiting for the group to come back, whatever it is asked, short of being
 given a copy of the group, the accounts stay as they were
 (`lean:KelGroups.moved_group_money_stands`). A server given a copy holding all
 that was recorded has the same accounts
-(`lean:KelGroups.moved_money_is_the_same`). Both are laws.
+(`lean:KelGroups.moved_money_is_the_same`). Both are laws. The program's
+`reactivegas recover` serves the group from a copy at once, where the model's
+server waits for the admins to say that the group comes, so
+`lean:KelGroups.moved_group_money_stands` does not speak of it.
 
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
 empty chain. Along a history the group keeps an admin while it has members

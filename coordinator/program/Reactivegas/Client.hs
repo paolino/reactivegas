@@ -46,6 +46,8 @@ import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Char (isHexDigit)
+import Data.Either (lefts)
+import Data.Foldable (find)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
@@ -225,6 +227,14 @@ signIn at who = go "none of the keys kept here is in use"
                                 go (if said `elem` ["notHere", "olderKey"] then said else why) others
                             Left e -> pure (Left e)
 
+newerSaid :: Text
+newerSaid = sentenceFor "newerKind" ""
+
+ofNewerProgram :: Problem -> Bool
+ofNewerProgram = \case
+    CannotRead said -> said == newerSaid
+    _ -> False
+
 -- | A history checked from its first event, of this identity.
 historyAt :: Session -> Text -> Text -> IO (Either Problem MemberKel)
 historyAt Session{server, token} path prefix = do
@@ -236,7 +246,7 @@ historyAt Session{server, token} path prefix = do
             [] -> believe (Left "an empty history")
             e : es -> case replayKel e es of
                 -- What a newer program wrote is not said to be wrong
-                Left NewerKind -> Left (CannotRead (sentenceFor "newerKind" ""))
+                Left NewerKind -> Left (CannotRead newerSaid)
                 replayed -> believe (first show replayed)
         if kelPrefix kel == prefix
             then Right kel
@@ -295,7 +305,9 @@ fetchGroup session@Session{server, token} me checks now gid = do
                     (historyIn session gid)
                     prefixes
             pure $ do
-                kels <- sequence fetched
+                -- a false history is told before one that a newer program
+                -- wrote, whatever their order, as kelgroups tells a file
+                kels <- maybe (sequence fetched) Left (find (not . ofNewerProgram) (lefts fetched))
                 let known = Map.fromList [(kelPrefix k, k) | k <- kels]
                 seen <- first notRead (seeGroup me now known checks gid headDigest)
                 let voted = place (latest seen)

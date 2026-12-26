@@ -12,7 +12,8 @@ module Main (main) where
 import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, bracketOnError, finally, try)
 import Control.Monad (replicateM, replicateM_, void, when)
-import Data.Aeson (Key, Value, decode, decodeFileStrict, encodeFile, object, withObject, (.!=), (.:), (.:?), (.=))
+import Data.Aeson (Key, Value (..), decode, decodeFileStrict, encodeFile, object, toJSON, withObject, (.!=), (.:), (.:?), (.=))
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (parseEither, parseMaybe)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as B
@@ -20,7 +21,7 @@ import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
-import Data.List (intercalate, isInfixOf, isPrefixOf, sort)
+import Data.List (intercalate, isInfixOf, isPrefixOf, isSuffixOf, sort)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust, fromMaybe, isJust)
 import Data.Text qualified as T
@@ -1043,6 +1044,15 @@ main = hspec $
                             (code, out, err) <- command w who args
                             (code, err) `shouldSatisfy` (\(c, e) -> c == ExitSuccess && lost `isInfixOf` e)
                             pure (out, err)
+                    -- a damaged list of checked changes costs time only:
+                    -- the group opens, and the loss is still told
+                    let record = folderOf w </> "bruno" </> "seen"
+                    [name] <- filter (".json" `isSuffixOf`) <$> listDirectory record
+                    for_ [Number 5, String "x", toJSON [5 :: Int], object [], Null] $ \damaged -> do
+                        kept <- decodeFileStrict (record </> name) >>= maybe (fail "no record") pure
+                        encodeFile (record </> name) (KeyMap.insert "checked" damaged kept)
+                        (shown, _) <- warned "bruno" ["group", "show"]
+                        shown `shouldSatisfy` ("12.00" `isInfixOf`)
                     -- reading goes on, and says so
                     (out, err) <- warned "bruno" ["group", "show"]
                     out `shouldSatisfy` ("12.00" `isInfixOf`)
@@ -1548,6 +1558,23 @@ main = hspec $
                     (code, _, err) <- command there "anna" ["group", "show"]
                     code `shouldBe` ExitFailure 1
                     err `shouldSatisfy` (newerKindSentence `isInfixOf`)
+
+        it "tells a false history before one of a newer kind, whatever their order" $
+            withServer $ \w -> do
+                _ <- start w "anna" ["bruno"]
+                anna <- identifier w "anna"
+                bruno <- identifier w "bruno"
+                newer <- LB.readFile "test/newer/history.json"
+                for_ [(anna, bruno), (bruno, anna)] $ \(ahead, false) -> do
+                    let shown req
+                            | ("/kel/" <> ahead) `isSuffixOf` B.unpack (rawPathInfo req) = Just (status200, newer)
+                            | ("/kel/" <> false) `isSuffixOf` B.unpack (rawPathInfo req) = Just (status200, "[]")
+                            | otherwise = Nothing
+                    meddling w shown $ \there -> movedTo w "anna" (address there) $ do
+                        (code, _, err) <- command there "anna" ["group", "show"]
+                        code `shouldBe` ExitFailure 1
+                        err `shouldSatisfy` ("an empty history" `isInfixOf`)
+                        err `shouldSatisfy` (not . (newerKindSentence `isInfixOf`))
 
         it "keeps an identity a server refuses for a kind of key it does not know" $ withServer $ \w -> do
             _ <- start w "anna" []

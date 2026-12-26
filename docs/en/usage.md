@@ -71,7 +71,7 @@ later, or Firefox 89 or later; an older browser is told so.
 
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
-The first page has two ways in: **Start a group**, and **I have an invitation**,
+For somebody new the first page has two ways in: **Start a group**, and **I have an invitation**,
 where you can paste the link you were sent. The keyboard's key to go on presses the
 button that belongs to the field you are writing in. Where a field has two ways to
 go, such as cash given or taken back, the key does nothing: press the one you mean.
@@ -147,7 +147,7 @@ The page of a group has five parts. The bar at the bottom goes from one to anoth
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
-| **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), and the language |
+| **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), **The copy of the group**, and the language |
 
 What waits for you comes first in its part, under **Needs you**, and the bar shows
 on each part how many things wait there:
@@ -297,13 +297,14 @@ there with their name, and decides nothing.
    **Purchases**), press **Invite somebody**. If you have not said what you are called, write **Your name**
    above the button: the invitation says who sends it. It also says what the group is called, if it has a name. The phone offers its ways of sending the
    link; where it cannot, the link is copied, or shown for you to copy, and the
-   page says which.
+   page says which. One link serves everybody: you can send it to your group's chat,
+   and each person sends back a request of their own.
 2. Who opens the link writes their name and presses the button that asks you to
    let them in. That makes their identity, if they have none, and writes their
    request as a link, which they send back to you in the same way.
 3. Open their link in the browser where you use the group. The page goes to the
-   **Group** part and shows who asks: press **Add them**. Opening the link adds
-   nobody. If the page says that this browser is not in the group (some messaging
+   **Group** part and shows who asks: press **Add them**, or **Not now**. Opening
+   the link adds nobody. If the page says that this browser is not in the group (some messaging
    apps open links in a window of their own), copy the link from the message and
    open it in your own browser.
 4. Their page shows the group once they are added: within about twenty seconds if it
@@ -842,8 +843,9 @@ tells its members where it went.
 
 ### Start it on the new server
 
-Somebody gives the new server the group. In the page, open the new address, choose
-the file under **Start a group from its file** and press **Start the group here**.
+Somebody gives the new server the group. In the page, open the new address, open
+**The file of the group** under **Start a group from its file**, choose the file
+and press **Start the group here**.
 The file must have been downloaded after the vote: the old server still gives it.
 With the commands, the first member who follows the group does it:
 
@@ -866,9 +868,8 @@ balances, open purchases, votes and admins. With the commands `group follow` doe
 In the page, a browser keeps your identity for one address only. On the old page,
 first save it to a file, in **You** under **Your identity**. Then follow the old
 page's link to
-the new address, and open the file there: under **I already have an identity**, or,
-if that browser already has an identity there, under **Open a file or the copy on the
-server**. A copy of your identity left on the old server stays there: leave a new one
+the new address, and open the file there with **Open a file or the copy on the
+server**: on the first page it is under **I already have an identity**. A copy of your identity left on the old server stays there: leave a new one
 on the new server.
 
 Until the group has been started there, the new address says that the group is not on
@@ -1162,7 +1163,9 @@ This replaces your key in every group. If it cannot in one of them, say because 
 server does not answer, it says which: run it again when it can. The lost device
 signs nothing from then on where the key was replaced. Copy the file again: the
 earlier copy no longer works either. In the web page the same is in **You**, under
-**Your identity**: open **If you lost a device** and press **Replace my key**.
+**Your identity**: open **If you lost a device** and press **Replace my key**. If
+you have left a copy on the server, first write its name and its password there,
+above the button: the copy gets the new key, and without them nothing is replaced.
 
 Do it at once. Whoever has a copy of your identity (the folder, the browser's data,
 or the file or the copy on the server with its password) can act as you, read what
@@ -1198,7 +1201,8 @@ server cannot open the copy. But passwords can be tried on both for as long as
 somebody likes, without you knowing. A short password is found. Several random words
 are not, and the page can suggest six. Nobody can recover a password you forget.
 
-Elsewhere, open it under **I already have an identity**, or with:
+Elsewhere, open it with **Open a file or the copy on the server**, on the first
+page under **I already have an identity**, or with the commands:
 
 ```console
 $ reactivegas identity load anna.identity --server https://gas.example.org

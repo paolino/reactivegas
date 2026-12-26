@@ -257,7 +257,7 @@ async (page, flood, people, T) => {
     await card(lea, T.moved.untakenTitle).getByText(T.moved.keyReplaced).waitFor({ timeout: 3000 });
     check((await lea.p.getByRole("button", { name: T.groups.askAgain, exact: true }).count()) === 0, "the request is offered");
     check((await card(lea, T.invite.waiting).count()) === 0, "a request is shown as waiting");
-    await press(lea, T.moved.untakenTitle, T.group.another);
+    await press(lea, T.moved.untakenTitle, T.groups.askTitle);
     check((await card(lea, T.groups.title).getByText(T.groups.notMember).count()) === 0, "listed as not a member");
   });
   // A third device asks too and is added: two will get the new key
@@ -269,7 +269,7 @@ async (page, flood, people, T) => {
   await again(lea);
   await must("a new key is said to be everywhere when the member's was not replaced", async () => {
     await again(lea);
-    if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.group.another);
+    if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.groups.askTitle);
     await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await press(lea, T.identity.title, T.identity.replace);
     await lea.p.getByRole("alert").getByText(leasPhone.id.slice(0, 10)).waitFor({ timeout: 3000 });
@@ -332,7 +332,7 @@ async (page, flood, people, T) => {
   });
   const lamp = await restore("lamp", ginoFile);
   await must("who lost the place cannot ask to join again from a saved file", async () => {
-    await press(lamp, T.moved.notHereTitle, T.group.another);
+    await press(lamp, T.moved.notHereTitle, T.groups.askTitle);
     await lamp.p.locator("input[name=join-group]").fill(anna.id);
     await press(lamp, T.groups.askTitle, T.groups.ask);
     const asked = card(lamp, T.invite.waiting);

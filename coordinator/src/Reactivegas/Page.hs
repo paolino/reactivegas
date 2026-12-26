@@ -111,7 +111,8 @@ import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy (ByteString)
 import Data.ByteString.Lazy qualified as LB
-import Data.Foldable (asum)
+import Data.Either (fromLeft, lefts)
+import Data.Foldable (asum, find)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
@@ -216,7 +217,7 @@ parse = withObject "question" $ \o -> do
             wordBefore <- saidOf o "saidBefore"
             checks <- checksOfQuestion o
             pure $ do
-                kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
+                kels <- historiesOf histories
                 seen <- seenBy (readerOf who keys) asked kels checks group headDigest
                 let voted = Group.place (latest seen)
                     steps = walk seen
@@ -394,11 +395,14 @@ parse = withObject "question" $ \o -> do
             checks <- checksOfQuestion o
             fresh <- o .: "random" >>= traverse bytes >>= maybe (fail "random: two are needed") pure . freshFrom . B.take 56 . B.concat
             pure $ do
-                kel <- history events
+                kel <- case history events of
+                    -- another's false history is told before one's own newer one
+                    Left own | ofNewerProgram own -> Left (fromLeft own (historiesOf histories))
+                    other -> other
                 case filter (`elem` digests kel) (tried :: [Text]) of
                     there : _ -> pure (object ["event" .= Null, "signed" .= there])
                     [] -> do
-                        others <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
+                        others <- historiesOf histories
                         if holdsKey secrets kel then Right () else wrongKeys
                         let me = readerOf (kelPrefix kel) secrets
                             kels = Map.insert (kelPrefix kel) kel others
@@ -492,7 +496,7 @@ parse = withObject "question" $ \o -> do
     seenBy me now kels checked group headDigest =
         first notRead (seeGroup me now kels checked group headDigest)
     -- what was kept of earlier readings of the group, if anything was
-    checksOfQuestion o = Set.fromList <$> o .:? "checked" .!= []
+    checksOfQuestion o = namesOfChecks <$> o .:? "checked"
     notRead e = Trouble (notReadName e) (unreadable e)
     notReadName = \case
         NotBelievable _ -> ownName GroupNotBelievable
@@ -600,6 +604,18 @@ history values = do
 
 newerKindTrouble :: Trouble
 newerKindTrouble = Trouble "newerKind" (sentenceFor "newerKind" "")
+
+ofNewerProgram :: Trouble -> Bool
+ofNewerProgram (Trouble name _) = name == "newerKind"
+
+{- | The histories of a group's people. A false one is told before one that a
+newer program wrote, whatever their order, as kelgroups tells a file.
+-}
+historiesOf :: Map Text [Value] -> Either Trouble (Map Text MemberKel)
+historiesOf given =
+    maybe (sequence judged) Left (find (not . ofNewerProgram) (lefts (Map.elems judged)))
+  where
+    judged = Map.mapWithKey historyOf given
 
 -- | The history of one member: somebody else's is refused.
 historyOf :: Text -> [Value] -> Either Trouble MemberKel

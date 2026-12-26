@@ -29,6 +29,10 @@ const work = async (mode, act) => {
 
 const size = ({ histories }) => Object.values(histories).reduce((sum, history) => sum + history.length, 0);
 
+// A copy of before has no names of checks, and a damaged one may hold anything
+// in their place: what is not the name of a check is left, and made again
+const names = (kept) => (Array.isArray(kept) ? kept.filter((name) => typeof name === "string") : []);
+
 // Histories only grow: a copy with more is newer, whatever the clocks say, and
 // another tab may have written it. It goes only by being dropped.
 export const putImpl = (group) => (copy) => (done) => () => {
@@ -42,8 +46,7 @@ export const putImpl = (group) => (copy) => (done) => () => {
 
 export const getImpl = (none) => (some) => (group) => (done) => () => {
   within("readonly", (groups) => groups.get(group))
-    // a copy of before has no names of checks: they are made again
-    .then((copy) => done(copy ? some({ checked: [], ...copy }) : none)(), () => done(none)());
+    .then((copy) => done(copy ? some({ ...copy, checked: names(copy.checked) }) : none)(), () => done(none)());
 };
 
 export const dropImpl = (group) => (done) => () => {

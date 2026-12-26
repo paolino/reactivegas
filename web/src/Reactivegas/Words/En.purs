@@ -457,7 +457,7 @@ en =
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
       , emptyAccount: "Your account is empty: give an admin some cash before you pledge."
       , emptyAccountAdmin: "Your account is empty: give some cash to another admin, who records it, before you pledge."
-      , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (in Group: their line under Members, then Approve under Proposals) and give your cash to them."
+      , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (in Group: their line under Members, press Propose as admin, then Approve under Proposals) and give your cash to that person."
       , nobodyElse: "There is nobody else to take cash from or give it to: add a member first."
       , nothingHeld: "No other member has money on their account, so there is no cash to give back."
       }

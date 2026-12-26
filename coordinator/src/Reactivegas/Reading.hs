@@ -25,6 +25,7 @@ module Reactivegas.Reading (
     seeGroup,
     seeGroupBy,
     checksOf,
+    namesOfChecks,
     Unreadable (..),
     stoppedBy,
     unreadable,
@@ -51,6 +52,7 @@ import Data.Bifunctor (first)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
+import Data.Foldable (toList)
 import Data.List (sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -251,6 +253,14 @@ reading that stops has none: whoever keeps them keeps the old ones.
 -}
 checksOf :: Seen -> Set Text
 checksOf Seen{reading} = readChecked reading
+
+{- | The names of checks as they were kept: the texts of a list. Anything
+else was damaged, and costs no more than making the checks again.
+-}
+namesOfChecks :: Maybe Value -> Set Text
+namesOfChecks = \case
+    Just (Aeson.Array items) -> Set.fromList [t | Aeson.String t <- toList items]
+    _ -> Set.empty
 
 {- | The group with this identifier and last action, at this time or later,
 read by who kept these names of checks.
