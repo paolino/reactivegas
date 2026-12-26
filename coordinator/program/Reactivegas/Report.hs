@@ -10,6 +10,7 @@ module Reactivegas.Report (
     report,
     describe,
     ago,
+    rules,
     spans,
     accountHistory,
     purchaseHistory,
@@ -263,8 +264,8 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
 rules :: Config -> [Text]
 rules Config{silence, wait, threshold} =
     [ "a purchase needs " <> part threshold <> " of the active admins"
-    , "an admin is silent after " <> ago silence <> " without signing"
-    , "a decision that passes only because someone is silent waits " <> ago wait <> " from the first signature after the silence"
+    , "an admin is silent after " <> whole silence <> " without signing"
+    , "a decision that passes only because someone is silent waits " <> whole wait <> " from the first signature after the silence"
     ]
   where
     part = \case
@@ -288,16 +289,27 @@ ago s = case spans s of
     [] -> "less than a minute"
     some -> T.unwords some
 
+-- | A period of the rules, with nothing left out: what is read is what is signed.
+whole :: Integer -> Text
+whole s = case inUnits s <> [plural (s `mod` 60) "second" | s `mod` 60 /= 0] of
+    [] -> "less than a minute"
+    some -> T.unwords some
+
 -- | The two largest units of a number of seconds, none under a minute.
 spans :: Integer -> [Text]
-spans s = take 2 $ go s units
+spans = take 2 . inUnits
+
+inUnits :: Integer -> [Text]
+inUnits s = go s units
   where
     units = [(86400, "day"), (3600, "hour"), (60, "minute")]
     go _ [] = []
     go r ((k, u) : us)
         | r >= k = plural (r `div` k) u : go (r `mod` k) us
         | otherwise = go r us
-    plural n u = T.pack (show n) <> " " <> u <> if n == 1 then "" else "s"
+
+plural :: Integer -> Text -> Text
+plural n u = T.pack (show n) <> " " <> u <> if n == 1 then "" else "s"
 
 {- | What moved one account, or the common fund, latest first: the day, the
 amount, the account after it, and what happened.

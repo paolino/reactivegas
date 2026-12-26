@@ -12,7 +12,7 @@ Prendi l'archivio dell'[ultima versione](https://github.com/paolino/reactivegas/
 aprilo dove vuoi e avvia il programma che contiene:
 
 ```console
-$ tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz
+$ tar -xzf reactivegas-v<versione>-linux-x86_64.tar.gz
 $ ./reactivegas/bin/reactivegas --version
 ```
 
@@ -57,7 +57,7 @@ guasto. Questi passi sono per un computer Linux con systemd, un nome che porta a
 quel computer (qui sotto `gas.example.org`) e l'archivio aperto in `/opt`:
 
 ```console
-$ sudo tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz -C /opt
+$ sudo tar -xzf reactivegas-v<versione>-linux-x86_64.tar.gz -C /opt
 $ sudo useradd --system reactivegas
 $ sudo mkdir -p /var/lib/reactivegas /var/backups/reactivegas
 $ sudo chown reactivegas: /var/lib/reactivegas /var/backups/reactivegas
@@ -108,7 +108,8 @@ dato: con `--name`, aprilo e usa la riga di comando con
 ## Farlo raggiungere dagli altri
 
 Mettici davanti un server web con un certificato. Questo è tutto ciò che serve con
-nginx. Prima prendi il certificato:
+nginx, con nginx e certbot installati (su Debian o Ubuntu:
+`sudo apt install nginx certbot python3-certbot-nginx`). Prima prendi il certificato:
 
 ```console
 $ sudo certbot certonly --nginx -d gas.example.org --deploy-hook "systemctl reload nginx"
@@ -290,7 +291,7 @@ la pagina e controlla che il gruppo mostri ciò che ti aspetti.
     ```console
     $ sudo systemctl stop reactivegas
     $ sudo mv /opt/reactivegas /opt/reactivegas.old
-    $ sudo tar -xzf reactivegas-<versione>-linux-x86_64.tar.gz -C /opt
+    $ sudo tar -xzf reactivegas-v<versione>-linux-x86_64.tar.gz -C /opt
     $ sudo systemctl start reactivegas
     $ sudo journalctl -u reactivegas -n 5
     ```

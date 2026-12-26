@@ -43,7 +43,7 @@ async (page, past, loader, sweeping, people, T) => {
   const orphaned = `${url}/#group=${orphans}`;
   for (const w of [bea, ciro, dora]) {
     await ask(w, orphaned);
-    past(gone, "group", "add", w.id);
+    past(gone, "group", "add", w.id, "--yes");
   }
   // an admin who will be silent too, and here to see what a silent admin sees,
   // with a purchase of her own and something to do on it

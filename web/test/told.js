@@ -35,7 +35,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const hush = made.trim().split("\n").pop();
   const dino = await person("dino");
   await ask(dino, `${url}#group=${hush}`);
-  past(quiet, "group", "add", dino.id);
+  past(quiet, "group", "add", dino.id, "--yes");
   past(quiet, "group", "make-admin", dino.id);
 
   // Anna founds two groups: Bruno is in both, and admin of the first
@@ -145,7 +145,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   // on one yes, and the purchase says so
   const otto = await person("otto");
   await ask(otto, `${url}#group=${hush}`);
-  cli(quiet, "group", "add", otto.id);
+  cli(quiet, "group", "add", otto.id, "--yes");
   cli(quiet, "purchase", "open", "jam");
   cli(quiet, "purchase", "ask", "jam");
   cli(quiet, "purchase", "vote", "jam", "yes");

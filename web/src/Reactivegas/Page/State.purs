@@ -20,6 +20,7 @@ module Reactivegas.Page.State
   , input
   , keep
   , look
+  , madeBefore
   , lookForCopy
   , lookForStandings
   , money
@@ -38,11 +39,14 @@ module Reactivegas.Page.State
   , start
   , stored
   , synced
+  , settle
+  , told
   , working
   ) where
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Decode (class DecodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
@@ -54,6 +58,7 @@ import Data.String as String
 import Data.Traversable (for)
 import Data.Tuple (Tuple(..), snd)
 import Effect.Aff.Class (class MonadAff, liftAff)
+import Effect (Effect)
 import Effect.Class (liftEffect)
 import Foreign.Object (Object)
 import Foreign.Object as Object
@@ -61,7 +66,7 @@ import Halogen as H
 import Halogen.Subscription as HS
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
-import Reactivegas.Groups (Standing)
+import Reactivegas.Groups (Standing(..))
 import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry, Home)
 import Reactivegas.Home as Home
@@ -75,6 +80,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
+import Reactivegas.Tell as Tell
 import Reactivegas.Still (Still)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Words (Words, refused)
@@ -178,6 +184,8 @@ data Action
   | GoOn
   | NameMember String
   | CreateGroup
+  -- | Pass on the request of an identity that came here without it
+  | AskAgain
   | AskAdd
   | ConfirmAdd
   | NotAdd
@@ -391,8 +399,44 @@ lookForStandings :: forall o m. MonadAff m => Handler o m
 lookForStandings = do
   home <- reload
   server <- H.gets _.server
-  standings <- liftAff $ for (Home.here server home) \e -> Tuple e.identity <$> Groups.standing home.secrets e
-  H.modify_ _ { standings = Object.fromFoldable standings }
+  found <- liftAff (Groups.standings home.secrets (Home.here server home))
+  let
+    ofGroup group = Array.filter (\(Tuple e _) -> e.group == group) found
+    -- where it cannot be told whether one is a member, that is said
+    shown (Tuple e standing) = Tuple e.identity case Groups.untold (ofGroup e.group) of
+      Just t | Array.length (ofGroup e.group) > 1 -> Unknown t
+      _ -> standing
+  liftEffect $ for_ (Array.nub (map (\(Tuple e _) -> e.group) found)) \group -> takeFirst server group (ofGroup group)
+  _ <- reload
+  H.modify_ _ { standings = Object.fromFoldable (map shown found) }
+
+-- | Of several identities kept for a group, take the one the server says most
+-- | of. With no member among them, what kept it from telling.
+settle :: forall o m. MonadAff m => String -> H.HalogenM State Action () o m (Maybe Trouble)
+settle group = do
+  home <- reload
+  server <- H.gets _.server
+  let theirs = Array.filter (\e -> e.group == group) (Home.here server home)
+  if Array.length theirs < 2 then pure Nothing
+  else do
+    found <- liftAff (Groups.standings home.secrets theirs)
+    liftEffect (takeFirst server group found)
+    void reload
+    pure (Groups.untold found)
+
+-- | Where another identity of a group is said more of than the one taken for
+-- | it, take that one.
+takeFirst :: String -> String -> Array (Tuple Entry Standing) -> Effect Unit
+takeFirst server group found = do
+  home <- Home.read
+  let
+    taken = map _.identity (Home.entryOf server group home)
+    now = maybe (Groups.rank Unsent) (Groups.rank <<< snd) (Array.find (\(Tuple e _) -> Just e.identity == taken) found)
+  for_ (Array.head (Groups.ranked found)) \(Tuple best standing) -> when (Groups.rank standing < now) do
+    -- one the server knows has reached it, whatever was noted here
+    when (Groups.rank standing < Groups.rank (Unknown Server.wrongKeys)) $
+      Home.keep best { pending = map (_ { sent = true }) best.pending }
+    Home.prefer best { pending = map (_ { sent = true }) best.pending }
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
@@ -410,11 +454,17 @@ inView = do
 refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
   group <- H.gets _.group
+  untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
   H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
   inView >>= case _ of
     Nothing -> arrived
+    -- it cannot be told whether one of them is a member: nothing is said of
+    -- another one
+    Just _ | Just t <- untold, not (Groups.replaced t) -> do
+      H.modify_ _ { outside = false }
+      failed t
     Just entry -> do
       home <- H.gets _.home
       first <- liftAff (Server.signIn home.secrets entry)
@@ -431,6 +481,9 @@ refresh = do
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
           H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
+          -- however it was opened, the group is on show
+          liftEffect (told entry)
+          when (entry.identity == entry.group) (H.modify_ _ { founding = Nothing })
           when (isJust (entry.pending >>= _.request)) do
             liftEffect (Home.keep entry { pending = Nothing })
             -- in the group, that the request left is no news
@@ -471,10 +524,17 @@ notice thorough = do
 arrived :: forall o m. MonadAff m => Handler o m
 arrived = do
   st <- H.get
-  case st.group >>= \g -> Array.find (\e -> e.group == g) st.home.entries of
+  let theirs = map (_ { server = st.server }) (Array.filter (\e -> st.group == Just e.group) st.home.entries)
+  -- of several kept for other addresses, the one this server says most of
+  found <-
+    if Array.length theirs < 2 then pure []
+    else liftAff (Groups.standings st.home.secrets theirs)
+  case map (\(Tuple e _) -> e) (Array.head (Groups.ranked found)) <|> Array.head theirs of
     Nothing -> H.modify_ _ { loaded = Nothing, outside = false }
-    Just entry -> do
-      let here = entry { server = st.server }
+    Just _ | Just t <- Groups.untold found, not (Groups.replaced t) -> do
+      H.modify_ _ { loaded = Nothing, outside = false }
+      failed t
+    Just here -> do
       liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= case _ of
         Right l -> do
           liftEffect (Home.keep here)
@@ -562,7 +622,41 @@ lookForFounding = do
         r <- liftAff $ map (_ >>= parsed) (request (Browser.get "/new-groups")) >>>= \(how :: { contact :: Maybe String }) ->
           map (_ >>= parsed) (request (Browser.get ("/new-groups/" <> entry.identity))) >>>= \(may :: { allowed :: Boolean }) ->
             pure (Right { contact: how.contact, allowed: may.allowed, founder: entry })
-        either failed (\f -> H.modify_ _ { founding = Just f }) r
+        either failed
+          ( \f -> do
+              home <- reload
+              -- A group made has used the permission: the identity that made it
+              -- is not one to ask with
+              if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
+                H.modify_ _ { founding = Just f }
+              else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
+                -- in the list, and not let in: the group it made is there, and
+                -- it can ask for no other
+                Left t | t.error == "notAMember" -> liftEffect (Browser.save "founder" "") *> lookForFounding
+                Left _ -> H.modify_ _ { founding = Just f }
+                Right l -> madeBefore entry l *> lookForFounding
+          )
+          r
+
+-- | A creation stopped before its answer leaves a group that is there, and an
+-- | identity that can found no other. Say so, with the rules it has, and be
+-- | done with creating it.
+madeBefore :: forall o m. MonadAff m => Entry -> Loaded -> Handler o m
+madeBefore entry l = do
+  liftEffect (Home.keep entry { pending = Nothing })
+  H.modify_ _ { founding = Nothing }
+  synced
+  say \w -> String.joinWith " " ([ w.done.groupThere ] <> Tell.settingsText w l.view.rules.config)
+  -- the last thing done: closed before it, the same group is given again
+  liftEffect (told entry)
+
+-- | Who made this identity to create a group has been told of the group: the
+-- | next one is created with another.
+told :: Entry -> Effect Unit
+told entry = do
+  kept <- Browser.load "founder"
+  let made = kept >>= (hush <<< parsed) :: Maybe Entry
+  when (map _.identity made == Just entry.identity) $ Browser.save "founder" ""
 
 -- | Whether there is a copy on the server.
 lookForCopy :: forall o m. MonadAff m => Handler o m

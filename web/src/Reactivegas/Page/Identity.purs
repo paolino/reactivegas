@@ -16,6 +16,7 @@ module Reactivegas.Page.Identity
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_)
@@ -92,15 +93,20 @@ leaveCopy = working $ withPassword \secret -> do
     let mine = Home.here server home
     liftAff (Carry.holder mine) >>= case _ of
       Left t -> failed t
-      Right holder -> case maybe (Array.head mine) Just holder of
-        Nothing -> complain _.problem.nothingToKeep
-        Just entry -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by (Carry.kept home names)) >>= case _ of
-          Left t -> failed t
-          Right what -> do
-            keepHere Home.addCopied what
-            H.modify_ _ { copied = Just true }
-            clearPasswords
-            say _.done.copyLeft
+      Right holder -> do
+        -- the change is signed: as one the server takes
+        signing <- case holder of
+          Just entry -> pure (Just entry)
+          Nothing -> liftAff (Groups.taken home.secrets mine) <#> map _.entry
+        case signing <|> Array.head mine of
+          Nothing -> complain _.problem.nothingToKeep
+          Just entry -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by (Carry.kept home names)) >>= case _ of
+            Left t -> failed t
+            Right what -> do
+              keepHere Home.addCopied what
+              H.modify_ _ { copied = Just true }
+              clearPasswords
+              say _.done.copyLeft
 
 deleteCopy :: forall o m. MonadAff m => Handler o m
 deleteCopy = working do
@@ -210,23 +216,31 @@ newKey = do
   let
     refusedHere = Array.any (either (eq Server.wrongKeys.error <<< _.error) (const false)) tried
     some = Array.any (either (const false) (const true)) tried
+  let
+    answered = Array.zip mine tried
+    taking = Array.mapMaybe (\(Tuple e r) -> hush r <#> const e.group) answered
+    -- never sent, or gone from the waiting list, beside one of its group that
+    -- the server takes: not a group left behind
+    spare = Array.mapMaybe
+      (\(Tuple e r) -> if notHere r && Array.elem e.group taking then Just e.identity else Nothing)
+      answered
   if refusedHere && not some then failed Server.wrongKeys
   else liftAff (Carry.holder mine) >>= case _ of
     Left t -> failed t
-    Right Nothing -> replaceKeys Nothing
+    Right Nothing -> replaceKeys spare Nothing
     Right (Just entry) -> do
       name <- input "identity-name"
       secret <- input "identity-password"
       there <- liftAff $ Carry.opener name secret >>>= \by -> map (by <$ _) (Carry.thereIs by)
       case there of
-        Right by -> replaceKeys (Just { entry, by })
+        Right by -> replaceKeys spare (Just { entry, by })
         Left { error: "noCopy" } -> complain _.problem.copyNeedsKey
         Left t -> failed t
 
 -- | The new secret is kept, here and in the copy, before anything is
 -- | announced: no interruption can lose it.
-replaceKeys :: forall o m. MonadAff m => Maybe { entry :: Entry, by :: Opener } -> Handler o m
-replaceKeys copy = do
+replaceKeys :: forall o m. MonadAff m => Array String -> Maybe { entry :: Entry, by :: Opener } -> Handler o m
+replaceKeys spare copy = do
   secret <- liftEffect randomHex
   liftEffect (Home.addSecrets [ secret ])
   home <- reload
@@ -234,7 +248,7 @@ replaceKeys copy = do
   server <- H.gets _.server
   for_ copy \c -> liftAff (Carry.leaveCopy c.entry c.by (Carry.kept home names))
   let mine = Home.here server home
-  left <- liftAff $ for mine \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
+  left <- liftAff $ for (Array.filter (\e -> not (Array.elem e.identity spare)) mine) \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
   synced
   let
     failures =
@@ -332,7 +346,9 @@ openHere seenIn what = do
   if not (Array.null home.entries) && not shared then complain _.problem.somebodyElse
   else if Array.null opened && (usedBefore || refusedHere && not elsewhere) then failed { error: "oldKeys", detail: "" }
   else case silent of
-    Just t | Array.null opened && not (elsewhere && t.error == Server.wrongKeys.error) -> failed t
+    -- an identity of this server that it has no history of is kept too: who
+    -- waited may have lost the place, and can have the request written again
+    Just t | Array.null opened && not (t.error == Server.wrongKeys.error && (elsewhere || t.detail == "notHere")) -> failed t
     _ -> do
       keepHere seenIn what { identities = places }
       clearPasswords

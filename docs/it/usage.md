@@ -82,7 +82,8 @@ Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
    messaggio. Se chi ti ha invitato non è un responsabile, può girarlo a uno di loro.
 4. Aspetta. Puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei
    in attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti
-   ha aggiunto, la pagina mostra il gruppo.
+   ha aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
+   telefono, **Manda la mia richiesta a un responsabile** la manda da lì.
 
 Il responsabile può chiederti i primi caratteri del tuo identificativo: la pagina lo
 mostra mentre aspetti. Per impegnare denaro in un acquisto devi averne sul conto:
@@ -93,7 +94,8 @@ posti](#la-tua-identita-in-piu-posti).
 ### Creare un gruppo
 
 1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
-   ogni gruppo di cui fai parte ricevi un identificativo diverso.
+   ogni gruppo di cui fai parte ricevi un identificativo diverso: un codice lungo
+   che lì sta per te, finché qualcuno non ti dà un nome.
 2. Sotto **Crea un nuovo gruppo**, rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
    - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
@@ -103,7 +105,7 @@ posti](#la-tua-identita-in-piu-posti).
    - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
      oppure **Altro** e un numero di giorni.
 
-   La pagina dice quanto tempo hanno poi i membri per approvare un'elezione (vedi
+   La pagina dice, sotto il pulsante, quanto tempo hanno poi i membri per approvare un'elezione (vedi
    [Quando qualcuno sparisce](#quando-qualcuno-sparisce)). Premi
    **Crea il gruppo**.
 3. Invita gli altri (vedi [Far entrare le persone](#far-entrare-le-persone)).
@@ -142,6 +144,14 @@ I membri compaiono con le prime lettere del loro identificativo. Premi la riga d
 membro per dargli un nome che vedi solo tu, con **Salva**; al gruppo si dà un nome
 tuo allo stesso modo, sotto **Questo gruppo**.
 
+Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
+è nella lista **I tuoi gruppi**: premi **Apri**. Dove chiunque può creare un gruppo,
+premendo di nuovo **Crea il gruppo** si apre quello stesso gruppo, qualunque cosa tu
+scelga questa volta, e la pagina dice le regole che ha. Dove per un gruppo nuovo
+serve un permesso, la pagina dice subito che il gruppo è stato creato, e la sua
+lettera ne chiede uno nuovo. Dopo che hai visto il gruppo, **Crea il gruppo** ne
+avvia un altro.
+
 ### Far entrare le persone
 
 1. Nella parte **Gruppo**, sotto **Membri**, premi **Invita qualcuno**. La prima volta scrivi **Il tuo
@@ -157,8 +167,8 @@ tuo allo stesso modo, sotto **Questo gruppo**.
    aggiunge nessuno. Se la pagina dice che questo browser non è nel gruppo (certe
    app di messaggi aprono i link in una finestra loro), copia il link dal messaggio e
    aprilo nel tuo browser.
-4. La pagina di chi ha chiesto mostra il gruppo appena lo hanno aggiunto: subito se
-   è aperta, altrimenti la prossima volta che la apre. Se l'invito diceva il tuo
+4. La pagina di chi ha chiesto mostra il gruppo dopo che lo hanno aggiunto: entro
+   una ventina di secondi se è aperta, altrimenti la prossima volta che la apre. Se l'invito diceva il tuo
    nome, lo legge sulla tua riga sotto **Membri**. Come ogni nome lì, può cambiarlo, e
    nessun altro lo vede.
 
@@ -175,14 +185,16 @@ Anche l'indirizzo del gruppo vale come invito, senza nomi, e una richiesta si pu
 passare a mano. Chi chiede apre **Manda la richiesta a mano** e preme **Copia la
 richiesta**; il responsabile apre **Aggiungi qualcuno con la sua richiesta o il suo
 identificativo**, sotto **Membri**, la incolla, preme **Aggiungi**, guarda chi è e
-preme **Aggiungi la persona**.
+preme **Aggiungi la persona**. Chi ha solo l'identificativo del gruppo, per esempio
+da qualcuno che usa la riga di comando, lo scrive nella pagina sotto **Chiedi di
+entrare in un gruppo** e preme **Chiedi di entrare**.
 
 ### I tuoi contanti
 
 Nessuno registra i propri contanti: quelli di un responsabile li registra un altro
 responsabile. Se sei l'unico, prima nomina responsabile un membro: in **Gruppo**,
 apri la sua riga sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
-**Proposte**. Poi dai a lui i tuoi contanti.
+**Proposte**. Poi dai a quella persona i tuoi contanti.
 
 ### Chi legge il gruppo
 
@@ -266,6 +278,9 @@ a un acquisto pagato. Puoi eseguirli tutti su un solo computer: `--home` dà a
 ognuno una cartella per le sue chiavi. Nell'uso vero ognuno esegue i propri
 comandi sul proprio computer, e `--home` non serve.
 
+Serve il programma, con il nome `reactivegas` in ogni terminale che usi: vedi
+[Installazione](installation.md#scaricare).
+
 Avvia il server in un terminale:
 
 ```console
@@ -291,6 +306,11 @@ L'ultima riga che `group create` stampa è l'identificativo del gruppo. Chi vuol
 entrare lo chiede con quello, e riceve una richiesta da mandare a un responsabile:
 è l'ultima riga che il comando stampa.
 
+Se `group create` viene interrotto prima di stampare l'identificativo, ripetilo:
+quando il gruppo era stato creato, lo dice e mostra le regole in vigore adesso, che i
+responsabili possono aver cambiato nel frattempo. Il `group create` successivo avvia
+un altro gruppo.
+
 ```console
 $ bruno_chiede=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
 $ carla_chiede=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
@@ -305,7 +325,8 @@ $ bruno=$(reactivegas --home bruno whoami)
 $ carla=$(reactivegas --home carla whoami)
 ```
 
-Anna li aggiunge: il comando mostra chi chiede, e lei risponde `yes`. Poi dà loro
+Anna li aggiunge: il comando mostra chi chiede, e lei risponde `yes` (lo chiede
+anche quando riceve un identificativo; `--yes` risponde in anticipo). Poi dà loro
 nomi che vede solo lei:
 
 ```console
@@ -391,7 +412,8 @@ $ reactivegas --home anna group show
 Elenca i membri con i loro conti e i contanti che tiene ogni responsabile, la
 cassa comune, gli acquisti e le proposte aperte, e le regole del gruppo. Dopo i
 comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
-130.50 in contanti, che è la somma dei tre.
+130.50 in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
+lei che guarda.
 
 ### Che cosa ha mosso il denaro
 
@@ -440,7 +462,7 @@ responsabile:
 $ reactivegas --home anna group make-admin carla
 ```
 
-Il comando stampa le proposte aperte, ognuna con dieci lettere. Bruno approva con
+Il comando stampa le proposte aperte, ognuna con un codice di dieci caratteri. Bruno approva con
 quelle, scritte al posto di `LETTERE`:
 
 ```console
@@ -458,8 +480,10 @@ che leggono, che sei la stessa persona. Il server tiene l'elenco dei tuoi gruppi
 sigillato con il tuo segreto, così su un altro computer o browser ci sono tutti.
 
 Per farti riconoscere in un gruppo nuovo da chi sta in uno dei tuoi, dillo quando
-chiedi di entrare: nella pagina apri **Fatti riconoscere dalle persone di un altro
-gruppo** e scegli il gruppo, oppure aggiungi `--introduce GRUPPO`. Un responsabile del gruppo
+chiedi di entrare. Nella pagina, se sei arrivato con un link, apri **Fatti
+riconoscere dalle persone di un altro gruppo** e scegli il gruppo; se scrivi
+l'identificativo del gruppo, sceglilo sotto **Un tuo gruppo i cui membri devono
+riconoscerti**. Con i comandi, aggiungi `--introduce GRUPPO`. Un responsabile del gruppo
 nuovo che sta anche in quello legge *È Bruno, che conosci nel gruppo…*. Per lui i
 tuoi due identificativi sono allora una sola persona.
 
@@ -633,7 +657,8 @@ l'azione se la voleva fare.
 ## Che cosa si dice mentre si aspetta
 
 La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fine
-ha fatto quella che non ha avuto effetto.
+ha fatto quella che non ha avuto effetto. Di una proposta, la pagina dice di chi
+aspetta l'approvazione; `group show` dice chi ha approvato.
 
 - Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
   responsabili sono in silenzio e non contano. Quando chi non ha votato non
@@ -716,7 +741,7 @@ comincia. `group show` dice fino a quando: tornare dopo non cambia nulla. I
 voti sugli acquisti non aspettano.
 
 Se tutti i responsabili tacciono, i membri ne scelgono uno nuovo, e la pagina lo
-dice a ogni membro. Un membro ne
+dice a ogni membro, sotto **Il tuo conto** in **Soldi**. Un membro ne
 propone uno attivo, anche se stesso, e gli altri approvano. Nella pagina si apre la
 riga di quella persona sotto **Membri** in **Gruppo**, si preme **Proponi come nuovo
 responsabile**, e gli altri premono **Approva** sotto **Proposte**. Un membro che è
@@ -804,6 +829,39 @@ $ reactivegas identity download anna --server https://gas.example.org
 Continui come lo stesso membro di tutti i tuoi gruppi, con i nomi che hai dato agli
 altri: i gruppi in cui sei entrato dopo aver salvato il file sono nell'elenco sul
 server.
+
+Un file salvato mentre aspettavi ancora di essere aggiunto non contiene la tua
+richiesta: `join --server URL --group GRUPPO` la scrive di nuovo, per lo stesso
+identificativo. Quando il server ha dato il tuo posto a un altro e tu avevi detto chi
+sei in un altro gruppo, non si può riscrivere, e non viene creato un secondo
+identificativo: manda la richiesta dal computer o dal browser da cui l'hai chiesta,
+oppure chiedi di nuovo da una cartella nuova (`--home CARTELLA`), nella pagina da un
+altro browser o profilo.
+
+Di un posto in attesa dato a un altro il server non conserva nulla. Perciò la pagina,
+aperta all'indirizzo del gruppo con un file così, dice che il server non ha traccia
+della tua identità. O il tuo posto è andato a qualcun altro: premi
+**Manda la mia richiesta a un responsabile**. Oppure il gruppo non è su quel server, perché i
+responsabili l'hanno appena spostato lì: fallo ripartire dal suo file.
+
+Un computer o un browser può trovarsi con due tuoi identificativi per lo stesso
+gruppo, per esempio quando una richiesta non ne è mai uscita e l'hai rifatta altrove.
+Si usa quello che è membro. Se non lo è nessuno, si usa quello che il server conosce,
+e quello che non ci è mai arrivato non viene mandato, anche dopo che tutti e due sono
+passati per un file o per una copia.
+
+Una chiave sostituita altrove viene detta per prima: se nessuna identità è membro e
+una ha una chiave vecchia, è questo che ti viene detto, e non ti viene proposta la
+richiesta di un'altra. Sostituendo ancora la chiave, ti viene detto per quale gruppo
+non si è potuto.
+
+Se sono membri tutti e due, la pagina e i comandi lo dicono. Un responsabile può
+toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune
+quando il suo membro viene tolto, quindi il responsabile prima lo registra come
+restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un
+acquisto non è sul conto. Prima, aspetta che i suoi acquisti siano pagati o
+annullati, oppure che il referente ritiri gli impegni: **Rifiuta** quelli in attesa, o
+porta a 0 quelli accettati.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un

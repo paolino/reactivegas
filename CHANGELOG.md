@@ -1,5 +1,39 @@
 # Changelog
 
+## [2.0.0-alpha.2](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.1...v2.0.0-alpha.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* a replaced key is not said to be replaced everywhere ([d244b8e](https://github.com/paolino/reactivegas/commit/d244b8e8cb434487f7ae2fc2b1f7888111130150)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+* a slow answer is waited for, a silent server is not ([97d9eed](https://github.com/paolino/reactivegas/commit/97d9eede9d84666a55414e2a25a47a78ea3afcb6))
+* an open page keeps looking for news ([46b5c1f](https://github.com/paolino/reactivegas/commit/46b5c1fdce85e61121733144e001b91eab8f0a26))
+* of several identities that are not in, take the one the server knows ([9ef1df5](https://github.com/paolino/reactivegas/commit/9ef1df54190dd6f338cc13bd51d87ab01a6a7660)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+* one person keeps one identity in a group ([2da13b0](https://github.com/paolino/reactivegas/commit/2da13b0134edbff82c2b44d31bf62619ffd8e672)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+* the button that starts a group stays where it is pressed ([271bab7](https://github.com/paolino/reactivegas/commit/271bab79fe4fc749fe24cb2143d476c9e46dc1a8))
+* the button that starts a group stays where it is pressed ([f6e0c4a](https://github.com/paolino/reactivegas/commit/f6e0c4a311e4d789a33413dff6e4888a6f5f5bbc))
+* the commands go on with the identity that is a member ([756544f](https://github.com/paolino/reactivegas/commit/756544f3bb2218a6be49e2832d56a9e7bba26c42)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+* the page does not freeze when the rules program does ([3ecefa3](https://github.com/paolino/reactivegas/commit/3ecefa343a47fcd89f4f0302331142c45e5db069))
+* the page does not freeze when the rules program does ([be59931](https://github.com/paolino/reactivegas/commit/be5993130cd397ff1165c5ed3cef4df0bbd73b7d))
+* the page says a key was replaced before offering another request ([caab95e](https://github.com/paolino/reactivegas/commit/caab95eb12d30f5a17c79fe164cf7e5e05644523)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+* the page takes the identity that is a member, and says only what it knows ([703bbdb](https://github.com/paolino/reactivegas/commit/703bbdbbeb00273f50a7fdfbdea052757e285ba3)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+* the page takes the identity the server knows, and says who is in twice ([1910148](https://github.com/paolino/reactivegas/commit/191014843a289f1613e3ec51909982f588db80f7)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+* the warning about elections is seen before pressing ([2781180](https://github.com/paolino/reactivegas/commit/2781180a84fd58c4239b592a76ce5081e82bb72c))
+* what was half done or given up stays said and recoverable ([c4802d4](https://github.com/paolino/reactivegas/commit/c4802d4c9a178099c6d107792e32c4436871f912)), closes [#174](https://github.com/paolino/reactivegas/issues/174)
+
+## [2.0.0-alpha.1](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha...v2.0.0-alpha.1) (2026-12-25)
+
+
+### Features
+
+* a group's page in four parts, and joining by link ([67ccd6f](https://github.com/paolino/reactivegas/commit/67ccd6f87755cfd6286da6711ccd3fbae33cc091))
+
+
+### Bug Fixes
+
+* no key either presses what has just arrived ([f897a34](https://github.com/paolino/reactivegas/commit/f897a34781a54c4029589b50d4f6b1b19aeaaaa7))
+* what somebody says yes to is what they read ([17add83](https://github.com/paolino/reactivegas/commit/17add83854bb092ee7fe296fe7cae34de7f9a93d))
+
 ## [2.0.0-alpha](https://github.com/paolino/reactivegas/compare/v2021.13.0...v2.0.0-alpha) (2026-12-25)
 
 

@@ -14,6 +14,7 @@ module Reactivegas.Home
   , forget
   , here
   , keep
+  , prefer
   , place
   , read
   , together
@@ -22,6 +23,7 @@ module Reactivegas.Home
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (stringify)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
@@ -69,9 +71,12 @@ unsent e = maybe false (not <<< _.sent) e.pending
 here :: String -> Home -> Array Entry
 here server home = Array.filter (\e -> e.server == server) home.entries
 
--- | The identity in a group of a server.
+-- | The identity in a group of a server: of several, the one put first, and
+-- | never one the server was not given while there is another.
 entryOf :: String -> String -> Home -> Maybe Entry
-entryOf server group = Array.find (\e -> e.group == group) <<< here server
+entryOf server group home = Array.find (not <<< unsent) theirs <|> Array.head theirs
+  where
+  theirs = Array.filter (\e -> e.group == group) (here server home)
 
 -- | Both lists, each identity once, in the order they had.
 together :: Array Place -> Array Place -> Array Place
@@ -130,6 +135,20 @@ keep entry = do
       Just o -> o.order
       Nothing -> 1 + Array.foldl max 0 (map _.order old)
   Browser.save ("group:" <> entry.identity) (stringify (encodeJson { order, entry }))
+
+-- | Take one identity for its group before the others kept for it.
+prefer :: Entry -> Effect Unit
+prefer entry = do
+  old <- entriesKept
+  let same = Array.filter (\o -> o.entry.server == entry.server && o.entry.group == entry.group) old
+  case Array.head same, Array.find (\o -> o.entry.identity == entry.identity) same of
+    -- it changes place with the first of them
+    Just first, Just chosen | first.order /= chosen.order -> do
+      put first.order chosen.entry
+      put chosen.order first.entry
+    _, _ -> pure unit
+  where
+  put order it = Browser.save ("group:" <> it.identity) (stringify (encodeJson { order, entry: it }))
 
 -- | Drop an identity that will never come to anything.
 forget :: Entry -> Effect Unit

@@ -146,7 +146,7 @@ let
             moved: async () => moved(await at(open), people, words),
             finishing: async () => finishing(await at(open), past, loader, sweep, people, words),
             offers: async () => offers(await at(open), loader, sweep, people, words),
-            newcomer: async () => newcomer(await at(open), onRequest, people, words),
+            newcomer: async () => newcomer(await at(open), onRequest, allow, people, words),
             told: async () => told(await at(open), onRequest, allow, past, cli, later, people, words),
             decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
             typing: async () => typing(await at(open), people, words),
