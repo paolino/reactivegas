@@ -111,7 +111,7 @@ import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy (ByteString)
 import Data.ByteString.Lazy qualified as LB
-import Data.Either (lefts)
+import Data.Either (fromLeft, lefts)
 import Data.Foldable (asum, find)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -397,7 +397,7 @@ parse = withObject "question" $ \o -> do
             pure $ do
                 kel <- case history events of
                     -- another's false history is told before one's own newer one
-                    Left own | ofNewerProgram own -> Left (either id (const own) (historiesOf histories))
+                    Left own | ofNewerProgram own -> Left (fromLeft own (historiesOf histories))
                     other -> other
                 case filter (`elem` digests kel) (tried :: [Text]) of
                     there : _ -> pure (object ["event" .= Null, "signed" .= there])

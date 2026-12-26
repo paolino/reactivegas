@@ -46,10 +46,10 @@ import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Char (isHexDigit)
-import Data.Map.Strict (Map)
-import Data.Map.Strict qualified as Map
 import Data.Either (lefts)
 import Data.Foldable (find)
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
 import Data.Set (Set)
 import Data.Text (Text)
