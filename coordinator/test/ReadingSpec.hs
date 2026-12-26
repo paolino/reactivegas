@@ -147,7 +147,7 @@ spec = describe "a group read by its members" $ do
 
     describe "a file of a group, on the page and by recover" $ do
         let told file =
-                ( either id (const "taken") (Move.checked 100000 file)
+                ( fromLeft "taken" (Move.checked 100000 file)
                 , asked file "error"
                 , asked file "detail"
                 )

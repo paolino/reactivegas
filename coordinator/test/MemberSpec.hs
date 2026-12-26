@@ -17,7 +17,7 @@ import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (foldlM)
 import Data.List (isPrefixOf)
-import Data.Maybe (fromJust, isNothing)
+import Data.Maybe (fromJust, isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -70,7 +70,7 @@ main = hspec $ do
             let used =
                     [ s
                     | s <- keysFor both "aa"
-                    , quantumFor kel (publicKeyText s) /= Nothing
+                    , isJust (quantumFor kel (publicKeyText s))
                     ]
             length used `shouldBe` 3
             forM_ used $ \s ->
