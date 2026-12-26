@@ -10,6 +10,7 @@ mock.timers.enable({ apis: ["setTimeout"] });
 
 // What the workers do, by the order in which they are started
 let started = [], conduct = [];
+globalThis.document = { querySelector: () => ({ content: "this one" }) };
 globalThis.Worker = class {
   constructor() {
     this.does = conduct[started.length] ?? "answers";

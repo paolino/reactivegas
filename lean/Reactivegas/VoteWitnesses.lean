@@ -48,7 +48,7 @@ def founded (admins members : List Ident) : Root :=
 def foundedUnder (rule : KelGroups.Sovereign.ThresholdRule)
     (admins members : List Ident) : Root :=
   runAll Fixtures.empty
-    ((alice, .genesis { Fixtures.config with threshold := rule })
+    ((alice, .genesis { Fixtures.config with threshold := rule } Fixtures.server)
       :: (Fixtures.founding alice admins members).drop 1)
 
 def view (gs : Root) : KelGroups.GroupView :=

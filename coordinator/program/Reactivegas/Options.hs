@@ -120,7 +120,8 @@ data GroupCommand
     | -- | Without asking again, when pledges stay behind
       LeaveGroup Bool
     | DownloadGroup FilePath
-    | Move Text
+    | Move Text (Maybe Text)
+    | AcceptServer
     | Follow (Maybe Text) (Maybe FilePath)
     deriving stock (Show)
 
@@ -406,7 +407,10 @@ groupParser =
         , command "download" "Write the whole group to a file, to start it again on any server" $
             DownloadGroup <$> file "The file to write; it must not exist"
         , command "move" "Propose to move the group to another server (admins vote)" $
-            Move <$> text "ADDRESS" "The other server, for example https://gas.example.org"
+            Move
+                <$> text "ADDRESS" "The other server, for example https://gas.example.org"
+                <*> optional (named "key" "KEY" "The key it signs with, when it cannot be asked from here: whoever runs it reads it at ADDRESS/server")
+        , command "accept-server" "Propose to accept the key this server signs with (admins vote)" $ pure AcceptServer
         , command "follow" "Go on with the group on the server it moved to" $
             Follow
                 <$> optional

@@ -42,9 +42,11 @@ import Data.Maybe (fromJust)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRules (..))
-import KelGroups.Group (Config (..), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor)
+import KelGroups.Group (Config (..), Group (acceptedKey), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor)
 import KelGroups.Kel (MemberKel, appendInteraction, kelPrefix, replayKel, tip)
 import KelGroups.Reading (Fresh, Program (..), write)
+import KelGroups.Said (Answer (Last), Said (saidText), say)
+import KelGroups.ServerKey (ServerSigner, signerFrom, signerKey)
 import KelGroups.Vote.Types (Ballot (..))
 import Reactivegas.Buying (Buying)
 import Reactivegas.Buying qualified as Buying
@@ -53,6 +55,7 @@ import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent)
 import Reactivegas.Money
 import Reactivegas.Reading
+import Reactivegas.ServerWord
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuyingEvent)
 import Reactivegas.Waiting (electionsStall)
@@ -68,6 +71,11 @@ data World = World
     -- ^ What its members read it with
     }
 
+-- | The key the group accepted when it was founded, and another server.
+theServer, anotherServer :: ServerSigner
+theServer = either error id (signerFrom (B.replicate 32 1))
+anotherServer = either error id (signerFrom (B.replicate 32 2))
+
 data Person = Person {secret :: Secret, tag :: Text, inception' :: MemberKel}
 
 spec :: Spec
@@ -78,9 +86,42 @@ spec = describe "a group read by its members" $ do
         fmap (balance (idOf bruno) . accounts) (moneyOf anna w) `shouldBe` Right 400
         fmap commonFund (moneyOf anna w) `shouldBe` Right 100
 
+    describe "what the server signs of it" $ do
+        let w = busy
+            seen = either (error . show) id (sees anna w)
+            group = idOf anna
+            actions = actionsOf seen
+            (n, newest) = (length actions, fst (last actions))
+            worthOf = worth (acceptedKey (latest seen)) group actions
+            signs signer moment (many, latest') = say signer (Last group many latest' moment)
+            here = signs theServer 9000 (n, newest)
+        it "is kept when it is the group's, with the key the group accepted" $ do
+            worthOf (Just here) `shouldBe` Agreed here
+        it "is worth nothing with another key, another line, or none" $ do
+            worthOf (Just (signs anotherServer 9000 (n, newest))) `shouldBe` OtherKey (signerKey anotherServer)
+            worthOf (Just (signs theServer 9000 (n + 1, newest))) `shouldBe` Denied
+            worthOf (Just (signs theServer 9000 (n, fst (head actions)))) `shouldBe` Denied
+            worthOf (Just (say theServer (Last "another" n newest 9000))) `shouldBe` Denied
+            worthOf (Just here{saidText = saidText (signs theServer 9001 (n, newest))}) `shouldBe` Unsigned
+            worthOf Nothing `shouldBe` Unsigned
+        it "is the proof, when the group shown later has not what it said" $ do
+            let fewer = init actions
+                said b = (\Broken{signedAt, signedCount} -> (signedAt, signedCount)) <$> b
+            said (broken group (Just here) Nothing fewer) `shouldBe` Just (9000, n)
+            said (broken group (Just here) Nothing (fewer <> [("another", 9100)])) `shouldBe` Just (9000, n)
+            said (broken group (Just here) (Just here) actions) `shouldBe` Nothing
+            said (broken group (Just here) Nothing (actions <> [("another", 9100)])) `shouldBe` Nothing
+            said (broken group Nothing (Just here) fewer) `shouldBe` Nothing
+        it "accuses only the server that signed it, by its key" $ do
+            let fewer = init actions
+                another = (\Broken{byAnother} -> byAnother) <$> broken group (Just here) (Just (signs anotherServer 9000 (n - 1, fst (last fewer)))) fewer
+            another `shouldBe` Just True
+            ((\Broken{byAnother} -> byAnother) <$> broken group (Just here) (Just here) fewer) `shouldBe` Just False
+            ((\Broken{byAnother} -> byAnother) <$> broken group (Just here) Nothing fewer) `shouldBe` Just False
+
     it "meets a group made with an earlier trial version with one sentence" $ do
         let old = Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
-        fromLeft "read" (sees anna (put anna (Genesis old) nobody))
+        fromLeft "read" (sees anna (put anna (Genesis old (signerKey theServer)) nobody))
             `shouldBe` "This group was made with an earlier trial version, and has to be started again."
 
     it "does not sign what the rules of the money refuse" $
@@ -270,7 +311,7 @@ togetherWith :: Config -> World
 togetherWith settings =
     put anna (Add (idOf bruno))
         . arranges anna (Supply.ProposeProducer "mill" "")
-        $ put anna (Genesis settings) nobody
+        $ put anna (Genesis settings (signerKey theServer)) nobody
 
 -- | No group yet, and the histories of Anna and Bruno.
 nobody :: World

@@ -19,6 +19,7 @@ import Data.Text (Text)
 import KelGroups.Address (addressText)
 import KelGroups.Copy (StartRefusal (..))
 import KelGroups.Kel.Store (StoreRefusal (..))
+import KelGroups.ServerKey (serverKeyText)
 import Reactivegas.Whole (Checked (..), NotWhole (..))
 import Reactivegas.Whole qualified as Whole
 
@@ -43,6 +44,7 @@ whyNot = \case
         CopyAhead -> "The last action of this copy is later than the clock here."
         NotMovedHere Nothing -> "The admins did not move this group."
         NotMovedHere (Just there) -> "The admins moved this group to " <> addressText there <> ", not here."
+        MovedToAnotherKey key -> "The admins moved this group to this address, for a server that signs with another key: " <> serverKeyText key <> "."
     AppRefusedCopy _ _ -> broken "what a member wrote in it is not locked, as in older versions"
   where
     broken what = "This copy does not hold together: " <> what <> "."

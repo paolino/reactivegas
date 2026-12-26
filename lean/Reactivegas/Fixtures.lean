@@ -15,7 +15,7 @@ The cryptographic assumptions are kelgroups' own concrete witness.
 namespace Reactivegas.Fixtures
 
 open KelGroups
-open KelGroups.Sovereign (Action Config Ident Payload concrete)
+open KelGroups.Sovereign (Action Config Ident Payload ServerKey concrete)
 
 /-- A naming: identity `n` has the `n`th key of the list, counting from one. -/
 def names (keys : List Key) (identity : Ident) : Key :=
@@ -35,9 +35,12 @@ def config : Config := ⟨1000000, 100, .atLeast 1 2, 1⟩
 def act (signer : Ident) (payload : Payload) (time : Nat) : Action :=
   { signer, gid := 0, p := 0, payload, prev := none, time, sig := signer }
 
+/-- The key of the server the group is founded on. -/
+def server : ServerKey := 100
+
 /-- The genesis of the group: the group is named by its founder. -/
 def genesis (signer : Ident) (settings : Config) : Action :=
-  { act signer (.genesis settings) 0 with
+  { act signer (.genesis settings server) 0 with
     gid := signer }
 
 def app (event : AppEvent) : Payload := .app (encodeEvent event)
@@ -57,7 +60,7 @@ last recorded action. -/
 def actionOf (name : Ident → Key) (gs : GroupState State) (signer : Ident)
     (payload : Payload) : Action :=
   match payload with
-  | .genesis settings => genesis signer settings
+  | .genesis settings _ => genesis signer settings
   | .approve 0 => act signer (.approve
       (((group name gs).proposals.getLast?.map (·.id)).getD 0))
       ((group name gs).last + 1)
@@ -98,7 +101,7 @@ def granting (first x : Ident) (others : List Ident) :
 grants the other admins, then adds the plain members. -/
 def founding (first : Ident) (admins members : List Ident) :
     List (Ident × Payload) :=
-  (first, .genesis config)
+  (first, .genesis config server)
     :: (admins.foldl
           (fun (made : List Ident × List (Ident × Payload)) x =>
             (made.1 ++ [x], made.2 ++ granting first x made.1))

@@ -33,6 +33,7 @@ data Own
     | NotAnIdentifier
     | NotACopy
     | NotAnAddress
+    | NotAServerKey
     | DamagedRequest
     | NotYours
     | WrongTime
@@ -97,6 +98,8 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("notAFounder", "An identity made to join a group cannot create one. Create a group as a new one.")
         , ("alreadyThere", "The group was moved to this address already.")
         , ("movedAway", "This group has moved to another address. Ask an admin for it.")
+        , ("keyOfAnotherServer", "This was signed for a server with another key. Try again.")
+        , ("alreadyAccepted", "The group accepts this key of its server already.")
         , ("olderRules", "The group already has newer rules for the money. Look with: reactivegas group show")
         , ("inClear", "This group keeps locked what its members write, and this was not. Check that your program is as new as the server.")
         , ("notLocked", "This group was made by an older version, and has no key to lock with.")
@@ -193,6 +196,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("badLine", "This copy does not hold together: an action is missing, or breaks the rules. Get the file again.")
         , ("copyAhead", "The last action of this copy is later than the clock here. Set the clock right.")
         , ("notMovedHere", "The admins did not move this group to this server.")
+        , ("movedToAnotherKey", "The admins moved this group to a server with another key. Ask them to move it again, to this one.")
         ]
     ofOwn = \case
         NoCopy -> "There is no copy for this name and password. Check both."
@@ -203,6 +207,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NoSecret -> "There is no secret here yet. Create your identity, or bring it here."
         NotARequest -> "This is not a request to join: copy the whole of it."
         NotACopy -> "This is not a copy of a group."
+        NotAServerKey -> "This is not the key of a server: 44 letters and signs, the first a D. Whoever runs the server reads it at its address, followed by /server"
         NotAnAddress -> "This is not the address of a server. Write it as people open it, for example https://gas.example.org"
         NotAnIdentifier -> "An identifier has 44 letters and numbers, as it was written for you: this one is cut or mistyped. Ask for it again."
         DamagedRequest -> "This request is damaged. Ask for it again."

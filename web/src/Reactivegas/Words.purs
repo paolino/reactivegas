@@ -571,9 +571,50 @@ type Words =
       , keyReplaced :: String
       }
   -- what is said of a server that no longer has what was seen
+  , server ::
+      { title :: String
+      , otherKey :: String -> String
+      , accept :: String
+      , adminsAccept :: String
+      , acceptKey :: String -> String
+      , unsigned :: String
+      , hadSigned :: Int -> String -> String
+      , anotherHadSigned :: Int -> String -> String
+      , saveSigned :: String
+      , saveProof :: String
+      , proofSaved :: String
+      , keyNotKnown :: String -> String
+      , itsKey :: String
+      }
+  , kept ::
+      { title :: String
+      , shown :: String -> String
+      , goesOn :: String
+      , save :: String
+      , saved :: String
+      , nothingSigned :: String
+      , cardTitle :: String
+      , here :: String
+      , remove :: String
+      , removed :: String
+      , none :: String
+      , allow :: String
+      , keptNow :: String
+      , cannot :: String
+      , notThere :: String
+      , held :: String -> String
+      , notYet :: String
+      , hasMissing :: String
+      , hasSome :: String
+      , lastOne :: String
+      , removeAnyway :: String
+      , leaveIt :: String
+      }
   , lost ::
       { title :: String
       , missing :: Int -> String -> String
+      , withheld :: String
+      , withheldByAnother :: String
       , who :: String
       , nothing :: String
       , goOn :: String
@@ -740,6 +781,8 @@ type Refusals =
   , requestTooLarge :: String
   , notAFounder :: String
   , alreadyThere :: String
+  , keyOfAnotherServer :: String
+  , alreadyAccepted :: String
   , movedAway :: String
   , olderRules :: String
   , inClear :: String
@@ -758,6 +801,7 @@ type Refusals =
   , notStarted :: String
   , notACopy :: String
   , notAnAddress :: String
+  , notAServerKey :: String
   , stillServed :: String
   , badHistory :: String
   , notOfThisGroup :: String
@@ -765,6 +809,7 @@ type Refusals =
   , badLine :: String
   , copyAhead :: String
   , notMovedHere :: String
+  , movedToAnotherKey :: String
   -- producers, offers, requests and orders
   , noProducerNamed :: String
   , nameMissing :: String
@@ -808,7 +853,9 @@ refused words trouble
   | otherwise = fromMaybe unnamed (Object.lookup trouble.error said)
       where
       said = Object.fromHomogeneous words.refusals
-      -- a server that fails, however it numbers the failure
+      -- a server that fails, however it numbers the failure; and one that is not
+      -- there, where what stands before it answers
       unnamed
+        | trouble.error == "status404" = words.refusals.noAnswer
         | String.take 7 trouble.error == "status5" = words.refusals.status500
         | otherwise = words.problem.other trouble.error

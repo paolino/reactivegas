@@ -43,6 +43,7 @@ library
     Reactivegas.Request
     Reactivegas.Rules
     Reactivegas.Sentences
+    Reactivegas.ServerWord
     Reactivegas.Supply
     Reactivegas.SupplyJson
     Reactivegas.Waiting

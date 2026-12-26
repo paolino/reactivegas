@@ -1,7 +1,7 @@
 // The people of the journeys, each in a browser of their own, and how one of
 // them comes into a group: they ask to join it, and an admin adds them after
 // seeing who asks. `problems` collects what a page should never say.
-(browser, url, T, problems, { arriving = false, parted = false } = {}) => {
+(browser, url, T, problems, { arriving = false, parted = false, lasting = false } = {}) => {
   const contexts = [];
   // who has asked is told first what is left to do, and then that they wait
   const named = (title) => (title === T.invite.waiting ? new RegExp("^(" + T.invite.waiting + "|" + T.invite.oneStep + ")$") : title);
@@ -15,7 +15,7 @@
   // the page calls them "me"
   const unnamed = async (w) => {
     for (const text of await w.p.locator("[role=status], [role=alert]").allInnerTexts())
-      if (/(^|[^\p{L}])me($|[^\p{L}])/u.test(text)) problems.push(w.name + " is named after a press: " + text);
+      if (/(^|[^\p{L}\p{N}_-])me($|[^\p{L}\p{N}_-])/u.test(text)) problems.push(w.name + " is named after a press: " + text);
   };
   const press = async (w, title, name, nth = 0, asIs = false) => {
     // a purchase is from a producer, chosen here unless the journey did
@@ -41,8 +41,13 @@
 
   // A browser that has only opened an address: it knows nobody
   const visitor = async (name, at = url) => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, arriving });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, arriving, lasting });
     contexts.push(context);
+    // Where some journeys take the group: a server that says which key it has
+    await context.route("https://gas.example.org/server", async (route) => route.fulfill({
+      headers: { "access-control-allow-origin": "*" }, contentType: "application/json",
+      body: await (await fetch(new URL("/server", url))).text(),
+    }));
     // The journey moves this clock forward, and a server takes no action from
     // the future: it begins a little in the past
     if (arriving) await context.clock.install({ time: Date.now() - 200000 });
@@ -58,7 +63,7 @@
     // refusals the page expects show here too, and what WebKit says of the rules
     // still being fetched by a worker when a page was left or loaded again
     p.on("console", (m) =>
-      m.type() === "error" && !/\/rules\.wasm due to access control checks\.$/.test(m.text()) && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
+      m.type() === "error" && !/\/rules\.wasm(\?release=\w+)? due to access control checks\.$/.test(m.text()) && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
     // WebKit also reports here whatever was still being read when a page was
     // left or loaded again, which nobody sees
     p.on("pageerror", (e) => / due to access control checks\.$/.test(e.message) || problems.push(name + ": " + e.message));

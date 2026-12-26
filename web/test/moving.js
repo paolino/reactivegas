@@ -109,6 +109,17 @@ async (page, there, allow, people, T) => {
   await anna.p.locator("input[name=move]").fill("not a server");
   await press(anna, T.group.title, T.moved.propose);
   await refused(anna, T.refusals.notAnAddress);
+  // a server that does not answer from here cannot say its key: it is typed
+  const silent = (route) => route.fulfill({ status: 503, body: "" });
+  await anna.p.route(`${moved}/server`, silent);
+  await anna.p.locator("input[name=move]").fill(address);
+  await press(anna, T.group.title, T.moved.propose);
+  await card(anna, T.group.title).getByText(T.server.keyNotKnown(moved)).waitFor();
+  await anna.p.locator("input[name=move-key]").fill("D123");
+  await press(anna, T.group.title, T.moved.confirm);
+  await refused(anna, T.refusals.notAServerKey);
+  await press(anna, T.group.title, T.moved.notNow);
+  await anna.p.unroute(`${moved}/server`, silent);
   await anna.p.locator("input[name=move]").fill(` HTTP://${address}/ `);
   await press(anna, T.group.title, T.moved.propose);
   await card(anna, T.group.title).getByText(T.moved.before(moved)).waitFor();

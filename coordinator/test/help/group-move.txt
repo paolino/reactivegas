@@ -1,4 +1,4 @@
-Usage: reactivegas group move ADDRESS
+Usage: reactivegas group move ADDRESS [--key KEY]
 
 Propose to move the group to another server (admins vote)
 
@@ -8,6 +8,9 @@ Available settings:
 
   The other server, for example https://gas.example.org
   argument: ADDRESS
+
+  The key it signs with, when it cannot be asked from here: whoever runs it reads it at ADDRESS/server
+  option: --key KEY
 
 Examples:
   reactivegas group move https://gas.example.org

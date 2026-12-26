@@ -11,8 +11,14 @@
   if (able) {
     var page = document.createElement("script");
     page.type = "module";
-    page.src = "index.js";
+    // the files of one release go together: see sw.js
+    page.src = "index.js?release=" + document.querySelector("meta[name=release]").content;
     document.body.appendChild(page);
+    // the files of the page are kept, for when its server does not answer
+    if (navigator.serviceWorker)
+      addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
     return;
   }
 

@@ -57,6 +57,9 @@ import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix)
 import KelGroups.Reading (Reader, Unwritten (NoCopyFor, Unread))
 import KelGroups.Reading qualified as Reading (Unwritten (Refused))
+import KelGroups.Said (Answer (Last), Said)
+import KelGroups.Said qualified as Said (holds)
+import KelGroups.ServerKey (serverKey, serverKeyText)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
 import Keri.Event (eventDigest, eventPrefix)
@@ -96,7 +99,7 @@ import Reactivegas.Movements qualified as Movements
 import Reactivegas.Options (
     Command (..),
     FounderCommand (..),
-    GroupCommand (ChangeRules, ChooseAdmin, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
+    GroupCommand (AcceptServer, ChangeRules, ChooseAdmin, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
     MoneyCommand (MoneyHistory),
@@ -118,12 +121,13 @@ import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
+import Reactivegas.ServerWord (Broken (..), Worth (..), broken, worth)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, largestName, readOffered, supplyRefusalName)
 import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
-import System.FilePath (takeDirectory, takeFileName)
+import System.FilePath (takeDirectory, takeFileName, (</>))
 import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, isEOF, openBinaryTempFile, stderr, stdin, stdout)
 import System.IO.Error (isAlreadyExistsError)
 import System.Posix.Files (createLink)
@@ -976,6 +980,10 @@ data Seen = Seen
     , within :: Reading.Seen
     , lost :: Maybe Missing
     -- ^ What had been seen here and is not there any more
+    , brokenWord :: Maybe Broken
+    -- ^ What the server had signed of it, when it is not so any more
+    , word :: Worth
+    -- ^ What the signature of the server is worth
     }
 
 see :: Actor -> IO Seen
@@ -990,6 +998,7 @@ see a =
                 said <- readIORef (warned a)
                 unless said $ do
                     missingWords gone >>= T.hPutStrLn stderr
+                    for_ (brokenWord seen) (keepProof (seenIn a) (gid seen))
                     Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
                     writeIORef (warned a) True
             pure seen
@@ -1010,15 +1019,55 @@ look a =
     g = group (held (me a))
     once = do
         before <- Memory.remembered (seenIn a) g
+        saidBefore <- Memory.signedBefore (seenIn a) g
         clock <- now
-        fetchGroup (session a) (reader a) clock g >>= traverse (judged before)
-    judged before (kels, headDigest, moved, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
+        fetchGroup (session a) (reader a) clock g >>= traverse (judged before saidBefore)
+    judged before saidBefore (kels, headDigest, moved, said, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
         let actions = actionsOf within
             -- A server the group left has rightly less than the new one
             lost = guard (isNothing moved) *> missingFrom before actions
             recorded digest = any (holdsEvent digest) kels
-        when (isNothing moved && isNothing lost) $ Memory.keepSeen (seenIn a) g actions
-        pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, recorded, within, lost}
+            word = worth (Group.acceptedKey latest) g actions said
+            brokenWord = lost *> broken g saidBefore said actions
+            toKeep = case word of
+                Agreed it -> Just it
+                _ -> Nothing
+        when (isNothing moved && isNothing lost) $ Memory.keepSeen (seenIn a) g actions toKeep
+        pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, recorded, within, lost, brokenWord, word}
+
+{- | What the server had signed of the group, and what it shows instead, in a
+file for whoever wants to check it.
+-}
+keepProof :: FilePath -> Text -> Broken -> IO ()
+keepProof folder g Broken{signedAt, signedCount, byAnother, proof} = do
+    let file = folder </> T.unpack ("proof-" <> T.take 10 g <> "-" <> T.pack (show signedAt) <> ".json")
+    there <- doesFileExist file
+    unless there $ writeWhole file (encode proof)
+    day <- daysOf [signedAt]
+    T.hPutStrLn stderr $
+        "On "
+            <> day signedAt
+            <> (if byAnother then " another server" else " the server")
+            <> " had signed that the group had "
+            <> (if signedCount == 1 then "1 action" else T.pack (show signedCount) <> " actions")
+            <> ( if byAnother
+                    then ". This one has another key, and shows the group without the last of them: it may have been started from an older copy. What the other signed is in "
+                    else ", and now it shows a group without the last of them. The proof, for whoever has the group, is in "
+               )
+            <> T.pack file
+
+-- | What there is to say of the signature of the server, if anything.
+wordOfServer :: Seen -> Maybe Text
+wordOfServer seen
+    | isJust (moved seen) = Nothing
+    | otherwise = case word seen of
+        Agreed _ -> Nothing
+        OtherKey key ->
+            Just $
+                "This server signs with a key the group has not accepted, "
+                    <> serverKeyText key
+                    <> ". It is so when a group was started again from a copy. Ask whoever runs the server whether the key is theirs: then an admin proposes to accept it, with reactivegas group accept-server"
+        _ -> Just "This server does not sign what it says of the group, or what it signs is not so: if it loses something you cannot prove it. Tell whoever runs it."
 
 -- | What is said of actions that are missing.
 missingWords :: Missing -> IO Text
@@ -1098,7 +1147,7 @@ signedOn a choose = go (5 :: Int) []
 cannot be read is asked for again, for about a second. Who is no longer a
 member reads it no more: then their own history says what was recorded.
 -}
-confirmed :: Actor -> Text -> Either Problem () -> IO (Either Problem (Maybe Seen))
+confirmed :: Actor -> Text -> Either Problem (Maybe Said) -> IO (Either Problem (Maybe Seen))
 confirmed a digest answer = do
     after <- patient (4 :: Int)
     case (after, answer) of
@@ -1107,6 +1156,13 @@ confirmed a digest answer = do
         (Right _, Left e@Overloaded) -> stop (told e <> " " <> absent)
         (Right _, Left e@Oversized) -> stop (told e <> " " <> absent)
         (Right _, Left e@ServerFailed) -> stop (told e <> " " <> absent)
+        (Right seen, Right (Just said))
+            | Just word' <- broken (gid seen) (Just said) (saidNow (word seen)) (actionsOf (within seen))
+            , Just (Last _ _ missingOne moment) <- Said.holds said -> do
+                -- from now on it is missing, as if it had been seen
+                Memory.keepSeen (seenIn a) (gid seen) (actionsOf (within seen) <> [(missingOne, moment)]) (Just said)
+                keepProof (seenIn a) (gid seen) word'
+                stop "The server signed that it recorded this, and shows the group without it."
         (Right _, _) -> stop absent
         (Left _, Left e@(Refused _ _)) ->
             ownHistory (session a) >>= \case
@@ -1126,6 +1182,9 @@ confirmed a digest answer = do
             Left ServerFailed | n > 1 -> again n
             other -> pure other
     again n = threadDelay 300_000 *> patient (n - 1)
+    saidNow = \case
+        Agreed said -> Just said
+        _ -> Nothing
     absent = "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
     unknown =
         stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
@@ -1140,11 +1199,11 @@ send ::
     Integer ->
     Maybe Seen ->
     Payload ->
-    IO (Text, Either Problem ())
+    IO (Text, Either Problem (Maybe Said))
 send a tried time seen payload = do
     kel <- believed (ownHistory (session a))
     case find (`holdsEvent` kel) tried of
-        Just digest -> pure (digest, Right ())
+        Just digest -> pure (digest, Right Nothing)
         Nothing -> do
             fresh <- getRandomBytes 56 >>= maybe (stop "No good random numbers here.") pure . Reading.freshFrom
             others <- maybe (pure Map.empty) (arriving payload) seen
@@ -1290,6 +1349,7 @@ inGroup folder h = \case
                 for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
                 for_ (Reading.comesFrom (within seen)) $ \who ->
                     T.putStrLn ("What you see here comes from " <> called with who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
+                for_ (wordOfServer seen) (T.putStrLn . (<> "\n"))
                 let self = identity (held (me a))
                     mine = changesOf self (latest seen) (walk (within seen))
                 mapM_ T.putStrLn $
@@ -1307,6 +1367,7 @@ inGroup folder h = \case
                 T.putStrLn "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
             (Just gone, Nothing) -> do
                 missingWords gone >>= T.hPutStrLn stderr
+                for_ (brokenWord seen) (keepProof (seenIn a) (gid seen))
                 Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
                 stop "Look at the group with reactivegas group show, then run group go-on again."
     NameGroup name -> do
@@ -1400,9 +1461,22 @@ inGroup folder h = \case
         (_, body) <- wholeGroup a
         writeWhole to body
         T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file sees who the members are and when they signed, and can start the group again on a server. Only a member reads the rest, and nobody can sign with it.")
-    Move there -> do
+    Move there given -> do
         voted <- either stop pure (placeOf there)
-        void (proposal False (const (pure (Group.MoveTo voted))))
+        key <- case given of
+            Just written -> either stop pure (serverKey (T.strip written))
+            Nothing ->
+                connect (urlOf voted) >>= fetchServerKey >>= \case
+                    Right key -> pure key
+                    Left e -> stop ("The new server has to say which key it signs with. " <> told e <> " Whoever runs it reads the key at " <> urlOf voted <> "/server: give it with --key KEY.")
+        void (proposal False (const (pure (Group.MoveTo voted key))))
+    AcceptServer -> do
+        (_, a) <- current h
+        seen <- see a
+        case word seen of
+            OtherKey key -> void (proposal False (const (pure (Group.Accept key))))
+            Agreed _ -> T.putStrLn "The group accepts the key of this server already."
+            _ -> stop "This server does not sign what it says of the group: there is no key to accept."
     Follow to file -> follow folder h to file
   where
     propose yes who make = void (proposal yes (\seen -> make <$> somebody h seen who))
@@ -1786,7 +1860,8 @@ create folder h0 rules = do
             toldOf m
         Left (Refused "notAMember" _) -> do
             moment <- now
-            (digest, answer) <- send a [] moment Nothing (Genesis (settings Reading.moneyVersion rules))
+            key <- fetchServerKey to >>= believed . pure
+            (digest, answer) <- send a [] moment Nothing (Genesis (settings Reading.moneyVersion rules) key)
             confirmed a digest answer >>= \case
                 Right _ -> pure ()
                 Left (Refused "notAllowed" detail) ->

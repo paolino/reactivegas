@@ -802,6 +802,19 @@ start the group again on a server; nobody can sign with it, and it has none of t
 names you gave to others. It is what to keep in case the server is lost, together with
 [your identity in a file](#your-identity-in-more-than-one-place).
 
+Your browser keeps such a copy by itself, and renews it every time you read the
+group. It keeps the page as well. If the server does not answer, open the same
+address in that browser: under **The server does not answer** you see the group as
+you last read it, and **Save the group to a file** gives you the same file as the
+download. The same button is there when the server answers but has no trace of the
+group. Nothing can be signed until a server answers. In **You**, under **The copy
+of the group**, press **Remove it from this browser** if the computer is not yours: no
+copy is kept there until you ask for one again.
+
+A browser may throw away what a page keeps, for example when the disk is full or, in
+Safari, when you have not opened the page for a week. So an admin does well to
+download the group to a file now and then.
+
 ### Move it
 
 The admins decide, as for every proposal. In the page an admin opens **Move the group
@@ -814,6 +827,11 @@ where the only active admin's proposal passes at once:
 ```console
 $ reactivegas group move https://gas.example.org
 ```
+
+The vote names the new server by its address and by the key it signs with, which the
+page and the command ask it for. If it does not answer from where you are, whoever
+runs it reads the key at `https://gas.example.org/server`: write it where the page
+asks, or give it with `--key KEY`.
 
 From the moment it passes, the old server records nothing more for the group, and
 tells its members where it went.
@@ -867,6 +885,38 @@ Members then go on with `reactivegas group follow --server https://gas.example.o
 or open that address and their identity file. What was signed after the copy was
 downloaded is not in it.
 
+That server signs with a key the group has not accepted, and the page and the
+command say so until the admins accept it. Ask whoever runs the server whether the
+key shown is theirs. Then an admin presses **Propose to accept this key** in
+**Group**, or gives `reactivegas group accept-server`, and the admins approve it as
+any proposal.
+
+## What the server can do
+
+The server puts what members sign in order. It decides nothing: it cannot sign for a
+member, cannot change what was signed, and cannot read amounts or purchases. What it
+can do is refuse an action, be late with it, or show an older group than the one it
+has.
+
+So the server signs what it says. With every answer it signs how many actions the
+group has and which is the last, with the key the group accepted when it was founded
+or moved. Your browser and the command line check that signature and keep the last
+one.
+
+- If the server later shows a group without an action it had signed, you have the
+  proof: see [When actions are missing](#when-actions-are-missing).
+- If it does not sign, or signs with another key, the page says so under **The server
+  of this group**, and the commands say so too. You can go on, but you could not
+  prove what it loses.
+- If it refuses what you sign, it cannot be made to take it. The group has its way
+  out: every member's browser [has a copy of the whole group](#take-a-copy-of-the-whole-group),
+  and the admins can [move it](#move-it).
+
+Whoever runs the server can stop your group there, but cannot keep it. Where the
+admins are one or two and one of them runs the server, the others have a copy but
+not a vote without them: they start again from the copy on a server run by somebody
+else.
+
 ## When actions are missing
 
 A server restored from a backup, or given an older file, no longer has what was
@@ -881,6 +931,23 @@ Nothing is signed until you go on with what the server has now:
 - with the command line, `reactivegas group go-on`.
 
 What is missing is not part of the group: if it is still wanted, sign it again.
+
+If the server had signed that the group had those actions, that signature is the
+proof that it lost them or hides them. In the page press **Save the proof**; the
+command line writes it by itself to a file in its folder and says where. Give it to
+the other members: it has what the server signed then and what it shows now. It is
+the same when the server signs that it recorded what you have just signed, and then
+shows the group without it.
+
+A server with another key signed nothing of what is missing: somebody may have
+started the group there from an older copy, because the first server was lost. The
+page and the command say so, and **Save what the other signed** keeps the word of the
+first server, which proves that the actions were there.
+
+Your browser may still [have the group with those actions](#take-a-copy-of-the-whole-group).
+The page then says so: press **Save the group to a file** before you go on, and
+give the file to whoever runs the server. After **Go on without them** the copy in
+the browser follows the server.
 
 - Reading a group for the first time, or from a new browser or computer, you
   cannot know that something is missing, and nothing is said.

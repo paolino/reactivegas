@@ -102,6 +102,8 @@ async (page, url, loader, T) => {
     T.groups.title, T.invite.invited, T.invite.waiting, T.invite.oneStep, T.account.outside,
     // a group that comes from another server
     T.moved.startTitle,
+    // what this browser keeps
+    T.kept.cardTitle,
   ];
 
   // Press everything; returns how many buttons that sign were found

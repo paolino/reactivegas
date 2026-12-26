@@ -10,7 +10,7 @@ for, or is about to change the code. It says what the released program does. The
 | Where are my keys? | In your browser or in a folder on your computer. The signed histories hold public keys only. A server gets your private keys only as a copy you choose to leave there, locked with a password. |
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
 | Who applies the rules? | The rules about members and admins: the server, and every reader again. The rules of the money: every reader, and not the server. |
-| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier, which you are told if you had read what is missing. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
+| What can the server do to me? | Refuse, stop answering, or show the group as it was earlier, which you are told if you had read what is missing, and can prove if the server had signed it. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
 | What do I trust it for? | The web page it serves, which handles your keys in your browser, showing the latest history, and telling nobody else who the members are. |
 
 ## The parts
@@ -50,6 +50,15 @@ be opened by whoever has the name of the copy and its password; whoever holds th
 server's files can try passwords against it. Every server keeps a list of allowed
 founders, and only one that gives groups on request obeys it. Losing either loses
 no group.
+
+The page outlives its server. The browser keeps the files the page is made of and,
+for each group, every signed action as it last read them, what is written about
+money still locked. The server is asked first, always: what is kept is used only
+when it gives nothing, for the page's files, and does not answer, for the group. A
+group shown from the browser's copy is judged by the same rules, and nothing can be
+signed on it. A server that shows less than the browser has does not replace the
+copy until the member chooses to go on with what the server has, and a server that
+says someone is not a member does not take their copy away.
 
 ## Who reads what
 
@@ -122,8 +131,44 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/5031e684aece6bfa9637e06f528827443cb0e8b6/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/06e41fafc39d16c7826594a8622bd9242649d73a/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
+
+## What the server signs
+
+A server has a signing key of its own. It makes one the first time it starts and
+keeps it beside the group's file, and it says the public half to whoever asks, at
+/server. The history of a group names the key the group accepts: the first
+action holds the key of the server the group was founded on, and a vote of the
+admins changes it, either with a move, which names an address and a key, or alone.
+
+With each answer about a group the server signs one line: the group, how many
+actions it has recorded, the identifier of the last one, and the time.
+
+```mermaid
+flowchart TB
+    answer["The server's answer:<br/>the actions, and the signed line"]
+    key{"Signed with the key<br/>the group accepted?"}
+    fits{"Does the line fit<br/>the actions shown?"}
+    keep["Kept, with the actions it covers"]
+    said["The reader is told,<br/>and can go on"]
+    before{"Are all the actions of<br/>the last line kept still there?"}
+    proof["The two answers together<br/>are the proof"]
+    answer --> key
+    key -- yes --> fits
+    key -- no --> said
+    fits -- yes --> before
+    fits -- no --> said
+    before -- yes --> keep
+    before -- no --> proof
+```
+
+The line cannot stop a server from refusing an action, or from hiding one it
+never signed for: a refusal leaves nothing signed. What it does is make a loss
+provable to anybody who has the group: the line was signed with the key in the
+group's own history. The answer to an action just sent carries such a line too, so
+an action taken and then not shown is provable as well. A server that shows less
+and has another key is not accused: it may have been started from an older copy.
 
 ## One action
 
@@ -305,7 +350,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/5031e684aece6bfa9637e06f528827443cb0e8b6/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/06e41fafc39d16c7826594a8622bd9242649d73a/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the
@@ -325,7 +370,7 @@ approves it themselves, since that approval is their last action.
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
-from kelgroups at revision `5031e68`, the one the program is built with; a check
+from kelgroups at revision `06e41fa`, the one the program is built with; a check
 fails when the two differ. The program's tests replay histories judged by the
 money model and require the same answer at every step. The model also writes one
 history of actions signed although the money rules refuse them, which it records

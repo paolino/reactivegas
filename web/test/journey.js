@@ -252,7 +252,9 @@ async (page, people, T) => {
     const answer = (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" });
     await anna.p.route("**/groups/*", answer);
     await again(anna);
-    await refused(anna, T.refusals[name]);
+    // where it cannot reach the group's server, the page has its own copy
+    if (status > 500) await card(anna, T.kept.title).waitFor();
+    else await refused(anna, T.refusals[name]);
     await anna.p.unroute("**/groups/*", answer);
   }
   // a server put back to an older file: what it answers now is kept, more is
@@ -329,6 +331,17 @@ async (page, people, T) => {
   await again(anna);
   await missingCard.waitFor();
   await noEnglish(anna);
+  // the server had signed what it lost: the proof goes to a file
+  const [proof] = await Promise.all([
+    anna.p.waitForEvent("download"),
+    missingCard.getByRole("button", { name: T.server.saveProof, exact: true }).click(),
+  ]);
+  const proven = [];
+  for await (const chunk of await proof.createReadStream()) proven.push(chunk);
+  const { signedBefore, actionsShownNow } = JSON.parse(Buffer.concat(proven));
+  const [, , howMany, lastSigned] = signedBefore.text.split("\n");
+  check(Number(howMany) > actionsShownNow.length && !actionsShownNow.includes(lastSigned), "the proof proves nothing");
+  await said(anna, T.server.proofSaved);
   await record();
   await refused(anna, T.lost.nothingSigned);
   await press(anna, T.lost.title, T.lost.goOn);
@@ -336,6 +349,34 @@ async (page, people, T) => {
   await again(anna);
   check((await missingCard.count()) === 0, "who went on is told again");
   await anna.p.unroute(readingGroup, restored);
+  // a server that signs nothing is said to be so, until it signs again
+  const unsigned = async (route) => {
+    const response = await route.fetch();
+    const { said: _, ...rest } = await response.json();
+    await route.fulfill({ response, json: rest });
+  };
+  await anna.p.route("**/groups/*", unsigned);
+  await again(anna);
+  await card(anna, T.server.title).getByText(T.server.unsigned).waitFor();
+  await noEnglish(anna);
+  await anna.p.unroute("**/groups/*", unsigned);
+  await again(anna);
+  check((await card(anna, T.server.title).count()) === 0, "a server that signs is said not to");
+  // a server that takes an action, signs that it has it and shows the group
+  // without it: that is said, and its word is kept as the proof
+  await anna.p.route(readingGroup, keeping);
+  await again(anna);
+  await anna.p.unroute(readingGroup, keeping);
+  await anna.p.route(readingGroup, restored);
+  await record();
+  await refused(anna, T.lost.withheld);
+  await missingCard.getByRole("button", { name: T.server.saveProof, exact: true }).waitFor();
+  check((await missingCard.getByText(T.kept.hasMissing).count()) === 0, "a copy older than the action is said to have it");
+  await again(anna);
+  await missingCard.getByRole("button", { name: T.server.saveProof, exact: true }).waitFor();
+  await anna.p.unroute(readingGroup, restored);
+  await again(anna);
+  check((await missingCard.count()) === 0, "an action that is there is said to be missing");
   // who is no longer let in, and had read the group, is told of both ways
   const before = T.lost.before("\u0000").split("\u0000")[0];
   await again(bruno);

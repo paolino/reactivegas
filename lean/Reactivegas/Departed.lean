@@ -432,6 +432,7 @@ private theorem enact_carries (g : Group) (t : Nat) (p : KelGroups.Sovereign.Pro
     | configure c => exact hi
     | elect y => exact hi
     | move a => exact hi
+    | accept k => exact hi
   · exact stays (fun i hi => hi) hs
 
 private theorem enactFull_carries (g : Group) (t : Nat) :

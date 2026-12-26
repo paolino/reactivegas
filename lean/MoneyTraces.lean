@@ -29,7 +29,8 @@ just lean-money-histories-export
 
 open Lean (Json toJson)
 open KelGroups (GroupState Integration)
-open KelGroups.Sovereign (Action Config Ident Mutation Payload ThresholdRule)
+open KelGroups.Sovereign (Action Config Ident Mutation Payload ServerKey Site
+  ThresholdRule)
 open KelGroups.Vote (Ballot QuestionKind Verdict ClosureCause)
 
 namespace MoneyTraces
@@ -173,6 +174,12 @@ def configJson (c : Config) : Json :=
     ("threshold", ruleJson c.threshold)]
     ++ (if c.rules == 1 then [] else [("rules", toJson c.rules)]))
 
+/-- A key as servers write theirs, ending with its number. The program's tests
+sign nothing with it. -/
+def keyText (k : ServerKey) : String :=
+  let number := toString k
+  "D" ++ String.join (List.replicate (43 - number.length) "A") ++ number
+
 def mutationJson : Mutation → Json
   | .remove x => tagged "remove" [("member", toJson (names x))]
   | .grant x => tagged "grant" [("member", toJson (names x))]
@@ -180,7 +187,8 @@ def mutationJson : Mutation → Json
   | .elect x => tagged "elect" [("member", toJson (names x))]
   | .configure c => tagged "configure" [("config", configJson c)]
   -- the model's address is a number, the program's a host name
-  | .move a => tagged "move" [("to", toJson s!"host{a}")]
+  | .move a k => tagged "move" [("to", toJson s!"host{a}"), ("key", keyText k)]
+  | .accept k => tagged "accept" [("key", keyText k)]
 
 /-- What somebody signs. -/
 inductive Move where
@@ -195,9 +203,11 @@ def Move.payload : Move → Payload
   | .group _ p => p
   | .money _ e => .app (Reactivegas.encodeEvent e)
 
+
 def moveJson : Move → Json
   | .money _ e => tagged "app" [("data", eventJson e)]
-  | .group _ (.genesis c) => tagged "genesis" [("config", configJson c)]
+  | .group _ (.genesis c k) => tagged "genesis"
+      [("config", configJson c), ("server", keyText k)]
   | .group _ (.add x) => tagged "add" [("member", toJson (names x))]
   | .group _ (.propose m) => tagged "propose" [("mutation", mutationJson m)]
   | .group _ (.approve i) => tagged "approve" [("proposal", toJson s!"m{i}")]
@@ -472,7 +482,7 @@ def history : Nat → List String → World → Chance (List Json)
 
 /-- The actions that found a group of four with three admins. -/
 def founding (wait : Nat) (rule : ThresholdRule) : List Move :=
-  [ .group "anna" (.genesis ⟨1000, wait, rule, moneyVersion⟩)
+  [ .group "anna" (.genesis ⟨1000, wait, rule, moneyVersion⟩ 100)
   , .group "anna" (.add 2)
   , .group "anna" (.propose (.grant 2)), .group "anna" (.approve 2)
   , .group "anna" (.add 3)
@@ -567,13 +577,13 @@ def returnDecides (qid : String) (target : EconomicTarget) (ballot : Ballot) :
 
 /-- The purchase is under way when the move is proposed. -/
 def moveAgreed : List (Nat × Move) :=
-  [ (1, .group "anna" (.propose (.move 7)))
+  [ (1, .group "anna" (.propose (.move 7 200)))
   , (1, .group "bruno" (.approve 12))
   , (1, .group "carla" (.approve 12)) ]
 
 /-- Moved already: the same move is refused. -/
 def moveAgain : List (Nat × Move) :=
-  [ (1, .group "anna" (.propose (.move 7))) ]
+  [ (1, .group "anna" (.propose (.move 7 200))) ]
 
 /-- The history of a group that moves, as it is exported. -/
 def movingGroup : Directed :=
@@ -587,9 +597,10 @@ runs it. -/
 def worldAfter (d : Directed) (n : Nat) : World :=
   (script (d.moves.take n) (found 400 d.rule)).2
 
-/-- Who proposes to move the group, and where. -/
-def proposesMove : Move → Option (String × Nat)
-  | .group who (.propose (.move address)) => some (who, address)
+/-- Who proposes to move the group, and where: the address and the key of the
+server there. -/
+def proposesMove : Move → Option (String × Site)
+  | .group who (.propose (.move address key)) => some (who, ⟨some address, key⟩)
   | _ => none
 
 /-- What the history of a group that moves is there for; without it, it shows
@@ -606,14 +617,14 @@ def moveShows (d : Directed) : Bool :=
   | (first, i) :: later =>
       let before := (worldAfter d i).gs
       before.appFold.collections.any (fun c => !c.accepted.isEmpty)
-        && (groupOf before).place != some first.2
-        && (groupOf last).place == some first.2
+        && (groupOf before).place != first.2
+        && (groupOf last).place == first.2
         && (groupOf last).proposals.isEmpty
         && later.any fun (again, j) =>
           let asking := (worldAfter d j).gs
           let answer := (worldAfter d (j + 1)).gs
           again == first
-            && (groupOf asking).place == some first.2
+            && (groupOf asking).place == first.2
             && decide (answer.chain = asking.chain)
             && decide (answer.appFold = before.appFold)
 

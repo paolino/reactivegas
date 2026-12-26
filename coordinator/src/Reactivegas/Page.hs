@@ -12,8 +12,9 @@ asked here, by one JSON question with one JSON answer. The answer is
 
 > {"ask": "refusals"}
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
->  "identity": .., "secrets": [..], "tag": .., "movedTo": <address> | null}
-> {"ask": "place", "written": ..}
+>  "identity": .., "secrets": [..], "tag": .., "movedTo": <address> | null,
+>  "said": <what the server signs> | null, "saidBefore": <the same> | null}
+> {"ask": "place", "written": .., "key": <key> | null}
 > {"ask": "offered", "text": ..}
 > {"ask": "cost", "goods": [..], "lines": [{"code": .., "quantity": n}]}
 > {"ask": "copy", "copy": <text>, "holds": <digest>, "now": n}
@@ -34,8 +35,11 @@ what its members wrote for the identity that asks. What counts for nothing is
 With @"signed": <digest>@ it also says, as @recorded@, whether
 that event is part of what it replayed. Its @movedTo@ is where the group is
 opened now, if the server says that it moved and its admins voted that
-address; a server that says anything else is not believed. @place@ reads the
-address of a server as people write it, and @copy@ replays a whole group from
+address; a server that says anything else is not believed. Its @server@ is what
+the signature of the server is worth, see "Reactivegas.ServerWord": @said@ is
+there to be kept, and given as @saidBefore@ the next time. What is @missing@ has
+a @proof@ when the server had signed it. @place@ reads the
+address of a server as people write it, and the key it signs with if there is one, and @copy@ replays a whole group from
 its copy, says where its admins put it, and whether it has an action.
 @offered@ reads an offer as somebody or a program wrote it, with words around it or
 not, and gives it back whole, or says what is wrong in it. @cost@ is what an order
@@ -86,6 +90,7 @@ module Reactivegas.Page (
 
 import Control.Monad (forM, guard, unless, when)
 import Data.Aeson (
+    FromJSON (parseJSON),
     ToJSON (toJSON),
     Value (Null),
     eitherDecode,
@@ -99,7 +104,7 @@ import Data.Aeson (
  )
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Key qualified as Key
-import Data.Aeson.Types (Pair, Parser, parseEither)
+import Data.Aeson.Types (Pair, Parser, parseEither, parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
 import Data.ByteString qualified as B
@@ -132,8 +137,9 @@ import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
-import KelGroups.Reading (Stopped (Broken, TooOld), Unwritten (..))
-import KelGroups.Reading qualified as Reading (Stopped (NoKeyYet))
+import KelGroups.Reading (Stopped (TooOld), Unwritten (..))
+import KelGroups.Reading qualified as Reading (Stopped (Broken, NoKeyYet))
+import KelGroups.ServerKey (serverKey, serverKeyText)
 import KelGroups.Vote.State (VoteState (openQuestions))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
@@ -161,6 +167,7 @@ import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
+import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), broken, signedValue, worth)
 import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, offerNamed, orderCost)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
@@ -202,6 +209,8 @@ parse = withObject "question" $ \o -> do
             keys <- keysOf o
             served <- o .:? "movedTo"
             before <- o .:? "remembered" .!= []
+            word <- saidOf o "said"
+            wordBefore <- saidOf o "saidBefore"
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
                 seen <- seenBy (readerOf who keys) asked kels group headDigest
@@ -221,7 +230,8 @@ parse = withObject "question" $ \o -> do
                             <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
                                , "actions" .= actionsOf seen
                                , -- A server the group left has rightly less
-                                 "missing" .= (gone <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
+                                 "missing" .= (gone (broken group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
+                               , "server" .= wordOf (worth (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
                                ]
                             <> [ "votedTotals" .= Changes.votedTotals changes
                                , "votedWithout" .= Changes.votedWithout changes
@@ -233,10 +243,16 @@ parse = withObject "question" $ \o -> do
                         )
         "place" -> do
             written <- o .: "written"
-            pure $ case Whole.placeOf written of
-                Left _ -> Left (refused NotAnAddress)
-                Right there ->
-                    Right $ object ["address" .= addressText there, "url" .= Whole.urlOf there]
+            typed <- o .:? "key"
+            pure $ do
+                there <- either (const (Left (refused NotAnAddress))) Right (Whole.placeOf written)
+                key <- either (const (Left (refused NotAServerKey))) Right (traverse (serverKey . T.strip) typed)
+                pure $
+                    object
+                        [ "address" .= addressText there
+                        , "url" .= Whole.urlOf there
+                        , "key" .= fmap serverKeyText key
+                        ]
         "offered" -> do
             written <- o .: "text"
             pure . first (Trouble (ownName NotAnOffer) . T.pack) $
@@ -470,7 +486,7 @@ parse = withObject "question" $ \o -> do
         EarlierTrial -> ownName TrialRules
         Unreadable (TooOld _ _) -> ownName NewerRules
         Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
-        Unreadable (Broken _ _) -> ownName GroupNotBelievable
+        Unreadable (Reading.Broken _ _) -> ownName GroupNotBelievable
     unsigned = \case
         Unwritten (Unread stopped) -> notRead (stoppedBy stopped)
         Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
@@ -498,8 +514,21 @@ parse = withObject "question" $ \o -> do
             BadLine _ -> "badLine"
             CopyAhead -> "copyAhead"
             NotMovedHere _ -> "notMovedHere"
+            MovedToAnotherKey _ -> "movedToAnotherKey"
     because name = Trouble name (sentenceFor name "")
-    gone Missing{missingSince, missingCount} = object ["since" .= missingSince, "count" .= missingCount]
+    gone proven Missing{missingSince, missingCount} =
+        object
+            [ "since" .= missingSince
+            , "count" .= missingCount
+            , "signed" .= fmap (\Broken{signedAt, signedCount, byAnother, proof} -> object ["at" .= signedAt, "count" .= signedCount, "byAnother" .= byAnother, "proof" .= proof]) proven
+            ]
+    -- What cannot be read is as if it had not been signed
+    saidOf o name = fmap (\(Signed s) -> s) . (>>= parseMaybe parseJSON) <$> (o .:? name :: Parser (Maybe Value))
+    wordOf = \case
+        Agreed said -> object ["worth" .= ("agreed" :: Text), "said" .= signedValue said]
+        Denied -> object ["worth" .= ("denied" :: Text)]
+        OtherKey k -> object ["worth" .= ("otherKey" :: Text), "key" .= serverKeyText k]
+        Unsigned -> object ["worth" .= ("unsigned" :: Text)]
     madeFields event =
         [ "identity" .= eventPrefix (Keri.event event)
         , "event" .= wire event
@@ -617,7 +646,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "admins" .= admins (groupRoster g)
                , "silent" .= silentMembers g
                , "presentAdmins" .= presentAdmins g
-               , "rules" .= encodePayload (Genesis (config g))
+               , "rules" .= encodePayload (Genesis (config g) (Group.acceptedKey g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
                , "supply" .= encodeSupply supply

@@ -345,7 +345,7 @@ main = hspec $ do
     questions =
         [ ("identity-founder", identifying anna "aa" Null)
         , ("identity-joining", identifying bruno "bb" (String group))
-        , ("sign-genesis", signing [] [ok "event" founderAsked] 1000 Null (object ["t" .= ("genesis" :: Text), "config" .= rules]))
+        , ("sign-genesis", signing [] [ok "event" founderAsked] 1000 Null (object ["t" .= ("genesis" :: Text), "config" .= rules, "server" .= ("D" <> T.replicate 43 "A")]))
         , ("sign-add", signing [] [ok "event" founderAsked, ok "event" genesis] 2000 (object ["group" .= group, "head" .= genesisDigest]) (object ["t" .= ("add" :: Text), "member" .= brunoHere]))
         , ("sign-deposit", depositing)
         , ("see", seeing [(annaHere, annaEvents), (brunoHere, brunoEvents)] 5)
@@ -391,7 +391,7 @@ main = hspec $ do
     carlaEvents = [ok "event" (identified carla "cc" (String group))]
     genesis =
         signAs [ok "event" founderAsked] 1000 Null $
-            object ["t" .= ("genesis" :: Text), "config" .= rules]
+            object ["t" .= ("genesis" :: Text), "config" .= rules, "server" .= ("D" <> T.replicate 43 "A")]
     genesisDigest = text (ok "signed" genesis)
     added =
         signAs [ok "event" founderAsked, ok "event" genesis] 2000 (object ["group" .= group, "head" .= genesisDigest]) $
@@ -401,7 +401,7 @@ main = hspec $ do
     -- Then Anna, the only admin, proposes to move and approves
     proposed =
         signAs annaEvents 3000 (object ["group" .= group, "head" .= addDigest]) $
-            object ["t" .= ("propose" :: Text), "mutation" .= object ["t" .= ("move" :: Text), "to" .= ("gas.example.org" :: Text)]]
+            object ["t" .= ("propose" :: Text), "mutation" .= object ["t" .= ("move" :: Text), "to" .= ("gas.example.org" :: Text), "key" .= ("D" <> T.replicate 43 "A")]]
     proposedDigest = text (ok "signed" proposed)
     approved =
         signAs (annaEvents <> [ok "event" proposed]) 3001 (object ["group" .= group, "head" .= proposedDigest]) $

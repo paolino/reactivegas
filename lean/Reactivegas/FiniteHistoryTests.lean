@@ -75,7 +75,7 @@ def fhRecord :
 
 def fhEvents : List (Ident × Payload) :=
   let app := Fixtures.app
-  [ (1, .genesis Fixtures.config)
+  [ (1, .genesis Fixtures.config Fixtures.server)
   , (1, .add 2)
   , (1, app (.openPurchase 1))
   , (1, app (.openPurchase 1))

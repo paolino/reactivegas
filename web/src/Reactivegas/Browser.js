@@ -5,7 +5,8 @@
 // kilobytes a second.
 const SILENCE = 60000;
 export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
-  const headers = { "Content-Type": "application/json" };
+  // named only of what is sent: another server answers a plain question alone
+  const headers = body === "" ? {} : { "Content-Type": "application/json" };
   if (session !== "") headers.Authorization = "Bearer " + session;
   const silent = new AbortController();
   let timer;
@@ -14,6 +15,7 @@ export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (
     timer = setTimeout(() => silent.abort(new Error("no answer in time")), ms);
   };
   wait(SILENCE + body.length / 2);
+
   fetch(url, {
     method,
     headers,

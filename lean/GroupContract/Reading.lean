@@ -64,7 +64,7 @@ def opened (integration : Integration AppState AppEvent AppError)
 def versionAt (integration : Integration AppState AppEvent AppError)
     (before : List Action) (action : Action) : Nat :=
   match action.payload with
-  | .genesis settings => settings.rules
+  | .genesis settings _ => settings.rules
   | _ => (Sovereign.advance (groupOf integration before)
       action.time).1.config.rules
 

@@ -11,7 +11,7 @@ module Main (main) where
 
 import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, bracketOnError, finally, try)
-import Control.Monad (replicateM, replicateM_, when)
+import Control.Monad (replicateM, replicateM_, void, when)
 import Data.Aeson (Value, decode, decodeFileStrict, withObject, (.:))
 import Data.Aeson.Types (parseEither)
 import Data.ByteString.Char8 qualified as B
@@ -1046,6 +1046,11 @@ main = hspec $
                     out `shouldSatisfy` ("12.00" `isInfixOf`)
                     err `shouldSatisfy` ("2 actions, the first signed on " `isInfixOf`)
                     err `shouldSatisfy` ("reactivegas group go-on" `isInfixOf`)
+                    -- the server had signed what it lost: the proof is in a file
+                    err `shouldSatisfy` ("the server had signed that the group had " `isInfixOf`)
+                    let proof = last (words err)
+                    written <- readFile proof
+                    written `shouldSatisfy` (\t -> all (`isInfixOf` t) ["signedBefore", "kelgroups last", "actionsShownNow"])
                     _ <- warned "bruno" ["money", "history"]
                     says w "bruno" ["group", "list"] "you had seen actions it no longer has"
                     -- who had not seen them is not alarmed
@@ -1133,6 +1138,36 @@ main = hspec $
                     readMVar firsts >>= swapMVar stale >>= (`shouldBe` Map.empty)
                     says w "bruno" ["group", "show"] "14.00"
                     readMVar stale >>= (`shouldBe` Map.empty)
+
+        it "keeps the word of a server that signs an action and does not show it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            shown <- newMVar Map.empty
+            hiding <- newMVar False
+            manager <- Http.newManager Http.defaultManagerSettings
+            -- shows the group as it was before the first action it took
+            let app req respond = do
+                    sent <- strictRequestBody req
+                    let path = rawPathInfo req
+                        read' = requestMethod req == "GET" && "/groups/" `B.isPrefixOf` path
+                    to <- Http.parseRequest (address w <> B.unpack path)
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
+                    when (path == "/actions") . void $ swapMVar hiding True
+                    hidden <- readMVar hiding
+                    when (read' && not hidden) . modifyMVar_ shown $ pure . Map.insert path (Http.responseBody r)
+                    old <- if hidden && read' then Map.lookup path <$> readMVar shown else pure Nothing
+                    respond (responseLBS (Http.responseStatus r) [] (fromMaybe (Http.responseBody r) old))
+            standing (spare w) app $ \there ->
+                movedTo w "anna" there $ do
+                    () <$ output w "anna" ["group", "show"]
+                    (code, _, err) <- command w "anna" ["money", "deposit", "bruno", "12"]
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` ("The server signed that it recorded this, and shows the group without it." `isInfixOf`)
+                    written <- readFile (T.unpack (T.takeWhile (/= '\n') (snd (T.breakOnEnd "is in " (T.pack err)))))
+                    written `shouldSatisfy` ("kelgroups last" `isInfixOf`)
+                    -- it is still missing for the next command
+                    refuses w "anna" ["money", "deposit", "bruno", "1"] "The server no longer has actions you have seen"
+            -- and is there again once the server shows it
+            says w "anna" ["group", "show"] "12.00"
 
         it "forgets what was seen of a group one leaves" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -2279,6 +2314,15 @@ main = hspec $
                 says w who (["group", "follow"] <> serverOf w) "You go on with this group"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "bruno" ["group", "show"] "8.00"
+            -- it signs with a key of its own, until the admins accept it
+            says w "bruno" ["group", "show"] "This server signs with a key the group has not accepted"
+            says w "anna" ["group", "accept-server"] "Proposed and approved."
+            after <- output w "bruno" ["group", "show"]
+            after `shouldNotSatisfy` ("This server signs" `isInfixOf`)
+            says w "anna" ["group", "accept-server"] "accepts the key of this server already"
+            -- who moves it to a server that does not answer gives its key
+            refuses w "anna" ["group", "move", "http://127.0.0.1:1"] "give it with --key KEY"
+            refuses w "anna" ["group", "move", "http://127.0.0.1:1", "--key", "D"] "44 characters"
 
         it "goes back to a server it had left, and on from server to server" $
             withServer $ \w -> withServer $ \second -> withServer $ \third -> do

@@ -7,24 +7,25 @@ Available settings:
   switch: -h|--help
 
 Available commands:
-  show           Members, money, purchases and open decisions                    
-  list           Your groups on the server, and where you are a member           
-  create         Start a group with you as its first admin                       
-  use            Choose the group you work in, among yours                       
-  name           Give the group you work in a name that only you see             
-  add            Add a member who sent you a request (any admin)                 
-  remove         Propose to remove a member (admins vote)                        
-  make-admin     Propose to make a member an admin (admins vote)                 
-  unmake-admin   Propose to end an admin's role (admins vote)                    
-  choose-admin   Propose a new admin when every admin is silent (members vote)   
-  change-rules   Propose new majority, silence and waiting times (admins vote)   
-  approve        Approve another admin's proposal (your own if alone)            
-  present        Sign that you are still taking part                             
-  leave          Leave the group: your account goes to the common fund           
-  go-on          Sign again after the server lost actions you had seen           
-  download       Write the whole group to a file, to start it again on any server
-  move           Propose to move the group to another server (admins vote)       
-  follow         Go on with the group on the server it moved to                  
+  show            Members, money, purchases and open decisions                    
+  list            Your groups on the server, and where you are a member           
+  create          Start a group with you as its first admin                       
+  use             Choose the group you work in, among yours                       
+  name            Give the group you work in a name that only you see             
+  add             Add a member who sent you a request (any admin)                 
+  remove          Propose to remove a member (admins vote)                        
+  make-admin      Propose to make a member an admin (admins vote)                 
+  unmake-admin    Propose to end an admin's role (admins vote)                    
+  choose-admin    Propose a new admin when every admin is silent (members vote)   
+  change-rules    Propose new majority, silence and waiting times (admins vote)   
+  approve         Approve another admin's proposal (your own if alone)            
+  present         Sign that you are still taking part                             
+  leave           Leave the group: your account goes to the common fund           
+  go-on           Sign again after the server lost actions you had seen           
+  download        Write the whole group to a file, to start it again on any server
+  move            Propose to move the group to another server (admins vote)       
+  accept-server   Propose to accept the key this server signs with (admins vote)  
+  follow          Go on with the group on the server it moved to                  
 
 Examples:
   reactivegas group list
@@ -46,5 +47,6 @@ Examples:
   reactivegas group go-on
   reactivegas group download choir.group
   reactivegas group move https://gas.example.org
+  reactivegas group accept-server
   reactivegas group follow
   reactivegas group follow --server https://gas.example.org --copy choir.group

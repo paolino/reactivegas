@@ -33,6 +33,7 @@
   supply,
   naming,
   elsewhere,
+  gone,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -69,11 +70,88 @@ let
     const supply = eval(fs.readFileSync("${supply}", "utf8"));
     const naming = eval(fs.readFileSync("${naming}", "utf8"));
     const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
+    const gone = eval(fs.readFileSync("${gone}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
       execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
         "--home", folder + "/" + who, ...args]).toString();
+    // a server for one journey, which can stop it
+    const serving = async (name) => {
+      const port = await new Promise((done) => {
+        const free = require("net").createServer().listen(0, "127.0.0.1", () => {
+          const { port } = free.address();
+          free.close(() => done(port));
+        });
+      });
+      const url = "http://127.0.0.1:" + port + "/";
+      let server;
+      const start = async () => {
+        fs.mkdirSync(folder + "/" + name, { recursive: true });
+        server = require("child_process").spawn(program,
+          ["serve", "--port", String(port), "--data", folder + "/" + name + "/group.db"], { stdio: "ignore" });
+        server.unref();
+        for (let tries = 0; ; tries++) {
+          try {
+            return await fetch(url);
+          } catch (e) {
+            if (tries === 100) throw e;
+            await new Promise((done) => setTimeout(done, 100));
+          }
+        }
+      };
+      const stop = () => new Promise((done) => server.once("exit", done).kill("SIGKILL"));
+      process.on("exit", () => server.kill("SIGKILL"));
+      await start();
+      return {
+        url,
+        start,
+        stop,
+        // it takes every request, and answers none until it goes on
+        freeze: () => server.kill("SIGSTOP"),
+        goOn: () => server.kill("SIGCONT"),
+        // while it is stopped, what stands before it answers in its place
+        instead: (status) => new Promise((done) => {
+          const other = require("http").createServer((asked, answer) => {
+            answer.writeHead(status, { "content-type": "text/plain" }).end("nothing here");
+          }).listen(port, "127.0.0.1", () => done(() => new Promise((gone) => {
+            other.close(gone);
+            other.closeAllConnections();
+          })));
+        }),
+        // while it is stopped, its address gives the page of another release,
+        // without the files named, and nothing of any group
+        released: (release, ...without) => new Promise((done) => {
+          const web = require("path").dirname(require("path").dirname(fs.realpathSync(program))) + "/share/reactivegas/web";
+          const own = /name="release" content="([^"]*)/.exec(fs.readFileSync(web + "/index.html"))[1];
+          const other = require("http").createServer((asked, answer) => {
+            const file = asked.url.split("?")[0].slice(1) || "index.html";
+            if (without.includes(file) || !fs.existsSync(web + "/" + file)) return answer.writeHead(502).end("nothing here");
+            const text = fs.readFileSync(web + "/" + file);
+            const type = { js: "text/javascript", css: "text/css", html: "text/html", wasm: "application/wasm" }[file.split(".").pop()] ?? "text/plain";
+            answer.writeHead(200, { "content-type": type, "cache-control": "no-cache" })
+              .end(["index.html", "rules.js"].includes(file) ? text.toString().replaceAll(own, release) : text);
+          }).listen(port, "127.0.0.1", () => done(() => new Promise((gone) => {
+            other.close(gone);
+            other.closeAllConnections();
+          })));
+        }),
+        // while it is stopped: put its files aside under a name, put them back,
+        // have none, or have another server started from the file of the group
+        aside: (as) => fs.cpSync(folder + "/" + name, folder + "/" + name + "-" + as, { recursive: true }),
+        back: (as) => {
+          fs.rmSync(folder + "/" + name, { recursive: true });
+          fs.cpSync(folder + "/" + name + "-" + as, folder + "/" + name, { recursive: true });
+        },
+        empty: () => fs.rmSync(folder + "/" + name, { recursive: true }),
+        another: async (copy) => {
+          fs.rmSync(folder + "/" + name, { recursive: true });
+          await start();
+          fs.writeFileSync(folder + "/" + name + "/copy.json", JSON.stringify(copy));
+          execFileSync(program, ["recover", folder + "/" + name + "/copy.json", "--data", folder + "/" + name + "/group.db", "--server", url]);
+        },
+      };
+    };
     const cli = (who, ...args) =>
       execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
     // The command line two minutes from now, to read what will have happened
@@ -119,8 +197,12 @@ let
         for (const code of ["en", "it"]) {
           browsers[code] = await playwright[engine].launch(engine === "chromium" ? { channel: "chromium" } : {});
           const newContext = browsers[code].newContext.bind(browsers[code]);
-          browsers[code].newContext = async ({ arriving = false, ...options } = {}) => {
+          browsers[code].newContext = async ({ arriving = false, lasting = false, ...options } = {}) => {
             const context = await newContext(options);
+            // Only the journey about a server that is gone keeps the page: the
+            // others answer some of its requests themselves
+            if (!lasting) await context.addInitScript(() =>
+              Object.defineProperty(navigator, "serviceWorker", { value: undefined }));
             // A page looks for news by itself every so often. Only the journey
             // about that wants it: in the others news come when they are read
             if (!arriving) await context.addInitScript(() => {
@@ -170,13 +252,14 @@ let
             naming: async () => naming(await at(open), people, words),
             firststeps: async () => firststeps(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
+            gone: async () => gone(await at(open), await serving("gone-" + code), people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "locked", "asking",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the
@@ -220,7 +303,7 @@ pkgs.writeShellApplication {
       export LIBGL_ALWAYS_SOFTWARE=1
     fi
     port=''${1:-18099}
-    program=''${REACTIVEGAS:-reactivegas}
+    program=$(command -v "''${REACTIVEGAS:-reactivegas}")
     folder=$(mktemp -d)
     "$program" serve --port "$port" --data "$folder/group.db" &
     server=$!
