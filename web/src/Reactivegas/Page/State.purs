@@ -36,6 +36,7 @@ module Reactivegas.Page.State
   , signAmountShown
   , signShown
   , signUnless
+  , signWritten
   , start
   , stored
   , synced
@@ -55,7 +56,6 @@ import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_, maximum, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
-import Data.Traversable (for)
 import Data.Tuple (Tuple(..), snd)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect (Effect)
@@ -74,7 +74,7 @@ import Reactivegas.Invitation (Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Names, Purchase, Target, departure, readAmount)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Target, departure, readAmount)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -136,6 +136,12 @@ type State =
   , inputs :: Object String
   , chosen :: Maybe String
   , chosenGroup :: Maybe String
+  -- | The offers being written, by the producer each is of
+  , drafts :: Object Offered
+  -- | What each order being written costs, by its fields
+  , costs :: Object Number
+  -- | What to tell an AI that reads a price list, once the server gave it
+  , forAi :: Maybe String
   }
 
 -- | How a group is created on this server: by anybody, or by those who asked
@@ -198,7 +204,19 @@ data Action
   | Sign (Words -> String) Json
   | SignAmount (Words -> String) (Number -> Json) String
   | AskVote Still String Target
-  | OpenPurchase String
+  -- | Sign this, and when it is done empty these fields
+  | SignWritten (Array String) (Words -> String) Json
+  -- | So much of a good, in an order or a request: its fields, the goods, what
+  -- | they started from, and what was written
+  | Quantity String (Array Good) (Array Line) (Object String)
+  -- | One's order in this purchase, and the pledge for it if asked
+  | Order Purchase Boolean
+  -- | Read the pasted answer as an offer of this producer
+  | ReadOffer String
+  | AddGood String
+  | RemoveGood String String
+  | NoDraft String
+  | SignOffer String
   | Pay Purchase
   -- | Sign only if the group still says what the button showed
   | SignShown Still (Words -> String) Json
@@ -286,6 +304,17 @@ signAmountShown still done make key = do
     Just v -> do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
       signShown still done (make v)
+
+-- | Sign what these fields say. Done, they are emptied for the next one; what is
+-- | refused stays, to be changed, and so does what was typed meanwhile.
+signWritten :: forall o m. MonadAff m => Array String -> (Words -> String) -> Json -> Handler o m
+signWritten keys done payload = do
+  before <- H.gets _.inputs
+  sign done payload
+  after <- H.get
+  let same key = Object.lookup key before == Object.lookup key after.inputs
+  when (isNothing after.trouble) $
+    H.modify_ \s -> s { inputs = Array.foldl (flip Object.delete) s.inputs (Array.filter same keys) }
 
 copy :: forall o m. MonadAff m => (Words -> String) -> String -> Handler o m
 copy what text = do
@@ -442,7 +471,7 @@ chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
   -- whom to be recognised by was chosen for the group left
-  H.modify_ \s -> s { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)

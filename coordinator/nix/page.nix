@@ -3,6 +3,7 @@
   pkgs,
   web,
   rules,
+  offerSkill,
 }:
 let
   lock = builtins.fromJSON (builtins.readFile (web + "/spago.lock"));
@@ -57,4 +58,6 @@ pkgs.runCommand "reactivegas-page"
     # the words alone, for the browser tests
     esbuild --bundle output/Reactivegas.Languages/index.js --outfile=$out/words.js --format=esm
     cp -r ${web}/static/* ${rules}/rules.wasm $out/
+    # what to tell an AI that reads a price list is the skill, without its heading
+    awk 'f>=2{if(n++||$0!="")print} /^---$/{f++}' ${offerSkill} > $out/offer-for-ai.txt
   ''

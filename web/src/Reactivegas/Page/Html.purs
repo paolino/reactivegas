@@ -15,6 +15,7 @@ module Reactivegas.Page.Html
   , note
   , offered
   , password
+  , pick
   , reading
   , row
   , shownAmountButton
@@ -160,6 +161,16 @@ lacking w = case _ of
   NobodyElse -> w.missing.nobodyElse
   NothingHeld -> w.missing.nothingHeld
 
+-- | One of these, with nothing chosen in advance: what comes first says so.
+pick :: forall m. State -> String -> String -> String -> Array { value :: String, label :: String } -> Html m
+pick st key label first options = HH.label_
+  [ HH.span_ [ HH.text label ]
+  , HH.select [ HP.name key, HE.onValueChange (Type key) ]
+      ( Array.cons (HH.option [ HP.value "" ] [ HH.text first ])
+          (map (\o -> HH.option [ HP.value o.value, HP.selected (typed st key == o.value) ] [ HH.text o.label ]) options)
+      )
+  ]
+
 -- | What is written in this field.
 typed :: State -> String -> String
 typed st key = fromMaybe "" (Object.lookup key st.inputs)
@@ -182,7 +193,7 @@ voters { words: w, name } = case _ of
 
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
-reading { words: w, name } = { code: w.code, words: w.past, amount: w.amount, name }
+reading { words: w, name } = { code: w.code, words: w.past, amount: w.amount, name, from: w.supply.from }
 
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m

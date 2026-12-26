@@ -159,7 +159,7 @@ import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
-import Reactivegas.Supply (Offer (Offer), noTerms, orderCost)
+import Reactivegas.Supply (Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
 import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, parseOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
@@ -579,6 +579,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
                , "supply" .= encodeSupply supply
+               , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll poll | p <- producers supply, Just poll <- [producerPoll p]]
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
@@ -588,6 +589,12 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                ]
   where
     past = Movements.historyFrom steps
+    openPoll poll =
+        let who = counted (viewOf g) poll
+         in object
+                [ "missing" .= max 0 (needed (viewOf g) poll - length (pollYes poll))
+                , "toVote" .= filter (`notElem` pollYes poll <> pollNo poll) who
+                ]
     short Lacking{missing, toVote, uncounted, shortfall} =
         object
             [ "missing" .= missing

@@ -27,15 +27,18 @@ module Reactivegas.SupplyJson (
     largestName,
     largestText,
     mostGoods,
+    largestGoods,
 ) where
 
 import Control.Monad (unless, when)
-import Data.Aeson (Object, ToJSON (toJSON), Value (Object, String), object, withObject, (.:), (.:?), (.=))
+import Data.Aeson (Object, ToJSON (toJSON), Value (Object, String), encode, object, withObject, (.:), (.:?), (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (Pair, Parser, parseEither)
+import Data.ByteString.Lazy qualified as LB
 import Data.Char (isControl, isDigit)
 import Data.Functor (($>))
+import Data.Int (Int64)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Reactivegas.Buying (Event (..))
@@ -164,6 +167,13 @@ largestName, largestText, mostGoods :: Int
 largestName = 80
 largestText = 2000
 mostGoods = 600
+
+{- | The bytes all the goods of an offer can take. Locked they grow by a third,
+and with what else is signed they still fit in what a server takes of one
+action, 262144 bytes.
+-}
+largestGoods :: Int64
+largestGoods = 180_000
 
 -- | What names something: one line, without spaces around it.
 name :: Object -> Text -> Parser Text
@@ -297,6 +307,7 @@ goodsOf :: Object -> Parser [Good]
 goodsOf o = do
     gs <- o .: "goods"
     when (length gs > mostGoods) $ fail "goods: too many"
+    when (LB.length (encode gs) > largestGoods) $ fail "goods: too much text"
     traverse parseGood gs
 
 -- | An object without a tag: these fields, some that can be left out, no other.

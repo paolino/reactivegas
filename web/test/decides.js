@@ -47,6 +47,7 @@ async (page, past, cli, people, T, E) => {
   const q = "decides-q-" + T.code;
   past(q, "join", "--server", url);
   const hushed = last(past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
+  past(q, "producer", "propose", "Cascina", "Cheese and jam");
   const founder = past(q, "whoami").trim();
   const early = await person("early"), member = await person("member"), idler = await person("idler");
   for (const w of [early, member, idler]) await ask(w, `${url}#group=${hushed}`);

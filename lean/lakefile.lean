@@ -9,7 +9,7 @@ package reactivegas where
 -- The membership model: kelgroups at a pinned revision, resolved to an exact
 -- commit by the committed lake-manifest.json. It is imported, never copied.
 require kelgroups from git
-  "https://github.com/paolino/kelgroups" @ "94ebf4f66834cc8ecad4606cf1dc5c45dc951a9c" / "lean"
+  "https://github.com/paolino/kelgroups" @ "1170d8d51da5486172a0287cef7996b7db41ba23" / "lean"
 
 @[default_target]
 lean_lib Reactivegas where
