@@ -303,11 +303,12 @@ theorem history_of_reachable {s : Sovereign.State}
 
 /-- A server that neither serves a group nor waits for it does not come to wait
 for it by being asked anything but to take a copy of it. -/
-private theorem stays_not_waiting {w : Sovereign.Server} {gid : GroupId}
-    (moved : w.serves C integration.skew gid = false)
+private theorem stays_not_waiting {skew : Nat} {judge : Sovereign.Judge}
+    {w : Sovereign.Server} {gid : GroupId}
+    (moved : w.serves C skew gid = false)
     (notWaiting : w.waits gid = none) (request : Sovereign.Request)
     (notStarted : ∀ now here copy, request ≠ .start now here gid copy) :
-    (w.step C integration.skew serverJudge request).waits gid = none := by
+    (w.step C skew judge request).waits gid = none := by
   cases request with
   | host e => exact notWaiting
   | rotate r =>
@@ -329,7 +330,7 @@ private theorem stays_not_waiting {w : Sovereign.Server} {gid : GroupId}
       rintro rfl
       exact notStarted now here copy rfl
     simp only [Sovereign.Server.step]
-    cases given : w.start C integration.skew serverJudge now here started copy with
+    cases given : w.start C skew judge now here started copy with
     | none => exact notWaiting
     | some after =>
       have waits := (Sovereign.start_some C given).2.2.2.2.2.2.1
