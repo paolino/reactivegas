@@ -80,6 +80,7 @@ import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Reading (Seen (latest), seeGroup, unreadable)
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.ServerWord (Signed (..))
+import Reactivegas.Whole (placeOf)
 
 data Server = Server
     { manager :: Manager
@@ -131,7 +132,8 @@ request Server{manager, base} session path body = do
     pure $ case answer of
         Left e -> Left (Unreachable (base <> ": " <> whyNot e))
         Right res
-            | statusCode (responseStatus res) == 200 -> Right (responseBody res)
+            -- 202: a group taken from its copy that waits for its admins
+            | statusCode (responseStatus res) `elem` [200, 202] -> Right (responseBody res)
             | Right (Refusal name detail) <- eitherDecode (responseBody res) ->
                 Left (Refused name detail)
             | otherwise -> Left $ case statusCode (responseStatus res) of
@@ -247,7 +249,7 @@ and whom an admin is letting in.
 historyIn :: Session -> Text -> Text -> IO (Either Problem MemberKel)
 historyIn session gid who = historyAt session ("/groups/" <> gid <> "/kel/" <> who) who
 
-data Index = Index Text [Text] (Maybe Text) (Maybe Said)
+data Index = Index Text [Text] (Maybe Text) (Maybe Text) (Maybe Said)
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
@@ -255,6 +257,7 @@ instance FromJSON Index where
             <$> o .: "head"
             <*> (o .: "kels" >>= traverse (.: "prefix"))
             <*> o .:? "movedTo"
+            <*> o .:? "waits"
             <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
 
 newtype Key = Key ServerKey
@@ -271,19 +274,20 @@ fetchServerKey at = do
 
 {- | A group and its money, read by one of its members and rebuilt from the
 histories of everyone who is or was in it, with those histories, the last action, the address it has moved
-to: the one its admins voted, if the server says that it is no longer there, and what the server signs of it.
+to: the one its admins voted, if the server says that it is no longer there, the address it waits for its
+admins at, and what the server signs of it.
 -}
 fetchGroup ::
     Session ->
     Reader ->
     Integer ->
     Text ->
-    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Maybe Said, Seen))
+    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Maybe Address, Maybe Said, Seen))
 fetchGroup session@Session{server, token} me now gid = do
     answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
-        Right (Index headDigest prefixes moved said) -> do
+        Right (Index headDigest prefixes moved waits said) -> do
             fetched <-
                 traverse
                     (historyIn session gid)
@@ -295,7 +299,8 @@ fetchGroup session@Session{server, token} me now gid = do
                 let voted = place (latest seen)
                 unless (isNothing moved || moved == fmap addressText voted) $
                     believe (Left "it says that the group has moved where its admins did not vote")
-                pure (known, headDigest, voted <* moved, said, seen)
+                there <- traverse (either (believe . Left . T.unpack) Right . placeOf) waits
+                pure (known, headDigest, voted <* moved, there, said, seen)
   where
     notRead e = case e of
         Reading.NotBelievable _ -> NotBelievable (unreadable e)
@@ -389,9 +394,20 @@ downloadGroup :: Session -> Text -> IO (Either Problem ByteString)
 downloadGroup Session{server, token} gid =
     request server (Just token) ("/groups/" <> gid <> "/copy") Nothing
 
--- | Ask a server to go on with a group from its copy.
-startHere :: Server -> Text -> ByteString -> IO (Either Problem ())
-startHere at gid body = fmap (const ()) <$> request at Nothing ("/groups?group=" <> gid) (Just body)
+-- | What a server says of a group it has taken: where it waits, if it does.
+newtype Taken = Taken (Maybe Text)
+
+instance FromJSON Taken where
+    parseJSON = withObject "taken" $ \o -> Taken <$> o .:? "waits"
+
+{- | Ask a server to go on with a group from its copy. A copy that the
+admins did not move there is taken too: the group then waits at the address
+returned for its admins to say that it goes on there.
+-}
+startHere :: Server -> Text -> ByteString -> IO (Either Problem (Maybe Text))
+startHere at gid body = do
+    answer <- request at Nothing ("/groups?group=" <> gid) (Just body)
+    pure $ answer >>= believe . eitherDecode >>= \(Taken waits) -> Right waits
 
 post :: Server -> Text -> SignedEvent -> IO (Either Problem ())
 post at path event = fmap (const ()) <$> answered at path event

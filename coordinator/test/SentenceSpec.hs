@@ -43,7 +43,12 @@ spec = describe "what is said of a refusal" $ do
     -- letter small; two of the group's carry another refusal and take its name
     it "has a sentence for every refusal of a group action" $ do
         let carriers = ["KelRefused", "ApplicationRefused"]
-        said [byName c | c <- constructors (Proxy :: Proxy Group.GroupRefusal), c `notElem` carriers]
+        -- and two are sent under other names
+        let sentAs = \case
+                "WaitingFor" -> "waitingForAdmins"
+                "ServedHere" -> "groupIsHere"
+                c -> byName c
+        said [sentAs c | c <- constructors (Proxy :: Proxy Group.GroupRefusal), c `notElem` carriers]
 
     -- One of these is sent under the name of the group's refusal it stands for
     it "has a sentence for every refusal of an identity's history" $

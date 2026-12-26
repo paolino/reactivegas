@@ -122,7 +122,12 @@ data GroupCommand
     | DownloadGroup FilePath
     | Move Text (Maybe Text)
     | AcceptServer
-    | Follow (Maybe Text) (Maybe FilePath)
+    | -- | Even where actions seen are not there
+      Follow (Maybe Text) (Maybe FilePath) Bool
+    | -- | The copy of a group, and the server to give it to
+      Start FilePath Text
+    | -- | Where the group waits, if not where one's identity is kept
+      Come (Maybe Text)
     deriving stock (Show)
 
 data MoneyCommand
@@ -429,6 +434,27 @@ groupParser =
                         , option
                         , long "copy"
                         , metavar "FILE"
+                        ]
+                    )
+                <*> setting
+                    [ help "Go on even where actions you have seen are not there"
+                    , switch True
+                    , long "anyway"
+                    , value False
+                    ]
+        , command "start" "Start a group again from its file, on a server where its admins then say it goes on" $
+            Start
+                <$> file "The file written by group download"
+                <*> serverSetting
+        , command "come" "Say, as an admin, that the group goes on at the server where it waits" $
+            Come
+                <$> optional
+                    ( setting
+                        [ help "Where the group waits (default: where your identity is kept)"
+                        , reader (T.dropWhileEnd (== '/') <$> str)
+                        , option
+                        , long "server"
+                        , metavar "URL"
                         ]
                     )
         ]

@@ -28,6 +28,7 @@ import Data.ByteString.Lazy (ByteString)
 import Data.List (isSuffixOf)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, listToMaybe)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Address (Address, address, addressText)
@@ -90,7 +91,7 @@ checked now body = do
     latest <- maybe (Left Unreadable) (Right . fst) (listToMaybe (reverse places))
     pure Checked{copy, state, latest, places}
   where
-    nobody = Hosted Map.empty Map.empty Map.empty
+    nobody = Hosted Map.empty Map.empty Map.empty Map.empty Set.empty
 
 -- | Whether a copy has an action, by its digest.
 holds :: Text -> Checked -> Bool

@@ -28,6 +28,10 @@ module Reactivegas.Reading (
     stoppedBy,
     unreadable,
 
+    -- * A group that waits for its admins
+    signedUpTo,
+    saidToCome,
+
     -- * What a member has seen
     Actions,
     actionsOf,
@@ -57,15 +61,18 @@ import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
+import KelGroups.Address (Address)
 import KelGroups.Group (
     Action (locking, payload, signer),
     Chain,
+    Coming (comeTo, comer),
     Config (rulesVersion),
-    Group (config, lastTime),
+    Group (coming, config, groupRoster, lastTime),
     GroupRefusal (UnknownRecipe),
     Locking (content),
     Move (..),
-    Payload (Add, App, Genesis, Present),
+    Payload (Add, App, Come, Genesis, Present),
+    Roster (admins),
     actionAnchor,
     actionDigest,
     chainActions,
@@ -175,6 +182,23 @@ data NotCounted = NotCounted
     , at :: Integer
     , why :: Why
     }
+
+{- | When the last action before any admin said that the group comes
+somewhere else was signed: how old what is carried there is.
+-}
+signedUpTo :: Seen -> Integer
+signedUpTo Seen{chain} =
+    maximum (0 : [moveTime (moveOf a) | a <- chainActions chain, not (comes (payload a))])
+  where
+    comes Come{} = True
+    comes _ = False
+
+{- | The admins of a group that waits at an address who have said that it
+goes on there.
+-}
+saidToCome :: Group -> Address -> [Text]
+saidToCome g there =
+    [x | x <- admins (groupRoster g), any (\c -> comer c == x && comeTo c == there) (coming g)]
 
 {- | What a member has seen of a group: every action, by digest, and when
 it was signed. Oldest first.

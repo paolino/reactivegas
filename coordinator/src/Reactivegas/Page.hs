@@ -518,7 +518,8 @@ parse = withObject "question" $ \o -> do
             BadLine _ -> "badLine"
             CopyAhead -> "copyAhead"
             NotMovedHere _ -> "notMovedHere"
-            MovedToAnotherKey _ -> "movedToAnotherKey"
+            SignedToComeHere -> "signedToComeHere"
+            LacksRecorded -> "lacksRecorded"
     because name = Trouble name (sentenceFor name "")
     gone proven Missing{missingSince, missingCount} =
         object
