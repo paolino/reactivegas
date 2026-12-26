@@ -9,8 +9,6 @@ module Reactivegas.Past.Words
 
 import Prelude
 
-import Data.Array (length)
-import Data.String (joinWith)
 
 type Words =
   { title :: String
@@ -47,7 +45,7 @@ type Words =
   , whenNotAdmin :: String -> String
   , returned :: String -> String -> String
   , toFund :: String -> String -> String
-  , strangers :: Array String -> String
+  , strangers :: Boolean -> String -> String
   }
 
 en :: Words
@@ -86,7 +84,7 @@ en =
   , whenNotAdmin: \buyer -> "cancelled when " <> buyer <> " stopped being an admin"
   , returned: \name amount -> name <> ": " <> amount <> " returned"
   , toFund: \name amount -> name <> ": " <> amount <> " to the common fund"
-  , strangers: \names -> "; pledged by " <> joinWith " and " names <> (if length names == 1 then ", who is not a member" else ", who are not members")
+  , strangers: \many names -> "; pledged by " <> names <> (if many then ", who are not members" else ", who is not a member")
   }
 
 it :: Words
@@ -125,5 +123,5 @@ it =
   , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
   , returned: \name amount -> name <> ": " <> amount <> " restituiti"
   , toFund: \name amount -> name <> ": " <> amount <> " alla cassa comune"
-  , strangers: \names -> "; l'impegno era di " <> joinWith " e " names <> (if length names == 1 then ", che non è tra i membri" else ", che non sono tra i membri")
+  , strangers: \many names -> if many then "; gli impegni erano di " <> names <> ", che non sono tra i membri" else "; l'impegno era di " <> names <> ", che non è tra i membri"
   }

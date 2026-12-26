@@ -16,6 +16,7 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (sum)
 import Data.Maybe (Maybe(..), fromMaybe)
+import Data.String (joinWith)
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
@@ -99,7 +100,8 @@ rowsOf r account all = Array.reverse all >>= \m ->
   where
   -- the line of the common fund says whose pledges it took
   ofStrangers m line
-    | line == "comune" && not (Array.null m.strangers) = r.words.strangers (map r.name m.strangers)
+    | line == "comune" && not (Array.null m.strangers) =
+        r.words.strangers (Array.length m.strangers > 1) (joinWith ", " (map r.name m.strangers))
     | otherwise = ""
 
 happened :: Reading -> Movement -> String
