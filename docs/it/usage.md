@@ -840,10 +840,18 @@ Si usa quello che è membro. Se non lo è nessuno, si usa quello che il server c
 e quello che non ci è mai arrivato non viene mandato, anche dopo che tutti e due sono
 passati per un file o per una copia.
 
+Una chiave sostituita altrove viene detta per prima: se nessuna identità è membro e
+una ha una chiave vecchia, è questo che ti viene detto, e non ti viene proposta la
+richiesta di un'altra. Sostituendo ancora la chiave, ti viene detto per quale gruppo
+non si è potuto.
+
 Se sono membri tutti e due, la pagina e i comandi lo dicono. Un responsabile può
 toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune
 quando il suo membro viene tolto, quindi il responsabile prima lo registra come
-restituito, e poi come ricevuto su quello che resta.
+restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un
+acquisto non è sul conto. Prima, aspetta che i suoi acquisti siano pagati o
+annullati, oppure che il referente ritiri gli impegni: **Rifiuta** quelli in attesa, o
+porta a 0 quelli accettati.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un

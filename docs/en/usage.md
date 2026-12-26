@@ -819,10 +819,16 @@ when one request never left it and you asked again elsewhere. The one that is a 
 is used. With none, the one the server knows is used, and the one that never reached it
 is not sent, also after both have travelled in a file or a copy.
 
+A key that was replaced elsewhere is said first: with no member among the identities
+and one of them on an old key, you are told that, and no request is offered for
+another. Replacing the key again says for which group it could not.
+
 If both are members, the page and the commands say so. An admin can take one out with
 `group remove`. What is on an account goes to the common fund when its member is
 removed, so the admin first records it as given back, and then as received on the one
-that stays.
+that stays. Money in a pledge is not on the account. Before that, wait until its
+purchases are paid or cancelled, or have the buyer take the pledges back: **Refuse** a
+waiting one, or change an accepted one to 0.
 
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the

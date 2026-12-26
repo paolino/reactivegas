@@ -222,7 +222,7 @@ newKey = do
     -- never sent, or gone from the waiting list, beside one of its group that
     -- the server takes: not a group left behind
     spare = Array.mapMaybe
-      (\(Tuple e r) -> if refusedKeys r && Array.elem e.group taking then Just e.identity else Nothing)
+      (\(Tuple e r) -> if notHere r && Array.elem e.group taking then Just e.identity else Nothing)
       answered
   if refusedHere && not some then failed Server.wrongKeys
   else liftAff (Carry.holder mine) >>= case _ of

@@ -462,7 +462,7 @@ refresh = do
     Nothing -> arrived
     -- it cannot be told whether one of them is a member: nothing is said of
     -- another one
-    Just _ | Just t <- untold -> do
+    Just _ | Just t <- untold, not (Groups.replaced t) -> do
       H.modify_ _ { outside = false }
       failed t
     Just entry -> do
@@ -531,7 +531,7 @@ arrived = do
     else liftAff (Groups.standings st.home.secrets theirs)
   case map (\(Tuple e _) -> e) (Array.head (Groups.ranked found)) <|> Array.head theirs of
     Nothing -> H.modify_ _ { loaded = Nothing, outside = false }
-    Just _ | Just t <- Groups.untold found -> do
+    Just _ | Just t <- Groups.untold found, not (Groups.replaced t) -> do
       H.modify_ _ { loaded = Nothing, outside = false }
       failed t
     Just here -> do

@@ -176,7 +176,45 @@ async (page, flood, people, T) => {
     const shown = await ivo.p.locator("main").innerText();
     const [one, other] = [ivo.id, ivosPhone.id].map((id) => id.slice(0, 10));
     check(shown.includes(T.group.twice(one)(other)) || shown.includes(T.group.twice(other)(one)), "not said");
+    const pledged = T.code === "en" ? "Money in a pledge is not on the account" : "denaro impegnato in un acquisto non è sul conto";
+    check(shown.includes(pledged), "nothing of pledges");
   });
+
+  // Asked twice and added once, and the key then replaced on the device that
+  // was added: the other one holds the old key beside an identity that waits
+  const lea = await person("lea");
+  const leasPhone = await restore("lea's phone", await save(lea));
+  const lists = /\/lists($|\/)/;
+  const cut = (route) => route.abort();
+  await lea.p.route(lists, cut);
+  await ask(lea, link);
+  const leas = await ask(leasPhone, link);
+  await add(anna, leas, T.adding.noIntroduction);
+  await again(leasPhone);
+  await leasPhone.p.route(lists, cut);
+  await lea.p.unroute(lists, cut);
+  await again(lea);
+  await card(leasPhone, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+  await press(leasPhone, T.identity.title, T.identity.replace);
+  await said(leasPhone, T.done.keyReplaced);
+  await again(lea);
+  await must("a key replaced elsewhere is not said before the request that waits", async () => {
+    await card(lea, T.moved.untakenTitle).getByText(T.moved.keyReplaced).waitFor({ timeout: 3000 });
+    check((await lea.p.getByRole("button", { name: T.groups.askAgain, exact: true }).count()) === 0, "the request is offered");
+    check((await card(lea, T.invite.waiting).count()) === 0, "a request is shown as waiting");
+    await press(lea, T.moved.untakenTitle, T.group.another);
+    check((await card(lea, T.groups.title).getByText(T.groups.notMember).count()) === 0, "listed as not a member");
+  });
+  await must("a new key is said to be everywhere when the member's was not replaced", async () => {
+    await again(lea);
+    if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.group.another);
+    await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await press(lea, T.identity.title, T.identity.replace);
+    await lea.p.getByRole("alert").getByText(T.refusals.notProven).waitFor({ timeout: 3000 });
+    check((await lea.p.getByRole("status").getByText(T.done.keyReplaced).count()) === 0, "said to be replaced everywhere");
+  });
+  forget("lea: ");
+  forget("lea's phone: ");
 
   await flood(anna.id);
 

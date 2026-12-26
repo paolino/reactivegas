@@ -6,6 +6,7 @@ module Reactivegas.Groups
   , moveKeys
   , rank
   , ranked
+  , replaced
   , standing
   , standings
   , sync
@@ -15,6 +16,7 @@ module Reactivegas.Groups
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, stringify)
 import Data.Argonaut.Encode ((:=), (~>))
 import Data.Array as Array
@@ -127,14 +129,20 @@ standing secrets entry =
     | t.error == wrongKeys.error && Home.unsent entry = Unsent
     | otherwise = Unknown t
 
--- | How much is said of somebody: a member; an identity the server knows; one
--- | it cannot be told about; one never sent.
+-- | How much is said of somebody: a member; an identity whose key was replaced
+-- | elsewhere; one the server knows; one it cannot be told about; one never
+-- | sent.
 rank :: Standing -> Int
 rank = case _ of
   Member -> 0
-  NotMember -> 1
-  Unknown _ -> 2
-  Unsent -> 3
+  Unknown t | replaced t -> 1
+  NotMember -> 2
+  Unknown _ -> 3
+  Unsent -> 4
+
+-- | The server says the key kept here was replaced.
+replaced :: Trouble -> Boolean
+replaced t = t.error == wrongKeys.error && t.detail == "olderKey"
 
 -- | Of several identities for one group, each with where it stands. A file does
 -- | not say which was never sent, so the server is asked of each.
@@ -145,15 +153,17 @@ standings secrets = traverse \entry -> Tuple entry <$> standing secrets entry
 ranked :: Array (Tuple Entry Standing) -> Array (Tuple Entry Standing)
 ranked = Array.sortWith (rank <<< snd)
 
--- | Where none of them is known to be a member, what kept it from telling. A
--- | refused key is an answer.
+-- | Where none of them is known to be a member, what keeps from going on with
+-- | another: the server not telling, or else a key replaced elsewhere. Any
+-- | other refused key is nothing against the others.
 untold :: Array (Tuple Entry Standing) -> Maybe Trouble
 untold found =
   if Array.any (snd >>> eq Member) found then Nothing
-  else Array.head (Array.mapMaybe (snd >>> trouble) found)
+  else Array.find (\t -> t.error /= wrongKeys.error) troubles <|> Array.find replaced troubles
   where
+  troubles = Array.mapMaybe (snd >>> trouble) found
   trouble = case _ of
-    Unknown t | t.error /= wrongKeys.error -> Just t
+    Unknown t -> Just t
     _ -> Nothing
 
 -- | The first of these identities that the server takes, signed in.
