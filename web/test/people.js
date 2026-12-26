@@ -63,7 +63,7 @@
     // refusals the page expects show here too, and what WebKit says of the rules
     // still being fetched by a worker when a page was left or loaded again
     p.on("console", (m) =>
-      m.type() === "error" && !/\/rules\.wasm due to access control checks\.$/.test(m.text()) && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
+      m.type() === "error" && !/\/rules\.wasm(\?release=\w+)? due to access control checks\.$/.test(m.text()) && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
     // WebKit also reports here whatever was still being read when a page was
     // left or loaded again, which nobody sees
     p.on("pageerror", (e) => / due to access control checks\.$/.test(e.message) || problems.push(name + ": " + e.message));
