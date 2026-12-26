@@ -372,13 +372,15 @@ askToJoin = do
       Right entry -> do
         home' <- reload
         liftAff (Groups.announced home'.secrets entry) >>= case _ of
+          -- Made by an older version, so no server takes it now: another one
+          Left t | t.error == "noQuantumKey" && Home.olderMade entry -> do
+            letGo entry
+            askToJoin
+            H.gets _.trouble >>= \trouble -> when (isNothing trouble) (say _.done.olderRequest)
           Left t -> do
             -- What the server refuses for its group is not kept: nothing
             -- would ever come of it
-            when (Home.unsent entry && Array.elem t.error [ "noGroupNamed", "movedAway" ]) do
-              liftEffect (Home.forget entry)
-              H.modify_ \s -> s { names = Object.delete entry.identity s.names }
-              H.gets _.names >>= keep "names" <<< encodeJson
+            when (Home.unsent entry && Array.elem t.error [ "noGroupNamed", "movedAway" ]) (letGo entry)
             refresh
             failed t
           Right _ -> do
@@ -394,6 +396,10 @@ askToJoin = do
               if isNothing (entry.pending >>= _.request) then const ""
               else _.done.requestReady
   where
+  letGo entry = do
+    liftEffect (Home.forget entry)
+    H.modify_ \s -> s { names = Object.delete entry.identity s.names }
+    H.gets _.names >>= keep "names" <<< encodeJson
   asking server home gid tag nonce introduce =
     vouching server home introduce >>>= \vouched ->
       ask

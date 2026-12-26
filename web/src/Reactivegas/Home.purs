@@ -14,6 +14,7 @@ module Reactivegas.Home
   , forget
   , here
   , keep
+  , olderMade
   , prefer
   , place
   , read
@@ -30,6 +31,8 @@ import Data.Array as Array
 import Data.Either (hush)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.String (Pattern(..))
+import Data.String as String
 import Data.Traversable (for_, traverse_)
 import Data.Tuple (Tuple(..), fst, snd)
 import Effect (Effect)
@@ -66,6 +69,11 @@ place e = { server: e.server, group: e.group, identity: e.identity, tag: e.tag }
 -- | An identity not known to have reached the server.
 unsent :: Entry -> Boolean
 unsent e = maybe false (not <<< _.sent) e.pending
+
+-- | An identity made by a version from before the second key: its first
+-- | event, kept here, has none, and no server takes it now.
+olderMade :: Entry -> Boolean
+olderMade e = maybe false (not <<< String.contains (Pattern "\"quantum\"") <<< _.event) e.pending
 
 -- | The entries on one server.
 here :: String -> Home -> Array Entry

@@ -501,6 +501,8 @@ en =
       , present: "You are counted again."
       , left: "You left the group."
       , requestReady: "Send your request to an admin of the group, who can add you with it."
+      , olderRequest: "The identity kept here for this group was made by an older version, so a new one was made: your identifier has changed. Send an admin the new request, not one from before."
+      , olderFounder: "The identity kept here to create a group was made by an older version, so a new one was made: your identifier has changed. If somebody has to allow you to create a group, send them the new one."
       , requestCopied: "Request copied."
       , downloaded: "The whole group is in a file."
       , started: "The group is here. Its members go on at this address, each with their identity."

@@ -738,14 +738,19 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       say done
 
 -- | The identity that would found a group here: the same one until it does,
--- | since a server that gives permissions gives them to it.
+-- | since a server that gives permissions gives them to it. One made by an
+-- | older version is replaced before anything is asked with it.
 founder :: forall o m. MonadAff m => H.HalogenM State Action () o m (Either Trouble Entry)
 founder = do
   home <- reload
   server <- H.gets _.server
   stored "founder" >>= case _ of
-    Just entry | entry.server == server -> pure (Right entry)
-    _ -> do
+    Just entry | entry.server == server && not (Home.olderMade entry) -> pure (Right entry)
+    before -> do
+      -- one made by an older version is taken by no server: it is let go
+      for_ (Array.filter Home.olderMade (Array.fromFoldable before)) \old -> do
+        liftEffect (Home.forget old)
+        say _.done.olderFounder
       tag <- liftEffect randomHex
       r <- liftAff $
         ask

@@ -541,6 +541,14 @@ askToJoin folder server gid introduce = do
         to <- connect server
         h <- known folder
         announce to (identity (held m)) (keysOf h m) (requestEvent asked) >>= \case
+            -- Made by an older version, so no server takes it now: another one
+            Left (Refused "noQuantumKey" _) | withoutSecondKey (requestEvent asked) -> do
+                _ <- keep folder (forget m)
+                T.putStrLn "The identity kept here for this group was made by an older version, so a new one was made: your identifier has changed. Send the admin the new request below, not one from before."
+                known folder >>= newAsking >>= sendAsking
+            answer -> taken (m, asked) answer
+    taken (m, asked) answer = do
+        case answer of
             -- What the server refuses for its group is not kept: nothing would
             -- ever come of it
             Left e@(Refused name _) | unsent m && name `elem` ["noGroupNamed", "movedAway"] -> do
@@ -1832,7 +1840,18 @@ create :: FilePath -> Home -> Rules -> IO ()
 create folder h0 rules = do
     let server = address h0
     h <- synced folder server
-    m <- case find (\m -> founding m && Locked.server (held m) == server) (mine h) of
+    kept <- case find (\m -> founding m && Locked.server (held m) == server) (mine h) of
+        -- Made by an older version: let go, unless this server knows it
+        Just m
+            | identity (held m) `elem` olderFounders (secrets h) (tag (held m)) ->
+                signedIn h m >>= \case
+                    Left (Refused "notProven" _) -> do
+                        _ <- keep folder (forget m)
+                        T.putStrLn "The identity kept here to create a group was made by an older version, so a new one was made: your identifier has changed. If somebody had to allow you to create a group, send them the new one."
+                        pure Nothing
+                    _ -> pure (Just m)
+        found -> pure found
+    m <- case kept of
         Just m -> pure m
         Nothing -> do
             tag <- random

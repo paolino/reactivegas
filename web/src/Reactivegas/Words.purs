@@ -533,6 +533,8 @@ type Words =
       , present :: String
       , left :: String
       , requestReady :: String
+      , olderRequest :: String
+      , olderFounder :: String
       , requestCopied :: String
       , downloaded :: String
       , started :: String

@@ -501,6 +501,8 @@ it =
       , present: "Conti di nuovo."
       , left: "Hai lasciato il gruppo."
       , requestReady: "Manda la tua richiesta a un responsabile del gruppo, che con essa può aggiungerti."
+      , olderRequest: "L'identità conservata qui per questo gruppo era di una versione precedente, perciò ne è stata creata una nuova: il tuo identificativo è cambiato. Manda a un responsabile la nuova richiesta, non una di prima."
+      , olderFounder: "L'identità conservata qui per creare un gruppo era di una versione precedente, perciò ne è stata creata una nuova: il tuo identificativo è cambiato. Se qualcuno deve permetterti di creare un gruppo, mandagli quello nuovo."
       , requestCopied: "Richiesta copiata."
       , downloaded: "Tutto il gruppo è in un file."
       , started: "Il gruppo è qui. I suoi membri continuano a questo indirizzo, ognuno con la sua identità."
