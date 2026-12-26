@@ -582,8 +582,8 @@ main = hspec $
         it "gives a pledge back to the common fund once its owner has left" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["money", "deposit", "carla", "20"] "deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
-            says w "anna" ["purchase", "open", "flour"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill"] "open for pledges"
             says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
             says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
             says w "carla" ["purchase", "pledge", "flour", "8"] "pledged"
@@ -614,8 +614,8 @@ main = hspec $
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["money", "deposit", "carla", "20"] "deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
-            says w "anna" ["purchase", "open", "flour"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill"] "open for pledges"
             says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
             says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
             says w "carla" ["purchase", "pledge", "flour", "8"] "pledged"
@@ -2999,7 +2999,7 @@ allOfThemOnOil w = do
     third <- proposalOf w "make elena"
     says w "bruno" ["group", "approve", third] "Approved."
     says w "anna" ["money", "deposit", "elena", "30"] "deposited"
-    says w "anna" ["purchase", "open", "oil"] "open for pledges"
+    says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
     says w "elena" ["purchase", "pledge", "oil", "20"] "pledged"
     says w "anna" ["purchase", "accept", "oil", "elena"] "accepted"
     says w "anna" ["purchase", "ask", "oil"] "can vote now"
