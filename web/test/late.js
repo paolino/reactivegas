@@ -288,8 +288,8 @@ async (page, people, T) => {
   // -- The page being opened: where one stands in each group ------------------
   await must("where one stands in each group moves the questions of a new group", async () => {
     // a long name, as a group may have: its line is full on a narrow phone
-    await card(anna, T.group.title).locator("input[name^=name-]").fill("The shared shop of the street");
-    await press(anna, T.group.title, T.members.save);
+    await card(anna, T.group.title).locator("input[name=group-name]").fill("The shared shop of the street");
+    await press(anna, T.group.title, T.groups.sayName);
     await anna.p.setViewportSize({ width: 320, height: 700 });
     await press(anna, T.group.leaveTitle, T.group.another);
     await anna.p.reload();
