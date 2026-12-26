@@ -55,8 +55,8 @@ import KelGroups.Replay (lineOf)
 import KelGroups.Said (Answer (Last), Said (saidText), say)
 import KelGroups.ServerKey (ServerSigner, signerFrom, signerKey)
 import KelGroups.Vote.Types (Ballot (..))
-import Keri.Event qualified as Keri
 import Keri.Event (InceptionData (InceptionData, anchors))
+import Keri.Event qualified as Keri
 import Keri.Event.Inception (InceptionConfig (..), mkInception)
 import Keri.Event.Serialize (serializeEvent)
 import Keri.Kel (SignedEvent (..))
@@ -182,7 +182,7 @@ spec = describe "a group read by its members" $ do
                 Just (Object o) -> (KeyMap.lookup "error" o, KeyMap.lookup "detail" o)
                 other -> error (show other)
             told file =
-                ( either id (const "taken") (Move.checked 100000 file)
+                ( fromLeft "taken" (Move.checked 100000 file)
                 , asks ["ask" .= ("copy" :: Text), "copy" .= decodeUtf8 (LB.toStrict file), "holds" .= ("" :: Text), "now" .= (100000 :: Integer)]
                 )
             newer = (Just (String "newerKind"), Just (String sentence))
