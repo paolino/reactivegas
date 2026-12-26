@@ -645,8 +645,7 @@ action again if it was meant.
 ## What is said while waiting
 
 The page and `group show` say what a decision still lacks, and what became of one
-that did not take effect. For a proposal, the page names whose approval it waits
-for; `group show` names who has approved.
+that did not take effect.
 
 - A vote on a purchase says how many more yes it needs, who can still vote, and
   which admins are silent and not counted. When those who have not voted are not

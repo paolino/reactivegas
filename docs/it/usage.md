@@ -657,8 +657,7 @@ l'azione se la voleva fare.
 ## Che cosa si dice mentre si aspetta
 
 La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fine
-ha fatto quella che non ha avuto effetto. Di una proposta, la pagina dice di chi
-aspetta l'approvazione; `group show` dice chi ha approvato.
+ha fatto quella che non ha avuto effetto.
 
 - Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
   responsabili sono in silenzio e non contano. Quando chi non ha votato non
