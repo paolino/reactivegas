@@ -60,14 +60,16 @@ settingsText w c =
   where
   fraction = show c.threshold.num <> "/" <> show c.threshold.den
 
--- | What is said of an open proposal that can change nothing any more.
-moot :: Words -> Names -> Reason -> String
-moot w names reason = case reason.why of
+-- | What is said of an open proposal that can change nothing any more, to this
+-- | reader.
+moot :: Words -> Names -> String -> Reason -> String
+moot w names reader reason = case reason.why of
   "notMember" -> w.proposals.mootGone who
-  "notAdmin" -> w.proposals.mootNotAdmin who
-  _ -> w.proposals.mootAdmin who
+  "notAdmin" -> if yours then w.proposals.mootNotAdminYou else w.proposals.mootNotAdmin who
+  _ -> if yours then w.proposals.mootAdminYou else w.proposals.mootAdmin who
   where
   who = called names (fromMaybe "" reason.who)
+  yours = reason.who == Just reader
 
 -- | What became of a proposal that ended without effect, and why, to this
 -- | reader.
