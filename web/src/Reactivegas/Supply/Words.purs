@@ -271,7 +271,7 @@ en =
   , goods: \n -> if n == 1 then "One thing to buy" else show n <> " things to buy"
   , boxOf: \n -> "box of " <> n
   , terms:
-      { minBoxes: \n -> "At least " <> n <> " boxes."
+      { minBoxes: \n -> if n == "1" then "At least 1 box." else "At least " <> n <> " boxes."
       , minAmount: \a -> "At least " <> a <> " without tax."
       , transport: \a -> "Transport costs " <> a <> " without tax."
       , freeFrom: \a -> "Transport is free from " <> a <> " without tax."
@@ -485,7 +485,7 @@ it =
   , goods: \n -> if n == 1 then "Un articolo" else show n <> " articoli"
   , boxOf: \n -> "cartone da " <> n
   , terms:
-      { minBoxes: \n -> "Almeno " <> n <> " cartoni."
+      { minBoxes: \n -> if n == "1" then "Almeno 1 cartone." else "Almeno " <> n <> " cartoni."
       , minAmount: \a -> "Almeno " <> a <> " senza IVA."
       , transport: \a -> "Il trasporto costa " <> a <> " senza IVA."
       , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
