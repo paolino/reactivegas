@@ -88,6 +88,7 @@
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;
         supply = ../web/test/supply.js;
+        naming = ../web/test/naming.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;

@@ -73,8 +73,8 @@ async (page, people, T) => {
   await said(anna, T.done.added);
   await again(carla);
   await bar(carla).waitFor();
-  await anna.p.locator(`input[name="name-group ${anna.id}"]`).fill("Borgo");
-  await press(anna, T.group.title, T.members.save);
+  await anna.p.locator(`input[name=group-name]`).fill("Borgo");
+  await press(anna, T.group.title, T.groups.sayName);
 
   // She invites somebody: her name goes with the link, and the page says it left
   await must("a member cannot invite somebody", async () => {

@@ -182,8 +182,8 @@ async (page, people, T) => {
 
   // a second group: bruno asks to join it as the one anna knows in the first
   const choir = new URLSearchParams(new URL(link).hash.slice(1)).get("group");
-  await anna.p.locator(`input[name="name-group ${choir}"]`).fill("choir");
-  await press(anna, T.group.title, T.members.save);
+  await anna.p.locator(`input[name=group-name]`).fill("choir");
+  await press(anna, T.group.title, T.groups.sayName);
   await press(anna, T.group.leaveTitle, T.group.another);
   const club = await create(anna);
   await add(anna, await ask(bruno, club, choir), T.adding.checked("bruno")("choir"));

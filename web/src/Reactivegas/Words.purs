@@ -110,8 +110,18 @@ type Words =
       , firstAdmin :: String
       , create :: String
       }
+  , called ::
+      { title :: String
+      , now :: String -> String
+      , letters :: String -> String
+      , name :: String
+      , save :: String
+      , proves :: String
+      }
   , groups ::
       { title :: String
+      , nameForAll :: String
+      , sayName :: String
       , none :: String
       , askTitle :: String
       , askExplain :: String
@@ -425,6 +435,8 @@ type Words =
       { identifierCopied :: String
       , emailCopied :: String
       , groupCopied :: String
+      , called :: String
+      , groupNamed :: String
       , savedToFile :: String
       , copyLeft :: String
       , copyDeleted :: String

@@ -46,8 +46,8 @@ import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, in
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signWritten, start, synced, told, working)
-import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
+import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, saysCalled)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
@@ -204,6 +204,7 @@ act = case _ of
   NotMove -> H.modify_ _ { moving = Nothing }
   StartFromFile -> working startFromFile
   NameMember i -> nameMember i
+  SignName key done event -> signName key done event
   CreateGroup -> working createGroup
   AskAgain -> askAgain
   AskAdd -> working askAdd
@@ -853,6 +854,9 @@ groupPage st reader l =
         <> [ Tuple "said" (card w.supply.saidGroup (statements c { t: "group", name: Nothing })) ]
         <> [ Tuple "rules" (Settings.rulesCard st v (admin && isNothing v.movedTo)), Tuple "group" groupCard ]
     You ->
+      needing (if waits You then [ Tuple "called" (boxed true calledCard) ] else [])
+        <> (if waits You || me == "" then [] else [ Tuple "called" (boxed false calledCard) ])
+        <>
       [ Tuple "identity" (yourIdentity st)
       , Tuple "groups" (groupsCard st)
       , Tuple "leave" leaveCard
@@ -900,9 +904,26 @@ groupPage st reader l =
     , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
     ]
 
-  groupName = row
-    [ field st ("name-" <> groupKey l.group) w.groups.name
-    , button st (NameMember (groupKey l.group)) w.members.save
+  -- an admin says it to everybody; the others write one for themselves
+  groupName =
+    if admin then row
+      [ field st "group-name" w.groups.nameForAll
+      , button st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
+      ]
+    else row
+      [ field st ("name-" <> groupKey l.group) w.groups.name
+      , button st (NameMember (groupKey l.group)) w.members.save
+      ]
+
+  calledCard = card w.called.title
+    [ case saysCalled v me of
+        Just now -> HH.p_ [ HH.text (w.called.now now) ]
+        Nothing -> note (w.called.letters (String.take 10 me))
+    , row
+        [ field st "call-me" w.called.name
+        , (if waits You then strong else button) st (SignName "call-me" _.done.called "callMe") w.called.save
+        ]
+    , note w.called.proves
     ]
 
   identifiers =

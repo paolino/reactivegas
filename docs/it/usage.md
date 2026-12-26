@@ -102,7 +102,7 @@ posti](#la-tua-identita-in-piu-posti).
 
 1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
    ogni gruppo di cui fai parte ricevi un identificativo diverso: un codice lungo
-   che lì sta per te, finché qualcuno non ti dà un nome.
+   che lì sta per te, finché non dici come ti chiami.
 2. Sotto **Crea un nuovo gruppo**, rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
    - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
@@ -132,7 +132,7 @@ La pagina di un gruppo ha cinque parti. La barra in basso porta dall'una all'alt
 | **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), e la lingua |
+| **Tu** | **Come ti chiami**, **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), e la lingua |
 
 Quello che aspetta te viene per primo nella sua parte, sotto **Tocca a te**, e la
 barra mostra su ogni parte quante cose aspettano lì:
@@ -142,16 +142,26 @@ barra mostra su ogni parte quante cose aspettano lì:
 - in **Produttori**, il tuo voto su un produttore;
 - in **Soldi**, il tuo voto sulla divisione della cassa comune;
 - in **Gruppo**, una proposta da approvare, oppure **Non conti** con il pulsante
-  **Ci sono**, quando sei rimasto in silenzio.
+  **Ci sono**, quando sei rimasto in silenzio;
+- in **Tu**, il tuo nome, finché non l'hai detto.
 
 La pagina si aggiorna da sola: guarda ogni venti secondi finché la tieni in vista, e
 quando ci torni. Aspetta mentre la stai toccando, così nulla si sposta sotto il
 dito, e avvisa se il server non risponde. Dove non può ancora mostrare il gruppo,
 per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
 
-I membri compaiono con le prime lettere del loro identificativo. Premi la riga di un
-membro per dargli un nome che vedi solo tu, con **Salva**; al gruppo si dà un nome
-tuo allo stesso modo, sotto **Questo gruppo**.
+Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
+e premi **Dillo al gruppo**. Da lì tutti nel gruppo ti vedono con quel nome. Finché
+non lo fai, gli altri vedono le prime lettere del tuo identificativo. Puoi cambiarlo
+quando vuoi, nello stesso posto. Un responsabile dice allo stesso modo come si chiama
+il gruppo, sotto **Questo gruppo** in **Gruppo**.
+
+Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
+una persona. Due persone che scrivono lo stesso nome compaiono con le prime lettere
+del loro identificativo subito dopo. Se preferisci vedere qualcuno con un nome tuo,
+premi la sua riga sotto **Membri**, scrivilo e premi **Salva**: lo vedi solo tu, e
+resta comunque si chiami dopo. Chi non è responsabile può fare lo stesso con il nome
+del gruppo, sotto **Questo gruppo**.
 
 Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
 è nella lista **I tuoi gruppi**: premi **Apri**. Dove chiunque può creare un gruppo,
@@ -205,9 +215,9 @@ chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide 
 
 ### Far entrare le persone
 
-1. Nella parte **Gruppo**, sotto **Membri**, premi **Invita qualcuno**. La prima volta scrivi **Il tuo
-   nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche il nome che hai
-   dato al gruppo, se gliene hai dato uno. Il telefono propone i suoi modi di
+1. Nella parte **Gruppo**, sotto **Membri**, premi **Invita qualcuno**. Se non hai ancora detto come ti chiami, scrivi **Il tuo
+   nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche come si chiama il gruppo, se
+   ha un nome. Il telefono propone i suoi modi di
    mandare il link; dove non può, il link viene copiato, oppure mostrato perché tu
    lo copi, e la pagina dice quale delle due.
 2. Chi apre il link scrive il proprio nome e preme il pulsante che ti chiede di
@@ -220,8 +230,9 @@ chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide 
    aprilo nel tuo browser.
 4. La pagina di chi ha chiesto mostra il gruppo dopo che lo hanno aggiunto: entro
    una ventina di secondi se è aperta, altrimenti la prossima volta che la apre. Se l'invito diceva il tuo
-   nome, lo legge sulla tua riga sotto **Membri**. Come ogni nome lì, può cambiarlo, e
-   nessun altro lo vede.
+   nome, lo legge sulla tua riga sotto **Membri**, finché non dici come ti chiami o non
+   scrive un altro nome per te. Il nome con cui ha chiesto di entrare è già scritto in
+   **Tu**: con **Dillo al gruppo** lo vedono tutti.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
 identificativo, che vede sullo schermo. Un link dice quello che ci ha scritto chi
@@ -289,6 +300,8 @@ gruppo di due la frase resta.
 | vedere che cosa ha mosso il tuo denaro | **Soldi** | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | vedere che cosa si è comprato | **Acquisti** | niente: **Acquisti conclusi** elenca ogni acquisto e quanto ha pagato ciascuno |
 | tornare a contare dopo un silenzio | **Gruppo** | **Ci sono**, sotto **Non conti** |
+| dire come ti chiami | **Tu** | il tuo nome sotto **Come ti chiami**, poi **Dillo al gruppo** |
+| dire come si chiama il gruppo, da responsabile | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
 | passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
 | entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** |
 | lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
