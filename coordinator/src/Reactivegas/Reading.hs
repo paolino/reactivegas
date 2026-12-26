@@ -31,6 +31,7 @@ module Reactivegas.Reading (
     -- * A group that waits for its admins
     signedUpTo,
     saidToCome,
+    cameBySignatures,
 
     -- * What a member has seen
     Actions,
@@ -67,7 +68,7 @@ import KelGroups.Group (
     Chain,
     Coming (comeTo, comer),
     Config (rulesVersion),
-    Group (coming, config, groupRoster, lastTime),
+    Group (acceptedKey, coming, config, groupRoster, lastTime, place),
     GroupRefusal (UnknownRecipe),
     Locking (content),
     Move (..),
@@ -193,6 +194,25 @@ signedUpTo Seen{chain} =
     comes Come{} = True
     comes _ = False
 
+{- | When the group came to where it is by its admins' own signatures, if
+that is how it got there: the server it was on then recorded no vote.
+Nothing for who was among those who signed it there: they know.
+
+While a server waits it takes of the group only these signatures, so those
+of one arrival are next to each other.
+-}
+cameBySignatures :: Text -> Seen -> Maybe Integer
+cameBySignatures who Seen{chain, latest = g} =
+    case dropWhile (not . here) (reverse (chainActions chain)) of
+        arriving : earlier
+            | who `notElem` map signer (arriving : takeWhile here earlier) ->
+                Just (moveTime (moveOf arriving))
+        _ -> Nothing
+  where
+    here a = case payload a of
+        Come to k -> place g == Just to && acceptedKey g == k
+        _ -> False
+
 {- | The admins of a group that waits at an address who have said that it
 goes on there.
 -}
@@ -276,7 +296,8 @@ seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Text 
 seeGroupBy program me now kels group digest = do
     chain <- first lineRefused (lineOf kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
-    reading <- first stoppedBy (readChain program me kels chain)
+    -- no check of an earlier reading is kept here yet
+    reading <- first stoppedBy (readChain program me kels Set.empty chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
     (latest, Buying money supply) <-

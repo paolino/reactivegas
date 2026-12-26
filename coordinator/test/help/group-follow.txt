@@ -1,4 +1,4 @@
-Usage: reactivegas group follow [--server URL] [--copy FILE] [--anyway]
+Usage: reactivegas group follow [--server URL] [--copy FILE] [--anyway] [--yes]
 
 Go on with the group on the server it moved to
 
@@ -14,6 +14,10 @@ Available settings:
 
   Go on even where actions you have seen are not there
   switch: --anyway
+  default: False
+
+  Do not ask when the group came there by its admins' own signatures
+  switch: --yes
   default: False
 
 Examples:

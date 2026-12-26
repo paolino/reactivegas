@@ -122,8 +122,9 @@ data GroupCommand
     | DownloadGroup FilePath
     | Move Text (Maybe Text)
     | AcceptServer
-    | -- | Even where actions seen are not there
-      Follow (Maybe Text) (Maybe FilePath) Bool
+    | -- | Even where actions seen are not there; and without asking where
+      -- the admins brought the group by themselves
+      Follow (Maybe Text) (Maybe FilePath) Bool Bool
     | -- | The copy of a group, and the server to give it to
       Start FilePath Text
     | -- | Where the group waits, if not where one's identity is kept
@@ -442,6 +443,7 @@ groupParser =
                     , long "anyway"
                     , value False
                     ]
+                <*> unasked "Do not ask when the group came there by its admins' own signatures"
         , command "start" "Start a group again from its file, on a server where its admins then say it goes on" $
             Start
                 <$> file "The file written by group download"

@@ -1032,9 +1032,10 @@ look a =
     once = do
         before <- Memory.remembered (seenIn a) g
         saidBefore <- Memory.signedBefore (seenIn a) g
+        known' <- Memory.knownOf (seenIn a) g
         clock <- now
-        fetchGroup (session a) (reader a) clock g >>= traverse (judged before saidBefore)
-    judged before saidBefore (kels, headDigest, moved, waits, said, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
+        fetchGroup (session a) (reader a) clock g >>= traverse (judged before saidBefore known')
+    judged before saidBefore known' (kels, headDigest, moved, waits, said, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
         let actions = actionsOf within
             -- A server the group left has rightly less than the new one
             lost = guard (isNothing moved) *> missingFrom before actions
@@ -1045,6 +1046,12 @@ look a =
                 Agreed it -> Just it
                 _ -> Nothing
         when (isNothing moved && isNothing lost) $ Memory.keepSeen (seenIn a) g actions toKeep
+        -- Who the admins are is taken from a group there is nothing to ask
+        -- about. Who reads it for the first time has nothing to compare
+        let arrival = Reading.cameBySignatures (identity (held (me a))) within
+            unagreed = not (null before) && isJust arrival && Memory.agreedTo known' /= arrival
+        when (isNothing moved && isNothing lost && isNothing waits && not unagreed) $
+            Memory.keepKnown (seenIn a) g (Memory.Known (Just (Group.admins (Group.groupRoster latest))) arrival)
         pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, waits, recorded, within, lost, brokenWord, word}
 
 {- | What the server had signed of the group, and what it shows instead, in a
@@ -1147,6 +1154,11 @@ signedOn a choose = go (5 :: Int) []
         seen <- see a
         -- Said above, with how to go on
         when (isJust (lost seen)) $ stop "Nothing was signed."
+        -- Once, before the first signature where its admins brought it
+        for_ (Reading.cameBySignatures (identity (held (me a))) (within seen)) $ \when' -> do
+            known' <- Memory.knownOf (seenIn a) (gid seen)
+            when (isNothing (waits seen) && isJust (Memory.knownAdmins known') && Memory.agreedTo known' /= Just when') $
+                stop "Nothing was signed. This group came here by its admins' own signatures: see from where, and who its admins are now, with reactivegas group follow."
         payload <- choose seen
         (digest, answer) <- send a (map fst tried) (time seen) (Just seen) payload
         confirmed a digest answer >>= \case
@@ -1493,7 +1505,7 @@ inGroup folder h = \case
             OtherKey key -> void (proposal False (const (pure (Group.Accept key))))
             Agreed _ -> T.putStrLn "The group accepts the key of this server already."
             _ -> stop "This server does not sign what it says of the group: there is no key to accept."
-    Follow to file anyway -> follow folder h to file anyway
+    Follow to file anyway yes -> follow folder h to file anyway yes
     Come to -> come folder h to
     Options.Start file at -> startFrom file at
   where
@@ -1632,8 +1644,8 @@ it, or where somebody says it is. Whoever comes first takes the group there,
 and who comes late goes on from server to server. What is found at the end is
 compared with what is known here, and said if it is older.
 -}
-follow :: FilePath -> Home -> Maybe Text -> Maybe FilePath -> Bool -> IO ()
-follow folder h to file anyway = do
+follow :: FilePath -> Home -> Maybe Text -> Maybe FilePath -> Bool -> Bool -> IO ()
+follow folder h to file anyway yes = do
     -- The server left may be gone: what it does not say stops nothing
     -- Where it cannot be told which of several identities is the member, that
     -- is said, and not what another one is refused
@@ -1652,6 +1664,7 @@ follow folder h to file anyway = do
     -- What the person had seen before this command: what is read on the way
     -- is not yet theirs
     before <- Memory.remembered folder gid
+    knew <- Memory.knownOf folder gid
     -- What is known of the group: what its server has, and the file
     here <- signedIn h m >>= either (pure . Left) look
     served <- either (const (pure Nothing)) (const (Just <$> (actor h m >>= unwarned >>= wholeGroup))) here
@@ -1766,6 +1779,26 @@ follow folder h to file anyway = do
                 missing = "What is on " <> url <> " is not the whole group as you have it: the last actions are missing."
             when (older && isJust given) $
                 stop (missing <> " To go on with it all the same, leave --copy out.")
+            -- A group that its admins brought here by themselves is asked
+            -- about once: nobody where it was voted for it
+            for_ (Reading.cameBySignatures (identity (held m)) (within seen)) $ \arrival ->
+                when (not (null before) && Memory.agreedTo knew /= Just arrival) $ do
+                    moment <- momentOf arrival
+                    let there = Group.admins (Group.groupRoster (latest seen))
+                        gone' = filter (`notElem` there) (fromMaybe [] (Memory.knownAdmins knew))
+                        named = T.intercalate ", " . map (called with)
+                    T.putStrLn $
+                        "This group came to "
+                            <> url
+                            <> " on "
+                            <> moment
+                            <> " by its admins' own signatures"
+                            <> (if url == inUse then "" else ", from " <> inUse)
+                            <> ": nobody there voted it."
+                    T.putStrLn ("Its admins there: " <> named there <> ".")
+                    unless (null gone') $ T.putStrLn ("Admins you knew who are not among them: " <> named gone' <> ".")
+                    sureOf yes "You did not go on. Nothing here was changed." "Go on with this group there?"
+                    Memory.keepKnown folder gid (Memory.Known (Just there) (Just arrival))
             -- The group moved: every identity kept for it goes there
             _ <- keep folder $ \k -> (foldl (flip (remember . movedMine url)) k (heldInUse h)){address = url}
             _ <- synced folder url

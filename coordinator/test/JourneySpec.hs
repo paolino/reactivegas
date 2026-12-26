@@ -2333,8 +2333,14 @@ main = hspec $
             refuses w "dora" ["group", "come"] "admin"
             following "bruno" "1 of its 3 admins has said so"
             says w "bruno" ["group", "come"] ("The group is on " <> address w <> " now")
-            -- carla stayed silent
-            following "dora" ("You go on with this group on " <> address w)
+            -- carla stayed silent. Dora has seen the group elsewhere, and is
+            -- asked before going on where its admins brought it by themselves
+            (code, shown, why) <- command w "dora" (["group", "follow"] <> there)
+            code `shouldBe` ExitFailure 1
+            shown `shouldSatisfy` ("by its admins' own signatures" `isInfixOf`)
+            why `shouldSatisfy` ("nothing to read your yes from" `isInfixOf`)
+            says w "dora" (["group", "follow", "--yes"] <> there) ("You go on with this group on " <> address w)
+            says w "dora" ["group", "present"] "taking part"
             says w "dora" ["group", "show"] "7.00"
             says w "anna" ["money", "deposit", "dora", "1"] "1.00 € deposited"
             refuses w "anna" ["group", "come"] "is served here"
@@ -2358,8 +2364,26 @@ main = hspec $
             refuses w "dora" following "Nothing here was changed"
             -- nothing was: the old server is still the one asked
             refuses w "dora" ["group", "show"] "nobody listens there"
-            says w "dora" (following <> ["--anyway"]) ("You go on with this group on " <> address w)
+            says w "dora" (following <> ["--anyway", "--yes"]) ("You go on with this group on " <> address w)
             says w "dora" ["group", "show"] "Members"
+
+        it "names the admins a member knew who are not there, where the admins brought the group" $ withServer $ \w -> do
+            let copy = folderOf w </> "choir"
+                there = serverOf w
+                following = ["group", "follow"] <> there
+            withServer $ \gone -> do
+                let g = gone{folderOf = folderOf w}
+                _ <- start g "anna" ["bruno", "dora"]
+                says g "anna" ["group", "download", copy] "The whole group is in"
+                says g "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+                says g "dora" ["group", "show"] "bruno"
+            -- the copy from before bruno was made an admin
+            says w "anna" (["group", "start", copy] <> there) "waits on"
+            says w "anna" (following <> ["--anyway"]) "0 of its 1 admin"
+            says w "anna" ["group", "come"] "now"
+            refuses w "dora" following "actions you have seen are not there"
+            (_, asked, _) <- command w "dora" (following <> ["--anyway"])
+            asked `shouldSatisfy` ("Admins you knew who are not among them: " `isInfixOf`)
 
         it "asks the founder's permission for a copy that waits, and takes a longer one in its place" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
