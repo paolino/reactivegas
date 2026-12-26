@@ -204,8 +204,9 @@ A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
 - **Da una richiesta.** Chiunque scrive di che cosa ha bisogno sotto **Chiedi
   qualcosa**, e può scegliere **Con quale offerta** e quanto di ogni articolo. Gli
   altri premono **Lo voglio anch'io**. Il responsabile che se ne occupa
-  preme **Apri l'acquisto** e ne diventa il referente. Se poi l'acquisto è annullato,
-  la richiesta è di nuovo lì per chiunque.
+  preme **Apri l'acquisto** e ne diventa il referente; se la richiesta non nomina
+  un'offerta, la sceglie lì. Se poi l'acquisto è annullato, la richiesta è di nuovo lì
+  per chiunque.
 
 Un'offerta non obbliga nessuno, non si può cambiare, e vale per tutti gli acquisti che
 volete. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
@@ -232,12 +233,24 @@ attesa). Quando sul conto c'è meno di quanto fa l'ordine, il pulsante è **Ordi
 senza impegnare**: l'ordine è registrato e non si muove denaro; quando ce n'è
 abbastanza, premi **Ordina e impegna**. Dopo che il referente ha accettato il tuo
 impegno, **Ordina** cambia solo l'ordine: l'impegno resta, e può cambiarlo solo il
-referente. Se la tua richiesta diceva quanto, **Metti quello che avevo chiesto** lo
-scrive nel tuo ordine.
+referente. L'acquisto allora è sotto **Tocca a te** del referente, con un pulsante che
+mette a posto l'impegno.
 
-Se sei il referente, **Tutti gli ordini** somma quello che vogliono tutti, dice quanti
-cartoni sono e quanto manca al prossimo, e lo copia per il tuo messaggio al
-produttore. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
+Se la tua richiesta diceva quanto, le quantità sono già nei campi e l'acquisto ti
+aspetta sotto **Tocca a te**: un tocco ordina e impegna.
+
+L'acquisto dice che cosa chiede l'offerta per l'ordine intero (ordine minimo,
+cartoni, trasporto) contro quello che è ordinato finora, e se è raggiunto. A quello
+che paghi non si aggiunge niente: per dividere il trasporto mettetevi d'accordo e
+cambiate i vostri impegni. Di un'offerta passata l'ultimo giorno si dice che i suoi
+giorni sono passati, dove la scegli e nell'acquisto. Sotto una quantità in chili o
+litri di una cosa venduta a cartoni la pagina dice che parte di un cartone è.
+
+**Tutti gli ordini** somma quello che va chiesto al produttore, dice quanti cartoni
+sono e quanto manca al prossimo, e lo copia per il tuo messaggio al produttore. Si
+chiedono solo gli ordini coperti da un impegno accettato; chi resta fuori è nominato.
+Sotto ogni nome c'è che cosa prende, prima e dopo il pagamento, e **Copia chi prende
+cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
 Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
 quando lo copre un impegno che hai accettato, e la pagina dice di chi è quello che
@@ -711,7 +724,9 @@ $ reactivegas purchase orders spring-order
 ```
 
 Il programma calcola la somma e scrive il comando che la impegna: un ordine non
-muove denaro, l'impegno sì. Ordinare di nuovo sostituisce l'ordine, e `--none`
+muove denaro, l'impegno sì. `purchase orders` elenca che cosa vuole ogni membro, poi
+che cosa chiedere al produttore, che è solo quello coperto dagli impegni accettati, e
+nomina chi resta fuori. Ordinare di nuovo sostituisce l'ordine, e `--none`
 lo toglie; un impegno già fatto si cambia con `purchase change`. Il referente
 non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
 accettarle con `purchase take-orders spring-order`.

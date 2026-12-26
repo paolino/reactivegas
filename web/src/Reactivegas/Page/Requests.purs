@@ -9,6 +9,8 @@ module Reactivegas.Page.Requests
 
 import Prelude
 
+import Control.Alt ((<|>))
+
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (Either(..))
@@ -22,6 +24,7 @@ import Reactivegas.Page.Offers (offerRow, picker, wishLines)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
+import Reactivegas.Past (dayOver)
 import Reactivegas.Supply (bare, portion)
 
 -- | One request nobody has opened a purchase for.
@@ -49,7 +52,10 @@ requestCard c r = card r.request
   , slot
       if not admin then []
       else if not onList then [ note w.supply.needsListed ]
-      else [ row [ shownField, strong st opening w.supply.openForIt ] ]
+      else
+        -- a request that names no offer leaves the choice to who opens it
+        (if isNothing r.offer then offersOf c offerKey r.producer else [])
+          <> [ row [ shownField, strong st opening w.supply.openForIt ] ]
   , slot (statements c { t: "request", name: Just r.request })
   ]
   where
@@ -69,12 +75,14 @@ requestCard c r = card r.request
   wishText = String.trim (fromMaybe (maybe "" _.text mine) (Object.lookup stem st.inputs))
   -- the purchase is called like the request, unless something else is written
   nameKey = "open " <> r.request
+  offerKey = "open-offer " <> r.request
+  picked = Array.find (\o -> o.offer == typed st offerKey && o.producer == r.producer) v.supply.offers
   shownField = field st { inputs = Object.insert nameKey itsName st.inputs } nameKey w.supply.purchaseCalled
   itsName = fromMaybe r.request (Object.lookup nameKey st.inputs)
   opening
     | String.trim itsName == "" = Unwritten _.problem.purchaseName
-    | otherwise = SignWritten [ nameKey ] _.done.opened
-        (money (bare (encodeJson { t: "openPurchase", purchase: String.trim itsName, producer: r.producer, offer: r.offer, request: r.request })))
+    | otherwise = SignWritten [ nameKey, offerKey ] _.done.opened
+        (money (bare (encodeJson { t: "openPurchase", purchase: String.trim itsName, producer: r.producer, offer: r.offer <|> map _.offer picked, request: r.request })))
 
 -- | What each of them wants.
 wishesOf :: forall m. Card -> Request -> Array (Html m)
@@ -149,7 +157,11 @@ askCard c = card w.supply.askFor
 offersOf :: forall m. Card -> String -> String -> Array (Html m)
 offersOf c key producer =
   if Array.null theirs then []
-  else [ pick c.st key w.supply.whichOffer w.supply.noOffer (map (\o -> { value: o.offer, label: o.offer }) theirs) ]
+  else [ pick c.st key w.supply.whichOffer w.supply.noOffer (map named theirs) ]
   where
   w = c.words
   theirs = Array.filter (\o -> o.producer == producer) c.view.supply.offers
+  named o =
+    { value: o.offer
+    , label: o.offer <> if maybe false dayOver o.until then " (" <> w.supply.oldOffer <> ")" else ""
+    }

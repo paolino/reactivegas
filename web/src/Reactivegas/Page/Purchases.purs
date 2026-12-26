@@ -27,7 +27,7 @@ import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, questionsOn, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters)
-import Reactivegas.Page.Orders (about, beforeAccepting, beforePaying, changedSince, orders, yourOrder)
+import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, yourOrder)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Requests (offersOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
@@ -60,6 +60,7 @@ purchaseCard c p =
   in
     card p.purchase
       [ slot (maybe [] (about c) buy)
+      , slot (fromMaybe [] (against c p <$> buy <*> offer))
       , slot $
           [ note
               ( w.purchase.openedBy (them c p.referente) (w.amount total) <> " "

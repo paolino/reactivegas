@@ -198,7 +198,7 @@ async (page, people, T, folder) => {
   await again(bruno);
   await go(bruno, purchases);
   const title = "Pasta per gennaio";
-  await press(bruno, title, S.asAsked);
+  // it is in the fields already, and waits for him
   await shows(bruno, title, S.total(T.amount(1014)));
   await seen(bruno, "an order");
   await press(bruno, title, S.orderAndPledge(T.amount(1014)));

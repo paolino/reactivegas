@@ -95,7 +95,7 @@ async (page, url, loader, T) => {
   // Buttons that sign nothing, and cards that are not the group's
   const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
     T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
-    T.supply.asAsked, T.supply.copyList, T.newAdmin.understood, T.join.openLink];
+    T.supply.copyList, T.newAdmin.understood, T.join.openLink];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it

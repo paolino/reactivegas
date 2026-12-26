@@ -38,7 +38,7 @@ import Reactivegas.Past (dayOver)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.State as State
 import Reactivegas.Rules (ask)
-import Reactivegas.Supply (bare, linesOf, matching, price, quantity, quantityKey, readQuantity, signedOffer)
+import Reactivegas.Supply (bare, linesOf, matching, price, quantity, quantityKey, readQuantity, signedOffer, partOfBox)
 import Reactivegas.Talk (decoded)
 import Reactivegas.Words (Words)
 
@@ -109,6 +109,8 @@ picker c stem goods now =
             , HP.placeholder (sign g.measure)
             , HE.onValueInput (Quantity stem goods now <<< Object.singleton key)
             ]
+        , maybe (HH.text "") (\part -> HH.small_ [ HH.text part ])
+            (readQuantity g.measure (fromMaybe standing (Object.lookup key st.inputs)) >>= partOfBox w g)
         ]
   bareNumber = String.takeWhile (_ /= String.codePointFromChar ' ')
   sign = case _ of

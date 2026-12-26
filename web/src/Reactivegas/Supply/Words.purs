@@ -131,7 +131,20 @@ type Words =
   , orderOnly :: String
   , otherAmount :: String
   , wanted :: String
-  , asAsked :: String
+  , oldOffer :: String
+  , ofBox :: String -> String
+  , against ::
+      { ordered :: String -> String -> String
+      , notCovered :: String
+      , least :: String -> String
+      , short :: String -> String
+      , boxes :: String -> String -> String
+      , freeFrom :: String -> String
+      , delivery :: String -> String
+      , share :: String
+      , reached :: String
+      , notReached :: String
+      }
   , order :: String
   , removeOrder :: String
   , notPledged :: String -> String
@@ -308,7 +321,20 @@ en =
   , orderOnly: "Order without pledging"
   , otherAmount: "Pledge another amount"
   , wanted: "What was asked for"
-  , asAsked: "Fill in what I asked for"
+  , oldOffer: "its days are over"
+  , ofBox: \part -> part <> " of a box"
+  , against:
+      { ordered: \with net -> "Ordered now: " <> with <> " with tax, " <> net <> " without."
+      , notCovered: "Not all of it is covered by an accepted pledge: the producer is asked only for what is."
+      , least: \a -> "Least order " <> a <> " without tax:"
+      , short: \a -> a <> " short."
+      , boxes: \least now -> "At least " <> least <> " boxes: " <> now <> " full now."
+      , freeFrom: \a -> "Free delivery from " <> a <> " without tax."
+      , delivery: \a -> "Delivery costs " <> a <> " without tax, and is not in what each one pays."
+      , share: "To share the delivery, agree on it and change your pledges."
+      , reached: "Reached."
+      , notReached: "Not reached."
+      }
   , order: "Order"
   , removeOrder: "Take my order away"
   , notPledged: \why -> "Your order is recorded, but nothing was pledged. " <> why
@@ -483,7 +509,20 @@ it =
   , orderOnly: "Ordina senza impegnare"
   , otherAmount: "Impegna un'altra cifra"
   , wanted: "Cosa era stato chiesto"
-  , asAsked: "Metti quello che avevo chiesto"
+  , oldOffer: "i suoi giorni sono passati"
+  , ofBox: \part -> part <> " di un cartone"
+  , against:
+      { ordered: \with net -> "Ordinato finora: " <> with <> " con IVA, " <> net <> " senza."
+      , notCovered: "Non tutto è coperto da un impegno accettato: al produttore si chiede solo quello che lo è."
+      , least: \a -> "Ordine minimo " <> a <> " senza IVA:"
+      , short: \a -> "mancano " <> a <> "."
+      , boxes: \least now -> "Almeno " <> least <> " cartoni: adesso ne sono pieni " <> now <> "."
+      , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
+      , delivery: \a -> "Il trasporto costa " <> a <> " senza IVA, e non è in quello che paga ciascuno."
+      , share: "Per dividere il trasporto, mettetevi d'accordo e cambiate i vostri impegni."
+      , reached: "Raggiunto."
+      , notReached: "Non raggiunto."
+      }
   , order: "Ordina"
   , removeOrder: "Togli il mio ordine"
   , notPledged: \why -> "Il tuo ordine è registrato, ma non è stato impegnato nulla. " <> why

@@ -4,7 +4,7 @@
 // Run with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, said, visitor, person, answer, close } =
+  const { card, idle, press, said, visitor, person, answer, propose, close } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const url = page.url().replace(/#.*/, "").replace(/\/$/, "");
   const short = { timeout: 4000 };
@@ -182,6 +182,119 @@ async (page, people, T) => {
     await bar(bruno).waitFor();
     check((await card(bruno, T.newAdmin.became).count()) === 0, "it is told again");
   });
+
+  // ------------------------------------------------- purchases
+  const S = T.supply;
+  const unfold = async (w, title, name) => {
+    const fold = card(w, title).locator("details", { has: w.p.locator("summary", { hasText: name }) }).last();
+    if (!(await fold.evaluate((d) => d.open, null, short))) await fold.locator("> summary").click();
+    return fold;
+  };
+  const type = (w, name, text) => w.p.locator(`[name="${name}"]`).fill(text, short);
+  // An offer as an AI gives it, pasted and signed
+  const offered = async (name, offer) => {
+    await go(anna, T.parts.producers);
+    await unfold(anna, S.producers, "Iris");
+    await unfold(anna, S.producers, S.addOffer);
+    await unfold(anna, S.producers, S.withAi);
+    await type(anna, "offer-paste Iris", JSON.stringify(offer));
+    await press(anna, S.producers, S.readPaste);
+    await type(anna, "offer-name Iris", name);
+    await press(anna, S.producers, S.signOffer);
+    await said(anna, S.offerAdded);
+  };
+  const goods = [
+    { code: "p", title: "Spaghetti", measure: "piece", price: 100, per: 1, tax: 400, box: 12 },
+    { code: "f", title: "Farina", measure: "gram", price: 150, per: 1000, tax: 400, box: 5000 },
+  ];
+  await reload(anna);
+  await go(anna, T.parts.producers);
+  await propose(anna, "Iris");
+  await reload(bruno);
+  await go(bruno, T.parts.producers);
+  await press(bruno, "Iris", S.yes);
+  await reload(anna);
+  await go(anna, T.parts.producers);
+  await offered("Inverno", { note: "", until: "2099-01-31", terms: { minBoxes: 2, minAmount: 5000, transport: 1200, freeFrom: 20000 }, goods });
+  await offered("Vecchio", { note: "", until: "2020-01-31", terms: {}, goods });
+  await go(anna, T.parts.money);
+  await anna.p.locator("select[name=cash-member]").selectOption(brunoId);
+  await type(anna, "cash", "50");
+  await press(anna, T.cash.title, T.cash.deposit);
+
+  await step("7: where an offer is chosen, its days are said to be over", async () => {
+    await go(anna, T.parts.purchases);
+    await anna.p.locator("select[name=purchase-producer]").selectOption("Iris");
+    const old = await anna.p.locator("select[name=purchase-offer] option", { hasText: "Vecchio" }).innerText(short);
+    check(old.includes(S.oldOffer), "the choice says " + old);
+  });
+  await step("7: and in a purchase by it", async () => {
+    await type(anna, "purchase", "Roba vecchia");
+    await anna.p.locator("select[name=purchase-offer]").selectOption("Vecchio");
+    await press(anna, T.purchase.openTitle, T.purchase.open);
+    await shows(anna, "Roba vecchia", S.daysOver);
+  });
+
+  const ask = async (w, what, offer, wishes) => {
+    await reload(w);
+    await go(w, T.parts.purchases);
+    await type(w, "request", what);
+    await w.p.locator("select[name=request-producer]").selectOption("Iris");
+    if (offer) await w.p.locator("select[name=request-offer]").selectOption(offer);
+    for (const [code, n] of wishes) await type(w, "request-wish " + code, n);
+  };
+
+  await step("22: an admin who opens a request without an offer can choose one", async () => {
+    await ask(bruno, "Scorta", null, []);
+    await press(bruno, S.askFor, S.askIt);
+    await reload(anna);
+    await go(anna, T.parts.purchases);
+    await anna.p.locator('select[name="open-offer Scorta"]').selectOption("Inverno", short);
+    await press(anna, "Scorta", S.openForIt);
+    await shows(anna, "Scorta", S.fromBy("Iris")("Inverno"));
+  });
+
+  await ask(bruno, "Pasta", "Inverno", [["p", "6"], ["f", "1"]]);
+  await step("23: under a quantity sold in boxes, what part of a box it is", async () => {
+    await shows(bruno, S.askFor, S.ofBox("1/5"));
+  });
+  await press(bruno, S.askFor, S.askIt);
+  await reload(anna);
+  await go(anna, T.parts.purchases);
+  await type(anna, "wish Pasta p", "2");
+  await press(anna, "Pasta", S.joinIt);
+  await press(anna, "Pasta", S.openForIt);
+
+  await reload(bruno);
+  await go(bruno, T.parts.purchases);
+  await step("9: what was asked for waits for its order, counted on the bar", async () => {
+    await bar(bruno).getByRole("button", { name: T.parts.purchases + ", " + T.parts.waiting(1), exact: true }).waitFor(short);
+    check((await bruno.p.locator('[name="take Pasta p"]').inputValue(short)) === "6", "the field is empty");
+    check((await bruno.p.locator('[name="take Pasta f"]').inputValue(short)) === "1", "the field is empty");
+  });
+  await step("9: one press orders and pledges it", async () => {
+    await press(bruno, "Pasta", S.orderAndPledge(T.amount(780)));
+    await said(bruno, S.orderedPledged(T.amount(780)));
+    await bar(bruno).getByRole("button", { name: T.parts.purchases, exact: true }).waitFor(short);
+  });
+  await step("9: the same when the money is short", async () => {
+    await reload(anna);
+    await go(anna, T.parts.purchases);
+    check((await anna.p.locator('[name="take Pasta p"]').inputValue(short)) === "2", "the field is empty");
+    await shows(anna, "Pasta", S.short(T.amount(0))(T.amount(208)));
+    await card(anna, "Pasta").getByRole("button", { name: S.orderOnly, exact: true }).waitFor(short);
+  });
+
+  await step("13: what the offer asks for is said against what is ordered", async () => {
+    const A = S.against;
+    await shows(bruno, "Pasta", A.ordered(T.amount(780))(T.amount(750)));
+    await shows(bruno, "Pasta", A.least(T.amount(5000)) + " " + A.short(T.amount(4250)));
+    await shows(bruno, "Pasta", A.boxes("2")("0") + " " + A.notReached);
+    await shows(bruno, "Pasta", A.delivery(T.amount(1200)));
+    await shows(bruno, "Pasta", A.freeFrom(T.amount(20000)) + " " + A.notReached);
+    await shows(bruno, "Pasta", A.share);
+  });
+
   };
   try {
     await walk();

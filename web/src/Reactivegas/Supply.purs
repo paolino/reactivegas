@@ -6,6 +6,7 @@ module Reactivegas.Supply
   , boxesOf
   , linesOf
   , matching
+  , partOfBox
   , portion
   , price
   , quantity
@@ -138,6 +139,25 @@ boxesOf w g n = g.box <#> \box ->
     if rest == 0.0 then whole
     else if full == 0.0 then w.supply.firstBox lack
     else w.supply.andMore whole (quantity w g.measure rest) lack
+
+-- | How much of a box this many kilos or litres are: what is written in them is
+-- | easily taken for a number of boxes.
+partOfBox :: Words -> Good -> Number -> Maybe String
+partOfBox w g n = do
+  box <- g.box
+  if (spoken g.measure).of <= 1.0 || n <= 0.0 then Nothing
+  else do
+    let
+      full = Number.floor (n / box)
+      rest = n - full * box
+      by = common (Int.round rest) (Int.round box)
+      part = show (Int.round rest / by) <> "/" <> show (Int.round box / by)
+      whole = w.supply.boxes (Format.toString full)
+    pure
+      if rest == 0.0 then whole
+      else (if full == 0.0 then "" else whole <> " + ") <> w.supply.ofBox part
+  where
+  common a b = if b == 0 then a else common b (a `mod` b)
 
 -- | What is signed to add this offer.
 signedOffer :: String -> String -> String -> Offered -> Json

@@ -270,6 +270,8 @@ type View =
       }
   -- | What each open vote on a producer lacks, by the producer
   , producerVotes :: Object { missing :: Int, toVote :: Array String }
+  -- | By the purchase: what the reader wrote in its request and has not ordered
+  , wished :: Object { lines :: Array Line, cost :: Number }
   , money ::
       { commonFund :: Number
       , stalled :: Boolean

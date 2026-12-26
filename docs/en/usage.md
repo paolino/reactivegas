@@ -196,8 +196,8 @@ There are three ways to a purchase, and a group can use them all:
   works out what it comes to, and one button orders and pledges it.
 - **From a request.** Any member writes what they need under **Ask for something**,
   and can choose **By which offer** and how much of each thing. Others press **I want it too**. An admin who takes it on presses **Open the
-  purchase** and becomes its buyer. If the purchase is then cancelled, the request is
-  there again for anybody.
+  purchase** and becomes its buyer, choosing the offer there if the request names
+  none. If the purchase is then cancelled, the request is there again for anybody.
 
 An offer binds nobody, cannot be changed, and can be used for as many purchases as
 you like. To add one, open the producer's line and **Add an offer**:
@@ -220,12 +220,23 @@ pledge** does both (**Change the order and pledge** while your pledge waits). Wh
 your account holds less than the order comes to, the button is **Order without
 pledging**: the order is recorded and no money moves; once there is enough, press
 **Order and pledge**. After the buyer has accepted your pledge, **Order** changes the
-order only: the pledge stays, and only the buyer can change it. If your request said
-how much, **Fill in what I asked for** writes it into your order.
+order only: the pledge stays, and only the buyer can change it. The purchase is then
+under the buyer's **Needs you**, with one button that puts the pledge right.
 
-As the buyer, **All the orders** adds up what everybody wants, says how many boxes it
+If your request said how much, the quantities are already in the fields and the
+purchase waits for you under **Needs you**: one press orders and pledges.
+
+The purchase says what the offer asks of a whole order (least order, boxes,
+delivery) against what is ordered now, and whether it is reached. Nothing is added to
+what you pay: to share the delivery, agree on it and change your pledges. An offer
+past its last day is said to be over where you choose it and in the purchase. Under
+a quantity in kilos or litres sold in boxes the page says what part of a box it is.
+
+**All the orders** adds up what is to be asked of the producer, says how many boxes it
 makes and how much is missing to the next one, and copies it for your message to the
-producer. **Take no more orders** closes the list while you wait for the answer.
+producer. Only the orders an accepted pledge covers are asked for; who is left out is
+named. Under each name is what they take, before and after paying, and **Copy who
+takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
 
 Paying spends the pledges, not the orders. The producer is asked for an order only
 when a pledge you accepted covers it, and the page names whose is left out. When an
@@ -691,7 +702,9 @@ $ reactivegas purchase orders spring-order
 ```
 
 The program works out the sum and prints the command that pledges it: an order
-moves no money, the pledge does. Ordering again replaces your order, and
+moves no money, the pledge does. `purchase orders` lists what each member wants, then
+what to ask the producer for, which is only what accepted pledges cover, and names
+who is left out. Ordering again replaces your order, and
 `--none` takes it away; a pledge already made is changed with
 `purchase change`. The buyer takes no more changes with
 `purchase stop-orders spring-order`, and takes them again with
