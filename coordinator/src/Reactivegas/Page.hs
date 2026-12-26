@@ -14,6 +14,8 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
 >  "identity": .., "secrets": [..], "tag": .., "movedTo": <address> | null}
 > {"ask": "place", "written": ..}
+> {"ask": "offered", "text": ..}
+> {"ask": "cost", "goods": [..], "lines": [{"code": .., "quantity": n}]}
 > {"ask": "copy", "copy": <text>, "holds": <digest>, "now": n}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
@@ -35,6 +37,9 @@ opened now, if the server says that it moved and its admins voted that
 address; a server that says anything else is not believed. @place@ reads the
 address of a server as people write it, and @copy@ replays a whole group from
 its copy, says where its admins put it, and whether it has an action.
+@offered@ reads an offer as somebody or a program wrote it, with words around it or
+not, and gives it back whole, or says what is wrong in it. @cost@ is what an order
+costs by these goods, with tax.
 @written@ writes the request again from the history a server keeps of who
 asks, without an introduction, for a browser that was not the one to write it.
 @identity@, @request@, @replace@ and
@@ -133,6 +138,7 @@ import KelGroups.Vote.State (VoteState (openQuestions))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
+import Reactivegas.Asked (Asked (..), Uneven (..), asked, askedOf)
 import Reactivegas.Changes qualified as Changes
 import Reactivegas.Identity (
     Purpose (..),
@@ -147,13 +153,15 @@ import Reactivegas.Identity (
  )
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
-import Reactivegas.Money (Departure (..), Money (votes), Pledge (..), departure)
+import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
+import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, offerNamed, orderCost)
+import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
@@ -226,6 +234,14 @@ parse = withObject "question" $ \o -> do
                 Left _ -> Left (refused NotAnAddress)
                 Right there ->
                     Right $ object ["address" .= addressText there, "url" .= Whole.urlOf there]
+        "offered" -> do
+            written <- o .: "text"
+            pure . first (Trouble (ownName NotAnOffer) . T.pack) $
+                encodeOffered <$> readOffered written
+        "cost" -> do
+            goods <- goodsOf o
+            wanted <- linesOf o
+            pure $ pure (toJSON (orderCost (Offer "" "" "" Nothing Nothing "" noTerms goods) wanted))
         "copy" -> do
             body <- o .: "copy"
             asked <- o .: "now"
@@ -550,7 +566,7 @@ reasonFor name who = ["why" .= name, "who" .= who]
 
 -- | A group and its money at a time, as one identity reads them.
 encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
-encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} steps more =
+encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFrom} steps more =
     object $
         more
             <> [ "time" .= time
@@ -561,15 +577,30 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
                , "rules" .= encodePayload (Genesis (config g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
+               , "supply" .= encodeSupply supply
+               , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll poll | p <- producers supply, Just poll <- [producerPoll p]]
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
                , "comesFrom" .= comesFrom
                , "movements" .= map movement (movements past)
                , "over" .= map ended (over past)
+               , "uneven"
+                    .= [ object ["purchase" .= purchaseId p, "member" .= unevenMember, "cost" .= unevenCost, "pledged" .= unevenPledged]
+                       | (p, a) <- askedOfOpen
+                       , Uneven{unevenMember, unevenCost, unevenPledged} <- uneven a
+                       ]
+               , "covered" .= object [Key.fromText (purchaseId p) .= covered a | (p, a) <- askedOfOpen]
                ]
   where
     past = Movements.historyFrom steps
+    askedOfOpen = [(p, a) | p <- purchases m, Just a <- [asked (fixed past) supply p]]
+    openPoll poll =
+        let who = counted (viewOf g) poll
+         in object
+                [ "missing" .= max 0 (needed (viewOf g) poll - length (pollYes poll))
+                , "toVote" .= filter (`notElem` pollYes poll <> pollNo poll) who
+                ]
     short Lacking{missing, toVote, uncounted, shortfall} =
         object
             [ "missing" .= missing
@@ -622,7 +653,7 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
+    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, wasOf, wasFixed} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -632,6 +663,9 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
                 Paid -> Nothing
                 Cancelled why -> Just (cancelledBy why :: Text)
             , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
+            , "of" .= fmap encodeBuy wasOf
+            , -- whose order the producer was asked for
+              "covered" .= maybe [] covered (do b <- wasOf; o <- (`offerNamed` supply) =<< buyOffer b; pure (askedOf wasFixed o b shares))
             ]
     proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object

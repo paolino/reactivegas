@@ -16,9 +16,11 @@ module Reactivegas.Page.State
   , failed
   , fresh
   , goTo
+  , heard
   , inView
   , input
   , keep
+  , learnNames
   , look
   , madeBefore
   , lookForCopy
@@ -36,6 +38,8 @@ module Reactivegas.Page.State
   , signAmountShown
   , signShown
   , signUnless
+  , signName
+  , signWritten
   , start
   , stored
   , synced
@@ -55,7 +59,6 @@ import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_, maximum, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
-import Data.Traversable (for)
 import Data.Tuple (Tuple(..), snd)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect (Effect)
@@ -74,7 +77,7 @@ import Reactivegas.Invitation (Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Names, Purchase, Target, departure, readAmount)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, learned, readAmount, cameAs)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -143,6 +146,12 @@ type State =
   , inputs :: Object String
   , chosen :: Maybe String
   , chosenGroup :: Maybe String
+  -- | The offers being written, by the producer each is of
+  , drafts :: Object Offered
+  -- | What each order being written costs, by its fields
+  , costs :: Object Number
+  -- | What to tell an AI that reads a price list, once the server gave it
+  , forAi :: Maybe String
   }
 
 -- | How a group is created on this server: by anybody, or by those who asked
@@ -190,6 +199,8 @@ data Action
   | GoTo Part
   | GoOn
   | NameMember String
+  -- | Say to the group the name written in a field
+  | SignName String (Words -> String) String
   | CreateGroup
   -- | Pass on the request of an identity that came here without it
   | AskAgain
@@ -205,8 +216,20 @@ data Action
   | Sign (Words -> String) Json
   | SignAmount (Words -> String) (Number -> Json) String
   | AskVote Still String Target
-  | OpenPurchase String
-  | Pay Purchase
+  -- | Sign this, and when it is done empty these fields
+  | SignWritten (Array String) (Words -> String) Json
+  -- | So much of a good, in an order or a request: its fields, the goods, what
+  -- | they started from, and what was written
+  | Quantity String (Array Good) (Array Line) (Object String)
+  -- | One's order in this purchase, and the pledge for it if asked
+  | Order Purchase Boolean
+  -- | Read the pasted answer as an offer of this producer
+  | ReadOffer String
+  | AddGood String
+  | RemoveGood String String
+  | NoDraft String
+  | SignOffer String
+  | Pay Purchase Settled
   -- | Sign only if the group still says what the button showed
   | SignShown Still (Words -> String) Json
   | SignAmountShown Still (Words -> String) (Number -> Json) String
@@ -294,6 +317,24 @@ signAmountShown still done make key = do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
       signShown still done (make v)
 
+-- | Say to the group the name in this field: one's own, or the group's.
+signName :: forall o m. MonadAff m => String -> (Words -> String) -> String -> Handler o m
+signName key done event = do
+  name <- String.trim <$> input key
+  if name == "" then complain _.refusals.nameMissing
+  else signWritten [ key ] done (money (encodeJson { t: event, name }))
+
+-- | Sign what these fields say. Done, they are emptied for the next one; what is
+-- | refused stays, to be changed, and so does what was typed meanwhile.
+signWritten :: forall o m. MonadAff m => Array String -> (Words -> String) -> Json -> Handler o m
+signWritten keys done payload = do
+  before <- H.gets _.inputs
+  sign done payload
+  after <- H.get
+  let same key = Object.lookup key before == Object.lookup key after.inputs
+  when (isNothing after.trouble) $
+    H.modify_ \s -> s { inputs = Array.foldl (flip Object.delete) s.inputs (Array.filter same keys) }
+
 copy :: forall o m. MonadAff m => (Words -> String) -> String -> Handler o m
 copy what text = do
   done <- liftAff (Browser.copy text)
@@ -327,6 +368,7 @@ fresh go = working do
     Left t -> failed t
     Right l -> do
       H.modify_ _ { loaded = Just l }
+      learnNames l
       -- What it shows is judged only on a group that lost no action
       if isJust l.view.missing then complain _.lost.nothingSigned else go l
 
@@ -348,6 +390,26 @@ rename i name = do
   H.modify_ \s -> s { names = Object.insert i name s.names }
   names <- H.gets _.names
   keep "names" (encodeJson names)
+
+-- | Keep the names a group just read says.
+learnNames :: forall o m. MonadAff m => Loaded -> Handler o m
+learnNames l = do
+  names <- H.gets _.names
+  let next = learned l.group l.view names
+  when (next /= names) do
+    H.modify_ _ { names = next }
+    keep "names" (encodeJson next)
+
+-- | Call somebody as they were called when they came, until they or this reader
+-- | say another name. Who is already here by that name is told apart.
+heard :: forall o m. MonadAff m => String -> String -> Handler o m
+heard i name = do
+  H.modify_ \s ->
+    let
+      names = cameAs i name s.names
+    in
+      s { names = maybe names (\l -> learned l.group l.view names) s.loaded }
+  H.gets _.names >>= keep "names" <<< encodeJson
 
 -- | A person reads their own identifiers as "me".
 myself :: forall o m. MonadAff m => String -> Handler o m
@@ -459,7 +521,7 @@ chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
   -- whom to be recognised by was chosen for the group left
-  H.modify_ \s -> s { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -498,6 +560,7 @@ refresh = do
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
           H.modify_ \s -> s { loaded = Just l, outside = false, unanswered = false, heard = s.looks }
+          learnNames l
           -- however it was opened, the group is on show
           liftEffect (told entry)
           when (entry.identity == entry.group) (H.modify_ _ { founding = Nothing })
@@ -535,6 +598,7 @@ notice thorough = do
       Server.Newer actor l -> do
         liftEffect Browser.settle
         H.modify_ \s -> s { loaded = Just l, signed = Just actor, unanswered = false, heard = max this s.heard }
+        learnNames l
       Server.Otherwise -> do
         H.modify_ \s -> s { signed = Nothing, unanswered = false, heard = max this s.heard }
         refresh
@@ -564,6 +628,7 @@ arrived = do
           liftEffect (Home.keep here)
           _ <- reload
           H.modify_ _ { loaded = Just l, outside = false }
+          learnNames l
         Left t
           | t.error == "notAMember" -> do
               liftEffect (Home.keep here)
@@ -588,6 +653,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
     -- the reason and the figures it was found on appear together
     Left (Found why there) -> do
       H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
+      learnNames there
       complain why
     -- nothing to confirm is left until the group has been read again
     Left (Refused t) -> do
@@ -600,6 +666,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group))
       H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
+      traverse_ learnNames there
       say done
 
 -- | The identity that would found a group here: the same one until it does,

@@ -1,0 +1,13 @@
+Usage: reactivegas purchase stop-orders PURCHASE
+
+Take no more changes to the orders (who opened it)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+Examples:
+  reactivegas purchase stop-orders flour

@@ -29,9 +29,9 @@ import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, seenBy)
+import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, inView, passOn, rename, settle, sign)
+import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
@@ -51,7 +51,7 @@ membersCard c = card w.members.title
   w = c.words
   -- An invitation says who sends it: the name is asked until there is one
   inviting =
-    [ slot if name me == "me" || name me == String.take 10 me then [ field st "inviter-name" w.invite.yourName ] else []
+    [ slot if isNothing (saysCalled v me) && (name me == "me" || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
     , row [ strong st Invite w.invite.somebody ]
     , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
     ]
@@ -84,7 +84,8 @@ invite = do
       mine = entry.identity
       by =
         if typedName /= "" then Just typedName
-        else Object.lookup mine st.names >>= \kept -> if kept == "me" then Nothing else Just kept
+        else (st.loaded >>= \l -> saysCalled l.view mine)
+          <|> (Object.lookup mine st.names >>= \kept -> if kept == "me" then Nothing else Just kept)
       name = Object.lookup (groupKey entry.group) st.names
     passOn st.words.invite.invitationText \page -> Invitation.invitation page { group: entry.group, name, by, from: Just mine }
     when (typedName /= "") do
@@ -215,7 +216,7 @@ confirmAdd = H.gets _.adding >>= traverse_ \adding -> do
   when (isNothing after.trouble) do
     -- what their introduction shows, or else what their link called them
     for_ (adding.name <|> adding.claimed) \name ->
-      unless (Object.member adding.identity after.names) (rename adding.identity name)
+      unless (Object.member adding.identity after.names) (heard adding.identity name)
     H.modify_ \s -> s { adding = Nothing, asked = Nothing, inputs = Object.delete "add" s.inputs }
 
 -- | Who was shown is not added.

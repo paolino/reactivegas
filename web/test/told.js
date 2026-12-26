@@ -7,7 +7,7 @@
 async (page, there, allow, past, cli, later, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, close } =
+  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, close, propose: putOnTheList } =
     people(page.context().browser(), url, T, problems);
   const moved = new URL(there).origin;
   const address = new URL(there).host;
@@ -32,6 +32,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const quiet = "quiet-" + T.code;
   past(quiet, "join", "--server", url);
   const made = past(quiet, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
+  past(quiet, "producer", "propose", "Cascina", "Cheese and jam");
   const hush = made.trim().split("\n").pop();
   const dino = await person("dino");
   await ask(dino, `${url}#group=${hush}`);
@@ -47,10 +48,12 @@ async (page, there, allow, past, cli, later, people, T) => {
   await answer(anna);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await card(anna, T.group.title).waitFor();
+  await putOnTheList(anna, "Cascina");
   anna.id = await anna.p.locator("code.mine").innerText();
   const oil = anna.p.url(), oilId = anna.id;
-  await anna.p.locator(`input[name="name-group ${oilId}"]`).fill("Oil");
-  await press(anna, T.group.title, T.members.save);
+  await anna.p.locator(`input[name=group-name]`).fill("Oil");
+  await press(anna, T.group.title, T.groups.sayName);
+  await said(anna, T.done.groupNamed);
   await must("nothing at the top says which group this is", () =>
     anna.p.getByRole("heading", { level: 1, name: "Oil", exact: true }).first().waitFor(short));
 
@@ -146,7 +149,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const otto = await person("otto");
   await ask(otto, `${url}#group=${hush}`);
   cli(quiet, "group", "add", otto.id, "--yes");
-  cli(quiet, "purchase", "open", "jam");
+  cli(quiet, "purchase", "open", "jam", "--from", "Cascina");
   cli(quiet, "purchase", "ask", "jam");
   cli(quiet, "purchase", "vote", "jam", "yes");
   await otto.p.clock.setSystemTime(Date.now() + 120000);

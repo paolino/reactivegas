@@ -17,16 +17,22 @@ module Reactivegas.Options (
     PurchaseCommand (..),
     Whose (..),
     ShareCommand (..),
+    ProducerCommand (..),
+    RequestCommand (..),
+    OfferCommand (..),
+    Quantities,
     Rules (..),
     Majority (..),
     optionsParser,
 ) where
 
-import Data.Char (isSpace)
+import Data.Char (isControl, isSpace)
 import Data.Text (Text)
 import Data.Text qualified as T
 import OptEnvConf hiding (Command, name)
-import Reactivegas.Amount (readAmount)
+import Reactivegas.Amount (readAmount, readQuantity)
+import Reactivegas.Supply (About (..), Measure)
+import Reactivegas.SupplyJson (largestName, largestText)
 import Text.Read (readMaybe)
 
 data Options = Options
@@ -49,6 +55,36 @@ data Command
     | InMoney MoneyCommand
     | InPurchase PurchaseCommand
     | InShare ShareCommand
+    | InProducer ProducerCommand
+    | InRequest RequestCommand
+    | InOffer OfferCommand
+    | Saying About Text
+    deriving stock (Show)
+
+data ProducerCommand
+    = Producers
+    | ProposeProducer Text Text
+    | ChangeProducer Text
+    | VoteProducer Text Bool
+    | WithdrawProducer Text
+    deriving stock (Show)
+
+-- | How much of each good, by its code.
+type Quantities = [(Text, (Integer, Measure))]
+
+data RequestCommand
+    = Requests
+    | MakeRequest Text Text (Maybe Text) Text Quantities
+    | JoinRequest Text Text Quantities
+    | LeaveRequest Text
+    | TakeBackRequest Text
+    deriving stock (Show)
+
+data OfferCommand
+    = Offers
+    | ShowOffer Text
+    | CheckOffer FilePath
+    | AddOffer Text Text FilePath
     deriving stock (Show)
 
 data FounderCommand
@@ -100,7 +136,7 @@ data Whose = Own | Of Text | Fund
     deriving stock (Show)
 
 data PurchaseCommand
-    = Open Text
+    = Open Text Text (Maybe Text) (Maybe Text)
     | Pledge Text Integer
     | Change Text Integer (Maybe Text)
     | Accept Text Text
@@ -110,6 +146,11 @@ data PurchaseCommand
     | Pay Text
     | Cancel Text
     | PurchaseHistory
+    | -- | The whole order of the signer; nothing takes it away
+      Order Text Quantities
+    | Orders Text
+    | StopOrders Text
+    | TakeOrders Text
     deriving stock (Show)
 
 data ShareCommand
@@ -163,10 +204,17 @@ optionsParser =
                     InPurchase <$> purchaseParser
                 , command "share" "Return part of the common fund to every member" $
                     InShare <$> shareParser
-                , command "name" "Give a member a name that only you see" $
+                , command "producer" "Choose together whom the group buys from" $
+                    InProducer <$> producerParser
+                , command "offer" "The producers' lists of goods and prices" $
+                    InOffer <$> offerParser
+                , command "request" "Ask for a purchase, and join what others ask" $
+                    InRequest <$> requestParser
+                , command "say" "Tell the group what you think" sayParser
+                , command "name" "Say what you are called, or name somebody for yourself" $
                     Name
-                        <$> text "MEMBER" "The member's identifier, or its first letters"
-                        <*> text "NAME" "The name to use from now on"
+                        <$> text "MEMBER" "me or group, said to everybody; else a member's identifier or its first letters, named for you alone"
+                        <*> text "NAME" "The name to use from now on; only an admin names the group"
                 , command "whoami" "Show your identifier in the group you work in" $
                     pure WhoAmI
                 , command "new-key" "Replace your keys in every group, say after losing a device" $
@@ -419,7 +467,11 @@ purchaseParser :: Parser PurchaseCommand
 purchaseParser =
     commands
         [ command "open" "Open a purchase you will take care of (admins)" $
-            Open <$> purchase
+            Open
+                <$> purchase
+                <*> named "from" "PRODUCER" "The producer it is from, on the group's list"
+                <*> optional (named "by" "OFFER" "The offer members order from")
+                <*> optional (named "for" "REQUEST" "The request it answers")
         , command "pledge" "Commit money from your account to a purchase" $
             Pledge <$> purchase <*> amount
         , command "change" "Change a pledge; 0 withdraws one still waiting" $
@@ -449,7 +501,120 @@ purchaseParser =
             Cancel <$> purchase
         , command "history" "The purchases that are over, latest first" $
             pure PurchaseHistory
+        , command "order" "Say how much of each good you want" $
+            Order
+                <$> purchase
+                <*> choice
+                    [ some (lineSetting "CODE=QUANTITY")
+                    , setting [help "Take your order away", switch [], long "none"]
+                    ]
+        , command "orders" "What each member ordered, what it costs, and the whole" $
+            Orders <$> purchase
+        , command "stop-orders" "Take no more changes to the orders (who opened it)" $
+            StopOrders <$> purchase
+        , command "take-orders" "Take changes to the orders again (who opened it)" $
+            TakeOrders <$> purchase
         ]
+
+producerParser :: Parser ProducerCommand
+producerParser =
+    commands
+        [ command "list" "The producers the group knows, and the open votes" $
+            pure Producers
+        , command "propose" "Make a producer known and ask for it to be on the list" $
+            ProposeProducer <$> oneLine "NAME" "The producer's name" <*> long' "TEXT" "What the group should know of it"
+        , command "change" "Ask to take a producer off the list, or to put it on again" $
+            ChangeProducer <$> producer
+        , command "vote" "Vote on a producer (every member)" $
+            VoteProducer <$> producer <*> ballot
+        , command "withdraw" "Withdraw your own proposal about a producer" $
+            WithdrawProducer <$> producer
+        ]
+  where
+    producer = text "NAME" "The producer's name"
+
+offerParser :: Parser OfferCommand
+offerParser =
+    commands
+        [ command "list" "The offers the group has" $ pure Offers
+        , command "show" "Its goods, prices and what the producer asks" $
+            ShowOffer <$> text "NAME" "The offer's name"
+        , command "check" "Read an offer from a file, without signing anything" $
+            CheckOffer <$> file "The offer as a file"
+        , command "add" "Give the group an offer from a file" $
+            AddOffer
+                <$> oneLine "NAME" "The name of this offer, never used again"
+                <*> named "from" "PRODUCER" "The producer it is of"
+                <*> file "The offer as a file"
+        ]
+
+requestParser :: Parser RequestCommand
+requestParser =
+    commands
+        [ command "list" "What members asked for, and who joined" $ pure Requests
+        , command "make" "Ask for a purchase from a producer" $
+            MakeRequest
+                <$> oneLine "NAME" "The name of this request, never used again"
+                <*> named "from" "PRODUCER" "The producer it is from"
+                <*> optional (named "by" "OFFER" "The offer whose goods you name")
+                <*> long' "TEXT" "What you would take, in your words"
+                <*> many (lineSetting "CODE=QUANTITY")
+        , command "join" "Say what you would take of what another asked for" $
+            JoinRequest
+                <$> request
+                <*> long' "TEXT" "What you would take, in your words"
+                <*> many (lineSetting "CODE=QUANTITY")
+        , command "leave" "No longer take part in a request you joined" $
+            LeaveRequest <$> request
+        , command "take-back" "Take away a request you made" $
+            TakeBackRequest <$> request
+        ]
+  where
+    request = text "NAME" "The request's name"
+
+sayParser :: Parser Command
+sayParser =
+    flip Saying
+        <$> long' "TEXT" "What you say"
+        <*> choice
+            [ AboutProducer <$> named "producer" "NAME" "About this producer"
+            , AboutOffer <$> named "offer" "NAME" "About this offer"
+            , AboutRequest <$> named "request" "NAME" "About this request"
+            , pure AboutGroup
+            ]
+
+-- | The name of something new: one line, and not too long to be taken.
+oneLine :: String -> String -> Parser Text
+oneLine name description =
+    setting [help description, reader (bounded largestName), argument, metavar name]
+
+-- | Words for people to read.
+long' :: String -> String -> Parser Text
+long' name description =
+    setting [help description, reader (bounded largestText), argument, metavar name]
+
+bounded :: Int -> Reader Text
+bounded most = eitherReader check
+  where
+    check s
+        | all isSpace s = Left "this is blank: write what the line above says"
+        | length s > most = Left ("too long: write at most " <> show most <> " letters")
+        | most == largestName, any isControl s || T.strip (T.pack s) /= T.pack s = Left "write it on one line, without spaces around it"
+        | otherwise = Right (T.pack s)
+
+lineSetting :: String -> Parser (Text, (Integer, Measure))
+lineSetting name =
+    setting
+        [ help "A good's code and how much of it, as farina=1.5kg or eggs=6"
+        , reader (eitherReader readLine)
+        , argument
+        , metavar name
+        ]
+
+readLine :: String -> Either String (Text, (Integer, Measure))
+readLine s = case break (== '=') s of
+    (code@(_ : _), '=' : quantity) -> (,) (T.pack code) <$> readQuantity quantity
+    _ -> Left ("not a good and how much: " <> show s <> " (write it like farina=1.5kg)")
 
 shareParser :: Parser ShareCommand
 shareParser =
@@ -477,8 +642,12 @@ written = eitherReader $ \s ->
         then Left "this is blank: write what the line above says"
         else Right (T.pack s)
 
+named :: String -> String -> String -> Parser Text
+named name meta description =
+    setting [help description, reader written, option, long name, metavar meta]
+
 member, purchase :: Parser Text
-member = text "MEMBER" "A name you gave, or the first letters of an identifier"
+member = text "MEMBER" "A name you gave or one they said, or the first letters of an identifier"
 purchase = text "PURCHASE" "The purchase's name"
 
 amount :: Parser Integer

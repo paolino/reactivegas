@@ -29,6 +29,8 @@
   parts,
   inviting,
   changing,
+  supply,
+  naming,
   elsewhere,
   people,
   # Chromium alone is what every check runs; the other engines need them all
@@ -62,6 +64,8 @@ let
     const parts = eval(fs.readFileSync("${parts}", "utf8"));
     const inviting = eval(fs.readFileSync("${inviting}", "utf8"));
     const changing = eval(fs.readFileSync("${changing}", "utf8"));
+    const supply = eval(fs.readFileSync("${supply}", "utf8"));
+    const naming = eval(fs.readFileSync("${naming}", "utf8"));
     const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
@@ -160,24 +164,28 @@ let
             parts: async () => parts(await at(open), people, words),
             inviting: async () => inviting(await at(open), people, words),
             changing: async () => changing(await at(open), past, cli, people, words),
+            supply: async () => supply(await at(open), people, words, process.env.SHOTS),
+            naming: async () => naming(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
-          "offers", "finishing", "decides", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "arriving", "late", "parts", "inviting", "elsewhere", "locked", "asking",
+          "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "arriving", "late", "parts", "inviting", "elsewhere", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
-        // JOURNEYS names the only ones to run
+        // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the
+        // halves two machines share: one language each
         const only = process.env.JOURNEYS?.split(" ");
+        const [part, of] = (process.env.PART || "1/1").split("/").map(Number);
         const said = await inTurn([
           ...longest.flatMap((name) =>
             ["en", "it"].map((code) => [code + " " + name, async () => code + ": " + await each[code][name]()])),
           ["languages", async () => languages(await visit(open, "en"),
             { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8"))],
-        ].filter(([name]) => !only || only.includes(name.split(" ").pop())));
+        ].filter(([name], i) => i % of === part - 1 && (!only || only.includes(name.split(" ").pop()))));
         console.log(said.join("\n"));
       } finally {
         console.log(engine + ": the rules program crashed and was asked again " + crashed.length + " times");
@@ -220,10 +228,11 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    # A run takes 330 s on four processors: the limit is twice that, to end a
-    # run that has stopped going forward and not one on a slower machine.
-    # The other engines are slower, and are run by hand
-    limit=660
+    # Half a run takes about 350 s on four processors: the limit is twice that,
+    # to end a run that has stopped going forward and not one on a slower
+    # machine. The other engines are slower, and are run by hand
+    limit=700
+    [ -n "''${PART:-}" ] || limit=1400
     [ "''${ENGINE:-chromium}" = chromium ] || limit=1800
     timeout "$limit" node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"

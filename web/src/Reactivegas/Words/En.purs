@@ -6,6 +6,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
 en :: Words
@@ -16,6 +17,7 @@ en =
   , working: "working…"
   , choose: "choose…"
   , past: Past.en
+  , supply: Supply.en
   , amount: showAmount
   , you: { them: "you", listed: "you" }
   , nobody: "nobody"
@@ -48,6 +50,7 @@ en =
       , waitingFrom: \by -> "One press adds you once your request reaches an admin: if " <> by <> " is not one, they can send it on. This page opens the group by itself when it is done."
       , invitationText: "Join our group on Reactivegas:"
       , requestText: \who -> who <> " asks to be added to the group:"
+      , namesake: \who there -> "There is a " <> who <> " in the group already, " <> there <> ". If this is the same person, asking again from another browser, do not add them twice: they can open their identity there instead."
       , claims: \who -> "The link says this is " <> who <> ". It proves nothing: check the first characters of the identifier with them."
       , sent: "Sent."
       , copied: "The link is copied: paste it into a message."
@@ -96,14 +99,25 @@ en =
       , openFile: "Open the file"
       }
   , entrance:
-      { groupIdentifier: "Group identifier"
+      { name: "Name of the group, everybody in it sees it (you can write it later)"
+      , groupIdentifier: "Group identifier"
       , open: "Open"
       , startTitle: "Start a new group"
       , firstAdmin: "You will be its first admin. The admins can change these rules later by a vote."
       , create: "Create the group"
       }
+  , called:
+      { title: "What you are called"
+      , now: \name -> "The group sees you as " <> name <> "."
+      , letters: \letters -> "The others see you as " <> letters <> ". Write the name they know you by."
+      , name: "Your name, everybody in the group sees it"
+      , save: "Tell the group"
+      , proves: "Everybody writes their own name, and nobody checks it. Who already gave you a name of their own keeps seeing that one."
+      }
   , groups:
       { title: "Your groups"
+      , nameForAll: "The name of the group, everybody in it sees it"
+      , sayName: "Tell the group"
       , none: "You are in no group yet."
       , askTitle: "Ask to join a group"
       , askExplain: "Write the identifier of the group, as one of its members gives it to you."
@@ -285,6 +299,8 @@ en =
       , acceptedOwn: \amount -> "You have already accepted your pledge of " <> amount <> "."
       , yoursAccepted: \amount -> "Your pledge of " <> amount <> " has already been accepted."
       , yoursGone: "Your pledge is not waiting any more. Nothing was signed."
+      , order: \member shown now -> member <> "'s order now comes to " <> now <> ", not " <> shown <> ". Nothing was signed."
+      , yourOrder: \shown now -> "Your order now comes to " <> now <> ", not " <> shown <> ". Nothing was signed."
       , total: \now shown -> "The accepted pledges now come to " <> now <> ", not " <> shown <> ". Nothing was signed."
       , holds: \admin shown now -> admin <> " now holds " <> now <> " of the group's cash, not " <> shown <> ". Nothing was signed."
       , paidBy: \purchase who -> purchase <> " has already been paid by " <> who <> "."
@@ -417,6 +433,8 @@ en =
       { identifierCopied: "Identifier copied."
       , emailCopied: "Email copied."
       , groupCopied: "Group identifier copied."
+      , called: "Everybody in the group now sees this name."
+      , groupNamed: "Everybody in the group now sees this name for it."
       , savedToFile: "Your identity was saved to a file. Open it in another browser with the password. The password is not kept here: to press Leave a copy on the server too, write it again."
       , copyLeft: "A locked copy is on the server. Open it in another browser with that name and password."
       , copyDeleted: "The copy on the server was deleted. Your identity is still in this browser."
@@ -497,6 +515,7 @@ en =
   , parts:
       { title: "Parts of the group"
       , purchases: "Purchases"
+      , producers: "Producers"
       , money: "Money"
       , group: "Group"
       , you: "You"
@@ -521,6 +540,7 @@ en =
       , notPaid: \why -> "The supplier was not paid. " <> why
       , purchaseClosed: "This purchase is closed."
       , cannotPay: "This purchase cannot be paid now."
+      , ordersChanged: "The pledges or the orders have changed since you read them. Read them again, then pay."
       , identifierNeeded: "Paste the request, or the identifier, of who you are adding."
       , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password under Your identity and press again, or delete the copy first. Your key was not replaced."
       , copyWithoutKey: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
@@ -669,6 +689,34 @@ en =
       , badLine: "This file does not hold together: an action is missing, or breaks the rules. Download it again."
       , copyAhead: "The last action in this file is later than the clock here. Set the clock right and try again."
       , notMovedHere: "The admins did not move this group. Ask them to move it and download the file again after the vote. If the old server is gone, ask whoever runs this one to start the group."
+      , noProducerNamed: "A purchase is from a producer the members have on their list. Choose which one."
+      , nameMissing: "Write a name first."
+      , nameUsed: "This name is taken already. Choose another."
+      , noSuchProducer: "The group knows no producer with this name. Any member can propose one."
+      , producerNotListed: "This producer is not on the list. Any member can propose it, and the members vote."
+      , voteAlreadyOpen: "The members are voting on this producer already. Vote there."
+      , noVoteOpen: "This vote is over."
+      , notYourProposal: "Only the member who proposed this can withdraw it."
+      , nothingSaid: "Write something first."
+      , nothingToTalkAbout: "What this is about is no longer in the group."
+      , noGoods: "An offer needs at least one thing to buy."
+      , badGood: "Something in this offer has no code, or a price or a quantity that cannot be."
+      , codeTwice: "The same thing is there twice."
+      , noSuchOffer: "There is no offer with this name."
+      , offerOfAnother: "This offer is of another producer. Choose again."
+      , noSuchRequest: "This request is not open any more."
+      , requestTaken: "An admin has opened a purchase for this request already. Go on there."
+      , requestOfAnother: "This request is for another producer."
+      , notYourRequest: "Only the member who made this request can take it back."
+      , askerCannotLeave: "This request is yours: take it back instead."
+      , notJoined: "You had not joined this request."
+      , notInOffer: "Something here is not in the offer."
+      , noQuantity: "A quantity must be greater than zero."
+      , noOffer: "This purchase has no list to choose from: pledge an amount."
+      , noOrder: "You have no order here."
+      , ordersStopped: "The buyer takes no more changes to the orders. Ask them."
+      , ordersOpen: "Orders are open already."
+      , notAnOffer: "This cannot be read as an offer. Paste the whole answer, from { to }. A list holds 600 goods at most, fewer if their names are long."
       }
   }
   where

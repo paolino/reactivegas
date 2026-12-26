@@ -27,6 +27,7 @@ const just = (x) => Just.create(x);
 const rows = [
   new RegExp(`^${me}$`), // a member's line
   new RegExp(`^${me}: [-0-9.,]+( returned| restituiti)?$`), // a pledge, or a share
+  new RegExp(`^${me}: [-0-9.,]+ \\((pledged|impegnati) [-0-9.,]+\\)$`), // what somebody ordered
   new RegExp(`^${me}: [-0-9.,]+, (waiting to be accepted|in attesa di essere accettato)$`),
 ];
 
@@ -54,10 +55,13 @@ const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", 
   .concat(["left", "removed", "notAdmin"].map((why) => moved("cashTaken", why, who)))
   .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
-  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100 }] })));
+  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100 }], covered: either, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });
+const terms = { minBoxes: nothing, minAmount: nothing, transport: nothing, freeFrom: nothing };
+const goods = [{ code: "flour", title: "Flour", measure: "piece", price: 100, per: 1, tax: 4, box: nothing }];
+const lines = [{ code: "flour", quantity: 3 }];
 const view = {
   time: 1000000,
   members: [reader, bruno, carla],
@@ -69,6 +73,8 @@ const view = {
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
   votedTotals: { wine: 500 },
   votedWithout: { wine: [reader, bruno], bread: [reader] },
+  uneven: either.flatMap((member) => [[0, 100], [300, 100], [50, 100]].map(([cost, pledged]) => ({ purchase: "wine", member, cost, pledged }))),
+  covered: { wine: [bruno] },
   pledgesChanged: [{ purchase: "wine", by: reader, from: 100, to: 200 }, { purchase: "wine", by: bruno, from: 100, to: 200 }],
   stopped,
   chosen: [reader, bruno],
@@ -85,6 +91,25 @@ const view = {
   missing: nothing,
   movements,
   over,
+  producerVotes: { mill: { missing: 1, toVote: [reader, bruno] }, dairy: { missing: 1, toVote: [bruno, reader] } },
+  supply: {
+    producers: [
+      { producer: "farm", about: "", listed: true, vote: nothing },
+      { producer: "mill", about: "", listed: true, vote: just({ proposer: reader, yes: [reader, bruno], no: [carla] }) },
+      { producer: "dairy", about: "", listed: false, vote: just({ proposer: bruno, yes: [bruno], no: [reader] }) },
+    ],
+    offers: either.map((author, n) => ({ offer: "offer" + n, producer: "farm", author, note: "", from: nothing, until: nothing, terms, goods })),
+    requests: either.flatMap((asker, n) => [nothing, just("offer" + n)].map((offer, m) =>
+      ({ request: "request" + n + m, asker, producer: "farm", text: "", wishes: either.map((member) => ({ member, text: "", lines: offer === nothing ? [] : lines })), offer, purchase: nothing }))),
+    buys: ["wine", "bread"].map((name, n) => ({
+      purchase: name, buyer: either[n], producer: "farm", taking: true, offer: just("offer" + n), request: nothing,
+      orders: either.map((member) => ({ member, lines })), costs: either.map((member) => ({ member, cost: 300 })),
+    })),
+    statements: [{ t: "producer", name: just("farm") }, { t: "offer", name: just("offer0") }, { t: "group", name: nothing }]
+      .flatMap((about) => either.map((author) => ({ author, about, text: "good" }))),
+    called: [{ member: reader, name: "Somebody" }],
+    groupName: nothing,
+  },
   money: {
     commonFund: 100000,
     stalled: false,
@@ -249,6 +274,8 @@ for (const code of ["en", "it"]) {
   // a sentence added to these cards has to be drawn here too
   const unmade = ["past", "proposals", "vote", "purchase", "changed", "unproven"]
     .flatMap((part) => every(speaking(code)[part], part + "."))
+    // of what is bought, only these say who somebody is
+    .concat(["requestOf", "offerBy", "whoOrdered", "acceptedAlready", "acceptedYourOwn", "toVote"].map((word) => "supply." + word))
     .filter((word) => !made.has(word) && !unreachable.includes(word));
   assert.deepEqual(unmade, [], code + ": sentences the check never made");
 }

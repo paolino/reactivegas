@@ -52,6 +52,7 @@ data Own
     | NewerRules
     | NoKeyYet
     | NoKeyFor
+    | NotAnOffer
     deriving stock (Show, Eq, Enum, Bounded)
 
 -- | The name it is sent with.
@@ -144,6 +145,36 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("voterNotDesignee", "This vote is for somebody else.")
         , ("signerNotProposer", "Only the admin who asked for the vote can withdraw it.")
         ]
+            <> supply
+    supply =
+        [ ("noProducerNamed", "A purchase is from a producer the members have on their list. Say which one.")
+        , ("nameMissing", "Give it a name first.")
+        , ("nameUsed", "This name is taken already. Choose another.")
+        , ("noSuchProducer", "The group knows no producer with this name. Any member can propose one.")
+        , ("producerNotListed", "This producer is not on the group's list. Any member can propose it, and the members vote.")
+        , ("voteAlreadyOpen", "The members are voting on this producer already. Vote there.")
+        , ("noVoteOpen", "There is no open vote on this producer.")
+        , ("notYourProposal", "Only the member who proposed this can withdraw it.")
+        , ("nothingSaid", "Write something first.")
+        , ("nothingToTalkAbout", "What this is about is not in the group. Look again.")
+        , ("noGoods", "An offer needs at least one thing to buy.")
+        , ("badGood", "Something in this offer has no code, or a price or a quantity that cannot be.")
+        , ("codeTwice", "The same code is there twice.")
+        , ("noSuchOffer", "There is no offer with this name.")
+        , ("offerOfAnother", "This offer is of another producer.")
+        , ("noSuchRequest", "This request is not open any more.")
+        , ("requestTaken", "An admin has opened a purchase for this request already. Go on there.")
+        , ("requestOfAnother", "This request is for another producer.")
+        , ("notYourRequest", "Only the member who made this request can take it back.")
+        , ("askerCannotLeave", "This request is yours: take it back instead.")
+        , ("notJoined", "You had not joined this request.")
+        , ("notInOffer", "Something here is not in the offer.")
+        , ("noQuantity", "A quantity must be greater than zero.")
+        , ("noOffer", "This is not by an offer, so there is no list to choose from.")
+        , ("noOrder", "You have no order here.")
+        , ("ordersStopped", "The buyer takes no more changes to the orders. Ask them.")
+        , ("ordersOpen", "Orders are open already.")
+        ]
     -- Sent by the group server itself
     server =
         [ ("notDecodable", "The server could not read what was sent. Check that your program is as new as the server.")
@@ -192,3 +223,4 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NewerRules -> "The admins chose newer rules for the money, which are not in this program. Get the newer one."
         NoKeyYet -> "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
         NoKeyFor -> "What the group writes cannot be locked for one of its members, so nothing was signed. Look at the group again, and tell the others."
+        NotAnOffer -> "This is not an offer as this program reads it."

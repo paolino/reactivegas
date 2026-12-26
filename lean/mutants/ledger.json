@@ -1488,6 +1488,44 @@
       ]
     },
     {
+      "theorem": "Reactivegas.Buying.fold_money",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-orders-move-money"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.hook_money",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-hook-forgets-money"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.known_only_while_open",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-install-forgets-the-ended",
+        "supply-settle-keeps-ended"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.no_purchase_without_producer",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-opens-without-producer"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.opened_from_the_list",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-opens-unasked",
+        "supply-opened-forgets-offer",
+        "supply-opens-from-anybody"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Composition.about_foldl_supersede",
       "class": "OPEN",
       "attempted": [
@@ -7051,6 +7089,478 @@
       "intended": "Negative half of a pair with `v3_holds`: states that the hand-written machine `mutNoSweepOnDeparture` fails `checkV3` while production passes (`v3_holds`, whose mutants kill it). The deviation is written in the machine, not read from a shipped definition, and `checkV3` takes its expectations from the shipped lookup and sweep over the fixture's own pre-state, so an edit of a shipped definition changes production and the expectation together and leaves the deviation failing."
     },
     {
+      "theorem": "Reactivegas.Supply.admins_have_no_more_say",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-only-admins-ask",
+        "supply-only-admins-join",
+        "supply-only-admins-offer",
+        "supply-only-admins-propose",
+        "supply-only-admins-speak",
+        "supply-only-admins-vote"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.alone_lists_at_once",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-judge-renames",
+        "supply-proposer-says-nothing",
+        "supply-yes-moves-nothing"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.any_member_asks",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-only-admins-ask"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.any_member_joins",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-only-admins-join"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.any_member_offers",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-only-admins-offer"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.any_member_proposes",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-only-admins-propose"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.any_member_says",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-only-admins-speak"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.any_member_votes",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-only-admins-vote"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.called_as_they_say",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-called-drops-others"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.called_off_gives_it_back",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-settle-keeps-paid-request",
+        "supply-settle-never-frees"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.calling_only_calls",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-called-silences"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.can_be_called",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-called-drops-others",
+        "supply-called-silences"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.cast_as_said",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-cast-keeps-no",
+        "supply-cast-keeps-yes",
+        "supply-cast-loses-no"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.cast_keeps_others",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-cast-drops-others"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.cast_replaces",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-cast-keeps-no",
+        "supply-cast-keeps-yes",
+        "supply-cast-loses-no"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.cost_is_nearest",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-cost-rounds-down"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.counted_iff",
+      "class": "KILLED",
+      "killedBy": [
+        "isMember-negated",
+        "supply-silent-voter-dropped",
+        "view-lookupMember-misses"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.enough_yes_moves",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-judge-renames",
+        "supply-yes-moves-nothing"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.everybody_voted_ends",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-half-no-goes-on"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.gone_keep_their_name",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-gone-is-nameless"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.group_called_by_admins",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-any-member-calls-the-group"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.held_request_not_picked",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-opens-held-request"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.held_request_survives_opening",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-opens-unasked",
+        "supply-every-request-changed",
+        "supply-last-request-found",
+        "supply-request-changed-turns"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.held_request_untouched",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-every-request-changed",
+        "supply-held-request-joined",
+        "supply-held-request-left",
+        "supply-held-request-taken-back",
+        "supply-last-request-found",
+        "supply-request-changed-turns",
+        "supply-take-back-keeps"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.held_request_waits",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-settle-frees-held"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.list_moves_by_majority",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-last-producer-found",
+        "supply-only-admins-propose",
+        "supply-only-admins-vote",
+        "supply-producer-made-twice"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.listing_is_the_members",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-silent-voter-dropped"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.listing_needs_more_than_half",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-half-is-enough"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.lookup_of_others",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": "inexpressible: a fact about `List.filter` and `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Reactivegas.Supply.Name`) and no production definition with a computational body"
+    },
+    {
+      "theorem": "Reactivegas.Supply.lookup_once_gone",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": "inexpressible: a fact about `List.filter` and `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Reactivegas.Supply.Name`) and no production definition with a computational body"
+    },
+    {
+      "theorem": "Reactivegas.Supply.named_once_empty",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-starts-with-a-request"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.named_once_opened",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-opened-forgets-names"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.named_once_settle",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-settle-frees-held",
+        "supply-settle-never-frees"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.named_once_step",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-request-name-forgotten",
+        "supply-request-name-reused",
+        "supply-take-back-keeps",
+        "supply-taken-back-frees-name"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.named_once_without",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-gone-still-ask"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.offer_found_as_written",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-last-offer-found",
+        "supply-offers-replaced"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.offer_used_again",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-opened-drops-offers"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.offering_only_offers",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-offers-replaced"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.offers_never_change",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-offers-replaced"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.onePerMember_corr",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-check-allows-two-ballots"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.one_per_member_departed",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-gone-still-vote",
+        "supply-sweep-doubles-ballots"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.one_per_member_empty",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-starts-with-two-ballots"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.one_per_member_step",
+      "class": "KILLED",
+      "killedBy": [
+        "isMember-negated",
+        "supply-anybody-signs",
+        "supply-last-producer-found",
+        "supply-only-admins-vote"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.one_per_member_sweep",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-sweep-doubles-ballots"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.order_is_ones_own",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-order-drops-others"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.paid_request_goes",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-settle-frees-held",
+        "supply-settle-keeps-paid-request",
+        "supply-settle-never-frees"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.paid_request_is_gone",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-last-request-found",
+        "supply-settle-frees-held",
+        "supply-settle-keeps-paid-request",
+        "supply-settle-never-frees"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.picked_up_once",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-last-request-found",
+        "supply-opened-leaves-request-free",
+        "supply-opens-held-request",
+        "supply-request-changed-turns"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.producers_keep_purchases",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-take-off-drops-purchases"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.refusal_changes_nothing",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-half-no-goes-on"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.request_held_by_open",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-settle-frees-held",
+        "supply-settle-never-frees"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.requestsNamedOnce_corr",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-check-allows-two-names"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.saying_only_says",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-statements-replaced"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.settle_offers",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-settle-drops-offers"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.statements_stay",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-called-silences",
+        "supply-statements-replaced"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.sweep_offers",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-sweep-drops-offers"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.used_name_refused",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-request-name-reused"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.used_name_stays",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-taken-back-frees-name"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.used_names_only_grow",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-opened-forgets-names"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.votes_keep_purchases",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-sweep-drops-purchases"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.without_offers",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-gone-takes-offers"
+      ]
+    },
+    {
       "theorem": "Reactivegas.apply_hostedBit",
       "class": "OPEN",
       "attempted": [
@@ -11008,6 +11518,85 @@
       "killedBy": [
         "splitUser-keeps-pledge",
         "sumPledges-drops-head"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.cast_fair@Reactivegas.SupplyLaws",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-cast-drops-others",
+        "supply-cast-keeps-no",
+        "supply-cast-keeps-yes",
+        "supply-cast-loses-no"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.find_changed@Reactivegas.SupplyLaws",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": "inexpressible: a fact about `List.map` and `List.find?`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Reactivegas.Supply.Name`, `Reactivegas.Supply.Poll`, `Reactivegas.Supply.Producer`) and no production definition with a computational body"
+    },
+    {
+      "theorem": "Reactivegas.Supply.find_request@Reactivegas.SupplyLaws",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": "inexpressible: a fact about lists of requests; its computed statement closure holds only type declarations (`CollId`, `KelGroups.Key`, `Reactivegas.Supply.Line`, `Reactivegas.Supply.Name`, `Reactivegas.Supply.Request`, `Reactivegas.Supply.Wish`) and no production definition with a computational body"
+    },
+    {
+      "theorem": "Reactivegas.Supply.judge_name@Reactivegas.SupplyLaws",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-judge-renames"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.judge_poll@Reactivegas.SupplyLaws",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-judge-drops-no"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.listed_changed@Reactivegas.SupplyLaws",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-every-producer-changed",
+        "supply-last-producer-found"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.named_once_sub@Reactivegas.SupplyLaws",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": "inexpressible: its computed statement closure holds only type declarations and the specification `Reactivegas.Supply.RequestsNamedOnce`, and no production definition with a computational body"
+    },
+    {
+      "theorem": "Reactivegas.Supply.onRequest_names@Reactivegas.SupplyLaws",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-request-changed-turns"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Supply.onRequest_sub@Reactivegas.SupplyLaws",
+      "class": "OPEN",
+      "attempted": [
+        "supply-every-request-changed",
+        "supply-request-changed-turns"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Supply.onRequest_names@Reactivegas.SupplyLaws` (killed by `supply-request-changed-turns`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Supply.one_name@Reactivegas.SupplyLaws",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": "inexpressible: a fact about lists of requests; its computed statement closure holds only type declarations (`CollId`, `KelGroups.Key`, `Reactivegas.Supply.Line`, `Reactivegas.Supply.Name`, `Reactivegas.Supply.Request`, `Reactivegas.Supply.Wish`) and no production definition with a computational body"
+    },
+    {
+      "theorem": "Reactivegas.Supply.open_fair@Reactivegas.SupplyLaws",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-proposer-says-both"
       ]
     },
     {

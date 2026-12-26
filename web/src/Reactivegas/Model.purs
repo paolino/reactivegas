@@ -1,6 +1,7 @@
 -- | The group as the rules describe it, and small questions about it.
 module Reactivegas.Model
-  ( View
+  ( Uneven
+  , View
   , NotCounted
   , Proposal
   , Purchase
@@ -15,7 +16,14 @@ module Reactivegas.Model
   , at
   , called
   , seenBy
+  , Settled
+  , settled
+  , uneven
   , groupCalled
+  , learned
+  , cameAs
+  , namesakes
+  , saysCalled
   , groupKey
   , sameTarget
   , closing
@@ -29,6 +37,22 @@ module Reactivegas.Model
   , Reason
   , Stopped
   , Lacking
+  , Good
+  , Terms
+  , Offering
+  , Offered
+  , Line
+  , Producer
+  , Request
+  , Buy
+  , About
+  , Statement
+  , buyOf
+  , costOf
+  , covered
+  , offerOf
+  , onTheList
+  , ordered
   ) where
 
 import Prelude
@@ -36,10 +60,14 @@ import Prelude
 import Data.Array as Array
 import Data.Int (floor, toNumber)
 import Data.Int as Int
-import Data.Tuple (Tuple)
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Tuple (Tuple(..))
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Number as Number
 import Data.String as String
+import Data.String.Regex (Regex)
+import Data.String.Regex as Regex
+import Data.String.Regex.Flags as Flags
+import Data.String.Regex.Unsafe (unsafeRegex)
 import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Past as Past
@@ -114,6 +142,82 @@ type Question =
   , target :: Maybe Target
   }
 
+-- | Something that can be bought by an offer: cents without tax for @per@ of
+-- | the measure, tax in hundredths of a percent.
+type Good =
+  { code :: String
+  , title :: String
+  , measure :: String
+  , price :: Number
+  , per :: Number
+  , tax :: Number
+  , box :: Maybe Number
+  }
+
+type Terms =
+  { minBoxes :: Maybe Number
+  , minAmount :: Maybe Number
+  , transport :: Maybe Number
+  , freeFrom :: Maybe Number
+  }
+
+-- | What a producer offers, as a member wrote it down.
+type Offering =
+  { offer :: String
+  , producer :: String
+  , author :: String
+  , note :: String
+  , from :: Maybe String
+  , until :: Maybe String
+  , terms :: Terms
+  , goods :: Array Good
+  }
+
+-- | An offer being written, which nobody has signed.
+type Offered =
+  { note :: String
+  , from :: Maybe String
+  , until :: Maybe String
+  , terms :: Terms
+  , goods :: Array Good
+  }
+
+-- | So many pieces, grams or millilitres of a good.
+type Line = { code :: String, quantity :: Number }
+
+type Producer =
+  { producer :: String
+  , about :: String
+  , listed :: Boolean
+  , vote :: Maybe { proposer :: String, yes :: Array String, no :: Array String }
+  }
+
+type Request =
+  { request :: String
+  , asker :: String
+  , producer :: String
+  , text :: String
+  , wishes :: Array { member :: String, text :: String, lines :: Array Line }
+  , offer :: Maybe String
+  , purchase :: Maybe String
+  }
+
+-- | What an open purchase is of, and who wants what of it.
+type Buy =
+  { purchase :: String
+  , buyer :: String
+  , producer :: String
+  , taking :: Boolean
+  , orders :: Array { member :: String, lines :: Array Line }
+  , costs :: Array { member :: String, cost :: Number }
+  , offer :: Maybe String
+  , request :: Maybe String
+  }
+
+type About = { t :: String, name :: Maybe String }
+
+type Statement = { author :: String, about :: About, text :: String }
+
 -- | An action that is recorded and counts for nothing, and the name of why.
 type NotCounted = { by :: String, time :: Number, why :: String }
 
@@ -152,6 +256,22 @@ type View =
   , missing :: Maybe Lost
   , movements :: Array Past.Movement
   , over :: Array Past.Over
+  -- | The accepted pledges that are not what the order comes to, and that the
+  -- | buyer has not set themselves for that order
+  , uneven :: Array Uneven
+  -- | By purchase, whose order the producer is asked for
+  , covered :: Object (Array String)
+  , supply ::
+      { producers :: Array Producer
+      , offers :: Array Offering
+      , requests :: Array Request
+      , buys :: Array Buy
+      , statements :: Array Statement
+      , called :: Array { member :: String, name :: String }
+      , groupName :: Maybe String
+      }
+  -- | What each open vote on a producer lacks, by the producer
+  , producerVotes :: Object { missing :: Int, toVote :: Array String }
   , money ::
       { commonFund :: Number
       , stalled :: Boolean
@@ -219,6 +339,88 @@ groupKey = ("group " <> _)
 groupCalled :: Names -> String -> String
 groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) names)
 
+-- | The names this reader has, with those the group says: what each member says of
+-- | themselves, or what they were called when they came, and what an admin calls the
+-- | group. One written by this reader stays; one learned follows the group. Whoever
+-- | has no name goes by the first ten characters of their identifier.
+-- |
+-- | What is shown is what is compared: as long as two of a group are shown alike,
+-- | both get more of their identifiers after the name, in the end all of it. A name
+-- | that says who reads, or is written to look like an identifier, has some from the
+-- | start. The command line has the same rule (`Reactivegas.Called`).
+learned :: String -> View -> Names -> Names
+learned group v names = Array.foldl learn names
+  (Array.mapMaybe labelled (apart (map start others)) <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
+  where
+  everybody = Array.nub (v.members <> map _.member v.supply.called)
+  others = Array.filter (not <<< mine names) everybody
+  -- those the reader named are shown so
+  fixed = Array.mapMaybe (\i -> if mine names i then plain <$> Object.lookup i names else Nothing) everybody
+  start member = { member, name, more: if maybe false looksLikeAnother name then 1 else 0 }
+    where
+    name = case saysCalled v member of
+      Nothing -> Object.lookup (heardKey member) names
+      own -> own
+    looksLikeAnother n = String.contains (String.Pattern "(") n
+      || Array.elem (plain n) [ "me", "io", "you", "tu" ]
+      || Array.any (\i -> i /= member && String.length (plain n) >= 6 && isJust (String.stripPrefix (String.Pattern (plain n)) (plain i))) everybody
+  shown c = case c.name of
+    Just name
+      | c.more == 0 -> name
+      | otherwise -> name <> " (" <> some [ 6, 14 ] (c.more - 1) <> ")" <> again
+    Nothing -> some [ 10, 14, 20 ] c.more <> again
+    where
+    some lengths n = maybe c.member (\l -> String.take l c.member) (Array.index lengths n)
+    -- the whole identifier, and the reader calls somebody else just so
+    again = if c.more > 3 then " " <> show (c.more - 2) else ""
+  apart cs =
+    if Array.any alike cs then apart (map (\c -> if alike c then c { more = c.more + 1 } else c) cs) else cs
+    where
+    seen = Object.fromFoldableWith (+) (map (\t -> Tuple t 1) (fixed <> map (plain <<< shown) cs))
+    alike c = Object.lookup (plain (shown c)) seen /= Just 1
+  -- the first ten characters need not be written, but where more were before
+  labelled c =
+    if isJust c.name || c.more > 0 || Object.member c.member names then Just (Tuple c.member (shown c)) else Nothing
+  learn known (Tuple key name)
+    | mine known key = known
+    | otherwise = said key name known
+  mine known key = case Object.lookup key known of
+    Nothing -> false
+    now -> now /= Object.lookup (saidKey key) known
+
+-- | The members who go by this name already, as this reader sees them.
+namesakes :: View -> Names -> String -> Array String
+namesakes v names name = Array.filter
+  (\i -> Array.elem (Just (plain name)) (map (map plain) [ saysCalled v i, Object.lookup (heardKey i) names, Object.lookup i names ]))
+  v.members
+
+-- | A name as one sees it: capitals, spaces and what is not drawn at all tell
+-- | nobody apart. The small sigma that ends a word is the other. The command line
+-- | has the same (`Reactivegas.Called`).
+plain :: String -> String
+plain = String.replaceAll (String.Pattern "ς") (String.Replacement "σ") <<< String.toLower <<< Regex.replace unseen ""
+
+unseen :: Regex
+unseen = unsafeRegex """[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800]""" (Flags.global <> Flags.unicode)
+
+-- | A name heard from others: it gives way to the next they say.
+said :: String -> String -> Names -> Names
+said key name = Object.insert key name <<< Object.insert (saidKey key) name
+
+-- | What somebody was called when they came, until they say it themselves.
+cameAs :: String -> String -> Names -> Names
+cameAs i name = said i name <<< Object.insert (heardKey i) name
+
+heardKey :: String -> String
+heardKey = ("heard " <> _)
+
+saidKey :: String -> String
+saidKey = ("said " <> _)
+
+-- | What this member says they are called.
+saysCalled :: View -> String -> Maybe String
+saysCalled v i = _.name <$> Array.find (\c -> c.member == i) v.supply.called
+
 sameTarget :: Target -> Target -> Boolean
 sameTarget a b = a.t == b.t && a.purchase == b.purchase && a.amount == b.amount
 
@@ -254,3 +456,45 @@ type Departure =
 departure :: View -> String -> Departure
 departure v me = fromMaybe { account: 0.0, cash: 0.0, purchases: [], pledged: [] }
   (Object.lookup me v.departures)
+
+-- | What this purchase is of.
+buyOf :: View -> String -> Maybe Buy
+buyOf v p = Array.find (\b -> b.purchase == p) v.supply.buys
+
+offerOf :: View -> String -> Maybe Offering
+offerOf v o = Array.find (\x -> x.offer == o) v.supply.offers
+
+-- | The producers a purchase can be from.
+onTheList :: View -> Array Producer
+onTheList v = Array.filter _.listed v.supply.producers
+
+-- | An accepted pledge that is not what its member's order comes to.
+type Uneven = { purchase :: String, member :: String, cost :: Number, pledged :: Number }
+
+-- | Those of a purchase, for its buyer to put right.
+uneven :: View -> Purchase -> Array Uneven
+uneven v p = Array.filter (\x -> x.purchase == p.purchase) v.uneven
+
+-- | What somebody's order comes to; nothing without one.
+costOf :: Buy -> String -> Number
+costOf b who = maybe 0.0 _.cost (Array.find (\x -> x.member == who) b.costs)
+
+-- | What paying a purchase spends, whose it is, and on what: read before, and
+-- | the same when it is signed.
+type Settled = { accepted :: Object Number, orders :: Array { member :: String, lines :: Array Line }, uneven :: Array Uneven, covered :: Array String }
+
+settled :: View -> Purchase -> Settled
+settled v p =
+  { accepted: p.accepted
+  , orders: maybe [] _.orders (buyOf v p.purchase)
+  , uneven: uneven v p
+  , covered: fromMaybe [] (Object.lookup p.purchase v.covered)
+  }
+
+-- | Whether the producer is asked for somebody's order.
+covered :: View -> Purchase -> String -> Boolean
+covered v p who = maybe false (Array.elem who) (Object.lookup p.purchase v.covered)
+
+-- | What this member ordered in this purchase.
+ordered :: Buy -> String -> Array Line
+ordered b me = maybe [] _.lines (Array.find (\o -> o.member == me) b.orders)

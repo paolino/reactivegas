@@ -1,10 +1,10 @@
-// A group in four parts, one in view at a time: the bar goes from one to
+// A group in five parts, one in view at a time: the bar goes from one to
 // another, and says where something waits for the person who reads. Everybody
 // here sees the page as it is on a phone. Run with a page of a browser that has
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, ask, answer, close, byHand } =
+  const { card, again, idle, press, said, person, ask, answer, close, byHand, propose } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("parts: " + what);
@@ -23,7 +23,7 @@ async (page, people, T) => {
     const seen = await w.p.locator("section:visible > h2").allInnerTexts();
     check(JSON.stringify([...seen].sort()) === JSON.stringify([...titles].sort()), `${w.name} sees ${seen.join(", ")}`);
   };
-  const { purchases, money, group, you } = T.parts;
+  const { purchases, producers, money, group, you } = T.parts;
 
   // Anna starts a group and is in it, before its purchases
   const anna = await person("anna"), bruno = await person("bruno");
@@ -32,7 +32,12 @@ async (page, people, T) => {
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await bar(anna).waitFor();
   const link = anna.p.url();
-  await cards(anna, T.purchase.openTitle, T.past.overTitle);
+  await cards(anna, T.purchase.openTitle, T.supply.askFor, T.past.overTitle);
+
+  // A purchase is from a producer: the page leads to where one is proposed
+  await press(anna, T.supply.askFor, T.supply.goPropose);
+  await cards(anna, T.supply.producers, T.supply.propose);
+  await propose(anna, "Cascina");
 
   // She adds Bruno
   const request = await ask(bruno, link);
@@ -42,7 +47,7 @@ async (page, people, T) => {
   await press(anna, T.members.title, T.members.add);
   await press(anna, T.members.title, T.adding.add);
   await said(anna, T.done.added);
-  await cards(anna, T.members.title, T.proposals.title, T.rules.title, T.group.title);
+  await cards(anna, T.members.title, T.proposals.title, T.supply.saidGroup, T.rules.title, T.group.title);
 
   // records his cash, and opens a purchase
   await go(anna, money);
@@ -59,15 +64,16 @@ async (page, people, T) => {
   // Bruno opens nothing and records no cash. What he has is on top, and leads
   // to his money
   await press(bruno, T.invite.waiting, T.group.readAgain);
-  await cards(bruno, "flour", T.past.overTitle);
+  await cards(bruno, "flour", T.supply.askFor, T.past.overTitle);
   await bruno.p.getByRole("button", { name: T.parts.yourMoney }).click();
   await cards(bruno, T.account.title, T.fund.title, T.past.title);
   await go(bruno, purchases);
   await bruno.p.locator("input[name=pledge-flour]").fill("20");
   await press(bruno, "flour", T.purchase.pledge);
   await said(bruno, T.done.pledged);
-  await go(bruno, you);
-  await cards(bruno, T.identity.title, T.groups.title, T.group.leaveTitle, T.language);
+  // his own name waits for him to say it, and nobody else's
+  await go(bruno, you, 1);
+  await cards(bruno, T.called.title, T.identity.title, T.groups.title, T.group.leaveTitle, T.language);
 
   // His pledge waits for Anna: the bar says so in every part, and the purchase
   // comes first, until she accepts it
@@ -95,7 +101,7 @@ async (page, people, T) => {
   await bar(anna).getByRole("button", { name: group, exact: true }).waitFor();
 
   // Nothing is wider than a phone, and the bar covers no last line
-  for (const w of [anna, bruno]) for (const part of [money, group, you, purchases]) {
+  for (const w of [anna, bruno]) for (const part of [producers, money, group, you, purchases]) {
     await bar(w).getByRole("button", { name: new RegExp("^" + part) }).click();
     const [over, hidden] = await w.p.evaluate(() => {
       scrollTo(0, document.body.scrollHeight);
@@ -108,5 +114,5 @@ async (page, people, T) => {
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();
-  return "four parts, and what waits in each";
+  return "five parts, and what waits in each";
 }

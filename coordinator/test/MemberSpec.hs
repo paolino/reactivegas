@@ -350,6 +350,9 @@ main = hspec $ do
         , ("sign-deposit", depositing)
         , ("see", seeing [(annaHere, annaEvents), (brunoHere, brunoEvents)] 5)
         , ("see-deposit", seeing [(annaHere, annaEvents <> [ok "event" (ask depositing)]), (brunoHere, brunoEvents)] 900000)
+        , ("offered", [("ask", "offered"), ("text", String "Here it is:\n{\"note\":\"\",\"terms\":{\"minBoxes\":40},\"goods\":[{\"code\":\"f1\",\"title\":\"Flour\",\"measure\":\"gram\",\"price\":180,\"per\":1000,\"tax\":400,\"box\":5000}]}\nDone.")])
+        , ("refused-offered-without-goods", [("ask", "offered"), ("text", String "{\"note\":\"\",\"terms\":{}}")])
+        , ("cost", [("ask", "cost"), ("goods", toJSON [flour]), ("lines", toJSON [object ["code" .= ("f1" :: Text), "quantity" .= (3000 :: Int)]])])
         , ("holds", [("ask", "holds"), ("identity", String annaHere), ("history", toJSON annaEvents), ("signed", String addDigest)])
         , ("replace", [("ask", "replace"), ("secrets", toJSON (map secretText (anna <> bruno))), ("tag", "aa"), ("history", toJSON annaEvents)])
         , ("lock", [("ask", "lock"), ("password", String pass), ("kept", keeping), ("random", noise)])
@@ -363,6 +366,7 @@ main = hspec $ do
     noise = toJSON [T.replicate 64 "1", T.replicate 64 "2"]
     locked = fromJust (field "ok" (ask [("ask", "lock"), ("password", String pass), ("kept", keeping), ("random", noise)]))
     onAdded = object ["group" .= group, "head" .= addDigest]
+    flour = object ["code" .= ("f1" :: Text), "title" .= ("Flour" :: Text), "measure" .= ("gram" :: Text), "price" .= (180 :: Int), "per" .= (1000 :: Int), "tax" .= (400 :: Int)]
     moneyOf t = object ["t" .= ("app" :: Text), "data" .= object ["t" .= (t :: Text), "member" .= brunoHere, "amount" .= (1234 :: Int)]]
     depositing = signing [] annaEvents 3000 onAdded (moneyOf "deposit")
     anna = [secretOf 1]

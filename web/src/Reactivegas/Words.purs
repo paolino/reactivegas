@@ -14,12 +14,14 @@ import Data.String as String
 import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
+import Reactivegas.Supply.Words as Supply
 
 type Words =
   { code :: String
   , own :: String
   , language :: String
   , past :: Past.Words
+  , supply :: Supply.Words
   , working :: String
   , choose :: String
   , amount :: Number -> String
@@ -58,6 +60,8 @@ type Words =
       , invitationText :: String
       , requestText :: String -> String
       , claims :: String -> String
+      -- the name, and the first characters of who goes by it already
+      , namesake :: String -> String -> String
       , sent :: String
       , copied :: String
       , select :: String
@@ -105,14 +109,25 @@ type Words =
       , openFile :: String
       }
   , entrance ::
-      { groupIdentifier :: String
+      { name :: String
+      , groupIdentifier :: String
       , open :: String
       , startTitle :: String
       , firstAdmin :: String
       , create :: String
       }
+  , called ::
+      { title :: String
+      , now :: String -> String
+      , letters :: String -> String
+      , name :: String
+      , save :: String
+      , proves :: String
+      }
   , groups ::
       { title :: String
+      , nameForAll :: String
+      , sayName :: String
       , none :: String
       , askTitle :: String
       , askExplain :: String
@@ -310,6 +325,9 @@ type Words =
       , acceptedOwn :: String -> String
       , yoursAccepted :: String -> String
       , yoursGone :: String
+      -- whose order, what it came to on the button, and what it does now
+      , order :: String -> String -> String -> String
+      , yourOrder :: String -> String -> String
       -- the accepted pledges now, and what the button showed
       , total :: String -> String -> String
       -- who holds the cash, what the button showed, and what they hold now
@@ -444,6 +462,8 @@ type Words =
       { identifierCopied :: String
       , emailCopied :: String
       , groupCopied :: String
+      , called :: String
+      , groupNamed :: String
       , savedToFile :: String
       , copyLeft :: String
       , copyDeleted :: String
@@ -525,6 +545,7 @@ type Words =
   , parts ::
       { title :: String
       , purchases :: String
+      , producers :: String
       , money :: String
       , group :: String
       , you :: String
@@ -549,6 +570,7 @@ type Words =
       , notPaid :: String -> String
       , purchaseClosed :: String
       , cannotPay :: String
+      , ordersChanged :: String
       , identifierNeeded :: String
       , copyNeedsKey :: String
       , copyWithoutKey :: String
@@ -703,6 +725,35 @@ type Refusals =
   , badLine :: String
   , copyAhead :: String
   , notMovedHere :: String
+  -- producers, offers, requests and orders
+  , noProducerNamed :: String
+  , nameMissing :: String
+  , nameUsed :: String
+  , noSuchProducer :: String
+  , producerNotListed :: String
+  , voteAlreadyOpen :: String
+  , noVoteOpen :: String
+  , notYourProposal :: String
+  , nothingSaid :: String
+  , nothingToTalkAbout :: String
+  , noGoods :: String
+  , badGood :: String
+  , codeTwice :: String
+  , noSuchOffer :: String
+  , offerOfAnother :: String
+  , noSuchRequest :: String
+  , requestTaken :: String
+  , requestOfAnother :: String
+  , notYourRequest :: String
+  , askerCannotLeave :: String
+  , notJoined :: String
+  , notInOffer :: String
+  , noQuantity :: String
+  , noOffer :: String
+  , noOrder :: String
+  , ordersStopped :: String
+  , ordersOpen :: String
+  , notAnOffer :: String
   }
 
 -- | What the page says of a refusal.

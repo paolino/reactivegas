@@ -11,10 +11,14 @@ import KelGroups.Group (Group (..), Mutation (..), Payload (..), Proposal (..), 
 import KelGroups.Reading (Program (..))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (..))
-import Reactivegas.Json (encodeEvent)
+import Reactivegas.Asked (Asked (..), Uneven (..), asked)
+import Reactivegas.Buying (Event (OpenFrom))
 import Reactivegas.Money
 import Reactivegas.Movements
 import Reactivegas.Reading
+import Reactivegas.Supply (Buy (buyOrders))
+import Reactivegas.Supply qualified as Supply
+import Reactivegas.SupplyJson (encodeBuyingEvent)
 import ReadingSpec hiding (spec)
 import Test.Hspec hiding (pending)
 import Test.QuickCheck hiding (Positive)
@@ -77,10 +81,60 @@ spec = describe "what moved the money" $ do
         -- and the same once somebody has signed after it
         gone (signs anna (Donate 1) past) `shouldBe` gone past
 
+    it "knows which accepted pledges are not what the order comes to" $ do
+        let bread = [Supply.Line "bread" 2]
+            orders ls = arranges bruno (Supply.PlaceOrder "oil" ls)
+            changed' w =
+                let seen = right (sees anna w)
+                 in [ (purchaseId p, unevenMember u, unevenCost u, unevenPledged u)
+                    | p <- purchases (money seen)
+                    , Just a <- [asked (fixed (history seen)) (supply seen) p]
+                    , u <- uneven a
+                    ]
+            covers w = let seen = right (sees anna w) in [covered a | p <- purchases (money seen), Just a <- [asked (fixed (history seen)) (supply seen) p]]
+            pledged = signs bruno (MakePledge (idOf bruno) "oil" 200) (orders bread offered)
+            taken = signs anna (AcceptPledge (idOf bruno) "oil") pledged
+            fewer = orders [Supply.Line "bread" 1] taken
+            nothing = orders [] fewer
+            is cost pledge = [("oil", idOf bruno, cost, pledge)]
+            correct v = signs anna (CorrectPledge (idOf bruno) "oil" v)
+            again = put anna (App (encodeBuyingEvent (OpenFrom "oil" "mill" (Just "loaves") Nothing)))
+        changed' (orders [Supply.Line "bread" 3] pledged) `shouldBe` []
+        covers pledged `shouldBe` [[]]
+        changed' taken `shouldBe` []
+        covers taken `shouldBe` [[idOf bruno]]
+        changed' (orders bread taken) `shouldBe` []
+        changed' fewer `shouldBe` is 100 200
+        covers fewer `shouldBe` [[idOf bruno]]
+        changed' nothing `shouldBe` is 0 200
+        covers nothing `shouldBe` [[]]
+        -- also when the order changed before the pledge was accepted, or the
+        -- pledge never was what it comes to
+        let accepts = signs anna (AcceptPledge (idOf bruno) "oil")
+            less = accepts (signs bruno (MakePledge (idOf bruno) "oil" 150) (orders bread offered))
+        changed' (accepts (orders [] pledged)) `shouldBe` is 0 200
+        changed' less `shouldBe` is 200 150
+        covers less `shouldBe` [[]]
+        -- the buyer puts it right, or sets the amount for that order
+        changed' (correct 0 nothing) `shouldBe` []
+        changed' (correct 150 fewer) `shouldBe` []
+        changed' (correct 150 less) `shouldBe` []
+        covers (correct 150 less) `shouldBe` [[idOf bruno]]
+        covers (correct 0 less) `shouldBe` [[]]
+        -- until the order is another one
+        changed' (orders [Supply.Line "bread" 3] (correct 150 less)) `shouldBe` is 300 150
+        changed' (orders bread (correct 150 less)) `shouldBe` []
+        -- and nothing of it is left for another purchase by the same name
+        fixed (historyOf anna (again (signs anna (FailPurchase "oil") (correct 150 less)))) `shouldBe` []
+        [wasFixed o | o <- over (historyOf anna (signs anna (FailPurchase "oil") (correct 150 less)))] `shouldBe` [[idOf bruno]]
+        -- what each one took stays readable
+        [(buyOrders b, outcome o) | o <- over (historyOf bruno (signs anna (FailPurchase "oil") fewer)), Just b <- [wasOf o]]
+            `shouldBe` [([(idOf bruno, [Supply.Line "bread" 1])], Cancelled ByBuyer)]
+
     it "has nothing for what did not count" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
-            anything = (fromJust (version moneyProgram 1)){appJudge = \_ _ _ _ money' -> Right money'}
-            altered = cheats bruno moneyProgram{version = const (Just anything)} honest
+            anything = (fromJust (version buyingProgram 1)){appJudge = \_ _ _ _ money' -> Right money'}
+            altered = cheats bruno buyingProgram{version = const (Just anything)} honest
         length (notCounted (right (sees anna altered))) `shouldBe` 1
         movements (historyOf anna altered) `shouldBe` movements (historyOf anna honest)
 
@@ -161,6 +215,16 @@ season =
         . signs anna (Deposit (idOf carla) 1000)
         $ signs anna (Deposit (idOf bruno) 3000) four
 
+-- | A purchase by an offer, with Bruno able to pay for it.
+offered :: World
+offered =
+    signs anna (Deposit (idOf bruno) 3000)
+        . put anna (App (encodeBuyingEvent (OpenFrom "oil" "mill" (Just "loaves") Nothing)))
+        $ arranges
+            anna
+            (Supply.AddOffer "loaves" "mill" Nothing Nothing "" Supply.noTerms [Supply.Good "bread" "Bread" Supply.Piece 100 1 0 Nothing])
+            four
+
 {- | Bruno, an admin who holds cash and has a purchase open, leaves; what was
 on their own account goes to the common fund.
 -}
@@ -221,7 +285,7 @@ step w =
             [] -> w
       where
         q = "pay-" <> T.pack (show (length (movements (history seen))))
-    signed = App . encodeEvent
+    signed = App . written
 
 -- | The world after this is signed, unless it is refused.
 tried :: (Person, Payload) -> World -> World
@@ -233,7 +297,7 @@ tried (who, payload) w = case anchorOf' who payload w of
 
 plausible :: Seen -> [(Person, Payload)]
 plausible Seen{money = m, latest = g} =
-    [ (p, App (encodeEvent e))
+    [ (p, App (written e))
     | p <- everybody
     , idOf p `elem` members (groupRoster g)
     , e <- events p

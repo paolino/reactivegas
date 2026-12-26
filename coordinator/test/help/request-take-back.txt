@@ -1,0 +1,13 @@
+Usage: reactivegas request take-back NAME
+
+Take away a request you made
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The request's name
+  argument: NAME
+
+Examples:
+  reactivegas request take-back bread

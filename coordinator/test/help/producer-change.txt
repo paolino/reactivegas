@@ -1,0 +1,13 @@
+Usage: reactivegas producer change NAME
+
+Ask to take a producer off the list, or to put it on again
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The producer's name
+  argument: NAME
+
+Examples:
+  reactivegas producer change mill

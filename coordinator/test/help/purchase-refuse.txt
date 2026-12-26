@@ -9,7 +9,7 @@ Available settings:
   The purchase's name
   argument: PURCHASE
 
-  A name you gave, or the first letters of an identifier
+  A name you gave or one they said, or the first letters of an identifier
   argument: MEMBER
 
 Examples:

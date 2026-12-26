@@ -1,0 +1,21 @@
+Usage: reactivegas request COMMAND
+
+Ask for a purchase, and join what others ask
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  list        What members asked for, and who joined           
+  make        Ask for a purchase from a producer               
+  join        Say what you would take of what another asked for
+  leave       No longer take part in a request you joined      
+  take-back   Take away a request you made                     
+
+Examples:
+  reactivegas request list
+  reactivegas request make bread --from mill "Flour for the winter"
+  reactivegas request join bread "Some for me too"
+  reactivegas request leave bread
+  reactivegas request take-back bread

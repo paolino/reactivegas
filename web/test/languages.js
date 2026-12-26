@@ -67,10 +67,19 @@ async (page, words, sweeping, loader) => {
   await italian.getByRole("alert").getByText(en.refusals.notAnIdentifier).waitFor();
 
   // every sentence differs from the English one, unless it is the same word
-  const alike = ["identity.password"];
+  const alike = ["identity.password", "supply.no", "supply.whoOrdered"];
   // a sentence that takes a list is given one
   const lists = { "group.twice": ["a", "b", "c"] };
-  const say = (v, at) => (typeof v === "function" ? say(v(lists[at] ?? 2), at) : v);
+  const given = (v, some) => (typeof v === "function" ? given(v(some), some) : v);
+  // what a sentence is about is a number in some, and a text in others
+  const say = (v, at) => {
+    if (lists[at]) return given(v, lists[at]);
+    try {
+      return given(v, 2);
+    } catch {
+      return given(v, "2");
+    }
+  };
   const left = [];
   const compare = (one, other, path) => {
     for (const key of Object.keys(one)) {

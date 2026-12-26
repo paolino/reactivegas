@@ -1,0 +1,19 @@
+Usage: reactivegas offer add NAME --from PRODUCER FILE
+
+Give the group an offer from a file
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The name of this offer, never used again
+  argument: NAME
+
+  The producer it is of
+  option: --from PRODUCER
+
+  The offer as a file
+  argument: FILE
+
+Examples:
+  reactivegas offer add spring --from mill spring.json

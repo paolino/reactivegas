@@ -6,6 +6,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
 it :: Words
@@ -16,6 +17,7 @@ it =
   , working: "un momento…"
   , choose: "scegli…"
   , past: Past.it
+  , supply: Supply.it
   , amount: String.replace (String.Pattern ".") (String.Replacement ",") <<< showAmount
   , nobody: "nessuno"
   , you: { them: "te", listed: "tu" }
@@ -48,6 +50,7 @@ it =
       , waitingFrom: \by -> "Quando la richiesta arriva a un responsabile basta un tocco per aggiungerti: se " <> by <> " non lo è, può girarla. Questa pagina apre il gruppo da sola a cosa fatta."
       , invitationText: "Entra nel nostro gruppo su Reactivegas:"
       , requestText: \who -> who <> " chiede di entrare nel gruppo:"
+      , namesake: \who there -> "Nel gruppo c'è già " <> who <> ", " <> there <> ". Se è la stessa persona che chiede di nuovo da un altro browser, non aggiungerla due volte: può aprire lì la sua identità."
       , claims: \who -> "Il link dice che è " <> who <> ". Non prova nulla: controlla con questa persona i primi caratteri dell'identificativo."
       , sent: "Inviato."
       , copied: "Il link è copiato: incollalo in un messaggio."
@@ -96,14 +99,25 @@ it =
       , openFile: "Apri il file"
       }
   , entrance:
-      { groupIdentifier: "Identificativo del gruppo"
+      { name: "Nome del gruppo, lo vedono tutti quelli che ne fanno parte (puoi scriverlo dopo)"
+      , groupIdentifier: "Identificativo del gruppo"
       , open: "Apri"
       , startTitle: "Crea un nuovo gruppo"
       , firstAdmin: "Sarai il suo primo responsabile. I responsabili potranno cambiare queste regole con un voto."
       , create: "Crea il gruppo"
       }
+  , called:
+      { title: "Come ti chiami"
+      , now: \name -> "Il gruppo ti vede come " <> name <> "."
+      , letters: \letters -> "Gli altri ti vedono come " <> letters <> ". Scrivi il nome con cui ti conoscono."
+      , name: "Il tuo nome, lo vedono tutti nel gruppo"
+      , save: "Dillo al gruppo"
+      , proves: "Ognuno scrive il proprio nome e nessuno lo controlla. Chi ti aveva già dato un nome suo continua a vedere quello."
+      }
   , groups:
       { title: "I tuoi gruppi"
+      , nameForAll: "Il nome del gruppo, lo vedono tutti quelli che ne fanno parte"
+      , sayName: "Dillo al gruppo"
       , none: "Non sei ancora in nessun gruppo."
       , askTitle: "Chiedi di entrare in un gruppo"
       , askExplain: "Scrivi l'identificativo del gruppo, come te lo dà uno dei suoi membri."
@@ -285,6 +299,8 @@ it =
       , acceptedOwn: \amount -> "Hai già accettato il tuo impegno di " <> amount <> "."
       , yoursAccepted: \amount -> "Il tuo impegno di " <> amount <> " è già stato accettato."
       , yoursGone: "Il tuo impegno non è più in attesa. Non è stato firmato nulla."
+      , order: \member shown now -> "L'ordine di " <> member <> " ora fa " <> now <> ", non " <> shown <> ". Non è stato firmato nulla."
+      , yourOrder: \shown now -> "Il tuo ordine ora fa " <> now <> ", non " <> shown <> ". Non è stato firmato nulla."
       , total: \now shown -> "Gli impegni accettati ora sono " <> now <> " in tutto, non " <> shown <> ". Non è stato firmato nulla."
       , holds: \admin shown now -> admin <> " ora tiene " <> now <> " di contanti del gruppo, non " <> shown <> ". Non è stato firmato nulla."
       , paidBy: \purchase who -> purchase <> " è già stato pagato da " <> who <> "."
@@ -417,6 +433,8 @@ it =
       { identifierCopied: "Identificativo copiato."
       , emailCopied: "Email copiata."
       , groupCopied: "Identificativo del gruppo copiato."
+      , called: "Ora tutti nel gruppo vedono questo nome."
+      , groupNamed: "Ora tutti nel gruppo lo vedono con questo nome."
       , savedToFile: "La tua identità è salvata in un file. Aprilo in un altro browser con la password. La password non resta qui: per premere anche Lascia una copia sul server, scrivila di nuovo."
       , copyLeft: "Sul server c'è una copia chiusa. Aprila in un altro browser con quel nome e quella password."
       , copyDeleted: "La copia sul server è cancellata. La tua identità è ancora in questo browser."
@@ -497,6 +515,7 @@ it =
   , parts:
       { title: "Parti del gruppo"
       , purchases: "Acquisti"
+      , producers: "Produttori"
       , money: "Soldi"
       , group: "Gruppo"
       , you: "Tu"
@@ -521,6 +540,7 @@ it =
       , notPaid: \why -> "Il fornitore non è stato pagato. " <> why
       , purchaseClosed: "Questo acquisto è chiuso."
       , cannotPay: "Ora questo acquisto non si può pagare."
+      , ordersChanged: "Gli impegni o gli ordini sono cambiati da quando li hai letti. Rileggili, poi paga."
       , identifierNeeded: "Incolla la richiesta, o l'identificativo, di chi vuoi aggiungere."
       , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sotto La tua identità e premi di nuovo, oppure prima cancella la copia. La chiave non è stata sostituita."
       , copyWithoutKey: "La chiave è sostituita, ma la copia sul server potrebbe non avere quella nuova: un altro dispositivo l'ha cambiata nel frattempo, o il server non ha risposto. Se ne tieni una lì, lasciala di nuovo."
@@ -669,6 +689,34 @@ it =
       , badLine: "Questo file non regge: manca un'azione, o ce n'è una contro le regole. Scaricalo di nuovo."
       , copyAhead: "L'ultima azione di questo file è successiva all'orologio di qui. Metti a posto l'orologio e riprova."
       , notMovedHere: "I responsabili non hanno spostato questo gruppo. Chiedi loro di spostarlo e riscarica il file dopo il voto. Se il vecchio server non c'è più, chiedi a chi gestisce questo di far ripartire il gruppo."
+      , noProducerNamed: "Si compra da un produttore della lista dei membri. Scegli quale."
+      , nameMissing: "Scrivi prima un nome."
+      , nameUsed: "Questo nome è già preso. Scegline un altro."
+      , noSuchProducer: "Il gruppo non conosce un produttore con questo nome. Chiunque può proporne uno."
+      , producerNotListed: "Questo produttore non è nella lista. Chiunque può proporlo, e i membri votano."
+      , voteAlreadyOpen: "I membri stanno già votando su questo produttore. Vota lì."
+      , noVoteOpen: "Questo voto è finito."
+      , notYourProposal: "Può ritirarla solo chi l'ha proposta."
+      , nothingSaid: "Scrivi prima qualcosa."
+      , nothingToTalkAbout: "Quello di cui parli non è più nel gruppo."
+      , noGoods: "In un'offerta ci vuole almeno un articolo."
+      , badGood: "In questa offerta c'è un articolo senza codice, o con un prezzo o una quantità impossibile."
+      , codeTwice: "Lo stesso articolo c'è due volte."
+      , noSuchOffer: "Non c'è un'offerta con questo nome."
+      , offerOfAnother: "Questa offerta è di un altro produttore. Scegli di nuovo."
+      , noSuchRequest: "Questa richiesta non è più aperta."
+      , requestTaken: "Un responsabile ha già aperto un acquisto per questa richiesta. Continua lì."
+      , requestOfAnother: "Questa richiesta è per un altro produttore."
+      , notYourRequest: "Può ritirarla solo chi l'ha fatta."
+      , askerCannotLeave: "Questa richiesta è tua: ritirala, invece."
+      , notJoined: "Non eri tra chi vuole questa richiesta."
+      , notInOffer: "Qui c'è qualcosa che non è nell'offerta."
+      , noQuantity: "Una quantità deve essere maggiore di zero."
+      , noOffer: "Questo acquisto non ha un elenco da cui scegliere: impegna una cifra."
+      , noOrder: "Qui non hai un ordine."
+      , ordersStopped: "Il referente non accetta più cambiamenti agli ordini. Parlane con il referente."
+      , ordersOpen: "Gli ordini sono già aperti."
+      , notAnOffer: "Non si riesce a leggerla come un'offerta. Incolla tutta la risposta, da { a }. Un listino tiene al massimo 600 prodotti, meno se i nomi sono lunghi."
       }
   }
   where

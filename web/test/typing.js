@@ -5,7 +5,7 @@
 async (page, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, again, idle, press, said, visitor, person, create, join, close } =
+  const { fromProducer, card, again, idle, press, said, visitor, person, create, join, close } =
     people(page.context().browser(), url, T, problems);
 
   // Type, put the cursor between the two, let the page change, type on: the
@@ -104,6 +104,7 @@ async (page, people, T) => {
   const box = card(anna, T.purchase.openTitle).locator("input");
   const opening = await holding(anna, "**/groups/*");
   await box.fill("jam");
+  await fromProducer(anna);
   await card(anna, T.purchase.openTitle).getByRole("button", { name: T.purchase.open, exact: true }).click();
   await box.fill("figs");
   await opening();

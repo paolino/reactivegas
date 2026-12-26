@@ -25,18 +25,28 @@ Modules outside every half's namespace are counted and listed here: `KelTraceDri
 
 | | Reactivegas modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 1515 | 1922 |
-| EXCLUDED (generated) | 1152 | 1463 |
+| DISCOVERED theorem constants | 1993 | 2400 |
+| EXCLUDED (generated) | 1553 | 1864 |
 | HELPER | 5 | 6 |
-| REQUIRED (authored − HELPER) | 358 | 453 |
-| KILLED | 239 | 302 |
-| OPEN | 119 | 151 |
+| REQUIRED (authored − HELPER) | 435 | 530 |
+| KILLED | 309 | 372 |
+| OPEN | 126 | 158 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 239 / 358 here, 302 / 453 over the whole ledger.
+KILLED / REQUIRED: 309 / 435 here, 372 / 530 over the whole ledger.
 
 ## Theorems
+
+### `Reactivegas.Buying`
+
+| theorem | class | evidence |
+|---|---|---|
+| `Reactivegas.Buying.fold_money` | KILLED | killed by `buying-orders-move-money` |
+| `Reactivegas.Buying.hook_money` | KILLED | killed by `buying-hook-forgets-money` |
+| `Reactivegas.Buying.known_only_while_open` | KILLED | killed by `buying-install-forgets-the-ended`, `supply-settle-keeps-ended` |
+| `Reactivegas.Buying.no_purchase_without_producer` | KILLED | killed by `buying-opens-without-producer` |
+| `Reactivegas.Buying.opened_from_the_list` | KILLED | killed by `buying-opens-unasked`, `supply-opened-forgets-offer`, `supply-opens-from-anybody` |
 
 ### `Reactivegas.Composition`
 
@@ -437,6 +447,83 @@ KILLED / REQUIRED: 239 / 358 here, 302 / 453 over the whole ledger.
 |---|---|---|
 | `Reactivegas.written_is_apply` | OPEN | attempted `absorbConto-keeps`, `admins-non-admins`, `appFold-skips-prune`, `appFoldCore-backdonate-other-share`, `appFoldCore-backdonate-spends-negative`, `appFoldCore-deny-bypasses-closure`, `appFoldCore-grant-spends-negative`, `appFoldCore-open-bound-unbound`, `applyEvent-app-clears-members`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `bal-absent-negative`, `bal-reads-plus-one`, `baseHook-departure-drops-silently`, `baseHook-no-departure-closure`, `baseHook-no-minting`, `baseHook-no-prune`, `baseHook-no-sweep`, `bindable-any-collection`, `bindable-nonpositive-share`, `bindable-reuses-closed-id`, `bindable-reuses-open-id`, `bump-subtracts`, `cleanup-departure-no-windup`, `closeProposer-cause-tally`, `closeProposer-closes-positive`, `closeProposer-forgets-closed`, `closeProposer-keeps-open`, `closeProposer-records-all`, `closureCause-always-tally`, `codec-decodeEvent-refuses-all`, `codec-readBallot-dissent-as-assent`, `codec-readEvent-grant-as-deny`, `codec-readInt-swaps-sign`, `codec-readKind-forgets-designee`, `codec-readTarget-permission-as-backdonation`, `codec-readText-keeps-text`, `codec-unpackFields-drops-field`, `comuneBal-offset`, `comuneId-renamed`, `correctPledge-pending-zero-keeps-row`, `correctPledge-without-row-succeeds`, `demand-always`, `denyByClosure-keeps-authorization`, `denyByClosure-keeps-collection`, `denyByClosure-positive-verdict`, `denyByClosure-skips-refund`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `groupOf-replays-backwards`, `guard-acceptPledge-referente`, `guard-acceptPledge-stalled`, `guard-app-fold-refusal`, `guard-backdonate-affordable`, `guard-cast-designee`, `guard-closePurchase-permitted`, `guard-closePurchase-stalled`, `guard-correctPledge-pending-nonnegative`, `guard-correctPledge-pending-owner`, `guard-correctPledge-pending-solvent`, `guard-correctPledge-referente`, `guard-correctPledge-solvent`, `guard-deny-responsabile`, `guard-denyPermission-auth`, `guard-deposit-nonnegative`, `guard-donate-positive`, `guard-failPurchase-no-pending`, `guard-grantPermission-auth`, `guard-ofoption-refusal`, `guard-open-bound-bindable`, `guard-openPurchase-fresh-id`, `guard-pledge-funded`, `guard-pledge-owner`, `guard-pledge-stalled`, `guard-production-integrated`, `guard-refusePledge-referente`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-spend-no-authorization`, `guard-transferCassa-positive`, `guard-vote-apply-refusal`, `guard-vote-question-exists`, `guard-vote-responsabile`, `guard-withdraw-funded`, `hasAdmin-all`, `interpret-accepted-not-counted`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `memberKeys-empty`, `ofOption-ok-refuses`, `placeBallot-keeps-dissent`, `pruneAuth-drops-collections`, `pruneAuth-keeps-authorizations`, `pruneAuth-keeps-bindings`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `pullLive-drops-skipped`, `pullLive-ignores-target`, `pullLive-ignores-verdict`, `refundAll-refunds-nothing`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `spendThen-effect-failure-passes`, `spendThen-keeps-authorization`, `splitUser-keeps-pledge`, `splitUser-matches-other-users`, `step-grant-writes-authorization`, `stripCollections-drops-pending`, `stripCollections-keeps-modified`, `stripCollections-keeps-referente`, `sumPledges-drops-head`, `supersede-keeps-earlier-answer`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `syncAuth-keeps-closed-bindings`, `syncAuth-mints-assent`, `syncAuth-mints-nothing`, `syncAuth-reminting`, `targetPresent-permission-always`, `targetPresent-share-never`, `unvoted-answer-replaces`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`, `voteApply-skips-minting`, `windUpAdmin-keeps-cassa`, `windUpAdmin-keeps-collections`, `withdrawal-counts-as-a-vote`. unconstrained: under none of its 142 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** `written` is `apply` filtered by the outcome, so whatever `written` answers `apply` answers, for every definition of `apply`. It only carries a writer's histories into the hypothesis of the theorems about production histories. |
 
+### `Reactivegas.SupplyLaws`
+
+| theorem | class | evidence |
+|---|---|---|
+| `Reactivegas.Supply.admins_have_no_more_say` | KILLED | killed by `supply-only-admins-ask`, `supply-only-admins-join`, `supply-only-admins-offer`, `supply-only-admins-propose`, `supply-only-admins-speak`, `supply-only-admins-vote` |
+| `Reactivegas.Supply.alone_lists_at_once` | KILLED | killed by `supply-judge-renames`, `supply-proposer-says-nothing`, `supply-yes-moves-nothing` |
+| `Reactivegas.Supply.any_member_asks` | KILLED | killed by `supply-only-admins-ask` |
+| `Reactivegas.Supply.any_member_joins` | KILLED | killed by `supply-only-admins-join` |
+| `Reactivegas.Supply.any_member_offers` | KILLED | killed by `supply-only-admins-offer` |
+| `Reactivegas.Supply.any_member_proposes` | KILLED | killed by `supply-only-admins-propose` |
+| `Reactivegas.Supply.any_member_says` | KILLED | killed by `supply-only-admins-speak` |
+| `Reactivegas.Supply.any_member_votes` | KILLED | killed by `supply-only-admins-vote` |
+| `Reactivegas.Supply.called_as_they_say` | KILLED | killed by `supply-called-drops-others` |
+| `Reactivegas.Supply.called_off_gives_it_back` | KILLED | killed by `supply-settle-keeps-paid-request`, `supply-settle-never-frees` |
+| `Reactivegas.Supply.calling_only_calls` | KILLED | killed by `supply-called-silences` |
+| `Reactivegas.Supply.can_be_called` | KILLED | killed by `supply-called-drops-others`, `supply-called-silences` |
+| `Reactivegas.Supply.cast_as_said` | KILLED | killed by `supply-cast-keeps-no`, `supply-cast-keeps-yes`, `supply-cast-loses-no` |
+| `Reactivegas.Supply.cast_fair@Reactivegas.SupplyLaws` | KILLED | killed by `supply-cast-drops-others`, `supply-cast-keeps-no`, `supply-cast-keeps-yes`, `supply-cast-loses-no` |
+| `Reactivegas.Supply.cast_keeps_others` | KILLED | killed by `supply-cast-drops-others` |
+| `Reactivegas.Supply.cast_replaces` | KILLED | killed by `supply-cast-keeps-no`, `supply-cast-keeps-yes`, `supply-cast-loses-no` |
+| `Reactivegas.Supply.cost_is_nearest` | KILLED | killed by `supply-cost-rounds-down` |
+| `Reactivegas.Supply.counted_iff` | KILLED | killed by `isMember-negated`, `supply-silent-voter-dropped`, `view-lookupMember-misses` |
+| `Reactivegas.Supply.enough_yes_moves` | KILLED | killed by `supply-judge-renames`, `supply-yes-moves-nothing` |
+| `Reactivegas.Supply.everybody_voted_ends` | KILLED | killed by `supply-half-no-goes-on` |
+| `Reactivegas.Supply.find_changed@Reactivegas.SupplyLaws` | OPEN | inexpressible: a fact about `List.map` and `List.find?`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Reactivegas.Supply.Name`, `Reactivegas.Supply.Poll`, `Reactivegas.Supply.Producer`) and no production definition with a computational body |
+| `Reactivegas.Supply.find_request@Reactivegas.SupplyLaws` | OPEN | inexpressible: a fact about lists of requests; its computed statement closure holds only type declarations (`CollId`, `KelGroups.Key`, `Reactivegas.Supply.Line`, `Reactivegas.Supply.Name`, `Reactivegas.Supply.Request`, `Reactivegas.Supply.Wish`) and no production definition with a computational body |
+| `Reactivegas.Supply.gone_keep_their_name` | KILLED | killed by `supply-gone-is-nameless` |
+| `Reactivegas.Supply.group_called_by_admins` | KILLED | killed by `supply-any-member-calls-the-group` |
+| `Reactivegas.Supply.held_request_not_picked` | KILLED | killed by `supply-opens-held-request` |
+| `Reactivegas.Supply.held_request_survives_opening` | KILLED | killed by `buying-opens-unasked`, `supply-every-request-changed`, `supply-last-request-found`, `supply-request-changed-turns` |
+| `Reactivegas.Supply.held_request_untouched` | KILLED | killed by `supply-every-request-changed`, `supply-held-request-joined`, `supply-held-request-left`, `supply-held-request-taken-back`, `supply-last-request-found`, `supply-request-changed-turns`, `supply-take-back-keeps` |
+| `Reactivegas.Supply.held_request_waits` | KILLED | killed by `supply-settle-frees-held` |
+| `Reactivegas.Supply.judge_name@Reactivegas.SupplyLaws` | KILLED | killed by `supply-judge-renames` |
+| `Reactivegas.Supply.judge_poll@Reactivegas.SupplyLaws` | KILLED | killed by `supply-judge-drops-no` |
+| `Reactivegas.Supply.list_moves_by_majority` | KILLED | killed by `supply-last-producer-found`, `supply-only-admins-propose`, `supply-only-admins-vote`, `supply-producer-made-twice` |
+| `Reactivegas.Supply.listed_changed@Reactivegas.SupplyLaws` | KILLED | killed by `supply-every-producer-changed`, `supply-last-producer-found` |
+| `Reactivegas.Supply.listing_is_the_members` | KILLED | killed by `supply-silent-voter-dropped` |
+| `Reactivegas.Supply.listing_needs_more_than_half` | KILLED | killed by `supply-half-is-enough` |
+| `Reactivegas.Supply.lookup_of_others` | OPEN | inexpressible: a fact about `List.filter` and `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Reactivegas.Supply.Name`) and no production definition with a computational body |
+| `Reactivegas.Supply.lookup_once_gone` | OPEN | inexpressible: a fact about `List.filter` and `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Reactivegas.Supply.Name`) and no production definition with a computational body |
+| `Reactivegas.Supply.named_once_empty` | KILLED | killed by `supply-starts-with-a-request` |
+| `Reactivegas.Supply.named_once_opened` | KILLED | killed by `supply-opened-forgets-names` |
+| `Reactivegas.Supply.named_once_settle` | KILLED | killed by `supply-settle-frees-held`, `supply-settle-never-frees` |
+| `Reactivegas.Supply.named_once_step` | KILLED | killed by `supply-request-name-forgotten`, `supply-request-name-reused`, `supply-take-back-keeps`, `supply-taken-back-frees-name` |
+| `Reactivegas.Supply.named_once_sub@Reactivegas.SupplyLaws` | OPEN | inexpressible: its computed statement closure holds only type declarations and the specification `Reactivegas.Supply.RequestsNamedOnce`, and no production definition with a computational body |
+| `Reactivegas.Supply.named_once_without` | KILLED | killed by `supply-gone-still-ask` |
+| `Reactivegas.Supply.offer_found_as_written` | KILLED | killed by `supply-last-offer-found`, `supply-offers-replaced` |
+| `Reactivegas.Supply.offer_used_again` | KILLED | killed by `supply-opened-drops-offers` |
+| `Reactivegas.Supply.offering_only_offers` | KILLED | killed by `supply-offers-replaced` |
+| `Reactivegas.Supply.offers_never_change` | KILLED | killed by `supply-offers-replaced` |
+| `Reactivegas.Supply.onRequest_names@Reactivegas.SupplyLaws` | KILLED | killed by `supply-request-changed-turns` |
+| `Reactivegas.Supply.onRequest_sub@Reactivegas.SupplyLaws` | OPEN | attempted `supply-every-request-changed`, `supply-request-changed-turns`. masked: its proof uses `Reactivegas.Supply.onRequest_names@Reactivegas.SupplyLaws` (killed by `supply-request-changed-turns`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Supply.onePerMember_corr` | KILLED | killed by `supply-check-allows-two-ballots` |
+| `Reactivegas.Supply.one_name@Reactivegas.SupplyLaws` | OPEN | inexpressible: a fact about lists of requests; its computed statement closure holds only type declarations (`CollId`, `KelGroups.Key`, `Reactivegas.Supply.Line`, `Reactivegas.Supply.Name`, `Reactivegas.Supply.Request`, `Reactivegas.Supply.Wish`) and no production definition with a computational body |
+| `Reactivegas.Supply.one_per_member_departed` | KILLED | killed by `supply-gone-still-vote`, `supply-sweep-doubles-ballots` |
+| `Reactivegas.Supply.one_per_member_empty` | KILLED | killed by `supply-starts-with-two-ballots` |
+| `Reactivegas.Supply.one_per_member_step` | KILLED | killed by `isMember-negated`, `supply-anybody-signs`, `supply-last-producer-found`, `supply-only-admins-vote` |
+| `Reactivegas.Supply.one_per_member_sweep` | KILLED | killed by `supply-sweep-doubles-ballots` |
+| `Reactivegas.Supply.open_fair@Reactivegas.SupplyLaws` | KILLED | killed by `supply-proposer-says-both` |
+| `Reactivegas.Supply.order_is_ones_own` | KILLED | killed by `supply-order-drops-others` |
+| `Reactivegas.Supply.paid_request_goes` | KILLED | killed by `supply-settle-frees-held`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees` |
+| `Reactivegas.Supply.paid_request_is_gone` | KILLED | killed by `supply-last-request-found`, `supply-settle-frees-held`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees` |
+| `Reactivegas.Supply.picked_up_once` | KILLED | killed by `supply-last-request-found`, `supply-opened-leaves-request-free`, `supply-opens-held-request`, `supply-request-changed-turns` |
+| `Reactivegas.Supply.producers_keep_purchases` | KILLED | killed by `supply-take-off-drops-purchases` |
+| `Reactivegas.Supply.refusal_changes_nothing` | KILLED | killed by `supply-half-no-goes-on` |
+| `Reactivegas.Supply.request_held_by_open` | KILLED | killed by `supply-settle-frees-held`, `supply-settle-never-frees` |
+| `Reactivegas.Supply.requestsNamedOnce_corr` | KILLED | killed by `supply-check-allows-two-names` |
+| `Reactivegas.Supply.saying_only_says` | KILLED | killed by `supply-statements-replaced` |
+| `Reactivegas.Supply.settle_offers` | KILLED | killed by `supply-settle-drops-offers` |
+| `Reactivegas.Supply.statements_stay` | KILLED | killed by `supply-called-silences`, `supply-statements-replaced` |
+| `Reactivegas.Supply.sweep_offers` | KILLED | killed by `supply-sweep-drops-offers` |
+| `Reactivegas.Supply.used_name_refused` | KILLED | killed by `supply-request-name-reused` |
+| `Reactivegas.Supply.used_name_stays` | KILLED | killed by `supply-taken-back-frees-name` |
+| `Reactivegas.Supply.used_names_only_grow` | KILLED | killed by `supply-opened-forgets-names` |
+| `Reactivegas.Supply.votes_keep_purchases` | KILLED | killed by `supply-sweep-drops-purchases` |
+| `Reactivegas.Supply.without_offers` | KILLED | killed by `supply-gone-takes-offers` |
+
 ### `Reactivegas.Trace`
 
 | theorem | class | evidence |
@@ -505,7 +592,7 @@ emits it, so there is no guard to mutate.
 | `GuardId.correctPledge` | `guardOf`, `stepDetailed` | `guard-correctPledge-solvent`, `guard-correctPledge-referente`, `guard-correctPledge-pending-owner`, `guard-correctPledge-pending-solvent`, `guard-correctPledge-pending-nonnegative` | 3 | KILLS |
 | `GuardId.closePurchase` | `guardOf`, `stepDetailed` | `guard-closePurchase-permitted`, `guard-closePurchase-stalled` | 2 | KILLS |
 | `GuardId.failPurchase` | `guardOf`, `stepDetailed` | `guard-failPurchase-no-pending` | 1 | KILLS |
-| `StepError.rejected` | `Reactivegas.appFoldCore`, `Reactivegas.ofOption`, `Reactivegas.spendThen`, `Reactivegas.voteApply`, `Reactivegas.voteApplyDuplicate` | `guard-vote-apply-refusal`, `guard-spend-no-authorization`, `guard-ofoption-refusal`, `guard-deny-responsabile`, `guard-open-bound-bindable` | 23 | KILLS |
+| `StepError.rejected` | `Reactivegas.Buying.fold`, `Reactivegas.appFoldCore`, `Reactivegas.ofOption`, `Reactivegas.spendThen`, `Reactivegas.voteApply`, `Reactivegas.voteApplyDuplicate` | `guard-vote-apply-refusal`, `guard-spend-no-authorization`, `guard-ofoption-refusal`, `guard-deny-responsabile`, `guard-open-bound-bindable` | 23 | KILLS |
 
 ## Mutants
 
@@ -649,6 +736,78 @@ emits it, so there is no guard to mutate.
 | `codec-readEvent-grant-as-deny` | `Reactivegas.readEvent` |  | `.grantPermission` → `.denyPermission` | Reactivegas.EventData:210 | 1 |
 | `codec-encodeEvent-reversed` | `Reactivegas.encodeEvent` |  | `` → `.reverse` | Reactivegas.EventData:263 | 39 |
 | `codec-decodeEvent-refuses-all` | `Reactivegas.decodeEvent` |  | `event, []) => some event` → `_, []) => none` | Reactivegas.EventData:268 | 39 |
+| `supply-silent-voter-dropped` | `Reactivegas.Supply.counted` |  | ` || poll.voted key` → `` | Reactivegas.Supply:246 | 2 |
+| `supply-half-is-enough` | `Reactivegas.Supply.needed` |  | ` + 1` → `` | Reactivegas.Supply:249 | 1 |
+| `supply-cast-keeps-no` | `Reactivegas.Supply.Poll.cast` |  | `poll.no.filter (· != key)` → `poll.no` | Reactivegas.Supply:254 | 3 |
+| `supply-cast-keeps-yes` | `Reactivegas.Supply.Poll.cast` |  | `poll.yes.filter (· != key)` → `poll.yes` | Reactivegas.Supply:253 | 3 |
+| `supply-cast-loses-no` | `Reactivegas.Supply.Poll.cast` |  | `:= key :: no ` → `` | Reactivegas.Supply:257 | 3 |
+| `supply-decided-by-nobody` | `Reactivegas.Supply.someonePresent` |  | `view.members.any (view.presentKeys.contains ·)` → `!view.members.isEmpty` | Reactivegas.Supply:261 | 0 |
+| `supply-yes-moves-nothing` | `Reactivegas.Supply.judge` |  | `listed := !p.listed, ` → `` | Reactivegas.Supply:272 | 2 |
+| `supply-judge-renames` | `Reactivegas.Supply.judge` |  | `` → `name := "", ` | Reactivegas.Supply:272 | 3 |
+| `supply-half-no-goes-on` | `Reactivegas.Supply.judge` |  | `≤` → `<` | Reactivegas.Supply:273 | 2 |
+| `supply-every-producer-changed` | `Reactivegas.Supply.State.onProducer` |  | `` → `|| true ` | Reactivegas.Supply:278 | 1 |
+| `supply-every-request-changed` | `Reactivegas.Supply.State.onRequest` |  | `` → `|| true ` | Reactivegas.Supply:281 | 2 |
+| `supply-every-buy-changed` | `Reactivegas.Supply.State.onBuy` |  | `` → `|| true ` | Reactivegas.Supply:284 | 0 |
+| `supply-proposer-says-nothing` | `Reactivegas.Supply.openPoll` |  | `signer` → `` | Reactivegas.Supply:286 | 1 |
+| `supply-proposer-says-both` | `Reactivegas.Supply.openPoll` |  | `` → `signer` | Reactivegas.Supply:286 | 1 |
+| `supply-anybody-signs` | `Reactivegas.Supply.step` |  | `` → `&& false ` | Reactivegas.Supply:298 | 1 |
+| `supply-producer-made-twice` | `Reactivegas.Supply.step` |  | `|| (s.producer? name).isSome ` → `` | Reactivegas.Supply:301 | 1 |
+| `supply-anybody-withdraws` | `Reactivegas.Supply.step` |  | `` → `|| true ` | Reactivegas.Supply:319 | 0 |
+| `supply-statements-replaced` | `Reactivegas.Supply.step` |  | `s.statements ++ ` → `` | Reactivegas.Supply:325 | 2 |
+| `supply-offers-replaced` | `Reactivegas.Supply.step` |  | `s.offers` → `[]` | Reactivegas.Supply:329 | 3 |
+| `supply-offer-of-nobody` | `Reactivegas.Supply.step` |  | ` || (s.producer? producer).isNone` → `` | Reactivegas.Supply:327 | 0 |
+| `supply-request-name-reused` | `Reactivegas.Supply.step` |  | `s.usedRequests.contains name || ` → `` | Reactivegas.Supply:332 | 2 |
+| `supply-request-name-forgotten` | `Reactivegas.Supply.step` |  | `name :: ` → `` | Reactivegas.Supply:336 | 1 |
+| `supply-held-request-joined` | `Reactivegas.Supply.step` |  | `r.taken.isSome || ` → `` | Reactivegas.Supply:343 | 1 |
+| `supply-held-request-left` | `Reactivegas.Supply.step` |  | `r.taken.isSome || r.asker` → `r.asker` | Reactivegas.Supply:350 | 1 |
+| `supply-held-request-taken-back` | `Reactivegas.Supply.step` |  | `r.taken.isSome || r.asker` → `r.asker` | Reactivegas.Supply:357 | 1 |
+| `supply-take-back-keeps` | `Reactivegas.Supply.step` |  | `{ s with requests := s.requests.filter (·.name != name) }` → `s` | Reactivegas.Supply:358 | 2 |
+| `supply-order-drops-others` | `Reactivegas.Supply.step` |  | `b.orders.filter (·.1 != signer)` → `[]` | Reactivegas.Supply:366 | 1 |
+| `supply-called-drops-others` | `Reactivegas.Supply.step` |  | `s.called.filter (·.1 != signer) ++ ` → `` | Reactivegas.Supply:385 | 2 |
+| `supply-any-member-calls-the-group` | `Reactivegas.Supply.step` |  | `|| !GroupView.isAdmin signer view ` → `` | Reactivegas.Supply:387 | 1 |
+| `supply-opens-from-anybody` | `Reactivegas.Supply.canOpen` |  | `s.isListed producer` → `true` | Reactivegas.Supply:396 | 1 |
+| `supply-opens-held-request` | `Reactivegas.Supply.canOpen` |  | ` && q.taken.isNone` → `` | Reactivegas.Supply:399 | 2 |
+| `supply-opened-leaves-request-free` | `Reactivegas.Supply.opened` |  | `{ q with taken := some purchase }` → `q` | Reactivegas.Supply:405 | 1 |
+| `supply-opened-forgets-offer` | `Reactivegas.Supply.opened` |  | `` → ` := none` | Reactivegas.Supply:408 | 1 |
+| `supply-settle-keeps-ended` | `Reactivegas.Supply.settle` |  | `s.buys.filter fun b => stillOpen b.purchase` → `s.buys` | Reactivegas.Supply:415 | 1 |
+| `supply-settle-keeps-paid-request` | `Reactivegas.Supply.settle` |  | `` → ` && false` | Reactivegas.Supply:417 | 3 |
+| `supply-settle-never-frees` | `Reactivegas.Supply.settle` |  | `c => if stillOpen c then r else { r with taken := none }` → `_ => r` | Reactivegas.Supply:419 | 5 |
+| `supply-gone-still-vote` | `Reactivegas.Supply.without` |  | `yes := poll.yes.filter (· != key), ` → `` | Reactivegas.Supply:430 | 1 |
+| `supply-gone-still-ask` | `Reactivegas.Supply.without` |  | `(s.requests.filter fun r => r.taken.isSome || r.asker != key).map` → `s.requests.map` | Reactivegas.Supply:431 | 1 |
+| `supply-sweep-drops-offers` | `Reactivegas.Supply.sweep` |  | `` → `, offers := []` | Reactivegas.Supply:436 | 1 |
+| `supply-cost-rounds-down` | `Reactivegas.Supply.cost` |  | `(2 * over + under) / (2 * under)` → `over / under` | Reactivegas.Supply:106 | 1 |
+| `supply-last-offer-found` | `Reactivegas.Supply.State.offer?` |  | `s.offers.find` → `s.offers.reverse.find` | Reactivegas.Supply:211 | 1 |
+| `supply-last-request-found` | `Reactivegas.Supply.State.request?` |  | `s.requests.find` → `s.requests.reverse.find` | Reactivegas.Supply:214 | 4 |
+| `supply-last-producer-found` | `Reactivegas.Supply.State.producer?` |  | `s.producers.find` → `s.producers.reverse.find` | Reactivegas.Supply:208 | 3 |
+| `buying-install-forgets-the-ended` | `Reactivegas.Buying.install` |  | `Supply.settle (isOpen money) paid ` → `` | Reactivegas.Buying:48 | 1 |
+| `buying-opens-without-producer` | `Reactivegas.Buying.fold` |  | `` → `&& false ` | Reactivegas.Buying:55 | 1 |
+| `buying-opens-unasked` | `Reactivegas.Buying.fold` |  | `` → `|| true ` | Reactivegas.Buying:64 | 2 |
+| `buying-orders-move-money` | `Reactivegas.Buying.fold` |  | `w with` → `money := State.empty,` | Reactivegas.Buying:61 | 1 |
+| `buying-hook-forgets-money` | `Reactivegas.Buying.hook` |  | `` → ` := w.money` | Reactivegas.Buying:83 | 1 |
+| `supply-check-allows-two-ballots` | `Reactivegas.Supply.onePerMemberB` |  | `decide (poll.yes ++ poll.no).Nodup && ` → `` | Reactivegas.SupplyLaws:210 | 1 |
+| `supply-check-allows-two-names` | `Reactivegas.Supply.requestsNamedOnceB` |  | `decide (s.requests.map (·.name)).Nodup` → `true` | Reactivegas.SupplyLaws:579 | 1 |
+| `supply-starts-with-a-request` | `Reactivegas.Supply.State.empty` |  | `` → `⟨"r", "a", "p", none, "", [], none⟩` | Reactivegas.Supply:174 | 1 |
+| `supply-starts-with-two-ballots` | `Reactivegas.Supply.State.empty` |  | `` → `⟨"p", "", false, some ⟨"a", ["a", "a"], []⟩⟩` | Reactivegas.Supply:174 | 1 |
+| `supply-only-admins-speak` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:324 | 2 |
+| `supply-only-admins-ask` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:334 | 2 |
+| `supply-only-admins-join` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:343 | 2 |
+| `supply-only-admins-offer` | `Reactivegas.Supply.step` |  | `` → `!GroupView.isAdmin signer view || ` | Reactivegas.Supply:327 | 2 |
+| `supply-only-admins-propose` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:301 | 3 |
+| `supply-only-admins-vote` | `Reactivegas.Supply.step` |  | `` → ` if !GroupView.isAdmin signer view then none else` | Reactivegas.Supply:310 | 4 |
+| `supply-called-silences` | `Reactivegas.Supply.step` |  | `` → `statements := [], ` | Reactivegas.Supply:385 | 3 |
+| `supply-cast-drops-others` | `Reactivegas.Supply.Poll.cast` |  | `key :: yes` → `[key]` | Reactivegas.Supply:256 | 2 |
+| `supply-gone-is-nameless` | `Reactivegas.Supply.without` |  | `` → `called := s.called.filter (·.1 != key), ` | Reactivegas.Supply:428 | 1 |
+| `supply-gone-takes-offers` | `Reactivegas.Supply.without` |  | `` → `offers := s.offers.filter (·.author != key), ` | Reactivegas.Supply:428 | 1 |
+| `supply-settle-frees-held` | `Reactivegas.Supply.settle` |  | `c => if stillOpen c then r else` → `_ =>` | Reactivegas.Supply:419 | 5 |
+| `supply-settle-drops-offers` | `Reactivegas.Supply.settle` |  | `` → `offers := [], ` | Reactivegas.Supply:415 | 1 |
+| `supply-opened-forgets-names` | `Reactivegas.Supply.opened` |  | `` → `usedRequests := [], ` | Reactivegas.Supply:407 | 2 |
+| `supply-opened-drops-offers` | `Reactivegas.Supply.opened` |  | `` → `offers := [], ` | Reactivegas.Supply:407 | 1 |
+| `supply-sweep-doubles-ballots` | `Reactivegas.Supply.sweep` |  | `(judge view)` → `fun p => { judge view p with poll := (judge view p).poll.map fun q => { q with yes := q.yes ++ q.yes } }` | Reactivegas.Supply:436 | 2 |
+| `supply-sweep-drops-purchases` | `Reactivegas.Supply.sweep` |  | `` → `buys := [], ` | Reactivegas.Supply:436 | 1 |
+| `supply-judge-drops-no` | `Reactivegas.Supply.judge` |  | `p` → `{ p with poll := some { poll with no := [] } }` | Reactivegas.Supply:274 | 1 |
+| `supply-take-off-drops-purchases` | `Reactivegas.Supply.step` |  | `(s.onProducer name fun p => { p with poll := none })` → `{ (s.onProducer name fun p => { p with poll := none }) with buys := [] }` | Reactivegas.Supply:320 | 1 |
+| `supply-taken-back-frees-name` | `Reactivegas.Supply.step` |  | `` → `usedRequests := s.usedRequests.filter (· != name), ` | Reactivegas.Supply:358 | 2 |
+| `supply-request-changed-turns` | `Reactivegas.Supply.State.onRequest` |  | `s.requests.map fun r => if r.name == name then f r else r` → `(s.requests.map fun r => if r.name == name then f r else r).reverse` | Reactivegas.Supply:281 | 4 |
 
 ## Limits
 
@@ -688,7 +847,7 @@ What a row here does not establish.
 
 Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem` command, produced it: the environment records no source declaration range of its own for it (equation, injectivity, sizeOf, auxiliary-proof and simp lemmas), or it is a structure projection (a `Prop` field of a structure); every other theorem constant is AUTHORED.
 
-<details><summary>1152 identities</summary>
+<details><summary>1553 identities</summary>
 
 - `AppEvent.acceptPledge.inj`
 - `AppEvent.acceptPledge.injEq`
@@ -855,7 +1014,9 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelTraceDriverV1.Seed.mk.injEq`
 - `KelTraceDriverV1.Seed.mk.sizeOf_spec`
 - `List.filter.match_1.eq_1@Reactivegas.CompositionRefund`
+- `List.filter.match_1.eq_1@Reactivegas.SupplyLaws`
 - `List.filter.match_1.eq_2@Reactivegas.CompositionRefund`
+- `List.filter.match_1.eq_2@Reactivegas.SupplyLaws`
 - `LiveAuth.mk.inj`
 - `LiveAuth.mk.injEq`
 - `LiveAuth.mk.sizeOf_spec`
@@ -875,6 +1036,51 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Pledge.mk.injEq`
 - `Pledge.mk.sizeOf_spec`
 - `Reach.brecOn`
+- `Reactivegas.Buying.Buying.mk.inj`
+- `Reactivegas.Buying.Buying.mk.injEq`
+- `Reactivegas.Buying.Buying.mk.sizeOf_spec`
+- `Reactivegas.Buying.BuyingEvent.money.inj`
+- `Reactivegas.Buying.BuyingEvent.money.injEq`
+- `Reactivegas.Buying.BuyingEvent.money.sizeOf_spec`
+- `Reactivegas.Buying.BuyingEvent.openFrom.inj`
+- `Reactivegas.Buying.BuyingEvent.openFrom.injEq`
+- `Reactivegas.Buying.BuyingEvent.openFrom.sizeOf_spec`
+- `Reactivegas.Buying.BuyingEvent.supply.inj`
+- `Reactivegas.Buying.BuyingEvent.supply.injEq`
+- `Reactivegas.Buying.BuyingEvent.supply.sizeOf_spec`
+- `Reactivegas.Buying.fold.eq_1`
+- `Reactivegas.Buying.fold.eq_2`
+- `Reactivegas.Buying.fold.eq_3`
+- `Reactivegas.Buying.fold.match_1.eq_1@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Buying.fold.match_1.eq_2@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Buying.fold.match_3.eq_1@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_3.eq_2@Reactivegas.Buying`
+- `Reactivegas.Buying.instDecidableEqBuying.decEq._proof_1`
+- `Reactivegas.Buying.instDecidableEqBuying.decEq._proof_2`
+- `Reactivegas.Buying.instDecidableEqBuying.decEq._proof_3`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_1`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_10`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_11`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_12`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_13`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_14`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_15`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_2`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_3`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_4`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_5`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_6`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_7`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_8`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_9`
+- `Reactivegas.Buying.instReprBuyingEvent.repr.match_1.eq_1@Reactivegas.Buying`
+- `Reactivegas.Buying.instReprBuyingEvent.repr.match_1.eq_2@Reactivegas.Buying`
+- `Reactivegas.Buying.instReprBuyingEvent.repr.match_1.eq_3@Reactivegas.Buying`
+- `Reactivegas.Buying.moneyEvent.eq_1`
+- `Reactivegas.Buying.moneyEvent.eq_2`
+- `Reactivegas.Buying.moneyEvent.eq_3`
 - `Reactivegas.Composition.Route.appDecided.sizeOf_spec`
 - `Reactivegas.Composition.Route.direct.sizeOf_spec`
 - `Reactivegas.Composition.Route.ofNat_ctorIdx`
@@ -1011,6 +1217,360 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.ReplayOutcome.refusal.inj`
 - `Reactivegas.ReplayOutcome.refusal.injEq`
 - `Reactivegas.ReplayOutcome.refusal.sizeOf_spec`
+- `Reactivegas.Supply.About.group.sizeOf_spec`
+- `Reactivegas.Supply.About.offer.inj`
+- `Reactivegas.Supply.About.offer.injEq`
+- `Reactivegas.Supply.About.offer.sizeOf_spec`
+- `Reactivegas.Supply.About.producer.inj`
+- `Reactivegas.Supply.About.producer.injEq`
+- `Reactivegas.Supply.About.producer.sizeOf_spec`
+- `Reactivegas.Supply.About.request.inj`
+- `Reactivegas.Supply.About.request.injEq`
+- `Reactivegas.Supply.About.request.sizeOf_spec`
+- `Reactivegas.Supply.Buy.mk.inj`
+- `Reactivegas.Supply.Buy.mk.injEq`
+- `Reactivegas.Supply.Buy.mk.sizeOf_spec`
+- `Reactivegas.Supply.Event.addOffer.inj`
+- `Reactivegas.Supply.Event.addOffer.injEq`
+- `Reactivegas.Supply.Event.addOffer.sizeOf_spec`
+- `Reactivegas.Supply.Event.callGroup.inj`
+- `Reactivegas.Supply.Event.callGroup.injEq`
+- `Reactivegas.Supply.Event.callGroup.sizeOf_spec`
+- `Reactivegas.Supply.Event.callMe.inj`
+- `Reactivegas.Supply.Event.callMe.injEq`
+- `Reactivegas.Supply.Event.callMe.sizeOf_spec`
+- `Reactivegas.Supply.Event.join.inj`
+- `Reactivegas.Supply.Event.join.injEq`
+- `Reactivegas.Supply.Event.join.sizeOf_spec`
+- `Reactivegas.Supply.Event.leave.inj`
+- `Reactivegas.Supply.Event.leave.injEq`
+- `Reactivegas.Supply.Event.leave.sizeOf_spec`
+- `Reactivegas.Supply.Event.order.inj`
+- `Reactivegas.Supply.Event.order.injEq`
+- `Reactivegas.Supply.Event.order.sizeOf_spec`
+- `Reactivegas.Supply.Event.proposeChange.inj`
+- `Reactivegas.Supply.Event.proposeChange.injEq`
+- `Reactivegas.Supply.Event.proposeChange.sizeOf_spec`
+- `Reactivegas.Supply.Event.proposeProducer.inj`
+- `Reactivegas.Supply.Event.proposeProducer.injEq`
+- `Reactivegas.Supply.Event.proposeProducer.sizeOf_spec`
+- `Reactivegas.Supply.Event.request.inj`
+- `Reactivegas.Supply.Event.request.injEq`
+- `Reactivegas.Supply.Event.request.sizeOf_spec`
+- `Reactivegas.Supply.Event.say.inj`
+- `Reactivegas.Supply.Event.say.injEq`
+- `Reactivegas.Supply.Event.say.sizeOf_spec`
+- `Reactivegas.Supply.Event.stopOrders.inj`
+- `Reactivegas.Supply.Event.stopOrders.injEq`
+- `Reactivegas.Supply.Event.stopOrders.sizeOf_spec`
+- `Reactivegas.Supply.Event.takeBack.inj`
+- `Reactivegas.Supply.Event.takeBack.injEq`
+- `Reactivegas.Supply.Event.takeBack.sizeOf_spec`
+- `Reactivegas.Supply.Event.takeOrders.inj`
+- `Reactivegas.Supply.Event.takeOrders.injEq`
+- `Reactivegas.Supply.Event.takeOrders.sizeOf_spec`
+- `Reactivegas.Supply.Event.voteProducer.inj`
+- `Reactivegas.Supply.Event.voteProducer.injEq`
+- `Reactivegas.Supply.Event.voteProducer.sizeOf_spec`
+- `Reactivegas.Supply.Event.withdrawProposal.inj`
+- `Reactivegas.Supply.Event.withdrawProposal.injEq`
+- `Reactivegas.Supply.Event.withdrawProposal.sizeOf_spec`
+- `Reactivegas.Supply.Good.mk.inj`
+- `Reactivegas.Supply.Good.mk.injEq`
+- `Reactivegas.Supply.Good.mk.sizeOf_spec`
+- `Reactivegas.Supply.Line.mk.inj`
+- `Reactivegas.Supply.Line.mk.injEq`
+- `Reactivegas.Supply.Line.mk.sizeOf_spec`
+- `Reactivegas.Supply.Measure.gram.sizeOf_spec`
+- `Reactivegas.Supply.Measure.millilitre.sizeOf_spec`
+- `Reactivegas.Supply.Measure.ofNat_ctorIdx`
+- `Reactivegas.Supply.Measure.piece.sizeOf_spec`
+- `Reactivegas.Supply.Offer.mk.inj`
+- `Reactivegas.Supply.Offer.mk.injEq`
+- `Reactivegas.Supply.Offer.mk.sizeOf_spec`
+- `Reactivegas.Supply.OnePerMember.eq_1`
+- `Reactivegas.Supply.Poll.cast.eq_1`
+- `Reactivegas.Supply.Poll.cast.eq_2`
+- `Reactivegas.Supply.Poll.cast.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.Poll.cast.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.Poll.mk.inj`
+- `Reactivegas.Supply.Poll.mk.injEq`
+- `Reactivegas.Supply.Poll.mk.sizeOf_spec`
+- `Reactivegas.Supply.Poll.voted.eq_1`
+- `Reactivegas.Supply.Producer.mk.inj`
+- `Reactivegas.Supply.Producer.mk.injEq`
+- `Reactivegas.Supply.Producer.mk.sizeOf_spec`
+- `Reactivegas.Supply.Request.mk.inj`
+- `Reactivegas.Supply.Request.mk.injEq`
+- `Reactivegas.Supply.Request.mk.sizeOf_spec`
+- `Reactivegas.Supply.RequestsNamedOnce.eq_1`
+- `Reactivegas.Supply.State.empty.eq_1`
+- `Reactivegas.Supply.State.isListed.eq_1`
+- `Reactivegas.Supply.State.isListed.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.State.isListed.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.State.mk.inj`
+- `Reactivegas.Supply.State.mk.injEq`
+- `Reactivegas.Supply.State.mk.sizeOf_spec`
+- `Reactivegas.Supply.State.offer?.eq_1`
+- `Reactivegas.Supply.State.onBuy.eq_1`
+- `Reactivegas.Supply.State.onProducer.eq_1`
+- `Reactivegas.Supply.State.onRequest.eq_1`
+- `Reactivegas.Supply.State.producer?.eq_1`
+- `Reactivegas.Supply.State.request?.eq_1`
+- `Reactivegas.Supply.Statement.mk.inj`
+- `Reactivegas.Supply.Statement.mk.injEq`
+- `Reactivegas.Supply.Statement.mk.sizeOf_spec`
+- `Reactivegas.Supply.Terms.mk.inj`
+- `Reactivegas.Supply.Terms.mk.injEq`
+- `Reactivegas.Supply.Terms.mk.sizeOf_spec`
+- `Reactivegas.Supply.Wish.mk.inj`
+- `Reactivegas.Supply.Wish.mk.injEq`
+- `Reactivegas.Supply.Wish.mk.sizeOf_spec`
+- `Reactivegas.Supply.called_off_gives_it_back._simp_1_2`
+- `Reactivegas.Supply.called_off_gives_it_back._simp_1_3`
+- `Reactivegas.Supply.called_off_gives_it_back._simp_1_5`
+- `Reactivegas.Supply.canOpen.eq_1`
+- `Reactivegas.Supply.cast_fair._simp_1_4@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.cast_fair._simp_1_5@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.cast_fair._simp_1_6@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.cost_is_nearest._proof_1_1`
+- `Reactivegas.Supply.cost_is_nearest._proof_1_2`
+- `Reactivegas.Supply.cost_is_nearest._proof_1_3`
+- `Reactivegas.Supply.counted.eq_1`
+- `Reactivegas.Supply.everybody_voted_ends._proof_1_2`
+- `Reactivegas.Supply.held_request_waits._simp_1_2`
+- `Reactivegas.Supply.held_request_waits._simp_1_3`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_10`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_11`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_12`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_13`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_14`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_15`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_16`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_17`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_18`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_6`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_7`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_8`
+- `Reactivegas.Supply.instDecidableEqAbout.decEq._proof_9`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_6`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_7`
+- `Reactivegas.Supply.instDecidableEqBuy.decEq._proof_8`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_10`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_11`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_12`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_13`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_14`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_15`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_16`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_17`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_18`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_19`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_20`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_21`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_22`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_23`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_24`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_25`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_26`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_27`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_28`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_29`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_30`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_31`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_32`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_33`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_34`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_35`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_36`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_37`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_38`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_39`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_40`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_41`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_42`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_43`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_44`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_45`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_46`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_6`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_7`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_8`
+- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_9`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_6`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_7`
+- `Reactivegas.Supply.instDecidableEqGood.decEq._proof_8`
+- `Reactivegas.Supply.instDecidableEqLine.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqLine.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqLine.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqMeasure._proof_1`
+- `Reactivegas.Supply.instDecidableEqMeasure._proof_2`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_6`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_7`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_8`
+- `Reactivegas.Supply.instDecidableEqOffer.decEq._proof_9`
+- `Reactivegas.Supply.instDecidableEqPoll.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqPoll.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqPoll.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqPoll.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqProducer.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqProducer.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqProducer.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqProducer.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqProducer.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_6`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_7`
+- `Reactivegas.Supply.instDecidableEqRequest.decEq._proof_8`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_6`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_7`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_8`
+- `Reactivegas.Supply.instDecidableEqState.decEq._proof_9`
+- `Reactivegas.Supply.instDecidableEqStatement.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqStatement.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqStatement.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqStatement.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqTerms.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqTerms.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqTerms.decEq._proof_3`
+- `Reactivegas.Supply.instDecidableEqTerms.decEq._proof_4`
+- `Reactivegas.Supply.instDecidableEqTerms.decEq._proof_5`
+- `Reactivegas.Supply.instDecidableEqWish.decEq._proof_1`
+- `Reactivegas.Supply.instDecidableEqWish.decEq._proof_2`
+- `Reactivegas.Supply.instDecidableEqWish.decEq._proof_3`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_10@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_11@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_12@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_13@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_14@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_15@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_3@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_4@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_5@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_6@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_7@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_8@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_9@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.judge.eq_1`
+- `Reactivegas.Supply.judge.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.judge.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.list_moves_by_majority._simp_1_2`
+- `Reactivegas.Supply.list_moves_by_majority._simp_1_3`
+- `Reactivegas.Supply.listing_is_the_members._simp_1_2`
+- `Reactivegas.Supply.listing_is_the_members._simp_1_4`
+- `Reactivegas.Supply.listing_needs_more_than_half._proof_1_3`
+- `Reactivegas.Supply.lookup_once_gone._simp_1_1`
+- `Reactivegas.Supply.lookup_once_gone._simp_1_2`
+- `Reactivegas.Supply.lookup_once_gone._simp_1_3`
+- `Reactivegas.Supply.lookup_once_gone._simp_1_4`
+- `Reactivegas.Supply.named_once_step._simp_1_1`
+- `Reactivegas.Supply.named_once_step._simp_1_2`
+- `Reactivegas.Supply.named_once_step._simp_1_3`
+- `Reactivegas.Supply.needed.eq_1`
+- `Reactivegas.Supply.onePerMemberB.eq_1`
+- `Reactivegas.Supply.onePerMemberB.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.onePerMemberB.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.onePerMember_corr._simp_1_3`
+- `Reactivegas.Supply.onePerMember_corr._simp_1_5`
+- `Reactivegas.Supply.onePerMember_corr._simp_1_6`
+- `Reactivegas.Supply.one_name._simp_1_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.one_name._simp_1_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.one_name._simp_1_3@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.one_name._simp_1_4@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.one_per_member_departed._simp_1_4`
+- `Reactivegas.Supply.one_per_member_departed._simp_1_6`
+- `Reactivegas.Supply.one_per_member_step._simp_1_4`
+- `Reactivegas.Supply.one_per_member_sweep._simp_1_3`
+- `Reactivegas.Supply.openPoll.eq_1`
+- `Reactivegas.Supply.opened.eq_1`
+- `Reactivegas.Supply.opened.eq_2`
+- `Reactivegas.Supply.opened.match_1.eq_1@Reactivegas.Buying`
+- `Reactivegas.Supply.opened.match_1.eq_2@Reactivegas.Buying`
+- `Reactivegas.Supply.order_is_ones_own._simp_1_19`
+- `Reactivegas.Supply.paid_request_goes._simp_1_2`
+- `Reactivegas.Supply.paid_request_goes._simp_1_3`
+- `Reactivegas.Supply.paid_request_is_gone._simp_1_2`
+- `Reactivegas.Supply.paid_request_is_gone._simp_1_4`
+- `Reactivegas.Supply.paid_request_is_gone._simp_1_5`
+- `Reactivegas.Supply.paid_request_is_gone._simp_1_7`
+- `Reactivegas.Supply.picked_up_once._simp_1_2`
+- `Reactivegas.Supply.request_held_by_open._simp_1_2`
+- `Reactivegas.Supply.request_held_by_open._simp_1_3`
+- `Reactivegas.Supply.requestsNamedOnceB.eq_1`
+- `Reactivegas.Supply.requestsNamedOnce_corr._simp_1_3`
+- `Reactivegas.Supply.settle.eq_1`
+- `Reactivegas.Supply.settle.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.settle.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.someonePresent.eq_1`
+- `Reactivegas.Supply.step.eq_1`
+- `Reactivegas.Supply.step.eq_10`
+- `Reactivegas.Supply.step.eq_11`
+- `Reactivegas.Supply.step.eq_12`
+- `Reactivegas.Supply.step.eq_13`
+- `Reactivegas.Supply.step.eq_14`
+- `Reactivegas.Supply.step.eq_15`
+- `Reactivegas.Supply.step.eq_2`
+- `Reactivegas.Supply.step.eq_3`
+- `Reactivegas.Supply.step.eq_4`
+- `Reactivegas.Supply.step.eq_5`
+- `Reactivegas.Supply.step.eq_6`
+- `Reactivegas.Supply.step.eq_7`
+- `Reactivegas.Supply.step.eq_8`
+- `Reactivegas.Supply.step.eq_9`
+- `Reactivegas.Supply.step.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_3.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_3.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_5.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_5.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_7.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_7.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.sweep.eq_1`
+- `Reactivegas.Supply.tally.eq_1`
+- `Reactivegas.Supply.tally.eq_2`
+- `Reactivegas.Supply.tally.eq_3`
+- `Reactivegas.Supply.tally.eq_4`
+- `Reactivegas.Supply.tally.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.tally.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.tally.match_1.eq_3@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.tally.match_1.eq_4@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.without.eq_1`
 - `Reactivegas.TraceRefusal.claimDiffers.inj`
 - `Reactivegas.TraceRefusal.claimDiffers.injEq`
 - `Reactivegas.TraceRefusal.claimDiffers.sizeOf_spec`

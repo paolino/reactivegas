@@ -1,0 +1,22 @@
+Usage: reactivegas purchase order PURCHASE [CODE=QUANTITY [CODE=QUANTITY] | --none]
+
+Say how much of each good you want
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+  A good's code and how much of it, as farina=1.5kg or eggs=6
+  argument: CODE=QUANTITY
+
+  A good's code and how much of it, as farina=1.5kg or eggs=6
+  argument: CODE=QUANTITY
+
+  Take your order away
+  switch: --none
+
+Examples:
+  reactivegas purchase order flour farina=1.5kg eggs=6

@@ -93,7 +93,9 @@ async (page, url, loader, T) => {
   };
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody];
+  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
+    T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
+    T.supply.asAsked, T.supply.copyList];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it
@@ -116,9 +118,20 @@ async (page, url, loader, T) => {
       await idle(w);
       await w.p.getByRole("button").first().waitFor();
       await w.p.locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+      // a list to choose from: its first choice, once what depends on another is there
+      for (const name of ["purchase-producer", "purchase-offer", "request-producer", "request-offer"]) {
+        const choice = w.p.locator(`select[name=${name}]:visible`);
+        if ((await choice.count()) && (await choice.locator("option").count()) > 1) await choice.selectOption({ index: 1 });
+      }
+      for (const per of await w.p.locator('select[name^="good-per "]:visible').all()) await per.selectOption({ index: 1 });
+      for (const text of await w.p.locator("main textarea:visible").all()) await text.fill("something");
+      // how much of each thing; what a search would hide stays
+      const filling = (name, held) =>
+        name.startsWith("find ") ? "" : name.startsWith("open ") ? held : /^(take|wish|request-wish) /.test(name) ? "1"
+          : ["purchase", "request", "producer"].includes(name) ? "zz" : null;
       for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
         const name = await input.getAttribute("name");
-        if (!name.startsWith("name-")) await input.fill(name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "purchase" ? "zz" : name === "move" ? "gas.example.org" : "0.01");
+        if (!name.startsWith("name-")) await input.fill(filling(name, await input.inputValue()) ?? (name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "move" ? "gas.example.org" : "0.01"));
       }
       if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
       // a change of the rules is offered only once an answer differs
@@ -177,6 +190,8 @@ async (page, url, loader, T) => {
           const after = (await signed(w, [closing], stranger, [event])).seen;
           if (after.error !== "noSuchPurchase") seen = after;
         }
+        // and so is ordering with a pledge: the pledge is made by the page once the
+        // order is in, and its own journey tells that it is taken
         if (seen.ok) accepted.add(key);
         else refused.set(key, seen.detail);
       }

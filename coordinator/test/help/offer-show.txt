@@ -1,0 +1,13 @@
+Usage: reactivegas offer show NAME
+
+Its goods, prices and what the producer asks
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The offer's name
+  argument: NAME
+
+Examples:
+  reactivegas offer show spring

@@ -1,0 +1,19 @@
+Usage: reactivegas offer COMMAND
+
+The producers' lists of goods and prices
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  list    The offers the group has                           
+  show    Its goods, prices and what the producer asks       
+  check   Read an offer from a file, without signing anything
+  add     Give the group an offer from a file                
+
+Examples:
+  reactivegas offer list
+  reactivegas offer show spring
+  reactivegas offer check spring.json
+  reactivegas offer add spring --from mill spring.json

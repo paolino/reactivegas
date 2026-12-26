@@ -16,6 +16,7 @@ module Reactivegas.Page.Html
   , note
   , offered
   , password
+  , pick
   , reading
   , row
   , shownAmountButton
@@ -32,7 +33,7 @@ import Prelude
 
 import Data.Argonaut.Core (Json)
 import Data.Array as Array
-import Data.Maybe (fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen as H
@@ -42,10 +43,11 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (View)
+import Reactivegas.Model (View, offerOf)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
 import Reactivegas.Still (Still)
+import Reactivegas.Supply (portion)
 import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words)
 
@@ -163,6 +165,16 @@ lacking w = case _ of
   NobodyElse -> w.missing.nobodyElse
   NothingHeld -> w.missing.nothingHeld
 
+-- | One of these, with nothing chosen in advance: what comes first says so.
+pick :: forall m. State -> String -> String -> String -> Array { value :: String, label :: String } -> Html m
+pick st key label first options = HH.label_
+  [ HH.span_ [ HH.text label ]
+  , HH.select [ HP.name key, HE.onValueChange (Type key) ]
+      ( Array.cons (HH.option [ HP.value "" ] [ HH.text first ])
+          (map (\o -> HH.option [ HP.value o.value, HP.selected (typed st key == o.value) ] [ HH.text o.label ]) options)
+      )
+  ]
+
 -- | What is written in this field.
 typed :: State -> String -> String
 typed st key = fromMaybe "" (Object.lookup key st.inputs)
@@ -196,7 +208,14 @@ them { words: w, name, reader } = Tell.them w name reader
 
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
-reading c@{ words: w, name, reader } = { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader }
+reading c@{ words: w, name, reader } =
+  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from, took }
+  where
+  took o who = fromMaybe [] do
+    b <- if Array.elem who o.covered then o.of else Nothing
+    offer <- b.offer >>= offerOf c.view
+    theirs <- Array.find (\x -> x.member == who) b.orders
+    pure (map (portion w offer.goods) theirs.lines)
 
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m

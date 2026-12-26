@@ -89,8 +89,8 @@ A collection `lean:Collection` carries its id, its referente (the responsible ke
 a flag `lean:Collection.permitted` that closure permission was granted, and two pledge
 lists: `lean:Collection.accepted` (money already moved to the collection) and
 `lean:Collection.pending` (offers not yet accepted). A pledge `lean:Pledge` is a bare
-pair of a user and an amount; it carries no product (see "Out of scope: the product
-catalogue"). Balances are plain integers. The money a collection holds is the sum
+pair of a user and an amount; it carries no product (see "Whom a group buys
+from, and what"). Balances are plain integers. The money a collection holds is the sum
 of both lists (`lean:escrowOf`), and across all collections `lean:escrowSum`.
 
 **Balance facts.**
@@ -489,32 +489,79 @@ its equivalence with a Boolean mirror (`lean:canCloseGroup_corr`). No theorem or
 consumes it, and the model proves nothing about a group closing; closing a group
 is not modelled.
 
-## Out of scope: the product catalogue
+## Whom a group buys from, and what
 
-**Fact.** The legacy product catalogue is not modelled. It is 21 Haskell modules
-under `Voci/` (quantities, units, volumes, weights, packaging, currency, plus
-`Voci/UI`), the order type with them, and the order-bound pledges
-`ImpegnoVincolato` and `CorrezioneImpegnoVincolato` of `Eventi/Impegno.hs`, which
-carry a list of orders. The Lean models none of it: a `lean:Pledge` is a bare
-pair of a user and an amount, with no product, no order and no quantity.
+The money does not know what is bought. Beside it the model keeps a second state,
+`lean:Reactivegas.Supply.State`: producers, offers, requests, what is known of
+each open purchase, and what members said. `lean:Reactivegas.Buying.Buying` is the two together, and
+an event is either one of the money or one of these.
 
-**Decision.** Out of scope for milestone 2, deferred to milestone 3
-([#91](https://github.com/paolino/reactivegas/issues/91)).
+| Kept | What it is | Who changes it |
+| --- | --- | --- |
+| producers | a name, what is said of it, whether it is on the list, the open vote if there is one | any member proposes; all the members vote |
+| offers | what a producer sells: goods with price, tax, measure and box, and the terms | any member adds one; nothing changes it afterwards |
+| requests | what a member needs, from whom, and who joined with how much | any member asks, joins, leaves; who asked takes it back |
+| purchases | the producer, the offer and the request an open purchase is about, and each member's order | the buyer stops and reopens the orders; each member writes their own |
+| statements | what a member said of the group, a producer, an offer or a request | any member; nothing else depends on them |
+| names | what each member says they are called, and what the group is called | each member says their own, an admin says the group's; nothing else depends on them |
 
-**Why it is written down instead of omitted.** The outcome test of milestone 2
-(election, collection, pledge, assent, purchase, refund) names no catalogue, so
-leaving the catalogue out does not break it. But the absence is a decision, and a
-silent gap reads as an oversight to anyone who counts the legacy modules.
+**What is proved.**
 
-**Cost curve.** Cheapest now: `lean:Event.pledge` would gain a payload and
-`lean:Event.correctPledge` a difference, landing in the Lean before the application
-fold is written. After the conformance corpus freezes, the same change costs a
-corpus re-freeze plus an application-fold rewrite.
+- The money is left alone: an event that is not of the money leaves every account,
+  cash box, pledge and vote on a purchase as it was, and one that is of the money
+  does to them what it did before (`lean:Reactivegas.Buying.fold_money`, and
+  `lean:Reactivegas.Buying.hook_money` for somebody leaving).
+- A purchase is opened only from a producer on the list
+  (`lean:Reactivegas.Buying.opened_from_the_list`,
+  `lean:Reactivegas.Buying.no_purchase_without_producer`). The list is looked at then and
+  never again: a producer going off the list leaves the open purchases as they were
+  (`lean:Reactivegas.Supply.producers_keep_purchases`,
+  `lean:Reactivegas.Supply.votes_keep_purchases`).
+- A producer goes on the list, or off it, only with the yes of different members who
+  count, more than half of those who do, the one signed last included
+  (`lean:Reactivegas.Supply.list_moves_by_majority`,
+  `lean:Reactivegas.Supply.listing_is_the_members`),
+  and enough yes always move it (`lean:Reactivegas.Supply.enough_yes_moves`). Any member
+  may propose and vote (`lean:Reactivegas.Supply.any_member_proposes`,
+  `lean:Reactivegas.Supply.any_member_votes`), and being an admin weighs nothing
+  (`lean:Reactivegas.Supply.admins_have_no_more_say`). A vote ends when as many have voted
+  as count, a tie too (`lean:Reactivegas.Supply.everybody_voted_ends`).
+- Any member may write an offer, ask for something, join a request or say what they think
+  (`lean:Reactivegas.Supply.any_member_offers`, `lean:Reactivegas.Supply.any_member_asks`,
+  `lean:Reactivegas.Supply.any_member_joins`, `lean:Reactivegas.Supply.any_member_says`).
+- An offer is found by its name as it was written, for ever
+  (`lean:Reactivegas.Supply.offer_found_as_written`), and buying by it does not use it up
+  (`lean:Reactivegas.Supply.offer_used_again`). What a member says is kept as said
+  and does nothing else (`lean:Reactivegas.Supply.saying_only_says`).
+- Every member can say what they are called, whatever the others are called
+  (`lean:Reactivegas.Supply.can_be_called`): what they said last counts, and nobody else
+  can say it for them (`lean:Reactivegas.Supply.called_as_they_say`). Whoever has left
+  keeps the name in the history (`lean:Reactivegas.Supply.gone_keep_their_name`). Only an
+  admin says what the group is
+  called (`lean:Reactivegas.Supply.group_called_by_admins`); and a name changes nothing
+  but the name (`lean:Reactivegas.Supply.calling_only_calls`). It proves nothing about who
+  somebody is: whoever shows names shows two alike with the first letters of their
+  identifiers.
+- Nobody writes another member's order (`lean:Reactivegas.Supply.order_is_ones_own`).
+- A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), stays as it was while that purchase is open
+  (`lean:Reactivegas.Supply.held_request_untouched`), also when others are opened
+  (`lean:Reactivegas.Supply.held_request_survives_opening`), is there again
+  as it was when the purchase is called off
+  (`lean:Reactivegas.Supply.called_off_gives_it_back`), and is gone when it is paid
+  (`lean:Reactivegas.Supply.paid_request_is_gone`). Its name is never used twice
+  (`lean:Reactivegas.Supply.used_name_refused`).
+- What a quantity costs is the price times the quantity, to the nearest cent
+  (`lean:Reactivegas.Supply.cost_is_nearest`).
 
-**Open question, carried open.** Does a group reach the outcome test (election
-→ collection → pledge → assent → purchase → refund) without a catalogue, or is the
-catalogue absent from the Lean because nobody asked? This page does not pick a
-side.
+**An order and a pledge are two things.** An order says how much of what; a pledge
+says how much money. The page works the pledge out from the order and signs both, one
+after the other, but the model ties neither to the other: goods arrive short, prices
+move, and the buyer corrects the pledge as before.
+
+**What stays outside.** Boxes, minimums and transport are written in the offer and
+shown; no rule stops a purchase that misses them. What arrived, and prices that
+change with the quantity, are not modelled
+([#188](https://github.com/paolino/reactivegas/issues/188)).
 
 ## What is not implemented
 
@@ -527,11 +574,9 @@ absent:
   no product policy for it, and the probe `lean:Reactivegas.probeAuth` refuses
   everything.
 - **A vote threshold default** (see "Threshold").
-- **The product catalogue** (previous section).
+- **What arrived**, and prices that change with the quantity (previous section).
 - **A bridge from a validated trace to `lean:Reach`** (see "Finite-history
   validation").
-- **A membership vote.** By decision: one admin's signature adds, removes,
-  grants or revokes, and a member's own signature leaves.
 - **A coordinator.** The model takes admitted actions and a naming; what the
   coordinator must check is listed under "Naming, and the common fund".
 

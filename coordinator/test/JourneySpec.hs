@@ -19,7 +19,7 @@ import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
-import Data.List (isInfixOf, isPrefixOf, sort)
+import Data.List (intercalate, isInfixOf, isPrefixOf, sort)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, isJust)
 import Data.Text qualified as T
@@ -67,7 +67,7 @@ main = hspec $
             says w "anna" ["money", "deposit", "carla", "100.50"] "100.50 deposited"
 
             -- pledge
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             refuses w "bruno" ["purchase", "pledge", "oil", "900"] "balanceTooLow"
             says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
             says w "carla" ["purchase", "pledge", "oil", "30"] "30.00 pledged"
@@ -86,7 +86,7 @@ main = hspec $
             says w "anna" ["purchase", "pay", "oil"] "paid"
 
             -- refund
-            says w "bruno" ["purchase", "open", "wine"] "open for pledges"
+            says w "bruno" ["purchase", "open", "wine", "--from", "mill"] "open for pledges"
             says w "carla" ["purchase", "pledge", "wine", "10"] "10.00 pledged"
             says w "bruno" ["purchase", "accept", "wine", "carla"] "accepted"
             says w "bruno" ["purchase", "ask", "wine"] "can vote now"
@@ -98,6 +98,159 @@ main = hspec $
             words shown `shouldContain` ["me", "70.50"]
             words shown `shouldContain` ["bruno", "30.00"]
             words shown `shouldContain` ["holds", "cash", "100.50"]
+
+        it "lets the members, admins or not, decide whom the group buys from" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            refuses w "anna" ["purchase", "open", "eggs", "--from", "farm"] "noSuchProducer"
+            says w "bruno" ["producer", "propose", "farm", "Eggs from the hill"] "farm is proposed."
+            says w "carla" ["producer", "list"] "farm: not on the list"
+            says w "carla" ["producer", "list"] "proposed by bruno: yes: bruno, no: nobody. 1 more yes is needed."
+            says w "bruno" ["producer", "list"] "proposed by you: yes: you, no: nobody."
+            says w "carla" ["group", "show"] "Vote with: reactivegas producer vote farm yes|no"
+            refuses w "anna" ["purchase", "open", "eggs", "--from", "farm"] "producerNotListed"
+            refuses w "anna" ["purchase", "open", "eggs", "--from", "farm"] "Next: reactivegas producer vote farm yes|no"
+            refuses w "carla" ["producer", "withdraw", "farm"] "notYourProposal"
+            says w "carla" ["producer", "vote", "farm", "yes"] "farm is on the group's list."
+            says w "anna" ["purchase", "open", "eggs", "--from", "farm"] "open for pledges"
+            says w "bruno" ["producer", "change", "farm"] "The members can vote on farm now."
+            says w "carla" ["producer", "vote", "farm", "yes"] "farm is not on the group's list."
+            -- the purchase already open goes on, and says so
+            says w "anna" ["group", "show"] "farm is not on the group's list any more."
+            refuses w "anna" ["purchase", "open", "more-eggs", "--from", "farm"] "Next: reactivegas producer change farm"
+
+        it "takes a request from a member to a purchase, and frees it when that is cancelled" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "bruno" ["request", "make", "bread", "--from", "mill", "Flour for the winter"] "Your request bread is made."
+            says w "carla" ["request", "join", "bread", "Two kilos for me"] "You joined the request bread."
+            says w "anna" ["request", "list"] "bread, from mill: open"
+            says w "anna" ["request", "list"] "Asked by bruno: Flour for the winter"
+            says w "anna" ["request", "list"] "carla: Two kilos for me"
+            says w "bruno" ["request", "list"] "Asked by you: Flour for the winter"
+            says w "anna" ["group", "show"] "bread, from mill, asked by bruno: 2 members take part."
+            refuses w "bruno" ["request", "leave", "bread"] "Next: reactivegas request take-back bread"
+            refuses w "carla" ["request", "take-back", "bread"] "notYourRequest"
+            says w "carla" ["request", "leave", "bread"] "You left the request bread."
+            says w "carla" ["request", "join", "bread", "One kilo"] "You joined"
+
+            says w "anna" ["purchase", "open", "flour", "--from", "mill", "--for", "bread"] "open for pledges"
+            says w "carla" ["request", "list"] "bread, from mill: answered by the purchase flour"
+            says w "carla" ["group", "show"] "from mill, for the request bread"
+            refuses w "carla" ["request", "leave", "bread"] "requestTaken"
+            says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
+            says w "carla" ["request", "list"] "bread, from mill: open"
+            says w "bruno" ["request", "take-back", "bread"] "The request bread is taken back."
+            says w "carla" ["request", "list"] "Nothing is asked for."
+
+        it "orders from an offer read from a file, stops the orders and pays" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            let spring = folderOf w </> "spring.json"
+                twice = folderOf w </> "twice.json"
+            writeFile spring (offerOf [flour, eggs])
+            writeFile twice (offerOf [eggs, eggs])
+            says w "bruno" ["offer", "check", spring] "farina  Flour type 0  1.20 per kg plus 4% tax, boxes of 10kg"
+            says w "bruno" ["offer", "check", spring] "Nothing was signed."
+            refuses w "bruno" ["offer", "check", twice] "The code eggs is there twice."
+            refuses w "bruno" ["offer", "add", "spring", "--from", "mill", twice] "The code eggs is there twice."
+            says w "bruno" ["offer", "add", "spring", "--from", "mill", spring] "The offer spring is added."
+            says w "carla" ["offer", "list"] "spring, of mill, by bruno: 2 goods, from 2026-01-01"
+            says w "carla" ["say", "Good flour", "--offer", "spring"] "You said it."
+            says w "anna" ["offer", "show", "spring"] "carla: Good flour"
+            says w "carla" ["say", "Shall we try eggs too?"] "You said it."
+            says w "anna" ["group", "show"] "carla: Shall we try eggs too?"
+
+            says w "anna" ["money", "deposit", "bruno", "10"] "deposited"
+            says w "anna" ["money", "deposit", "carla", "10"] "deposited"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill", "--by", "spring"] "open for pledges"
+            says w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "farina 1.5kg, eggs 6, 3.85."
+            refuses w "bruno" ["purchase", "order", "flour", "eggs=1kg"] "eggs is counted in pieces"
+            refuses w "bruno" ["purchase", "order", "flour", "milk=1l"] "Next: reactivegas offer show spring"
+            says w "carla" ["purchase", "order", "flour", "farina=500g"] "reactivegas purchase pledge flour 0.62"
+            says w "anna" ["purchase", "orders", "flour"] "Nothing to ask the producer for yet."
+            says w "anna" ["purchase", "orders", "flour"] "bruno  3.85  (accepted pledge 0.00)"
+            refuses w "bruno" ["purchase", "stop-orders", "flour"] "signerNotReferente"
+            says w "anna" ["purchase", "stop-orders", "flour"] "No more changes"
+            refuses w "bruno" ["purchase", "order", "flour", "eggs=1"] "ordersStopped"
+            says w "anna" ["purchase", "take-orders", "flour"] "are taken again"
+            says w "carla" ["purchase", "order", "flour", "--none"] "is taken away"
+            says w "anna" ["purchase", "stop-orders", "flour"] "No more changes"
+            says w "bruno" ["purchase", "pledge", "flour", "3.85"] "pledged"
+            says w "anna" ["purchase", "accept", "flour", "bruno"] "accepted"
+            -- only what an accepted pledge covers is asked of the producer
+            says w "anna" ["purchase", "take-orders", "flour"] "are taken again"
+            says w "carla" ["purchase", "order", "flour", "farina=500g"] "reactivegas purchase pledge flour 0.62"
+            says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 1.5kg, eggs 6"
+            says w "anna" ["purchase", "orders", "flour"] "Total: 3.85"
+            says w "anna" ["purchase", "orders", "flour"] "Left out, because no accepted pledge covers it: carla"
+            -- a pledge that is not what the order comes to is told, and nothing
+            -- is paid before its buyer says what it should be
+            says w "carla" ["purchase", "pledge", "flour", "0.50"] "pledged"
+            says w "anna" ["purchase", "accept", "flour", "carla"] "accepted"
+            says w "anna" ["group", "show"] "carla: the order comes to 0.62, and 0.50 are pledged."
+            says w "carla" ["purchase", "orders", "flour"] "Your order comes to 0.62, and 0.50 are pledged."
+            says w "anna" ["purchase", "ask", "flour"] "can vote now"
+            says w "anna" ["purchase", "vote", "flour", "yes"] "said yes"
+            refuses w "anna" ["purchase", "pay", "flour"] "leave it so with: reactivegas purchase change flour 0.50 --member carla"
+            says w "bruno" ["purchase", "order", "flour", "--none"] "is taken away"
+            refuses w "anna" ["purchase", "pay", "flour"] "bruno orders nothing, and has 3.85 pledged."
+            says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00"
+            says w "anna" ["purchase", "change", "flour", "0.50", "--member", "carla"] "is now 0.50"
+            says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 500g"
+            says w "anna" ["purchase", "pay", "flour"] "paid"
+
+        it "reads an offer as it was answered, and says when its days are over" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let answered = folderOf w </> "answered.txt"
+                old = folderOf w </> "old.json"
+            writeFile answered ("Here is the offer.\n\n```json\n" <> offerOf [flour] <> "\n```\nTell me if something is off.\n")
+            writeFile old ("{\"from\": \"1999-01-01\", \"until\": \"2000-01-31\", \"note\": \"\", \"terms\": {}, \"goods\": [" <> eggs <> "]}")
+            says w "bruno" ["offer", "check", answered] "farina  Flour type 0"
+            says w "bruno" ["offer", "add", "spring", "--from", "mill", answered] "The offer spring is added."
+            says w "bruno" ["offer", "check", old] "Its days are over"
+            says w "bruno" ["offer", "add", "gone by", "--from", "mill", old] "Its days are over"
+            says w "anna" ["offer", "show", "gone by"] "Its days are over"
+            out <- output w "anna" ["offer", "show", "spring"]
+            out `shouldNotSatisfy` isInfixOf "Its days are over"
+
+        it "suggests commands that can be pasted as they are" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["producer", "propose", "O'Brien farm", "Apples"] "is proposed"
+            says w "bruno" ["group", "show"] "reactivegas producer vote 'O'\\''Brien farm' yes|no"
+            says w "anna" ["purchase", "open", "spring flour", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "stop-orders", "spring flour"] "No more changes"
+            refuses w "bruno" ["purchase", "order", "spring flour", "--none"] "reactivegas purchase orders 'spring flour'"
+
+        it "shows a member by what they said, unless the reader gave them a name" $ withServer $ \w -> do
+            [anna, bruno, carla, dora] <- gathered w "anna" ["bruno", "carla", "dora"]
+            says w "bruno" ["name", "me", "Bruno B"] "You are now called Bruno B"
+            says w "carla" ["group", "show"] "Bruno B"
+            says w "carla" ["money", "history", "Bruno B"] "The account of Bruno B"
+            _ <- output w "anna" ["name", bruno, "brunello"]
+            mine <- output w "anna" ["group", "show"]
+            mine `shouldSatisfy` isInfixOf "brunello"
+            mine `shouldNotSatisfy` isInfixOf "Bruno B"
+            says w "anna" ["money", "deposit", "brunello", "5"] "deposited"
+
+            says w "carla" ["name", "me", "Ann"] "You are now called Ann"
+            says w "dora" ["name", "me", "ann"] "You are now called ann"
+            says w "bruno" ["group", "show"] ("Ann (" <> take 6 carla <> ")")
+            says w "bruno" ["group", "show"] ("ann (" <> take 6 dora <> ")")
+            refuses w "anna" ["money", "deposit", "Ann", "1"] "Two members here are called Ann"
+            refuses w "anna" ["money", "deposit", "Ann", "1"] ("'Ann (" <> take 6 carla <> ")'")
+            refuses w "anna" ["money", "deposit", "Ann", "1"] ("'ann (" <> take 6 dora <> ")'")
+            says w "anna" ["money", "deposit", "Ann (" <> take 6 carla <> ")", "1"] "deposited"
+
+            says w "dora" ["name", "me", "you"] "You are now called you"
+            says w "bruno" ["group", "show"] ("you (" <> take 6 dora <> ")")
+            says w "bruno" ["money", "history", "you"] ("The account of you (" <> take 6 dora <> ")")
+            refuses w "bruno" ["name", "me", replicate 81 'x'] "80 letters"
+            anna `shouldNotBe` carla
+
+        it "calls the group what an admin says" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["name", "group", "The choir"] "The group is now called The choir"
+            says w "bruno" ["group", "show"] "The choir"
+            says w "bruno" ["group", "list"] "The choir"
+            refuses w "bruno" ["name", "group", "Mine"] "signerNotAdmin"
 
         it "keeps out a stranger and a removed member" $ withServer $ \w -> do
             [_, _, _] <- start w "anna" ["bruno", "carla"]
@@ -116,7 +269,7 @@ main = hspec $
         it "keeps from the server what members write" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["money", "deposit", "bruno", "73.19"] "73.19 deposited"
-            says w "anna" ["purchase", "open", "strawberries"] "open for pledges"
+            says w "anna" ["purchase", "open", "strawberries", "--from", "mill"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "strawberries", "41.07"] "41.07 pledged"
             stored <- readable (folderOf w)
             -- The file is the right one: it says who the members are
@@ -408,7 +561,7 @@ main = hspec $
             refuses w "bruno" ["group", "add", carla, "--yes"] "Only an admin can do this. Ask one. (notAnAdmin)"
             refuses w "bruno" ["money", "donate", "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
             says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
             says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
@@ -417,7 +570,7 @@ main = hspec $
         it "says what it accepted, and answers from what the group says now" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "oil", "7.05"] "7.05 pledged"
             says w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno, 7.05, is accepted."
             refuses w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno is already accepted, at 7.05."
@@ -437,7 +590,7 @@ main = hspec $
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["money", "deposit", "bruno", "10"] "10.00 deposited"
             says w "bruno" ["money", "deposit", "anna", "5"] "5.00 deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "bruno" ["purchase", "vote", "oil", "no"] "still open"
             says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: you."
@@ -488,7 +641,7 @@ main = hspec $
 
         it "tells the answer that counts after a second vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "no"] "said no"
             says w "anna" ["group", "show"] "oil, opened by you: the vote said no"
@@ -500,7 +653,7 @@ main = hspec $
         it "keeps only the answer of the last closed vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
             says w "bruno" ["purchase", "vote", "oil", "yes"] "said yes"
@@ -883,13 +1036,13 @@ main = hspec $
             says w "bruno" ["purchase", "history"] "No purchase is over yet."
             says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
             says w "anna" ["money", "deposit", "carla", "10"] "deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "oil", "25"] "pledged"
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
             says w "anna" ["purchase", "pay", "oil"] "paid"
-            says w "anna" ["purchase", "open", "flour"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "flour", "2"] "pledged"
             says w "anna" ["purchase", "accept", "flour", "bruno"] "accepted"
             says w "anna" ["purchase", "change", "flour", "3", "--member", "bruno"] "3.00"
@@ -937,7 +1090,7 @@ main = hspec $
         it "shows what was voted beside what would be paid, and who changed a pledge" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "oil", "20"] "pledged"
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
@@ -956,7 +1109,7 @@ main = hspec $
             bruno <- identifier w "bruno"
             says w "anna" ["money", "deposit", bruno, "5"] "5.00"
             refuses w "anna" ["money", "withdraw", bruno, "50"] "record more of their cash"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "oil", "2"] "2.00 pledged"
             says w "anna" ["purchase", "accept", "oil", bruno] "accepted"
             refuses w "anna" ["purchase", "change", "oil", "50", "--member", bruno] "record more of their cash"
@@ -964,7 +1117,7 @@ main = hspec $
         it "tells an only admin who records her cash, and says nothing of nothing" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             anna <- identifier w "anna"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             refuses w "anna" ["purchase", "pledge", "oil", "5"] "an admin other than yourself"
             refuses w "anna" ["purchase", "pledge", "oil", "5"] "group make-admin"
             refuses w "anna" ["money", "deposit", anna, "5"] "group make-admin"
@@ -986,14 +1139,14 @@ main = hspec $
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["money", "deposit", "carla", "10"] "10.00 deposited"
             -- Bruno pays for a purchase with no cash of the group in hand
-            says w "bruno" ["purchase", "open", "oil"] "open for pledges"
+            says w "bruno" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 pledged"
             says w "bruno" ["purchase", "accept", "oil", "carla"] "accepted"
             says w "bruno" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
             says w "bruno" ["purchase", "vote", "oil", "yes"] "said yes"
             says w "bruno" ["purchase", "pay", "oil"] "paid"
-            says w "bruno" ["purchase", "open", "wine"] "open for pledges"
+            says w "bruno" ["purchase", "open", "wine", "--from", "mill"] "open for pledges"
             left <- output w "bruno" ["group", "leave"]
             left
                 `shouldSatisfy` ("The group owed you 10.00, which you had paid from your own pocket: it stays in the common fund." `isInfixOf`)
@@ -1200,7 +1353,16 @@ main = hspec $
                     , ["money", "withdraw", blank, "1"]
                     , ["money", "collect", blank, "1"]
                     , ["money", "history", blank]
-                    , ["purchase", "open", blank]
+                    , ["purchase", "open", blank, "--from", "mill"]
+                    , ["purchase", "open", "oil", "--from", blank]
+                    , ["purchase", "order", blank, "farina=1kg"]
+                    , ["purchase", "orders", blank]
+                    , ["producer", "propose", blank, "text"]
+                    , ["producer", "vote", blank, "yes"]
+                    , ["offer", "show", blank]
+                    , ["request", "make", blank, "--from", "mill", "text"]
+                    , ["request", "join", blank, "text"]
+                    , ["say", blank]
                     , ["purchase", "pledge", blank, "1"]
                     , ["purchase", "change", blank, "1"]
                     , ["purchase", "change", "oil", "1", "--member", blank]
@@ -1464,7 +1626,7 @@ main = hspec $
             -- which whoever opened the purchase can do, waiting or accepted
             says w "anna" ["money", "deposit", first', "10"] "deposited"
             for_ ["oil", "wine"] $ \purchase -> do
-                says w "anna" ["purchase", "open", purchase] "open for pledges"
+                says w "anna" ["purchase", "open", purchase, "--from", "mill"] "open for pledges"
                 (_, pledged, _) <- command w "bruno" ["purchase", "pledge", purchase, "4"]
                 pledged `shouldSatisfy` ("pledged" `isInfixOf`)
             says w "anna" ["purchase", "accept", "wine", first'] "accepted"
@@ -1869,7 +2031,7 @@ main = hspec $
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["money", "deposit", "carla", "30"] "30.00 deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 pledged"
             was <- output w "carla" ["group", "show", "--json"]
             refuses w "carla" ["group", "follow"] "have not moved this group"
@@ -2732,8 +2894,11 @@ member w name = () <$ output w name ["join", "--server", address w]
 
 -- | Create a group, and give back its identifier.
 create :: World -> String -> IO String
-create w who =
-    last . lines <$> output w who ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+create w who = do
+    group <- last . lines <$> output w who ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+    -- a purchase is from a producer on the group's list
+    says w who ["producer", "propose", "mill", "The mill by the river"] "on the group's list"
+    pure group
 
 -- | Ask to join a group, and give back the request.
 request :: World -> String -> String -> [String] -> IO String
@@ -2747,18 +2912,25 @@ identifier w who = concat . lines <$> output w who ["whoami"]
 groupOf :: World -> String -> IO String
 groupOf w who = (!! 1) . words <$> output w who ["group", "show"]
 
-{- | The first creates a group, adds the others, and everybody names
-everybody. Gives back each name with its identifier in the group.
+{- | The first creates a group and adds the others, and nobody names anybody.
+Gives back their identifiers in the group, the founder's first.
 -}
-start :: World -> String -> [String] -> IO [(String, String)]
-start w founder others = do
+gathered :: World -> String -> [String] -> IO [String]
+gathered w founder others = do
     member w founder
     group <- create w founder
     for_ others $ \o -> do
         member w o
         asked <- request w o group []
         says w founder ["group", "add", asked, "--yes"] "is a member"
-    people <- mapM (\p -> (,) p <$> identifier w p) (founder : others)
+    mapM (identifier w) (founder : others)
+
+{- | The first creates a group, adds the others, and everybody names
+everybody. Gives back each name with its identifier in the group.
+-}
+start :: World -> String -> [String] -> IO [(String, String)]
+start w founder others = do
+    people <- zip (founder : others) <$> gathered w founder others
     sequence_
         [ output w who ["name", i, name]
         | (who, _) <- people
@@ -2796,3 +2968,14 @@ stopped r want = do
 
 serverOf :: World -> [String]
 serverOf w = ["--server", address w]
+
+-- | An offer as a file has it, of these goods.
+offerOf :: [String] -> String
+offerOf goods =
+    "{\"note\": \"Spring prices\", \"from\": \"2026-01-01\", \"terms\": {\"minAmount\": 5000}, \"goods\": ["
+        <> intercalate ", " goods
+        <> "]}"
+
+flour, eggs :: String
+flour = "{\"code\": \"farina\", \"title\": \"Flour type 0\", \"measure\": \"gram\", \"price\": 120, \"per\": 1000, \"tax\": 400, \"box\": 10000}"
+eggs = "{\"code\": \"eggs\", \"title\": \"Eggs\", \"measure\": \"piece\", \"price\": 30, \"per\": 1, \"tax\": 1000}"

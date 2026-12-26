@@ -1,0 +1,10 @@
+Usage: reactivegas producer list 
+
+The producers the group knows, and the open votes
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas producer list

@@ -30,6 +30,8 @@ library
   import:          shared
   hs-source-dirs:  src
   exposed-modules:
+    Reactivegas.Asked
+    Reactivegas.Buying
     Reactivegas.Changes
     Reactivegas.Identity
     Reactivegas.Json
@@ -41,6 +43,8 @@ library
     Reactivegas.Request
     Reactivegas.Rules
     Reactivegas.Sentences
+    Reactivegas.Supply
+    Reactivegas.SupplyJson
     Reactivegas.Waiting
     Reactivegas.Walk
     Reactivegas.Whole
@@ -67,14 +71,18 @@ test-suite money
   hs-source-dirs: test program
   main-is:        Main.hs
   other-modules:
+    CalledSpec
     LeanSpec
     MoneySpec
     MovementsSpec
     Reactivegas.Amount
+    Reactivegas.Called
+    Reactivegas.Listing
     Reactivegas.Report
     ReaderSpec
     ReadingSpec
     SentenceSpec
+    SupplySpec
     WaitingSpec
 
   build-depends:
@@ -171,12 +179,14 @@ executable reactivegas
     Paths_reactivegas_coordinator
     Reactivegas.Amount
     Reactivegas.Backup
+    Reactivegas.Called
     Reactivegas.Client
     Reactivegas.Copies
     Reactivegas.Founders
     Reactivegas.Help
     Reactivegas.Home
     Reactivegas.Limits
+    Reactivegas.Listing
     Reactivegas.Memory
     Reactivegas.Move
     Reactivegas.Options

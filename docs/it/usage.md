@@ -102,8 +102,9 @@ posti](#la-tua-identita-in-piu-posti).
 
 1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
    ogni gruppo di cui fai parte ricevi un identificativo diverso: un codice lungo
-   che lì sta per te, finché qualcuno non ti dà un nome.
-2. Sotto **Crea un nuovo gruppo**, rispondi alle tre domande. Niente è già scelto, e
+   che lì sta per te, finché non dici come ti chiami.
+2. Sotto **Crea un nuovo gruppo**, scrivi il nome del gruppo, se ne ha uno: lo
+   vedranno tutti quelli che ne fanno parte. Poi rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
    - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
      **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi.
@@ -124,23 +125,27 @@ modulo c'è il tuo identificativo: manda quello.
 
 ### La pagina di un gruppo
 
-La pagina di un gruppo ha quattro parti. La barra in basso porta dall'una all'altra.
+La pagina di un gruppo ha cinque parti. La barra in basso porta dall'una all'altra.
 
 | Parte | Che cosa c'è |
 | --- | --- |
-| **Acquisti** | gli acquisti aperti, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
+| **Acquisti** | gli acquisti aperti, **Cosa chiedono i membri**, **Chiedi qualcosa**, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
+| **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
-| **Gruppo** | **Membri**, **Proposte**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), e la lingua |
+| **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
+| **Tu** | **Come ti chiami**, **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), e la lingua |
 
 Quello che aspetta te viene per primo nella sua parte, sotto **Tocca a te**, e la
 barra mostra su ogni parte quante cose aspettano lì:
 
 - in **Acquisti**, un acquisto che aspetta il tuo voto, la tua risposta a un impegno
   o il tuo pagamento;
+- in **Produttori**, il tuo voto su un produttore;
 - in **Soldi**, il tuo voto sulla divisione della cassa comune;
 - in **Gruppo**, una proposta da approvare, oppure **Non conti** con il pulsante
-  **Ci sono**, quando sei rimasto in silenzio.
+  **Ci sono**: per un responsabile rimasto in silenzio, e per un membro solo mentre
+  nessun responsabile conta;
+- in **Tu**, il tuo nome, finché non l'hai detto.
 
 La pagina si aggiorna da sola: guarda ogni venti secondi finché la tieni in vista, e
 quando ci torni. Aspetta mentre la stai toccando, così nulla si sposta sotto il
@@ -149,9 +154,22 @@ viene detto di un link copiato o mandato hanno un posto loro in cima, così null
 sposta quando compaiono o spariscono. Dove non può ancora mostrare il gruppo,
 per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
 
-I membri compaiono con le prime lettere del loro identificativo. Premi la riga di un
-membro per dargli un nome che vedi solo tu, con **Salva**; al gruppo si dà un nome
-tuo allo stesso modo, sotto **Questo gruppo**.
+Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
+e premi **Dillo al gruppo**. Se hai dato un nome quando hai chiesto di entrare, è già
+scritto, e resta in cima a ogni parte finché non lo dici. Da lì tutti nel gruppo ti
+vedono con quel nome. Finché non lo fai, gli altri vedono le prime lettere del tuo
+identificativo; il responsabile che ti ha aggiunto dal tuo link vede il nome con cui
+hai chiesto di entrare. Puoi cambiarlo quando vuoi, in **Tu**. Un responsabile dice
+allo stesso modo come si chiama il gruppo, sotto **Questo gruppo** in **Gruppo**.
+
+Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
+una persona. Due persone con lo stesso nome compaiono con alcune lettere del loro
+identificativo tra parentesi, come `Maria (FKgLcp)`, e così chi si fa chiamare "io",
+"tu", "me" o "you". Chi è responsabile viene avvisato prima di aggiungere la
+seconda. Se preferisci vedere qualcuno con un nome tuo,
+premi la sua riga sotto **Membri**, scrivilo e premi **Salva**: lo vedi solo tu, e
+resta comunque si chiami dopo. Chi non è responsabile può fare lo stesso con il nome
+del gruppo, sotto **Questo gruppo**.
 
 Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
 è nella lista **I tuoi gruppi**: premi **Apri**. Dove chiunque può creare un gruppo,
@@ -161,11 +179,82 @@ serve un permesso, la pagina dice subito che il gruppo è stato creato, e la sua
 lettera ne chiede uno nuovo. Dopo che hai visto il gruppo, **Crea il gruppo** ne
 avvia un altro.
 
+### Da chi si compra, e che cosa
+
+Un acquisto è sempre da un produttore della lista del gruppo. La lista è dei membri,
+non dei responsabili: in **Produttori**, chiunque scrive un nome sotto **Proponi un
+produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il sì di
+più della metà di quelli che contano; quando metà dice no, il voto è finito e la
+lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
+di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
+lista ha **Proponi di metterlo nella lista**.
+
+A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
+
+- **Con le cifre.** Un responsabile lo apre, ogni membro scrive quanti soldi mette, e
+  che cosa si compra lo si decide altrove.
+- **Con un'offerta.** Qualcuno scrive una volta sola che cosa vende il produttore, e a
+  che prezzo. Da lì in poi ogni membro scrive quanto vuole di ogni articolo; la pagina
+  fa il conto, e un solo pulsante ordina e impegna.
+- **Da una richiesta.** Chiunque scrive di che cosa ha bisogno sotto **Chiedi
+  qualcosa**, e può scegliere **Con quale offerta** e quanto di ogni articolo. Gli
+  altri premono **Lo voglio anch'io**. Il responsabile che se ne occupa
+  preme **Apri l'acquisto** e ne diventa il referente. Se poi l'acquisto è annullato,
+  la richiesta è di nuovo lì per chiunque.
+
+Un'offerta non obbliga nessuno, non si può cambiare, e vale per tutti gli acquisti che
+volete. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
+un'offerta**:
+
+- **Dal listino del produttore, con un'intelligenza artificiale**: premi **Copia le
+  istruzioni per l'intelligenza artificiale**, incollale in quella che usi insieme al
+  listino, incolla la sua risposta in **La risposta dell'intelligenza artificiale** e
+  premi **Leggila**. Le stesse istruzioni sono una
+  [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
+  per gli assistenti che le accettano.
+- **Scrivila a mano**: un articolo alla volta, poi **Aggiungi**.
+
+In tutti e due i casi la pagina mostra poi che cosa ha capito, con l'IVA già nei
+prezzi: confrontalo con il listino, perché l'offerta è firmata con il tuo nome.
+**Togli** leva un articolo, **Ricomincia** li leva tutti. Poi scrivi **Nome
+dell'offerta** e premi **Aggiungi l'offerta**: fino ad allora non è salvato niente.
+Un'offerta passata l'ultimo giorno lo dice: "I suoi giorni sono passati: chiedi al
+produttore se questi prezzi valgono ancora."
+
+In un acquisto con un'offerta, un ordine e un impegno sono due cose, e **Ordina e
+impegna** fa tutte e due (**Cambia l'ordine e impegna** finché il tuo impegno è in
+attesa). Quando sul conto c'è meno di quanto fa l'ordine, il pulsante è **Ordina
+senza impegnare**: l'ordine è registrato e non si muove denaro; quando ce n'è
+abbastanza, premi **Ordina e impegna**. Dopo che il referente ha accettato il tuo
+impegno, **Ordina** cambia solo l'ordine: l'impegno resta, e può cambiarlo solo il
+referente. Se la tua richiesta diceva quanto, **Metti quello che avevo chiesto** lo
+scrive nel tuo ordine.
+
+Se sei il referente, **Tutti gli ordini** somma quello che vogliono tutti, dice quanti
+cartoni sono e quanto manca al prossimo, e lo copia per il tuo messaggio al
+produttore. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
+
+Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
+quando lo copre un impegno che hai accettato, o quando non costa niente, e la pagina
+dice di chi è quello che resta fuori. Quando un impegno accettato non è quanto fa
+l'ordine, l'acquisto lo dice sotto **Tocca a te**. Un pulsante porta l'impegno a quanto
+fa l'ordine, se sul conto ce n'è abbastanza, o lo restituisce quando non è ordinato
+niente. L'altro lascia la cifra com'è, e dice che cosa comporta: **Ordina lo stesso**
+chiede al produttore tutto l'ordine anche se l'impegno non lo copre, e **Tieni** spende
+quello che è impegnato oltre l'ordine, per esempio perché dividi il trasporto. Se
+l'impegno è zero, è **Lascia fuori l'ordine**: al produttore quell'ordine non si chiede,
+e quel membro non paga niente. Non si paga niente finché non è tutto sistemato, e nemmeno
+se un impegno o un ordine cambia mentre stai per pagare: la pagina allora ti chiede di
+rileggerli.
+
+Sotto un produttore, un'offerta o una richiesta, e nella **Bacheca** in **Gruppo**,
+chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide nulla.
+
 ### Far entrare le persone
 
-1. Nella parte **Gruppo**, sotto **Membri**, premi **Invita qualcuno**. La prima volta scrivi **Il tuo
-   nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche il nome che hai
-   dato al gruppo, se gliene hai dato uno. Il telefono propone i suoi modi di
+1. Nella parte **Gruppo**, sotto **Membri**, premi **Invita qualcuno**. Se non hai ancora detto come ti chiami, scrivi **Il tuo
+   nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche come si chiama il gruppo, se
+   ha un nome. Il telefono propone i suoi modi di
    mandare il link; dove non può, il link viene copiato, oppure mostrato perché tu
    lo copi, e la pagina dice quale delle due.
 2. Chi apre il link scrive il proprio nome e preme il pulsante che ti chiede di
@@ -178,8 +267,9 @@ avvia un altro.
    aprilo nel tuo browser.
 4. La pagina di chi ha chiesto mostra il gruppo dopo che lo hanno aggiunto: entro
    una ventina di secondi se è aperta, altrimenti la prossima volta che la apre. Se l'invito diceva il tuo
-   nome, lo legge sulla tua riga sotto **Membri**. Come ogni nome lì, può cambiarlo, e
-   nessun altro lo vede.
+   nome, lo legge sulla tua riga sotto **Membri**, finché non dici come ti chiami o non
+   scrive un altro nome per te. Il nome con cui ha chiesto di entrare è già scritto in
+   **Tu**: con **Dillo al gruppo** lo vedono tutti.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
 identificativo, che vede sullo schermo. Un link dice quello che ci ha scritto chi
@@ -221,32 +311,53 @@ gruppo di due la frase resta.
 
 ### Che cosa si preme
 
+Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
+
 | Per | Parte | Premi |
 | --- | --- | --- |
-| nominare un responsabile | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
-| registrare i contanti che un membro ti dà | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
-| restituire denaro a un membro | **Soldi** | lo stesso, poi **Ho restituito contanti** |
-| prendere in consegna i contanti di un altro responsabile | **Soldi** | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
-| aprire un acquisto | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
-| partecipare a un acquisto | **Acquisti** | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
+| nominare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
+| registrare i contanti che un membro ti dà (*responsabili*) | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
+| restituire denaro a un membro (*responsabili*) | **Soldi** | lo stesso, poi **Ho restituito contanti** |
+| prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
+| proporre un produttore | **Produttori** | il suo nome sotto **Proponi un produttore**, poi **Proponi** |
+| votare su un produttore | **Produttori** | **Sì** o **No** |
+| scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |
+| chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
+| aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Apri**; oppure **Apri l'acquisto** in una richiesta |
+| ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
+| partecipare a un acquisto | **Acquisti** | nell'acquisto, una cifra e **Impegna** (dove c'è un'offerta, sotto **Impegna un'altra cifra**); **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
 | cambiare un impegno già accettato, da referente | **Acquisti** | nell'acquisto, premi la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
-| mettere ai voti un acquisto | **Acquisti** | **Chiedi il voto ai responsabili** |
-| votare | **Acquisti** | **Vota sì** o **Vota no** |
-| richiedere il voto dopo un no | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
+| mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
+| votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
+| richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
 | pagare il fornitore, da referente | **Acquisti** | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
 | rinunciare a un acquisto | **Acquisti** | il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
-| dare alla cassa comune | **Soldi** | sotto **Cassa comune**, una cifra e **Registra una donazione** |
-| dividere parte della cassa comune fra tutti | **Soldi** | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
-| proporre di togliere un membro o di revocare un responsabile | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
+| dare alla cassa comune (*responsabili*) | **Soldi** | sotto **Cassa comune**, una cifra e **Registra una donazione** |
+| dividere parte della cassa comune fra tutti (*responsabili*) | **Soldi** | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
+| proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
 | vedere che cosa ha mosso il tuo denaro | **Soldi** | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | vedere che cosa si è comprato | **Acquisti** | niente: **Acquisti conclusi** elenca ogni acquisto e quanto ha pagato ciascuno |
-| tornare a contare dopo un silenzio | **Gruppo** | **Ci sono**, sotto **Non conti** |
+| tornare a contare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Ci sono**, sotto **Non conti** |
+| dire come ti chiami | **Tu** | il tuo nome sotto **Come ti chiami**, poi **Dillo al gruppo** |
+| dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
 | passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
 | entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** |
 | lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`.
+
+Per tornare indietro:
+
+| Per | Dove | Premi |
+| --- | --- | --- |
+| ritirare un produttore che hai proposto | il voto, in **Produttori** | **Ritira la proposta** |
+| cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
+| uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
+| ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |
+| ritirare un impegno ancora in attesa | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
+| togliere il tuo ordine, e con esso un impegno in attesa | l'acquisto | svuota tutte le quantità, poi **Togli il mio ordine** |
+| riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
 
 La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
 tre di queste cose, in inglese:
@@ -351,6 +462,23 @@ Anna nomina Bruno responsabile. Finché è l'unica responsabile, è fatto subito
 $ reactivegas --home anna group make-admin bruno
 ```
 
+### Come si chiamano
+
+Un membro dice una volta come si chiama, a tutto il gruppo, e un responsabile
+dice come si chiama il gruppo:
+
+```console
+$ reactivegas --home bruno name me Bruno
+$ reactivegas --home anna name group "Il coro"
+```
+
+Ogni elenco mostra un membro con il nome che gli hai dato tu con `name`;
+altrimenti con quello che ha detto; altrimenti con le prime lettere del suo
+identificativo. Due membri che dicono lo stesso nome, e uno che dice «io» o
+«tu», compaiono con quelle lettere subito dopo. Dove un comando chiede un membro
+va bene anche il nome che ha detto, se lo ha detto uno solo: se sono in due, il
+comando li elenca e scrivi uno dei due nomi che mostra.
+
 ### Il denaro entra
 
 Un responsabile registra i contanti che un membro gli dà. Vanno sul conto del
@@ -370,13 +498,38 @@ $ reactivegas --home bruno name $carla carla
 $ reactivegas --home bruno money deposit anna 30
 ```
 
+### Da chi si compra
+
+Un acquisto è da un solo produttore, e quel produttore deve essere
+nell'elenco del gruppo. L'elenco lo decidono tutti i membri, responsabili o no,
+con un voto a testa: più della metà dei membri attivi; la votazione finisce
+senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
+questo vale come il suo sì; con quello di Bruno sono due su tre:
+
+```console
+$ reactivegas --home anna producer propose mill "Farina del mulino sul fiume"
+$ reactivegas --home bruno producer vote mill yes
+$ reactivegas --home carla producer list
+```
+
+Con `producer change mill` si chiede di toglierlo dall'elenco, o di rimetterlo,
+e i membri votano allo stesso modo. Un acquisto già aperto va avanti, e
+`group show` dice che il suo produttore non è più nell'elenco.
+
+Ogni membro può dire che cosa pensa di un produttore, di un'offerta, di una
+richiesta o di altro. Quello che si dice è firmato e resta:
+
+```console
+$ reactivegas --home carla say "La farina era buona" --producer mill
+```
+
 ### Un acquisto
 
 Anna lo apre e ne è referente. I membri impegnano denaro dal loro conto, e Anna
 accetta ogni impegno:
 
 ```console
-$ reactivegas --home anna purchase open oil
+$ reactivegas --home anna purchase open oil --from mill
 $ reactivegas --home bruno purchase pledge oil 20
 $ reactivegas --home carla purchase pledge oil 30
 $ reactivegas --home anna purchase accept oil bruno
@@ -406,7 +559,7 @@ Il referente può annullare, e ogni impegno torna sul suo conto. Dopo un no, pu�
 farlo qualsiasi responsabile.
 
 ```console
-$ reactivegas --home anna purchase open wine
+$ reactivegas --home anna purchase open wine --from mill
 $ reactivegas --home carla purchase pledge wine 10
 $ reactivegas --home anna purchase accept wine carla
 $ reactivegas --home anna purchase cancel wine
@@ -419,7 +572,9 @@ $ reactivegas --home anna group show
 ```
 
 Elenca i membri con i loro conti e i contanti che tiene ogni responsabile, la
-cassa comune, gli acquisti e le proposte aperte, e le regole del gruppo. Dopo i
+cassa comune, gli acquisti e le proposte aperte, le votazioni sui produttori,
+quello che è stato chiesto, le offerte, quello che è stato detto al gruppo, e le
+regole del gruppo. Dopo i
 comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
 130.50 in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
 lei che guarda.
@@ -481,6 +636,87 @@ $ reactivegas --home bruno group approve LETTERE
 Il resto di questa pagina scrive i comandi come ognuno li esegue sul proprio
 computer, senza `--home`. Se hai seguito i tre su un solo computer, aggiungi a
 ognuno `--home`, con la cartella di chi agisce.
+
+### Chiedere un acquisto
+
+Un membro a cui serve qualcosa lo chiede, e gli altri dicono che cosa
+prenderebbero. Non si muove denaro e nessuno si impegna:
+
+```console
+$ reactivegas request make bread --from mill "Farina per l'inverno"
+$ reactivegas request join bread "Due chili per me"
+$ reactivegas request list
+```
+
+Un responsabile che la raccoglie apre un acquisto che le risponde:
+
+```console
+$ reactivegas purchase open flour --from mill --for bread
+```
+
+Quando è pagato la richiesta sparisce; se l'acquisto è annullato, la richiesta
+torna libera. Chi l'ha fatta può ritirarla con `request take-back`, e chi si è
+unito può uscirne con `request leave`, finché nessun acquisto le risponde.
+
+### Ordinare da un'offerta
+
+Un'offerta è l'elenco dei beni e dei prezzi di un produttore. Si scrive in un
+file, per esempio `spring.json`:
+
+```json
+{
+  "note": "Prezzi di primavera",
+  "from": "2026-03-01",
+  "terms": { "minAmount": 5000 },
+  "goods": [
+    { "code": "flour", "title": "Flour type 0", "measure": "gram",
+      "price": 120, "per": 1000, "tax": 400, "box": 10000 },
+    { "code": "eggs", "title": "Eggs", "measure": "piece",
+      "price": 30, "per": 1, "tax": 1000 }
+  ]
+}
+```
+
+I prezzi sono in centesimi senza imposta, per la quantità in `per`; `tax` è in
+centesimi di punto percentuale, quindi 400 è il 4%. Una `measure` è `piece`
+(pezzi), `gram` (grammi) o `millilitre` (millilitri), e `box` è quanto il
+produttore mette in una confezione. Tra i `terms` si possono dare
+`minBoxes`, `minAmount`, `transport` e `freeFrom`, somme in centesimi.
+
+Il file può essere quello che ha risposto un'intelligenza artificiale: quello che
+sta prima della prima `{` e dopo l'ultima `}` non conta, e parole attorno o
+righe di apici inversi non danno fastidio. Un'offerta con l'ultimo giorno passato
+si prende lo stesso, e viene detto che è passata.
+
+Ogni membro può controllare un file, senza firmare niente, e dare l'offerta al
+gruppo. Dopo non cambia più: prezzi nuovi sono un'offerta nuova, con un altro
+nome.
+
+```console
+$ reactivegas offer check spring.json
+$ reactivegas offer add spring --from mill spring.json
+$ reactivegas offer show spring
+```
+
+Un responsabile apre un acquisto da quell'offerta, e ogni membro dice quanto
+vuole di ogni bene, con il suo codice:
+
+```console
+$ reactivegas purchase open spring-order --from mill --by spring
+$ reactivegas purchase order spring-order flour=2kg eggs=6
+$ reactivegas purchase orders spring-order
+```
+
+Il programma calcola la somma e scrive il comando che la impegna: un ordine non
+muove denaro, l'impegno sì. Ordinare di nuovo sostituisce l'ordine, e `--none`
+lo toglie; un impegno già fatto si cambia con `purchase change`. Il referente
+non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
+accettarle con `purchase take-orders spring-order`.
+
+Pagare spende gli impegni, non gli ordini. Quando un impegno accettato non è quanto
+fa l'ordine, lo dicono `purchase orders` e `group show`, e `purchase pay` non paga
+niente finché il referente non lo sistema con `purchase change`: con quanto fa
+l'ordine, o di nuovo con la stessa cifra per lasciarlo com'è.
 
 ## Una persona, tanti gruppi
 

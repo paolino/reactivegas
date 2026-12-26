@@ -1,0 +1,10 @@
+Usage: reactivegas request list 
+
+What members asked for, and who joined
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas request list

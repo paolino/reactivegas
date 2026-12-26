@@ -1,0 +1,13 @@
+Usage: reactivegas purchase orders PURCHASE
+
+What each member ordered, what it costs, and the whole
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+Examples:
+  reactivegas purchase orders flour

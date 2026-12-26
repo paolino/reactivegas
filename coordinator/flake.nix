@@ -19,7 +19,7 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/94ebf4f66834cc8ecad4606cf1dc5c45dc951a9c";
+      url = "github:paolino/kelgroups/1170d8d51da5486172a0287cef7996b7db41ba23";
       flake = false;
     };
     keri-hs = {
@@ -63,6 +63,7 @@
       page = import ./nix/page.nix {
         inherit pkgs rules;
         web = ../web;
+        offerSkill = ../skills/reactivegas-offer/SKILL.md;
       };
       journeys = {
         inherit pkgs;
@@ -87,6 +88,8 @@
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;
+        supply = ../web/test/supply.js;
+        naming = ../web/test/naming.js;
         elsewhere = ../web/test/elsewhere.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
@@ -118,6 +121,15 @@
           journey
           ;
         page-units = page.units;
+        # every command line the guides show is one the program reads
+        usage-commands =
+          pkgs.runCommand "reactivegas-usage-commands"
+            { nativeBuildInputs = [ project.program ]; }
+            ''
+              bash ${../scripts/check-usage-commands} --self-test
+              bash ${../scripts/check-usage-commands} ${../docs}
+              touch $out
+            '';
         same-rules = import ./nix/same-rules.nix {
           inherit pkgs rules;
           native = project.rules;

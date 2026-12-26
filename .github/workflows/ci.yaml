@@ -136,7 +136,10 @@ jobs:
       - name: Test the program
         run: nix --quiet flake check -L ./coordinator
 
-      - name: Go from election to refund in a browser
+      # The other half runs with the packaged program, in "Build artifacts"
+      - name: Go through half the browser journeys
+        env:
+          PART: 1/2
         run: nix --quiet run ./coordinator#browser-journey
 
       - name: Build in the development shell

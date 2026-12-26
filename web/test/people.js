@@ -4,6 +4,8 @@
 (browser, url, T, problems, { arriving = false, parted = false } = {}) => {
   const contexts = [];
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
+  // A group is on show: this card of it, or the bar where one part shows at a time
+  const there = (w, title) => (parted ? w.p.getByRole("navigation", { name: T.parts.title }) : card(w, title));
   // For a moment after an answer the page takes no press: a click waits for it
   // by itself, and a journey presses with nothing else
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
@@ -13,10 +15,17 @@
     for (const text of await w.p.locator("[role=status], [role=alert]").allInnerTexts())
       if (/(^|[^\p{L}])me($|[^\p{L}])/u.test(text)) problems.push(w.name + " is named after a press: " + text);
   };
-  const press = async (w, title, name, nth = 0) => {
+  const press = async (w, title, name, nth = 0, asIs = false) => {
+    // a purchase is from a producer, chosen here unless the journey did
+    if (!asIs && title === T.purchase.openTitle && name === T.purchase.open) await fromProducer(w);
     await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
     await idle(w);
     await unnamed(w);
+  };
+  // Choose the first producer on the list for the purchase about to be opened
+  const fromProducer = async (w) => {
+    const choice = w.p.locator("select[name=purchase-producer]");
+    if ((await choice.inputValue()) === "") await choice.selectOption({ index: 1 });
   };
   // Load the page again, as anybody can, to see what others did
   const again = async (w) => {
@@ -32,8 +41,8 @@
     // The journey moves this clock forward, and a server takes no action from
     // the future: it begins a little in the past
     if (arriving) await context.clock.install({ time: Date.now() - 200000 });
-    // The page shows a group in four parts, one at a time. Only the journey
-    // about them goes from part to part: the others see all four together
+    // The page shows a group in five parts, one at a time. Only the journey
+    // about them goes from part to part: the others see all five together
     if (!parted) await context.addInitScript(() => {
       const all = new CSSStyleSheet();
       all.replaceSync("[data-part][hidden] { display: block !important }");
@@ -80,12 +89,21 @@
     await choose(w.p, T.settings.wait, T.day(3));
   };
 
-  // Create a group; the answer is its address
-  const create = async (w) => {
+  // Propose a producer: alone in the group, one's own yes puts it on the list
+  const propose = async (w, name, about = "") => {
+    await w.p.locator("input[name=producer]").fill(name);
+    await w.p.locator("textarea[name=producer-about]").fill(about);
+    await press(w, T.supply.propose, T.supply.proposeIt);
+  };
+
+  // Create a group; the answer is its address. It buys from a producer already,
+  // unless the journey is about that
+  const create = async (w, { producer = "Cascina" } = {}) => {
     await answer(w);
     await press(w, T.entrance.startTitle, T.entrance.create);
-    await card(w, T.group.title).waitFor();
+    await there(w, T.group.title).waitFor();
     w.id = await w.p.locator("code.mine").innerText();
+    if (producer) await propose(w, producer);
     return w.p.url();
   };
 
@@ -122,7 +140,7 @@
   // Once added, they read the group
   const admitted = async (w) => {
     await press(w, T.invite.waiting, T.group.readAgain);
-    await card(w, T.members.title).waitFor();
+    await there(w, T.members.title).waitFor();
   };
 
   const join = async (admin, ...others) => {
@@ -136,5 +154,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { card, again, idle, press, said, visitor, person, follow, create, ask, byHand, add, admitted, join, choose, answer, close };
+  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, byHand, add, admitted, join, choose, answer, close };
 }

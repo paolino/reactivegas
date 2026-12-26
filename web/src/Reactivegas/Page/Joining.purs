@@ -33,10 +33,11 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Invitation (Link(..), Request)
 import Reactivegas.Invitation as Invitation
+import Reactivegas.Model (saysCalled)
 import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong)
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..))
-import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, reload, rename, stored, working)
+import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, reload, heard, stored, working)
 
 -- | What the address said when it was read: a link, or one that is not whole.
 type Opened = { cut :: Boolean, link :: Maybe Link }
@@ -75,9 +76,15 @@ remember { link } = case link of
 meetInviter :: forall o m. MonadAff m => Handler o m
 meetInviter = do
   st <- H.get
-  for_ st.loaded \l -> for_ st.joining \joining -> for_ joining.from \from -> when (st.group == Just l.group) do
+  let
+    here act = for_ st.loaded \l -> for_ st.joining \joining -> when (st.group == Just l.group) (act l joining)
+  -- the name they asked to join with is ready to be told to everybody
+  here \l joining -> for_ joining.who \name ->
+    unless (Object.member "own-name" st.inputs || maybe true (isJust <<< saysCalled l.view) (_.identity <$> Home.entryOf st.server l.group st.home)) $
+      H.modify_ \s -> s { inputs = Object.insert "own-name" name s.inputs }
+  here \l joining -> for_ joining.from \from -> do
     for_ joining.by \name ->
-      when (Array.elem from l.view.members && not (Object.member from st.names)) (rename from name)
+      when (Array.elem from l.view.members && not (Object.member from st.names)) (heard from name)
     let met = joining { from = Nothing }
     keep ("joining:" <> l.group) (encodeJson met)
     H.modify_ _ { joining = Just met }
@@ -145,10 +152,12 @@ waitingCard st entry asked = card (maybe w.invite.waiting w.invite.waitingFor by
 
 -- | What is shown to who opens a request link: an admin adds with a press,
 -- | anybody else is told that only an admin does, and can pass the link on.
-askerCard :: forall m. State -> { members :: Array String, admin :: Boolean } -> Array (Html m)
+askerCard :: forall m. State -> { members :: Array String, namesakes :: String -> Array String, admin :: Boolean } -> Array (Html m)
 askerCard st reader = case st.asked, st.adding of
   Just asked, Just a -> Array.singleton $ card w.adding.who $
-    maybe [] (\name -> [ HH.p_ [ HH.text (w.invite.claims name) ] ]) a.claimed <>
+    maybe [] (\name -> [ HH.p_ [ HH.text (w.invite.claims name) ] ]) a.claimed
+      <> maybe [] (\name -> if Array.elem a.identity reader.members then [] else map (note <<< w.invite.namesake name <<< String.take 10) (reader.namesakes name)) a.claimed
+      <>
       if Array.elem a.identity reader.members then [ note w.invite.already ]
       else if reader.admin then
         [ HH.code_ [ HH.text a.identity ]

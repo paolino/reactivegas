@@ -31,6 +31,7 @@ import KelGroups.App (AppRefusal (..), AppRules (..))
 import KelGroups.Group qualified as Group
 import KelGroups.Reading qualified as Reading
 import KelGroups.Replay (applyStep)
+import Reactivegas.Buying (Buying (money))
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Money (Money)
 import Reactivegas.Reading (NotCounted (..), Seen (notCounted, reading), reasonName)
@@ -168,7 +169,7 @@ written digests t = fromMaybe t (lookup t theirs)
 
 -- | The group after each step, every action signed by its signer.
 signed :: [Step] -> [Signing.World]
-signed = go [] (Signing.with (map snd people) Signing.nobody)
+signed = go [] (Signing.with (map snd people) Signing.withTheMill)
   where
     go _ _ [] = []
     go digests w (Step{signer, time, move} : rest) =
@@ -177,7 +178,7 @@ signed = go [] (Signing.with (map snd people) Signing.nobody)
             here = Signing.signingAt time w
             next = case Group.decodePayload named of
                 Left err -> error err
-                Right (Group.App given) -> Signing.forces p given here
+                Right (Group.App given) -> Signing.forces p (Signing.fromTheMill given) here
                 Right payload -> Signing.put p payload here
          in next : go (digests <> [Signing.lastAction next]) next rest
 
@@ -208,7 +209,7 @@ toSign :: Seen -> [Step] -> [Signed]
 toSign seen history =
     [ case Group.decodePayload (renamed (written digests) move) of
         Left err -> error err
-        Right (Group.App given) -> (signer, time, Group.Present, Just given)
+        Right (Group.App given) -> (signer, time, Group.Present, Just (Signing.fromTheMill given))
         Right payload -> (signer, time, payload, Nothing)
     | Step{signer, time, move} <- history
     ]
@@ -229,7 +230,7 @@ marks seen = [word s | (_, _, s) <- Reading.readShown (reading seen)]
 -- | The state after the last action read, as the model writes it.
 stateOf :: Seen -> Value
 stateOf seen =
-    case renamed nameOf (shown (World (Reading.readGroup r) (Reading.readState r))) of
+    case renamed nameOf (shown (World (Reading.readGroup r) (money (Reading.readState r)))) of
         Object o -> Object (KeyMap.mapWithKey inOrder o)
         other -> other
   where

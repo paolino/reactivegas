@@ -9,18 +9,22 @@ module Reactivegas.Past
   , fundMovements
   , purchasesOver
   , onDay
+  , dayOver
   ) where
 
 import Prelude
 
 import Data.Array as Array
 import Data.Foldable (sum)
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
 
 foreign import dayImpl :: String -> Number -> String
+
+-- | Whether a day written 2027-01-31 has gone by. Asked each time it is shown.
+foreign import dayOver :: String -> Boolean
 
 -- | The day of an instant, in this language.
 onDay :: String -> Number -> String
@@ -47,6 +51,14 @@ type Over =
   , by :: Maybe String
   , why :: Maybe String
   , shares :: Array { member :: String, amount :: Number }
+  -- whose order the producer was asked for
+  , covered :: Array String
+  , of ::
+      Maybe
+        { producer :: String
+        , offer :: Maybe String
+        , orders :: Array { member :: String, lines :: Array { code :: String, quantity :: Number } }
+        }
   }
 
 -- | How this reader reads: their language, amounts and names as the page
@@ -59,6 +71,10 @@ type Reading =
   , name :: String -> String
   , them :: String -> String
   , reader :: String
+  -- | whom something was bought from, said
+  , from :: String -> String
+  -- | what somebody took in a purchase, one line for each thing
+  , took :: Over -> String -> Array String
   }
 
 -- | How many show before the rest is folded away.
@@ -142,9 +158,10 @@ fundMovements r fund all = HH.details_
       rows -> long r rows
   )
 
--- | The card of the purchases that are over, latest first.
-purchasesOver :: forall w i. Reading -> Array Over -> HH.HTML w i
-purchasesOver r all = card w.overTitle
+-- | The card of the purchases that are over, latest first, with what more
+-- | there is to do with one.
+purchasesOver :: forall w i. Reading -> (Over -> Array (HH.HTML w i)) -> Array Over -> HH.HTML w i
+purchasesOver r more all = card w.overTitle
   if Array.null all then [ note w.noneOver ]
   else long r (map purchase (Array.reverse all))
   where
@@ -153,8 +170,14 @@ purchasesOver r all = card w.overTitle
     ( [ HH.strong [ cls "what" ] [ HH.text o.purchase ]
       , HH.span [ cls "what" ] [ HH.text (ended o) ]
       ]
-        <> map (\s -> HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ]) o.shares
+        <> maybe [] (\b -> [ HH.span [ cls "what note" ] [ HH.text (r.from b.producer) ] ]) o.of
+        <> (o.shares >>= \s -> [ HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ] ] <> taken o s.member)
+        <> more o
     )
+  -- nobody took anything from one that was cancelled
+  taken o who
+    | isNothing o.why = map (\t -> HH.span [ cls "what note took" ] [ HH.text t ]) (r.took o who)
+    | otherwise = []
   paidBack o = case o.why of
     -- a name and an amount: the same in every language
     Nothing -> \name amount -> name <> ": " <> amount

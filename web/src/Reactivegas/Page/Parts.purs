@@ -1,4 +1,4 @@
--- | The four parts of a group's page, the bar that goes from one to another,
+-- | The five parts of a group's page, the bar that goes from one to another,
 -- | and what in each waits for the person who reads.
 module Reactivegas.Page.Parts
   ( absent
@@ -7,34 +7,43 @@ module Reactivegas.Page.Parts
   , heading
   , key
   , needsMe
+  , undecided
   , waiting
   ) where
 
 import Prelude
 
 import Data.Array as Array
+import Data.Maybe (isJust, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Question, View, closing, isAdmin, questionsOn)
+import Reactivegas.Model (Producer, Purchase, Question, View, closing, isAdmin, questionsOn, saysCalled, uneven)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Words (Words)
 
 heading :: Words -> Part -> String
 heading w = case _ of
   Purchases -> w.parts.purchases
+  Producers -> w.parts.producers
   Money -> w.parts.money
   Group -> w.parts.group
   You -> w.parts.you
 
--- | A purchase needs its reader to vote on it, to answer a pledge, or to pay.
+-- | A purchase needs its reader to vote on it, to answer a pledge, to put right
+-- | one whose order changed since, or to pay.
 needsMe :: View -> String -> Purchase -> Boolean
 needsMe v me p =
   Array.any (unvoted v me) (questionsOn v (closing p.purchase))
     || May.accept v me p == Offered
+    || (May.owner v me p && not (Array.null (uneven v p)))
     || May.pay v me p == Offered
+
+-- | A producer the members vote on, and this one has not.
+undecided :: String -> Producer -> Boolean
+undecided me p = me /= "" && maybe false (\q -> not (Array.elem me (q.yes <> q.no))) p.vote
 
 -- | A question this admin has not answered.
 unvoted :: View -> String -> Question -> Boolean
@@ -44,9 +53,10 @@ unvoted v me q = isAdmin v me && not (Array.elem me q.yes) && not (Array.elem me
 waiting :: View -> String -> Part -> Int
 waiting v me = case _ of
   Purchases -> count (needsMe v me) v.money.purchases
+  Producers -> count (undecided me) v.supply.producers
   Money -> count (\q -> map _.t q.target == pure "share" && unvoted v me q) v.money.questions
   Group -> deciding v me + if absent v me then 1 else 0
-  You -> 0
+  You -> if me == "" || isJust (saysCalled v me) then 0 else 1
 
 count :: forall a. (a -> Boolean) -> Array a -> Int
 count which = Array.length <<< Array.filter which
@@ -64,6 +74,7 @@ absent v me = Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdm
 key :: Part -> String
 key = case _ of
   Purchases -> "purchases"
+  Producers -> "producers"
   Money -> "money"
   Group -> "group"
   You -> "you"
@@ -71,7 +82,7 @@ key = case _ of
 -- | The bar at the bottom: where one is, and where something waits.
 bar :: forall w i. Words -> Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i
 bar w here howMany go = HH.nav [ said "aria-label" w.parts.title ]
-  [ HH.div_ (map one [ Purchases, Money, Group, You ]) ]
+  [ HH.div_ (map one [ Purchases, Producers, Money, Group, You ]) ]
   where
   one part = HH.button
     ( [ HE.onClick (const (go part)) ]
@@ -92,6 +103,7 @@ bar w here howMany go = HH.nav [ said "aria-label" w.parts.title ]
 
   lines = case _ of
     Purchases -> [ "M4 9h16l-1.5 10h-13z", "M8 9l3-5M16 9l-3-5" ]
+    Producers -> [ "M12 20v-9", "M12 11c0-4-3-6-7-6 0 4 3 6 7 6z", "M12 14c0-3 3-5 7-5 0 3-3 5-7 5z" ]
     Money -> [ "M5 6h14a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z", "M3 10h18M16 15h2" ]
     Group -> [ "M12 8a3 3 0 11-6 0 3 3 0 016 0z", "M3 19c0-3 2.5-5 6-5s6 2 6 5", "M16 5.500a3 3 0 010 5.500M18 14.500c2 .7 3 2.300 3 4.500" ]
     You -> [ "M12 14a4 4 0 11-8 0 4 4 0 018 0z", "M11 11l8-8M16 6l3 3" ]
