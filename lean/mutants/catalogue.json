@@ -849,6 +849,8 @@
         "Reactivegas.Lifecycle.r1_holds",
         "Reactivegas.Lifecycle.r2_holds",
         "Reactivegas.Lifecycle.v3_holds",
+        "Reactivegas.Supply.counted_iff",
+        "Reactivegas.Supply.one_per_member_step",
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
@@ -992,6 +994,7 @@
         "Reactivegas.Lifecycle.r1_holds",
         "Reactivegas.Lifecycle.r2_holds",
         "Reactivegas.Lifecycle.v3_holds",
+        "Reactivegas.Supply.counted_iff",
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
@@ -4262,6 +4265,1059 @@
         "sumPledges_toPayees"
       ],
       "note": "a pledge is given back to the right account with no money in it"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.counted_iff",
+        "Reactivegas.Supply.listing_is_the_members"
+      ],
+      "guard": null,
+      "id": "supply-silent-voter-dropped",
+      "note": "a member who voted and went silent counts no more",
+      "patch": {
+        "after": "  view.members.filter fun key => view.presentKeys.contains key",
+        "before": "  view.members.filter fun key => view.presentKeys.contains key || poll.voted key",
+        "line": 246
+      },
+      "target": "Reactivegas.Supply.counted"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.listing_needs_more_than_half"
+      ],
+      "guard": null,
+      "id": "supply-half-is-enough",
+      "note": "half of those who count is taken for more than half",
+      "patch": {
+        "after": "def needed (view : GroupView) (poll : Poll) : Nat := (counted view poll).length / 2",
+        "before": "def needed (view : GroupView) (poll : Poll) : Nat := (counted view poll).length / 2 + 1",
+        "line": 249
+      },
+      "target": "Reactivegas.Supply.needed"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.cast_as_said",
+        "Reactivegas.Supply.cast_fair@Reactivegas.SupplyLaws",
+        "Reactivegas.Supply.cast_replaces"
+      ],
+      "guard": null,
+      "id": "supply-cast-keeps-no",
+      "note": "a member who changes to yes still counts among the noes",
+      "patch": {
+        "after": "  let no := poll.no",
+        "before": "  let no := poll.no.filter (· != key)",
+        "line": 254
+      },
+      "target": "Reactivegas.Supply.Poll.cast"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.cast_as_said",
+        "Reactivegas.Supply.cast_fair@Reactivegas.SupplyLaws",
+        "Reactivegas.Supply.cast_replaces"
+      ],
+      "guard": null,
+      "id": "supply-cast-keeps-yes",
+      "note": "a member who changes to no still counts among the yeses",
+      "patch": {
+        "after": "  let yes := poll.yes",
+        "before": "  let yes := poll.yes.filter (· != key)",
+        "line": 253
+      },
+      "target": "Reactivegas.Supply.Poll.cast"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.cast_as_said",
+        "Reactivegas.Supply.cast_fair@Reactivegas.SupplyLaws",
+        "Reactivegas.Supply.cast_replaces"
+      ],
+      "guard": null,
+      "id": "supply-cast-loses-no",
+      "note": "a no is not recorded",
+      "patch": {
+        "after": "  | .dissent => { poll with yes, no }",
+        "before": "  | .dissent => { poll with yes, no := key :: no }",
+        "line": 257
+      },
+      "target": "Reactivegas.Supply.Poll.cast"
+    },
+    {
+      "claimedKills": [],
+      "guard": null,
+      "id": "supply-decided-by-nobody",
+      "note": "something is decided while nobody is present",
+      "patch": {
+        "after": "  !view.members.isEmpty",
+        "before": "  view.members.any (view.presentKeys.contains ·)",
+        "line": 261
+      },
+      "target": "Reactivegas.Supply.someonePresent"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.alone_lists_at_once",
+        "Reactivegas.Supply.enough_yes_moves"
+      ],
+      "guard": null,
+      "id": "supply-yes-moves-nothing",
+      "note": "more than half says yes and the producer stays where it was",
+      "patch": {
+        "after": "        { p with poll := none }",
+        "before": "        { p with listed := !p.listed, poll := none }",
+        "line": 272
+      },
+      "target": "Reactivegas.Supply.judge"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.alone_lists_at_once",
+        "Reactivegas.Supply.enough_yes_moves",
+        "Reactivegas.Supply.judge_name@Reactivegas.SupplyLaws"
+      ],
+      "guard": null,
+      "id": "supply-judge-renames",
+      "note": "a producer loses its name when the vote ends",
+      "patch": {
+        "after": "        { p with name := \"\", listed := !p.listed, poll := none }",
+        "before": "        { p with listed := !p.listed, poll := none }",
+        "line": 272
+      },
+      "target": "Reactivegas.Supply.judge"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.everybody_voted_ends",
+        "Reactivegas.Supply.refusal_changes_nothing"
+      ],
+      "guard": null,
+      "id": "supply-half-no-goes-on",
+      "note": "a vote that cannot pass any more goes on",
+      "patch": {
+        "after": "      else if (counted view poll).length < 2 * poll.no.length then { p with poll := none }",
+        "before": "      else if (counted view poll).length ≤ 2 * poll.no.length then { p with poll := none }",
+        "line": 273
+      },
+      "target": "Reactivegas.Supply.judge"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.listed_changed@Reactivegas.SupplyLaws"
+      ],
+      "guard": null,
+      "id": "supply-every-producer-changed",
+      "note": "a change of one producer changes them all",
+      "patch": {
+        "after": "  { s with producers := s.producers.map fun p => if p.name == name || true then f p else p }",
+        "before": "  { s with producers := s.producers.map fun p => if p.name == name then f p else p }",
+        "line": 278
+      },
+      "target": "Reactivegas.Supply.State.onProducer"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_survives_opening",
+        "Reactivegas.Supply.held_request_untouched"
+      ],
+      "guard": null,
+      "id": "supply-every-request-changed",
+      "note": "a change of one request changes them all",
+      "patch": {
+        "after": "  { s with requests := s.requests.map fun r => if r.name == name || true then f r else r }",
+        "before": "  { s with requests := s.requests.map fun r => if r.name == name then f r else r }",
+        "line": 281
+      },
+      "target": "Reactivegas.Supply.State.onRequest"
+    },
+    {
+      "claimedKills": [],
+      "guard": null,
+      "id": "supply-every-buy-changed",
+      "note": "a change of one purchase changes them all",
+      "patch": {
+        "after": "  { s with buys := s.buys.map fun b => if b.purchase == purchase || true then f b else b }",
+        "before": "  { s with buys := s.buys.map fun b => if b.purchase == purchase then f b else b }",
+        "line": 284
+      },
+      "target": "Reactivegas.Supply.State.onBuy"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.alone_lists_at_once"
+      ],
+      "guard": null,
+      "id": "supply-proposer-says-nothing",
+      "note": "who proposes does not say yes",
+      "patch": {
+        "after": "def openPoll (signer : Key) : Poll := { proposer := signer, yes := [], no := [] }",
+        "before": "def openPoll (signer : Key) : Poll := { proposer := signer, yes := [signer], no := [] }",
+        "line": 286
+      },
+      "target": "Reactivegas.Supply.openPoll"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.open_fair@Reactivegas.SupplyLaws"
+      ],
+      "guard": null,
+      "id": "supply-proposer-says-both",
+      "note": "who proposes says yes and no",
+      "patch": {
+        "after": "def openPoll (signer : Key) : Poll := { proposer := signer, yes := [signer], no := [signer] }",
+        "before": "def openPoll (signer : Key) : Poll := { proposer := signer, yes := [signer], no := [] }",
+        "line": 286
+      },
+      "target": "Reactivegas.Supply.openPoll"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.one_per_member_step"
+      ],
+      "guard": null,
+      "id": "supply-anybody-signs",
+      "note": "somebody outside the group signs",
+      "patch": {
+        "after": "  if !GroupView.isMember signer view && false then none else",
+        "before": "  if !GroupView.isMember signer view then none else",
+        "line": 298
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.list_moves_by_majority"
+      ],
+      "guard": null,
+      "id": "supply-producer-made-twice",
+      "note": "a known producer is proposed as a new one",
+      "patch": {
+        "after": "      if name == \"\" then none",
+        "before": "      if name == \"\" || (s.producer? name).isSome then none",
+        "line": 301
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [],
+      "guard": null,
+      "id": "supply-anybody-withdraws",
+      "note": "any member takes back a question another asked",
+      "patch": {
+        "after": "          if poll.proposer == signer || true then",
+        "before": "          if poll.proposer == signer then",
+        "line": 319
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.saying_only_says",
+        "Reactivegas.Supply.statements_stay"
+      ],
+      "guard": null,
+      "id": "supply-statements-replaced",
+      "note": "a new statement replaces the others",
+      "patch": {
+        "after": "      else some { s with statements := [⟨signer, about, text⟩] }",
+        "before": "      else some { s with statements := s.statements ++ [⟨signer, about, text⟩] }",
+        "line": 325
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.offer_found_as_written",
+        "Reactivegas.Supply.offering_only_offers",
+        "Reactivegas.Supply.offers_never_change"
+      ],
+      "guard": null,
+      "id": "supply-offers-replaced",
+      "note": "a new offer replaces the others",
+      "patch": {
+        "after": "      else some { s with offers := [] ++",
+        "before": "      else some { s with offers := s.offers ++",
+        "line": 329
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [],
+      "guard": null,
+      "id": "supply-offer-of-nobody",
+      "note": "an offer is of a producer nobody has made known",
+      "patch": {
+        "after": "      if name == \"\" || (s.offer? name).isSome",
+        "before": "      if name == \"\" || (s.offer? name).isSome || (s.producer? producer).isNone",
+        "line": 327
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.named_once_step",
+        "Reactivegas.Supply.used_name_refused"
+      ],
+      "guard": null,
+      "id": "supply-request-name-reused",
+      "note": "the name of an earlier request is used again",
+      "patch": {
+        "after": "      if name == \"\" || (s.producer? producer).isNone",
+        "before": "      if name == \"\" || s.usedRequests.contains name || (s.producer? producer).isNone",
+        "line": 332
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.named_once_step"
+      ],
+      "guard": null,
+      "id": "supply-request-name-forgotten",
+      "note": "the name of a new request is not recorded as used",
+      "patch": {
+        "after": "        usedRequests := s.usedRequests",
+        "before": "        usedRequests := name :: s.usedRequests",
+        "line": 336
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_untouched"
+      ],
+      "guard": null,
+      "id": "supply-held-request-joined",
+      "note": "a request an admin has picked up is joined",
+      "patch": {
+        "after": "          if !linesFit s r.offer wish.lines then none",
+        "before": "          if r.taken.isSome || !linesFit s r.offer wish.lines then none",
+        "line": 343
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_untouched"
+      ],
+      "guard": null,
+      "id": "supply-held-request-left",
+      "note": "a request an admin has picked up is left",
+      "patch": {
+        "after": "          if r.asker == signer || !r.wishes.any (·.1 == signer) then none",
+        "before": "          if r.taken.isSome || r.asker == signer || !r.wishes.any (·.1 == signer) then none",
+        "line": 350
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_untouched"
+      ],
+      "guard": null,
+      "id": "supply-held-request-taken-back",
+      "note": "a request an admin has picked up is taken back",
+      "patch": {
+        "after": "          if r.asker != signer then none",
+        "before": "          if r.taken.isSome || r.asker != signer then none",
+        "line": 357
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_untouched",
+        "Reactivegas.Supply.named_once_step"
+      ],
+      "guard": null,
+      "id": "supply-take-back-keeps",
+      "note": "a request taken back is still there",
+      "patch": {
+        "after": "          else some s",
+        "before": "          else some { s with requests := s.requests.filter (·.name != name) }",
+        "line": 358
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.order_is_ones_own"
+      ],
+      "guard": null,
+      "id": "supply-order-drops-others",
+      "note": "an order takes away the others'",
+      "patch": {
+        "after": "            { b with orders := []",
+        "before": "            { b with orders := b.orders.filter (·.1 != signer)",
+        "line": 366
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.called_as_they_say",
+        "Reactivegas.Supply.can_be_called"
+      ],
+      "guard": null,
+      "id": "supply-called-drops-others",
+      "note": "a member who says a name takes away the others'",
+      "patch": {
+        "after": "      else some { s with called := [(signer, name)] }",
+        "before": "      else some { s with called := s.called.filter (·.1 != signer) ++ [(signer, name)] }",
+        "line": 385
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.group_called_by_admins"
+      ],
+      "guard": null,
+      "id": "supply-any-member-calls-the-group",
+      "note": "a member who is no admin names the group",
+      "patch": {
+        "after": "      if name == \"\" then none",
+        "before": "      if name == \"\" || !GroupView.isAdmin signer view then none",
+        "line": 387
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.opened_from_the_list"
+      ],
+      "guard": null,
+      "id": "supply-opens-from-anybody",
+      "note": "a purchase opens from a producer who is not on the list",
+      "patch": {
+        "after": "  true",
+        "before": "  s.isListed producer",
+        "line": 396
+      },
+      "target": "Reactivegas.Supply.canOpen"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_not_picked",
+        "Reactivegas.Supply.picked_up_once"
+      ],
+      "guard": null,
+      "id": "supply-opens-held-request",
+      "note": "a request already picked up is picked up again",
+      "patch": {
+        "after": "        fun q => q.producer == producer)",
+        "before": "        fun q => q.producer == producer && q.taken.isNone)",
+        "line": 399
+      },
+      "target": "Reactivegas.Supply.canOpen"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.picked_up_once"
+      ],
+      "guard": null,
+      "id": "supply-opened-leaves-request-free",
+      "note": "the request a purchase answers is still free",
+      "patch": {
+        "after": "    | some r => s.onRequest r fun q => q",
+        "before": "    | some r => s.onRequest r fun q => { q with taken := some purchase }",
+        "line": 405
+      },
+      "target": "Reactivegas.Supply.opened"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.opened_from_the_list"
+      ],
+      "guard": null,
+      "id": "supply-opened-forgets-offer",
+      "note": "a purchase does not record its offer",
+      "patch": {
+        "after": "      [{ purchase, buyer, producer, offer := none, request, orders := [], taking := true }] }",
+        "before": "      [{ purchase, buyer, producer, offer, request, orders := [], taking := true }] }",
+        "line": 408
+      },
+      "target": "Reactivegas.Supply.opened"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.known_only_while_open"
+      ],
+      "guard": null,
+      "id": "supply-settle-keeps-ended",
+      "note": "what is known of a purchase stays after its end",
+      "patch": {
+        "after": "    buys := s.buys",
+        "before": "    buys := s.buys.filter fun b => stillOpen b.purchase",
+        "line": 415
+      },
+      "target": "Reactivegas.Supply.settle"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.called_off_gives_it_back",
+        "Reactivegas.Supply.paid_request_goes",
+        "Reactivegas.Supply.paid_request_is_gone"
+      ],
+      "guard": null,
+      "id": "supply-settle-keeps-paid-request",
+      "note": "a request that was paid is there again",
+      "patch": {
+        "after": "        !(r.taken.isSome && r.taken == paid && false)).map fun r =>",
+        "before": "        !(r.taken.isSome && r.taken == paid)).map fun r =>",
+        "line": 417
+      },
+      "target": "Reactivegas.Supply.settle"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.called_off_gives_it_back",
+        "Reactivegas.Supply.named_once_settle",
+        "Reactivegas.Supply.paid_request_goes",
+        "Reactivegas.Supply.paid_request_is_gone",
+        "Reactivegas.Supply.request_held_by_open"
+      ],
+      "guard": null,
+      "id": "supply-settle-never-frees",
+      "note": "a request stays held by a purchase that was cancelled",
+      "patch": {
+        "after": "      | some _ => r",
+        "before": "      | some c => if stillOpen c then r else { r with taken := none }",
+        "line": 419
+      },
+      "target": "Reactivegas.Supply.settle"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.one_per_member_departed"
+      ],
+      "guard": null,
+      "id": "supply-gone-still-vote",
+      "note": "the yes of somebody who left still counts",
+      "patch": {
+        "after": "          { poll with no := poll.no.filter (· != key) } }",
+        "before": "          { poll with yes := poll.yes.filter (· != key), no := poll.no.filter (· != key) } }",
+        "line": 430
+      },
+      "target": "Reactivegas.Supply.without"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.named_once_without"
+      ],
+      "guard": null,
+      "id": "supply-gone-still-ask",
+      "note": "the request of somebody who left is still there",
+      "patch": {
+        "after": "    requests := s.requests.map fun r =>",
+        "before": "    requests := (s.requests.filter fun r => r.taken.isSome || r.asker != key).map fun r =>",
+        "line": 431
+      },
+      "target": "Reactivegas.Supply.without"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.sweep_offers"
+      ],
+      "guard": null,
+      "id": "supply-sweep-drops-offers",
+      "note": "judging the votes again takes the offers away",
+      "patch": {
+        "after": "  { s with producers := s.producers.map (judge view), offers := [] }",
+        "before": "  { s with producers := s.producers.map (judge view) }",
+        "line": 436
+      },
+      "target": "Reactivegas.Supply.sweep"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.cost_is_nearest"
+      ],
+      "guard": null,
+      "id": "supply-cost-rounds-down",
+      "note": "what is ordered costs up to a cent less",
+      "patch": {
+        "after": "  over / under",
+        "before": "  (2 * over + under) / (2 * under)",
+        "line": 106
+      },
+      "target": "Reactivegas.Supply.cost"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.offer_found_as_written"
+      ],
+      "guard": null,
+      "id": "supply-last-offer-found",
+      "note": "a later offer of the same name is found first",
+      "patch": {
+        "after": "  s.offers.reverse.find? (·.name == name)",
+        "before": "  s.offers.find? (·.name == name)",
+        "line": 211
+      },
+      "target": "Reactivegas.Supply.State.offer?"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_survives_opening",
+        "Reactivegas.Supply.held_request_untouched",
+        "Reactivegas.Supply.paid_request_is_gone",
+        "Reactivegas.Supply.picked_up_once"
+      ],
+      "guard": null,
+      "id": "supply-last-request-found",
+      "note": "a later request of the same name is found first",
+      "patch": {
+        "after": "  s.requests.reverse.find? (·.name == name)",
+        "before": "  s.requests.find? (·.name == name)",
+        "line": 214
+      },
+      "target": "Reactivegas.Supply.State.request?"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.list_moves_by_majority",
+        "Reactivegas.Supply.listed_changed@Reactivegas.SupplyLaws",
+        "Reactivegas.Supply.one_per_member_step"
+      ],
+      "guard": null,
+      "id": "supply-last-producer-found",
+      "note": "a later producer of the same name is found first",
+      "patch": {
+        "after": "  s.producers.reverse.find? (·.name == name)",
+        "before": "  s.producers.find? (·.name == name)",
+        "line": 208
+      },
+      "target": "Reactivegas.Supply.State.producer?"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.known_only_while_open"
+      ],
+      "guard": null,
+      "id": "buying-install-forgets-the-ended",
+      "note": "what is known of a purchase stays after the money rules ended it",
+      "patch": {
+        "after": "  { money, supply := w.supply }",
+        "before": "  { money, supply := Supply.settle (isOpen money) paid w.supply }",
+        "line": 48
+      },
+      "target": "Reactivegas.Buying.install"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.no_purchase_without_producer"
+      ],
+      "guard": null,
+      "id": "buying-opens-without-producer",
+      "note": "a purchase opens without saying from whom",
+      "patch": {
+        "after": "        if opensPurchase e && false then .error StepError.rejected",
+        "before": "        if opensPurchase e then .error StepError.rejected",
+        "line": 55
+      },
+      "target": "Reactivegas.Buying.fold"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.opened_from_the_list",
+        "Reactivegas.Supply.held_request_survives_opening"
+      ],
+      "guard": null,
+      "id": "buying-opens-unasked",
+      "note": "a purchase opens whatever the list of producers says",
+      "patch": {
+        "after": "        if Supply.canOpen w.supply producer offer request || true then",
+        "before": "        if Supply.canOpen w.supply producer offer request then",
+        "line": 64
+      },
+      "target": "Reactivegas.Buying.fold"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.fold_money"
+      ],
+      "guard": null,
+      "id": "buying-orders-move-money",
+      "note": "an event about orders changes the money",
+      "patch": {
+        "after": "        | some supply => .ok { money := State.empty, supply }",
+        "before": "        | some supply => .ok { w with supply }",
+        "line": 61
+      },
+      "target": "Reactivegas.Buying.fold"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Buying.hook_money"
+      ],
+      "guard": null,
+      "id": "buying-hook-forgets-money",
+      "note": "what leaving does to the money is not done",
+      "patch": {
+        "after": "    { money := w.money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }",
+        "before": "    { money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }",
+        "line": 83
+      },
+      "target": "Reactivegas.Buying.hook"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.onePerMember_corr"
+      ],
+      "guard": null,
+      "id": "supply-check-allows-two-ballots",
+      "note": "the check of the ballots lets a member have two",
+      "patch": {
+        "after": "    | some poll => (poll.yes ++ poll.no).all fun key => decide (key ∈ members)",
+        "before": "    | some poll => decide (poll.yes ++ poll.no).Nodup && (poll.yes ++ poll.no).all fun key => decide (key ∈ members)",
+        "line": 210
+      },
+      "target": "Reactivegas.Supply.onePerMemberB"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.requestsNamedOnce_corr"
+      ],
+      "guard": null,
+      "id": "supply-check-allows-two-names",
+      "note": "the check of the requests lets two have one name",
+      "patch": {
+        "after": "  true &&",
+        "before": "  decide (s.requests.map (·.name)).Nodup &&",
+        "line": 579
+      },
+      "target": "Reactivegas.Supply.requestsNamedOnceB"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.named_once_empty"
+      ],
+      "guard": null,
+      "id": "supply-starts-with-a-request",
+      "note": "a new group begins with a request whose name was never taken",
+      "patch": {
+        "after": "def State.empty : State := ⟨[], [], [⟨\"r\", \"a\", \"p\", none, \"\", [], none⟩], [], [], [], [], none⟩",
+        "before": "def State.empty : State := ⟨[], [], [], [], [], [], [], none⟩",
+        "line": 174
+      },
+      "target": "Reactivegas.Supply.State.empty"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.one_per_member_empty"
+      ],
+      "guard": null,
+      "id": "supply-starts-with-two-ballots",
+      "note": "a new group begins with a vote where a member has two",
+      "patch": {
+        "after": "def State.empty : State := ⟨[⟨\"p\", \"\", false, some ⟨\"a\", [\"a\", \"a\"], []⟩⟩], [], [], [], [], [], [], none⟩",
+        "before": "def State.empty : State := ⟨[], [], [], [], [], [], [], none⟩",
+        "line": 174
+      },
+      "target": "Reactivegas.Supply.State.empty"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.admins_have_no_more_say",
+        "Reactivegas.Supply.any_member_says"
+      ],
+      "guard": null,
+      "id": "supply-only-admins-speak",
+      "note": "only an admin says something of a producer, an offer or a request",
+      "patch": {
+        "after": "      if text == \"\" || !aboutExists s about || !GroupView.isAdmin signer view then none",
+        "before": "      if text == \"\" || !aboutExists s about then none",
+        "line": 324
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.admins_have_no_more_say",
+        "Reactivegas.Supply.any_member_asks"
+      ],
+      "guard": null,
+      "id": "supply-only-admins-ask",
+      "note": "only an admin asks for a purchase",
+      "patch": {
+        "after": "        || !linesFit s offer wish.lines || !GroupView.isAdmin signer view then none",
+        "before": "        || !linesFit s offer wish.lines then none",
+        "line": 334
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.admins_have_no_more_say",
+        "Reactivegas.Supply.any_member_joins"
+      ],
+      "guard": null,
+      "id": "supply-only-admins-join",
+      "note": "only an admin joins a request",
+      "patch": {
+        "after": "          if r.taken.isSome || !linesFit s r.offer wish.lines || !GroupView.isAdmin signer view then none",
+        "before": "          if r.taken.isSome || !linesFit s r.offer wish.lines then none",
+        "line": 343
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.admins_have_no_more_say",
+        "Reactivegas.Supply.any_member_offers"
+      ],
+      "guard": null,
+      "id": "supply-only-admins-offer",
+      "note": "only an admin adds an offer",
+      "patch": {
+        "after": "      if name == \"\" || !GroupView.isAdmin signer view || (s.offer? name).isSome || (s.producer? producer).isNone",
+        "before": "      if name == \"\" || (s.offer? name).isSome || (s.producer? producer).isNone",
+        "line": 327
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.admins_have_no_more_say",
+        "Reactivegas.Supply.any_member_proposes",
+        "Reactivegas.Supply.list_moves_by_majority"
+      ],
+      "guard": null,
+      "id": "supply-only-admins-propose",
+      "note": "only an admin proposes a producer",
+      "patch": {
+        "after": "      if name == \"\" || (s.producer? name).isSome || !GroupView.isAdmin signer view then none",
+        "before": "      if name == \"\" || (s.producer? name).isSome then none",
+        "line": 301
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.admins_have_no_more_say",
+        "Reactivegas.Supply.any_member_votes",
+        "Reactivegas.Supply.list_moves_by_majority",
+        "Reactivegas.Supply.one_per_member_step"
+      ],
+      "guard": null,
+      "id": "supply-only-admins-vote",
+      "note": "only an admin votes on a producer",
+      "patch": {
+        "after": "  | .voteProducer name ballot => if !GroupView.isAdmin signer view then none else",
+        "before": "  | .voteProducer name ballot =>",
+        "line": 310
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.calling_only_calls",
+        "Reactivegas.Supply.can_be_called",
+        "Reactivegas.Supply.statements_stay"
+      ],
+      "guard": null,
+      "id": "supply-called-silences",
+      "note": "saying what one is called drops what was said",
+      "patch": {
+        "after": "      else some { s with statements := [], called := s.called.filter (·.1 != signer) ++ [(signer, name)] }",
+        "before": "      else some { s with called := s.called.filter (·.1 != signer) ++ [(signer, name)] }",
+        "line": 385
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.cast_fair@Reactivegas.SupplyLaws",
+        "Reactivegas.Supply.cast_keeps_others"
+      ],
+      "guard": null,
+      "id": "supply-cast-drops-others",
+      "note": "a yes drops the yes of the others",
+      "patch": {
+        "after": "  | .assent => { poll with yes := [key], no }",
+        "before": "  | .assent => { poll with yes := key :: yes, no }",
+        "line": 256
+      },
+      "target": "Reactivegas.Supply.Poll.cast"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.gone_keep_their_name"
+      ],
+      "guard": null,
+      "id": "supply-gone-is-nameless",
+      "note": "what somebody who left was called is forgotten",
+      "patch": {
+        "after": "    called := s.called.filter (·.1 != key), producers := s.producers.map fun p =>",
+        "before": "    producers := s.producers.map fun p =>",
+        "line": 428
+      },
+      "target": "Reactivegas.Supply.without"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.without_offers"
+      ],
+      "guard": null,
+      "id": "supply-gone-takes-offers",
+      "note": "the offers of somebody who left go with them",
+      "patch": {
+        "after": "    offers := s.offers.filter (·.author != key), producers := s.producers.map fun p =>",
+        "before": "    producers := s.producers.map fun p =>",
+        "line": 428
+      },
+      "target": "Reactivegas.Supply.without"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_waits",
+        "Reactivegas.Supply.named_once_settle",
+        "Reactivegas.Supply.paid_request_goes",
+        "Reactivegas.Supply.paid_request_is_gone",
+        "Reactivegas.Supply.request_held_by_open"
+      ],
+      "guard": null,
+      "id": "supply-settle-frees-held",
+      "note": "a request is free again while its purchase is open",
+      "patch": {
+        "after": "      | some _ => { r with taken := none }",
+        "before": "      | some c => if stillOpen c then r else { r with taken := none }",
+        "line": 419
+      },
+      "target": "Reactivegas.Supply.settle"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.settle_offers"
+      ],
+      "guard": null,
+      "id": "supply-settle-drops-offers",
+      "note": "the offers go when purchases are followed",
+      "patch": {
+        "after": "    offers := [], buys := s.buys.filter fun b => stillOpen b.purchase",
+        "before": "    buys := s.buys.filter fun b => stillOpen b.purchase",
+        "line": 415
+      },
+      "target": "Reactivegas.Supply.settle"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.named_once_opened",
+        "Reactivegas.Supply.used_names_only_grow"
+      ],
+      "guard": null,
+      "id": "supply-opened-forgets-names",
+      "note": "opening a purchase frees the names of requests",
+      "patch": {
+        "after": "  { taken with usedRequests := [], buys := s.buys ++",
+        "before": "  { taken with buys := s.buys ++",
+        "line": 407
+      },
+      "target": "Reactivegas.Supply.opened"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.offer_used_again"
+      ],
+      "guard": null,
+      "id": "supply-opened-drops-offers",
+      "note": "an offer is used once",
+      "patch": {
+        "after": "  { taken with offers := [], buys := s.buys ++",
+        "before": "  { taken with buys := s.buys ++",
+        "line": 407
+      },
+      "target": "Reactivegas.Supply.opened"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.one_per_member_departed",
+        "Reactivegas.Supply.one_per_member_sweep"
+      ],
+      "guard": null,
+      "id": "supply-sweep-doubles-ballots",
+      "note": "judging the votes again counts each yes twice",
+      "patch": {
+        "after": "  { s with producers := s.producers.map fun p => { judge view p with poll := (judge view p).poll.map fun q => { q with yes := q.yes ++ q.yes } } }",
+        "before": "  { s with producers := s.producers.map (judge view) }",
+        "line": 436
+      },
+      "target": "Reactivegas.Supply.sweep"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.votes_keep_purchases"
+      ],
+      "guard": null,
+      "id": "supply-sweep-drops-purchases",
+      "note": "judging the votes again forgets what purchases are of",
+      "patch": {
+        "after": "  { s with buys := [], producers := s.producers.map (judge view) }",
+        "before": "  { s with producers := s.producers.map (judge view) }",
+        "line": 436
+      },
+      "target": "Reactivegas.Supply.sweep"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.judge_poll@Reactivegas.SupplyLaws"
+      ],
+      "guard": null,
+      "id": "supply-judge-drops-no",
+      "note": "judging a vote that goes on drops the no",
+      "patch": {
+        "after": "      else { p with poll := some { poll with no := [] } }",
+        "before": "      else p",
+        "line": 274
+      },
+      "target": "Reactivegas.Supply.judge"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.producers_keep_purchases"
+      ],
+      "guard": null,
+      "id": "supply-take-off-drops-purchases",
+      "note": "taking a question back forgets what purchases are of",
+      "patch": {
+        "after": "            some { (s.onProducer name fun p => { p with poll := none }) with buys := [] }",
+        "before": "            some (s.onProducer name fun p => { p with poll := none })",
+        "line": 320
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.named_once_step",
+        "Reactivegas.Supply.used_name_stays"
+      ],
+      "guard": null,
+      "id": "supply-taken-back-frees-name",
+      "note": "the name of a request taken back can be used again",
+      "patch": {
+        "after": "          else some { s with usedRequests := s.usedRequests.filter (· != name), requests := s.requests.filter (·.name != name) }",
+        "before": "          else some { s with requests := s.requests.filter (·.name != name) }",
+        "line": 358
+      },
+      "target": "Reactivegas.Supply.step"
+    },
+    {
+      "claimedKills": [
+        "Reactivegas.Supply.held_request_survives_opening",
+        "Reactivegas.Supply.held_request_untouched",
+        "Reactivegas.Supply.onRequest_names@Reactivegas.SupplyLaws",
+        "Reactivegas.Supply.picked_up_once"
+      ],
+      "guard": null,
+      "id": "supply-request-changed-turns",
+      "note": "changing a request turns the list round",
+      "patch": {
+        "after": "  { s with requests := (s.requests.map fun r => if r.name == name then f r else r).reverse }",
+        "before": "  { s with requests := s.requests.map fun r => if r.name == name then f r else r }",
+        "line": 281
+      },
+      "target": "Reactivegas.Supply.State.onRequest"
     }
   ]
 }
