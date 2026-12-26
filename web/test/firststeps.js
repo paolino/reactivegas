@@ -635,6 +635,21 @@ async (page, people, T) => {
     check(!/expected|Error in|unexpected/i.test(why), why);
   });
 
+  // ------------------------------------------------- sent, and waiting
+  const dino = await newcomer("dino");
+  await step("14: once the request has left, nothing still says to send it", async () => {
+    await tap(dino, invitation);
+    await dino.p.locator("input[name=your-name]").fill("Dino", short);
+    await click(dino, dino.p.getByRole("button", { name: T.invite.askOne("Anna"), exact: true }));
+    await passed(dino);
+    await card(dino, T.invite.waitingFor("Anna")).waitFor(short);
+    check((await dino.p.getByText(T.done.requestReady).count()) === 0, "the page still says to send it");
+    await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.invite.sendAgain, exact: true }).waitFor(short);
+  });
+  await step("14: who is in no group, also while waiting for one, is offered to ask to join a group", async () => {
+    await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.groups.askTitle, exact: true }).waitFor(short);
+  });
+
   // ------------------------------------------------- the three questions
   const carla = await newcomer("carla");
   await click(carla, carla.p.getByRole("button", { name: T.join.button }));

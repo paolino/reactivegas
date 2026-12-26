@@ -74,7 +74,8 @@ successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
-La prima pagina ha due entrate: **Comincio un gruppo**, e **Ho un invito**, dove
+Per chi arriva la prima volta la prima pagina ha due entrate: **Comincio un
+gruppo**, e **Ho un invito**, dove
 puoi incollare il link che ti hanno mandato. Il tasto della tastiera per andare
 avanti preme il pulsante che appartiene al campo in cui stai scrivendo. Dove un
 campo ha due strade, come i contanti dati o ripresi, il tasto non fa nulla: premi
@@ -151,7 +152,7 @@ La pagina di un gruppo ha cinque parti. La barra in basso porta dall'una all'alt
 | **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **Come ti chiami**, **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), e la lingua |
+| **Tu** | **Come ti chiami**, **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), **La copia del gruppo**, e la lingua |
 
 Quello che aspetta te viene per primo nella sua parte, sotto **Tocca a te**, e la
 barra mostra su ogni parte quante cose aspettano lì:
@@ -311,13 +312,14 @@ tutti**. Ciò che è scritto resta lì con il suo nome, e non decide nulla.
    nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche come si chiama il gruppo, se
    ha un nome. Il telefono propone i suoi modi di
    mandare il link; dove non può, il link viene copiato, oppure mostrato perché tu
-   lo copi, e la pagina dice quale delle due.
+   lo copi, e la pagina dice quale delle due. Un link solo serve a tutti: puoi
+   mandarlo nella chat del gruppo, e ognuno ti rimanda la sua richiesta.
 2. Chi apre il link scrive il proprio nome e preme il pulsante che ti chiede di
    farlo entrare. Così si crea la sua identità, se non ne ha, e la sua richiesta
    diventa un link, che ti rimanda allo stesso modo.
 3. Apri il suo link nel browser in cui usi il gruppo. La pagina va alla parte
-   **Gruppo** e mostra chi chiede: premi **Aggiungi la persona**. Aprire il link non
-   aggiunge nessuno. Se la pagina dice che questo browser non è nel gruppo (certe
+   **Gruppo** e mostra chi chiede: premi **Aggiungi la persona**, oppure **Non ora**.
+   Aprire il link non aggiunge nessuno. Se la pagina dice che questo browser non è nel gruppo (certe
    app di messaggi aprono i link in una finestra loro), copia il link dal messaggio e
    aprilo nel tuo browser.
 4. La pagina di chi ha chiesto mostra il gruppo dopo che lo hanno aggiunto: entro
@@ -863,9 +865,9 @@ membri dove è andato.
 
 ### Farlo ripartire sul nuovo server
 
-Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, scegli
-il file sotto **Fai ripartire un gruppo dal suo file** e premi **Fai ripartire il
-gruppo qui**. Il file deve essere stato scaricato dopo il voto: il vecchio server lo
+Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, apri
+**Il file del gruppo** sotto **Fai ripartire un gruppo dal suo file**, scegli il
+file e premi **Fai ripartire il gruppo qui**. Il file deve essere stato scaricato dopo il voto: il vecchio server lo
 dà ancora. Con i comandi lo fa il primo membro che segue il gruppo:
 
 ```console
@@ -887,9 +889,8 @@ aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
 
 Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
 pagina prima salvala in un file, in **Tu** sotto **La tua identità**. Poi segui il collegamento
-della vecchia pagina fino al nuovo indirizzo e apri là il file: sotto **Ho già
-un'identità**, oppure, se quel browser ha già un'identità là, sotto **Apri un file o
-la copia sul server**. Una copia della tua identità lasciata sul vecchio server resta
+della vecchia pagina fino al nuovo indirizzo e apri là il file con **Apri un file o
+la copia sul server**: sulla prima pagina sta sotto **Ho già un'identità**. Una copia della tua identità lasciata sul vecchio server resta
 là: lasciane una nuova sul nuovo server.
 
 Finché il gruppo non è ripartito là, il nuovo indirizzo dice che il gruppo non è su
@@ -1188,7 +1189,9 @@ esempio perché il suo server non risponde, dice quale: ripetilo quando si può.
 quel momento il dispositivo perso non firma più nulla dove la chiave è stata
 sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
 pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri **Se hai
-perso un dispositivo** e premi **Sostituisci la mia chiave**.
+perso un dispositivo** e premi **Sostituisci la mia chiave**. Se hai lasciato una
+copia sul server, prima scrivi lì il suo nome e la sua password, sopra il pulsante:
+la copia riceve la chiave nuova, e senza non si sostituisce nulla.
 
 Fallo subito. Chi ha una copia della tua identità (la cartella, i dati del browser,
 oppure il file o la copia sul server con la sua password) può agire al tuo posto,
@@ -1226,7 +1229,8 @@ quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parol
 caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
 dimentichi.
 
-Altrove, aprila sotto **Ho già un'identità**, oppure con:
+Altrove, aprila con **Apri un file o la copia sul server**, sulla prima pagina sotto
+**Ho già un'identità**, oppure con i comandi:
 
 ```console
 $ reactivegas identity load anna.identity --server https://gas.example.org
