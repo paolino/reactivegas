@@ -241,9 +241,16 @@ async (page, people, T) => {
   }
   await anna.p.reload();
   await idle(anna);
+  await must("a press on a page just opened is lost", async () => {
+    await card(anna, T.purchase.openTitle).waitFor();
+    await idle(anna);
+    check((await anna.p.evaluate(() => document.body.style.pointerEvents)) === "", "no press is taken");
+  });
   // A finger where this button is now, the answer awaited, and 400 ms later or
   // as soon as the answer is in, the same finger in the same place
   const tap = async (w, button, times) => {
+    // one who reads before tapping: a mouse, unlike a click, waits for nothing
+    await w.p.locator("body[style*='pointer-events']").waitFor({ state: "detached" });
     // part way down a scrolled page, as when one reads: what appears above
     // leaves what is on the screen where it is
     await button.evaluate((e) => scrollBy(0, e.getBoundingClientRect().y - 200), null, short);

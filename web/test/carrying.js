@@ -18,11 +18,7 @@ async (page, T) => {
     return p;
   };
   const card = (p, title) => p.locator("section").filter({ has: p.getByRole("heading", { name: title, exact: true }) });
-  const idle = async (p) => {
-    await p.locator(".busy").waitFor({ state: "detached" });
-    // for a moment after an answer no press counts, not even a script's
-    await p.locator("body[style*='pointer-events']").waitFor({ state: "detached" });
-  };
+  const idle = (p) => p.locator(".busy").waitFor({ state: "detached" });
   const press = async (p, title, name) => {
     await card(p, title).getByRole("button", { name, exact: true }).click();
     await idle(p);

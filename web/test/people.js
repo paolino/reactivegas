@@ -4,11 +4,9 @@
 (browser, url, T, problems, { arriving = false, parted = false } = {}) => {
   const contexts = [];
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
-  const idle = async (w) => {
-    await w.p.locator(".busy").waitFor({ state: "detached" });
-    // for a moment after an answer no press counts, not even a script's
-    await w.p.locator("body[style*='pointer-events']").waitFor({ state: "detached" });
-  };
+  // For a moment after an answer the page takes no press: a click waits for it
+  // by itself, and a journey presses with nothing else
+  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
   const press = async (w, title, name, nth = 0) => {
     await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
     await idle(w);

@@ -253,7 +253,7 @@ start = do
   for_ group (liftEffect <<< Browser.setAddressGroup)
   H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
   _ <- reload
-  working do
+  busily do
     synced
     refresh
     look
@@ -375,12 +375,17 @@ note what = H.modify_ _ { noted = Just { refused: false, what } }
 
 working :: forall o m. MonadAff m => Handler o m -> Handler o m
 working go = do
-  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing, noted = Nothing }
-  go
-  H.modify_ _ { busy = false }
+  busily go
   -- The answer puts other buttons where the pressed one was: a second tap
   -- would press one of them
   liftEffect Browser.settle
+
+-- | The same, for what nobody pressed for: the first tap after it counts.
+busily :: forall o m. Handler o m -> Handler o m
+busily go = do
+  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing, noted = Nothing }
+  go
+  H.modify_ _ { busy = false }
 
 -- | What is kept now: another tab may have added to it.
 reload :: forall o m. MonadAff m => H.HalogenM State Action () o m Home
