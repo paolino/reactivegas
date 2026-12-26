@@ -1515,7 +1515,7 @@ main = hspec $
             -- Asked with other rules, which are not the group's
             shown <- output w "anna" ["group", "create", "--majority", "more-than-2/3", "--silence", "20d", "--wait", "5d"]
             shown `shouldSatisfy` ("This group exists already" `isInfixOf`)
-            shown `shouldSatisfy` ("a purchase needs more than 1/2 of the active admins" `isInfixOf`)
+            shown `shouldSatisfy` ("a purchase needs more than 1/2 of the admins who are active or have already voted" `isInfixOf`)
             shown `shouldSatisfy` ("silent after 14 days" `isInfixOf`)
             shown `shouldSatisfy` (not . ("2/3" `isInfixOf`))
             shown `shouldSatisfy` (not . ("20 days" `isInfixOf`))

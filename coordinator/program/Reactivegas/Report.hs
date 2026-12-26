@@ -307,7 +307,7 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
 
 rules :: Config -> [Text]
 rules Config{silence, wait, threshold} =
-    [ "a purchase needs " <> part threshold <> " of the active admins"
+    [ "a purchase needs " <> part threshold <> " of the admins who are active or have already voted on it"
     , "an admin is silent after " <> whole silence <> " without signing"
     , "a decision that passes only because someone is silent waits " <> whole wait <> " from the first signature after the silence"
     ]

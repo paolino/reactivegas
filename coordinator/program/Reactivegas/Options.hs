@@ -431,7 +431,7 @@ rulesParser :: Parser Rules
 rulesParser =
     Rules
         <$> setting
-            [ help "Part of the active admins a purchase needs: more-than-1/2, at-least-2/3, at-least-1/1 (all)"
+            [ help "Part of the admins, active or already voted, that a purchase needs: more-than-1/2, at-least-2/3, at-least-1/1 (all)"
             , reader (eitherReader readMajority)
             , option
             , long "majority"
