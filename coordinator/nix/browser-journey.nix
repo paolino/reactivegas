@@ -35,6 +35,7 @@
   elsewhere,
   gone,
   leaving,
+  released,
   older,
   newer,
   people,
@@ -79,6 +80,10 @@ let
     const newer = eval(fs.readFileSync("${newer}", "utf8"));
     const newerHistory = fs.readFileSync("${../test/newer/history.json}", "utf8");
     const newerRequest = fs.readFileSync("${../test/newer/request.txt}", "utf8");
+    const released = eval(fs.readFileSync("${released}", "utf8"));
+    // what the program of the release before left behind
+    const releasedMade = JSON.parse(fs.readFileSync("${../test/released/made.json}", "utf8"));
+    const releasedFile = fs.readFileSync("${../test/released/group.json}");
     const olderMade = JSON.parse(fs.readFileSync("${../test/older/identities.json}", "utf8"));
     const olderFile = fs.readFileSync("${../test/older/group.json}");
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
@@ -87,7 +92,11 @@ let
       execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
         "--home", folder + "/" + who, ...args]).toString();
     // a server for one journey, which can stop it
-    const serving = async (name) => {
+    const serving = async (name, data) => {
+      if (data) {
+        fs.mkdirSync(folder + "/" + name, { recursive: true });
+        fs.writeFileSync(folder + "/" + name + "/group.db", fs.readFileSync(data));
+      }
       const port = await new Promise((done) => {
         const free = require("net").createServer().listen(0, "127.0.0.1", () => {
           const { port } = free.address();
@@ -164,7 +173,12 @@ let
     };
     const cli = (who, ...args) =>
       execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
-
+    // the folder of the command line, written from what one of its members had
+    const written = (who, group, { identity, seen }) => {
+      fs.mkdirSync(folder + "/" + who + "/seen", { recursive: true, mode: 0o700 });
+      fs.writeFileSync(folder + "/" + who + "/identity.json", JSON.stringify(identity), { mode: 0o600 });
+      if (seen) fs.writeFileSync(folder + "/" + who + "/seen/" + group + ".json", JSON.stringify(seen), { mode: 0o600 });
+    };
     // The command line two minutes from now, to read what will have happened
     const later = (who, ...args) =>
       execFileSync("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
@@ -267,7 +281,9 @@ let
             leaving: async () => leaving(await at(open),
               [await serving("leaving-old-" + code), await serving("leaving-new-" + code), await serving("leaving-forged-" + code)],
               people, words),
-
+            released: async () => released(await at(open),
+              [await serving("released-" + code, "${../test/released/server.data}"), await serving("released-new-" + code)],
+              cli, written, people, words, releasedMade, releasedFile),
             older: async () => older(await at(open), people, words, olderMade, olderFile),
             newer: async () => newer(await at(open), people, words, newerHistory, newerRequest),
           };
@@ -276,7 +292,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the
