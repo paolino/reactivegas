@@ -3,7 +3,10 @@
 // the program ran: in the page that froze the whole page. Here it stops the
 // worker alone. One that is ready and does not take a question within PATIENCE
 // is thrown away, and the question, which changes nothing, is put to another;
-// each time with twice the patience, in case the computer is only slow.
+// each time with twice the patience, in case the computer is only slow. One that
+// took a question is waited for without limit, as nobody can tell a stopped
+// program from a long thought: there the page says that it is working, and
+// loading it again starts anew.
 const PATIENCE = 5000, TRIES = 4;
 const waiting = [];
 let worker = null, ready = false, asked = null, timer;
