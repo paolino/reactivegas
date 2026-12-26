@@ -111,6 +111,17 @@ async (page, people, T, folder) => {
       { code: "2001", title: "Farina di grano duro", measure: "gram", price: 150, per: 1000, tax: 400, box: 5000 },
     ],
   };
+  // a long price list: looked through by name, and signing it is never far
+  const long = Array.from({ length: 600 }, (_, n) => ({ code: "c" + n, title: "Cosa numero " + n, measure: "piece", price: 100, per: 1, tax: 400 }));
+  await type(carla, "offer-paste Iris", JSON.stringify({ ...offer, goods: long }));
+  await press(carla, S.producers, S.readPaste);
+  await shows(carla, S.producers, S.howMany(600));
+  check((await carla.p.locator("li.good:visible").count()) < 60, "a list of 600 is shown whole");
+  await type(carla, "find new Iris", "numero 577");
+  await shows(carla, S.producers, "Cosa numero 577");
+  check((await carla.p.locator("li.good:visible").count()) === 1, "looking for one thing shows others");
+  await press(carla, S.producers, S.startAgain);
+  await unfold(carla, S.producers, S.withAi);
   await type(carla, "offer-paste Iris", "Ecco: " + JSON.stringify({ ...offer, goods: [{ ...offer.goods[0], price: 1.5 }] }));
   await press(carla, S.producers, S.readPaste);
   await alert(carla, S.notRead("|").split("|")[0]);
@@ -120,6 +131,7 @@ async (page, people, T, folder) => {
   // the price as people pay it, tax and all
   await shows(carla, S.producers, T.amount(104) + ", " + S.boxOf("12"));
   await shows(carla, S.producers, T.amount(156) + " / kg");
+  await shows(carla, S.producers, S.howMany(2));
   // and one more by hand
   await unfold(carla, S.producers, S.byHand);
   await type(carla, "good-title Iris", "Olio extravergine 1 l");

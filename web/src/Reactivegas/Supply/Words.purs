@@ -122,6 +122,7 @@ type Words =
   , chooseGoods :: String
   , find :: String
   , more :: Int -> String
+  , howMany :: Int -> String
   , quantity :: String
   , total :: String -> String
   , orderAndPledge :: String -> String
@@ -276,6 +277,7 @@ en =
   , chooseGoods: "Choose what you want"
   , find: "Find by name"
   , more: \n -> show n <> " more: write part of a name to find them."
+  , howMany: \n -> if n == 1 then "One thing on the list." else show n <> " things on the list."
   , quantity: "Quantity"
   , total: \amount -> "It comes to " <> amount <> "."
   , orderAndPledge: \amount -> "Order and pledge " <> amount
@@ -429,6 +431,7 @@ it =
   , chooseGoods: "Scegli cosa vuoi"
   , find: "Cerca per nome"
   , more: \n -> "Altri " <> show n <> ": scrivi una parte del nome per trovarli."
+  , howMany: \n -> if n == 1 then "Una voce nel listino." else show n <> " voci nel listino."
   , quantity: "Quantità"
   , total: \amount -> "Fanno " <> amount <> "."
   , orderAndPledge: \amount -> "Ordina e impegna " <> amount
