@@ -626,6 +626,7 @@ entrance st =
           ( [ note w.entrance.firstAdmin ]
               <> Settings.startFields st
               <> [ row [ strong st CreateGroup w.entrance.create ] ]
+              <> [ Settings.startTime st ]
           )
       ]
     Nothing -> []

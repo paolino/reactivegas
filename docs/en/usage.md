@@ -98,7 +98,7 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
    - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
      **Other** and a number of days.
 
-   The page says how long the members then have to approve an election (see
+   The page says, under the button, how long the members then have to approve an election (see
    [When somebody disappears](#when-somebody-disappears)). Press
    **Create the group**.
 3. Invite the others (see [Bring people in](#bring-people-in)).

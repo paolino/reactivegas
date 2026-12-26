@@ -96,6 +96,15 @@ async (page, past, cli, people, T) => {
   await days(anna, start, T.settings.wait).fill("2");
   await must("the time to approve an election is not said", () =>
     shows(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23))));
+  // it comes a moment after the last answer: above the button, it moved the
+  // button away from under a press, which was lost
+  const under = async (w, title, text, name) => {
+    const said = await card(w, title).getByText(text).first().boundingBox(short);
+    const button = await card(w, title).getByRole("button", { name, exact: true }).boundingBox(short);
+    check(said.y >= button.y + button.height, "it stands above «" + name + "»");
+  };
+  await must("what comes late moves the button that starts a group", () =>
+    under(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23)), T.entrance.create));
   await press(anna, start, T.entrance.create);
   await card(anna, T.group.title).waitFor();
   const alone = anna.p.url();
@@ -112,6 +121,8 @@ async (page, past, cli, people, T) => {
   await follow(second, alone);
   await choose(await form(second), T.settings.silence, T.day(30));
   await choose(await form(anna), T.settings.wait, T.day(7));
+  await must("what comes late moves the button that proposes the change", () =>
+    under(anna, rules, T.settings.electionTime(T.day(2) + T.and + T.hour(23)), T.rules.propose));
   await press(anna, rules, T.rules.propose);
   await approve(anna);
   await must("the change of the only admin is not in force", () =>
