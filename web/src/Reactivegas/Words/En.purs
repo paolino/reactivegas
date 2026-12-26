@@ -95,7 +95,8 @@ en =
       , openFile: "Open the file"
       }
   , entrance:
-      { groupIdentifier: "Group identifier"
+      { name: "Name of the group, everybody in it sees it (you can write it later)"
+      , groupIdentifier: "Group identifier"
       , open: "Open"
       , startTitle: "Start a new group"
       , firstAdmin: "You will be its first admin. The admins can change these rules later by a vote."

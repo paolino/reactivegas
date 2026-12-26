@@ -46,7 +46,7 @@ import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, in
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, money, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, saysCalled)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
@@ -488,6 +488,11 @@ createGroup = do
                   H.modify_ _ { founding = Nothing }
                   opened first.group there
                   liftEffect (told first)
+                  -- its first admin says what it is called with the same press
+                  name <- String.trim <$> input "new-group"
+                  when (name /= "") do
+                    H.modify_ \s -> s { inputs = Object.delete "new-group" s.inputs }
+                    sign _.done.groupNamed (money (encodeJson { t: "callGroup", name }))
 
 -- ----------------------------------------------------------
 -- What is shown
@@ -646,7 +651,7 @@ entrance st =
     Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
     Just _ ->
       [ card w.entrance.startTitle
-          ( [ note w.entrance.firstAdmin ]
+          ( [ note w.entrance.firstAdmin, field st "new-group" w.entrance.name ]
               <> Settings.startFields st
               <> [ row [ strong st CreateGroup w.entrance.create ] ]
               <> [ Settings.startTime st ]

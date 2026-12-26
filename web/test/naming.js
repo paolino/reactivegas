@@ -27,7 +27,11 @@ async (page, people, T) => {
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
   await answer(anna);
+  await anna.p.locator("input[name=new-group]").fill("Borgo");
   const link = await create(anna);
+  await must("the name written when the group is created is not said to it", async () => {
+    await anna.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor();
+  });
   for (const w of [bruno, carla]) {
     await add(anna, await ask(w, link), T.adding.noIntroduction);
     await admitted(w);
@@ -87,13 +91,13 @@ async (page, people, T) => {
 
   // An admin says what the group is called: it is at the top of every page
   await must("the group's name is not on everybody's page", async () => {
-    await anna.p.locator("input[name=group-name]").fill("Borgo");
+    await anna.p.locator("input[name=group-name]").fill("Borgo e Valle");
     await press(anna, T.group.title, T.groups.sayName);
     await said(anna, T.done.groupNamed);
-    await anna.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor();
+    await anna.p.getByRole("heading", { level: 1, name: "Borgo e Valle", exact: true }).waitFor();
     for (const w of [bruno, carla]) {
       await again(w);
-      await w.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor();
+      await w.p.getByRole("heading", { level: 1, name: "Borgo e Valle", exact: true }).waitFor();
       check((await w.p.locator("input[name=group-name]").count()) === 0, "a member is offered to name it");
     }
   });

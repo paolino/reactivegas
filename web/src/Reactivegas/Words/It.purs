@@ -96,7 +96,8 @@ it =
       , openFile: "Apri il file"
       }
   , entrance:
-      { groupIdentifier: "Identificativo del gruppo"
+      { name: "Nome del gruppo, lo vedono tutti quelli che ne fanno parte (puoi scriverlo dopo)"
+      , groupIdentifier: "Identificativo del gruppo"
       , open: "Apri"
       , startTitle: "Crea un nuovo gruppo"
       , firstAdmin: "Sarai il suo primo responsabile. I responsabili potranno cambiare queste regole con un voto."

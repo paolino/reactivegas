@@ -103,7 +103,8 @@ posti](#la-tua-identita-in-piu-posti).
 1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
    ogni gruppo di cui fai parte ricevi un identificativo diverso: un codice lungo
    che lì sta per te, finché non dici come ti chiami.
-2. Sotto **Crea un nuovo gruppo**, rispondi alle tre domande. Niente è già scelto, e
+2. Sotto **Crea un nuovo gruppo**, scrivi il nome del gruppo, se ne ha uno: lo
+   vedranno tutti quelli che ne fanno parte. Poi rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
    - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
      **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi.

@@ -98,7 +98,8 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
 1. Press **Create my identity**. You have one secret, kept in that browser, and you
    get a separate identifier in each group you are in: a long code that stands for
    you there, until you say what you are called.
-2. Under **Start a new group**, answer the three questions. Nothing is chosen for
+2. Under **Start a new group**, write the name of the group if you have one, which
+   everybody in it will see, and answer the three questions. Nothing is chosen for
    you, and the line under each question opens what it means.
    - **Who must agree before a purchase is paid?** **More than half**, **Two
      thirds** (at least two thirds) or **Everyone**, of the admins who are active.

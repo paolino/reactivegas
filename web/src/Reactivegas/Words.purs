@@ -104,7 +104,8 @@ type Words =
       , openFile :: String
       }
   , entrance ::
-      { groupIdentifier :: String
+      { name :: String
+      , groupIdentifier :: String
       , open :: String
       , startTitle :: String
       , firstAdmin :: String

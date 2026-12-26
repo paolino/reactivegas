@@ -49,6 +49,7 @@ type Words =
   , valid :: String -> String -> String
   , validFrom :: String -> String
   , validUntil :: String -> String
+  , daysOver :: String
   , goods :: Int -> String
   , boxOf :: String -> String
   , terms ::
@@ -206,13 +207,14 @@ en =
   , valid: \from until -> "Valid from " <> from <> " to " <> until <> "."
   , validFrom: \from -> "Valid from " <> from <> "."
   , validUntil: \until -> "Valid until " <> until <> "."
+  , daysOver: "Its days are over: ask the producer if these prices still hold."
   , goods: \n -> if n == 1 then "One thing to buy" else show n <> " things to buy"
   , boxOf: \n -> "box of " <> n
   , terms:
       { minBoxes: \n -> "At least " <> n <> " boxes."
-      , minAmount: \a -> "At least " <> a <> "."
-      , transport: \a -> "Transport costs " <> a <> "."
-      , freeFrom: \a -> "Transport is free from " <> a <> "."
+      , minAmount: \a -> "At least " <> a <> " without tax."
+      , transport: \a -> "Transport costs " <> a <> " without tax."
+      , freeFrom: \a -> "Transport is free from " <> a <> " without tax."
       }
   , addOffer: "Add an offer"
   , addExplain: "With an offer everybody chooses from a list and the page does the sums. It can be used again and again. It binds nobody."
@@ -360,13 +362,14 @@ it =
   , valid: \from until -> "Vale dal " <> from <> " al " <> until <> "."
   , validFrom: \from -> "Vale dal " <> from <> "."
   , validUntil: \until -> "Vale fino al " <> until <> "."
+  , daysOver: "I suoi giorni sono passati: chiedi al produttore se questi prezzi valgono ancora."
   , goods: \n -> if n == 1 then "Un articolo" else show n <> " articoli"
   , boxOf: \n -> "cartone da " <> n
   , terms:
       { minBoxes: \n -> "Almeno " <> n <> " cartoni."
-      , minAmount: \a -> "Almeno " <> a <> "."
-      , transport: \a -> "Il trasporto costa " <> a <> "."
-      , freeFrom: \a -> "Trasporto gratis da " <> a <> "."
+      , minAmount: \a -> "Almeno " <> a <> " senza IVA."
+      , transport: \a -> "Il trasporto costa " <> a <> " senza IVA."
+      , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
       }
   , addOffer: "Aggiungi un'offerta"
   , addExplain: "Con un'offerta ognuno sceglie da un elenco e i conti li fa la pagina. Si può usare tutte le volte che serve. Non obbliga nessuno."
