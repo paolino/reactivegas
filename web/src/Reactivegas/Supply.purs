@@ -21,7 +21,7 @@ module Reactivegas.Supply
 
 import Prelude
 
-import Data.Argonaut.Core (Json, caseJson, fromArray, fromBoolean, fromNumber, fromObject, fromString, isNull, jsonNull)
+import Data.Argonaut.Core (Json, caseJson, fromArray, fromBoolean, fromNumber, fromObject, fromString, isNull, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (Either(..))
@@ -81,27 +81,40 @@ price w g = w.amount shown.cents <> shown.for <> fromMaybe "" (map (\b -> ", " <
   where
   u = spoken g.measure
   taxed = g.price * (10000.0 + g.tax) / 10000.0
+  whole within = Number.abs (taxed / g.per - Number.round (taxed / g.per)) < within
   shown
     | u.of > 1.0 = { cents: Number.round (taxed * u.of / g.per), for: " /" <> u.sign }
     | g.per == 1.0 = { cents: Number.round taxed, for: "" }
-    -- a price kept for a hundred pieces is one a piece all the same
-    | g.per >= 100.0 && Number.abs (taxed / g.per - Number.round (taxed / g.per)) < 0.01 = { cents: Number.round (taxed / g.per), for: "" }
+    -- a price that had its tax in it is one a piece, as it was written; so is
+    -- one kept for a hundred pieces
+    | whole 0.000001 || g.per >= 100.0 && whole 0.01 = { cents: Number.round (taxed / g.per), for: "" }
     | otherwise = { cents: Number.round taxed, for: " / " <> Format.toString g.per }
 
 -- | The price of a good as it is signed, without its tax, from what was written
--- | for one piece, one kilo or one litre. Where the tax was in it and the price
--- | without it is no whole number of cents, the price is for ten thousand times
--- | as much: then whole pieces cost what was written, up to thousands of them.
-netPrice :: Boolean -> String -> Number -> Number -> { price :: Number, per :: Number }
-netPrice included measure cents tax =
-  let
-    one = if measure == "piece" then 1.0 else 1000.0
-    taxed = 10000.0 + tax
-    net = Number.round (cents * 10000.0 / taxed)
-  in
-    if not included then { price: cents, per: one }
-    else if net * taxed == cents * 10000.0 then { price: net, per: one }
-    else { price: Number.round (cents * 10000.0 * 10000.0 / taxed), per: one * 10000.0 }
+-- | for one piece, one kilo or one litre; nothing where the group would take no
+-- | such amount. A price is an amount for a quantity: where the tax was in it
+-- | and the price of one without it is no whole number of cents, it is written
+-- | exactly all the same, P for q with r% in it being 100·P for (100+r)·q
+-- | without, in the smallest numbers that say so.
+netPrice :: Boolean -> String -> Number -> Number -> Maybe { price :: Number, per :: Number }
+netPrice included measure cents tax = if kept.price > largest then Nothing else Just kept
+  where
+  one = if measure == "piece" then 1.0 else 1000.0
+  -- the tax is in hundredths of a percent: 400 is 4%
+  taxed = 10000.0 + tax
+  net = Number.round (cents * 10000.0 / taxed)
+  kept
+    | not included = { price: cents, per: one }
+    | net * taxed == cents * 10000.0 = { price: net, per: one }
+    | otherwise =
+        let
+          first = gcd 10000.0 (one * taxed)
+          second = gcd cents (one * taxed / first)
+        in
+          { price: cents / second * (10000.0 / first), per: one * taxed / first / second }
+  gcd a b = if b == 0.0 then a else gcd b (Number.remainder a b)
+  -- the largest amount the rules read
+  largest = 1000000000000.0
 
 -- | What a producer asks of a whole order, as their offer says it.
 asked :: Words -> (Number -> String) -> Terms -> Array String
@@ -136,9 +149,10 @@ asks w amount t = case _ of
     in
       Array.catMaybes [ least, boxes ] <> delivery
 
--- | The field for how much of a good is wanted.
+-- | The field for how much of a good is wanted: the form it is in and the
+-- | good, kept as two things whatever the names are.
 quantityKey :: String -> String -> String
-quantityKey stem code = stem <> " " <> code
+quantityKey stem code = stringify (encodeJson [ stem, code ])
 
 -- | The order the fields say, starting from this one; or the good whose
 -- | quantity is no number. None of something is not a line.

@@ -1,5 +1,5 @@
 // On the way to a first purchase: what a person writes of money, what a price
-// with its tax included costs in any quantity, what is said of a producer's
+// with its tax included costs, what is said of a producer's
 // terms, and who is still greeted. Run with the folder the compiled modules are
 // in.
 import assert from "node:assert/strict";
@@ -25,18 +25,30 @@ for (const written of ["12€50", "12 € 50", "1€2", "€12€", "€€12", 
 const cost = ({ price, per }, tax, quantity) =>
   Number((2n * BigInt(quantity) * BigInt(price) * (10000n + BigInt(tax)) + BigInt(per) * 10000n) / (2n * BigInt(per) * 10000n));
 
-// Whole pieces and whole kilos cost the price that was written, tax and all
-for (const [measure, one] of [["piece", 1], ["gram", 1000]])
-  for (const tax of [400, 1000, 2200])
-    for (const cents of [1, 99, 1000, 12345]) {
-      const good = netPrice(true)(measure)(cents)(tax);
-      for (const n of [1, 3, 10, 99, 500])
-        assert.equal(cost(good, tax, n * one), n * cents, `${n} ${measure} at ${cents} with ${tax}: ${JSON.stringify(good)}`);
+// A price written with its tax in costs what was written, times how much is
+// taken, rounded once: every price up to twenty euros, pieces and part of a kilo
+const half = (over, under) => Number((2n * BigInt(over) + BigInt(under)) / (2n * BigInt(under)));
+const wrong = [];
+for (const [measure, one, quantities] of [["piece", 1, [1, 7, 10]], ["gram", 1000, [1500]]])
+  for (const tax of [400, 500, 1000, 2200])
+    for (let cents = 1; cents <= 2000; cents++) {
+      const good = netPrice(true)(measure)(cents)(tax).value0;
+      for (const n of quantities)
+        if (cost(good, tax, n) !== half(n * cents, one)) wrong.push([measure, cents, tax, n, cost(good, tax, n)]);
     }
-// a price whose net is a whole number of cents is kept for one
-assert.deepEqual(netPrice(true)("piece")(1040)(400), { price: 1000, per: 1 });
-assert.deepEqual(netPrice(true)("gram")(1220)(2200), { price: 1000, per: 1000 });
-assert.deepEqual(netPrice(false)("piece")(1000)(400), { price: 1000, per: 1 });
+assert.equal(wrong.length, 0, `${wrong.length} cost another sum, as ${JSON.stringify(wrong.slice(0, 3))}`);
+const kept = (included, measure, cents, tax) => netPrice(included)(measure)(cents)(tax).value0;
+assert.equal(cost(kept(true, "gram", 999, 400), 400, 1500), 1499);
+assert.equal(cost(kept(true, "piece", 1, 400), 400, 15000), 15000);
+assert.equal(cost(kept(true, "piece", 1000, 400), 400, 10), 10000);
+// a price for an amount, in the smallest numbers that say it
+assert.deepEqual(kept(true, "gram", 999, 400), { price: 999, per: 1040 });
+assert.deepEqual(kept(true, "piece", 1040, 400), { price: 1000, per: 1 });
+assert.deepEqual(kept(true, "gram", 1220, 2200), { price: 1000, per: 1000 });
+assert.deepEqual(kept(false, "piece", 1000, 400), { price: 1000, per: 1 });
+// the rules take no amount above ten billion euros
+assert.ok(netPrice(true)("piece")(200000000)(401) instanceof Nothing, "a price above what the rules take is kept");
+assert.ok(netPrice(false)("piece")(2000000000000)(400) instanceof Nothing, "a price above what the rules take is kept");
 
 // A producer's terms against what would go to them now
 const terms = { minBoxes: Just.create(2), minAmount: Just.create(5000), transport: Just.create(1200), freeFrom: Just.create(20000) };
