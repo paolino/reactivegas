@@ -4,7 +4,7 @@
 // a page of a browser that has opened the server's address.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, press, said, person, create, join, close } =
+  const { card, again, press, said, person, create, join, close, somebody } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -37,7 +37,7 @@ async (page, people, T) => {
     await anna.p.locator("select[name=cash-member]").selectOption(who.id);
     await anna.p.locator("input[name=cash]").fill(amount);
     await press(anna, T.cash.title, button);
-    await said(anna, done);
+    await said(anna, somebody((name) => done(T.amount(Math.round(parseFloat(amount.replace(",", ".")) * 100)))(name)));
   };
   const purchase = async (name, amount) => {
     await anna.p.locator("input[name=purchase]").fill(name);
@@ -62,7 +62,7 @@ async (page, people, T) => {
   await card(anna, "flour").locator("summary").click();
   await anna.p.locator(`input[name="accepted-flour-${bruno.id}"]`).fill("3");
   await press(anna, "flour", T.purchase.changeThis);
-  await said(anna, T.done.pledgeChanged);
+  await said(anna, somebody((name) => T.done.pledgeChanged(T.amount(300))(name)));
   await press(anna, "flour", T.purchase.cancel);
   await said(anna, T.done.cancelled);
   await cash(bruno, "1", T.cash.withdraw, T.done.withdrawn);

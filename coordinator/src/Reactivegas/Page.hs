@@ -160,6 +160,7 @@ import Reactivegas.Identity (
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
+import Reactivegas.Money qualified as Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading
@@ -168,9 +169,11 @@ import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
 import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), broken, signedValue, worth)
 import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, offerNamed, orderCost)
+import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
+import Reactivegas.Walk qualified as Walk
 import Reactivegas.Whole qualified as Whole
 
 -- | A question that cannot be answered: a name and a sentence.
@@ -594,6 +597,45 @@ pointless = \case
 reasonFor :: Text -> Maybe Text -> [Pair]
 reasonFor name who = ["why" .= name, "who" .= who]
 
+{- | For each open purchase with an offer, what the reader wrote in the request
+it answers and has not ordered yet, with what it comes to: the page starts
+their order from it. Who has ordered there once, or pledged, has nothing to
+start from: a quantity taken back is not put in the field again.
+-}
+wished :: Text -> Supply -> Money -> [Step] -> Value
+wished reader supply kept steps =
+    object
+        [ Key.fromText c
+            .= object
+                [ "lines" .= [object ["code" .= Supply.lineCode l, "quantity" .= Supply.lineQuantity l] | l <- ls]
+                , "cost" .= orderCost offer ls
+                ]
+        | Supply.Buy{Supply.buyPurchase = c, Supply.buyOffer, Supply.buyRequest, Supply.buyOrders, Supply.buyTaking} <- Supply.buys supply
+        , buyTaking
+        , reader `notElem` map fst buyOrders
+        , reader `notElem` pledged c
+        , not (orderedOnce c)
+        , Just offer <- [buyOffer >>= (`Supply.offerNamed` supply)]
+        , Just request <- [buyRequest >>= (`Supply.requestNamed` supply)]
+        , Just wish <- [lookup reader (Supply.requestWishes request)]
+        , let ls = [l | g <- Supply.offerGoods offer, l <- Supply.wishLines wish, Supply.lineCode l == Supply.goodCode g]
+        , not (null ls)
+        ]
+  where
+    pledged c =
+        [ pledgeMember pledge
+        | p <- Money.purchases kept
+        , Money.purchaseId p == c
+        , pledge <- Money.accepted p <> Money.pending p
+        ]
+    -- since the purchase was opened, under a name that may have served before
+    orderedOnce c = foldl ordering False steps
+      where
+        ordering had step = case Walk.what step of
+            Walk.Arranged who (Supply.PlaceOrder c' _) | c' == c && who == reader -> True
+            Walk.Did _ (Money.OpenPurchase c') | c' == c -> False
+            _ -> had
+
 -- | A group and its money at a time, as one identity reads them.
 encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
 encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFrom} steps more =
@@ -609,11 +651,22 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "money" .= encodeMoney m
                , "supply" .= encodeSupply supply
                , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll poll | p <- producers supply, Just poll <- [producerPoll p]]
+               , "wished" .= wished reader supply m steps
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
                , "comesFrom" .= comesFrom
                , "movements" .= map movement (movements past)
+               , "endings"
+                    .= [ object
+                            [ "producer" .= Movements.endedOn e
+                            , "listed" .= Movements.endedListed e
+                            , "carried" .= Movements.endedCarried e
+                            , "yes" .= Movements.endedYes e
+                            , "no" .= Movements.endedNo e
+                            ]
+                       | e <- Movements.endings past
+                       ]
                , "over" .= map ended (over past)
                , "uneven"
                     .= [ object ["purchase" .= purchaseId p, "member" .= unevenMember, "cost" .= unevenCost, "pledged" .= unevenPledged]

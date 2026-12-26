@@ -131,6 +131,32 @@ spec = describe "what moved the money" $ do
         [(buyOrders b, outcome o) | o <- over (historyOf bruno (signs anna (FailPurchase "oil") fewer)), Just b <- [wasOf o]]
             `shouldBe` [([(idOf bruno, [Supply.Line "bread" 1])], Cancelled ByBuyer)]
 
+    it "says how the latest vote on each producer ended" $ do
+        let says p b = arranges p (Supply.VoteProducer "oven" b)
+            ended name w =
+                [ (endedListed e, endedCarried e, endedYes e, endedNo e)
+                | e <- endings (historyOf anna w)
+                , endedOn e == name
+                ]
+            oven = ended "oven"
+        -- proposed while Anna was alone, proposing decided
+        ended "mill" together `shouldBe` [(True, True, 1, 0)]
+        let open = arranges anna (Supply.ProposeProducer "oven" "") together
+            listed = says bruno Assent open
+        oven open `shouldBe` []
+        oven listed `shouldBe` [(True, True, 2, 0)]
+        oven (says bruno Dissent open) `shouldBe` [(False, False, 1, 1)]
+        -- another vote on it forgets the last one
+        let again = arranges bruno (Supply.ProposeChange "oven") listed
+        oven again `shouldBe` []
+        oven (says anna Dissent again) `shouldBe` [(True, False, 1, 1)]
+        oven (says anna Assent again) `shouldBe` [(False, True, 2, 0)]
+        -- a withdrawn one says nothing
+        oven (arranges bruno (Supply.WithdrawProposal "oven") again) `shouldBe` []
+        -- who is left decides, when the other is removed
+        oven (decided anna (Remove (idOf bruno)) open)
+            `shouldBe` [(True, True, 1, 0)]
+
     it "has nothing for what did not count" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
             anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ money' -> Right money'}

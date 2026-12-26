@@ -94,6 +94,7 @@
         gone = ../web/test/gone.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
+        firststeps = ../web/test/firststeps.js;
         locked = ../web/test/locked.js;
       };
       browser-journey = import ./nix/browser-journey.nix journeys;

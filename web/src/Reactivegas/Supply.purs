@@ -6,6 +6,8 @@ module Reactivegas.Supply
   , boxesOf
   , linesOf
   , matching
+  , netPrice
+  , partOfBox
   , portion
   , price
   , quantity
@@ -80,7 +82,22 @@ price w g = w.amount shown.cents <> shown.for <> fromMaybe "" (map (\b -> ", " <
   shown
     | u.of > 1.0 = { cents: Number.round (taxed * u.of / g.per), for: " /" <> u.sign }
     | g.per == 1.0 = { cents: Number.round taxed, for: "" }
+    -- a price kept for a hundred pieces is one a piece all the same
+    | g.per >= 100.0 && Number.abs (taxed / g.per - Number.round (taxed / g.per)) < 0.01 = { cents: Number.round (taxed / g.per), for: "" }
     | otherwise = { cents: Number.round taxed, for: " / " <> Format.toString g.per }
+
+-- | The price of a good as it is signed, without its tax, from what was written
+-- | for one piece, one kilo or one litre. Where the tax was in it and no whole
+-- | number of cents gives that back, the price is for a hundred times as much.
+netPrice :: Boolean -> String -> Number -> Number -> { price :: Number, per :: Number }
+netPrice included measure cents tax =
+  let
+    one = if measure == "piece" then 1.0 else 1000.0
+    net = Number.round (cents * 10000.0 / (10000.0 + tax))
+  in
+    if not included then { price: cents, per: one }
+    else if Number.round (net * (10000.0 + tax) / 10000.0) == cents then { price: net, per: one }
+    else { price: Number.round (cents * 100.0 * 10000.0 / (10000.0 + tax)), per: one * 100.0 }
 
 -- | The field for how much of a good is wanted.
 quantityKey :: String -> String -> String
@@ -138,6 +155,25 @@ boxesOf w g n = g.box <#> \box ->
     if rest == 0.0 then whole
     else if full == 0.0 then w.supply.firstBox lack
     else w.supply.andMore whole (quantity w g.measure rest) lack
+
+-- | How much of a box this many kilos or litres are: what is written in them is
+-- | easily taken for a number of boxes.
+partOfBox :: Words -> Good -> Number -> Maybe String
+partOfBox w g n = do
+  box <- g.box
+  if (spoken g.measure).of <= 1.0 || n <= 0.0 then Nothing
+  else do
+    let
+      full = Number.floor (n / box)
+      rest = n - full * box
+      by = common (Int.round rest) (Int.round box)
+      part = show (Int.round rest / by) <> "/" <> show (Int.round box / by)
+      whole = w.supply.boxes (Format.toString full)
+    pure
+      if rest == 0.0 then whole
+      else (if full == 0.0 then "" else whole <> " + ") <> w.supply.ofBox part
+  where
+  common a b = if b == 0 then a else common b (a `mod` b)
 
 -- | What is signed to add this offer.
 signedOffer :: String -> String -> String -> Offered -> Json

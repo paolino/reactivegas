@@ -67,6 +67,8 @@ data Step = Step
     , after :: Money
     , known :: Supply
     -- ^ What was known of producers and purchases before the step
+    , knownAfter :: Supply
+    -- ^ And after it
     , what :: What
     }
 
@@ -81,6 +83,7 @@ between at by group counted old new what =
         , before = money old
         , after = money new
         , known = supply old
+        , knownAfter = supply new
         , what
         }
 

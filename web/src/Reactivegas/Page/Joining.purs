@@ -5,6 +5,7 @@ module Reactivegas.Page.Joining
   ( Opened
   , arrive
   , askerCard
+  , copyRequest
   , groupOf
   , invitedCard
   , meetInviter
@@ -20,7 +21,7 @@ import Control.Alt ((<|>))
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Foldable (for_, traverse_)
-import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Effect (Effect)
 import Effect.Aff.Class (class MonadAff)
@@ -37,7 +38,7 @@ import Reactivegas.Model (saysCalled)
 import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong)
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..))
-import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, reload, heard, stored, working)
+import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, inView, keep, passOn, reload, heard, stored, working)
 
 -- | What the address said when it was read: a link, or one that is not whole.
 type Opened = { cut :: Boolean, link :: Maybe Link }
@@ -68,7 +69,7 @@ remember { link } = case link of
     let
       isIn = maybe false (\e -> isNothing (e.pending >>= _.request)) (Home.entryOf server i.group home)
       from = if isIn then Nothing else i.from
-    keep ("joining:" <> i.group) (encodeJson { name: i.name, by: i.by, from, who: kept >>= _.who })
+    keep ("joining:" <> i.group) (encodeJson { name: i.name, by: i.by, from, who: kept >>= _.who, passed: kept >>= _.passed })
   _ -> pure unit
 
 -- | Once the group opens, who invited is called by the name their invitation
@@ -111,7 +112,23 @@ passRequest r = do
   let
     known i = String.take 10 i
     who = r.who <|> map (known <<< _.identity) st.adding <|> map (known <<< _.identity) mine
-  passOn (maybe "" st.words.invite.requestText who) \page -> Invitation.asking page r
+  sent <- passOn (maybe "" st.words.invite.requestText who) \page -> Invitation.asking page r
+  when sent (passedOn r.group)
+
+-- | The request has left this browser: from here on one waits.
+passedOn :: forall o m. MonadAff m => String -> Handler o m
+passedOn group = do
+  kept :: Maybe Joining <- stored ("joining:" <> group)
+  let joining = (fromMaybe { name: Nothing, by: Nothing, from: Nothing, who: Nothing, passed: Nothing } kept) { passed = Just true }
+  keep ("joining:" <> group) (encodeJson joining)
+  H.modify_ \s -> if s.group == Just group then s { joining = Just joining } else s
+
+-- | Copy the request, to be sent by hand.
+copyRequest :: forall o m. MonadAff m => String -> Handler o m
+copyRequest asked = do
+  copy _.done.requestCopied asked
+  after <- H.get
+  when (isNothing after.trouble) $ traverse_ passedOn after.group
 
 -- | What somebody sees who is invited: the group and who invites, as the link
 -- | says them, and one button to ask.
@@ -123,6 +140,7 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
       , note w.invite.explain
       , field st "your-name" w.invite.yourName
       , slot if Array.null introduce then [] else [ folded w.invite.recognised introduce ]
+      , slot if Array.null st.home.secrets then [ note w.join.secret ] else []
       , row [ strong st Join (maybe w.invite.ask w.invite.askOne by) ]
       ]
     <> after
@@ -132,9 +150,9 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
 
 -- | What somebody sees who has asked, until they are added.
 waitingCard :: forall m. State -> Entry -> String -> Html m
-waitingCard st entry asked = card (maybe w.invite.waiting w.invite.waitingFor by)
-  [ HH.p_ [ HH.text (maybe w.invite.waitingHow w.invite.waitingFrom by) ]
-  , row [ strong st (PassRequest { group: entry.group, request: asked, who: st.joining >>= _.who }) w.invite.sendAgain ]
+waitingCard st entry asked = card title
+  [ HH.p_ [ HH.text how ]
+  , row [ strong st (PassRequest { group: entry.group, request: asked, who: st.joining >>= _.who }) (if passed then w.invite.sendAgain else w.invite.send) ]
   , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
   , note w.groups.willBeAsked
   , note w.groups.yourIdentifier
@@ -142,13 +160,21 @@ waitingCard st entry asked = card (maybe w.invite.waiting w.invite.waitingFor by
   , folded w.invite.byHandSend
       [ note w.groups.sendRequest
       , HH.code [ cls "request" ] [ HH.text asked ]
-      , row [ button st (Copy _.done.requestCopied asked) w.groups.copyRequest ]
+      , row [ button st (CopyRequest asked) w.groups.copyRequest ]
       ]
   , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
   ]
   where
   w = st.words
   by = st.joining >>= _.by
+  -- nobody waits for what has not left
+  passed = (st.joining >>= _.passed) == Just true
+  title
+    | not passed = w.invite.oneStep
+    | otherwise = maybe w.invite.waiting w.invite.waitingFor by
+  how
+    | not passed = maybe w.invite.sendFirstAny w.invite.sendFirst by
+    | otherwise = maybe w.invite.waitingHow w.invite.waitingFrom by
 
 -- | What is shown to who opens a request link: an admin adds with a press,
 -- | anybody else is told that only an admin does, and can pass the link on.

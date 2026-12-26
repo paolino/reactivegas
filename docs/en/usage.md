@@ -71,6 +71,9 @@ later, or Firefox 89 or later; an older browser is told so.
 
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
+The first page has two ways in: **Start a group**, and **I have an invitation**,
+where you can paste the link you were sent. The keyboard's key to go on presses the
+button of the field you are writing in.
 
 ### Join by a link
 
@@ -80,12 +83,14 @@ Somebody in a group sent you a link. You need nothing but your phone's browser.
    there. If your messaging app opens links in a window of its own, copy the link
    and open it in your browser.
 2. Write **Your name** and press the button under it: **Ask to join**, or, when the
-   link says who invites you, for example **Ask Anna to let you in**.
+   link says who invites you, for example **Ask Anna to let you in**. With no name
+   written the page asks for it once; press again to go without one.
 3. Your phone offers ways to send something: send it to whoever invited you. It is
    your request, as a link. Where the phone offers nothing, the link is copied, or
    shown for you to copy: paste it into a message. If whoever invited you is not an
    admin, they can send it on to one.
-4. Wait. You can close the page: opening it again, in the same browser, shows that
+4. Wait. While the request has not left your phone the page says **One step left**,
+   with **Send the request**. After that you can close it: opening it again, in the same browser, shows that
    you are waiting, and **Send it again** sends the request once more. When an admin
    has added you, the page shows the group. If you open your identity on another phone
    before that, **Send my request to an admin** sends the request from there.
@@ -97,9 +102,9 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
 
 ### Start a group
 
-1. Press **Create my identity**. You have one secret, kept in that browser, and you
-   get a separate identifier in each group you are in: a long code that stands for
-   you there, until you say what you are called.
+1. Press **Start a group**. That makes your identity: one secret, kept in that
+   browser (**You** says more of it), and a separate identifier in each group you
+   are in: a long code that stands for you there, until you say what you are called.
 2. Under **Start a new group**, write the name of the group if you have one, which
    everybody in it will see, and answer the three questions. Nothing is chosen for
    you, and the line under each question opens what it means.
@@ -112,10 +117,14 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
    - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
      **Other** and a number of days.
 
+   If you are not sure: more than half, 14 days and 3 days. You can change them
+   later.
+
    The page says, under the button, how long the members then have to approve an election (see
    [When somebody disappears](#when-somebody-disappears)). Press
    **Create the group**.
-3. Invite the others (see [Bring people in](#bring-people-in)).
+3. Invite the others (see [Bring people in](#bring-people-in)). While you are the
+   only one, **Purchases** starts with **Invite the others**.
 
 If the server gives groups only on request, you find **Ask for a new group**
 instead: fill in the form, send the email it writes, and after a yes press
@@ -186,7 +195,10 @@ needs the yes of more than half of the members who are active or have already vo
 it; once half of them say no, the vote is over and the list stays as it was. Taking
 one off the list goes the same way, from
 its line, with **Propose to take it off the list**: purchases already open from it go
-on. One that is not on the list has **Propose to put it on the list**.
+on. One that is not on the list has **Propose to put it on the list**. While the
+members vote, the producer's line says it is being voted. Who casts the last vote is
+told what was decided, and the producer keeps a sentence saying how the latest vote
+on it ended, with the number of yes and no.
 
 There are three ways to a purchase, and a group can use them all:
 
@@ -197,8 +209,8 @@ There are three ways to a purchase, and a group can use them all:
   works out what it comes to, and one button orders and pledges it.
 - **From a request.** Any member writes what they need under **Ask for something**,
   and can choose **By which offer** and how much of each thing. Others press **I want it too**. An admin who takes it on presses **Open the
-  purchase** and becomes its buyer. If the purchase is then cancelled, the request is
-  there again for anybody.
+  purchase** and becomes its buyer, choosing the offer there if the request names
+  none. If the purchase is then cancelled, the request is there again for anybody.
 
 An offer binds nobody, cannot be changed, and can be used for as many purchases as
 you like. To add one, open the producer's line and **Add an offer**:
@@ -208,7 +220,13 @@ you like. To add one, open the producer's line and **Add an offer**:
   answer in **The answer of the AI** and press **Read it**. The same instructions are a
   [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
   for the assistants that take them.
-- **Write it by hand**: one thing at a time, then **Add this**.
+- **Write it by hand**: one thing at a time, then **Add this**. Say whether the price
+  you wrote has the tax in it or is without it; "4%" and "14,50 €" are taken. The
+  form stays open for the next thing.
+
+The days the offer holds, the delivery and the least order can be written under
+**Days, delivery and least order**, whichever way the things came in. An answer of
+the AI that is cut short is said to be cut: copy all of it and paste it again.
 
 Either way the page then shows what it understood, with the tax in the prices: check
 it against the price list, because the offer is signed with your name. **Take away**
@@ -221,12 +239,26 @@ pledge** does both (**Change the order and pledge** while your pledge waits). Wh
 your account holds less than the order comes to, the button is **Order without
 pledging**: the order is recorded and no money moves; once there is enough, press
 **Order and pledge**. After the buyer has accepted your pledge, **Order** changes the
-order only: the pledge stays, and only the buyer can change it. If your request said
-how much, **Fill in what I asked for** writes it into your order.
+order only: the pledge stays, and only the buyer can change it. The purchase is then
+under the buyer's **Needs you**, with one button that puts the pledge right.
 
-As the buyer, **All the orders** adds up what everybody wants, says how many boxes it
+If your request said how much, the quantities are already in the fields and the
+purchase waits for you under **Needs you**: one press orders and pledges.
+
+The purchase says what the offer asks of a whole order (least order, boxes,
+delivery) against what is ordered now, and whether it is reached. Nothing is added to
+what you pay: to share the delivery, agree on it and change your pledges. An offer
+past its last day is said to be over where you choose it and in the purchase. Under
+a quantity in kilos or litres sold in boxes the page says what part of a box it is.
+
+**All the orders** adds up what is to be asked of the producer, says how many boxes it
 makes and how much is missing to the next one, and copies it for your message to the
-producer. **Take no more orders** closes the list while you wait for the answer.
+producer. Only the orders an accepted pledge covers are asked for; who is left out is
+named. Under each name is what they take, before and after paying, and **Copy who
+takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
+
+A pledge the buyer gave back is said to have been given back: only the buyer can take
+a new one, so ask them.
 
 Paying spends the pledges, not the orders. The producer is asked for an order only
 when a pledge you accepted covers it, or the order costs nothing, and the page names
@@ -240,13 +272,14 @@ pledge is zero, it is **Leave the order out**: the producer is not asked for tha
 and that member pays nothing. Nothing is paid until each is settled, or when a pledge or
 an order changes while you are about to pay: the page then asks you to read them again.
 
-Under a producer, an offer or a request, and on the **Notice board** in **Group**, any
-member can say something to the others. It stays there with their name, and decides
-nothing.
+Under a producer, an offer or a request any member can **Say something about it**, and
+on the **Notice board** in **Group** can **Write to everybody**. What is said stays
+there with their name, and decides nothing.
 
 ### Bring people in
 
-1. In the **Group** part, under **Members**, press **Invite somebody**. If you have not said what you are called, write **Your name**
+1. In the **Group** part, under **Members** (or, while you are alone, at the top of
+   **Purchases**), press **Invite somebody**. If you have not said what you are called, write **Your name**
    above the button: the invitation says who sends it. It also says what the group is called, if it has a name. The phone offers its ways of sending the
    link; where it cannot, the link is copied, or shown for you to copy, and the
    page says which.
@@ -287,6 +320,10 @@ the only admin, make a member an admin first: in **Group**, open their line unde
 **Members**, press **Propose as admin**, then **Approve** under **Proposals**. Then
 give them your cash.
 
+The message after a press about money says how much and whose, so that it is not
+taken for the answer to another press. A message that says something was done goes
+away at the next press, or by itself after a while.
+
 ### Who reads the group
 
 Only the members of a group can read it. Whoever is not one, or no longer is, is
@@ -295,11 +332,15 @@ runs the server cannot read it either: they see who the members and admins are,
 the proposals about members and rules, and who signed when (see
 [who reads what](design/program.md#who-reads-what)).
 
-A new member reads everything from the start. Until a member other than the two of
-you signs something, the page and `group show` say, to begin with: "What you see here comes from
-Anna alone, until somebody else signs something." The whole history was handed to
-you by the one who let you in, and nobody else has confirmed it yet. In a group of
-two the sentence stays.
+A new member reads first **You are in**: the group, and what to do next. They read
+everything from the start. Until a member other than the two of you signs something,
+**Money** has, folded, **So far only Anna has signed what you see**, and `group show`
+says it to begin with: "What you see here comes from Anna alone, until somebody else
+signs something." The whole history was handed to you by the one who let you in, and
+nobody else has confirmed it yet. In a group of two it stays.
+
+Who becomes an admin is told on top of the page what they can do now: **You are an
+admin now**, until they press **Understood**.
 
 ### What you press
 
@@ -564,8 +605,8 @@ It lists the members with their accounts and the cash each admin holds, the
 common fund, the open purchases and proposals, the open votes about producers,
 what is asked for, the offers, what was said to the group, and the group's
 rules. After the
-commands above, Bruno has 30.00 on his account, Carla 70.50, Anna 30.00, and
-Anna holds 130.50 in cash, which is the sum of the three. Anna's own line says
+commands above, Bruno has 30.00 € on his account, Carla 70.50 €, Anna 30.00 €, and
+Anna holds 130.50 € in cash, which is the sum of the three. Anna's own line says
 `me`, because she is the one looking.
 
 ### What moved the money
@@ -693,7 +734,9 @@ $ reactivegas purchase orders spring-order
 ```
 
 The program works out the sum and prints the command that pledges it: an order
-moves no money, the pledge does. Ordering again replaces your order, and
+moves no money, the pledge does. `purchase orders` lists what each member wants, then
+what to ask the producer for, which is only what accepted pledges cover, and names
+who is left out. Ordering again replaces your order, and
 `--none` takes it away; a pledge already made is changed with
 `purchase change`. The buyer takes no more changes with
 `purchase stop-orders spring-order`, and takes them again with

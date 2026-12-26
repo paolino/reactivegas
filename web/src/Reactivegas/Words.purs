@@ -39,6 +39,13 @@ type Words =
       , explain :: String
       , button :: String
       , already :: String
+      -- what all this is for, and the other way in
+      , what :: String
+      , invited :: String
+      , secret :: String
+      , openIt :: String
+      , link :: String
+      , openLink :: String
       }
   -- joining by a link: what the link says is the word of who made it
   , invite ::
@@ -73,9 +80,28 @@ type Words =
       , byHandAdd :: String
       , byHandSend :: String
       , recognised :: String
+      , noName :: String
+      , oneStep :: String
+      , sendFirst :: String -> String
+      , sendFirstAny :: String
+      , alone :: String
+      , aloneWhy :: String
+      }
+  -- the first card of who has just come in
+  , welcome ::
+      { title :: String
+      , youAreIn :: String -> String
+      , giveCash :: String -> String
+      , lookAround :: String
+      }
+  , newAdmin ::
+      { became :: String
+      , can :: String
+      , understood :: String
       }
   , identity ::
       { title :: String
+      , secret :: String
       , whereIt :: String
       , copyThere :: String
       , copyNotThere :: String
@@ -193,7 +219,8 @@ type Words =
       , subject :: String -> String
       }
   , settings ::
-      { needs :: String
+      { advice :: String
+      , needs :: String
       , moreThanHalf :: String
       , twoThirds :: String
       , everyone :: String
@@ -246,6 +273,9 @@ type Words =
       , changeMine :: String
       , changeThis :: String
       , onlyBuyer :: String -> String
+      -- a pledge accepted at nothing: the buyer gave it back
+      , gaveBack :: String -> String
+      , gaveBackOwn :: String
       , accept :: String
       , refuse :: String
       , ask :: String
@@ -416,6 +446,7 @@ type Words =
   , unproven ::
       -- who let this person in
       { comesFrom :: String -> String
+      , fromOne :: String -> String
       , title :: String
       , explain :: String
       -- who signed it, how long ago, and why it does not count
@@ -477,19 +508,23 @@ type Words =
       , identityOld :: String
       , canVote :: String
       , paid :: String -> String
-      , pledgeAccepted :: String
-      , pledgeRefused :: String
-      , pledged :: String
-      , pledgeChanged :: String
+      -- what was pledged, and whose: one's own is said apart
+      , pledgeAccepted :: String -> String -> String
+      , yoursAccepted :: String -> String
+      , pledgeRefused :: String -> String -> String
+      , yoursRefused :: String -> String
+      , pledged :: String -> String
+      , pledgeChanged :: String -> String -> String
+      , yoursChanged :: String -> String
       , cancelled :: String
       , opened :: String
       , votedYes :: String
       , votedNo :: String
       , added :: String
       , proposed :: String
-      , deposited :: String
-      , withdrawn :: String
-      , collected :: String
+      , deposited :: String -> String -> String
+      , withdrawn :: String -> String -> String
+      , collected :: String -> String -> String
       , donated :: String
       , shared :: String
       , approved :: String

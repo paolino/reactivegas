@@ -74,6 +74,10 @@ successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
+La prima pagina ha due entrate: **Comincio un gruppo**, e **Ho un invito**, dove
+puoi incollare il link che ti hanno mandato. Il tasto della tastiera per andare
+avanti preme il pulsante del campo in cui stai scrivendo.
+
 ### Entrare con un link
 
 Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
@@ -83,12 +87,14 @@ Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
    nel tuo browser.
 2. Scrivi **Il tuo nome** e premi il pulsante sotto: **Chiedi di entrare**, oppure,
    quando il link dice chi ti invita, per esempio **Chiedi a Anna di farti
-   entrare**.
+   entrare**. Senza un nome la pagina lo chiede una volta; premi di nuovo per
+   andare avanti senza.
 3. Il telefono propone i suoi modi di mandare qualcosa: mandalo a chi ti ha
    invitato. È la tua richiesta, in forma di link. Dove il telefono non propone
    nulla, il link viene copiato, oppure mostrato perché tu lo copi: incollalo in un
    messaggio. Se chi ti ha invitato non è un responsabile, può girarlo a uno di loro.
-4. Aspetta. Puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei
+4. Aspetta. Finché la richiesta non è partita dal telefono la pagina dice **Manca un
+   passo**, con **Manda la richiesta**. Poi puoi chiuderla: riaprendola, nello stesso browser, vedi che sei
    in attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti
    ha aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
    telefono, **Manda la mia richiesta a un responsabile** la manda da lì.
@@ -101,9 +107,10 @@ posti](#la-tua-identita-in-piu-posti).
 
 ### Creare un gruppo
 
-1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
-   ogni gruppo di cui fai parte ricevi un identificativo diverso: un codice lungo
-   che lì sta per te, finché non dici come ti chiami.
+1. Premi **Comincio un gruppo**. Così si crea la tua identità: un solo segreto, tenuto
+   in quel browser (in **Tu** c'è il resto), e in ogni gruppo di cui fai parte un
+   identificativo diverso: un codice lungo che lì sta per te, finché non dici come
+   ti chiami.
 2. Sotto **Crea un nuovo gruppo**, scrivi il nome del gruppo, se ne ha uno: lo
    vedranno tutti quelli che ne fanno parte. Poi rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
@@ -114,6 +121,8 @@ posti](#la-tua-identita-in-piu-posti).
      **14 giorni**, **30 giorni**, oppure **Altro** e un numero di giorni.
    - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
      oppure **Altro** e un numero di giorni.
+
+   Se non sai: più della metà, 14 giorni e 3 giorni. Si può cambiare dopo.
 
    La pagina dice, sotto il pulsante, quanto tempo hanno poi i membri per approvare un'elezione (vedi
    [Quando qualcuno sparisce](#quando-qualcuno-sparisce)). Premi
@@ -189,7 +198,10 @@ produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il s
 più della metà dei membri attivi o che hanno già votato; quando metà dice no, il voto è finito e la
 lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
 di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
-lista ha **Proponi di metterlo nella lista**.
+lista ha **Proponi di metterlo nella lista**. Mentre i membri votano, la riga del
+produttore dice che si sta votando. A chi dà l'ultimo voto la pagina dice che cosa è
+stato deciso, e sotto il produttore resta una frase su come è finita l'ultima
+votazione, con il numero dei sì e dei no.
 
 A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
 
@@ -201,8 +213,9 @@ A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
 - **Da una richiesta.** Chiunque scrive di che cosa ha bisogno sotto **Chiedi
   qualcosa**, e può scegliere **Con quale offerta** e quanto di ogni articolo. Gli
   altri premono **Lo voglio anch'io**. Il responsabile che se ne occupa
-  preme **Apri l'acquisto** e ne diventa il referente. Se poi l'acquisto è annullato,
-  la richiesta è di nuovo lì per chiunque.
+  preme **Apri l'acquisto** e ne diventa il referente; se la richiesta non nomina
+  un'offerta, la sceglie lì. Se poi l'acquisto è annullato, la richiesta è di nuovo lì
+  per chiunque.
 
 Un'offerta non obbliga nessuno, non si può cambiare, e vale per tutti gli acquisti che
 volete. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
@@ -214,7 +227,14 @@ un'offerta**:
   premi **Leggila**. Le stesse istruzioni sono una
   [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
   per gli assistenti che le accettano.
-- **Scrivila a mano**: un articolo alla volta, poi **Aggiungi**.
+- **Scrivila a mano**: un articolo alla volta, poi **Aggiungi**. Devi dire se il
+  prezzo scritto ha già l'IVA dentro o è senza; "4%" e "14,50 €" vanno bene. Il
+  modulo resta aperto per l'articolo dopo.
+
+I giorni in cui l'offerta vale, il trasporto e l'ordine minimo si possono scrivere
+sotto **Giorni, trasporto e ordine minimo**, comunque siano arrivati gli articoli.
+Di una risposta dell'intelligenza artificiale tagliata a metà la pagina dice che è
+tagliata: copiala tutta e incollala di nuovo.
 
 In tutti e due i casi la pagina mostra poi che cosa ha capito, con l'IVA già nei
 prezzi: confrontalo con il listino, perché l'offerta è firmata con il tuo nome.
@@ -229,12 +249,27 @@ attesa). Quando sul conto c'è meno di quanto fa l'ordine, il pulsante è **Ordi
 senza impegnare**: l'ordine è registrato e non si muove denaro; quando ce n'è
 abbastanza, premi **Ordina e impegna**. Dopo che il referente ha accettato il tuo
 impegno, **Ordina** cambia solo l'ordine: l'impegno resta, e può cambiarlo solo il
-referente. Se la tua richiesta diceva quanto, **Metti quello che avevo chiesto** lo
-scrive nel tuo ordine.
+referente. L'acquisto allora è sotto **Tocca a te** del referente, con un pulsante che
+mette a posto l'impegno.
 
-Se sei il referente, **Tutti gli ordini** somma quello che vogliono tutti, dice quanti
-cartoni sono e quanto manca al prossimo, e lo copia per il tuo messaggio al
-produttore. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
+Se la tua richiesta diceva quanto, le quantità sono già nei campi e l'acquisto ti
+aspetta sotto **Tocca a te**: un tocco ordina e impegna.
+
+L'acquisto dice che cosa chiede l'offerta per l'ordine intero (ordine minimo,
+cartoni, trasporto) contro quello che è ordinato finora, e se è raggiunto. A quello
+che paghi non si aggiunge niente: per dividere il trasporto mettetevi d'accordo e
+cambiate i vostri impegni. Di un'offerta passata l'ultimo giorno si dice che i suoi
+giorni sono passati, dove la scegli e nell'acquisto. Sotto una quantità in chili o
+litri di una cosa venduta a cartoni la pagina dice che parte di un cartone è.
+
+**Tutti gli ordini** somma quello che va chiesto al produttore, dice quanti cartoni
+sono e quanto manca al prossimo, e lo copia per il tuo messaggio al produttore. Si
+chiedono solo gli ordini coperti da un impegno accettato; chi resta fuori è nominato.
+Sotto ogni nome c'è che cosa prende, prima e dopo il pagamento, e **Copia chi prende
+cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
+
+Di un impegno che il referente ha restituito la pagina dice che è stato restituito:
+solo il referente può prenderne uno nuovo, perciò si chiede al referente.
 
 Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
 quando lo copre un impegno che hai accettato, o quando non costa niente, e la pagina
@@ -249,12 +284,14 @@ e quel membro non paga niente. Non si paga niente finché non è tutto sistemato
 se un impegno o un ordine cambia mentre stai per pagare: la pagina allora ti chiede di
 rileggerli.
 
-Sotto un produttore, un'offerta o una richiesta, e nella **Bacheca** in **Gruppo**,
-chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide nulla.
+Sotto un produttore, un'offerta o una richiesta chiunque può premere **Di' qualcosa
+in proposito**, e nella **Bacheca** in **Gruppo** trova **Scrivi a
+tutti**. Ciò che è scritto resta lì con il suo nome, e non decide nulla.
 
 ### Far entrare le persone
 
-1. Nella parte **Gruppo**, sotto **Membri**, premi **Invita qualcuno**. Se non hai ancora detto come ti chiami, scrivi **Il tuo
+1. Nella parte **Gruppo**, sotto **Membri** (o, finché nel gruppo ci sei solo tu, in
+   cima ad **Acquisti**, sotto **Invita gli altri**), premi **Invita qualcuno**. Se non hai ancora detto come ti chiami, scrivi **Il tuo
    nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche come si chiama il gruppo, se
    ha un nome. Il telefono propone i suoi modi di
    mandare il link; dove non può, il link viene copiato, oppure mostrato perché tu
@@ -297,6 +334,10 @@ responsabile. Se sei l'unico, prima nomina responsabile un membro: in **Gruppo**
 apri la sua riga sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
 **Proposte**. Poi dai a quella persona i tuoi contanti.
 
+Il messaggio dopo un pulsante che riguarda il denaro dice quanto e di chi, perché non
+sia preso per la risposta a un altro. Un messaggio che dice che una cosa è fatta
+sparisce al pulsante dopo, o da solo dopo un po'.
+
 ### Chi legge il gruppo
 
 Un gruppo lo leggono solo i suoi membri. A chi non lo è, o non lo è più, il server
@@ -305,11 +346,14 @@ legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
 proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
 [chi legge che cosa](design/program.md#who-reads-what)).
 
-Un nuovo membro legge tutto dall'inizio. Finché non firma qualcosa un membro diverso
-da voi due, la pagina dice, per cominciare: "Quello che vedi qui viene solo da Anna, finché qualcun
-altro non firma qualcosa.", e `group show` lo dice in inglese. Tutta la storia te
-l'ha data chi ti ha fatto entrare, e nessun altro l'ha ancora confermata. In un
-gruppo di due la frase resta.
+Un nuovo membro legge per prima cosa **Sei dentro**: il gruppo, e che cosa fare.
+Legge tutto dall'inizio. Finché non firma qualcosa un membro diverso da voi due, in
+**Soldi** c'è, chiuso, **Finora quello che vedi lo ha firmato solo Anna**, e
+`group show` lo dice in inglese. Tutta la storia te l'ha data chi ti ha fatto
+entrare, e nessun altro l'ha ancora confermata. In un gruppo di due resta.
+
+A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora
+sei responsabile**, finché non preme **Ho capito**.
 
 ### Che cosa si preme
 
@@ -578,8 +622,8 @@ Elenca i membri con i loro conti e i contanti che tiene ogni responsabile, la
 cassa comune, gli acquisti e le proposte aperte, le votazioni sui produttori,
 quello che è stato chiesto, le offerte, quello che è stato detto al gruppo, e le
 regole del gruppo. Dopo i
-comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
-130.50 in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
+comandi qui sopra, Bruno ha 30.00 € sul conto, Carla 70.50 €, Anna 30.00 €, e Anna tiene
+130.50 € in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
 lei che guarda.
 
 ### Che cosa ha mosso il denaro
@@ -711,7 +755,9 @@ $ reactivegas purchase orders spring-order
 ```
 
 Il programma calcola la somma e scrive il comando che la impegna: un ordine non
-muove denaro, l'impegno sì. Ordinare di nuovo sostituisce l'ordine, e `--none`
+muove denaro, l'impegno sì. `purchase orders` elenca che cosa vuole ogni membro, poi
+che cosa chiedere al produttore, che è solo quello coperto dagli impegni accettati, e
+nomina chi resta fuori. Ordinare di nuovo sostituisce l'ordine, e `--none`
 lo toglie; un impegno già fatto si cambia con `purchase change`. Il referente
 non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
 accettarle con `purchase take-orders spring-order`.
