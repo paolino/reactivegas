@@ -1093,7 +1093,7 @@ send a tried time seen payload = do
                 other -> Map.singleton who <$> believed (pure other)
     arriving _ _ = pure Map.empty
     unsigned = \case
-        Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.Unreadable stopped)))
+        Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.stoppedBy stopped)))
         Reading.Unwritten (Reading.Refused AppRefusal{refusalClass, refusalDetail}) -> told (Refused refusalClass refusalDetail)
         Reading.Unwritten (NoCopyFor who) -> "There is no key to give to " <> T.intercalate ", " who <> "."
         Reading.OutOfPlace -> "This group is there already."
@@ -1533,7 +1533,7 @@ sayElectionTime inForce rules
         when inForce . T.putStrLn $
             "If every admin goes silent, members have " <> time <> " to approve an election."
   where
-    chosenRules = settings 1 rules
+    chosenRules = settings Reading.moneyVersion rules
     -- the periods are longer than what the clocks may differ by, so this
     -- can be under a minute only when a time is given in seconds
     time = case spans (electionTime (Group.silence chosenRules) (Group.wait chosenRules)) of
@@ -1617,7 +1617,7 @@ create folder h0 rules = do
             toldOf m
         Left (Refused "notAMember" _) -> do
             moment <- now
-            (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
+            (digest, answer) <- send a [] moment Nothing (Genesis (settings Reading.moneyVersion rules))
             confirmed a digest answer >>= \case
                 Right _ -> pure ()
                 Left (Refused "notAllowed" detail) ->

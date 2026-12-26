@@ -448,11 +448,12 @@ parse = withObject "question" $ \o -> do
     notReadName = \case
         NotBelievable _ -> ownName GroupNotBelievable
         InClear -> ownName GroupOfBefore
+        EarlierTrial -> ownName TrialRules
         Unreadable (TooOld _ _) -> ownName NewerRules
         Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
         Unreadable (Broken _ _) -> ownName GroupNotBelievable
     unsigned = \case
-        Unwritten (Unread stopped) -> notRead (Unreadable stopped)
+        Unwritten (Unread stopped) -> notRead (stoppedBy stopped)
         Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
         Unwritten (NoCopyFor who) -> Trouble (ownName NoKeyFor) (T.intercalate ", " who)
         OutOfPlace -> Trouble (ownName NotAQuestion) "the group is there already, or not yet"

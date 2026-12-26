@@ -599,6 +599,7 @@ it =
       , notAQuestion: "Qualcosa non va in questa pagina. Ricaricala."
       , groupNotBelievable: "Quello che mostra il server non torna: non fidarti, e avvisa chi lo gestisce."
       , groupOfBefore: "Questo gruppo è stato creato da una versione precedente, che questa non legge."
+      , trialRules: "Questo gruppo è stato creato con una versione di prova precedente, e va ricominciato."
       , newerRules: "I responsabili hanno scelto regole del denaro più nuove, che questa pagina non ha. Ricaricala; se non basta, chiedi la versione nuova a chi gestisce il server."
       , noKeyYet: "Sei nel gruppo, ma la chiave che hai ricevuto non apre quello che c'è scritto. Lo leggerai quando un altro membro avrà firmato qualcosa."
       , noKeyFor: "Quello che scrive il gruppo non si può chiudere per uno dei membri, quindi non è stato firmato niente. Rileggi il gruppo."

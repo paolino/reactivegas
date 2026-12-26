@@ -12,6 +12,7 @@ is, and by every member alike.
 -}
 module Reactivegas.Reading (
     moneyProgram,
+    moneyVersion,
     fingerprint,
 
     -- * Reading
@@ -23,6 +24,7 @@ module Reactivegas.Reading (
     reasonName,
     seeGroup,
     Unreadable (..),
+    stoppedBy,
     unreadable,
 
     -- * What a member has seen
@@ -52,6 +54,7 @@ import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Set qualified as Set
+import Numeric.Natural (Natural)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Group (
@@ -93,13 +96,19 @@ import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), noMoney
 import Reactivegas.Rules (moneyRules)
 import Prelude hiding (head)
 
+{- | The version of the money's rules that groups are made with. The first was
+tried out before any release: nothing is read of a group made with it.
+-}
+moneyVersion :: Natural
+moneyVersion = 2
+
 -- | The versions of the money's rules this program has.
 moneyProgram :: Program Money
 moneyProgram =
     Program
         { start = noMoney
         , version = \case
-            1 -> Just moneyRules
+            n | n == moneyVersion -> Just moneyRules
             _ -> Nothing
         , print' = fingerprint
         }
@@ -190,12 +199,21 @@ data Unreadable
       NotBelievable ReplayError
     | -- | A group from before what members write was locked
       InClear
+    | -- | A group made with a version of the money's rules tried out before
+      EarlierTrial
     | Unreadable Stopped
+
+-- | Why a group cannot be shown, where reading it stops.
+stoppedBy :: Stopped -> Unreadable
+stoppedBy = \case
+    TooOld n _ | n < moneyVersion -> EarlierTrial
+    other -> Unreadable other
 
 unreadable :: Unreadable -> Text
 unreadable = \case
     NotBelievable e -> T.pack (show e)
     InClear -> "This group was made by an older version, which this one does not read."
+    EarlierTrial -> "This group was made with an earlier trial version, and has to be started again."
     Unreadable (TooOld n _) ->
         "The admins chose newer rules for the money (version "
             <> T.pack (show n)
@@ -209,11 +227,11 @@ seeGroup :: Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Un
 seeGroup me now kels group digest = do
     chain <- first NotBelievable (lineOf kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
-    reading <- first Unreadable (readChain moneyProgram me chain)
+    reading <- first stoppedBy (readChain moneyProgram me chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
     (latest, money) <-
-        maybe (Left (Unreadable (TooOld newest digest))) Right $
+        maybe (Left (stoppedBy (TooOld newest digest))) Right $
             readAt moneyProgram time reading
     pure
         Seen

@@ -385,17 +385,20 @@ def anything (s : State) : Chance Move := do
     , .openQuestion q kind, .cast q ballot, .renounce q
     , .openBound q .collective target ]))
 
+/-- The version of the money rules the program has. -/
+def moneyVersion : Nat := 2
+
 def rules : List ThresholdRule := [.atLeast 1 2, .moreThan 1 2, .atLeast 1 1]
 
 def configs : List Config :=
   rules.flatMap fun t =>
-    [⟨1000, 400, t, 1⟩, ⟨1500, 600, t, 1⟩, ⟨1000, 550, t, 1⟩]
+    [⟨1000, 400, t, moneyVersion⟩, ⟨1500, 600, t, moneyVersion⟩, ⟨1000, 550, t, moneyVersion⟩]
 
 /-- Changes to who is in the group and how it decides. -/
 def changes (g : KelGroups.Sovereign.Group) : List Move :=
   let admins := g.admins.map names
   let outsiders := everyone.filter (fun u => !g.members.contains (idOfName u))
-  let config := configs.getD (g.last % 9) ⟨1000, 400, .atLeast 1 2, 1⟩
+  let config := configs.getD (g.last % 9) ⟨1000, 400, .atLeast 1 2, moneyVersion⟩
   (admins.flatMap fun a =>
       outsiders.map (fun u => .group a (.add (idOfName u)))
       ++ g.members.flatMap (fun x =>
@@ -469,7 +472,7 @@ def history : Nat → List String → World → Chance (List Json)
 
 /-- The actions that found a group of four with three admins. -/
 def founding (wait : Nat) (rule : ThresholdRule) : List Move :=
-  [ .group "anna" (.genesis ⟨1000, wait, rule, 1⟩)
+  [ .group "anna" (.genesis ⟨1000, wait, rule, moneyVersion⟩)
   , .group "anna" (.add 2)
   , .group "anna" (.propose (.grant 2)), .group "anna" (.approve 2)
   , .group "anna" (.add 3)
@@ -690,7 +693,7 @@ def directed : List Directed :=
         , (1, .group "bruno" (.approve 11))
         , (1, .group "carla" (.approve 11))
         , (1, .money "dora" (.cast "q" .assent))
-        , (1, .group "anna" (.propose (.configure ⟨1000, 400, .atLeast 1 2, 1⟩)))
+        , (1, .group "anna" (.propose (.configure ⟨1000, 400, .atLeast 1 2, moneyVersion⟩)))
         , (1, .group "bruno" (.approve 15))
         , (1, .group "carla" (.approve 15))
         , (1, .money "anna" (.grantPermission 0)) ] }
@@ -741,7 +744,7 @@ def directed : List Directed :=
           ++ returnDecides "u" (.backdonation 3) .assent }
   , { shows := "a changed wait times the next decision"
     , moves :=
-        [ (1, .group "anna" (.propose (.configure ⟨1000, 500, .atLeast 1 2, 1⟩)))
+        [ (1, .group "anna" (.propose (.configure ⟨1000, 500, .atLeast 1 2, moneyVersion⟩)))
         , (1, .group "bruno" (.approve 8))
         , (1, .group "carla" (.approve 8))
         , (800, .group "anna" .present)
@@ -819,7 +822,7 @@ def directed : List Directed :=
         [ (1, .group "anna" (.propose (.grant 4)))
         , (1, .group "bruno" (.approve 8))
         , (1, .group "carla" (.approve 8))
-        , (1, .group "anna" (.propose (.configure ⟨500, 400, .moreThan 1 2, 1⟩)))
+        , (1, .group "anna" (.propose (.configure ⟨500, 400, .moreThan 1 2, moneyVersion⟩)))
         , (1, .group "bruno" (.approve 11))
         , (498, .group "dora" (.approve 11)) ] }
   , { shows := "a silent admin who is removed loses the yes they gave"

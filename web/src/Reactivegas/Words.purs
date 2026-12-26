@@ -632,6 +632,7 @@ type Refusals =
   , notAQuestion :: String
   , groupNotBelievable :: String
   , groupOfBefore :: String
+  , trialRules :: String
   , newerRules :: String
   , noKeyYet :: String
   , noKeyFor :: String

@@ -49,6 +49,7 @@ data Own
     | WrongKeys
     | WrongPassword
     | GroupOfBefore
+    | TrialRules
     | NewerRules
     | NoKeyYet
     | NoKeyFor
@@ -189,6 +190,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         WrongKeys -> "The keys kept here are not the ones in use: you replaced them elsewhere. Bring the new ones here, from a file or from the copy on the server."
         WrongPassword -> "This does not open: the password is another one, or the content is damaged."
         GroupOfBefore -> "This group was made by an older version, which this one does not read."
+        TrialRules -> "This group was made with an earlier trial version, and has to be started again."
         NewerRules -> "The admins chose newer rules for the money, which are not in this program. Get the newer one."
         NoKeyYet -> "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
         NoKeyFor -> "What the group writes cannot be locked for one of its members, so nothing was signed. Look at the group again, and tell the others."

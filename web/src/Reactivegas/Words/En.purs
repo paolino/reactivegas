@@ -598,6 +598,7 @@ en =
       , notAQuestion: "Something is wrong with this page. Reload it."
       , groupNotBelievable: "What the server shows does not hold together: do not trust it, and tell whoever runs the server."
       , groupOfBefore: "This group was made by an older version, which this one does not read."
+      , trialRules: "This group was made with an earlier trial version, and has to be started again."
       , newerRules: "The admins chose newer rules for the money, which this page does not have. Reload it; if that is not enough, ask whoever runs the server for the newer version."
       , noKeyYet: "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
       , noKeyFor: "What the group writes cannot be locked for one of its members, so nothing was signed. Read the group again."

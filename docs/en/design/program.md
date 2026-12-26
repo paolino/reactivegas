@@ -198,7 +198,9 @@ signed until the person goes on (see
 reading, or one from a new browser or computer, has nothing to compare with.
 
 A group made by a version from before the money was locked is not read: its
-server file is not opened, and the group has to start again.
+server file is not opened, and the group has to start again. A group made with
+the first version of the money rules, the one tried out before any release, is
+not read either: the program says so, and the group is started again.
 
 ## A purchase
 
