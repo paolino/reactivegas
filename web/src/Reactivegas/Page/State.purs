@@ -77,7 +77,7 @@ import Reactivegas.Invitation (Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Target, departure, learned, readAmount, said)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Target, departure, learned, readAmount, cameAs)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -394,11 +394,15 @@ learnNames l = do
     H.modify_ _ { names = next }
     keep "names" (encodeJson next)
 
--- | Call somebody as they said they are called, until they or this reader say
--- | another name.
+-- | Call somebody as they were called when they came, until they or this reader
+-- | say another name. Who is already here by that name is told apart.
 heard :: forall o m. MonadAff m => String -> String -> Handler o m
 heard i name = do
-  H.modify_ \s -> s { names = said i name s.names }
+  H.modify_ \s ->
+    let
+      names = cameAs i name s.names
+    in
+      s { names = maybe names (\l -> learned l.group l.view names) s.loaded }
   H.gets _.names >>= keep "names" <<< encodeJson
 
 -- | A person reads their own identifiers as "me".

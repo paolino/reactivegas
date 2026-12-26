@@ -148,14 +148,15 @@ it cannot show the group yet, such as while you wait to be added, **Read again**
 looks at once.
 
 Say once what you are called: in **You**, under **What you are called**, write your
-name and press **Tell the group**. Everybody in the group then sees you by it. Until
-you do, the others see the first letters of your identifier. You can change it when
-you like, in the same place. An admin says what the group is called in the same way,
+name and press **Tell the group**. If you gave a name when you asked to join, it is
+already written there, and stays at the top of every part until you say it. Everybody
+in the group then sees you by it. Until you do, the others see the first letters of
+your identifier. You can change it when you like, in **You**. An admin says what the group is called in the same way,
 under **This group** in **Group**.
 
 Everybody writes their own name and nobody checks it, so a name proves nothing about
-who somebody is. Two people who write the same name are shown with the first letters
-of their identifiers after it. If you would rather see somebody by a name of your
+who somebody is. Two people who go by the same name are shown with the first letters
+of their identifiers after it, and an admin is told before adding a second one. If you would rather see somebody by a name of your
 own, press their line under **Members**, write it and press **Save**: only you see
 it, and it stays whatever they call themselves later. Who is not an admin can do the
 same with the name of the group, under **This group**.

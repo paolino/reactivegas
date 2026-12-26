@@ -152,14 +152,16 @@ dito, e avvisa se il server non risponde. Dove non può ancora mostrare il grupp
 per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
 
 Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
-e premi **Dillo al gruppo**. Da lì tutti nel gruppo ti vedono con quel nome. Finché
-non lo fai, gli altri vedono le prime lettere del tuo identificativo. Puoi cambiarlo
-quando vuoi, nello stesso posto. Un responsabile dice allo stesso modo come si chiama
+e premi **Dillo al gruppo**. Se hai dato un nome quando hai chiesto di entrare, è già
+scritto, e resta in cima a ogni parte finché non lo dici. Da lì tutti nel gruppo ti
+vedono con quel nome. Finché non lo fai, gli altri vedono le prime lettere del tuo
+identificativo. Puoi cambiarlo quando vuoi, in **Tu**. Un responsabile dice allo stesso modo come si chiama
 il gruppo, sotto **Questo gruppo** in **Gruppo**.
 
 Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
-una persona. Due persone che scrivono lo stesso nome compaiono con le prime lettere
-del loro identificativo subito dopo. Se preferisci vedere qualcuno con un nome tuo,
+una persona. Due persone con lo stesso nome compaiono con le prime lettere del loro
+identificativo subito dopo, e chi è responsabile viene avvisato prima di aggiungere
+la seconda. Se preferisci vedere qualcuno con un nome tuo,
 premi la sua riga sotto **Membri**, scrivilo e premi **Salva**: lo vedi solo tu, e
 resta comunque si chiami dopo. Chi non è responsabile può fare lo stesso con il nome
 del gruppo, sotto **Questo gruppo**.

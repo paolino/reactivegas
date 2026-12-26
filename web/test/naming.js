@@ -19,7 +19,7 @@ async (page, people, T) => {
   const members = (w) => card(w, T.members.title).locator("details .who");
   const sees = (w, name) => members(w).getByText(name, { exact: true }).first().waitFor();
   const tell = async (w, name) => {
-    await w.p.locator("input[name=call-me]").fill(name);
+    await w.p.locator("input[name=own-name]").fill(name);
     await press(w, T.called.title, T.called.save);
   };
   const waits = (w) => w.p.locator(".needs").filter({ has: w.p.getByRole("heading", { name: T.called.title, exact: true }) }).count();
@@ -80,13 +80,20 @@ async (page, people, T) => {
     await tell(carla, " maria");
     await again(bruno);
     const names = (await members(bruno).allInnerTexts()).filter((n) => /^maria/i.test(n));
-    check(names.length === 2 && names.every((n) => /^maria .{6}$/i.test(n)), names.join(", "));
+    check(names.length === 2 && names.every((n) => /^maria \(.{6}\)$/i.test(n)), names.join(", "));
+  });
+  await must("somebody passes for another by copying how the name is shown", async () => {
+    const shown = `Maria (${anna.id.slice(0, 6)})`;
+    await tell(carla, shown);
+    await again(bruno);
+    const names = await members(bruno).allInnerTexts();
+    check(names.filter((n) => n === shown).length === 0 && names.filter((n) => n.startsWith(shown + " (")).length === 1, names.join(", "));
   });
   await must("somebody called like the reader is taken for them", async () => {
     await tell(carla, T.code === "it" ? "Io" : "Me");
     await again(bruno);
     const names = await members(bruno).allInnerTexts();
-    check(names.some((n) => /^(io|me) .{6}$/i.test(n)), names.join(", "));
+    check(names.some((n) => /^(io|me) \(.{6}\)$/i.test(n)), names.join(", "));
   });
 
   // An admin says what the group is called: it is at the top of every page

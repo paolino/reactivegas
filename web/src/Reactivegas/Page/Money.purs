@@ -24,10 +24,10 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, isAdmin, readAmount, share, showAmount)
+import Reactivegas.Model (at, called, isAdmin, readAmount, share, showAmount, seenBy)
 import Reactivegas.Page.Html (Card, Html, amountButton, button, card, cls, field, instead, note, offered, reading, row, slot, typed)
 import Reactivegas.Page.Purchases (voting)
-import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown)
+import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
 import Reactivegas.Still as Still
 import Reactivegas.Words (Words)
@@ -176,7 +176,8 @@ collect from shown = do
     Nothing -> complain _.problem.amount
     Just v -> do
       st <- H.get
-      let still = Still.holds (called st.names) from shown
+      reader <- inView <#> maybe "" _.identity
+      let still = Still.holds (called (seenBy reader st.names)) from shown
       if v > shown then fresh \l -> case still l.view of
         Just why -> complain why
         Nothing -> H.modify_ _ { overdrawn = Just { from, amount: v, held: shown } }
@@ -186,7 +187,8 @@ collect from shown = do
 
 collectAnyway :: forall o m. MonadAff m => Overdrawn -> Handler o m
 collectAnyway over = do
-  names <- H.gets _.names
+  reader <- inView <#> maybe "" _.identity
+  names <- H.gets (seenBy reader <<< _.names)
   H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "cash" s.inputs }
   signShown (Still.holds (called names) over.from over.held) _.done.collected (handedOver over.from over.amount)
 

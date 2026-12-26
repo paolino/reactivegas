@@ -90,7 +90,7 @@ yourOrder c p b offer =
     Right _ -> case cost, Object.lookup me p.accepted of
       Nothing, _ -> [ row [ strong st (Order p true) w.supply.order ] ]
       Just cents, Just taken ->
-        (if taken == cents then [] else [ note (w.supply.acceptedAlready (name b.buyer) (w.amount taken)) ])
+        (if taken == cents then [] else [ note (if b.buyer == me then w.supply.acceptedYourOwn (w.amount taken) else w.supply.acceptedAlready (name b.buyer) (w.amount taken)) ])
           <> (if changed then [ row [ strong st (Order p false) w.supply.order ] ] else [])
       Just cents, Nothing
         | v.money.stalled || cents == 0.0 -> if changed then [ row [ strong st (Order p false) w.supply.order ] ] else []

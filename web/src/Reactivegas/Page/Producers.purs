@@ -17,7 +17,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Data.Tuple (Tuple(..))
 import Reactivegas.Model (Producer)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, field, longField, note, row, slot, strong, typed, voters)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, field, longField, note, row, slot, strong, typed, listed)
 import Reactivegas.Page.Offers (offerRow, writeOffer)
 import Reactivegas.Page.Parts (undecided)
 import Reactivegas.Page.State (Action(..), money)
@@ -29,11 +29,11 @@ voteCard c p = card p.producer $ maybe []
   ( \vote ->
       [ HH.p_ [ HH.text (if p.listed then w.supply.voteToRemove else w.supply.voteToList) ]
       , slot (if p.about == "" then [] else [ HH.p_ [ HH.text p.about ] ])
-      , note (w.vote.tally (voters c vote.yes) (voters c vote.no))
+      , note (w.vote.tally (listed c vote.yes) (listed c vote.no))
       , slot $ maybe []
           ( \lacks ->
               (if lacks.missing > 0 then [ note (w.supply.missing lacks.missing) ] else [])
-                <> (if Array.null lacks.toVote then [] else [ note (w.supply.toVote (voters c lacks.toVote)) ])
+                <> (if Array.null lacks.toVote then [] else [ note (w.supply.toVote (listed c lacks.toVote)) ])
           )
           (Object.lookup p.producer c.view.producerVotes)
       , slot

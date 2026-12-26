@@ -533,8 +533,11 @@ an event is either one of the money or one of these.
   (`lean:Reactivegas.Supply.offer_found_as_written`), and buying by it does not use it up
   (`lean:Reactivegas.Supply.offer_used_again`). What a member says is kept as said
   and does nothing else (`lean:Reactivegas.Supply.saying_only_says`).
-- A member is called what they said last, and nobody else can say it for them
-  (`lean:Reactivegas.Supply.called_as_they_say`); only an admin says what the group is
+- Every member can say what they are called, whatever the others are called
+  (`lean:Reactivegas.Supply.can_be_called`): what they said last counts, and nobody else
+  can say it for them (`lean:Reactivegas.Supply.called_as_they_say`). Whoever has left
+  keeps the name in the history (`lean:Reactivegas.Supply.gone_keep_their_name`). Only an
+  admin says what the group is
   called (`lean:Reactivegas.Supply.group_called_by_admins`); and a name changes nothing
   but the name (`lean:Reactivegas.Supply.calling_only_calls`). It proves nothing about who
   somebody is: whoever shows names shows two alike with the first letters of their

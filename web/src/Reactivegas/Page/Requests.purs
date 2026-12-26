@@ -17,7 +17,7 @@ import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
 import Reactivegas.Model (Line, Offering, Request, offerOf)
-import Reactivegas.Page.Html (Card, Html, button, card, field, folded, longField, note, pick, row, slot, strong, typed)
+import Reactivegas.Page.Html (Card, Html, button, card, field, folded, longField, note, pick, row, slot, strong, them, typed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), money)
@@ -27,7 +27,7 @@ import Reactivegas.Supply (bare, quantity)
 -- | One request nobody has opened a purchase for.
 requestCard :: forall m. Card -> Request -> Html m
 requestCard c r = card r.request
-  [ note (w.supply.requestOf (name r.asker) r.producer)
+  [ note (w.supply.requestOf (them c r.asker) r.producer)
   , slot (if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ])
   , slot (map (offerRow c) (Array.fromFoldable offer))
   , note (w.supply.alsoWant (Array.length r.wishes))

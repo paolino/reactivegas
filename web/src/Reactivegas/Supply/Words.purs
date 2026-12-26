@@ -140,6 +140,7 @@ type Words =
   , noOrder :: String
   , short :: String -> String -> String
   , acceptedAlready :: String -> String -> String
+  , acceptedYourOwn :: String -> String
   , overview :: String
   , nobodyOrdered :: String
   , whoOrdered :: String -> String -> String
@@ -246,7 +247,7 @@ en =
   , requests: "What members ask for"
   , requestsExplain: "Need something? Ask for it. Others join, and an admin can open the purchase."
   , noRequests: "Nobody is asking for anything now."
-  , requestOf: \name producer -> name <> " asks for it from " <> producer <> "."
+  , requestOf: \name producer -> "Asked for by " <> name <> ", from " <> producer <> "."
   , alsoWant: \n -> if n == 1 then "One member wants it." else show n <> " members want it."
   , requestTaken: \name purchase -> name <> " opened the purchase " <> purchase <> " for it."
   , askFor: "Ask for something"
@@ -295,6 +296,7 @@ en =
   , orderedPledged: \amount -> "Your order is recorded, and " <> amount <> " are pledged."
   , noOrder: "Your order is taken away."
   , short: \has needs -> "Your account has " <> has <> ", and this comes to " <> needs <> ". You can order now, and pledge when there is enough."
+  , acceptedYourOwn: \amount -> "Your own pledge of " <> amount <> " is accepted already: change it above, among the accepted ones."
   , acceptedAlready: \buyer amount -> buyer <> " accepted your pledge of " <> amount <> " already: only they can change it."
   , overview: "All the orders"
   , nobodyOrdered: "Nobody has ordered yet."
@@ -401,7 +403,7 @@ it =
   , requests: "Cosa chiedono i membri"
   , requestsExplain: "Ti serve qualcosa? Chiedilo. Gli altri si uniscono, e un responsabile può aprire l'acquisto."
   , noRequests: "Adesso nessuno chiede niente."
-  , requestOf: \name producer -> "Lo chiede " <> name <> ", da " <> producer <> "."
+  , requestOf: \name producer -> "Richiesta fatta da " <> name <> ", a " <> producer <> "."
   , alsoWant: \n -> if n == 1 then "Lo vuole una persona." else "Lo vogliono in " <> show n <> "."
   , requestTaken: \name purchase -> name <> " ha aperto l'acquisto " <> purchase <> "."
   , askFor: "Chiedi qualcosa"
@@ -450,6 +452,7 @@ it =
   , orderedPledged: \amount -> "Il tuo ordine è registrato, con " <> amount <> " impegnati."
   , noOrder: "Il tuo ordine è tolto."
   , short: \has needs -> "Sul tuo conto ci sono " <> has <> ", e questo fa " <> needs <> ". Puoi ordinare adesso e impegnare quando bastano."
+  , acceptedYourOwn: \amount -> "Il tuo impegno di " <> amount <> " è già accettato: cambialo qui sopra, fra quelli accettati."
   , acceptedAlready: \buyer amount -> buyer <> " ha già accettato il tuo impegno di " <> amount <> ": può cambiarlo solo il referente."
   , overview: "Tutti gli ordini"
   , nobodyOrdered: "Ancora nessuno ha ordinato."

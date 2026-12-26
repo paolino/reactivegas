@@ -113,7 +113,7 @@ async (page, people, T) => {
   same(await over.count(), await card(anna, T.past.overTitle).locator("li").count(), "the same purchases over");
   await card(anna, T.fund.title).locator("summary", { hasText: T.past.fundTitle }).click();
   same(await lines(anna, T.fund.title, ".amount"), [1000, 700].map(signed), "the common fund's amounts");
-  same((await lines(anna, T.fund.title, ".what")), [T.past.accountOfRemoved("carla"), T.past.donation("me")], "what moved the common fund");
+  same((await lines(anna, T.fund.title, ".what")), [T.past.accountOfRemoved("carla"), T.past.donation(T.you.them)], "what moved the common fund");
   await narrow(anna);
 
   if (problems.length) throw new Error(JSON.stringify(problems));

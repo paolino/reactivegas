@@ -479,6 +479,18 @@ theorem lookup_once_gone (l : List (Key × Name)) (key : Key) :
   intro p _ other same
   exact other (by simpa using same.symm)
 
+/-- Every member can say what they are called, whatever the others are called, and
+it is what everybody then reads. -/
+theorem can_be_called {view : GroupView} (s : State) {signer : Key} {name : Name}
+    (member : GroupView.isMember signer view = true) (said : name ≠ "") :
+    ∃ s', step view s signer (.callMe name) = some s' ∧ s'.called.lookup signer = some name := by
+  refine ⟨{ s with called := s.called.filter (·.1 != signer) ++ [(signer, name)] }, ?_, ?_⟩
+  · simp [step, member, said]
+  · simp [List.lookup_append, lookup_once_gone]
+
+/-- Whoever has left keeps the name in the history of what they did. -/
+theorem gone_keep_their_name (key : Key) (s : State) : (without key s).called = s.called := rfl
+
 /-- What a member is called is what they said last, and nobody else says it. -/
 theorem called_as_they_say {view : GroupView} {s s' : State} {signer : Key} {event : Event}
     (h : step view s signer event = some s') (key : Key) (moved : s'.called.lookup key ≠ s.called.lookup key) :

@@ -55,12 +55,15 @@ type Over =
   }
 
 -- | How this reader reads: their language, amounts and names as the page
--- | writes them.
+-- | writes them, and who they are. `them` is the name as it stands after a
+-- | word such as "by", where the reader is not named.
 type Reading =
   { code :: String
   , words :: Words
   , amount :: Number -> String
   , name :: String -> String
+  , them :: String -> String
+  , reader :: String
   -- | whom something was bought from, said
   , from :: String -> String
   }
@@ -118,16 +121,19 @@ happened r m = case m.what of
     Just "notAdmin" -> w.cancelledNotAdmin purchase
     _ -> w.cancelledBy purchase by
   "cashTaken" -> case m.why of
-    Just "left" -> w.cashOfGone who
-    Just "removed" -> w.cashOfRemoved who
-    _ -> w.cashOfNotAdmin who
-  "accountToFund" -> (if m.why == Just "removed" then w.accountOfRemoved else w.accountOfGone) who
+    Just "left" -> about w.cashOfGoneYou w.cashOfGone
+    Just "removed" -> about w.cashOfRemovedYou w.cashOfRemoved
+    _ -> about w.cashOfNotAdminYou w.cashOfNotAdmin
+  "accountToFund" ->
+    if m.why == Just "removed" then about w.accountOfRemovedYou w.accountOfRemoved
+    else about w.accountOfGoneYou w.accountOfGone
   other -> other
   where
   w = r.words
-  by = r.name (fromMaybe "" m.by)
+  by = r.them (fromMaybe "" m.by)
   purchase = fromMaybe "" m.purchase
-  who = r.name (fromMaybe "" m.who)
+  -- what is said of somebody, to them or of them
+  about you they = if m.who == Just r.reader then you else they (r.name (fromMaybe "" m.who))
 
 -- | The card of the reader's own account.
 movements :: forall w i. Reading -> String -> Array Movement -> HH.HTML w i
@@ -164,16 +170,17 @@ purchasesOver r all = card w.overTitle
   ended o =
     let
       day = dayImpl r.code o.time
-      buyer = r.name o.buyer
+      buyer = r.them o.buyer
+      about you they = if o.buyer == r.reader then you else they (r.name o.buyer)
     in
       case o.why of
         Nothing -> w.paid buyer (r.amount (sum (map _.amount o.shares))) day
         Just why -> w.cancelled buyer
           ( case why of
               "vote" -> w.byVote
-              "left" -> w.whenLeft buyer
-              "removed" -> w.whenRemoved buyer
-              "notAdmin" -> w.whenNotAdmin buyer
-              _ -> w.byBuyer (r.name (fromMaybe "" o.by))
+              "left" -> about w.whenLeftYou w.whenLeft
+              "removed" -> about w.whenRemovedYou w.whenRemoved
+              "notAdmin" -> about w.whenNotAdminYou w.whenNotAdmin
+              _ -> w.byBuyer (r.them (fromMaybe "" o.by))
           )
           day

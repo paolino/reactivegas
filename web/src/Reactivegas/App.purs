@@ -1,5 +1,10 @@
 -- | The page: one's groups on this server, and the one in view.
-module Reactivegas.App (app) where
+module Reactivegas.App
+  ( app
+  -- what the page's unit checks draw, without a browser
+  , blank
+  , groupPage
+  ) where
 
 import Prelude
 
@@ -47,7 +52,8 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
 import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, money, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
-import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, saysCalled)
+
+import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
@@ -55,44 +61,48 @@ import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, request, (>>>=))
 import Reactivegas.Words (refused)
 
+-- | The page before it has read anything.
+blank :: State
+blank =
+  { server: ""
+  , home: { secrets: [], entries: [], filed: [], copied: [] }
+  , names: Object.empty
+  , group: Nothing
+  , loaded: Nothing
+  , signed: Nothing
+  , unanswered: false
+  , part: Purchases
+  , outside: false
+  , untaken: Nothing
+  , readBefore: Nothing
+  , moving: Nothing
+  , permission: Nothing
+  , standings: Object.empty
+  , adding: Nothing
+  , joining: Nothing
+  , asked: Nothing
+  , shown: Nothing
+  , overdrawn: Nothing
+  , words: speaking "en"
+  , trouble: Nothing
+  , leaving: Nothing
+  , electionTime: Nothing
+  , said: Nothing
+  , founding: Nothing
+  , copied: Nothing
+  , busy: false
+  , uncopied: false
+  , inputs: Object.empty
+  , chosen: Nothing
+  , chosenGroup: Nothing
+  , drafts: Object.empty
+  , costs: Object.empty
+  , forAi: Nothing
+  }
+
 app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
-  { initialState: const
-      { server: ""
-      , home: { secrets: [], entries: [], filed: [], copied: [] }
-      , names: Object.empty
-      , group: Nothing
-      , loaded: Nothing
-      , signed: Nothing
-      , unanswered: false
-      , part: Purchases
-      , outside: false
-      , untaken: Nothing
-      , readBefore: Nothing
-      , moving: Nothing
-      , permission: Nothing
-      , standings: Object.empty
-      , adding: Nothing
-      , joining: Nothing
-      , asked: Nothing
-      , shown: Nothing
-      , overdrawn: Nothing
-      , words: speaking "en"
-      , trouble: Nothing
-      , leaving: Nothing
-      , electionTime: Nothing
-      , said: Nothing
-      , founding: Nothing
-      , copied: Nothing
-      , busy: false
-      , uncopied: false
-      , inputs: Object.empty
-      , chosen: Nothing
-      , chosenGroup: Nothing
-      , drafts: Object.empty
-      , costs: Object.empty
-      , forAi: Nothing
-      }
+  { initialState: const blank
   , render
   , eval: H.mkEval H.defaultEval { handleAction = handleAction, initialize = Just Start }
   }
@@ -540,7 +550,7 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   -- who came by an invitation has no file of a group to start it from
   invited = isJust st.joining
   -- and who opened the request of somebody else is not invited by it
-  asker = askerCard st { members: [], admin: false }
+  asker = askerCard st { members: [], namesakes: const [], admin: false }
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
 
 -- | Who is a member of the group in view under two identifiers is told, with
@@ -589,7 +599,7 @@ groupView st g = case st.untaken, st.loaded of
   known = maybe []
     (\e -> [ note (w.moved.knownAt e.server), row [ thereLink w e.server e.group ] ])
     (Array.find (\e -> e.group == g && e.server /= st.server) st.home.entries)
-  asker = askerCard st { members: [], admin: false }
+  asker = askerCard st { members: [], namesakes: const [], admin: false }
   read =
     case Home.entryOf st.server g st.home, st.loaded of
       Nothing, _ ->
@@ -799,12 +809,13 @@ letter st me address = card w.letter.title $
     )
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
-groupPage st reader l =
+groupPage kept reader l =
   [ HK.div_ $
       maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
+        <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
         <> map (\p -> Tuple (Parts.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Parts.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
           [ Purchases, Producers, Money, Group, You ]
   , Parts.bar w st.part (\p -> Parts.waiting v me p + if p == Group && asks then 1 else 0) GoTo
@@ -850,7 +861,7 @@ groupPage st reader l =
         <> [ Tuple "movements" (Past.movements (reading c) reader v.movements) ]
     Group ->
       needing
-        ( (if isNothing v.movedTo then map (Tuple "asker" <<< boxed true) (askerCard st { members: v.members, admin }) else [])
+        ( (if isNothing v.movedTo then map (Tuple "asker" <<< boxed true) (askerCard st { members: v.members, namesakes: namesakes v st.names, admin }) else [])
             <> (if Parts.absent v me then [ Tuple "absent" (boxed true absentCard) ] else [])
             <> (if deciding then [ Tuple "proposals" (boxed deciding (decisionsCard c)) ] else [])
         )
@@ -860,7 +871,7 @@ groupPage st reader l =
         <> [ Tuple "said" (card w.supply.saidGroup (statements c { t: "group", name: Nothing })) ]
         <> [ Tuple "rules" (Settings.rulesCard st v (admin && isNothing v.movedTo)), Tuple "group" groupCard ]
     You ->
-      needing (if waits You then [ Tuple "called" (boxed true calledCard) ] else [])
+      needing (if waits You && not askedByName then [ Tuple "called" (boxed true calledCard) ] else [])
         <> (if waits You || me == "" then [] else [ Tuple "called" (boxed false calledCard) ])
         <>
       [ Tuple "identity" (yourIdentity st)
@@ -873,11 +884,14 @@ groupPage st reader l =
   -- always in a box, so that a card which starts or stops waiting is the same
   boxed yes one = HH.div [ cls (if yes then "needs" else "") ] [ one ]
   waits p = Parts.waiting v me p > 0
+  -- they gave a name when they asked to join, and the group has not heard it
+  askedByName = waits You && isJust (st.joining >>= _.who)
   deciding = Parts.deciding v me > 0
   needing cards =
     if Array.null cards then [ Tuple "needs" (slot []) ]
     else [ Tuple "needs" (HH.h2 [ cls "part" ] [ HH.text w.parts.needsYou ]) ] <> cards
 
+  st = kept { names = seenBy reader kept.names }
   v = l.view
   w = st.words
   name = called st.names
@@ -926,8 +940,8 @@ groupPage st reader l =
         Just now -> HH.p_ [ HH.text (w.called.now now) ]
         Nothing -> note (w.called.letters (String.take 10 me))
     , row
-        [ field st "call-me" w.called.name
-        , (if waits You then strong else button) st (SignName "call-me" _.done.called "callMe") w.called.save
+        [ field st "own-name" w.called.name
+        , (if waits You then strong else button) st (SignName "own-name" _.done.called "callMe") w.called.save
         ]
     , note w.called.proves
     ]

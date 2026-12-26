@@ -211,6 +211,39 @@ async (page, people, T) => {
     await rows(bruno).filter({ hasText: "Anna" }).waitFor(short);
   });
 
+  // The name he asked with is offered to be said on whichever part he opens,
+  // also after the page is loaded again
+  const offered = card(bruno, T.called.title).locator("input[name=own-name]");
+  await must("who joined is not offered to say the name they asked with", async () => {
+    for (const part of [T.parts.group, T.parts.purchases]) {
+      await go(bruno, part);
+      check((await offered.inputValue(short)) === "Bruno", "it is written: " + (await offered.inputValue()));
+    }
+    await again(bruno);
+    check((await offered.inputValue(short)) === "Bruno", "loaded again, it is written: " + (await offered.inputValue()));
+  });
+
+  // Another comes by the same name: the admin is told of the first before
+  // adding, and then no list calls the two alike
+  const same = await visitor("same", "about:blank");
+  await phone(same);
+  await same.p.goto(invitation);
+  await same.p.locator("input[name=your-name]").fill("bruno ");
+  await same.p.getByRole("button", { name: T.invite.askOne("Anna"), exact: true }).click();
+  await idle(same);
+  await must("two who came by one name look the same to the admin", async () => {
+    await tap(anna, await passed(same));
+    await card(anna, T.adding.who).getByText(T.invite.namesake("bruno")(brunoId)).waitFor(short);
+    await press(anna, T.adding.who, T.adding.add);
+    await said(anna, T.done.added);
+    const called = (await rows(anna).locator(".who").allInnerTexts()).filter((n) => /bruno/i.test(n));
+    check(called.length === 2 && called.every((n) => /^bruno \(.{6,}\)$/i.test(n)) && called[0].toLowerCase() !== called[1].toLowerCase(), "the members are " + called.join(", "));
+    await go(anna, T.parts.money);
+    const choice = (await anna.p.locator("select[name=cash-member] option").allInnerTexts()).filter((n) => /bruno/i.test(n));
+    check(choice.length === 2 && choice[0].toLowerCase() !== choice[1].toLowerCase(), "cash is recorded for " + choice.join(", "));
+    await go(anna, T.parts.group);
+  });
+
   // A name already kept is not changed, nothing is kept for who is no member,
   // and who is in already keeps what they had
   const names = (w) => w.p.evaluate(() => JSON.parse(localStorage.getItem("names") ?? "{}"));

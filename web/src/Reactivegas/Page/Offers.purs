@@ -32,7 +32,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Good, Line, Offered, Offering, Terms, readAmount)
-import Reactivegas.Page.Html (Card, Html, button, cls, field, folded, longField, note, pick, row, slot, strong, typed)
+import Reactivegas.Page.Html (Card, Html, button, cls, field, folded, longField, note, pick, row, slot, strong, them, typed)
 import Reactivegas.Page.State (Action(..), Handler, complain, input, signWritten)
 import Reactivegas.Past (dayOver)
 import Reactivegas.Page.Statements (statements)
@@ -45,13 +45,12 @@ import Reactivegas.Words (Words)
 -- | An offer to read: who wrote it down, how long it holds, what is in it.
 offerRow :: forall m. Card -> Offering -> Html m
 offerRow c o = folded o.offer $
-  [ note (w.supply.offerBy (name o.author) <> validity w o) ]
+  [ note (w.supply.offerBy (them c o.author) <> validity w o) ]
     <> (if o.note == "" then [] else [ HH.p_ [ HH.text o.note ] ])
     <> termsOf w o.terms
     <> [ folded (w.supply.goods (Array.length o.goods)) [ goodsList w o.goods ] ]
     <> statements c { t: "offer", name: Just o.offer }
   where
-  { name } = c
   w = c.words
 
 validity :: forall r. Words -> { from :: Maybe String, until :: Maybe String | r } -> String

@@ -14,7 +14,7 @@ import Data.Maybe (Maybe(..), isJust, maybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (Change, departure, isAdmin)
-import Reactivegas.Page.Html (Card, Html, card, cls, note, row, strong, voters)
+import Reactivegas.Page.Html (Card, Html, card, cls, note, row, strong, them, voters)
 import Reactivegas.Page.State (Action(..))
 import Reactivegas.Tell as Tell
 
@@ -30,9 +30,9 @@ decisionsCard c = card w.proposals.title $
             waiting = Array.delete me p.awaited
           in
             HH.div [ cls "proposal" ] $
-              [ HH.p_ [ HH.text (Tell.change w st.names p.change) ]
+              [ HH.p_ [ HH.text (Tell.change w st.names reader p.change) ]
               , note
-                  ( w.proposals.by (name p.proposer) (voters c p.approvals)
+                  ( w.proposals.by (them c p.proposer) (voters c p.approvals)
                       <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
                   )
               ]
@@ -144,18 +144,19 @@ pledgesOf c x =
 -- | The actions the group's rules did not count, with who signed them and why.
 notCountedCard :: forall m. Card -> Html m
 notCountedCard c = card w.unproven.title $
-  [ note w.unproven.explain ] <> map
-    ( \n -> HH.p_
-        [ HH.text
-            ( w.unproven.signed (name n.by) (Tell.duration w (v.time - n.time)) case n.why of
-                "sawOther" -> w.unproven.sawOther
-                "notReadable" -> w.unproven.notReadable
-                _ -> w.unproven.againstTheRules
-            )
-        ]
+  [ note (if Array.all (\n -> n.by == reader) v.notCounted then w.unproven.explainYou else w.unproven.explain) ] <> map
+    ( \n ->
+        let
+          ago = Tell.duration w (v.time - n.time)
+          why = case n.why of
+            "sawOther" -> if n.by == reader then w.unproven.sawOtherYou else w.unproven.sawOther
+            "notReadable" -> w.unproven.notReadable
+            _ -> w.unproven.againstTheRules
+        in
+          HH.p_ [ HH.text (if n.by == reader then w.unproven.signedYou ago why else w.unproven.signed (name n.by) ago why) ]
     )
     v.notCounted
   where
-  { name } = c
+  { name, reader } = c
   v = c.view
   w = c.words

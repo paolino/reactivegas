@@ -14,9 +14,11 @@ module Reactivegas.Model
   , readAmount
   , at
   , called
+  , seenBy
   , groupCalled
   , learned
-  , said
+  , cameAs
+  , namesakes
   , saysCalled
   , groupKey
   , sameTarget
@@ -43,7 +45,7 @@ module Reactivegas.Model
   , Statement
   , buyOf
   , offerOf
-  , listed
+  , onTheList
   , ordered
   ) where
 
@@ -308,6 +310,12 @@ readAmount text = case String.split (String.Pattern ".") (dotted (String.trim te
 called :: Names -> String -> String
 called names i = fromMaybe (String.take 10 i) (Object.lookup i names)
 
+-- | The names as a group's sentences use them for who reads it. Every identity
+-- | kept here is "me": another of the reader's own, met in a group, goes by the
+-- | start of its identifier, which says which of the two is meant.
+seenBy :: String -> Names -> Names
+seenBy reader = Object.filterWithKey \i name -> name /= "me" || i == reader || String.take 6 i == "group "
+
 -- | A group is named after its founder, so what a person calls it is kept
 -- | apart from what they call that member.
 groupKey :: String -> String
@@ -317,30 +325,61 @@ groupCalled :: Names -> String -> String
 groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) names)
 
 -- | The names this reader has, with those the group says: what each member says of
--- | themselves, and what an admin calls the group. One written by this reader
--- | stays; one learned from the group follows it. Two people by one name are told
--- | apart by the first characters of their identifiers.
+-- | themselves, or what they were called when they came, and what an admin calls the
+-- | group. One written by this reader stays; one learned follows the group. Two
+-- | people by one name are told apart by the first characters of their identifiers,
+-- | as many as it takes. A name written to look like that gets them too, so nobody
+-- | passes for another.
 learned :: String -> View -> Names -> Names
-learned group v names = Array.foldl learn names (map theirs called_ <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
+learned group v names = Array.foldl learn names
+  (map (\c -> Tuple c.member (label c)) told <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
   where
-  called_ = v.supply.called
+  everybody = Array.nub (v.members <> map _.member v.supply.called)
+  told = Array.mapMaybe (\i -> { member: i, name: _ } <$> tells i) everybody
+  tells i
+    | mine names i = Nothing
+    | otherwise = case saysCalled v i of
+        Nothing -> Object.lookup (heardKey i) names
+        own -> own
   learn known (Tuple key name)
     | mine known key = known
     | otherwise = said key name known
   mine known key = case Object.lookup key known of
     Nothing -> false
     now -> now /= Object.lookup (saidKey key) known
-  theirs c = Tuple c.member (if taken c then c.name <> " " <> String.take 6 c.member else c.name)
-  taken c = Array.elem (plain c.name) [ "me", "io", "you", "tu" ]
-    || Array.any (\o -> o.member /= c.member && plain o.name == plain c.name) called_
-    || Array.any (\i -> i /= c.member && mine names i && map plain (Object.lookup i names) == Just (plain c.name)) v.members
-  plain = String.toLower <<< String.trim
+  label c = if taken c then c.name <> " (" <> String.take (enough c) c.member <> ")" else c.name
+  enough c = fromMaybe (String.length c.member) (Array.find (apart c) (Array.range 6 (String.length c.member)))
+  apart c n = Array.all
+    (\o -> o.member == c.member || plain o.name /= plain c.name || String.take n o.member /= String.take n c.member)
+    told
+  taken c = String.contains (String.Pattern "(") c.name
+    || Array.elem (plain c.name) [ "me", "io", "you", "tu" ]
+    || Array.any (\o -> o.member /= c.member && plain o.name == plain c.name) told
+    || Array.any (\i -> i /= c.member && (plain (String.take 10 i) == plain c.name || written i == Just (plain c.name))) everybody
+  written i = if mine names i then plain <$> Object.lookup i names else Nothing
+
+-- | The members who go by this name already, as this reader sees them.
+namesakes :: View -> Names -> String -> Array String
+namesakes v names name = Array.filter
+  (\i -> Array.elem (Just (plain name)) (map (map plain) [ saysCalled v i, Object.lookup (heardKey i) names, Object.lookup i names ]))
+  v.members
+
+plain :: String -> String
+plain = String.toLower <<< String.trim
 
 -- | A name heard from others: it gives way to the next they say.
 said :: String -> String -> Names -> Names
 said key name = Object.insert key name <<< Object.insert (saidKey key) name
 
+-- | What somebody was called when they came, until they say it themselves.
+cameAs :: String -> String -> Names -> Names
+cameAs i name = said i name <<< Object.insert (heardKey i) name
+
+heardKey :: String -> String
+heardKey = ("heard " <> _)
+
 saidKey :: String -> String
+-- | The names this reader has, with those the group says: what each member says of
 saidKey = ("said " <> _)
 
 -- | What this member says they are called.
@@ -391,8 +430,8 @@ offerOf :: View -> String -> Maybe Offering
 offerOf v o = Array.find (\x -> x.offer == o) v.supply.offers
 
 -- | The producers a purchase can be from.
-listed :: View -> Array Producer
-listed v = Array.filter _.listed v.supply.producers
+onTheList :: View -> Array Producer
+onTheList v = Array.filter _.listed v.supply.producers
 
 -- | What this member ordered in this purchase.
 ordered :: Buy -> String -> Array Line
