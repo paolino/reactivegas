@@ -47,6 +47,23 @@ main = do
                 , not ("Examples:" `isInfixOf` t)
                 ]
                     `shouldBe` []
+            it "shows for a command only its own examples" $
+                forM_ (drop 1 texts) $ \(p, t) -> do
+                    examplesOf t `shouldNotBe` []
+                    filter (not . (unwords ("  reactivegas" : p) `isPrefixOf`)) (examplesOf t)
+                        `shouldBe` []
+            it "shows the same ones when more is written on the line"
+                $ forM_
+                    ( [(["--home", "/nonexistent"] <> p, p) | p <- paths]
+                        <> [ (["--home=/nonexistent", "group"], ["group"])
+                           , (["purchase", "pledge", "oil", "20"], ["purchase", "pledge"])
+                           , (["group", "add", "somebody", "--yes"], ["group", "add"])
+                           ]
+                    )
+                $ \(written, command) -> do
+                    there <- examplesOf <$> helpOf written
+                    alone <- examplesOf <$> helpOf command
+                    (written, there) `shouldBe` (written, alone)
         describe "the identity of the build" $
             it "is what --version prints" $ do
                 (code, out, _) <- run ["--version"]
@@ -69,6 +86,7 @@ main = do
                 err `shouldSatisfy` ("reactivegas join" `isInfixOf`)
   where
     satisfies action ok = action >>= (`shouldSatisfy` ok)
+    examplesOf = takeWhile (/= "") . drop 1 . dropWhile (/= "Examples:") . lines
 
 run :: [String] -> IO (ExitCode, String, String)
 run args = readProcessWithExitCode "reactivegas" args ""

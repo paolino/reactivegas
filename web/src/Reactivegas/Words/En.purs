@@ -342,6 +342,8 @@ en =
       , mootGone: \name -> name <> " is not in the group any more: approving this changes nothing."
       , mootNotAdmin: \name -> name <> " is no admin any more: approving this changes nothing."
       , mootAdmin: \name -> name <> " is an admin already: approving this changes nothing."
+      , mootNotAdminYou: "You are no admin any more: approving this changes nothing."
+      , mootAdminYou: "You are an admin already: approving this changes nothing."
       , stopped: \what by why -> "Stopped: " <> what <> ", proposed by " <> by <> ". " <> why
       , nothingChanged: \what why -> "Nothing changed: " <> what <> ". " <> why
       , notMember: \name -> name <> " is not in the group any more."

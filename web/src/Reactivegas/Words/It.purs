@@ -343,6 +343,8 @@ it =
       , mootGone: \name -> name <> " non è più nel gruppo: approvare non cambia niente."
       , mootNotAdmin: \name -> name <> " non è più responsabile: approvare non cambia niente."
       , mootAdmin: \name -> name <> " è già responsabile: approvare non cambia niente."
+      , mootNotAdminYou: "Non sei più responsabile: approvare non cambia niente."
+      , mootAdminYou: "Sei già responsabile: approvare non cambia niente."
       , stopped: \what by why -> "Fermata: " <> what <> ", proposta da " <> by <> ". " <> why
       , nothingChanged: \what why -> "Non è cambiato niente: " <> what <> ". " <> why
       , notMember: \name -> name <> " non è più nel gruppo."

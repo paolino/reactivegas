@@ -366,7 +366,9 @@ type Words =
       , aboutYou :: String
       , mootGone :: String -> String
       , mootNotAdmin :: String -> String
+      , mootNotAdminYou :: String
       , mootAdmin :: String -> String
+      , mootAdminYou :: String
       , stopped :: String -> String -> String -> String
       , nothingChanged :: String -> String -> String
       , notMember :: String -> String

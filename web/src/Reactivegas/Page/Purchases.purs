@@ -153,7 +153,7 @@ voting c shown buyer question yes no =
         ]
       else []
   where
-  { st, me, admin, name } = c
+  { st, me, admin, name, reader } = c
   v = c.view
   w = c.words
   ballot b = money (encodeJson { t: "vote", question, ballot: b })
@@ -167,7 +167,7 @@ voting c shown buyer question yes no =
 
   cancels = case buyer of
     Just who
-      | who == me -> [ w.vote.youCanCancel ]
+      | who == reader -> [ w.vote.youCanCancel ]
       | otherwise -> [ w.vote.buyerCanCancel (name who) ]
     Nothing -> []
 
