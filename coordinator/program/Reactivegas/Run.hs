@@ -232,6 +232,8 @@ noneInUse Home{mine}
 -- | What a server says of one identity among several.
 data Standing
     = IsMember
+    | -- | Its key was replaced somewhere else
+      IsReplaced
     | -- | The server has its history, and it is in no group
       IsKnown
     | -- | Never sent, or its place or its key is gone
@@ -239,9 +241,10 @@ data Standing
     deriving (Eq)
 
 {- | Which identity to go on with, of those kept here for one group: one that
-is a member; else one the server knows; else one it was given; else one never
-sent. A file does not say which was never sent, so the server is asked of
-each. With no member found, also what kept it from telling.
+is a member; else one whose key was replaced elsewhere; else one the server
+knows; else one it was given; else one never sent. A file does not say which was
+never sent, so the server is asked of each. With no member found, also what
+kept it from going on: the server not telling, or a key replaced elsewhere.
 -}
 pick :: Home -> [Mine] -> IO (Maybe Mine, Maybe Problem)
 pick h several@(_ : _ : _) = do
@@ -253,19 +256,27 @@ pick h several@(_ : _ : _) = do
                     <> T.intercalate " and as " (map (identity . held) members)
                     <> ". An admin can propose to take one out, and what is on that account then goes to the common fund: \
                        \first record it as given back, with reactivegas money withdraw, and then as received on the one that \
-                       \stays, with reactivegas money deposit. Then: reactivegas group remove IDENTIFIER"
+                       \stays, with reactivegas money deposit. Money in a pledge is not on the account: before that, \
+                       \wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back. \
+                       \Then: reactivegas group remove IDENTIFIER"
             pure (Just m, Nothing)
         [] ->
-            pure
-                ( listToMaybe $
-                    [m | (m, Right IsKnown) <- answers]
-                        <> filter (not . unsent) several
-                        <> several
-                , listToMaybe [e | (_, Left e) <- answers]
-                )
+            -- A replaced key is said before anything of one that waits
+            let replaced = [m | (m, Right IsReplaced) <- answers]
+             in pure
+                    ( listToMaybe $
+                        replaced
+                            <> [m | (m, Right IsKnown) <- answers]
+                            <> filter (not . unsent) several
+                            <> several
+                    , listToMaybe $
+                        [e | (_, Left e) <- answers]
+                            <> [Refused "notProven" "olderKey" | not (null replaced)]
+                    )
   where
     standingOf m =
         signedIn h m >>= \case
+            Left (Refused "notProven" "olderKey") -> pure (Right IsReplaced)
             Left (Refused "notProven" _) -> pure (Right IsUnknown)
             Left e -> pure (Left e)
             Right a ->
@@ -623,7 +634,7 @@ changeKeys folder h0 = do
     let taking = [group (held m) | (m, Right _) <- zip (mine h) tried]
         -- Never sent, or gone from the waiting list, beside one of its group
         -- that the server takes: not a group left behind
-        spare = [identity (held m) | (m, Left (Refused "notProven" _)) <- zip (mine h) tried, group (held m) `elem` taking]
+        spare = [identity (held m) | (m, Left (Refused "notProven" "notHere")) <- zip (mine h) tried, group (held m) `elem` taking]
     copies <- fmap catMaybes . forM (servers h) $ \server -> do
         holder <- copyHolder h server
         forM holder $ \m -> do
@@ -1522,19 +1533,20 @@ listGroups folder h0 = do
         standing <-
             signedIn h m >>= \case
                 Left (Refused "notProven" _)
-                    | unsent m && founding m -> pure (4, "not created yet: run group create again")
-                    | unsent m -> pure (4, "your request has not reached the server: ask again with join --group")
+                    | unsent m && founding m -> pure (5, "not created yet: run group create again")
+                    | unsent m -> pure (5, "your request has not reached the server: ask again with join --group")
                 Left e
-                    | founding m && unsent m -> pure (4, "not created yet: " <> why e)
-                    | Refused "notProven" _ <- e -> pure (3, told e)
+                    | founding m && unsent m -> pure (5, "not created yet: " <> why e)
+                    | Refused "notProven" "olderKey" <- e -> pure (2, told e)
+                    | Refused "notProven" _ <- e -> pure (4, told e)
                     | otherwise -> pure (1, told e)
                 Right a ->
                     look a >>= \case
                         Right Seen{lost = Nothing} -> pure (0, "you are a member")
                         Right _ -> pure (0, "you are a member; you had seen actions it no longer has: reactivegas group show")
                         Left (Refused "notAMember" _)
-                            | founding m -> pure (2, "not created yet, or you are no longer in it: run group create again")
-                            | otherwise -> pure (2, "you are not a member")
+                            | founding m -> pure (3, "not created yet, or you are no longer in it: run group create again")
+                            | otherwise -> pure (3, "you are not a member")
                         Left e -> pure (1, told e)
         pure (group (held m), standing)
     -- One line for a group, whatever is held for it: of the identity gone on

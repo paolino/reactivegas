@@ -190,10 +190,10 @@ hostName address = do
 Its history cannot be read before, so they are tried in turn.
 -}
 signIn :: Server -> Text -> [Seed] -> IO (Either Problem Session)
-signIn at who = go
+signIn at who = go "none of the keys kept here is in use"
   where
-    go [] = pure (Left (Refused "notProven" "none of the keys kept here is in use"))
-    go (seed : others) =
+    go why [] = pure (Left (Refused "notProven" why))
+    go why (seed : others) =
         request at Nothing "/challenges" (Just "{}") >>= \answer ->
             case answer >>= believe . eitherDecode of
                 Left e -> pure (Left e)
@@ -211,7 +211,11 @@ signIn at who = go
                         opened <- request at Nothing "/sessions" (Just (encode proof))
                         case opened >>= believe . eitherDecode of
                             Right (Opened s) -> pure (Right (Session at who s))
-                            Left (Refused "notProven" _) -> go others
+                            -- The server says, when it can, that it has no
+                            -- history of the identity, or that this key was
+                            -- replaced
+                            Left (Refused "notProven" said) ->
+                                go (if said `elem` ["notHere", "olderKey"] then said else why) others
                             Left e -> pure (Left e)
 
 -- | A history checked from its first event, of this identity.

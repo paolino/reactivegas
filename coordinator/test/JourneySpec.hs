@@ -1404,6 +1404,56 @@ main = hspec $
                 -- A removal sends the account to the common fund
                 for_ ["goes to the common fund", "reactivegas money withdraw", "reactivegas money deposit"] $ \said ->
                     err `shouldSatisfy` (said `isInfixOf`)
+                -- nor is what is pledged on the account
+                for_ ["Money in a pledge is not on the account", "paid or cancelled", "take the pledges back"] $ \said ->
+                    err `shouldSatisfy` (said `isInfixOf`)
+            -- which whoever opened the purchase can do, waiting or accepted
+            says w "anna" ["money", "deposit", first', "10"] "deposited"
+            for_ ["oil", "wine"] $ \purchase -> do
+                says w "anna" ["purchase", "open", purchase] "open for pledges"
+                (_, pledged, _) <- command w "bruno" ["purchase", "pledge", purchase, "4"]
+                pledged `shouldSatisfy` ("pledged" `isInfixOf`)
+            says w "anna" ["purchase", "accept", "wine", first'] "accepted"
+            says w "anna" ["purchase", "refuse", "oil", first'] "refused"
+            says w "anna" ["purchase", "change", "wine", "0", "--member", first'] "0.00"
+            says w "anna" ["money", "withdraw", first', "10"] "given back"
+
+        it "says the key was replaced elsewhere, where one of two identities has an old one" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+                joining = ["join", "--server", address w, "--group", group]
+                elsewhere = "replaced on another computer"
+                unlisted who args = listless w $ \there -> movedTo w who there $ do
+                    (code, out, _) <- command w who (map (\a -> if a == address w then there else a) args)
+                    code `shouldBe` ExitSuccess
+                    pure out
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            done (typed w "phone" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            -- asked on the computer, which cannot write its list, and again on
+            -- the phone, whose identity is the one added
+            _ <- unlisted "bruno" joining
+            asked <- last . lines <$> unlisted "phone" joining
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            _ <- output w "phone" ["group", "list"]
+            _ <- output w "bruno" ["group", "list"]
+            -- the key is replaced on the phone, which has not had the
+            -- computer's identity
+            _ <- unlisted "phone" ["new-key"]
+            for_ [["group", "show"], ["group", "use", group], ["whoami"], joining] $ \args -> do
+                (code, out, err) <- command w "bruno" args
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` (elsewhere `isInfixOf`)
+                out `shouldBe` ""
+            (_, listed, _) <- command w "bruno" ["group", "list"]
+            listed `shouldSatisfy` (elsewhere `isInfixOf`)
+            listed `shouldSatisfy` (not . ("you are not a member" `isInfixOf`))
+            (code, out, err) <- command w "bruno" ["new-key"]
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` ("but not in every group" `isInfixOf`)
+            for_ ["In group " <> take 10 group <> " it could not be replaced", elsewhere] $ \said ->
+                err `shouldSatisfy` (said `isInfixOf`)
 
         it "takes the identity the server knows from a file that holds one never sent" $ withServer $ \w -> do
             _ <- start w "anna" []
