@@ -179,6 +179,61 @@ main = hspec $
             says w "anna" ["purchase", "vote", "flour", "yes"] "said yes"
             says w "anna" ["purchase", "pay", "flour"] "paid"
 
+        it "reads an offer as it was answered, and says when its days are over" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let answered = folderOf w </> "answered.txt"
+                old = folderOf w </> "old.json"
+            writeFile answered ("Here is the offer.\n\n```json\n" <> offerOf [flour] <> "\n```\nTell me if something is off.\n")
+            writeFile old ("{\"from\": \"1999-01-01\", \"until\": \"2000-01-31\", \"note\": \"\", \"terms\": {}, \"goods\": [" <> eggs <> "]}")
+            says w "bruno" ["offer", "check", answered] "farina  Flour type 0"
+            says w "bruno" ["offer", "add", "spring", "--from", "mill", answered] "The offer spring is added."
+            says w "bruno" ["offer", "check", old] "Its days are over"
+            says w "bruno" ["offer", "add", "gone by", "--from", "mill", old] "Its days are over"
+            says w "anna" ["offer", "show", "gone by"] "Its days are over"
+            out <- output w "anna" ["offer", "show", "spring"]
+            out `shouldNotSatisfy` isInfixOf "Its days are over"
+
+        it "suggests commands that can be pasted as they are" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["producer", "propose", "O'Brien farm", "Apples"] "is proposed"
+            says w "bruno" ["group", "show"] "reactivegas producer vote 'O'\\''Brien farm' yes|no"
+            says w "anna" ["purchase", "open", "spring flour", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "stop-orders", "spring flour"] "No more changes"
+            refuses w "bruno" ["purchase", "order", "spring flour", "--none"] "reactivegas purchase orders 'spring flour'"
+
+        it "shows a member by what they said, unless the reader gave them a name" $ withServer $ \w -> do
+            [anna, bruno, carla, dora] <- gathered w "anna" ["bruno", "carla", "dora"]
+            says w "bruno" ["name", "me", "Bruno B"] "You are now called Bruno B"
+            says w "carla" ["group", "show"] "Bruno B"
+            says w "carla" ["money", "history", "Bruno B"] "The account of Bruno B"
+            _ <- output w "anna" ["name", bruno, "brunello"]
+            mine <- output w "anna" ["group", "show"]
+            mine `shouldSatisfy` isInfixOf "brunello"
+            mine `shouldNotSatisfy` isInfixOf "Bruno B"
+            says w "anna" ["money", "deposit", "brunello", "5"] "deposited"
+
+            says w "carla" ["name", "me", "Ann"] "You are now called Ann"
+            says w "dora" ["name", "me", "ann"] "You are now called ann"
+            says w "bruno" ["group", "show"] ("Ann " <> take 6 carla)
+            says w "bruno" ["group", "show"] ("ann " <> take 6 dora)
+            refuses w "anna" ["money", "deposit", "Ann", "1"] "Two members here are called Ann"
+            refuses w "anna" ["money", "deposit", "Ann", "1"] ("'Ann " <> take 6 carla <> "'")
+            refuses w "anna" ["money", "deposit", "Ann", "1"] ("'ann " <> take 6 dora <> "'")
+            says w "anna" ["money", "deposit", "Ann " <> take 6 carla, "1"] "deposited"
+
+            says w "dora" ["name", "me", "you"] "You are now called you"
+            says w "bruno" ["group", "show"] ("you " <> take 6 dora)
+            says w "bruno" ["money", "history", "you"] ("The account of you " <> take 6 dora)
+            refuses w "bruno" ["name", "me", replicate 81 'x'] "80 letters"
+            anna `shouldNotBe` carla
+
+        it "calls the group what an admin says" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["name", "group", "The choir"] "The group is now called The choir"
+            says w "bruno" ["group", "show"] "The choir"
+            says w "bruno" ["group", "list"] "The choir"
+            refuses w "bruno" ["name", "group", "Mine"] "signerNotAdmin"
+
         it "keeps out a stranger and a removed member" $ withServer $ \w -> do
             [_, _, _] <- start w "anna" ["bruno", "carla"]
             group <- groupOf w "anna"
@@ -2746,18 +2801,25 @@ identifier w who = concat . lines <$> output w who ["whoami"]
 groupOf :: World -> String -> IO String
 groupOf w who = (!! 1) . words <$> output w who ["group", "show"]
 
-{- | The first creates a group, adds the others, and everybody names
-everybody. Gives back each name with its identifier in the group.
+{- | The first creates a group and adds the others, and nobody names anybody.
+Gives back their identifiers in the group, the founder's first.
 -}
-start :: World -> String -> [String] -> IO [(String, String)]
-start w founder others = do
+gathered :: World -> String -> [String] -> IO [String]
+gathered w founder others = do
     member w founder
     group <- create w founder
     for_ others $ \o -> do
         member w o
         asked <- request w o group []
         says w founder ["group", "add", asked, "--yes"] "is a member"
-    people <- mapM (\p -> (,) p <$> identifier w p) (founder : others)
+    mapM (identifier w) (founder : others)
+
+{- | The first creates a group, adds the others, and everybody names
+everybody. Gives back each name with its identifier in the group.
+-}
+start :: World -> String -> [String] -> IO [(String, String)]
+start w founder others = do
+    people <- zip (founder : others) <$> gathered w founder others
     sequence_
         [ output w who ["name", i, name]
         | (who, _) <- people

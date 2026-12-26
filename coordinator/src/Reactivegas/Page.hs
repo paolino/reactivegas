@@ -160,7 +160,7 @@ import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
 import Reactivegas.Supply (Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
-import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, parseOffered)
+import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
@@ -235,10 +235,8 @@ parse = withObject "question" $ \o -> do
                     Right $ object ["address" .= addressText there, "url" .= Whole.urlOf there]
         "offered" -> do
             written <- o .: "text"
-            pure . first (Trouble (ownName NotAnOffer) . T.pack) $ do
-                let inside = T.dropWhileEnd (/= '}') (T.dropWhile (/= '{') written)
-                when (T.null inside) $ Left "there is no { and }"
-                eitherDecode (LB.fromStrict (encodeUtf8 inside)) >>= fmap encodeOffered . parseOffered
+            pure . first (Trouble (ownName NotAnOffer) . T.pack) $
+                encodeOffered <$> readOffered written
         "cost" -> do
             goods <- goodsOf o
             wanted <- linesOf o

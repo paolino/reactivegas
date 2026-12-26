@@ -172,6 +172,7 @@ executable reactivegas
     Paths_reactivegas_coordinator
     Reactivegas.Amount
     Reactivegas.Backup
+    Reactivegas.Called
     Reactivegas.Client
     Reactivegas.Copies
     Reactivegas.Founders

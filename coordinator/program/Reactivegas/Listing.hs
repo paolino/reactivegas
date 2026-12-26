@@ -13,6 +13,7 @@ module Reactivegas.Listing (
     producerList,
     offerList,
     offerShown,
+    daysOver,
     offeredShown,
     offeredWrong,
     requestList,
@@ -23,8 +24,10 @@ module Reactivegas.Listing (
     lineWords,
     next,
     nextToOpen,
+    quoted,
 ) where
 
+import Data.Char (isAlphaNum)
 import Data.List (find, nub)
 import Data.Maybe (isNothing)
 import Data.Text (Text)
@@ -124,20 +127,31 @@ days :: Maybe Text -> Maybe Text -> Text
 days from until' =
     maybe "" (", from " <>) from <> maybe "" (", until " <>) until'
 
-offerShown :: Reading -> Offer -> [Text]
-offerShown r o =
+offerShown :: Reading -> Text -> Offer -> [Text]
+offerShown r today o =
     (header r o <> days (validFrom o) (validUntil o))
         : indented
-            ( contents (offerNote o) (offerTerms o) (offerGoods o)
+            ( daysOver today (validUntil o)
+                <> contents (offerNote o) (offerTerms o) (offerGoods o)
                 <> said r (AboutOffer (offerName o))
             )
 
--- | An offer read from a file, as it was understood.
-offeredShown :: Offered -> [Text]
-offeredShown o =
-    [ "An offer" <> days (offeredFrom o) (offeredUntil o)
+-- | What is said of an offer whose last day is before today.
+daysOver :: Text -> Maybe Text -> [Text]
+daysOver today until' =
+    [ "Its days are over: ask the producer if these prices still hold."
+    | Just lastDay <- [until']
+    , lastDay < today
     ]
-        <> indented (contents (offeredNote o) (offeredTerms o) (offeredGoods o))
+
+-- | An offer read from a file, as it was understood.
+offeredShown :: Text -> Offered -> [Text]
+offeredShown today o =
+    ("An offer" <> days (offeredFrom o) (offeredUntil o))
+        : indented
+            ( daysOver today (offeredUntil o)
+                <> contents (offeredNote o) (offeredTerms o) (offeredGoods o)
+            )
 
 -- | What the group would not take of it, if anything.
 offeredWrong :: Offered -> [Text]
@@ -310,7 +324,7 @@ news r =
             <> voteState r p poll
             <> if self r `elem` pollYes poll <> pollNo poll
                 then ""
-                else " Vote with: reactivegas producer vote " <> producerName p <> " yes|no"
+                else " Vote with: reactivegas producer vote " <> quoted (producerName p) <> " yes|no"
     request q =
         requestName q
             <> ", from "
@@ -320,6 +334,16 @@ news r =
             <> ": "
             <> counted' (length (requestWishes q)) "member takes" "members take"
             <> " part."
+
+{- | A word of a command as a shell reads it, so that a suggested command can
+be pasted as it is.
+-}
+quoted :: Text -> Text
+quoted word
+    | not (T.null word) && T.all plain word = word
+    | otherwise = "'" <> T.replace "'" "'\\''" word <> "'"
+  where
+    plain c = isAlphaNum c || c `elem` ("-_.,:/@%+=" :: String)
 
 -- --------------------------------------------------------
 -- What to do after a refusal
@@ -333,9 +357,9 @@ next s event refusal = case refusal of
     NameUsed -> Just (listOf event)
     NoSuchProducer -> Just "reactivegas producer list, or reactivegas producer propose NAME TEXT"
     ProducerNotListed -> Just "reactivegas producer list"
-    VoteAlreadyOpen -> onProducer (\n -> "reactivegas producer vote " <> n <> " yes|no")
-    NoVoteOpen -> onProducer ("reactivegas producer change " <>)
-    NotYourProposal -> onProducer (\n -> "reactivegas producer vote " <> n <> " no")
+    VoteAlreadyOpen -> onProducer (\n -> "reactivegas producer vote " <> quoted n <> " yes|no")
+    NoVoteOpen -> onProducer (\n -> "reactivegas producer change " <> quoted n)
+    NotYourProposal -> onProducer (\n -> "reactivegas producer vote " <> quoted n <> " no")
     NothingSaid -> Nothing
     NothingToTalkAbout -> Just (listOf event)
     NoGoods -> Just "reactivegas offer check FILE"
@@ -347,22 +371,22 @@ next s event refusal = case refusal of
     OfferOfAnother -> Just "reactivegas offer list"
     NoSuchRequest -> Just "reactivegas request list"
     RequestTaken -> case taken of
-        Just c -> Just ("reactivegas purchase orders " <> c <> ", or reactivegas purchase pledge " <> c <> " AMOUNT")
+        Just c -> Just ("reactivegas purchase orders " <> quoted c <> ", or reactivegas purchase pledge " <> quoted c <> " AMOUNT")
         Nothing -> Just "reactivegas request list"
     RequestOfAnother -> Just "reactivegas request list"
-    NotYourRequest -> onRequest ("reactivegas request leave " <>)
-    AskerCannotLeave -> onRequest ("reactivegas request take-back " <>)
-    NotJoined -> onRequest (\n -> "reactivegas request join " <> n <> " TEXT")
-    NotInOffer -> (\o -> "reactivegas offer show " <> o) <$> offerUsed
+    NotYourRequest -> onRequest (\n -> "reactivegas request leave " <> quoted n)
+    AskerCannotLeave -> onRequest (\n -> "reactivegas request take-back " <> quoted n)
+    NotJoined -> onRequest (\n -> "reactivegas request join " <> quoted n <> " TEXT")
+    NotInOffer -> (\o -> "reactivegas offer show " <> quoted o) <$> offerUsed
     NoQuantity -> Nothing
     NoOffer -> case event of
-        PlaceOrder c _ -> Just ("reactivegas purchase pledge " <> c <> " AMOUNT")
+        PlaceOrder c _ -> Just ("reactivegas purchase pledge " <> quoted c <> " AMOUNT")
         _ -> Nothing
-    NoOrder -> onPurchase ("reactivegas purchase orders " <>)
+    NoOrder -> onPurchase (\c -> "reactivegas purchase orders " <> quoted c)
     NoSuchBuy -> Just "reactivegas group show"
-    OrdersStopped -> onPurchase ("reactivegas purchase orders " <>)
+    OrdersStopped -> onPurchase (\c -> "reactivegas purchase orders " <> quoted c)
     OrdersOpen -> Nothing
-    SignerNotBuyer -> onPurchase ("reactivegas purchase orders " <>)
+    SignerNotBuyer -> onPurchase (\c -> "reactivegas purchase orders " <> quoted c)
     NamerNotAdmin -> Nothing
   where
     listOf = \case
@@ -402,8 +426,8 @@ nextToOpen s producer = \case
     NoSuchProducer -> Just "reactivegas producer list, or reactivegas producer propose NAME TEXT"
     ProducerNotListed
         | Just Producer{producerPoll = Just _} <- producerNamed producer s ->
-            Just ("reactivegas producer vote " <> producer <> " yes|no")
-        | otherwise -> Just ("reactivegas producer change " <> producer)
+            Just ("reactivegas producer vote " <> quoted producer <> " yes|no")
+        | otherwise -> Just ("reactivegas producer change " <> quoted producer)
     NoSuchOffer -> Just "reactivegas offer list"
     OfferOfAnother -> Just "reactivegas offer list"
     NoSuchRequest -> Just "reactivegas request list"

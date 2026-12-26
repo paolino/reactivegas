@@ -23,7 +23,7 @@ Available commands:
   offer      The producers' lists of goods and prices                           
   request    Ask for a purchase, and join what others ask                       
   say        Tell the group what you think                                      
-  name       Give a member a name that only you see                             
+  name       Say what you are called, or name somebody for yourself             
   whoami     Show your identifier in the group you work in                      
   new-key    Replace your keys in every group, say after losing a device        
   identity   Use your identities on another computer or browser too             

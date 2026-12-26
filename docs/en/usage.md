@@ -403,6 +403,23 @@ Anna makes Bruno an admin. While she is the only admin, it is done at once:
 $ reactivegas --home anna group make-admin bruno
 ```
 
+### What people are called
+
+A member says once what they are called, for the whole group, and an admin says
+what the group is called:
+
+```console
+$ reactivegas --home bruno name me Bruno
+$ reactivegas --home anna name group "The choir"
+```
+
+Every list shows a member by the name you gave them with `name`; else by the one
+they said; else by the first letters of their identifier. Two members who say the
+same name, and one who says "me" or "you", are shown with those letters after
+it. Where a command asks for a member, the name they said does too, when only one
+member said it: if two did, the command lists both and you write one of the two
+names it shows.
+
 ### Money in
 
 An admin records the cash a member hands over. It goes on the member's account,
@@ -603,6 +620,10 @@ Prices are in cents without tax, for the quantity in `per`; `tax` is in
 hundredths of a percent, so 400 is 4%. A `measure` is `piece`, `gram` or
 `millilitre`, and `box` is how much the producer packs together. The `terms`
 can give `minBoxes`, `minAmount`, `transport` and `freeFrom`, sums in cents.
+
+The file can be what an AI answered: what stands before the first `{` and after
+the last `}` is left out, so words around it and lines of backticks do no harm.
+An offer whose last day has gone by is taken, and said to be over.
 
 Any member can check a file, which signs nothing, and give the group the offer.
 It never changes afterwards: new prices are a new offer, with a new name.
