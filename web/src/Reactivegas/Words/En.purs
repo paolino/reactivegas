@@ -81,7 +81,7 @@ en =
   , welcome:
       { title: "You are in"
       , youAreIn: \group -> "You are in the group " <> group <> "."
-      , giveCash: \admins -> "To pledge, give cash to " <> admins <> ": it goes on your account."
+      , giveCash: \admins -> "You pay for what you order from your account here. To put money on it, give cash to " <> admins <> "."
       , lookAround: "In Purchases you order from what is open, or ask for something."
       }
   , newAdmin:
