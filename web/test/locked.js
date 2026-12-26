@@ -79,6 +79,43 @@ async (page, people, T) => {
     .map((q) => (q.checked || []).length));
   check(given.length > 0 && given.every((names) => names > 0), "a reading is given no kept checks: " + JSON.stringify(given));
 
+  // a kept list that was damaged costs time only: the group is shown, also
+  // from the browser's own copy when the server does not answer
+  const damage = (checked) => carla.p.evaluate(async ({ group, checked }) => {
+    const db = await new Promise((done, fail) => {
+      const opening = indexedDB.open("reactivegas", 1);
+      opening.onsuccess = () => done(opening.result);
+      opening.onerror = () => fail(opening.error);
+    });
+    await new Promise((done, fail) => {
+      const all = db.transaction("groups", "readwrite");
+      const groups = all.objectStore("groups");
+      const asked = groups.get(group);
+      asked.onsuccess = () => groups.put({ ...asked.result, checked: eval(checked) }, group);
+      all.oncomplete = done;
+      all.onerror = () => fail(all.error);
+    });
+    db.close();
+  }, { group: anna.id, checked });
+  const silent = /\/(groups|challenges|sessions|kel|lists|copies)(\/|$|\?)/;
+  const cut = (route) => route.abort();
+  const shown = async (how, checked) => {
+    await again(carla).then(() => card(carla, "strawberries").waitFor()).catch(() => {
+      throw new Error("locked: " + how + ", no group where the kept checks are " + checked);
+    });
+  };
+  for (const checked of ["[5]", "5", "({})", "null", "undefined"]) {
+    await damage(checked);
+    await shown("with the server answering", checked);
+    const before = problems.length;
+    await damage(checked);
+    await carla.p.context().route(silent, cut);
+    await shown("with the server silent", checked);
+    await carla.p.context().unroute(silent, cut);
+    // what the browser says of the requests cut off here is no fault of the page
+    problems.push(...problems.splice(before).filter((said) => !said.includes("Failed to load resource")));
+  }
+
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();
   return "locked for the members, and judged by each of them";
