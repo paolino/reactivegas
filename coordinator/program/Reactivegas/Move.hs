@@ -20,6 +20,7 @@ import KelGroups.Address (addressText)
 import KelGroups.Copy (StartRefusal (..))
 import KelGroups.Kel.Store (StoreRefusal (..))
 import KelGroups.ServerKey (serverKeyText)
+import Reactivegas.Sentences (Own (..), ownName, sentenceFor)
 import Reactivegas.Whole (Checked (..), NotWhole (..))
 import Reactivegas.Whole qualified as Whole
 
@@ -35,6 +36,9 @@ checked now = either (Left . said) Right . Whole.checked now
 -- | Why a copy is not taken, in a sentence.
 whyNot :: StoreRefusal -> Text
 whyNot = \case
+    CopyRefused why
+        | Whole.older why -> sentenceFor (ownName GroupOfBefore) ""
+        | Whole.newer why -> sentenceFor (ownName NewerRecipe) ""
     CopyRefused why -> case why of
         StillServed -> "This group is on this server already."
         BadHistory _ -> broken "the history of a member was changed"

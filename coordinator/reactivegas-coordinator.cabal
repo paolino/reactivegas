@@ -74,6 +74,7 @@ test-suite money
     Reactivegas.Amount
     Reactivegas.Called
     Reactivegas.Listing
+    Reactivegas.Move
     Reactivegas.Report
     ReaderSpec
     ReadingSpec
@@ -87,7 +88,9 @@ test-suite money
     , bytestring               >=0.11 && <0.13
     , containers               >=0.6  && <0.8
     , hspec                    >=2.11 && <2.12
+    , kelgroups
     , kelgroups:pure
+    , keri-hs
     , QuickCheck               >=2.14 && <2.16
     , reactivegas-coordinator
     , text                     >=2.0  && <2.2

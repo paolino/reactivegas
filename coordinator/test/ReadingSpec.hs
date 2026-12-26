@@ -31,29 +31,36 @@ module ReadingSpec (
 ) where
 
 import Control.Monad (forM_)
-import Data.Aeson (Value (Number, Object))
+import Data.Aeson (Value (Number, Object, String), decode, encode, object, (.=))
+import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as LB
 import Data.Either (fromLeft)
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding (decodeUtf8)
 import KelGroups.App (AppRules (..))
 import KelGroups.Group (Config (..), Group (acceptedKey), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor)
-import KelGroups.Kel (MemberKel, appendInteraction, kelPrefix, replayKel, tip)
+import KelGroups.Kel (MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
+import KelGroups.Kel.Codec (encodeSignedEvent)
 import KelGroups.Reading (Fresh, Program (..), write)
 import KelGroups.Said (Answer (Last), Said (saidText), say)
 import KelGroups.ServerKey (ServerSigner, signerFrom, signerKey)
 import KelGroups.Vote.Types (Ballot (..))
+import Keri.Kel (SignedEvent)
 import Reactivegas.Buying (Buying)
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Changes
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent)
 import Reactivegas.Money
+import Reactivegas.Move qualified as Move
+import Reactivegas.Page (answer)
 import Reactivegas.Reading
 import Reactivegas.ServerWord
 import Reactivegas.Supply qualified as Supply
@@ -129,6 +136,36 @@ spec = describe "a group read by its members" $ do
             honest = right (anchorOf' anna (Add (idOf carla)) three)
         fromLeft "read" (sees anna (record anna (byANewerRecipe honest) three))
             `shouldBe` "This group locks its key in a newer way than this program knows. Get the newer one."
+
+    describe "a file of a group, on the page and by recover" $ do
+        let told file =
+                ( either id (const "taken") (Move.checked 100000 file)
+                , asked file "error"
+                , asked file "detail"
+                )
+            asked file name = case decode (answer (encode (question file))) of
+                Just (Object o) | Just (String said) <- KeyMap.lookup name o -> said
+                other -> error (show other)
+            question file =
+                object
+                    [ "ask" .= ("copy" :: Text)
+                    , "copy" .= decodeUtf8 (LB.toStrict file)
+                    , "holds" .= ("" :: Text)
+                    , "now" .= (100000 :: Integer)
+                    ]
+
+        it "tells one locked in a newer way as that, not as broken" $ do
+            let three = with [carla] together
+                honest = right (anchorOf' anna (Add (idOf carla)) three)
+                newer = record anna (byANewerRecipe honest) three
+                sentence = "This group locks its key in a newer way than this program knows. Get the newer one."
+            told (fileOf (put anna (Add (idOf carla)) three)) `shouldSatisfy` \(said, _, _) -> said == "taken"
+            told (fileOf newer) `shouldBe` (sentence, "newerRecipe", sentence)
+
+        it "tells one from before the second key as made by an older version" $ do
+            file <- LB.readFile "test/older/group.json"
+            let sentence = "This group was made by an older version, which this one does not read."
+            told file `shouldBe` (sentence, "groupOfBefore", sentence)
 
     it "does not sign what the rules of the money refuse" $
         anchorOf anna (Withdraw (idOf bruno) 1) together `shouldSatisfy` either (T.isInfixOf "Refused") (const False)
@@ -381,6 +418,19 @@ arranges p = put p . App . encodeBuyingEvent . Buying.OfSupply
 -- | An event as it is signed: every purchase here is from the mill.
 written :: Event -> Value
 written = fromTheMill . encodeEvent
+
+-- | The file of the group, as a member downloads it.
+fileOf :: World -> LB.ByteString
+fileOf World{kels} =
+    encode $
+        object
+            [ "copy" .= ("kelgroups 1" :: Text)
+            , "group" .= idOf anna
+            , "kels" .= [map wire (kelEvents k) | k <- Map.elems kels]
+            ]
+  where
+    wire :: SignedEvent -> Maybe Value
+    wire = decode . encodingToLazyByteString . encodeSignedEvent
 
 -- | The same change of key, said to be made by the recipe after this one.
 byANewerRecipe :: Value -> Value

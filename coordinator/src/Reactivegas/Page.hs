@@ -507,6 +507,9 @@ parse = withObject "question" $ \o -> do
     notWhole = \case
         Whole.Unreadable -> refused NotACopy
         Whole.InClear _ -> because "badLine"
+        Whole.Broken why
+            | Whole.older why -> refused GroupOfBefore
+            | Whole.newer why -> refused Sentences.NewerRecipe
         Whole.Broken why -> because $ case why of
             StillServed -> "stillServed"
             BadHistory _ -> "badHistory"

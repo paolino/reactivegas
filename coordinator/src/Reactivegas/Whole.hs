@@ -15,6 +15,8 @@ module Reactivegas.Whole (
     NotWhole (..),
     checked,
     holds,
+    older,
+    newer,
     movedSince,
     placeOf,
     urlOf,
@@ -23,14 +25,16 @@ module Reactivegas.Whole (
 import Data.Aeson (eitherDecode)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
+import Data.List (isSuffixOf)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Address (Address, address, addressText)
 import KelGroups.App (AppRefusal)
-import KelGroups.Copy (Copy (..), How (Recover), StartRefusal, Started (..), decodeCopy, startGroup)
-import KelGroups.Group (Group (place), Hosted (..), Stepped (stepGroup), actionDigest, chainActions, clockSkew, emptyGroup, moveOf, step)
+import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (..), Started (..), decodeCopy, startGroup)
+import KelGroups.Group (Group (place), GroupRefusal (UnknownRecipe), Hosted (..), Stepped (stepGroup), actionDigest, chainActions, clockSkew, emptyGroup, moveOf, step)
+import KelGroups.Kel (KelRefusal (NoQuantumKey))
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Replay (replayChain)
 import KelGroups.ServerKey (noServerKey)
@@ -55,6 +59,24 @@ data NotWhole
       Broken StartRefusal
     | -- | An action of it is for everybody to read, and none may be
       InClear (Text, AppRefusal)
+
+{- | Whether a file is refused because it was made before the second key: a
+history whose events have none. Nobody changed it, as removing the key from
+an event would change its digest, which is looked at first.
+-}
+older :: StartRefusal -> Bool
+older = \case
+    BadHistory NoQuantumKey -> True
+    _ -> False
+
+{- | Whether a file is refused because its key is locked by a recipe this
+program does not know. The line of actions is refused in words, which end with
+the name of the refusal.
+-}
+newer :: StartRefusal -> Bool
+newer = \case
+    BadLine why -> (": " <> show UnknownRecipe) `isSuffixOf` why
+    _ -> False
 
 -- | Replay a copy whole, at this time.
 checked :: Integer -> ByteString -> Either NotWhole Checked
