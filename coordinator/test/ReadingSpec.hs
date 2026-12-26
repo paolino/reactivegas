@@ -31,7 +31,7 @@ module ReadingSpec (
 ) where
 
 import Control.Monad (forM_)
-import Data.Aeson (Value (Number, Object, String), decode, encode, object, (.=))
+import Data.Aeson (Value (Array, Number, Object, String), decode, encode, object, (.=))
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Bifunctor (first)
@@ -40,15 +40,18 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Either (fromLeft)
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromJust)
+import Data.Maybe (fromJust, listToMaybe)
+import Data.Set (Set)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8)
 import KelGroups.App (AppRules (..))
-import KelGroups.Group (Config (..), Group (acceptedKey), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor)
+import KelGroups.Group (Action (locking), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor, chainActions)
 import KelGroups.Kel (MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
 import KelGroups.Kel.Codec (encodeSignedEvent)
-import KelGroups.Reading (Fresh, Program (..), write)
+import KelGroups.Reading (Fresh, Program (..), Reading (..), checkTag, write)
+import KelGroups.Replay (lineOf)
 import KelGroups.Said (Answer (Last), Said (saidText), say)
 import KelGroups.ServerKey (ServerSigner, signerFrom, signerKey)
 import KelGroups.Vote.Types (Ballot (..))
@@ -166,6 +169,18 @@ spec = describe "a group read by its members" $ do
             file <- LB.readFile "test/older/group.json"
             let sentence = "This group was made by an older version, which this one does not read."
             told file `shouldBe` (sentence, "groupOfBefore", sentence)
+
+    it "makes no copies again for a change of key whose check it kept" $ do
+        let three = with [carla] together
+            added = right (anchorOf' anna (Add (idOf carla)) three)
+            wrong@World{kels} = record anna (spoiltFor (idOf carla) added) three
+            a = last (chainActions (right (lineOf kels (idOf anna) (lastAction wrong))))
+            before = listToMaybe (readKeys (reading (right (sees bruno together))))
+            -- the name of a wrong one, which no program keeps: it shows
+            -- that the copies are not looked at
+            forged = checkTag kels a before (fromJust (keyChange (locking a)))
+        fmap (lastGood . reading) (sees bruno wrong) `shouldBe` Right False
+        fmap (lastGood . reading) (seesWith (Set.singleton forged) bruno wrong) `shouldBe` Right True
 
     it "does not sign what the rules of the money refuse" $
         anchorOf anna (Withdraw (idOf bruno) 1) together `shouldSatisfy` either (T.isInfixOf "Refused") (const False)
@@ -377,8 +392,12 @@ lastAction :: World -> Text
 lastAction = end
 
 sees :: Person -> World -> Either Text Seen
-sees p World{kels, end, count, program} =
-    first unreadable (seeGroupBy program (readerOf (idOf p) (seedsOf p)) (1000 + count) kels (idOf anna) end)
+sees = seesWith Set.empty
+
+-- | The same, by who kept these names of checks.
+seesWith :: Set Text -> Person -> World -> Either Text Seen
+seesWith checked p World{kels, end, count, program} =
+    first unreadable (seeGroupBy program (readerOf (idOf p) (seedsOf p)) (1000 + count) kels checked (idOf anna) end)
 
 -- | Anna's group as she reads it, to be rewritten by who needs another.
 aGroupAsSeen :: Seen
@@ -431,6 +450,20 @@ fileOf World{kels} =
   where
     wire :: SignedEvent -> Maybe Value
     wire = decode . encodingToLazyByteString . encodeSignedEvent
+
+-- | The same change of key, with this member's copy wrong.
+spoiltFor :: Text -> Value -> Value
+spoiltFor who = inside "key" (inside "copies" each)
+  where
+    inside name f = \case
+        Object o | Just v <- KeyMap.lookup name o -> Object (KeyMap.insert name (f v) o)
+        v -> error ("no " <> show name <> " in " <> show v)
+    each = \case
+        Array copies -> Array (fmap spoil copies)
+        v -> error ("no copies in " <> show v)
+    spoil = \case
+        Object o | KeyMap.lookup "for" o == Just (String who) -> Object (KeyMap.insert "copy" (String (T.replicate 1558 "A")) o)
+        v -> v
 
 -- | The same change of key, said to be made by the recipe after this one.
 byANewerRecipe :: Value -> Value

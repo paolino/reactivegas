@@ -194,6 +194,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("notInThisGroup", "This identifier was never in this group. Check what you copied.")
         , ("stillServed", "This server has the group already.")
         , ("badHistory", "This copy does not hold together: the history of a member was changed. Get the file again.")
+        , ("newerKind", "This history holds a kind of key this program does not know, so it cannot say whether it is right; a newer version may.")
         , ("notOfThisGroup", "This copy does not hold together: it has the history of somebody who is not of this group. Get the file again.")
         , ("diverges", "This copy tells another story than the one this server kept. Get the file from where the group went on.")
         , ("badLine", "This copy does not hold together: an action is missing, or breaks the rules. Get the file again.")

@@ -42,7 +42,8 @@ export const putImpl = (group) => (copy) => (done) => () => {
 
 export const getImpl = (none) => (some) => (group) => (done) => () => {
   within("readonly", (groups) => groups.get(group))
-    .then((copy) => done(copy ? some(copy) : none)(), () => done(none)());
+    // a copy of before has no names of checks: they are made again
+    .then((copy) => done(copy ? some({ checked: [], ...copy }) : none)(), () => done(none)());
 };
 
 export const dropImpl = (group) => (done) => () => {

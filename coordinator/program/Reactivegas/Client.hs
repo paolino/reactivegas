@@ -49,6 +49,7 @@ import Data.Char (isHexDigit)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
+import Data.Set (Set)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -276,10 +277,11 @@ to: the one its admins voted, if the server says that it is no longer there, and
 fetchGroup ::
     Session ->
     Reader ->
+    Set Text ->
     Integer ->
     Text ->
     IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Maybe Said, Seen))
-fetchGroup session@Session{server, token} me now gid = do
+fetchGroup session@Session{server, token} me checks now gid = do
     answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
@@ -291,7 +293,7 @@ fetchGroup session@Session{server, token} me now gid = do
             pure $ do
                 kels <- sequence fetched
                 let known = Map.fromList [(kelPrefix k, k) | k <- kels]
-                seen <- first notRead (seeGroup me now known gid headDigest)
+                seen <- first notRead (seeGroup me now known checks gid headDigest)
                 let voted = place (latest seen)
                 unless (isNothing moved || moved == fmap addressText voted) $
                     believe (Left "it says that the group has moved where its admins did not vote")

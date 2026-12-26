@@ -13,7 +13,7 @@ import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMV
 import Control.Exception (IOException, bracket, bracketOnError, finally, try)
 import Control.Monad (replicateM, replicateM_, void, when)
 import Data.Aeson (Key, Value, decode, decodeFileStrict, encodeFile, object, withObject, (.!=), (.:), (.:?), (.=))
-import Data.Aeson.Types (parseEither)
+import Data.Aeson.Types (parseEither, parseMaybe)
 import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
@@ -1647,6 +1647,17 @@ main = hspec $
             out `shouldSatisfy` ("The group exists and you are its admin." `isInfixOf`)
             last (lines out) `shouldNotBe` identity
             says w "anna" ["group", "show"] (last (lines out))
+
+        it "keeps the names of the checks of what it has read" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            asked <- request w "bruno" group []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            _ <- output w "bruno" ["group", "show"]
+            seen <- decodeFileStrict (folderOf w </> "bruno" </> "seen" </> group <> ".json")
+            let names = seen >>= parseMaybe (withObject "seen" (.: "checked"))
+            names `shouldSatisfy` maybe False (not . null @[] @String)
 
         it "asks before adding somebody, named by their request or by their identifier" $ withServer $ \w -> do
             _ <- start w "anna" []

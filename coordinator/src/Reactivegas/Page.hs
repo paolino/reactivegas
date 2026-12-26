@@ -114,6 +114,7 @@ import Data.Foldable (asum)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
@@ -211,9 +212,10 @@ parse = withObject "question" $ \o -> do
             before <- o .:? "remembered" .!= []
             word <- saidOf o "said"
             wordBefore <- saidOf o "saidBefore"
+            checks <- checksOfQuestion o
             pure $ do
                 kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
-                seen <- seenBy (readerOf who keys) asked kels group headDigest
+                seen <- seenBy (readerOf who keys) asked kels checks group headDigest
                 let voted = Group.place (latest seen)
                     steps = walk seen
                     changes = Changes.changesOf who (latest seen) steps
@@ -229,6 +231,7 @@ parse = withObject "question" $ \o -> do
                             (mine :: Maybe Text)
                             <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
                                , "actions" .= actionsOf seen
+                               , "checked" .= checksOf seen
                                , -- A server the group left has rightly less
                                  "missing" .= (gone (broken group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
                                , "server" .= wordOf (worth (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
@@ -380,6 +383,7 @@ parse = withObject "question" $ \o -> do
             tried <- maybe [] id <$> o .:? "tried"
             payload <- o .: "payload" >>= either fail pure . decodePayload
             histories <- maybe Map.empty id <$> o .:? "histories"
+            checks <- checksOfQuestion o
             fresh <- o .: "random" >>= traverse bytes >>= maybe (fail "random: two are needed") pure . freshFrom . B.take 56 . B.concat
             pure $ do
                 kel <- history events
@@ -391,7 +395,7 @@ parse = withObject "question" $ \o -> do
                         let me = readerOf (kelPrefix kel) secrets
                             kels = Map.insert (kelPrefix kel) kel others
                         here <- forM place $ \(group, headDigest) ->
-                            (group,) <$> seenBy me time kels group headDigest
+                            (group,) <$> seenBy me time kels checks group headDigest
                         anchor <- first unsigned (signedAnchor me kels here fresh time payload)
                         event <- maybe wrongKeys Right (interaction secrets anchor kel)
                         pure $
@@ -477,8 +481,10 @@ parse = withObject "question" $ \o -> do
             , "from" .= Changes.was c
             , "to" .= Changes.became c
             ]
-    seenBy me now kels group headDigest =
-        first notRead (seeGroup me now kels group headDigest)
+    seenBy me now kels checked group headDigest =
+        first notRead (seeGroup me now kels checked group headDigest)
+    -- what was kept of earlier readings of the group, if anything was
+    checksOfQuestion o = Set.fromList <$> o .:? "checked" .!= []
     notRead e = Trouble (notReadName e) (unreadable e)
     notReadName = \case
         NotBelievable _ -> ownName GroupNotBelievable

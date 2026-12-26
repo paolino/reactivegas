@@ -809,6 +809,7 @@ type Refusals =
   , notAServerKey :: String
   , stillServed :: String
   , badHistory :: String
+  , newerKind :: String
   , notOfThisGroup :: String
   , diverges :: String
   , badLine :: String

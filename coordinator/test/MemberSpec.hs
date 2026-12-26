@@ -285,6 +285,11 @@ main = hspec $ do
                         >>= field "recorded"
             recorded addDigest `shouldBe` Just (Bool True)
             recorded "EsomethingElse" `shouldBe` Just (Bool False)
+        it "gives back the names of the checks it kept, and takes them" $ do
+            let shown more = field "ok" (seeAbout more [(annaHere, annaEvents), (brunoHere, brunoEvents)] 3000)
+                names = shown [] >>= field "checked"
+            names `shouldSatisfy` maybe False (/= toJSON ([] :: [Text]))
+            shown (maybe [] (\n -> [("checked", n)]) names) `shouldBe` shown []
         it "has what concerns the money locked, and opens it for its members" $ do
             let deposit = ask depositing
                 shown = field "ok" (see [(annaHere, annaEvents <> [ok "event" deposit]), (brunoHere, brunoEvents)] 5000)

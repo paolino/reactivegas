@@ -62,6 +62,23 @@ async (page, people, T) => {
     await shows.getByText(T.unproven[why]).waitFor();
   await idle(carla);
 
+  // the checks of the changes of key that came out right are kept with the
+  // browser's copy, and every later reading is given them
+  await carla.p.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    window.questions = [];
+    Worker.prototype.postMessage = function (question, ...more) {
+      window.questions.push(question);
+      return post.call(this, question, ...more);
+    };
+  });
+  await again(carla);
+  const given = await carla.p.evaluate(() => window.questions
+    .map((q) => (typeof q === "string" ? JSON.parse(q) : q))
+    .filter((q) => q.ask === "see")
+    .map((q) => (q.checked || []).length));
+  check(given.length > 0 && given.every((names) => names > 0), "a reading is given no kept checks: " + JSON.stringify(given));
+
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();
   return "locked for the members, and judged by each of them";

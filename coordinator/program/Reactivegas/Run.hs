@@ -1028,8 +1028,12 @@ look a =
     once = do
         before <- Memory.remembered (seenIn a) g
         saidBefore <- Memory.signedBefore (seenIn a) g
+        checks <- Memory.checksKept (seenIn a) g
         clock <- now
-        fetchGroup (session a) (reader a) clock g >>= traverse (judged before saidBefore)
+        answered <- fetchGroup (session a) (reader a) checks clock g
+        -- a reading that stops keeps the names it had
+        for_ answered $ \(_, _, _, _, within) -> Memory.keepChecks (seenIn a) g (Reading.checksOf within)
+        traverse (judged before saidBefore) answered
     judged before saidBefore (kels, headDigest, moved, said, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
         let actions = actionsOf within
             -- A server the group left has rightly less than the new one
