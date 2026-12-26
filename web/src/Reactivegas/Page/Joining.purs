@@ -32,10 +32,10 @@ import Halogen.HTML as HH
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
-import Reactivegas.Invitation (Link(..), Request)
+import Reactivegas.Invitation (Link(..), Request, Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Model (saysCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong)
+import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong, strongKeyed)
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, inView, keep, passOn, reload, heard, stored, working)
@@ -69,7 +69,7 @@ remember { link } = case link of
     let
       isIn = maybe false (\e -> isNothing (e.pending >>= _.request)) (Home.entryOf server i.group home)
       from = if isIn then Nothing else i.from
-    keep ("joining:" <> i.group) (encodeJson { name: i.name, by: i.by, from, who: kept >>= _.who, passed: kept >>= _.passed })
+    keep ("joining:" <> i.group) (encodeJson { name: i.name, by: i.by, from, who: kept >>= _.who, passed: kept >>= _.passed, copied: kept >>= _.copied })
   _ -> pure unit
 
 -- | Once the group opens, who invited is called by the name their invitation
@@ -112,14 +112,18 @@ passRequest r = do
   let
     known i = String.take 10 i
     who = r.who <|> map (known <<< _.identity) st.adding <|> map (known <<< _.identity) mine
-  sent <- passOn (maybe "" st.words.invite.requestText who) \page -> Invitation.asking page r
-  when sent (passedOn r.group)
+  how <- passOn (maybe "" st.words.invite.requestText who) \page -> Invitation.asking page r
+  case how of
+    SentByMenu -> keptOf r.group _ { passed = Just true }
+    Copied -> keptOf r.group _ { copied = Just true }
+    MenuClosed -> pure unit
+    ToSelect -> pure unit
 
--- | The request has left this browser: from here on one waits.
-passedOn :: forall o m. MonadAff m => String -> Handler o m
-passedOn group = do
+-- | Keep how far the request has gone, for when the page is opened again.
+keptOf :: forall o m. MonadAff m => String -> (Joining -> Joining) -> Handler o m
+keptOf group gone = do
   kept :: Maybe Joining <- stored ("joining:" <> group)
-  let joining = (fromMaybe { name: Nothing, by: Nothing, from: Nothing, who: Nothing, passed: Nothing } kept) { passed = Just true }
+  let joining = gone (fromMaybe { name: Nothing, by: Nothing, from: Nothing, who: Nothing, passed: Nothing, copied: Nothing } kept)
   keep ("joining:" <> group) (encodeJson joining)
   H.modify_ \s -> if s.group == Just group then s { joining = Just joining } else s
 
@@ -128,7 +132,7 @@ copyRequest :: forall o m. MonadAff m => String -> Handler o m
 copyRequest asked = do
   copy _.done.requestCopied asked
   after <- H.get
-  when (isNothing after.trouble) $ traverse_ passedOn after.group
+  when (isNothing after.trouble) $ traverse_ (\group -> keptOf group _ { copied = Just true }) after.group
 
 -- | What somebody sees who is invited: the group and who invites, as the link
 -- | says them, and one button to ask.
@@ -141,7 +145,7 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
       , field st "your-name" w.invite.yourName
       , slot if Array.null introduce then [] else [ folded w.invite.recognised introduce ]
       , slot if Array.null st.home.secrets then [ note w.join.secret ] else []
-      , row [ strong st Join (maybe w.invite.ask w.invite.askOne by) ]
+      , row [ strongKeyed [ "your-name" ] st Join (maybe w.invite.ask w.invite.askOne by) ]
       ]
     <> after
   where
@@ -169,10 +173,12 @@ waitingCard st entry asked = card title
   by = st.joining >>= _.by
   -- nobody waits for what has not left
   passed = (st.joining >>= _.passed) == Just true
+  copied = (st.joining >>= _.copied) == Just true
   title
     | not passed = w.invite.oneStep
     | otherwise = maybe w.invite.waiting w.invite.waitingFor by
   how
+    | not passed && copied = maybe w.invite.pasteToAny w.invite.pasteTo by
     | not passed = maybe w.invite.sendFirstAny w.invite.sendFirst by
     | otherwise = maybe w.invite.waitingHow w.invite.waitingFrom by
 

@@ -129,14 +129,21 @@ async (page, people, T) => {
     await shows(bruno, T.invite.oneStep, T.invite.sendFirst("Anna"));
   });
   let request;
-  await step("14: waiting is said once the request was passed on", async () => {
+  await step("14: a copy is not sent: one is told to paste it and send it, also later", async () => {
     await bruno.p.evaluate(() => (window.has.clipboard = true));
+    await press(bruno, T.invite.oneStep, T.invite.send);
+    request = await passed(bruno);
+    await shows(bruno, T.invite.oneStep, T.invite.pasteTo("Anna"));
+    await reload(bruno);
+    await shows(bruno, T.invite.oneStep, T.invite.pasteTo("Anna"));
+  });
+  await step("14: waiting is said once a share menu took it", async () => {
     await press(bruno, T.invite.oneStep, T.invite.send);
     await card(bruno, T.invite.waitingFor("Anna")).waitFor(short);
     request = await passed(bruno);
   });
   if (!request) {
-    await press(bruno, T.invite.waitingFor("Anna"), T.invite.sendAgain);
+    await press(bruno, T.invite.oneStep, T.invite.send);
     request = await passed(bruno);
   }
 
@@ -292,14 +299,64 @@ async (page, people, T) => {
     await card(anna, "Pasta").getByRole("button", { name: S.orderOnly, exact: true }).waitFor(short);
   });
 
-  await step("13: what the offer asks for is said against what is ordered", async () => {
-    const A = S.against;
-    await shows(bruno, "Pasta", A.ordered(T.amount(780))(T.amount(750)));
+  const A = S.against;
+  const pasta = () => card(bruno, "Pasta").innerText(short);
+  await step("13: with nothing accepted, only what the producer asks is said", async () => {
+    await shows(bruno, "Pasta", S.terms.minAmount(T.amount(5000)));
+    await shows(bruno, "Pasta", S.terms.freeFrom(T.amount(20000)));
+    const said = await pasta();
+    check(!said.includes(A.notReached) && !said.includes(A.short(T.amount(4250))), "it is compared: " + said);
+  });
+  await step("13: what would go to the producer is compared with what they ask", async () => {
+    await press(anna, "Pasta", S.orderOnly);
+    await press(anna, "Pasta", T.purchase.accept);
+    await reload(bruno);
+    await go(bruno, T.parts.purchases);
+    await shows(bruno, "Pasta", A.ordered(T.amount(988))(T.amount(950)));
+    await shows(bruno, "Pasta", A.notCovered(T.amount(750)));
     await shows(bruno, "Pasta", A.least(T.amount(5000)) + " " + A.short(T.amount(4250)));
     await shows(bruno, "Pasta", A.boxes("2")("0") + " " + A.notReached);
-    await shows(bruno, "Pasta", A.delivery(T.amount(1200)));
-    await shows(bruno, "Pasta", A.freeFrom(T.amount(20000)) + " " + A.notReached);
-    await shows(bruno, "Pasta", A.share);
+    check(!(await pasta()).includes(A.delivery(T.amount(1200))), "a charge is said under the least order");
+  });
+
+  // ------------------------------------------------- the keyboard's key
+  await step("Enter in a quantity field casts no vote", async () => {
+    await reload(anna);
+    await go(anna, T.parts.purchases);
+    await press(anna, "Pasta", T.purchase.ask);
+    await reload(bruno);
+    await go(bruno, T.parts.purchases);
+    await bruno.p.locator('[name="take Pasta p"]').press("Enter", short);
+    await idle(bruno);
+    await reload(anna);
+    await go(anna, T.parts.purchases);
+    await shows(anna, "Pasta", T.vote.tally(T.nobody)(T.nobody));
+  });
+  await step("in a changed quantity field Enter presses the button of the order", async () => {
+    await reload(bruno);
+    await go(bruno, T.parts.purchases);
+    await type(bruno, "take Pasta p", "7");
+    await bruno.p.locator('[name="take Pasta p"]').press("Enter", short);
+    await idle(bruno);
+    await reload(bruno);
+    await go(bruno, T.parts.purchases);
+    check((await bruno.p.locator('[name="take Pasta p"]').inputValue(short)) === "7", "the order is as before");
+  });
+  await step("Enter in a password field saves what was written, and suggests nothing over it", async () => {
+    await go(anna, T.parts.you);
+    const field = anna.p.locator("input[name=identity-password]");
+    await field.fill("abc", short);
+    await field.press("Enter", short);
+    await idle(anna);
+    check((await field.inputValue(short)) === "abc", "the password became " + (await field.inputValue(short)));
+  });
+  await step("Enter where there are two ways to go presses neither", async () => {
+    await go(anna, T.parts.money);
+    await anna.p.locator("select[name=cash-member]").selectOption(brunoId);
+    await type(anna, "cash", "3");
+    await anna.p.locator("input[name=cash]").press("Enter", short);
+    await idle(anna);
+    check((await anna.p.locator("input[name=cash]").inputValue(short)) === "3", "the cash was recorded");
   });
 
   // ------------------------------------------------- words
@@ -358,6 +415,16 @@ async (page, people, T) => {
     await press(anna, "Terzo", S.yes);
     await alert(anna, S.voteGone);
   });
+  await step("nor for the same proposal made again", async () => {
+    await open(bruno, T.parts.producers);
+    await propose(bruno, "Quarto");
+    await open(anna, T.parts.producers);
+    await press(bruno, "Quarto", S.withdraw);
+    await unfold(bruno, S.producers, "Quarto");
+    await press(bruno, S.producers, S.askToList);
+    await press(anna, "Quarto", S.yes);
+    await alert(anna, S.voteGone);
+  });
 
   // ------------------------------------------------- an offer by hand
   const comma = (text) => (T.code === "it" ? text.replace(".", ",") : text);
@@ -410,6 +477,12 @@ async (page, people, T) => {
     await shows(anna, S.producers, S.terms.minAmount(T.amount(3000)));
     await shows(anna, S.producers, S.terms.minBoxes("1"));
     await shows(anna, S.producers, T.code === "it" ? "31 dicembre 2099" : "31 December 2099");
+  });
+  await step("a new offer starts with nothing answered, after one was signed", async () => {
+    await inIris(S.addOffer);
+    await inIris(S.byHand);
+    for (const name of ["good-tax Iris", "good-taxin Iris"])
+      check((await anna.p.locator(`[name="${name}"]`).inputValue(short)) === "", name + " is answered already");
   });
   await step("27: a cut answer is said to be cut, in the page's language", async () => {
     await writing();

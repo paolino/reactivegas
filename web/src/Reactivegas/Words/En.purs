@@ -73,13 +73,15 @@ en =
       , oneStep: "One step left"
       , sendFirst: \by -> "Send " <> by <> " the message with your request: until an admin gets it, nothing happens."
       , sendFirstAny: "Send the request to an admin: until one gets it, nothing happens."
+      , pasteTo: \by -> "The link is copied: paste it into a message to " <> by <> " and send it."
+      , pasteToAny: "The link is copied: paste it into a message to an admin and send it."
       , alone: "Invite the others"
       , aloneWhy: "You are the only one in the group."
       }
   , welcome:
       { title: "You are in"
       , youAreIn: \group -> "You are in the group " <> group <> "."
-      , giveCash: \admins -> "To order, give cash to " <> admins <> ": it goes on your account."
+      , giveCash: \admins -> "To pledge, give cash to " <> admins <> ": it goes on your account."
       , lookAround: "In Purchases you order from what is open, or ask for something."
       }
   , newAdmin:
@@ -493,7 +495,7 @@ en =
       , deposited: \a who -> "Recorded " <> a <> " from " <> who <> "."
       , withdrawn: \a who -> "Recorded " <> a <> " given back to " <> who <> "."
       , collected: \a who -> "Collected " <> a <> " from " <> who <> "."
-      , donated: "Added to the common fund."
+      , donated: \a -> a <> " added to the common fund."
       , shared: "Returned to every member."
       , approved: "Approved."
       , present: "You are counted again."

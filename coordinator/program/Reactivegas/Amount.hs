@@ -14,23 +14,28 @@ module Reactivegas.Amount (
     showQuantity,
 ) where
 
-import Data.Char (isDigit, toLower)
-import Data.List (dropWhileEnd)
+import Data.Char (isDigit, isSpace, toLower)
+import Data.List (dropWhileEnd, stripPrefix)
 import Reactivegas.Supply (Measure (..))
 
-{- | Read @12@, @12.5@ or @12.50@ (a comma works too) as cents. A sign, a
-third decimal or anything else is an error, never a rounding.
+{- | Read @12@, @12.5@ or @12.50@ (a comma works too) as cents, with a euro
+sign before or after it if one likes. A minus sign, a third decimal, a euro
+sign anywhere else or anything else is an error, never a rounding.
 -}
 readAmount :: String -> Either String Integer
-readAmount s = case break (`elem` (".," :: String)) s of
+readAmount s = case break (`elem` (".," :: String)) (unsigned (trimmed s)) of
     (whole, "") | digits whole -> Right (read whole * 100)
     (whole, _ : cents)
         | digits whole
         , digits cents
         , length cents <= 2 ->
             Right (read whole * 100 + read (take 2 (cents <> "0")))
-    _ -> Left ("not an amount: " <> show s <> " (write it like 12.50)")
+    _ -> Left ("not an amount: \"" <> s <> "\" (write it like 12.50)")
   where
+    trimmed = dropWhileEnd isSpace . dropWhile isSpace
+    unsigned t = case stripPrefix "€" t of
+        Just rest -> trimmed rest
+        Nothing -> maybe t (trimmed . reverse) (stripPrefix "€" (reverse t))
     digits x = not (null x) && all isDigit x
 
 -- | Cents with two decimals.

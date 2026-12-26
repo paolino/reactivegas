@@ -157,6 +157,18 @@ spec = describe "what moved the money" $ do
         oven (decided anna (Remove (idOf bruno)) open)
             `shouldBe` [(True, True, 1, 0)]
 
+    it "counts a vote a departure closed as the rules did, without who left" $ do
+        let says p b = arranges p (Supply.VoteProducer "oven" b)
+            open = arranges anna (Supply.ProposeProducer "oven" "") four
+            split = says carla Dissent (says bruno Assent open)
+            ended w =
+                [ (endedCarried e, endedYes e, endedNo e)
+                | e <- endings (historyOf anna w)
+                , endedOn e == "oven"
+                ]
+        ended split `shouldBe` []
+        ended (decided anna (Remove (idOf carla)) split) `shouldBe` [(True, 2, 0)]
+
     it "has nothing for what did not count" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
             anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ money' -> Right money'}

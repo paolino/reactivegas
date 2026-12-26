@@ -171,7 +171,7 @@ async (page, people, T) => {
   await said(bruno, T.done.keyReplaced);
   await bruno.p.locator("input[name=donate]").fill("5");
   await press(bruno, T.fund.title, T.fund.donate);
-  await said(bruno, T.done.donated);
+  await said(bruno, T.done.donated(T.amount(500)));
   await again(carla);
 
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
@@ -210,7 +210,7 @@ async (page, people, T) => {
   await follow(bruno, link);
   await bruno.p.locator("input[name=donate]").fill("1");
   await press(bruno, T.fund.title, T.fund.donate);
-  await said(bruno, T.done.donated);
+  await said(bruno, T.done.donated(T.amount(100)));
 
   const refusal = (status, error, detail) => (route) =>
     route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error, detail }) });

@@ -156,7 +156,8 @@ type Words =
   , ofBox :: String -> String
   , against ::
       { ordered :: String -> String -> String
-      , notCovered :: String
+      , notCovered :: String -> String
+      , free :: String
       , least :: String -> String
       , short :: String -> String
       , boxes :: String -> String -> String
@@ -208,6 +209,7 @@ type Words =
   , orderedPledgeStays :: String -> String -> String
   , orderedPledgeStaysOwn :: String -> String
   , notAsked :: String -> String
+  , notAskedOwn :: String
   , stop :: String
   , stopped :: String
   , take :: String
@@ -372,7 +374,8 @@ en =
   , ofBox: \part -> part <> " of a box"
   , against:
       { ordered: \with net -> "Ordered now: " <> with <> " with tax, " <> net <> " without."
-      , notCovered: "Not all of it is covered by an accepted pledge: the producer is asked only for what is."
+      , notCovered: \a -> "Not all of it is covered by an accepted pledge: the producer is asked only for what is, " <> a <> " without tax."
+      , free: "Delivery is free."
       , least: \a -> "Least order " <> a <> " without tax:"
       , short: \a -> a <> " short."
       , boxes: \least now -> "At least " <> least <> " boxes: " <> now <> " full now."
@@ -423,6 +426,7 @@ en =
   , orderedPledgeStays: \buyer pledged -> "Your order is recorded. Your pledge is still " <> pledged <> ": " <> buyer <> " has to change it."
   , orderedPledgeStaysOwn: \pledged -> "Your order is recorded. Your pledge is still " <> pledged <> ": change it in this purchase."
   , notAsked: \buyer -> "The producer is asked for it once your pledge covers it and " <> buyer <> " accepts it."
+  , notAskedOwn: "The producer is asked for it once your pledge covers it and you accept it."
   , stop: "Take no more orders"
   , stopped: "Orders are closed."
   , take: "Take orders again"
@@ -586,7 +590,8 @@ it =
   , ofBox: \part -> part <> " di un cartone"
   , against:
       { ordered: \with net -> "Ordinato finora: " <> with <> " con IVA, " <> net <> " senza."
-      , notCovered: "Non tutto è coperto da un impegno accettato: al produttore si chiede solo quello che lo è."
+      , notCovered: \a -> "Non tutto è coperto da un impegno accettato: al produttore si chiede solo la parte coperta, " <> a <> " senza IVA."
+      , free: "Il trasporto è gratis."
       , least: \a -> "Ordine minimo " <> a <> " senza IVA:"
       , short: \a -> "mancano " <> a <> "."
       , boxes: \least now -> "Almeno " <> least <> " cartoni: adesso ne sono pieni " <> now <> "."
@@ -637,6 +642,7 @@ it =
   , orderedPledgeStays: \buyer pledged -> "Il tuo ordine è registrato. Il tuo impegno è ancora " <> pledged <> ": " <> buyer <> " deve cambiarlo."
   , orderedPledgeStaysOwn: \pledged -> "Il tuo ordine è registrato. Il tuo impegno è ancora " <> pledged <> ": cambialo in questo acquisto."
   , notAsked: \buyer -> "Al produttore si chiede solo quando il tuo impegno lo copre e " <> buyer <> " lo accetta."
+  , notAskedOwn: "Al produttore si chiede solo quando il tuo impegno lo copre e tu lo accetti."
   , stop: "Chiudi gli ordini"
   , stopped: "Ordini chiusi."
   , take: "Riapri gli ordini"

@@ -59,6 +59,8 @@ data Step = Step
     { at :: Integer
     , by :: Maybe Text
     -- ^ Who signed; nobody when a decision that was waiting took effect
+    , signedAs :: Maybe Text
+    -- ^ The digest of the action that did it, where an event of one counted
     , group :: Group
     -- ^ The group once the action or instant it belongs to is over
     , counted :: GroupView
@@ -78,6 +80,7 @@ between at by group counted old new what =
     Step
         { at
         , by
+        , signedAs = Nothing
         , group
         , counted
         , before = money old
@@ -117,7 +120,7 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
                     | Right judged <-
                         applyEvent (stepThreshold stepped) (stepView stepped) who event money2 ->
                         ( judged
-                        , [took (stepView stepped) money2 judged (did' who event)]
+                        , [(took (stepView stepped) money2 judged (did' who event)){signedAs = Just (moveId move)}]
                         )
                 _ -> (money2, [])
             (money4, caused') = told now (Just who) (stepGroup stepped) money3 (caused stepped)

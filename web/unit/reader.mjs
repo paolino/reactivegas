@@ -95,7 +95,7 @@ const view = {
   missing: nothing,
   movements,
   over,
-  producerVotes: { mill: { missing: 1, toVote: [reader, bruno] }, dairy: { missing: 1, toVote: [bruno, reader] } },
+  producerVotes: { mill: { opened: "a", missing: 1, toVote: [reader, bruno] }, dairy: { opened: "b", missing: 1, toVote: [bruno, reader] } },
   supply: {
     producers: [
       { producer: "farm", about: "", listed: true, vote: nothing },

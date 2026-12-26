@@ -100,10 +100,10 @@ async (page, T) => {
   await storedOnce(phone, "opened from the copy");
   await storedOnce(computer, "a copy left");
   await donate(phone);
-  await said(phone, T.done.donated);
+  await said(phone, T.done.donated(T.amount(100)));
   await again(computer);
   await donate(computer);
-  await said(computer, T.done.donated);
+  await said(computer, T.done.donated(T.amount(100)));
 
   // a file, saved before the key is replaced
   await fill(computer, mine, "identity-password", "parola della nonna");
@@ -132,7 +132,7 @@ async (page, T) => {
   await open(computer, mine, "Anna", words);
   await said(computer, T.done.identityHere);
   await donate(computer);
-  await said(computer, T.done.donated);
+  await said(computer, T.done.donated(T.amount(100)));
 
   // the old file, a new one, a wrong password
   const tablet = await visit(url);

@@ -27,7 +27,7 @@ import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Settled, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, questionsOn, seenBy, settled, uneven)
-import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters)
+import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, yourOrder)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Requests (offersOf)
@@ -94,7 +94,7 @@ purchaseCard c p =
                 folded (name u <> ": " <> w.amount a)
                   [ row
                       [ field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
-                      , button st
+                      , keyed [ "accepted-" <> p.purchase <> "-" <> u ] st
                           ( SignAmountShown (Still.accepted who p.purchase u a (maybe 0.0 (\b -> costOf b u) buy))
                               (\x w' -> theirs w'.done.yoursChanged w'.done.pledgeChanged u x w')
                               (corrected u)
@@ -221,7 +221,7 @@ newPurchase c = card w.purchase.openTitle
     [ field st "purchase" w.purchase.name
     , pick st "purchase-producer" w.supply.fromWhom w.supply.choose (map (\p -> { value: p.producer, label: p.producer }) (onTheList c.view))
     , slot (offersOf c "purchase-offer" producer)
-    , row [ strong st opening w.purchase.open ]
+    , row [ strongKeyed [ "purchase" ] st opening w.purchase.open ]
     ]
   where
   { st } = c

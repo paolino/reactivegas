@@ -2,7 +2,9 @@
 -- | the page's fields read as an order. What something costs is worked out by
 -- | the rules, not here.
 module Reactivegas.Supply
-  ( bare
+  ( asked
+  , asks
+  , bare
   , boxesOf
   , linesOf
   , matching
@@ -26,7 +28,7 @@ import Data.Either (Either(..))
 import Data.Foldable (sum)
 import Data.Int (toNumber)
 import Data.Int as Int
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number as Number
 import Data.Number.Format as Format
 import Data.String as String
@@ -34,7 +36,7 @@ import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..))
 import Foreign.Object (Object)
 import Foreign.Object as Object
-import Reactivegas.Model (Good, Line, Offered)
+import Reactivegas.Model (Good, Line, Offered, Terms)
 import Reactivegas.Words (Words)
 
 -- | How many of the measure make one of what people say, and its sign.
@@ -87,17 +89,52 @@ price w g = w.amount shown.cents <> shown.for <> fromMaybe "" (map (\b -> ", " <
     | otherwise = { cents: Number.round taxed, for: " / " <> Format.toString g.per }
 
 -- | The price of a good as it is signed, without its tax, from what was written
--- | for one piece, one kilo or one litre. Where the tax was in it and no whole
--- | number of cents gives that back, the price is for a hundred times as much.
+-- | for one piece, one kilo or one litre. Where the tax was in it and the price
+-- | without it is no whole number of cents, the price is for ten thousand times
+-- | as much: then whole pieces cost what was written, up to thousands of them.
 netPrice :: Boolean -> String -> Number -> Number -> { price :: Number, per :: Number }
 netPrice included measure cents tax =
   let
     one = if measure == "piece" then 1.0 else 1000.0
-    net = Number.round (cents * 10000.0 / (10000.0 + tax))
+    taxed = 10000.0 + tax
+    net = Number.round (cents * 10000.0 / taxed)
   in
     if not included then { price: cents, per: one }
-    else if Number.round (net * (10000.0 + tax) / 10000.0) == cents then { price: net, per: one }
-    else { price: Number.round (cents * 100.0 * 10000.0 / (10000.0 + tax)), per: one * 100.0 }
+    else if net * taxed == cents * 10000.0 then { price: net, per: one }
+    else { price: Number.round (cents * 10000.0 * 10000.0 / taxed), per: one * 10000.0 }
+
+-- | What a producer asks of a whole order, as their offer says it.
+asked :: Words -> (Number -> String) -> Terms -> Array String
+asked w amount t = Array.catMaybes
+  [ map (w.supply.terms.minBoxes <<< show <<< Int.round) t.minBoxes
+  , map (w.supply.terms.minAmount <<< amount) t.minAmount
+  , map (w.supply.terms.transport <<< amount) t.transport
+  , map (w.supply.terms.freeFrom <<< amount) t.freeFrom
+  ]
+
+-- | What is said of those terms against what would go to the producer now,
+-- | and with nothing to go only what they ask. Delivery is spoken of once the
+-- | least they take is there, and its charge only where it would be paid.
+asks :: Words -> (Number -> String) -> Terms -> Maybe { net :: Number, full :: Number } -> Array String
+asks w amount t = case _ of
+  Nothing -> asked w amount t
+  Just going ->
+    let
+      whether reached = if reached then w.supply.against.reached else w.supply.against.notReached
+      least = t.minAmount <#> \a -> w.supply.against.least (amount a) <> " " <>
+        if going.net >= a then w.supply.against.reached else w.supply.against.short (amount (a - going.net))
+      boxes = t.minBoxes <#> \n ->
+        w.supply.against.boxes (show (Int.round n)) (show (Int.round going.full)) <> " " <> whether (going.full >= n)
+      enough = maybe true (going.net >= _) t.minAmount && maybe true (going.full >= _) t.minBoxes
+      delivery = case t.transport of
+        Just cost | enough -> case t.freeFrom of
+          Just from | going.net >= from -> [ w.supply.against.free ]
+          free ->
+            maybe [] (\from -> [ w.supply.against.freeFrom (amount from) <> " " <> w.supply.against.short (amount (from - going.net)) ]) free
+              <> [ w.supply.against.delivery (amount cost), w.supply.against.share ]
+        _ -> []
+    in
+      Array.catMaybes [ least, boxes ] <> delivery
 
 -- | The field for how much of a good is wanted.
 quantityKey :: String -> String -> String
