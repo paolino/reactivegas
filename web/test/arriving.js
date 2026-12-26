@@ -15,6 +15,14 @@ async (page, people, T) => {
     await w.p.clock.runFor(seconds * 1000);
     await idle(w);
   };
+  // What others did is on show after a while with nobody touching the page, or
+  // after the second or third such while, each with a look in it or two
+  const arrives = async (w, what) => {
+    for (let round = 1; ; round++) {
+      await pass(w, 25);
+      if (await what.waitFor(round < 3 ? { timeout: 5000 } : {}).then(() => true, (e) => { if (round === 3) throw e; })) return;
+    }
+  };
   const asks = (w, act) => {
     const seen = [];
     const note = (r) => /\/(groups|kel|sessions|challenges)\b/.test(r.url()) && seen.push(r.url());
@@ -31,22 +39,23 @@ async (page, people, T) => {
 
   // who waits to be let in sees the group once they are
   const request = await ask(carla, link);
+  const refused = carla.p.waitForResponse((r) => /\/groups\//.test(r.url()) || /\/(sessions|challenges)\b/.test(r.url()) && !r.ok());
   await pass(carla, 25);
+  // Chromium does not always tell here that an answer read piece by piece ended
+  await refused;
+  await carla.p.waitForTimeout(1000);
   await card(carla, T.invite.waiting).waitFor();
   check((await carla.p.getByRole("alert").count()) === 0, "who waits is told of a trouble");
   await add(anna, request, T.adding.noIntroduction);
-  await pass(carla, 25);
-  await card(carla, T.members.title).waitFor();
+  await arrives(carla, card(carla, T.members.title));
 
   // a purchase, and then a pledge, arrive; the last answer stays on show
   await card(anna, T.purchase.openTitle).locator("input").fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
-  await pass(bruno, 25);
-  await card(bruno, "oil").waitFor();
+  await arrives(bruno, card(bruno, "oil"));
   await card(bruno, "oil").locator("input").first().fill("7");
   await press(bruno, "oil", T.purchase.pledge);
-  await pass(anna, 25);
-  await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).waitFor();
+  await arrives(anna, card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }));
   await anna.p.getByRole("status").getByText(T.done.opened).waitFor();
 
   // The amount changes under her hand: pressing Accept in that moment, as Enter
@@ -86,8 +95,7 @@ async (page, people, T) => {
     await pass(bruno, 2);
   }
   check((await card(bruno, "salt").count()) === 0, "a card arrived under somebody's hands");
-  await pass(bruno, 10);
-  await card(bruno, "salt").waitFor();
+  await arrives(bruno, card(bruno, "salt"));
 
   // Bruno reads what leaving does. Cash recorded for him while he reads does
   // not become part of what he says yes to: he is asked again
@@ -103,8 +111,7 @@ async (page, people, T) => {
     new MutationObserver(() => window.held.push(document.body.style.pointerEvents))
       .observe(document.body, { attributes: true, attributeFilter: ["style"] });
   });
-  await pass(bruno, 25);
-  await card(bruno, T.account.title).getByText(T.amount(7000)).first().waitFor();
+  await arrives(bruno, card(bruno, T.account.title).getByText(T.amount(7000)).first());
   await bruno.p.waitForFunction(() => window.held.join() === "none,");
   check((await leaving.getByText(T.group.leaving(T.amount(3300))).count()) === 1, "what he was reading changed under his eyes");
   await press(bruno, T.group.leaveTitle, T.group.leaveNow);
@@ -122,6 +129,26 @@ async (page, people, T) => {
   await bruno.p.unroute("**/groups/**", silent);
   await pass(bruno, 25);
   await said.waitFor({ state: "detached" });
+
+  // an answer that never comes is no answer after a minute, and what others do
+  // arrives again
+  let held = 0, holding = true;
+  await bruno.p.route("**/groups/**", (route) => holding ? void held++ : route.continue());
+  await bruno.p.reload();
+  await bruno.p.locator(".busy").waitFor();
+  while (!held) await bruno.p.waitForTimeout(50);
+  holding = false;
+  await card(anna, T.purchase.openTitle).locator("input").fill("rice");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await bruno.p.clock.runFor(61000);
+  await bruno.p.locator(".busy").waitFor({ state: "detached" });
+  await arrives(bruno, card(bruno, "rice"));
+
+  // and also when the clock of the computer is set back
+  await bruno.p.clock.setSystemTime(Date.now() - 400000);
+  await card(anna, T.purchase.openTitle).locator("input").fill("soap");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await arrives(bruno, card(bruno, "soap"));
 
   await close();
   const other = problems.filter((p) => !/ERR_FAILED|Load failed|NetworkError|due to access control/.test(p));

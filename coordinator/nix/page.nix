@@ -37,6 +37,7 @@ let
         node ${web}/unit/invitation.mjs output
         node ${web}/unit/period.mjs output
         node ${web}/unit/rules.mjs output
+        node ${web}/unit/silence.mjs output
         touch $out
       '';
 in

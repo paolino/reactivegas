@@ -1,14 +1,42 @@
+// An answer that never comes would keep the page waiting, and the group on show
+// as it was: a minute of silence counts as no answer. A slow line is not silent:
+// the minute begins again at every piece that arrives. Of what is sent nothing
+// is heard on its way, so it has more time the longer it is, for a line of two
+// kilobytes a second.
+const SILENCE = 60000;
 export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
   const headers = { "Content-Type": "application/json" };
   if (session !== "") headers.Authorization = "Bearer " + session;
+  const silent = new AbortController();
+  let timer;
+  const wait = (ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => silent.abort(new Error("no answer in time")), ms);
+  };
+  wait(SILENCE + body.length / 2);
   fetch(url, {
     method,
     headers,
     body: body === "" ? undefined : body,
+    signal: silent.signal,
   }).then(async (r) => {
-    const text = await r.text();
+    let text = "";
+    if (r.body) {
+      const reader = r.body.getReader(), decoder = new TextDecoder();
+      for (;;) {
+        wait(SILENCE);
+        const { done: ended, value } = await reader.read();
+        if (ended) break;
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    }
+    clearTimeout(timer);
     done({ status: r.status, body: text })();
-  }).catch((e) => fail(e)());
+  }).catch((e) => {
+    clearTimeout(timer);
+    fail(e)();
+  });
 };
 
 export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
@@ -146,32 +174,34 @@ export const persist = () => {
 // While the page is in view, look for news: every twenty seconds, and at once
 // when somebody comes back to it. Not while they are doing something: a card
 // that arrives would move the button they are about to press. `thorough` is
-// true when time alone may have changed what is shown.
+// true when time alone may have changed what is shown. The time since the page
+// was opened is what counts: the clock of the computer may be set back.
 const HANDS_OFF = 3000, EVERY = 20000, THOROUGH = 600000;
-let touched = 0, looked = 0;
-export const still = () => Date.now() - touched >= HANDS_OFF;
+const LONG_AGO = -Infinity;
+let touched = LONG_AGO, looked = LONG_AGO;
+export const still = () => performance.now() - touched >= HANDS_OFF;
 // A finger already on its way down would press what has just arrived, and Enter
 // too: for a moment nothing can be pressed. What is typed goes on.
-let settling = 0;
+let settling = LONG_AGO;
 export const settle = () => {
-  settling = Date.now() + 700;
+  settling = performance.now() + 700;
   document.body.style.pointerEvents = "none";
   setTimeout(() => { document.body.style.pointerEvents = ""; }, 700);
 };
 addEventListener("click", (e) => {
-  if (Date.now() >= settling) return;
+  if (performance.now() >= settling) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);
 // What was found could not be shown now: look again as soon as nobody is busy.
-export const soon = () => { looked = 0; };
+export const soon = () => { looked = LONG_AGO; };
 export const whileSeen = (look) => () => {
-  let thorough = looked = Date.now(), back = false;
+  let thorough = looked = performance.now(), back = false;
   for (const what of ["pointerdown", "keydown", "scroll", "input"])
-    addEventListener(what, () => { touched = Date.now(); }, { passive: true, capture: true });
+    addEventListener(what, () => { touched = performance.now(); }, { passive: true, capture: true });
   const due = () => {
     if (document.visibilityState !== "visible") return;
-    const now = Date.now();
+    const now = performance.now();
     if (!back && (now - looked < EVERY || !still())) return;
     const all = back || now - thorough >= THOROUGH;
     looked = now;
