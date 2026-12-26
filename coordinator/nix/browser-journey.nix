@@ -74,6 +74,7 @@ let
     const gone = eval(fs.readFileSync("${gone}", "utf8"));
     const older = eval(fs.readFileSync("${older}", "utf8"));
     const olderMade = JSON.parse(fs.readFileSync("${../test/older/identities.json}", "utf8"));
+    const olderFile = fs.readFileSync("${../test/older/group.json}");
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -256,7 +257,7 @@ let
             firststeps: async () => firststeps(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
             gone: async () => gone(await at(open), await serving("gone-" + code), people, words),
-            older: async () => older(await at(open), people, words, olderMade),
+            older: async () => older(await at(open), people, words, olderMade, olderFile),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
