@@ -48,7 +48,10 @@ jobs:
       - name: Package and smoke the program
         run: scripts/release/package-release-artifact "$TAG" "$RUNNER_TEMP/release"
 
+      # The other half runs with the program CI builds; a release runs them all
       - name: Go from election to refund with the archive
+        env:
+          PART: 2/2
         run: scripts/release/try-release-artifact "$TAG" "$RUNNER_TEMP/release"
 
       - name: Upload the packaged bundle

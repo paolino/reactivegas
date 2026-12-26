@@ -39,7 +39,7 @@ import Reactivegas.Money (
  )
 import Reactivegas.Money qualified as Money
 import Reactivegas.Reading (Seen)
-import Reactivegas.Supply (Buy, buyOf)
+import Reactivegas.Supply (Buy (buyOrders), buyOf)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.Walk
 
@@ -104,6 +104,8 @@ data Over = Over
     , outcome :: Outcome
     , wasOf :: Maybe Buy
     -- ^ The producer, the offer and the orders, as they were
+    , wasFixed :: [Text]
+    -- ^ Whose amount the buyer had set themselves
     }
     deriving stock (Eq, Show)
 
@@ -111,9 +113,9 @@ data Over = Over
 data History = History
     { movements :: [Movement]
     , over :: [Over]
-    , reordered :: [(PurchaseId, Text)]
-    {- ^ Who changed their order after their pledge was accepted, and the buyer
-    has not touched the pledge since
+    , fixed :: [(PurchaseId, Text)]
+    {- ^ Whose accepted pledge is an amount the buyer set themselves, with the
+    order as it still is
     -}
     , replayed :: Money
     -- ^ The money the replay ends with: the same as the group as seen
@@ -128,36 +130,44 @@ history = historyFrom . walk
 historyFrom :: [Step] -> History
 historyFrom steps =
     let final = foldl' record (History [] [] [] noMoney) steps
-        open = map purchaseId (purchases (replayed final))
      in final
             { movements = reverse (movements final)
             , over = reverse (over final)
-            , reordered = reverse (filter ((`elem` open) . fst) (reordered final))
+            , fixed = reverse (fixed final)
             }
   where
     -- what ends now takes with it what was known of it
     record sofar step@Step{known} =
         let next = follow sofar step
             (new, old) = splitAt (length (over next) - length (over sofar)) (over next)
-         in next{over = [o{wasOf = buyOf (overPurchase o) known} | o <- new] <> old}
-    follow sofar Step{at, by, before, after, what} =
+         in next
+                { over =
+                    [ o{wasOf = buyOf (overPurchase o) known, wasFixed = [who | (c, who) <- fixed sofar, c == overPurchase o]}
+                    | o <- new
+                    ]
+                        <> old
+                , -- a purchase opened later by the same name starts anew
+                  fixed = filter (\(c, _) -> any ((== c) . purchaseId) (purchases (replayed next))) (fixed next)
+                }
+    follow sofar Step{at, by, before, after, known, what} =
         case what of
             Told happening ->
                 (changed RemovedFromGroup at by happening before sofar){replayed = after}
             Quit happening ->
                 (changed LeftGroup at by happening before sofar){replayed = after}
             Did who event ->
-                settled event (signedEvent who at event before after sofar){replayed = after}
-            Arranged who (Supply.PlaceOrder c _)
-                | any (holds c who) (purchases before) ->
-                    sofar{reordered = (c, who) : filter (/= (c, who)) (reordered sofar)}
+                settled before event (signedEvent who at event before after sofar){replayed = after}
+            Arranged who (Supply.PlaceOrder c ls)
+                | Just ls /= (lookup who . buyOrders =<< buyOf c known) -> loose c who sofar
             Arranged _ _ -> sofar
             Signed _ -> sofar
 
     holds c who p = purchaseId p == c && any ((== who) . pledgeMember) (accepted p)
-    settled event h = case event of
-        AcceptPledge u c -> h{reordered = filter (/= (c, u)) (reordered h)}
-        CorrectPledge u c _ -> h{reordered = filter (/= (c, u)) (reordered h)}
+    loose c who h = h{fixed = filter (/= (c, who)) (fixed h)}
+    settled before event h = case event of
+        AcceptPledge u c -> loose c u h
+        -- only the buyer changes an accepted one
+        CorrectPledge u c _ | any (holds c u) (purchases before) -> (loose c u h){fixed = (c, u) : fixed (loose c u h)}
         _ -> h
 
 {- | What one change to the members did to the money. The first argument says
@@ -226,6 +236,6 @@ ended :: Integer -> Maybe Text -> Outcome -> Purchase -> History -> History
 ended at who how Purchase{purchaseId, referente, accepted, pending} sofar =
     sofar
         { over =
-            Over purchaseId referente (reverse accepted <> reverse pending) at who how Nothing
+            Over purchaseId referente (reverse accepted <> reverse pending) at who how Nothing []
                 : over sofar
         }

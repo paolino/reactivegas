@@ -26,7 +26,7 @@ import Data.Maybe (Maybe(..), isNothing)
 import Data.Tuple (Tuple(..))
 import Foreign.Object (Object)
 import Foreign.Object as Object
-import Reactivegas.Model (Purchase, Settings, View, at, decided, questionsOn)
+import Reactivegas.Model (Purchase, Settings, View, at, buyOf, costOf, decided, questionsOn)
 import Reactivegas.Model as Model
 import Reactivegas.Tell (them)
 import Reactivegas.Words (Words)
@@ -58,12 +58,16 @@ waiting who p user was v = opened who p v \now -> case Object.lookup user now.pe
       else w.changed.accepted (who.name user) (w.amount amount)
     Nothing -> notWaiting who user
 
--- | This pledge is accepted, at the amount the buyer read.
-accepted :: Who -> String -> String -> Number -> Still
-accepted who p user was v = opened who p v \now -> case Object.lookup user now.accepted of
+-- | This pledge is accepted, at the amount the buyer read, for an order that
+-- | comes to what it did.
+accepted :: Who -> String -> String -> Number -> Number -> Still
+accepted who p user was cost v = opened who p v \now -> case Object.lookup user now.accepted of
   Just amount
-    | amount == was -> Nothing
-    | otherwise -> Just (changed who user was amount)
+    | amount /= was -> Just (changed who user was amount)
+    | Just b <- buyOf v p, comesTo <- costOf b user, comesTo /= cost -> Just \w ->
+        if user == who.reader then w.changed.yourOrder (w.amount cost) (w.amount comesTo)
+        else w.changed.order (who.name user) (w.amount cost) (w.amount comesTo)
+    | otherwise -> Nothing
   Nothing -> Just (notWaiting who user)
 
 -- | What is said of somebody's pledge that is another amount now.

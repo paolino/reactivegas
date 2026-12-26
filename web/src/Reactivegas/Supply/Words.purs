@@ -153,13 +153,16 @@ type Words =
   , listCopied :: String
   , copyShares :: String
   , sharesCopied :: String
-  -- an order changed after its pledge was accepted
+  -- an accepted pledge that is not what the order comes to
   , orderGone :: String -> String -> String
   , orderGoneYours :: String -> String
   , orderChanged :: String -> String -> String -> String
   , orderChangedYours :: String -> String -> String
   , giveBack :: String -> String
   , pledgeNow :: String -> String
+  , leaveAt :: String -> String
+  , leftAsIs :: String
+  , spentAnyway :: String
   , accountShort :: String
   , noOrderPledged :: String -> String -> String
   , noOrderPledgedOwn :: String -> String
@@ -327,12 +330,15 @@ en =
   , listCopied: "Copied. Paste it into your message to the producer."
   , copyShares: "Copy who takes what"
   , sharesCopied: "Copied: who takes what."
-  , orderGone: \name pledged -> name <> " orders nothing any more, and has " <> pledged <> " pledged."
-  , orderGoneYours: \pledged -> "You order nothing any more, and have " <> pledged <> " pledged."
-  , orderChanged: \name cost pledged -> name <> " changed the order: it comes to " <> cost <> ", and " <> pledged <> " are pledged."
-  , orderChangedYours: \cost pledged -> "You changed your order: it comes to " <> cost <> ", and " <> pledged <> " are pledged."
+  , orderGone: \name pledged -> name <> " orders nothing, and has " <> pledged <> " pledged."
+  , orderGoneYours: \pledged -> "You order nothing, and have " <> pledged <> " pledged."
+  , orderChanged: \name cost pledged -> name <> ": the order comes to " <> cost <> ", and " <> pledged <> " are pledged."
+  , orderChangedYours: \cost pledged -> "Your order comes to " <> cost <> ", and " <> pledged <> " are pledged."
   , giveBack: \pledged -> "Give back " <> pledged
   , pledgeNow: \cost -> "Make the pledge " <> cost
+  , leaveAt: \pledged -> "Leave it at " <> pledged
+  , leftAsIs: "The pledge stays as it is."
+  , spentAnyway: "Until this is put right the producer is not asked for the order, and paying spends the pledge all the same."
   , accountShort: "The account does not hold the rest."
   , noOrderPledged: \buyer pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: " <> buyer <> " has to give them back."
   , noOrderPledgedOwn: \pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: give them back to yourself in this purchase."
@@ -499,12 +505,15 @@ it =
   , listCopied: "Copiato. Incollalo nel messaggio al produttore."
   , copyShares: "Copia chi prende cosa"
   , sharesCopied: "Copiato: chi prende cosa."
-  , orderGone: \name pledged -> name <> " non ordina più niente, e ha " <> pledged <> " impegnati."
-  , orderGoneYours: \pledged -> "Non ordini più niente, e hai " <> pledged <> " impegnati."
-  , orderChanged: \name cost pledged -> name <> " ha cambiato l'ordine: fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
-  , orderChangedYours: \cost pledged -> "Hai cambiato il tuo ordine: fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
+  , orderGone: \name pledged -> name <> " non ordina niente, e ha " <> pledged <> " impegnati."
+  , orderGoneYours: \pledged -> "Non ordini niente, e hai " <> pledged <> " impegnati."
+  , orderChanged: \name cost pledged -> name <> ": l'ordine fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
+  , orderChangedYours: \cost pledged -> "Il tuo ordine fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
   , giveBack: \pledged -> "Restituisci " <> pledged
   , pledgeNow: \cost -> "Porta l'impegno a " <> cost
+  , leaveAt: \pledged -> "Lascia " <> pledged
+  , leftAsIs: "L'impegno resta com'è."
+  , spentAnyway: "Finché non è sistemato, l'ordine non si chiede al produttore, e pagare spende lo stesso l'impegno."
   , accountShort: "Il conto non basta per il resto."
   , noOrderPledged: \buyer pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: " <> buyer <> " deve restituirteli."
   , noOrderPledgedOwn: \pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: restituisciteli in questo acquisto."

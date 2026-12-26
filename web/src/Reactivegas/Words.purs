@@ -325,6 +325,9 @@ type Words =
       , acceptedOwn :: String -> String
       , yoursAccepted :: String -> String
       , yoursGone :: String
+      -- whose order, what it came to on the button, and what it does now
+      , order :: String -> String -> String -> String
+      , yourOrder :: String -> String -> String
       -- the accepted pledges now, and what the button showed
       , total :: String -> String -> String
       -- who holds the cash, what the button showed, and what they hold now

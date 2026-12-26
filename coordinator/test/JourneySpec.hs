@@ -181,8 +181,20 @@ main = hspec $
             says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 1.5kg, eggs 6"
             says w "anna" ["purchase", "orders", "flour"] "Total: 3.85"
             says w "anna" ["purchase", "orders", "flour"] "Left out, because no accepted pledge covers it: carla"
+            -- a pledge that is not what the order comes to is told, and nothing
+            -- is paid before its buyer says what it should be
+            says w "carla" ["purchase", "pledge", "flour", "0.50"] "pledged"
+            says w "anna" ["purchase", "accept", "flour", "carla"] "accepted"
+            says w "anna" ["group", "show"] "carla: the order comes to 0.62, and 0.50 are pledged."
+            says w "carla" ["purchase", "orders", "flour"] "Your order comes to 0.62, and 0.50 are pledged."
             says w "anna" ["purchase", "ask", "flour"] "can vote now"
             says w "anna" ["purchase", "vote", "flour", "yes"] "said yes"
+            refuses w "anna" ["purchase", "pay", "flour"] "leave it so with: reactivegas purchase change flour 0.50 --member carla"
+            says w "bruno" ["purchase", "order", "flour", "--none"] "is taken away"
+            refuses w "anna" ["purchase", "pay", "flour"] "bruno orders nothing, and has 3.85 pledged."
+            says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00"
+            says w "anna" ["purchase", "change", "flour", "0.50", "--member", "carla"] "is now 0.50"
+            says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 500g"
             says w "anna" ["purchase", "pay", "flour"] "paid"
 
         it "reads an offer as it was answered, and says when its days are over" $ withServer $ \w -> do

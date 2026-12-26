@@ -1,6 +1,7 @@
 -- | The group as the rules describe it, and small questions about it.
 module Reactivegas.Model
-  ( View
+  ( Uneven
+  , View
   , NotCounted
   , Proposal
   , Purchase
@@ -253,9 +254,11 @@ type View =
   , missing :: Maybe Lost
   , movements :: Array Past.Movement
   , over :: Array Past.Over
-  -- | Who changed their order after their pledge was accepted, and the buyer
-  -- | has not touched the pledge since
-  , reordered :: Array { purchase :: String, member :: String }
+  -- | The accepted pledges that are not what the order comes to, and that the
+  -- | buyer has not set themselves for that order
+  , uneven :: Array Uneven
+  -- | By purchase, whose order the producer is asked for
+  , covered :: Object (Array String)
   , supply ::
       { producers :: Array Producer
       , offers :: Array Offering
@@ -336,51 +339,50 @@ groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) n
 
 -- | The names this reader has, with those the group says: what each member says of
 -- | themselves, or what they were called when they came, and what an admin calls the
--- | group. One written by this reader stays; one learned follows the group. Two
--- | people by one name are told apart by the first characters of their identifiers,
--- | as many as it takes, also when the other is one this reader named so. A name
--- | written to look like that gets them too, so nobody passes for another. Whoever has
--- | no name goes by the first ten characters, and by more when somebody shares them.
+-- | group. One written by this reader stays; one learned follows the group. Whoever
+-- | has no name goes by the first ten characters of their identifier.
+-- |
+-- | What is shown is what is compared: as long as two of a group are shown alike,
+-- | both get more of their identifiers after the name, in the end all of it. A name
+-- | that says who reads, or is written to look like an identifier, has some from the
+-- | start. The command line has the same rule (`Reactivegas.Called`).
 learned :: String -> View -> Names -> Names
 learned group v names = Array.foldl learn names
-  (map (\c -> Tuple c.member (label c)) told <> unnamed <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
+  (Array.mapMaybe labelled (apart (map start others)) <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
   where
   everybody = Array.nub (v.members <> map _.member v.supply.called)
-  told = Array.mapMaybe (\i -> { member: i, name: _ } <$> tells i) everybody
-  tells i
-    | mine names i = Nothing
-    | otherwise = case saysCalled v i of
-        Nothing -> Object.lookup (heardKey i) names
-        own -> own
+  others = Array.filter (not <<< mine names) everybody
+  -- those the reader named are shown so
+  fixed = Array.mapMaybe (\i -> if mine names i then plain <$> Object.lookup i names else Nothing) everybody
+  start member = { member, name, more: if maybe false looksLikeAnother name then 1 else 0 }
+    where
+    name = case saysCalled v member of
+      Nothing -> Object.lookup (heardKey member) names
+      own -> own
+    looksLikeAnother n = String.contains (String.Pattern "(") n
+      || Array.elem (plain n) [ "me", "io", "you", "tu" ]
+      || Array.any (\i -> i /= member && String.length (plain n) >= 6 && isJust (String.stripPrefix (String.Pattern (plain n)) (plain i))) everybody
+  shown c = case c.name of
+    Just name
+      | c.more == 0 -> name
+      | otherwise -> name <> " (" <> some [ 6, 14 ] (c.more - 1) <> ")"
+    Nothing -> some [ 10, 14, 20 ] c.more
+    where
+    some lengths n = maybe c.member (\l -> String.take l c.member) (Array.index lengths n)
+  apart cs =
+    if Array.any alike cs then apart (map (\c -> if alike c then c { more = c.more + 1 } else c) cs) else cs
+    where
+    seen = Object.fromFoldableWith (+) (map (\t -> Tuple t 1) (fixed <> map (plain <<< shown) cs))
+    alike c = c.more < 3 && Object.lookup (plain (shown c)) seen /= Just 1
+  -- the first ten characters need not be written, but where more were before
+  labelled c =
+    if isJust c.name || c.more > 0 || Object.member c.member names then Just (Tuple c.member (shown c)) else Nothing
   learn known (Tuple key name)
     | mine known key = known
     | otherwise = said key name known
   mine known key = case Object.lookup key known of
     Nothing -> false
     now -> now /= Object.lookup (saidKey key) known
-  label c = if taken c then c.name <> " (" <> String.take (enough c) c.member <> ")" else c.name
-  enough c = fromMaybe (String.length c.member) (Array.find (apart c) (Array.range 6 (String.length c.member)))
-  apart c n =
-    Array.all
-      (\o -> o.member == c.member || plain o.name /= plain c.name || String.take n o.member /= String.take n c.member)
-      told
-      && Array.all
-        (\i -> i == c.member || written i /= Just (plain (c.name <> " (" <> String.take n c.member <> ")")))
-        everybody
-  unnamed = Array.mapMaybe
-    ( \i ->
-        if mine names i || isJust (tells i) || not (shared i 10) then Nothing
-        else Just (Tuple i (String.take (fromMaybe (String.length i) (Array.find (not <<< shared i) (Array.range 11 (String.length i)))) i))
-    )
-    everybody
-  shared i n = Array.any
-    (\o -> o /= i && (String.take n o == String.take n i || written o == Just (plain (String.take n i))))
-    everybody
-  taken c = String.contains (String.Pattern "(") c.name
-    || Array.elem (plain c.name) [ "me", "io", "you", "tu" ]
-    || Array.any (\o -> o.member /= c.member && plain o.name == plain c.name) told
-    || Array.any (\i -> i /= c.member && (plain (String.take 10 i) == plain c.name || written i == Just (plain c.name))) everybody
-  written i = if mine names i then plain <$> Object.lookup i names else Nothing
 
 -- | The members who go by this name already, as this reader sees them.
 namesakes :: View -> Names -> String -> Array String
@@ -461,28 +463,21 @@ offerOf v o = Array.find (\x -> x.offer == o) v.supply.offers
 onTheList :: View -> Array Producer
 onTheList v = Array.filter _.listed v.supply.producers
 
--- | What this member ordered in this purchase.
--- | The accepted pledges that no longer are what their order comes to, because
--- | the order was changed since. A buyer who raised a pledge on purpose, for
--- | the delivery, is not told so.
-uneven :: View -> Purchase -> Array { member :: String, cost :: Number, pledged :: Number }
-uneven v p = case buyOf v p.purchase of
-  Just b | isJust b.offer -> v.reordered # Array.mapMaybe \r ->
-    if r.purchase /= p.purchase then Nothing
-    else Object.lookup r.member p.accepted >>= \pledged ->
-      let
-        cost = costOf b r.member
-      in
-        if cost == pledged then Nothing else Just { member: r.member, cost, pledged }
-  _ -> []
+-- | An accepted pledge that is not what its member's order comes to.
+type Uneven = { purchase :: String, member :: String, cost :: Number, pledged :: Number }
+
+-- | Those of a purchase, for its buyer to put right.
+uneven :: View -> Purchase -> Array Uneven
+uneven v p = Array.filter (\x -> x.purchase == p.purchase) v.uneven
 
 -- | What somebody's order comes to; nothing without one.
 costOf :: Buy -> String -> Number
 costOf b who = maybe 0.0 _.cost (Array.find (\x -> x.member == who) b.costs)
 
--- | An order the producer is asked for: its pledge is accepted and covers it.
-covered :: Purchase -> Buy -> String -> Boolean
-covered p b who = maybe false (_ >= costOf b who) (Object.lookup who p.accepted)
+-- | Whether the producer is asked for somebody's order.
+covered :: View -> Purchase -> String -> Boolean
+covered v p who = maybe false (Array.elem who) (Object.lookup p.purchase v.covered)
 
+-- | What this member ordered in this purchase.
 ordered :: Buy -> String -> Array Line
 ordered b me = maybe [] _.lines (Array.find (\o -> o.member == me) b.orders)

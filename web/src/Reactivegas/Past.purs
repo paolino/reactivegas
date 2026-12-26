@@ -51,6 +51,8 @@ type Over =
   , by :: Maybe String
   , why :: Maybe String
   , shares :: Array { member :: String, amount :: Number }
+  -- whose order the producer was asked for
+  , covered :: Array String
   , of ::
       Maybe
         { producer :: String

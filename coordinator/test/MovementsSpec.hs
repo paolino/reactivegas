@@ -11,6 +11,7 @@ import KelGroups.Group (Group (..), Mutation (..), Payload (..), Proposal (..), 
 import KelGroups.Reading (Program (..))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (..))
+import Reactivegas.Asked (Asked (..), Uneven (..), asked)
 import Reactivegas.Buying (Event (OpenFrom))
 import Reactivegas.Money
 import Reactivegas.Movements
@@ -80,24 +81,52 @@ spec = describe "what moved the money" $ do
         -- and the same once somebody has signed after it
         gone (signs anna (Donate 1) past) `shouldBe` gone past
 
-    it "knows whose order changed after their pledge was accepted" $ do
+    it "knows which accepted pledges are not what the order comes to" $ do
         let bread = [Supply.Line "bread" 2]
             orders ls = arranges bruno (Supply.PlaceOrder "oil" ls)
-            changed' = reordered . historyOf anna
+            changed' w =
+                let seen = right (sees anna w)
+                 in [ (purchaseId p, unevenMember u, unevenCost u, unevenPledged u)
+                    | p <- purchases (money seen)
+                    , Just a <- [asked (fixed (history seen)) (supply seen) p]
+                    , u <- uneven a
+                    ]
+            covers w = let seen = right (sees anna w) in [covered a | p <- purchases (money seen), Just a <- [asked (fixed (history seen)) (supply seen) p]]
             pledged = signs bruno (MakePledge (idOf bruno) "oil" 200) (orders bread offered)
             taken = signs anna (AcceptPledge (idOf bruno) "oil") pledged
             fewer = orders [Supply.Line "bread" 1] taken
             nothing = orders [] fewer
-            mine = [("oil", idOf bruno)]
+            is cost pledge = [("oil", idOf bruno, cost, pledge)]
+            correct v = signs anna (CorrectPledge (idOf bruno) "oil" v)
+            again = put anna (App (encodeBuyingEvent (OpenFrom "oil" "mill" (Just "loaves") Nothing)))
         changed' (orders [Supply.Line "bread" 3] pledged) `shouldBe` []
+        covers pledged `shouldBe` [[]]
         changed' taken `shouldBe` []
-        changed' fewer `shouldBe` mine
-        changed' nothing `shouldBe` mine
-        -- the buyer puts it right, whatever the amount
-        changed' (signs anna (CorrectPledge (idOf bruno) "oil" 0) nothing) `shouldBe` []
-        changed' (signs anna (CorrectPledge (idOf bruno) "oil" 150) fewer) `shouldBe` []
-        -- and once the purchase is over there is nothing to put right
-        changed' (signs anna (FailPurchase "oil") fewer) `shouldBe` []
+        covers taken `shouldBe` [[idOf bruno]]
+        changed' (orders bread taken) `shouldBe` []
+        changed' fewer `shouldBe` is 100 200
+        covers fewer `shouldBe` [[idOf bruno]]
+        changed' nothing `shouldBe` is 0 200
+        covers nothing `shouldBe` [[]]
+        -- also when the order changed before the pledge was accepted, or the
+        -- pledge never was what it comes to
+        let accepts = signs anna (AcceptPledge (idOf bruno) "oil")
+            less = accepts (signs bruno (MakePledge (idOf bruno) "oil" 150) (orders bread offered))
+        changed' (accepts (orders [] pledged)) `shouldBe` is 0 200
+        changed' less `shouldBe` is 200 150
+        covers less `shouldBe` [[]]
+        -- the buyer puts it right, or sets the amount for that order
+        changed' (correct 0 nothing) `shouldBe` []
+        changed' (correct 150 fewer) `shouldBe` []
+        changed' (correct 150 less) `shouldBe` []
+        covers (correct 150 less) `shouldBe` [[idOf bruno]]
+        covers (correct 0 less) `shouldBe` [[]]
+        -- until the order is another one
+        changed' (orders [Supply.Line "bread" 3] (correct 150 less)) `shouldBe` is 300 150
+        changed' (orders bread (correct 150 less)) `shouldBe` []
+        -- and nothing of it is left for another purchase by the same name
+        fixed (historyOf anna (again (signs anna (FailPurchase "oil") (correct 150 less)))) `shouldBe` []
+        [wasFixed o | o <- over (historyOf anna (signs anna (FailPurchase "oil") (correct 150 less)))] `shouldBe` [[idOf bruno]]
         -- what each one took stays readable
         [(buyOrders b, outcome o) | o <- over (historyOf bruno (signs anna (FailPurchase "oil") fewer)), Just b <- [wasOf o]]
             `shouldBe` [([(idOf bruno, [Supply.Line "bread" 1])], Cancelled ByBuyer)]

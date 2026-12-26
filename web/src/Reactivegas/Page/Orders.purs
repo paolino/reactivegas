@@ -2,6 +2,8 @@
 -- | pledges what it comes to; the buyer reads them all together.
 module Reactivegas.Page.Orders
   ( about
+  , beforeAccepting
+  , beforePaying
   , changedSince
   , order
   , orders
@@ -79,7 +81,7 @@ yourOrder c p b offer =
   read l = HH.p_ [ HH.text (portion w offer.goods l) ]
   -- an order without its money is not asked for: its owner is told so
   asked =
-    if Array.null standing || changed || covered p b me then []
+    if Array.null standing || changed || covered v p me then []
     else [ note (w.supply.notAsked (them c b.buyer)) ]
   -- somebody who joined the request said already what they want
   wished = maybe [] _.lines do
@@ -113,27 +115,53 @@ yourOrder c p b offer =
             [ row [ strong st (Order p true) ((if isJust pending then w.supply.orderAndChange else w.supply.orderAndPledge) (w.amount cents)) ] ]
         | otherwise -> []
 
--- | The accepted pledges that are not what an order changed since comes to:
--- | said to everybody, and put right by the buyer with one button.
+-- | A pledge that is not what its member's order comes to.
+apart :: Card -> { member :: String, cost :: Number, pledged :: Number } -> String
+apart { words: w, name, reader } x
+  | x.cost == 0.0 =
+      if x.member == reader then w.supply.orderGoneYours (w.amount x.pledged)
+      else w.supply.orderGone (name x.member) (w.amount x.pledged)
+  | x.member == reader = w.supply.orderChangedYours (w.amount x.cost) (w.amount x.pledged)
+  | otherwise = w.supply.orderChanged (name x.member) (w.amount x.cost) (w.amount x.pledged)
+
+-- | What the buyer should know before accepting a pledge that is not what the
+-- | order comes to.
+beforeAccepting :: forall m. Card -> Purchase -> String -> Number -> Array (Html m)
+beforeAccepting c p member pledged = case buyOf c.view p.purchase of
+  Just b | isJust b.offer, costOf b member /= pledged -> [ note (apart c { member, cost: costOf b member, pledged }) ]
+  _ -> []
+
+-- | Whose order the producer is not asked for, beside the button that pays.
+beforePaying :: forall m. Card -> Purchase -> Array (Html m)
+beforePaying c p = case buyOf c.view p.purchase of
+  Just b | isJust b.offer, left <- Array.filter (not <<< covered c.view p) (map _.member b.orders), not (Array.null left) ->
+    [ note (c.words.supply.leftOut (listed c left)) ]
+  _ -> []
+
+-- | The accepted pledges that are not what the order comes to, and that nobody
+-- | set so: said to everybody, and put right by the buyer with one button.
 changedSince :: forall m. Card -> Purchase -> Array (Html m)
 changedSince c p = uneven c.view p <#> \x ->
   let
     enough = at x.member c.view.money.accounts + x.pledged >= x.cost
-    right = SignShown (Still.accepted { name, reader } p.purchase x.member x.pledged) _.done.pledgeChanged
-      (money (encodeJson { t: "correctPledge", member: x.member, purchase: p.purchase, amount: x.cost }))
-    said
-      | x.cost == 0.0 =
-          if x.member == reader then w.supply.orderGoneYours (w.amount x.pledged)
-          else w.supply.orderGone (name x.member) (w.amount x.pledged)
-      | x.member == reader = w.supply.orderChangedYours (w.amount x.cost) (w.amount x.pledged)
-      | otherwise = w.supply.orderChanged (name x.member) (w.amount x.cost) (w.amount x.pledged)
+    settle amount done = SignShown (Still.accepted { name, reader } p.purchase x.member x.pledged x.cost) done
+      (money (encodeJson { t: "correctPledge", member: x.member, purchase: p.purchase, amount }))
+    lacking = if x.cost > x.pledged && x.pledged > 0.0 then " " <> w.supply.spentAnyway else ""
+    short = if enough then "" else " " <> w.supply.accountShort
   in
     HH.div_
-      ( [ HH.p_ [ HH.text (said <> if enough then "" else " " <> w.supply.accountShort) ] ]
+      ( [ HH.p_ [ HH.text (apart c { member: x.member, cost: x.cost, pledged: x.pledged } <> lacking <> short) ] ]
           <>
-            if me == p.referente && enough then
-              [ row [ strong st right (if x.cost == 0.0 then w.supply.giveBack (w.amount x.pledged) else w.supply.pledgeNow (w.amount x.cost)) ] ]
-            else []
+            if me /= p.referente then []
+            else
+              [ row
+                  ( ( if not enough then []
+                      else [ strong st (settle x.cost _.done.pledgeChanged) (if x.cost == 0.0 then w.supply.giveBack (w.amount x.pledged) else w.supply.pledgeNow (w.amount x.cost)) ]
+                    )
+                      -- some share the delivery out, or make up what is missing
+                      <> [ button st (settle x.pledged _.supply.leftAsIs) (w.supply.leaveAt (w.amount x.pledged)) ]
+                  )
+              ]
       )
   where
   { st, me, name, reader } = c
@@ -167,7 +195,7 @@ orders c p b offer = folded w.supply.overview $
   where
   { st, me, name } = c
   w = c.words
-  { yes: paidFor, no: left } = Array.partition (covered p b <<< _.member) b.orders
+  { yes: paidFor, no: left } = Array.partition (covered c.view p <<< _.member) b.orders
   sums = totals offer.goods (map _.lines paidFor)
   each x =
     let
