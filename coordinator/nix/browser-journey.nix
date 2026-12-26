@@ -82,20 +82,31 @@ let
           free.close(() => done(port));
         });
       });
-      const server = require("child_process").spawn(program,
-        ["serve", "--port", String(port), "--data", folder + "/" + name + ".db"], { stdio: "ignore" });
-      server.unref();
-      process.on("exit", () => server.kill("SIGKILL"));
       const url = "http://127.0.0.1:" + port + "/";
-      for (let tries = 0; ; tries++) {
-        try {
-          await fetch(url);
-          return { server, url };
-        } catch (e) {
-          if (tries === 100) throw e;
-          await new Promise((done) => setTimeout(done, 100));
+      let server;
+      const start = async () => {
+        server = require("child_process").spawn(program,
+          ["serve", "--port", String(port), "--data", folder + "/" + name + ".db"], { stdio: "ignore" });
+        server.unref();
+        for (let tries = 0; ; tries++) {
+          try {
+            return await fetch(url);
+          } catch (e) {
+            if (tries === 100) throw e;
+            await new Promise((done) => setTimeout(done, 100));
+          }
         }
-      }
+      };
+      process.on("exit", () => server.kill("SIGKILL"));
+      await start();
+      return {
+        url,
+        start,
+        stop: () => new Promise((done) => server.once("exit", done).kill("SIGKILL")),
+        // it takes every request, and answers none until it goes on
+        freeze: () => server.kill("SIGSTOP"),
+        goOn: () => server.kill("SIGCONT"),
+      };
     };
     const cli = (who, ...args) =>
       execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();

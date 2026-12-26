@@ -38,6 +38,11 @@
   const visitor = async (name, at = url) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, arriving, lasting });
     contexts.push(context);
+    // Where some journeys take the group: a server that says which key it has
+    await context.route("https://gas.example.org/server", async (route) => route.fulfill({
+      headers: { "access-control-allow-origin": "*" }, contentType: "application/json",
+      body: await (await fetch(new URL("/server", url))).text(),
+    }));
     // The journey moves this clock forward, and a server takes no action from
     // the future: it begins a little in the past
     if (arriving) await context.clock.install({ time: Date.now() - 200000 });

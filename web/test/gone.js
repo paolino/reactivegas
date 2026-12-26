@@ -2,10 +2,10 @@
 // sees the group as they last read it, signs nothing, and has it in a file that
 // a server can start it from. Run with a page of a browser, a server that only
 // this journey uses and stops, and the words of the page.
-async (page, { server, url }, people, T) => {
+async (page, server, people, T) => {
   const problems = [];
   const { card, again, idle, press, said, person, create, join, close } =
-    people(page.context().browser(), url, T, problems, { lasting: true });
+    people(page.context().browser(), server.url, T, problems, { lasting: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("gone: " + what);
   };
@@ -41,7 +41,7 @@ async (page, { server, url }, people, T) => {
   const given = await saves(bruno, T.group.title, T.moved.download);
 
   // The server is gone, and the page is opened anew
-  await bruno.p.context().setOffline(true);
+  await server.stop();
   await again(bruno);
   const own = card(bruno, T.kept.title);
   await own.getByText(T.kept.goesOn).waitFor();
@@ -58,13 +58,13 @@ async (page, { server, url }, people, T) => {
   await own.waitFor();
 
   // A server that takes every request and answers none is waited for once
-  await bruno.p.context().setOffline(false);
-  server.kill("SIGSTOP");
+  await server.start();
+  server.freeze();
   const began = Date.now();
   await bruno.p.reload({ timeout: 25000 });
   await own.waitFor({ timeout: 25000 });
   check(Date.now() - began < 22000, "a server that hangs is waited for again and again: " + (Date.now() - began) + " ms");
-  server.kill("SIGCONT");
+  server.goOn();
 
   // It is back: the group is read from it, and can be signed on
   await again(bruno);
@@ -76,18 +76,23 @@ async (page, { server, url }, people, T) => {
   await said(bruno, T.kept.removed);
   await again(bruno);
   await card(bruno, T.kept.cardTitle).getByText(T.kept.none).waitFor();
-  await bruno.p.context().setOffline(true);
+  await server.stop();
   await again(bruno);
   await bruno.p.getByRole("alert").waitFor();
   check((await own.count()) === 0, "a copy that was removed is shown");
-  await bruno.p.context().setOffline(false);
+  await server.start();
   await again(bruno);
   await press(bruno, T.kept.cardTitle, T.kept.allow);
   await said(bruno, T.kept.keptNow);
 
   // Whom the server lets in no more has the group they had read
-  await bruno.p.route("**/groups/*", (route) =>
-    route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "notAMember", detail: "" }) }));
+  await again(anna);
+  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: T.members.remove, exact: true }).click();
+  await idle(anna);
+  await card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true }).click();
+  await said(anna, T.done.approved);
   await again(bruno);
   check(inOrder(await saves(bruno, T.account.outside, T.kept.save)) === inOrder(given), "who is out has another group");
   await press(bruno, T.account.outside, T.kept.remove);
