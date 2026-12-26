@@ -3,7 +3,7 @@ module Reactivegas.Words.En (en) where
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (maybe)
+
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
@@ -557,7 +557,8 @@ en =
       , youSign: "You sign that the group goes on at this address, with this server. Sign only if you know that this is where your group goes."
       , sign: "Sign: the group goes on here"
       , questionTitle: "Before you go on"
-      , came: \day from -> "This group came here on " <> day <> maybe "" (" from " <> _) from <> " by its admins' own signatures, not by a vote on the server where it was."
+      , came: \day -> "This group came here on " <> day <> " by its admins' own signatures, not by a vote on the server where it was."
+      , cameFrom: \day from -> "This group came here on " <> day <> " from " <> from <> " by its admins' own signatures, not by a vote on the server where it was."
       , lacks: "What is here does not have everything you had seen."
       , adminsThen: \names -> "When you last saw it, its admins were: " <> names <> "."
       , gone: \names -> "Not admins here: " <> names <> "."

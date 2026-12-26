@@ -3,7 +3,7 @@ module Reactivegas.Words.It (it) where
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (maybe)
+
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
@@ -557,7 +557,8 @@ it =
       , youSign: "Firmi che il gruppo continua a questo indirizzo, con questo server. Firma solo se sai che è qui che va il tuo gruppo."
       , sign: "Firma: il gruppo continua qui"
       , questionTitle: "Prima di continuare"
-      , came: \day from -> "Questo gruppo è arrivato qui il " <> day <> maybe "" (" da " <> _) from <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
+      , came: \day -> "Questo gruppo è arrivato qui il " <> day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
+      , cameFrom: \day from -> "Questo gruppo è arrivato qui il " <> day <> " da " <> from <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
       , lacks: "Qui non c'è tutto quello che avevi visto."
       , adminsThen: \names -> "L'ultima volta che l'hai visto, i responsabili erano: " <> names <> "."
       , gone: \names -> "Qui non sono responsabili: " <> names <> "."

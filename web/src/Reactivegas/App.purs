@@ -953,7 +953,15 @@ groupPage kept reader l =
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
         <> maybe [] (\question -> [ Tuple "question" (questionCard question) ]) l.question
         -- where it went comes before where it is waited for
-        <> maybe [] (\there -> if isJust v.movedTo then [] else [ Tuple "waiting" (waitingCard there) ]) v.waiting
+        -- until an admin signs, a longer file can be brought here too: one that
+        -- holds the admins' vote ends the waiting
+        <> maybe []
+          ( \there ->
+              if isJust v.movedTo then []
+              else [ Tuple "waiting" (waitingCard there) ]
+                <> (if Array.null there.said then [ Tuple "newer" (card w.moved.startTitle [ folded w.moved.file (startRows st) ]) ] else [])
+          )
+          v.waiting
         <> (if isJust v.movedTo || isJust v.waiting || l.own then [] else map (Tuple "server") (serverCard v.server))
         -- who has just come in is told first where they are
         <> (if st.part == Purchases && not l.own && May.greeted v me then [ Tuple "welcome" welcomeCard ] else [])
@@ -1092,8 +1100,10 @@ groupPage kept reader l =
             ]
     )
 
+  arrivedOn from day = maybe (w.elsewhere.came day) (w.elsewhere.cameFrom day) from
+
   questionCard question = card w.elsewhere.questionTitle
-    ( maybe [] (\at -> [ note (w.elsewhere.came (Past.onDay w.code at) question.from) ]) question.arrived
+    ( maybe [] (\at -> [ note (arrivedOn question.from (Past.onDay w.code at)) ]) question.arrived
         <> (if question.lacks then [ note w.elsewhere.lacks ] else [])
         <> [ note (w.elsewhere.admins (listed c v.admins)) ]
         <> maybe [] (\them -> [ note (w.elsewhere.adminsThen (listed c them)) ]) question.knew

@@ -9,7 +9,7 @@ module Reactivegas.Words
 
 import Prelude
 
-import Data.Maybe (Maybe, fromMaybe)
+import Data.Maybe (fromMaybe)
 import Data.String as String
 import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
@@ -590,7 +590,9 @@ type Words =
       , youSign :: String
       , sign :: String
       , questionTitle :: String
-      , came :: String -> Maybe String -> String
+      , came :: String -> String
+      -- the day, and the address it came from
+      , cameFrom :: String -> String -> String
       , lacks :: String
       , adminsThen :: String -> String
       , gone :: String -> String

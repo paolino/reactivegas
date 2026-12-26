@@ -93,9 +93,9 @@ async (page, there, allow, people, T) => {
   await card(dora, T.moved.startTitle).getByText(T.moved.askFirst("ada@example.org")).waitFor();
   await card(dora, T.moved.startTitle).locator("code", { hasText: group }).waitFor();
   allow(group);
-  // and only where its admins voted it
+  // and where its admins did not vote it, it waits for them to say so
   await start(dora, early);
-  await refused(dora, T.refusals.notMovedHere);
+  await said(dora, T.done.waits);
 
   // the only admin moves it, reading first what happens. A change of the rules
   // that is still open goes with it, and cannot be approved here any more
@@ -165,11 +165,14 @@ async (page, there, allow, people, T) => {
   await follow(bruno, `${moved}/#group=${group}`);
   await card(bruno, T.join.already).getByText(T.moved.memberAlready).waitFor();
   await openIdentity(bruno, brunos);
-  await said(bruno, T.done.identityWaiting);
-  await card(bruno, T.moved.notHereTitle).waitFor();
+  // the early file left the group waiting there, and the one with the vote,
+  // brought on its page, ends the waiting
+  await said(bruno, T.done.identityHere);
+  await card(bruno, T.elsewhere.waitingTitle).getByText(T.elsewhere.noneSaid).waitFor();
   await start(bruno, late);
   await said(bruno, T.done.started);
   await owns(bruno, bruno, 1000);
+  await card(bruno, T.elsewhere.waitingTitle).waitFor({ state: "detached" });
   check(await card(bruno, T.moved.title).count() === 0, "the group says it moved where it is");
 
   // who comes after finds it there, and it goes on
