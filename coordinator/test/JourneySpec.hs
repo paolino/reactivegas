@@ -342,6 +342,30 @@ main = hspec $
                 _ <- output w "bruno" ["join", "--server", other]
                 refuses w "bruno" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] "wrongServerName"
 
+        it "says whose approval a proposal waits for" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla", "dora"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "make-admin", "carla"] "Proposed."
+            third <- proposalOf w "make carla an admin"
+            says w "anna" ["group", "show"] "Waits for the approval of bruno."
+            says w "bruno" ["group", "show"] "Waits for your approval."
+            says w "dora" ["group", "show"] "Waits for the approval of bruno."
+            says w "bruno" ["group", "approve", third] "Approved."
+            says w "anna" ["group", "make-admin", "dora"] "Proposed."
+            says w "anna" ["group", "show"] "Waits for the approval of carla, bruno."
+            says w "bruno" ["group", "show"] "Waits for your approval and that of carla."
+
+        it "waits for nobody's approval in a group that has moved" $ withServer $ \w -> withServer $ \other -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "remove", "carla"] "Proposed."
+            says w "anna" ["group", "move", address other] "Proposed."
+            proposal <- proposalOf w "move the group to"
+            says w "bruno" ["group", "approve", proposal] "has moved to"
+            shown <- output w "bruno" ["group", "show"]
+            shown `shouldSatisfy` ("remove carla" `isInfixOf`)
+            shown `shouldNotSatisfy` ("Waits for" `isInfixOf`)
+
         it "removes a member only with the approval of another admin" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
@@ -428,7 +452,7 @@ main = hspec $
             says w "anna" ["group", "remove", "bruno"] "Proposed."
             says w "anna" ["group", "show"] "Cash handed back afterwards is recorded as a donation to the common fund."
 
-        it "says before it is done how long members have to approve an election, or that they have none" $ withServer $ \w -> do
+        it "says how long members have to approve an election, or that they have none, once a group is made or its rules changed" $ withServer $ \w -> do
             let never = "With these periods an election never takes effect"
                 rules command silence = ["group", command, "--majority", "more-than-1/2", "--silence", silence, "--wait", "6m"]
             member w "anna"
@@ -445,6 +469,22 @@ main = hspec $
             out `shouldNotSatisfy` (never `isInfixOf`)
             says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d"] (has "26 days and 23 hours")
             says w "bruno" (rules "create" "12m") (has "1 minute")
+            -- nothing of it for rules that were not taken
+            group <- groupOf w "anna"
+            _ <- member w "carla"
+            asked <- request w "carla" group []
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            (code, refused, _) <- command w "carla" (rules "change-rules" "12m")
+            code `shouldBe` ExitFailure 1
+            refused `shouldNotSatisfy` ("election" `isInfixOf`)
+            -- nor of rules that still wait for another admin, unless no
+            -- election could take effect under them
+            carla <- identifier w "carla"
+            says w "anna" ["group", "make-admin", carla] "Proposed and approved."
+            waiting <- output w "anna" (rules "change-rules" "14m")
+            waiting `shouldSatisfy` ("Proposed." `isInfixOf`)
+            waiting `shouldNotSatisfy` ("election" `isInfixOf`)
+            says w "anna" (rules "change-rules" "9m") never
 
         it "tells the answer that counts after a second vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -1754,9 +1794,11 @@ main = hspec $
                     refused w who = refuses w who creating "by email, at ada@example.org."
                     -- A creation not allowed says whom to ask, and which identifier to send
                     asking w who = do
-                        (code, _, err) <- command w who creating
+                        (code, out, err) <- command w who creating
                         code `shouldBe` ExitFailure 1
                         err `shouldSatisfy` ("by email, at ada@example.org." `isInfixOf`)
+                        -- no group was made: nothing is said of its elections
+                        out `shouldNotSatisfy` ("election" `isInfixOf`)
                         -- the identifier comes just before the refusal's name
                         pure (concat (take 1 (drop 1 (reverse (words err)))))
                     founder w args = readProcess "reactivegas" (["founder"] <> args <> ["--data", folderOf w </> "group.db"]) ""

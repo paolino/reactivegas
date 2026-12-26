@@ -1,5 +1,6 @@
 -- | What the admins decide: the proposals waiting for them, and the actions
--- | the rules did not count.
+-- | the rules did not count. Nobody signs in a group that has moved, and `me` is
+-- | then nobody: what is said of somebody asks `reader`, who reads the page.
 module Reactivegas.Page.Decisions
   ( decisionsCard
   , notCountedCard
@@ -36,7 +37,7 @@ decisionsCard c = card w.proposals.title $
                   )
               ]
                 <> (if p.othersDecide then [ note w.proposals.aboutYou ] else [])
-                <> map (note <<< Tell.moot w st.names) (Array.fromFoldable p.moot)
+                <> map (note <<< Tell.moot w st.names reader) (Array.fromFoldable p.moot)
                 <> consequences c p
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
@@ -47,16 +48,17 @@ decisionsCard c = card w.proposals.title $
                   ]
       )
       v.proposals
-  ) <> map (note <<< Tell.stopped w st.names me) v.stopped
-    <> map (\x -> note (if x == me then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
+  ) <> map (note <<< Tell.stopped w st.names reader) v.stopped
+    <> map (\x -> note (if x == reader then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
   where
-  { st, me, name } = c
+  { st, me, name, reader } = c
   v = c.view
   w = c.words
 
 -- What approving a removal, or the end of an admin's role, does to the money
 -- of whoever it is about. With the role go the cash and the purchases; the
--- account and the pledges stay theirs.
+-- account and the pledges stay theirs. It is said as to oneself to whoever it
+-- is about, also where nobody signs any more, in a group that has moved.
 consequences :: forall m r. Card -> { change :: Change | r } -> Array (Html m)
 consequences c p = case p.change.mutation of
   Just { t: "remove", member: Just x } | Array.elem x v.members ->
@@ -75,13 +77,13 @@ accountOf c x =
     gone = departure v x
   in
     [ if gone.account > 0.0 then
-        if x == me then w.proposals.removingYou.account (w.amount gone.account)
+        if x == reader then w.proposals.removingYou.account (w.amount gone.account)
         else w.proposals.removing.account (name x) (w.amount gone.account)
-      else if x == me then w.proposals.removingYou.nothing
+      else if x == reader then w.proposals.removingYou.nothing
       else w.proposals.removing.nothing (name x)
     ]
   where
-  { me, name } = c
+  { reader, name } = c
   v = c.view
   w = c.words
 
@@ -97,10 +99,10 @@ cashOf c x they you =
   let
     gone = departure v x
   in
-    (if gone.cash > 0.0 then [ if x == me then you.cash (w.amount gone.cash) else they.cash (name x) (w.amount gone.cash) ] else [])
-      <> (if gone.cash < 0.0 then [ if x == me then you.owed (w.amount (negate gone.cash)) else they.owed (name x) (w.amount (negate gone.cash)) ] else [])
+    (if gone.cash > 0.0 then [ if x == reader then you.cash (w.amount gone.cash) else they.cash (name x) (w.amount gone.cash) ] else [])
+      <> (if gone.cash < 0.0 then [ if x == reader then you.owed (w.amount (negate gone.cash)) else they.owed (name x) (w.amount (negate gone.cash)) ] else [])
   where
-  { me, name } = c
+  { reader, name } = c
   v = c.view
   w = c.words
 
@@ -119,9 +121,9 @@ purchasesOf c x =
     names = String.joinWith ", " gone.purchases
   in
     if Array.null gone.purchases then []
-    else [ if x == me then w.proposals.removingYou.purchases names else w.proposals.removing.purchases (name x) names ]
+    else [ if x == reader then w.proposals.removingYou.purchases names else w.proposals.removing.purchases (name x) names ]
   where
-  { me, name } = c
+  { reader, name } = c
   v = c.view
   w = c.words
 
@@ -133,9 +135,9 @@ pledgesOf c x =
     pledged = String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) gone.pledged)
   in
     if Array.null gone.pledged then []
-    else [ if x == me then w.proposals.removingYou.pledged pledged else w.proposals.removing.pledged (name x) pledged ]
+    else [ if x == reader then w.proposals.removingYou.pledged pledged else w.proposals.removing.pledged (name x) pledged ]
   where
-  { me, name } = c
+  { reader, name } = c
   v = c.view
   w = c.words
 

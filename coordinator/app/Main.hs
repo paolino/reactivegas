@@ -8,12 +8,11 @@ module Main (main) where
 
 import Control.Exception (SomeException, displayException, fromException, try)
 import Data.Foldable (for_)
-import Data.List (isPrefixOf)
 import Data.Maybe (fromMaybe)
 import Data.Version (Version, makeVersion, versionBranch)
 import OptEnvConf (runSettingsParser)
 import Paths_reactivegas_coordinator qualified as Package
-import Reactivegas.Help (epilogue, identityLine, packedVersion, suggestion)
+import Reactivegas.Help (commandAsked, epilogue, identityLine, packedVersion, suggestion)
 import Reactivegas.Options (Options)
 import Reactivegas.Run (run)
 import System.Environment (getArgs, withArgs)
@@ -41,7 +40,7 @@ parsed :: [String] -> IO Options
 parsed args
     | "--version" `elem` args = putStrLn (identityLine version) *> exitSuccess
     | null args = helpFor [] ["--help"]
-    | any (`elem` args) ["--help", "-h"] = helpFor (takeWhile (not . isPrefixOf "-") args) args
+    | any (`elem` args) ["--help", "-h"] = helpFor (commandAsked args) args
     | otherwise =
         try parser >>= \case
             Right options -> pure options

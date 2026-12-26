@@ -666,8 +666,7 @@ l'azione se la voleva fare.
 ## Che cosa si dice mentre si aspetta
 
 La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fine
-ha fatto quella che non ha avuto effetto. Di una proposta, la pagina dice di chi
-aspetta l'approvazione; `group show` dice chi ha approvato.
+ha fatto quella che non ha avuto effetto.
 
 - Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
   responsabili sono in silenzio e non contano. Quando chi non ha votato non
@@ -771,8 +770,9 @@ Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla.
 Scegli un tempo di silenzio molto più lungo di quello di attesa, perché la persona
 proposta deve contare ancora quando l'attesa finisce. Con 30 giorni di silenzio e
 3 di attesa, i membri hanno 26 giorni e 23 ore per approvare un'elezione. La pagina
-e `group create` o `group change-rules` dicono questo tempo per i periodi che
-scegli, e avvertono quando non ne resta niente.
+dice questo tempo per i periodi che scegli. `group create` lo dice a gruppo
+creato, e `group change-rules` quando le nuove regole sono in vigore, come subito
+succede a un responsabile unico. Tutti avvertono quando non ne resta niente.
 
 ## Le tue chiavi
 
