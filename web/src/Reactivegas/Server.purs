@@ -45,7 +45,7 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Kept as Kept
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (View)
+import Reactivegas.Model (Arrival, View)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Words (Words)
@@ -83,7 +83,7 @@ type Loaded =
 type Question =
   { key :: String
   , lacks :: Boolean
-  , arrived :: Maybe Number
+  , arrived :: Maybe Arrival
   -- | Where the person knew it, and who its admins were then
   , from :: Maybe String
   , knew :: Maybe (Array String)
@@ -299,6 +299,7 @@ read before saidBefore actor signed =
                 Memory.keepAdmins group view.admins
                 for_ view.arrival (Memory.agree group <<< arrivalKey)
                 Memory.dropHad group
+                Memory.dropFrom group
               copied <- Kept.keep group copy { checked = found.loaded.checked }
               pure (Right found { loaded = found.loaded { copied = copied } })
             -- what is missing now may still be in the copy, which stays as it is
@@ -328,8 +329,12 @@ rebuilt secrets entry now { read: given, head, movedTo, histories, checked } wai
   agreed <- liftEffect (Memory.agreed entry.group)
   known <- liftEffect (Memory.remembered entry.group)
   home <- liftEffect Home.read
-  -- Where the person was in the group before, on another address
+  origin <- liftEffect Browser.origin
+  -- Where the person was in the group before, on another address: kept, since
+  -- the entry that says it is replaced by the one for here
   let elsewhere = _.server <$> Array.find (\e -> e.group == entry.group && e.server /= entry.server) home.entries
+  liftEffect (traverse_ (Memory.broughtFrom entry.group) elsewhere)
+  left <- liftEffect (Memory.knownFrom entry.group)
   ask
     ( "ask" := "see"
         ~> "group" := entry.group
@@ -354,20 +359,33 @@ rebuilt secrets entry now { read: given, head, movedTo, histories, checked } wai
     { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
     found <- decoded json :: Either Trouble { checked :: Array String }
     let
-      from = map _.server had <|> elsewhere
+      from = Array.find (_ /= origin) (Array.catMaybes [ map _.server had, left, elsewhere ])
       knownAdmins = map _.admins had <|> knew
-      -- who never saw it has nothing to compare
-      seenBefore = isJust had || isJust elsewhere || not (Array.null known)
-      lacking = had >>= \h -> if view.lacks then Just ("lacks " <> h.head) else Nothing
-      arriving = view.arrival >>= \at ->
-        if seenBefore && isNothing view.waiting then Just (arrivalKey at) else Nothing
-      question = (lacking <|> arriving) >>= \key ->
-        if agreed == Just key then Nothing
-        else Just { key, lacks: isJust lacking, arrived: view.arrival, from, knew: knownAdmins }
+      -- who never saw it, by any record there is of it, is not asked
+      seenBefore = isJust had || isJust left || not (Array.null known)
+      lacking = had >>= \h -> if view.lacks then Just h.head else Nothing
+      arriving = view.arrival >>= \came -> if seenBefore then Just came else Nothing
+      about key arrived = { key, lacks: isJust lacking, arrived, from, knew: knownAdmins }
+      unless' said question = if said then Nothing else Just question
+      question = case view.waiting, arriving of
+        -- while it waits only what is missing is asked about: the yes is for
+        -- what was brought there, and another file is asked about again
+        Just there, _ -> lacking >>= \h ->
+          let key = "lacks " <> h <> " " <> fromMaybe "" there.carried
+          in unless' (agreed == Just key) (about key Nothing)
+        -- once it is open its arrival is asked about on its own
+        Nothing, Just came ->
+          let key = arrivalKey came
+          in unless' (agreed == Just key) (about key arriving)
+        -- who has no arrival to be asked about, having signed it there, has
+        -- said what there is to say of what is missing
+        Nothing, Nothing -> lacking >>= \h ->
+          let key = "lacks " <> h
+          in unless' (isJust (agreed >>= String.stripPrefix (String.Pattern key))) (about key Nothing)
     pure { loaded: { group: entry.group, head, histories, checked: found.checked, view, read: given, copied: false, holding: Nought, own: false, question, from }, recorded }
 
-arrivalKey :: Number -> String
-arrivalKey at = "arrived " <> show at
+arrivalKey :: Arrival -> String
+arrivalKey came = "arrived " <> came.digest
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
 -- | A copy that only a newer program can judge is told as that.

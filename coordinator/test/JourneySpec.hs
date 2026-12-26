@@ -39,6 +39,7 @@ import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Identity (Purpose (..), newSecret, readSecret, secretFromBytes, secretText)
+import Reactivegas.Locked qualified as Locked
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
 import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, setModificationTime)
@@ -54,7 +55,8 @@ import System.Timeout (timeout)
 import Test.Hspec
 
 main :: IO ()
-main = hspec $
+main = hspec $ do
+    arrivals
     describe "a buying group" $ do
         it "elects, collects, pledges, votes, buys and refunds" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
@@ -2750,6 +2752,117 @@ main = hspec $
 {- | What a stranger can make a server keep, filled to its limit: the group
 that is there goes on. Where it does not, the test says so.
 -}
+
+{- | A group whose admins bring it to another server by their signatures: the
+question is about that arrival. Whoever has seen the group before, by whatever
+record there is of it, is asked once.
+-}
+arrivals :: Spec
+arrivals = describe "a group its admins brought to another server" $ do
+    it "takes nothing a server shows before the group there is theirs for what was seen" $
+        withServer $ \w -> withServer $ \other -> do
+            file <- broughtFrom w
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            says w "anna" (there other ["group", "follow"]) "0 of its 2 admins have said so"
+            says w "anna" (there other ["group", "come"]) "1 of its 2 admins has said so"
+            -- on the server that still serves the group nothing is said lost
+            _ <- output w "anna" ["group", "show"]
+            says w "dora" (there other ["group", "follow"]) "1 of its 2 admins has said so"
+            _ <- output w "dora" ["group", "show"]
+            _ <- signedThere w other "bruno"
+            (code, _, _) <- command w "dora" (there other ["group", "follow"])
+            code `shouldBe` ExitFailure 1
+            _ <- output w "dora" ["group", "show"]
+            says w "dora" ["group", "present"] "taking part"
+
+    it "asks whoever has a folder of the release before" $
+        gone (\w -> rewritten w "dora" (without ["admins", "agreed", "server"]))
+
+    it "asks also where the names of the admins it knew cannot be read" $
+        gone $ \w ->
+            rewritten w "dora" $
+                KeyMap.insert "agreed" (toJSON (5 :: Int))
+                    . KeyMap.insert "admins" (toJSON (5 :: Int))
+
+    it "asks who brings their identity in a file, with what the file says they had seen" $
+        withServer $ \w -> withServer $ \other -> do
+            file <- broughtFrom w
+            let saved = folderOf w </> "dora.file"
+                bare = folderOf w </> "bare.file"
+            done (typed w "dora" "a b c" ["identity", "save", saved]) "Your identity is in"
+            -- the file as it was saved says what was seen; one of the release
+            -- before says only where the group was
+            Just locked <- decodeFileStrict saved
+            Just kept' <- pure (Locked.unlock "a b c" locked)
+            Map.size (Locked.had kept') `shouldBe` 1
+            Just again <- pure (Locked.lock (BS.replicate 16 1) (BS.replicate 24 2) "a b c" kept'{Locked.had = mempty})
+            encodeFile bare again
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            for_ [("phone", saved), ("tablet", bare)] $ \(device, from) -> do
+                done (typed w device "a b c" (["identity", "load", from] <> serverOf other)) "Your identity is here."
+                refuses w device ["group", "present"] "by its admins' own signatures"
+                (code, out, _) <- command w device ["group", "follow"]
+                code `shouldBe` ExitFailure 1
+                out `shouldSatisfy` (("by its admins' own signatures, from " <> address w) `isInfixOf`)
+                says w device ["group", "follow", "--yes"] "You go on with this group"
+                says w device ["group", "present"] "taking part"
+
+    it "asks also where a vote has moved the group since it arrived" $
+        withServer $ \w -> withServer $ \other -> withServer $ \further -> do
+            file <- broughtFrom w
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            says w "anna" (there other ["group", "follow"]) "You go on with this group"
+            says w "anna" ["group", "move", address further] "Proposed."
+            proposal <- proposalOf w "move the group to"
+            says w "bruno" ["group", "approve", proposal] "has moved to"
+            says w "anna" (there further ["group", "follow"]) "You go on with this group"
+            (code, out, _) <- command w "dora" (there further ["group", "follow"])
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` (("This group came to " <> address other) `isInfixOf`)
+            out `shouldSatisfy` (("moved since, to " <> address further) `isInfixOf`)
+            says w "dora" (there further ["group", "follow", "--yes"]) "You go on with this group"
+  where
+    there server command' = command' <> ["--server", address server]
+    signedThere w server who = do
+        _ <- output w who (there server ["group", "follow"])
+        output w who (there server ["group", "come"])
+    -- anna and bruno are its admins, dora a member who has read it, and the
+    -- file is what dora has of it
+    broughtFrom w = do
+        _ <- start w "anna" ["bruno", "dora"]
+        says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+        for_ ["anna", "bruno", "dora"] $ \who -> output w who ["group", "show"]
+        let file = folderOf w </> "group.copy"
+        _ <- output w "dora" ["group", "download", file]
+        pure file
+    -- what a terminal remembers of the group, changed
+    rewritten w who change = do
+        let seen = folderOf w </> who </> "seen"
+        [name] <- filter (".json" `isSuffixOf`) <$> listDirectory seen
+        Just (Object kept') <- decodeFileStrict (seen </> name)
+        encodeFile (seen </> name) (Object (change kept'))
+    without keys o = foldr KeyMap.delete o keys
+    -- the old server gone, and dora's memory of the group changed so
+    gone change =
+        withSystemTempDirectory "reactivegas" $ \folder -> withServer $ \other -> do
+            port <- freePort
+            (w, file) <- serving port folder $ \w -> (w,) <$> broughtFrom w
+            _ <- change w
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            says w "dora" (there other ["group", "follow"]) "waits on"
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            refuses w "dora" ["group", "present"] "by its admins' own signatures"
+            (code, out, _) <- command w "dora" ["group", "follow"]
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` (("by its admins' own signatures, from " <> address w) `isInfixOf`)
+            says w "dora" ["group", "follow", "--yes"] "You go on with this group"
+            says w "dora" ["group", "present"] "taking part"
+
 filled :: Spec
 filled = describe "with a limit that a stranger has filled" $ do
     it "sign-in challenges: the oldest makes room, and members go on" $ withServer $ \w -> do

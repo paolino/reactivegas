@@ -40,8 +40,10 @@ opened now, if the server says that it moved and its admins voted that
 address; a server that says anything else is not believed. Where the server
 waits for the admins to say that the group comes to it, @waiting@ has where
 that is, how old what it holds is, which admins have said so and how many
-more must. @arrival@ is when the group came where it is by the admins' own
-signatures, to who did not sign for it then. @lacks@ says that the action
+more must, and as @carried@ the newest action of what was brought there.
+@arrival@ is the last time the group came somewhere by the admins' own
+signatures, after what was @remembered@ and @had@, without the person's: when,
+where to, and the digest of the signature that completed it. @lacks@ says that the action
 given as @had@, the last one the person had seen, is not there. Its @server@ is what
 the signature of the server is worth, see "Reactivegas.ServerWord": @said@ is
 there to be kept, and given as @saidBefore@ the next time. What is @missing@ has
@@ -118,7 +120,7 @@ import Data.ByteString qualified as B
 import Data.ByteString.Lazy (ByteString)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (fromLeft, lefts)
-import Data.Foldable (asum, find)
+import Data.Foldable (asum, find, toList)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
@@ -196,12 +198,17 @@ waitingThere seen there =
         [ "url" .= Whole.urlOf there
         , "address" .= addressText there
         , "signedUpTo" .= signedUpTo seen
+        , "carried" .= carriedUpTo seen
         , "said" .= said
         , "needed" .= max 0 (length (admins (groupRoster g)) `div` 2 + 1 - length said)
         ]
   where
     g = latest seen
     said = saidToCome g there
+
+arrivalOf :: Arrival -> Value
+arrivalOf Arrival{arrivedAt, arrivedTo, arrivalDigest} =
+    object ["at" .= arrivedAt, "url" .= Whole.urlOf arrivedTo, "digest" .= arrivalDigest]
 
 answer :: ByteString -> ByteString
 answer question =
@@ -260,7 +267,7 @@ parse = withObject "question" $ \o -> do
                                , "waiting" .= fmap (waitingThere seen) there
                                , -- When it came here by its admins' signatures,
                                  -- to who was not among them
-                                 "arrival" .= cameBySignatures who seen
+                                 "arrival" .= fmap arrivalOf (cameBySignatures who (Set.fromList (map fst before <> toList (had :: Maybe Text))) seen)
                                , -- What the person had seen, by the digest of
                                  -- its last action, is not all here
                                  "lacks" .= maybe False (\d -> d `notElem` map fst (actionsOf seen)) (had :: Maybe Text)

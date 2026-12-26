@@ -559,6 +559,7 @@ it =
       , questionTitle: "Prima di continuare"
       , came: \day -> "Questo gruppo è arrivato qui il " <> day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
       , cameFrom: \day from -> "Questo gruppo è arrivato qui il " <> day <> " da " <> from <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
+      , cameThere: \url day -> "Questo gruppo è arrivato su " <> url <> " il " <> day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava. Da lì poi si è spostato."
       , lacks: "Qui non c'è tutto quello che avevi visto."
       , adminsThen: \names -> "L'ultima volta che l'hai visto, i responsabili erano: " <> names <> "."
       , gone: \names -> "Qui non sono responsabili: " <> names <> "."

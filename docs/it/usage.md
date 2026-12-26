@@ -990,7 +990,14 @@ pagina confronta. Il gruppo è arrivato con le firme dei responsabili e non con 
 voto, perciò prima di continuare legge, una volta: da quale server viene e quando,
 chi sono lì i responsabili, e quali di quelli che conosceva non lo sono. Preme **Lo
 so, continua** o **Non questo**. Se manca qualcosa che aveva visto, legge anche
-quello. Niente di suo viene sostituito se non continua.
+quello. Niente di suo viene sostituito se non continua. Un file salvato da una
+versione precedente dice solo su quale server stava il gruppo: non c'è niente da
+confrontare, e il resto lo legge lo stesso.
+
+La domanda riguarda l'arrivo. Viene fatta anche se nel frattempo un voto ha
+spostato ancora il gruppo. Un sì detto mentre il gruppo ancora aspetta vale solo
+per quello che manca nella copia portata lì: quando il gruppo riapre, le viene
+chiesto dell'arrivo.
 
 ```console
 $ reactivegas group follow --server https://new.example.org

@@ -21,8 +21,9 @@ import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
 import Control.Monad (forM, guard, unless, void, when, (>=>))
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (decode, encode, object, (.=))
+import Data.Aeson (Value, decode, encode, object, withObject, (.:), (.=))
 import Data.Aeson.Text (encodeToLazyText)
+import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
@@ -34,6 +35,8 @@ import Data.List (find, nub, sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
+import Data.Ord (Down (..))
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8')
@@ -821,7 +824,8 @@ inIdentity folder = \case
         password <- newPassword
         salt <- getRandomBytes 16
         nonce <- getRandomBytes 24
-        locked <- maybe (stop "The identity could not be locked.") pure (lock salt nonce password (kept h))
+        what <- kept h
+        locked <- maybe (stop "The identity could not be locked.") pure (lock salt nonce password what)
         writeWhole file (encode locked)
         T.putStrLn ("Your identity is in " <> T.pack file <> ". Whoever has this file and the password signs as you.")
         T.putStrLn "Nobody can recover the password."
@@ -870,8 +874,32 @@ inIdentity folder = \case
         two <- askPassword "The same again: "
         unless (one == two) $ stop "The two are different."
         pure one
-kept :: Home -> Kept
-kept Home{secrets, mine, names} = Kept secrets (map held mine) names mempty
+kept :: Home -> IO Kept
+kept Home{secrets, mine, names, homeIn} = do
+    seenOf <- forM (nub (map (group . held) mine)) $ \g -> do
+        seen <- Memory.remembered homeIn g
+        known' <- Memory.knownOf homeIn g
+        pure $ case (Memory.knownAt known', Memory.knownAdmins known', sortOn (Down . snd) (reverse seen)) of
+            (Just server, Just admins, (digest, signed') : _) ->
+                Just (g, object ["server" .= server, "head" .= digest, "time" .= signed', "admins" .= admins])
+            _ -> Nothing
+    pure (Kept secrets (map held mine) names (Map.fromList (catMaybes seenOf)))
+
+{- | What an identity file says was seen of a group: the server it was on,
+the last action and when it was signed, and the admins.
+-}
+data Had = Had Text (Text, Integer) [Text]
+
+-- | Nothing for what cannot be read.
+hadOf :: Value -> Maybe Had
+hadOf = parseMaybe . withObject "had" $ \o ->
+    Had <$> o .: "server" <*> ((,) <$> o .: "head" <*> o .: "time") <*> o .: "admins"
+
+-- | Of two accounts of what was seen of a group, the later one.
+laterSeen :: Value -> Value -> Value
+laterSeen one two = if lastAt one > lastAt two then one else two
+  where
+    lastAt v = (\(Had _ (_, t) _) -> t) <$> hadOf v
 
 -- | The identity that holds the person's copy on a server, if one does.
 copyHolder :: Home -> Text -> IO (Maybe Mine)
@@ -883,7 +911,7 @@ copyHolder h server = do
 
 -- | Use here what was opened, beside what is already here of it.
 settle :: FilePath -> Text -> Kept -> IO ()
-settle folder server (Kept theirSecrets theirGroups theirNames _) = do
+settle folder server (Kept theirSecrets theirGroups theirNames theirHad) = do
     let groups = movedTo server theirGroups
         onIt = [g | g <- groups, Locked.server g == server]
     to <- connect server
@@ -910,6 +938,14 @@ settle folder server (Kept theirSecrets theirGroups theirNames _) = do
                 , names = names k <> theirNames
                 }
         pure ()
+    -- What the person had seen comes with them, before anything is read: an
+    -- older file says only where the group was
+    for_ theirGroups $ \g ->
+        case Map.lookup (group g) theirHad >>= hadOf of
+            Just (Had from' lastSeen admins) -> Memory.broughtHad folder (group g) from' lastSeen admins
+            Nothing -> do
+                before <- Memory.remembered folder (group g)
+                when (null before) $ Memory.keepFrom folder (group g) (Locked.server g)
     h <- synced folder server
     T.putStrLn "Your identity is here."
     for_ (nub (map (group . held) (mine h))) $ \g -> do
@@ -933,6 +969,7 @@ putCopy h m by = go (5 :: Int)
         a <- actor h m
         before <- believed (copyState (at a) (identity (held m)))
         there <- believed (fetchCopy (at a) (place by))
+        ours@(Kept _ _ _ ourHad) <- kept h
         let both = case there >>= open by of
                 Just (Kept theirSecrets theirGroups theirNames theirHad)
                     | any (`elem` secrets h) theirSecrets ->
@@ -941,8 +978,8 @@ putCopy h m by = go (5 :: Int)
                             (nub (secrets h <> theirSecrets))
                             (together (map held (mine h)) theirGroups)
                             (names h <> theirNames)
-                            theirHad
-                _ -> kept h
+                            (Map.unionWith laterSeen theirHad ourHad)
+                _ -> ours
         nonce <- getRandomBytes 24
         sealed <- maybe (stop "The identity could not be locked.") pure (seal nonce by both)
         changeMyCopy a (changedAt before) (place by) (Just sealed) >>= \case
@@ -1023,6 +1060,8 @@ data Seen = Seen
     -- ^ What the server had signed of it, when it is not so any more
     , word :: Worth
     -- ^ What the signature of the server is worth
+    , unagreed :: Maybe Reading.Arrival
+    -- ^ An arrival by its admins' signatures the person has not said yes to
     }
 
 see :: Actor -> IO Seen
@@ -1076,14 +1115,28 @@ look a =
             toKeep = case word of
                 Agreed it -> Just it
                 _ -> Nothing
-        when (isNothing moved && isNothing lost) $ Memory.keepSeen (seenIn a) g actions toKeep
-        -- Who the admins are is taken from a group there is nothing to ask
-        -- about. Who reads it for the first time has nothing to compare
-        let arrival = Reading.cameBySignatures (identity (held (me a))) within
-            unagreed = not (null before) && isJust arrival && Memory.agreedTo known' /= arrival
-        when (isNothing moved && isNothing lost && isNothing waits && not unagreed) $
-            Memory.keepKnown (seenIn a) g (Memory.Known (Just (Group.admins (Group.groupRoster latest))) arrival)
-        pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, waits, recorded, within, lost, brokenWord, word}
+        -- Who reads the group for the first time has nothing to compare
+        let arrival = Reading.cameBySignatures (identity (held (me a))) (Set.fromList (map fst before)) within
+            unagreed = arrival >>= \it -> it <$ guard (askedAbout before known' it)
+            -- What a server shows is the person's own only when there is
+            -- nothing to ask them about it
+            own = isNothing moved && isNothing lost && isNothing waits && isNothing unagreed
+        when own $ do
+            Memory.keepSeen (seenIn a) g actions toKeep
+            Memory.keepKnown (seenIn a) g $
+                Memory.Known
+                    (Just (Group.admins (Group.groupRoster latest)))
+                    ((Reading.arrivalDigest <$> arrival) <|> Memory.agreedTo known')
+                    (Just (Locked.server (held (me a))))
+        pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, waits, recorded, within, lost, brokenWord, word, unagreed}
+
+{- | Whether an arrival is to be asked about: the person has seen the group
+before, by whatever record there is of it, and has not said yes to this one.
+-}
+askedAbout :: Reading.Actions -> Memory.Known -> Reading.Arrival -> Bool
+askedAbout before knew it =
+    (not (null before) || isJust (Memory.knownAt knew))
+        && Memory.agreedTo knew /= Just (Reading.arrivalDigest it)
 
 {- | What the server had signed of the group, and what it shows instead, in a
 file for whoever wants to check it.
@@ -1186,10 +1239,8 @@ signedOn a choose = go (5 :: Int) []
         -- Said above, with how to go on
         when (isJust (lost seen)) $ stop "Nothing was signed."
         -- Once, before the first signature where its admins brought it
-        for_ (Reading.cameBySignatures (identity (held (me a))) (within seen)) $ \when' -> do
-            known' <- Memory.knownOf (seenIn a) (gid seen)
-            when (isNothing (waits seen) && isJust (Memory.knownAdmins known') && Memory.agreedTo known' /= Just when') $
-                stop "Nothing was signed. This group came here by its admins' own signatures: see from where, and who its admins are now, with reactivegas group follow."
+        when (isNothing (waits seen) && isJust (unagreed seen)) $
+            stop "Nothing was signed. This group came here by its admins' own signatures: see from where, and who its admins are now, with reactivegas group follow."
         payload <- choose seen
         (digest, answer) <- send a (map fst tried) (time seen) (Just seen) payload
         confirmed a digest answer >>= \case
@@ -1422,7 +1473,10 @@ inGroup folder h = \case
             (Nothing, _) -> T.putStrLn "Nothing you had seen is missing."
             -- What was on show when it was said, not what has come since
             (Just _, Just actions) -> do
-                Memory.goOnWith (seenIn a) (gid seen) actions
+                -- where the group waits, or is not yet theirs, it only forgets
+                if isJust (waits seen) || isJust (unagreed seen)
+                    then Memory.dropMissing (seenIn a) (gid seen) actions
+                    else Memory.goOnWith (seenIn a) (gid seen) actions
                 T.putStrLn "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
             (Just gone, Nothing) -> do
                 missingWords gone >>= T.hPutStrLn stderr
@@ -1802,7 +1856,9 @@ follow folder h to file anyway yes = do
             unless leftServes $ do
                 -- The group moved: every identity kept for it goes there
                 _ <- keep folder $ \k -> (foldl (flip (remember . movedMine url)) k (heldInUse h)){address = url}
-                Memory.goOnWith folder gid (actionsOf (within seen))
+                unless (null before) $ Memory.keepFrom folder gid inUse
+                -- What is read where the group waits is not yet theirs
+                Memory.dropMissing folder gid (actionsOf (within seen))
             waitingLines (called with) seen there (if leftServes then "reactivegas group come --server " <> url else "reactivegas group come")
                 >>= mapM_ T.putStrLn
         Nothing -> do
@@ -1812,24 +1868,30 @@ follow folder h to file anyway yes = do
                 stop (missing <> " To go on with it all the same, leave --copy out.")
             -- A group that its admins brought here by themselves is asked
             -- about once: nobody where it was voted for it
-            for_ (Reading.cameBySignatures (identity (held m)) (within seen)) $ \arrival ->
-                when (not (null before) && Memory.agreedTo knew /= Just arrival) $ do
-                    moment <- momentOf arrival
+            let arrival = Reading.cameBySignatures (identity (held m)) (Set.fromList (map fst before)) (within seen)
+            for_ arrival $ \came ->
+                when (askedAbout before knew came) $ do
+                    moment <- momentOf (Reading.arrivedAt came)
                     let there = Group.admins (Group.groupRoster (latest seen))
                         gone' = filter (`notElem` there) (fromMaybe [] (Memory.knownAdmins knew))
                         named = T.intercalate ", " . map (called with)
+                        arrivedAt' = urlOf (Reading.arrivedTo came)
+                        left = fromMaybe inUse (Memory.knownAt knew)
                     T.putStrLn $
                         "This group came to "
-                            <> url
+                            <> arrivedAt'
                             <> " on "
                             <> moment
                             <> " by its admins' own signatures"
-                            <> (if url == inUse then "" else ", from " <> inUse)
-                            <> ": nobody there voted it."
-                    T.putStrLn ("Its admins there: " <> named there <> ".")
+                            <> (if arrivedAt' == left then "" else ", from " <> left)
+                            <> ": nobody "
+                            <> (if arrivedAt' == url then "there" else "where it was")
+                            <> " voted it."
+                    unless (arrivedAt' == url) $ T.putStrLn ("It has moved since, to " <> url <> ".")
+                    T.putStrLn ("Its admins: " <> named there <> ".")
                     unless (null gone') $ T.putStrLn ("Admins you knew who are not among them: " <> named gone' <> ".")
                     sureOf yes "You did not go on. Nothing here was changed." "Go on with this group there?"
-                    Memory.keepKnown folder gid (Memory.Known (Just there) (Just arrival))
+                    Memory.keepKnown folder gid (Memory.Known (Just there) (Just (Reading.arrivalDigest came)) (Just url))
             -- The group moved: every identity kept for it goes there
             _ <- keep folder $ \k -> (foldl (flip (remember . movedMine url)) k (heldInUse h)){address = url}
             _ <- synced folder url

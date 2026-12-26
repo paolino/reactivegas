@@ -35,6 +35,7 @@
   elsewhere,
   gone,
   leaving,
+  asked,
   released,
   older,
   newer,
@@ -76,6 +77,7 @@ let
     const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
     const gone = eval(fs.readFileSync("${gone}", "utf8"));
     const leaving = eval(fs.readFileSync("${leaving}", "utf8"));
+    const asked = eval(fs.readFileSync("${asked}", "utf8"));
     const older = eval(fs.readFileSync("${older}", "utf8"));
     const newer = eval(fs.readFileSync("${newer}", "utf8"));
     const newerHistory = fs.readFileSync("${../test/newer/history.json}", "utf8");
@@ -281,6 +283,9 @@ let
             leaving: async () => leaving(await at(open),
               [await serving("leaving-old-" + code), await serving("leaving-new-" + code), await serving("leaving-forged-" + code)],
               people, words),
+            asked: async () => asked(await at(open),
+              [await serving("asked-old-" + code), await serving("asked-new-" + code), await serving("asked-further-" + code)],
+              people, words),
             released: async () => released(await at(open),
               [await serving("released-" + code, "${../test/released/server.data}"), await serving("released-new-" + code)],
               cli, written, people, words, releasedMade, releasedFile),
@@ -292,7 +297,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

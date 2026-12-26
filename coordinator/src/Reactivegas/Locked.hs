@@ -46,6 +46,7 @@ module Reactivegas.Locked (
     signedChange,
 ) where
 
+import Control.Applicative ((<|>))
 import Control.Monad (guard, unless)
 import Crypto.Cipher.ChaChaPoly1305 qualified as C
 import Crypto.Error (maybeCryptoError)
@@ -126,7 +127,8 @@ instance FromJSON Kept where
             <$> (o .: "secrets" >>= maybe (fail "not a secret") pure . traverse readSecret)
             <*> o .: "identities"
             <*> o .: "names"
-            <*> o .:? "had" .!= mempty
+            -- read by itself: what cannot be read of it leaves the identity whole
+            <*> ((o .:? "had" <|> pure Nothing) .!= mempty)
 
 -- ----------------------------------------------------------
 -- A file

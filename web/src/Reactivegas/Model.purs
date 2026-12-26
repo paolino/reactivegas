@@ -6,6 +6,7 @@ module Reactivegas.Model
   , NotCounted
   , Proposal
   , Purchase
+  , Arrival
   , Question
   , Target
   , Change
@@ -235,7 +236,13 @@ type Waiting =
   -- | more must
   , said :: Array String
   , needed :: Int
+  -- | The newest action of what was brought there
+  , carried :: Maybe String
   }
+
+-- | The group come somewhere by its admins' own signatures: when, where to, and
+-- | the digest of the signature that completed it.
+type Arrival = { at :: Number, url :: String, digest :: String }
 
 type View =
   { time :: Number
@@ -268,9 +275,9 @@ type View =
   , movedTo :: Maybe String
   -- | Where the group waits for its admins to say that it goes on there
   , waiting :: Maybe Waiting
-  -- | When it came where it is by its admins' own signatures, to who did not
-  -- | sign for it then
-  , arrival :: Maybe Number
+  -- | The last time it came somewhere by its admins' own signatures, after what
+  -- | the person had seen, and without theirs
+  , arrival :: Maybe Arrival
   -- | What the person had seen elsewhere is not all here
   , lacks :: Boolean
   -- | Every action of the group, by digest and time, oldest first

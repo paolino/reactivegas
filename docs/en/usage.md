@@ -962,7 +962,14 @@ compares. The group came by the admins' signatures and not by a vote, so before
 going on she reads, once: from which server it came and when, who the admins are
 there, and who of the admins she knew is not. She presses **I know, go on** or
 **Not this one**. If something she had seen is not there, she reads that too.
-Nothing of hers is replaced unless she goes on.
+Nothing of hers is replaced unless she goes on. A file saved by an earlier release
+says only which server the group was on: there is nothing to compare, and she
+reads the rest all the same.
+
+The question is about the arrival. It is asked even if a vote has since moved the
+group on. A yes given while the group still waits is only about what is missing
+from the copy brought there: once the group is open, she is asked about the
+arrival.
 
 ```console
 $ reactivegas group follow --server https://new.example.org

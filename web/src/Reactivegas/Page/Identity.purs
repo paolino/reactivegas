@@ -389,6 +389,10 @@ openHere seenIn what = do
     -- waited may have lost the place, and can have the request written again
     Just t | Array.null opened && not (t.error == Server.wrongKeys.error && (elsewhere || t.detail == "notHere")) -> failed t
     _ -> do
+      -- a file that says nothing of what was seen of a group still says where
+      -- it was
+      liftEffect $ for_ what.identities \p ->
+        unless (maybe false (Object.member p.group) what.had) $ Memory.broughtFrom p.group p.server
       keepHere seenIn what { identities = places }
       clearPasswords
       synced

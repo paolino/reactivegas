@@ -33,6 +33,8 @@ module Reactivegas.Reading (
     -- * A group that waits for its admins
     signedUpTo,
     saidToCome,
+    carriedUpTo,
+    Arrival (..),
     cameBySignatures,
 
     -- * What a member has seen
@@ -58,7 +60,7 @@ import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (toList)
-import Data.List (sortOn)
+import Data.List (groupBy, sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
@@ -102,6 +104,7 @@ import KelGroups.Reading (
     write,
  )
 import KelGroups.Replay (ReplayError (ReplayRuleBroken), lineOf)
+import KelGroups.ServerKey (ServerKey)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
 import Reactivegas.Buying (Buying (Buying), nothingYet)
@@ -198,24 +201,46 @@ signedUpTo Seen{chain} =
     comes Come{} = True
     comes _ = False
 
-{- | When the group came to where it is by its admins' own signatures, if
-that is how it got there: the server it was on then recorded no vote.
-Nothing for who was among those who signed it there: they know.
+-- | The newest action of what was carried to where a group waits.
+carriedUpTo :: Seen -> Maybe Text
+carriedUpTo Seen{chain} =
+    listToMaybe [actionDigest a | a <- reverse (chainActions chain), isNothing (comesTo a)]
+
+-- | Where an action says that the group comes, if it says so.
+comesTo :: Action -> Maybe (Address, ServerKey)
+comesTo a = case payload a of
+    Come to k -> Just (to, k)
+    _ -> Nothing
+
+-- | A group come to a server by its admins' own signatures.
+data Arrival = Arrival
+    { arrivedAt :: Integer
+    , arrivedTo :: Address
+    , arrivalDigest :: Text
+    -- ^ Of the signature that completed it: that arrival, by those admins
+    }
+
+{- | The last time the group came somewhere by its admins' own signatures,
+after the last action the person had seen, and without their own: the
+server it was on then recorded no vote. A vote taken since does not hide it.
 
 While a server waits it takes of the group only these signatures, so those
-of one arrival are next to each other.
+of one arrival are next to each other. The group did arrive if something
+else was signed after them, or if it is there now.
 -}
-cameBySignatures :: Text -> Seen -> Maybe Integer
-cameBySignatures who Seen{chain, latest = g} =
-    case dropWhile (not . here) (reverse (chainActions chain)) of
-        arriving : earlier
-            | who `notElem` map signer (arriving : takeWhile here earlier) ->
-                Just (moveTime (moveOf arriving))
-        _ -> Nothing
+cameBySignatures :: Text -> Set Text -> Seen -> Maybe Arrival
+cameBySignatures who seen Seen{chain, latest = g} =
+    listToMaybe
+        [ Arrival (moveTime (moveOf completing)) to (actionDigest completing)
+        | (later, run@(completing : _)) <- zip (Nothing : map Just runs) runs
+        , Just (to, k) <- [comesTo completing]
+        , maybe (place g == Just to && acceptedKey g == k) (any (isNothing . comesTo)) later
+        , who `notElem` map signer run
+        ]
   where
-    here a = case payload a of
-        Come to k -> place g == Just to && acceptedKey g == k
-        _ -> False
+    -- newest first
+    runs = groupBy together (takeWhile ((`Set.notMember` seen) . actionDigest) (reverse (chainActions chain)))
+    together a b = isJust (comesTo a) && comesTo a == comesTo b
 
 {- | The admins of a group that waits at an address who have said that it
 goes on there.

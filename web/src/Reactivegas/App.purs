@@ -1103,10 +1103,18 @@ groupPage kept reader l =
             ]
     )
 
-  arrivedOn from day = maybe (w.elsewhere.came day) (w.elsewhere.cameFrom day) from
+  -- where it came and, if the person knew it somewhere else, from where; a
+  -- vote may have moved it on since
+  arrivedOn from came =
+    let
+      day = Past.onDay w.code came.at
+      before = Array.find (_ /= came.url) (Array.fromFoldable from)
+    in
+      if came.url == st.server then [ note (maybe (w.elsewhere.came day) (w.elsewhere.cameFrom day) before) ]
+      else [ note (w.elsewhere.cameThere came.url day) ] <> maybe [] (\url -> [ note (w.elsewhere.knownAt url) ]) before
 
   questionCard question = card w.elsewhere.questionTitle
-    ( maybe [] (\at -> [ note (arrivedOn question.from (Past.onDay w.code at)) ]) question.arrived
+    ( maybe [] (arrivedOn question.from) question.arrived
         <> (if question.lacks then [ note w.elsewhere.lacks ] else [])
         <> [ note (w.elsewhere.admins (listed c v.admins)) ]
         <> maybe [] (\them -> [ note (w.elsewhere.adminsThen (listed c them)) ]) question.knew

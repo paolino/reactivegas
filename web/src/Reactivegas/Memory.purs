@@ -15,6 +15,9 @@ module Reactivegas.Memory
   , had
   , bringHad
   , dropHad
+  , knownFrom
+  , broughtFrom
+  , dropFrom
   , agreed
   , agree
   ) where
@@ -27,7 +30,7 @@ import Data.Argonaut.Encode (encodeJson)
 import Data.Argonaut.Parser (jsonParser)
 import Data.Array as Array
 import Data.Either (hush)
-import Data.Maybe (Maybe, fromMaybe, maybe)
+import Data.Maybe (Maybe, fromMaybe, isNothing, maybe)
 import Data.Set as Set
 import Data.Tuple (Tuple, fst)
 import Effect (Effect)
@@ -57,6 +60,23 @@ bringHad group new = had group >>= \old ->
 
 dropHad :: String -> Effect Unit
 dropHad group = Browser.remove ("had:" <> group)
+
+-- | The server a group was on for the person, where nothing they had seen of it
+-- | is known: an identity file says at least that.
+knownFrom :: String -> Effect (Maybe String)
+knownFrom group = Browser.load ("from:" <> group)
+
+-- | Kept, where nothing else is known of the group, until there is nothing to
+-- | ask about it. The first one stays.
+broughtFrom :: String -> String -> Effect Unit
+broughtFrom group server = do
+  seen <- remembered group
+  file <- had group
+  first <- knownFrom group
+  when (Array.null seen && isNothing file && isNothing first) $ Browser.save ("from:" <> group) server
+
+dropFrom :: String -> Effect Unit
+dropFrom group = Browser.remove ("from:" <> group)
 
 -- | What the person said yes to, before going on with a group.
 agreed :: String -> Effect (Maybe String)

@@ -593,6 +593,8 @@ type Words =
       , came :: String -> String
       -- the day, and the address it came from
       , cameFrom :: String -> String -> String
+      -- the address it came to, which is not this one, and the day
+      , cameThere :: String -> String -> String
       , lacks :: String
       , adminsThen :: String -> String
       , gone :: String -> String

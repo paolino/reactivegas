@@ -559,6 +559,7 @@ en =
       , questionTitle: "Before you go on"
       , came: \day -> "This group came here on " <> day <> " by its admins' own signatures, not by a vote on the server where it was."
       , cameFrom: \day from -> "This group came here on " <> day <> " from " <> from <> " by its admins' own signatures, not by a vote on the server where it was."
+      , cameThere: \url day -> "This group came to " <> url <> " on " <> day <> " by its admins' own signatures, not by a vote on the server where it was. It has moved from there since."
       , lacks: "What is here does not have everything you had seen."
       , adminsThen: \names -> "When you last saw it, its admins were: " <> names <> "."
       , gone: \names -> "Not admins here: " <> names <> "."

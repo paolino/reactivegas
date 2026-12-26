@@ -19,10 +19,13 @@ module Reactivegas.Memory (
     keepShown,
     shownBefore,
     goOnWith,
+    dropMissing,
     forgotten,
     Known (..),
     knownOf,
     keepKnown,
+    keepFrom,
+    broughtHad,
     checksKept,
     keepChecks,
 ) where
@@ -31,6 +34,7 @@ import Control.Applicative ((<|>))
 import Control.Monad (unless, when)
 import Data.Aeson (decodeFileStrict, encodeFile, object, withObject, (.!=), (.:?), (.=))
 import Data.Aeson.Types (parseMaybe)
+import Data.Maybe (isNothing)
 import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -50,12 +54,13 @@ data Kept = Kept Actions (Maybe Actions) (Maybe Said) Known (Set Text)
     deriving stock (Eq)
 
 {- | Who the admins of a group were when it was last read with nothing to
-ask about, and when the group last came by its admins' signatures with the
-person's yes to it.
+ask about, the last arrival by its admins' signatures that the person said
+yes to, by its digest, and the server the group was on for them.
 -}
 data Known = Known
     { knownAdmins :: Maybe [Text]
-    , agreedTo :: Maybe Integer
+    , agreedTo :: Maybe Text
+    , knownAt :: Maybe Text
     }
     deriving stock (Eq)
 
@@ -71,23 +76,26 @@ readKept folder group = do
             written <- decodeFileStrict (file folder group)
             pure . maybe none id $ written >>= parseMaybe parse
   where
-    none = Kept [] Nothing Nothing (Known Nothing Nothing) Set.empty
+    none = Kept [] Nothing Nothing (Known Nothing Nothing Nothing) Set.empty
+    -- What is known of the group is read one thing at a time: what cannot be
+    -- read of it takes nothing else with it
+    alone o key = o .:? key <|> pure Nothing
     parse = withObject "seen" $ \o ->
         Kept
             <$> o .:? "seen" .!= []
             <*> o .:? "shown"
             <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
-            <*> (Known <$> o .:? "admins" <*> o .:? "agreed")
+            <*> (Known <$> alone o "admins" <*> alone o "agreed" <*> alone o "server")
             -- read by itself: damaged, it takes nothing else with it
             <*> (namesOfChecks <$> o .:? "checked")
 
 writeKept :: FilePath -> Text -> Kept -> IO ()
-writeKept folder group kept@(Kept seen shown said (Known admins agreed) checks) = do
+writeKept folder group kept@(Kept seen shown said (Known admins agreed from) checks) = do
     before <- readKept folder group
     unless (before == kept) $ do
         old <- setFileCreationMask 0o077
         createDirectoryIfMissing True (folder </> "seen")
-        encodeFile (file folder group <> ".new") (object ["seen" .= seen, "shown" .= shown, "said" .= fmap Signed said, "admins" .= admins, "agreed" .= agreed, "checked" .= checks])
+        encodeFile (file folder group <> ".new") (object ["seen" .= seen, "shown" .= shown, "said" .= fmap Signed said, "admins" .= admins, "agreed" .= agreed, "server" .= from, "checked" .= checks])
         _ <- setFileCreationMask old
         renameFile (file folder group <> ".new") (file folder group)
 
@@ -130,6 +138,28 @@ goOnWith :: FilePath -> Text -> Actions -> IO ()
 goOnWith folder group actions = do
     Kept _ _ _ known checks <- readKept folder group
     writeKept folder group (Kept actions Nothing Nothing known checks)
+
+-- | What was accepted as missing is forgotten, and nothing is added.
+dropMissing :: FilePath -> Text -> Actions -> IO ()
+dropMissing folder group now = do
+    seen <- remembered folder group
+    let there = Set.fromList (map fst now)
+    goOnWith folder group (filter ((`Set.member` there) . fst) seen)
+
+-- | The server the person knew the group on, where none is recorded yet.
+keepFrom :: FilePath -> Text -> Text -> IO ()
+keepFrom folder group server = do
+    known <- knownOf folder group
+    when (isNothing (knownAt known)) $ keepKnown folder group known{knownAt = Just server}
+
+{- | What an identity file says the person had seen: where, the last action
+and the admins. It takes the place of nothing seen later here.
+-}
+broughtHad :: FilePath -> Text -> Text -> (Text, Integer) -> [Text] -> IO ()
+broughtHad folder group server lastSeen@(digest, at) admins = do
+    Kept seen shown said known checks <- readKept folder group
+    unless (any (\(d, t) -> d == digest || t > at) seen) $
+        writeKept folder group (Kept (seen <> [lastSeen]) shown said known{knownAdmins = Just admins, knownAt = Just server} checks)
 
 knownOf :: FilePath -> Text -> IO Known
 knownOf folder group = do

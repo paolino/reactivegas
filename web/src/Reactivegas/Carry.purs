@@ -20,9 +20,10 @@ module Reactivegas.Carry
 import Prelude
 
 import Data.Array as Array
-import Data.Argonaut.Core (Json, jsonEmptyObject, stringify)
+import Data.Argonaut.Core (Json, jsonEmptyObject, stringify, toObject)
+import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode ((:=), (~>), (~>?), (:=?))
-import Data.Either (Either(..))
+import Data.Either (Either(..), hush)
 import Data.Maybe (Maybe(..))
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..))
@@ -96,7 +97,19 @@ unlock password text = case parsed text of
   Left _ -> pure (Left { error: "notAFile", detail: "This file is not a locked identity." })
   Right (file :: Json) ->
     ask ("ask" := "unlock" ~> "password" := Browser.plain password ~> "file" := file ~> jsonEmptyObject)
-      >>>= (pure <<< decoded)
+      >>>= (pure <<< readKept)
+
+-- | What was locked. What was seen is read by itself, group by group: what
+-- | cannot be read of it leaves the identity whole.
+readKept :: Json -> Either Trouble Kept
+readKept json = do
+  k <- decoded json :: Either Trouble { secrets :: Array String, identities :: Array Place, names :: Names }
+  pure { secrets: k.secrets, identities: k.identities, names: k.names, had: readable <$> seenThere }
+  where
+  seenThere = toObject json >>= Object.lookup "had" >>= toObject
+  readable :: Object Json -> Object Memory.Had
+  readable groups = Object.fromFoldable
+    (Array.mapMaybe (\(Tuple group there) -> Tuple group <$> hush (decodeJson there)) (Object.toUnfoldable groups))
 
 opener :: String -> String -> Aff (Either Trouble Opener)
 opener name password =
@@ -126,7 +139,7 @@ openCopy by = thereIs by >>>= opened by
 
 opened :: Opener -> String -> Aff (Either Trouble Kept)
 opened by copy =
-  ask ("ask" := "open" ~> "opener" := by ~> "copy" := copy ~> jsonEmptyObject) >>>= (pure <<< decoded)
+  ask ("ask" := "open" ~> "opener" := by ~> "copy" := copy ~> jsonEmptyObject) >>>= (pure <<< readKept)
 
 -- | Leave a copy, or bring it up to date, as one identity. What other browsers
 -- | put there, secrets, groups and names, stays: if one of them changes it

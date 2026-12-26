@@ -121,6 +121,13 @@ async (page, [kept, fresh], cli, folder, people, T, made, file) => {
   const later = await visitor("later", fresh.url + "#group=" + made.group);
   await idle(later);
   await openIdentity(later, "dora");
+  // the file of before says only where the group was: that is asked from, with
+  // nothing to compare, until it is answered
+  await askedAbout(later).getByText(made.at).first().waitFor({ timeout: 3000 });
+  await again(later);
+  await askedAbout(later).getByText(made.at).first().waitFor({ timeout: 3000 });
+  check((await card(later, T.supply.askFor).count()) === 0, "something can be signed before the member said so");
+  await press(later, T.elsewhere.questionTitle, T.elsewhere.goOn);
   await card(later, T.supply.askFor).waitFor();
   await nothingOdd(later, "at the new server from an identity file");
 
