@@ -104,7 +104,7 @@ posti](#la-tua-identita-in-piu-posti).
    - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
      oppure **Altro** e un numero di giorni.
 
-   La pagina dice quanto tempo hanno poi i membri per approvare un'elezione (vedi
+   La pagina dice, sotto il pulsante, quanto tempo hanno poi i membri per approvare un'elezione (vedi
    [Quando qualcuno sparisce](#quando-qualcuno-sparisce)). Premi
    **Crea il gruppo**.
 3. Invita gli altri (vedi [Far entrare le persone](#far-entrare-le-persone)).

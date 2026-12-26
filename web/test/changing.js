@@ -39,6 +39,20 @@ async (page, past, cli, people, T) => {
   };
   const days = (w, title, name) => question(w, title, name).locator("xpath=..").getByLabel(T.settings.days);
   const propose = (w) => card(w, T.rules.title).getByRole("button", { name: T.rules.propose, exact: true });
+  // The time for an election comes a moment after the last answer: above the
+  // button, it moved the button away from under a press, which was lost
+  const places = async (w, title, text, name) => ({
+    said: await card(w, title).getByText(text).first().boundingBox(short),
+    button: await card(w, title).getByRole("button", { name, exact: true }).boundingBox(short),
+  });
+  const under = async (w, title, text, name) => {
+    const { said, button } = await places(w, title, text, name);
+    check(said.y >= button.y + button.height, "it stands above «" + name + "»");
+  };
+  const over = async (w, title, text, name) => {
+    const { said, button } = await places(w, title, text, name);
+    check(said.y + said.height <= button.y, "it stands below «" + name + "»");
+  };
   const offered = async (w, yes) => {
     await idle(w);
     await form(w);
@@ -90,12 +104,18 @@ async (page, past, cli, people, T) => {
     for (const name of [T.settings.needs, T.settings.silence, T.settings.wait]) await isChosen(anna, start, name, []);
   });
   await choose(card(anna, start), T.settings.needs, T.settings.everyone);
+  await choose(card(anna, start), T.settings.silence, T.day(7));
+  await choose(card(anna, start), T.settings.wait, T.day(7));
+  await must("the warning stands where nobody sees it before pressing", () =>
+    over(anna, start, T.settings.electionNever, T.entrance.create));
   await choose(card(anna, start), T.settings.silence, T.settings.other);
   await days(anna, start, T.settings.silence).fill("10");
   await choose(card(anna, start), T.settings.wait, T.settings.other);
   await days(anna, start, T.settings.wait).fill("2");
   await must("the time to approve an election is not said", () =>
     shows(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23))));
+  await must("what comes late moves the button that starts a group", () =>
+    under(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23)), T.entrance.create));
   await press(anna, start, T.entrance.create);
   await card(anna, T.group.title).waitFor();
   const alone = anna.p.url();
@@ -111,7 +131,13 @@ async (page, past, cli, people, T) => {
   const second = { name: "anna", p: await anna.p.context().newPage() };
   await follow(second, alone);
   await choose(await form(second), T.settings.silence, T.day(30));
+  await choose(await form(anna), T.settings.wait, T.settings.other);
+  await days(anna, rules, T.settings.wait).fill("10");
+  await must("the warning of a change stands where nobody sees it before pressing", () =>
+    over(anna, rules, T.settings.electionNever, T.rules.propose));
   await choose(await form(anna), T.settings.wait, T.day(7));
+  await must("what comes late moves the button that proposes the change", () =>
+    under(anna, rules, T.settings.electionTime(T.day(2) + T.and + T.hour(23)), T.rules.propose));
   await press(anna, rules, T.rules.propose);
   await approve(anna);
   await must("the change of the only admin is not in force", () =>
