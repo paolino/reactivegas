@@ -459,7 +459,7 @@ en =
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
       , emptyAccount: "Your account is empty: give an admin some cash before you pledge."
       , emptyAccountAdmin: "Your account is empty: give some cash to another admin, who records it, before you pledge."
-      , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (in Group: their line under Members, then Approve under Proposals) and give your cash to them."
+      , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (in Group: their line under Members, press Propose as admin, then Approve under Proposals) and give your cash to that person."
       , nobodyElse: "There is nobody else to take cash from or give it to: add a member first."
       , nothingHeld: "No other member has money on their account, so there is no cash to give back."
       }
@@ -799,8 +799,8 @@ en =
       , notAnAddress: "This is not the address of a server. Write it as people open it, for example https://gas.example.org."
       , stillServed: "This server has the group already: open it with its identifier."
       , badHistory: "This file does not hold together: the history of a member was changed. Download it again."
+      , newerKind: "This history holds a kind of key this program does not know, so it cannot say whether it is right; a newer version may."
       , notOfThisGroup: "This file does not hold together: it has the history of somebody who is not of this group. Download it again."
-      , newerKind: "This group holds something made by a newer version of the program. Load the page again."
       , diverges: "This file and the group this server kept part ways. Download the file from the server where the group went on."
       , waitingForAdmins: "The group is not here yet: only its admins sign here, to say that it goes on. If you are one of them, sign on the group's page."
       , groupIsHere: "This server has the group already: open it with its identifier."

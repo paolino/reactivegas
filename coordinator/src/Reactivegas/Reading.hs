@@ -24,6 +24,8 @@ module Reactivegas.Reading (
     reasonName,
     seeGroup,
     seeGroupBy,
+    checksOf,
+    namesOfChecks,
     Unreadable (..),
     stoppedBy,
     unreadable,
@@ -55,10 +57,12 @@ import Data.Bifunctor (first)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
+import Data.Foldable (toList)
 import Data.List (sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
+import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -287,17 +291,33 @@ lineRefused = \case
     ReplayRuleBroken _ UnknownRecipe -> NewerLock
     e -> NotBelievable e
 
--- | The group with this identifier and last action, at this time or later.
-seeGroup :: Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Unreadable Seen
+{- | The names of the checks of changes of key that came out right in this
+reading, to be given to the next one, which then makes no copy of those. A
+reading that stops has none: whoever keeps them keeps the old ones.
+-}
+checksOf :: Seen -> Set Text
+checksOf Seen{reading} = readChecked reading
+
+{- | The names of checks as they were kept: the texts of a list. Anything
+else was damaged, and costs no more than making the checks again.
+-}
+namesOfChecks :: Maybe Value -> Set Text
+namesOfChecks = \case
+    Just (Aeson.Array items) -> Set.fromList [t | Aeson.String t <- toList items]
+    _ -> Set.empty
+
+{- | The group with this identifier and last action, at this time or later,
+read by who kept these names of checks.
+-}
+seeGroup :: Reader -> Integer -> Map Text MemberKel -> Set Text -> Text -> Text -> Either Unreadable Seen
 seeGroup = seeGroupBy buyingProgram
 
 -- | The same, by a program that is not the one everybody has.
-seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Unreadable Seen
-seeGroupBy program me now kels group digest = do
+seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Set Text -> Text -> Text -> Either Unreadable Seen
+seeGroupBy program me now kels checked group digest = do
     chain <- first lineRefused (lineOf kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
-    -- no check of an earlier reading is kept here yet
-    reading <- first stoppedBy (readChain program me kels Set.empty chain)
+    reading <- first stoppedBy (readChain program me kels checked chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
     (latest, Buying money supply) <-

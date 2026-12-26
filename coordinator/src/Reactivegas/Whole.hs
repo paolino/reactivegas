@@ -16,6 +16,7 @@ module Reactivegas.Whole (
     checked,
     holds,
     older,
+    newerKind,
     newer,
     movedSince,
     placeOf,
@@ -35,7 +36,7 @@ import KelGroups.Address (Address, address, addressText)
 import KelGroups.App (AppRefusal)
 import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (..), Started (..), decodeCopy, startGroup)
 import KelGroups.Group (Group (place), GroupRefusal (UnknownRecipe), Hosted (..), Stepped (stepGroup), actionDigest, chainActions, clockSkew, emptyGroup, moveOf, step)
-import KelGroups.Kel (KelRefusal (NoQuantumKey))
+import KelGroups.Kel (KelRefusal (NewerKind, NoQuantumKey))
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Replay (replayChain)
 import KelGroups.ServerKey (noServerKey)
@@ -68,6 +69,15 @@ an event would change its digest, which is looked at first.
 older :: StartRefusal -> Bool
 older = \case
     BadHistory NoQuantumKey -> True
+    _ -> False
+
+{- | Whether a file is refused because a history in it has a key, a promise
+or a server key written in a way this program does not know: a newer one made
+it, and nothing says it is wrong.
+-}
+newerKind :: StartRefusal -> Bool
+newerKind = \case
+    BadHistory NewerKind -> True
     _ -> False
 
 {- | Whether a file is refused because its key is locked by a recipe this

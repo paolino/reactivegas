@@ -285,6 +285,11 @@ main = hspec $ do
                         >>= field "recorded"
             recorded addDigest `shouldBe` Just (Bool True)
             recorded "EsomethingElse" `shouldBe` Just (Bool False)
+        it "gives back the names of the checks it kept, and takes them" $ do
+            let shown more = field "ok" (seeAbout more [(annaHere, annaEvents), (brunoHere, brunoEvents)] 3000)
+                names = shown [] >>= field "checked"
+            names `shouldSatisfy` maybe False (/= toJSON ([] :: [Text]))
+            shown (maybe [] (\n -> [("checked", n)]) names) `shouldBe` shown []
         it "has what concerns the money locked, and opens it for its members" $ do
             let deposit = ask depositing
                 shown = field "ok" (see [(annaHere, annaEvents <> [ok "event" deposit]), (brunoHere, brunoEvents)] 5000)
@@ -338,6 +343,27 @@ main = hspec $ do
             why 5000 [annaEvents] `shouldBe` Just (String "badLine")
             why 5000 (whole <> [carlaEvents]) `shouldBe` Just (String "notOfThisGroup")
             why 1500 whole `shouldBe` Just (String "copyAhead")
+
+    describe "what was kept of earlier readings, damaged" $
+        it "costs time only: the group is read and signed in as if nothing was kept" $
+            forM_ [toJSON [5 :: Int], Number 5, String "x", object [], Null] $ \kept -> do
+                let reading = seeing [(annaHere, annaEvents), (brunoHere, brunoEvents)] 5
+                (kept, isJust (field "ok" (ask (reading <> [("checked", kept)])))) `shouldBe` (kept, True)
+                (kept, isJust (field "ok" (ask (depositing <> [("checked", kept)])))) `shouldBe` (kept, True)
+
+    describe "a history of a newer kind beside a false one" $
+        it "tells the false one, whatever their order" $ do
+            newer <- LB.readFile "test/newer/history.json" >>= maybe (fail "no history") pure . decode :: IO [Value]
+            let read' histories = seeing histories 5
+                said fields = field "error" (ask fields)
+                false = said (read' [(annaHere, annaEvents), (brunoHere, [])])
+            said (read' [(annaHere, annaEvents), (brunoHere, newer)]) `shouldBe` Just (String "newerKind")
+            false `shouldNotBe` Just (String "newerKind")
+            said (read' [(annaHere, newer), (brunoHere, [])]) `shouldBe` false
+            said (read' [(annaHere, []), (brunoHere, newer)]) `shouldBe` false
+            -- when signing, too: one's own history newer, another's false
+            let own = signing [] newer 3000 onAdded (moneyOf "deposit") <> [("histories", object [Key.fromText brunoHere .= ([] :: [Value])])]
+            said own `shouldBe` false
   where
     questionsAsked = describe "the questions asked of the page's rules and of the program's" $ do
         update <- runIO (lookupEnv "UPDATE_QUESTIONS")

@@ -840,8 +840,8 @@ type Refusals =
   , notAServerKey :: String
   , stillServed :: String
   , badHistory :: String
-  , notOfThisGroup :: String
   , newerKind :: String
+  , notOfThisGroup :: String
   , diverges :: String
   , waitingForAdmins :: String
   , groupIsHere :: String

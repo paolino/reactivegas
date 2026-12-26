@@ -459,7 +459,7 @@ it =
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
       , emptyAccount: "Il tuo conto è vuoto: dai dei contanti a un responsabile prima di impegnare."
       , emptyAccountAdmin: "Il tuo conto è vuoto: dai dei contanti a un altro responsabile, che li registra, prima di impegnare."
-      , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (in Gruppo: la sua riga sotto Membri, poi Approva sotto Proposte) e dai i contanti a lui."
+      , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (in Gruppo: la sua riga sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte) e dai i contanti a quella persona."
       , nobodyElse: "Non c'è nessun altro da cui prendere contanti o a cui darli: prima aggiungi un membro."
       , nothingHeld: "Nessun altro membro ha denaro sul conto: non ci sono contanti da restituire."
       }
@@ -799,8 +799,8 @@ it =
       , notAnAddress: "Questo non è l'indirizzo di un server. Scrivilo come lo si apre, per esempio https://gas.example.org."
       , stillServed: "Questo server ha già il gruppo: aprilo con il suo identificativo."
       , badHistory: "Questo file non regge: la storia di un membro è stata cambiata. Scaricalo di nuovo."
+      , newerKind: "In questa storia c'è un tipo di chiave che questo programma non conosce, perciò non può dire se è giusta; una versione più nuova potrebbe dirlo."
       , notOfThisGroup: "Questo file non regge: ha la storia di qualcuno che non è di questo gruppo. Scaricalo di nuovo."
-      , newerKind: "Questo gruppo contiene qualcosa fatto da una versione più nuova del programma. Ricarica la pagina."
       , diverges: "Questo file e il gruppo che questo server ha tenuto vanno per strade diverse. Scarica il file dal server dove il gruppo è andato avanti."
       , waitingForAdmins: "Il gruppo non è ancora qui: qui firmano solo i suoi responsabili, per dire che continua. Se sei uno di loro, firma nella pagina del gruppo."
       , groupIsHere: "Questo server ha già il gruppo: aprilo con il suo identificativo."

@@ -213,9 +213,9 @@ def moveJson : Move → Json
   | .group _ (.approve i) => tagged "approve" [("proposal", toJson s!"m{i}")]
   | .group _ .leave => tagged "leave" []
   | .group _ .present => tagged "present" []
-  | .group _ (.come a k) =>
-      tagged "come" [("to", toJson s!"host{a}"), ("key", keyText k)]
   | .group _ (.app _) => Json.null
+  -- no history of the money takes a group to another server
+  | .group _ (.come _ _) => Json.null
 
 def sorted (l : List String) : List String :=
   (l.toArray.qsort (· < ·)).toList

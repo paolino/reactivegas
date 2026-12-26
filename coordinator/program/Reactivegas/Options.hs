@@ -122,8 +122,9 @@ data GroupCommand
     | DownloadGroup FilePath
     | Move Text (Maybe Text)
     | AcceptServer
-    | -- | Even where actions seen are not there; and without asking where
-      -- the admins brought the group by themselves
+    | {- | Even where actions seen are not there; and without asking where
+      the admins brought the group by themselves
+      -}
       Follow (Maybe Text) (Maybe FilePath) Bool Bool
     | -- | The copy of a group, and the server to give it to
       Start FilePath Text

@@ -1060,8 +1060,12 @@ look a =
         before <- Memory.remembered (seenIn a) g
         saidBefore <- Memory.signedBefore (seenIn a) g
         known' <- Memory.knownOf (seenIn a) g
+        checks <- Memory.checksKept (seenIn a) g
         clock <- now
-        fetchGroup (session a) (reader a) clock g >>= traverse (judged before saidBefore known')
+        answered <- fetchGroup (session a) (reader a) checks clock g
+        -- a reading that stops keeps the names it had
+        for_ answered $ \(_, _, _, _, _, within) -> Memory.keepChecks (seenIn a) g (Reading.checksOf within)
+        traverse (judged before saidBefore known') answered
     judged before saidBefore known' (kels, headDigest, moved, waits, said, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
         let actions = actionsOf within
             -- A server the group left has rightly less than the new one
@@ -1855,8 +1859,7 @@ come :: FilePath -> Home -> Maybe Text -> IO ()
 come folder h to = do
     (best, _) <- pick h (heldInUse h)
     m <- maybe (stop (noneInUse h)) pure best
-    let gid = group (held m)
-        url = fromMaybe (Locked.server (held m)) to
+    let url = fromMaybe (Locked.server (held m)) to
         movedMine o = o{held = (held o){Locked.server = url}}
     (theirs, why) <- first (fromMaybe (movedMine m)) <$> pick h (map movedMine (heldInUse h))
     a <- signedIn h theirs >>= either (stop . told . (`fromMaybe` why)) pure

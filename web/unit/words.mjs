@@ -22,3 +22,13 @@ for (const [language, module, voted] of [
     assert.match(said, voted, language + ", " + which + ": " + said);
 }
 console.log("words: the two languages say who is counted");
+
+// Where the only admin is told how to get a second one, every button they
+// have to press is named
+for (const [language, module] of [["en", "Reactivegas.Words.En"], ["it", "Reactivegas.Words.It"]]) {
+  const words = (await load(module))[language];
+  const advice = words.missing.emptyAccountOnlyAdmin;
+  for (const button of [words.members.grant, words.proposals.approve])
+    assert.ok(advice.includes(button), language + ": the advice does not say " + button + ": " + advice);
+}
+console.log("words: the only admin is told every press");

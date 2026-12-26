@@ -487,15 +487,23 @@ private theorem advanceFrom_carries (t : Nat) :
       rw [told_append]
       exact ih _ _ _ (tick_carries _ _ _ _ h)
 
-/-- Telling that admins are back moves no money. -/
-private theorem told_back_conti (t : Nat) (g g' : Group) (who : List Ident) :
-    ∀ s : State,
-      (KelGroups.told (integration name auth C skew)
-        (who.map fun x => KelGroups.Sovereign.happening t (.cameBack x) g g')
-        s).conti = s.conti := by
-  induction who with
-  | nil => intro s; rfl
-  | cons x who ih => intro s; exact (ih _).trans rfl
+/-- Being told that somebody is back, or that the group is somewhere else,
+moves no money. -/
+private theorem quiet (view : KelGroups.GroupView) :
+    ∀ (hs : List Happening),
+      (∀ h ∈ hs, h.change = .configured ∨ ∃ x, h.change = .cameBack x) →
+      ∀ s : State, Books view s →
+        Books view (KelGroups.told (integration name auth C skew) hs s) := by
+  intro hs
+  induction hs with
+  | nil => intro _ s books; exact books
+  | cons h rest ih =>
+    intro plain s books
+    rw [← List.singleton_append, told_append]
+    refine ih (fun k hk => plain k (List.mem_cons_of_mem _ hk)) _ ?_
+    refine books.same ?_
+    show (baseHook (KelGroups.keyedChange name h.change) _ _ _ s).conti = s.conti
+    rcases plain h List.mem_cons_self with hc | ⟨x, hc⟩ <;> rw [hc] <;> rfl
 
 /-- One recorded action: what passed before it is judged from the group before
 to the view it is offered in, and what it causes from there to the group
@@ -517,51 +525,41 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
           (g.step (KelGroups.Sovereign.idOf C) skew a).group.view)
         (KelGroups.told (integration name auth C skew)
           (g.step (KelGroups.Sovereign.idOf C) skew a).caused s)) := by
-  by_cases come : a.payload.isCome = true
-  · obtain ⟨to, key, hp⟩ := KelGroups.Sovereign.is_come come
+  cases coming : a.payload.isCome with
+  | true =>
+    obtain ⟨to, key, hp⟩ : ∃ to key, a.payload = .come to key := by
+      cases hp : a.payload <;> simp_all [KelGroups.Sovereign.Payload.isCome]
     simp only [Group.step, hp]
     constructor
     · intro s hs
-      split
-      · exact hs.same (told_back_conti a.time g _ _ s)
-      · exact hs
+      refine quiet _ _ (fun h hh => ?_) s hs
+      split at hh
+      · obtain ⟨x, _, rfl⟩ := List.mem_map.mp hh
+        exact .inr ⟨x, rfl⟩
+      · cases hh
     · intro s hs
+      unfold Group.arrive
       split
-      · next arrives =>
-        have told : Books
-            (KelGroups.keyedView name
-              (g.landed a.time ⟨some to, key⟩).view)
-            (KelGroups.tell (integration name auth C skew) s
-              (KelGroups.Sovereign.happening a.time .configured g
-                (g.arrive skew a.time a.signer ⟨some to, key⟩))) :=
-          (stays (g := g) (g' := g.landed a.time ⟨some to, key⟩)
-            (fun i hi => hi) hs).same rfl
-        show Books
-          (KelGroups.keyedView name
-            (g.arrive skew a.time a.signer ⟨some to, key⟩).view)
-          (KelGroups.told (integration name auth C skew)
-            (KelGroups.Sovereign.judge skew
-              (g.landed a.time ⟨some to, key⟩) a.time).2
-            (KelGroups.tell (integration name auth C skew) s
-              (KelGroups.Sovereign.happening a.time .configured g
-                (g.arrive skew a.time a.signer ⟨some to, key⟩))))
-        generalize KelGroups.tell (integration name auth C skew) s
-          (KelGroups.Sovereign.happening a.time .configured g
-            (g.arrive skew a.time a.signer ⟨some to, key⟩)) = s' at told ⊢
-        have judged := enactFull_carries (name := name) (auth := auth)
-          (C := C) (skew := skew)
-          (KelGroups.Sovereign.cleanup (g.landed a.time ⟨some to, key⟩))
-          a.time (g.landed a.time ⟨some to, key⟩).proposals.length
+      · -- the group is there: its open questions are judged, everybody heard
+        unfold Group.arrivalHappenings
+        dsimp only
+        rw [← List.singleton_append, told_append]
+        have there := quiet (name := name) (auth := auth) (C := C) (skew := skew)
+          (KelGroups.keyedView name g.view)
+          [KelGroups.Sovereign.happening a.time .configured g
+            { (KelGroups.Sovereign.judge skew
+                (g.landed a.time ⟨some to, key⟩) a.time).1 with
+              last := a.time, coming := [] }]
+          (fun h hh => by
+            rw [List.mem_singleton] at hh
+            subst hh
+            exact .inl rfl) s hs
+        exact enactFull_carries (g.landed a.time ⟨some to, key⟩) a.time _
           (KelGroups.Sovereign.cleanup (g.landed a.time ⟨some to, key⟩), [])
-          s' (stays (g := g.landed a.time ⟨some to, key⟩)
-            (fun i hi => hi) told)
-        rw [Group.arrive, if_pos arrives]
-        exact stays (fun i hi => hi) judged
-      · next stays_away =>
-        rw [Group.arrive, if_neg stays_away]
-        exact stays (g := g) (fun i hi => hi) hs
-  have other : a.payload.isCome = false := by simpa using come
-  rw [KelGroups.Sovereign.step_on _ _ _ _ other]
+          _ (stays (g := g) (fun i hi => hi) there)
+      · exact hs
+  | false =>
+  rw [KelGroups.Sovereign.step_on _ _ _ _ coming]
   constructor
   · intro s hs
     have run := advanceFrom_carries (name := name) (auth := auth) (C := C)
@@ -609,10 +607,8 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
     | propose m => exact stays (fun i hi => hi) hs
     | approve i => exact stays (fun i hi => hi) hs
     | present => exact hs
-    | come to key =>
-      rw [hp] at other
-      cases other
     | app d => exact hs
+    | come to key => rw [hp] at coming; cases coming
 
 /-! ### Every state a history reaches -/
 

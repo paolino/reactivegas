@@ -46,15 +46,18 @@ import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Char (isHexDigit)
+import Data.Either (lefts)
+import Data.Foldable (find)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
+import Data.Set (Set)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import KelGroups.Address (Address, addressText)
 import KelGroups.Group (Group (place))
-import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Reader)
@@ -79,6 +82,7 @@ import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Reading (Seen (latest), seeGroup, unreadable)
 import Reactivegas.Reading qualified as Reading
+import Reactivegas.Sentences (sentenceFor)
 import Reactivegas.ServerWord (Signed (..))
 import Reactivegas.Whole (placeOf)
 
@@ -225,6 +229,14 @@ signIn at who = go "none of the keys kept here is in use"
                                 go (if said `elem` ["notHere", "olderKey"] then said else why) others
                             Left e -> pure (Left e)
 
+newerSaid :: Text
+newerSaid = sentenceFor "newerKind" ""
+
+ofNewerProgram :: Problem -> Bool
+ofNewerProgram = \case
+    CannotRead said -> said == newerSaid
+    _ -> False
+
 -- | A history checked from its first event, of this identity.
 historyAt :: Session -> Text -> Text -> IO (Either Problem MemberKel)
 historyAt Session{server, token} path prefix = do
@@ -234,7 +246,10 @@ historyAt Session{server, token} path prefix = do
         events <- believe (eitherDecode body >>= traverse decodeSignedEvent)
         kel <- case events of
             [] -> believe (Left "an empty history")
-            e : es -> believe (first show (replayKel e es))
+            e : es -> case replayKel e es of
+                -- What a newer program wrote is not said to be wrong
+                Left NewerKind -> Left (CannotRead newerSaid)
+                replayed -> believe (first show replayed)
         if kelPrefix kel == prefix
             then Right kel
             else believe (Left "the history of somebody else")
@@ -280,10 +295,11 @@ admins at, and what the server signs of it.
 fetchGroup ::
     Session ->
     Reader ->
+    Set Text ->
     Integer ->
     Text ->
     IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Maybe Address, Maybe Said, Seen))
-fetchGroup session@Session{server, token} me now gid = do
+fetchGroup session@Session{server, token} me checks now gid = do
     answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
@@ -293,9 +309,11 @@ fetchGroup session@Session{server, token} me now gid = do
                     (historyIn session gid)
                     prefixes
             pure $ do
-                kels <- sequence fetched
+                -- a false history is told before one that a newer program
+                -- wrote, whatever their order, as kelgroups tells a file
+                kels <- maybe (sequence fetched) Left (find (not . ofNewerProgram) (lefts fetched))
                 let known = Map.fromList [(kelPrefix k, k) | k <- kels]
-                seen <- first notRead (seeGroup me now known gid headDigest)
+                seen <- first notRead (seeGroup me now known checks gid headDigest)
                 let voted = place (latest seen)
                 unless (isNothing moved || moved == fmap addressText voted) $
                     believe (Left "it says that the group has moved where its admins did not vote")

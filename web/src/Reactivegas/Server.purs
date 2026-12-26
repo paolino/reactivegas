@@ -61,6 +61,8 @@ type Loaded =
   { group :: String
   , head :: String
   , histories :: Object (Array Json)
+  -- | The names of the checks of changes of key that came out right
+  , checked :: Array String
   , view :: View
   -- | When the server gave it, in seconds
   , read :: Number
@@ -274,9 +276,12 @@ read before saidBefore actor signed =
       case traverse identity histories of
         Left t -> pure (Left t)
         Right all -> do
+          let group = actor.entry.group
+          -- what was found right before is not made again; a reading that
+          -- stops leaves what was kept
+          earlier <- Kept.kept group
           let
-            group = actor.entry.group
-            copy = { read: now, head: index.head, movedTo: fromMaybe "" index.movedTo, histories: Object.fromFoldable all }
+            copy = { read: now, head: index.head, movedTo: fromMaybe "" index.movedTo, histories: Object.fromFoldable all, checked: maybe [] _.checked earlier }
           answer <- rebuilt actor.secrets actor.entry now copy index.waits { signed, before, said: index.said, saidBefore }
           case answer of
             -- A group that waits, or that the person has not yet said yes
@@ -294,7 +299,7 @@ read before saidBefore actor signed =
                 Memory.keepAdmins group view.admins
                 for_ view.arrival (Memory.agree group <<< arrivalKey)
                 Memory.dropHad group
-              copied <- Kept.keep group copy
+              copied <- Kept.keep group copy { checked = found.loaded.checked }
               pure (Right found { loaded = found.loaded { copied = copied } })
             -- what is missing now may still be in the copy, which stays as it is
             Right found -> do
@@ -317,7 +322,7 @@ rebuilt
   -> Maybe String
   -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json }
   -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
-rebuilt secrets entry now { read: given, head, movedTo, histories } waits { signed, before, said, saidBefore } = do
+rebuilt secrets entry now { read: given, head, movedTo, histories, checked } waits { signed, before, said, saidBefore } = do
   had <- liftEffect (Memory.had entry.group)
   knew <- liftEffect (Memory.admins entry.group)
   agreed <- liftEffect (Memory.agreed entry.group)
@@ -341,11 +346,13 @@ rebuilt secrets entry now { read: given, head, movedTo, histories } waits { sign
         ~> "remembered" := before
         ~> "said" := said
         ~> "saidBefore" := saidBefore
+        ~> "checked" := checked
         ~> jsonEmptyObject
     ) <#> \answer -> do
     json <- answer
     view <- decoded json
     { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
+    found <- decoded json :: Either Trouble { checked :: Array String }
     let
       from = map _.server had <|> elsewhere
       knownAdmins = map _.admins had <|> knew
@@ -357,20 +364,23 @@ rebuilt secrets entry now { read: given, head, movedTo, histories } waits { sign
       question = (lacking <|> arriving) >>= \key ->
         if agreed == Just key then Nothing
         else Just { key, lacks: isJust lacking, arrived: view.arrival, from, knew: knownAdmins }
-    pure { loaded: { group: entry.group, head, histories, view, read: given, copied: false, holding: Nought, own: false, question, from }, recorded }
+    pure { loaded: { group: entry.group, head, histories, checked: found.checked, view, read: given, copied: false, holding: Nought, own: false, question, from }, recorded }
 
 arrivalKey :: Number -> String
 arrivalKey at = "arrived " <> show at
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
-fromCopy :: Array String -> Entry -> Aff (Maybe Loaded)
+-- | A copy that only a newer program can judge is told as that.
+fromCopy :: Array String -> Entry -> Aff (Either Trouble (Maybe Loaded))
 fromCopy secrets entry = Kept.kept entry.group >>= case _ of
-  Nothing -> pure Nothing
+  Nothing -> pure (Right Nothing)
   Just copy -> do
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
     answer <- rebuilt secrets entry now copy Nothing { signed: "", before: [], said, saidBefore: Nothing }
-    pure (hush answer <#> \{ loaded } -> loaded { copied = true, own = true, question = Nothing })
+    pure case answer of
+      Left t | t.error == "newerKind" -> Left t
+      _ -> Right (hush answer <#> \{ loaded } -> loaded { copied = true, own = true, question = Nothing })
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
@@ -403,6 +413,7 @@ send secrets entry loaded against payload = go 5 [] loaded
             ~> "histories" := Object.union theirs (maybe Object.empty _.histories top)
             ~> "random" := [ key, nonce ]
             ~> "tried" := tried
+            ~> "checked" := maybe [] _.checked top
             ~> jsonEmptyObject
         )
         >>>= (pure <<< decoded)

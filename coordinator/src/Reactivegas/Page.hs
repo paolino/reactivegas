@@ -117,10 +117,12 @@ import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy (ByteString)
 import Data.ByteString.Lazy qualified as LB
-import Data.Foldable (asum)
+import Data.Either (fromLeft, lefts)
+import Data.Foldable (asum, find)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
@@ -141,7 +143,7 @@ import KelGroups.Group (
     viewOf,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (TooOld), Unwritten (..))
@@ -235,9 +237,10 @@ parse = withObject "question" $ \o -> do
             before <- o .:? "remembered" .!= []
             word <- saidOf o "said"
             wordBefore <- saidOf o "saidBefore"
+            checks <- checksOfQuestion o
             pure $ do
-                kels <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
-                seen <- seenBy (readerOf who keys) asked kels group headDigest
+                kels <- historiesOf histories
+                seen <- seenBy (readerOf who keys) asked kels checks group headDigest
                 let voted = Group.place (latest seen)
                     steps = walk seen
                     changes = Changes.changesOf who (latest seen) steps
@@ -261,6 +264,7 @@ parse = withObject "question" $ \o -> do
                                , -- What the person had seen, by the digest of
                                  -- its last action, is not all here
                                  "lacks" .= maybe False (\d -> d `notElem` map fst (actionsOf seen)) (had :: Maybe Text)
+                               , "checked" .= checksOf seen
                                , -- A server the group left has rightly less
                                  "missing" .= (gone (broken group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
                                , "server" .= wordOf (worth (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
@@ -346,7 +350,7 @@ parse = withObject "question" $ \o -> do
                 kel <- history events
                 first' <- maybe (Left (Trouble (ownName HistoryNotBelievable) "an empty history")) Right (listToMaybe (kelEvents kel))
                 let asked = Request group first' Nothing
-                _ <- named DamagedRequest (newcomer group asked)
+                _ <- newcomerOf group asked
                 pure $
                     object
                         [ "request" .= writeRequest asked
@@ -362,7 +366,7 @@ parse = withObject "question" $ \o -> do
                     Trouble "madeForAnotherGroup" "This request is to join another group."
                 unless (fits asked) . Left $
                     Trouble "requestTooLarge" "This request has more keys than a server takes."
-                who <- named DamagedRequest (newcomer group asked)
+                who <- newcomerOf group asked
                 pure $
                     object
                         [ "identity" .= who
@@ -418,18 +422,22 @@ parse = withObject "question" $ \o -> do
             tried <- maybe [] id <$> o .:? "tried"
             payload <- o .: "payload" >>= either fail pure . decodePayload
             histories <- maybe Map.empty id <$> o .:? "histories"
+            checks <- checksOfQuestion o
             fresh <- o .: "random" >>= traverse bytes >>= maybe (fail "random: two are needed") pure . freshFrom . B.take 56 . B.concat
             pure $ do
-                kel <- history events
+                kel <- case history events of
+                    -- another's false history is told before one's own newer one
+                    Left own | ofNewerProgram own -> Left (fromLeft own (historiesOf histories))
+                    other -> other
                 case filter (`elem` digests kel) (tried :: [Text]) of
                     there : _ -> pure (object ["event" .= Null, "signed" .= there])
                     [] -> do
-                        others <- Map.traverseWithKey historyOf (histories :: Map Text [Value])
+                        others <- historiesOf histories
                         if holdsKey secrets kel then Right () else wrongKeys
                         let me = readerOf (kelPrefix kel) secrets
                             kels = Map.insert (kelPrefix kel) kel others
                         here <- forM place $ \(group, headDigest) ->
-                            (group,) <$> seenBy me time kels group headDigest
+                            (group,) <$> seenBy me time kels checks group headDigest
                         anchor <- first unsigned (signedAnchor me kels here fresh time payload)
                         event <- maybe wrongKeys Right (interaction secrets anchor kel)
                         pure $
@@ -515,8 +523,10 @@ parse = withObject "question" $ \o -> do
             , "from" .= Changes.was c
             , "to" .= Changes.became c
             ]
-    seenBy me now kels group headDigest =
-        first notRead (seeGroup me now kels group headDigest)
+    seenBy me now kels checked group headDigest =
+        first notRead (seeGroup me now kels checked group headDigest)
+    -- what was kept of earlier readings of the group, if anything was
+    checksOfQuestion o = namesOfChecks <$> o .:? "checked"
     notRead e = Trouble (notReadName e) (unreadable e)
     notReadName = \case
         NotBelievable _ -> ownName GroupNotBelievable
@@ -539,6 +549,11 @@ parse = withObject "question" $ \o -> do
     wrongPassword =
         Left (Trouble (ownName WrongPassword) "This does not open: the password is another one, or the content is damaged.")
     named own = first (Trouble (ownName own))
+    -- Who has a newer kind of key sent a request that is not damaged
+    newcomerOf group asked = first refusedAs (newcomer group asked)
+    refusedAs said
+        | said == sentenceFor "newerKind" "" = newerKindTrouble
+        | otherwise = Trouble (ownName DamagedRequest) said
     refused own = Trouble (ownName own) (sentenceFor (ownName own) "")
     moved = Trouble (ownName GroupNotBelievable) "the server says that the group has moved where its admins did not vote"
     -- The names the group server gives the same refusals
@@ -548,6 +563,7 @@ parse = withObject "question" $ \o -> do
         Whole.Broken why
             | Whole.older why -> refused GroupOfBefore
             | Whole.newer why -> refused Sentences.NewerRecipe
+            | Whole.newerKind why -> because "newerKind"
         Whole.Broken why -> because $ case why of
             StillServed -> "stillServed"
             BadHistory _ -> "badHistory"
@@ -605,11 +621,32 @@ bytes :: Text -> Parser B.ByteString
 bytes = either (const (fail "not random")) pure . convertFromBase Base16 . encodeUtf8
 
 history :: [Value] -> Either Trouble MemberKel
-history values = first (Trouble (ownName HistoryNotBelievable) . T.pack) $ do
-    events <- traverse decodeSignedEvent values
+history values = do
+    events <- first notBelieved (traverse decodeSignedEvent values)
     case events of
-        [] -> Left "an empty history"
-        e : es -> first show (replayKel e es)
+        [] -> Left (notBelieved "an empty history")
+        e : es -> first refusedAs (replayKel e es)
+  where
+    notBelieved = Trouble (ownName HistoryNotBelievable) . T.pack
+    -- What a newer program wrote is not said to be wrong
+    refusedAs = \case
+        NewerKind -> newerKindTrouble
+        other -> notBelieved (show other)
+
+newerKindTrouble :: Trouble
+newerKindTrouble = Trouble "newerKind" (sentenceFor "newerKind" "")
+
+ofNewerProgram :: Trouble -> Bool
+ofNewerProgram (Trouble name _) = name == "newerKind"
+
+{- | The histories of a group's people. A false one is told before one that a
+newer program wrote, whatever their order, as kelgroups tells a file.
+-}
+historiesOf :: Map Text [Value] -> Either Trouble (Map Text MemberKel)
+historiesOf given =
+    maybe (sequence judged) Left (find (not . ofNewerProgram) (lefts (Map.elems judged)))
+  where
+    judged = Map.mapWithKey historyOf given
 
 -- | The history of one member: somebody else's is refused.
 historyOf :: Text -> [Value] -> Either Trouble MemberKel

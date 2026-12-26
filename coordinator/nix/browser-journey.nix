@@ -36,6 +36,7 @@
   gone,
   leaving,
   older,
+  newer,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -75,6 +76,9 @@ let
     const gone = eval(fs.readFileSync("${gone}", "utf8"));
     const leaving = eval(fs.readFileSync("${leaving}", "utf8"));
     const older = eval(fs.readFileSync("${older}", "utf8"));
+    const newer = eval(fs.readFileSync("${newer}", "utf8"));
+    const newerHistory = fs.readFileSync("${../test/newer/history.json}", "utf8");
+    const newerRequest = fs.readFileSync("${../test/newer/request.txt}", "utf8");
     const olderMade = JSON.parse(fs.readFileSync("${../test/older/identities.json}", "utf8"));
     const olderFile = fs.readFileSync("${../test/older/group.json}");
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
@@ -160,6 +164,7 @@ let
     };
     const cli = (who, ...args) =>
       execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
+
     // The command line two minutes from now, to read what will have happened
     const later = (who, ...args) =>
       execFileSync("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
@@ -262,14 +267,16 @@ let
             leaving: async () => leaving(await at(open),
               [await serving("leaving-old-" + code), await serving("leaving-new-" + code), await serving("leaving-forged-" + code)],
               people, words),
+
             older: async () => older(await at(open), people, words, olderMade, olderFile),
+            newer: async () => newer(await at(open), people, words, newerHistory, newerRequest),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "locked", "asking", "older",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

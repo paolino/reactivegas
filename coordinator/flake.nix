@@ -94,6 +94,7 @@
         gone = ../web/test/gone.js;
         leaving = ../web/test/leaving.js;
         older = ../web/test/older.js;
+        newer = ../web/test/newer.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         firststeps = ../web/test/firststeps.js;
