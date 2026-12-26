@@ -113,3 +113,5 @@ for the web page. The code is in `coordinator/` and `web/`.
 
 The 2021 program that this replaces is no longer released; its final state is the
 tag [`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).
+The repository also holds a first [money library](https://github.com/paolino/reactivegas/blob/master/docs/money-custody.md),
+which the released program does not use.

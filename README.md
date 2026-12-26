@@ -46,12 +46,8 @@ Releases are alpha: early versions, with no promise of support or of
 compatibility with later ones. / Le versioni sono alpha: senza garanzia di
 assistenza né di compatibilità con quelle successive.
 
-The program is in `coordinator/` and `web/`, on the
-[kelgroups](https://github.com/paolino/kelgroups) library. The rest of the
-repository holds earlier work that is not part of the released program: the 2021
-program, retired and kept at the tag
-[`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final), and a
-first [money library](docs/money-custody.md).
+[Where the code is](https://paolino.github.io/reactivegas/#where-the-code-is) says
+what the program is made of, and what in this repository is earlier work.
 
 ## License / Licenza
 

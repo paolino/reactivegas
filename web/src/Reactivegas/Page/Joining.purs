@@ -3,6 +3,7 @@
 -- | does when it is opened.
 module Reactivegas.Page.Joining
   ( Opened
+  , anotherGroup
   , arrive
   , askerCard
   , copyRequest
@@ -30,6 +31,7 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Reactivegas.Browser as Browser
+import Reactivegas.Groups (Standing(..))
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Invitation (Link(..), Request, Shared(..))
@@ -114,7 +116,12 @@ passRequest r = do
     who = r.who <|> map (known <<< _.identity) st.adding <|> map (known <<< _.identity) mine
   how <- passOn (maybe "" st.words.invite.requestText who) \page -> Invitation.asking page r
   case how of
-    SentByMenu -> keptOf r.group _ { passed = Just true }
+    SentByMenu -> do
+      -- what said to send it is so no longer
+      H.modify_ \s ->
+        if map (\said -> said s.words) s.said == Just s.words.done.requestReady then s { said = Nothing }
+        else s
+      keptOf r.group _ { passed = Just true }
     Copied -> keptOf r.group _ { copied = Just true }
     MenuClosed -> pure unit
     ToSelect -> pure unit
@@ -152,6 +159,17 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
   w = st.words
   by = st.joining >>= _.by
 
+-- | The way to one more group, as it reads where one is not a member: by
+-- | whether they are in some group, or wait for one. The group in view does
+-- | not count: what was last told of it may be from before they left.
+anotherGroup :: State -> Boolean -> String
+anotherGroup st waits =
+  if Array.any member (Home.here st.server st.home) then st.words.group.another
+  else if waits then st.words.groups.askAnother
+  else st.words.groups.askTitle
+  where
+  member e = Just e.group /= st.group && Object.lookup e.identity st.standings == Just Member
+
 -- | What somebody sees who has asked, until they are added.
 waitingCard :: forall m. State -> Entry -> String -> Html m
 waitingCard st entry asked = card title
@@ -166,7 +184,7 @@ waitingCard st entry asked = card title
       , HH.code [ cls "request" ] [ HH.text asked ]
       , row [ button st (CopyRequest asked) w.groups.copyRequest ]
       ]
-  , row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ]
+  , row [ button st Refresh w.group.readAgain, button st CloseGroup (anotherGroup st true) ]
   ]
   where
   w = st.words

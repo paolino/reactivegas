@@ -324,7 +324,7 @@ async (page, asking, allow, people, T) => {
   await said(gia, T.done.left);
   await must("who founded it and left is offered a request for it", () =>
     gone(card(gia, T.account.outside).getByRole("button", { name: T.groups.askAgain, exact: true }), "offered"));
-  await press(gia, T.account.outside, T.group.another);
+  await press(gia, T.account.outside, T.groups.askTitle);
   // this browser has shown them the group: the next create is another one
   await must("who founded it and left cannot start another", async () => {
     await createOther(gia);
@@ -493,7 +493,7 @@ async (page, asking, allow, people, T) => {
   await press(lea, T.group.leaveTitle, T.group.leaveNow);
   await said(lea, T.done.left);
   await must("a founder who opened the group directly and left is left with its identifier", async () => {
-    await press(lea, T.account.outside, T.group.another);
+    await press(lea, T.account.outside, T.groups.askTitle);
     const hers = card(lea, T.letter.title).locator("code");
     await hers.waitFor({ timeout: 4000 });
     if ((await hers.innerText()) === spent) throw new Error("the spent identifier");

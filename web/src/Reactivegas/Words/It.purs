@@ -146,6 +146,7 @@ it =
       , sayName: "Dillo al gruppo"
       , none: "Non sei ancora in nessun gruppo."
       , askTitle: "Chiedi di entrare in un gruppo"
+      , askAnother: "Chiedi di entrare in un altro gruppo"
       , askExplain: "Scrivi l'identificativo del gruppo, come te lo dà uno dei suoi membri."
       , ask: "Chiedi di entrare"
       , introduceBy: "Un tuo gruppo i cui membri devono riconoscerti"
@@ -457,7 +458,7 @@ it =
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
       , emptyAccount: "Il tuo conto è vuoto: dai dei contanti a un responsabile prima di impegnare."
       , emptyAccountAdmin: "Il tuo conto è vuoto: dai dei contanti a un altro responsabile, che li registra, prima di impegnare."
-      , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (in Gruppo: la sua riga sotto Membri, poi Approva sotto Proposte) e dai i contanti a lui."
+      , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (in Gruppo: la sua riga sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte) e dai i contanti a quella persona."
       , nobodyElse: "Non c'è nessun altro da cui prendere contanti o a cui darli: prima aggiungi un membro."
       , nothingHeld: "Nessun altro membro ha denaro sul conto: non ci sono contanti da restituire."
       }

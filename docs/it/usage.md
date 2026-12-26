@@ -865,9 +865,9 @@ membri dove è andato.
 
 ### Farlo ripartire sul nuovo server
 
-Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, scegli
-il file sotto **Fai ripartire un gruppo dal suo file** e premi **Fai ripartire il
-gruppo qui**. Il file deve essere stato scaricato dopo il voto: il vecchio server lo
+Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, apri
+**Il file del gruppo** sotto **Fai ripartire un gruppo dal suo file**, scegli il
+file e premi **Fai ripartire il gruppo qui**. Il file deve essere stato scaricato dopo il voto: il vecchio server lo
 dà ancora. Con i comandi lo fa il primo membro che segue il gruppo:
 
 ```console
@@ -889,9 +889,8 @@ aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
 
 Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
 pagina prima salvala in un file, in **Tu** sotto **La tua identità**. Poi segui il collegamento
-della vecchia pagina fino al nuovo indirizzo e apri là il file: sotto **Ho già
-un'identità**, oppure, se quel browser ha già un'identità là, sotto **Apri un file o
-la copia sul server**. Una copia della tua identità lasciata sul vecchio server resta
+della vecchia pagina fino al nuovo indirizzo e apri là il file con **Apri un file o
+la copia sul server**: sulla prima pagina sta sotto **Ho già un'identità**. Una copia della tua identità lasciata sul vecchio server resta
 là: lasciane una nuova sul nuovo server.
 
 Finché il gruppo non è ripartito là, il nuovo indirizzo dice che il gruppo non è su
@@ -1190,7 +1189,9 @@ esempio perché il suo server non risponde, dice quale: ripetilo quando si può.
 quel momento il dispositivo perso non firma più nulla dove la chiave è stata
 sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
 pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri **Se hai
-perso un dispositivo** e premi **Sostituisci la mia chiave**.
+perso un dispositivo** e premi **Sostituisci la mia chiave**. Se hai lasciato una
+copia sul server, prima scrivi lì il suo nome e la sua password, sopra il pulsante:
+la copia riceve la chiave nuova, e senza non si sostituisce nulla.
 
 Fallo subito. Chi ha una copia della tua identità (la cartella, i dati del browser,
 oppure il file o la copia sul server con la sua password) può agire al tuo posto,
@@ -1228,7 +1229,8 @@ quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parol
 caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
 dimentichi.
 
-Altrove, aprila sotto **Ho già un'identità**, oppure con:
+Altrove, aprila con **Apri un file o la copia sul server**, sulla prima pagina sotto
+**Ho già un'identità**, oppure con i comandi:
 
 ```console
 $ reactivegas identity load anna.identity --server https://gas.example.org
