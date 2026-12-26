@@ -86,6 +86,8 @@ encodeBuyingEvent = \case
             tagged "order" ["purchase" .= c, "lines" .= map encodeLine ls]
         Supply.StopOrders c -> tagged "stopOrders" ["purchase" .= c]
         Supply.TakeOrders c -> tagged "takeOrders" ["purchase" .= c]
+        Supply.CallMe n -> tagged "callMe" ["name" .= n]
+        Supply.CallGroup n -> tagged "callGroup" ["name" .= n]
 
 given :: Text -> Maybe Text -> [Pair]
 given k = maybe [] (\v -> [Key.fromText k .= v])
@@ -154,6 +156,8 @@ ours =
         Supply.StopOrders <$> o .: "purchase"
     , supply "takeOrders" ["purchase"] [] $ \o ->
         Supply.TakeOrders <$> o .: "purchase"
+    , supply "callMe" ["name"] [] $ \o -> Supply.CallMe <$> name o "name"
+    , supply "callGroup" ["name"] [] $ \o -> Supply.CallGroup <$> name o "name"
     ]
   where
     supply t fields optional p =
@@ -384,13 +388,15 @@ What each member's order costs is there when the purchase is by an offer.
 -}
 encodeSupply :: Supply -> Value
 encodeSupply s =
-    object
+    object $
         [ "producers" .= map producer (producers s)
         , "offers" .= map encodeOffer (offers s)
         , "requests" .= map request (requests s)
         , "buys" .= map buy (buys s)
         , "statements" .= map statement (statements s)
+        , "called" .= [object ["member" .= k, "name" .= n] | (k, n) <- memberNames s]
         ]
+            <> given "groupName" (groupName s)
   where
     producer Producer{producerName, producerAbout, producerListed, producerPoll} =
         object $
@@ -442,5 +448,6 @@ supplyRefusalName = \case
     SignerNotMember -> "notAMember"
     NoSuchBuy -> "noSuchPurchase"
     SignerNotBuyer -> "signerNotReferente"
+    NamerNotAdmin -> "signerNotAdmin"
     r -> case T.pack (show r) of
         t -> T.toLower (T.take 1 t) <> T.drop 1 t

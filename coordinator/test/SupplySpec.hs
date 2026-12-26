@@ -177,6 +177,15 @@ spec = describe "what the group buys, and from whom" $ do
                     over = q * p * (10_000 + tax)
                  in (2 * over - under < 2 * c * under) && (2 * c * under <= 2 * over + under)
 
+    describe "what people are called" $ do
+        it "is what each said last, and only of themselves" $ do
+            let s = supply (run [signs everyone "anna" (CallMe "Anna"), signs everyone "bruno" (CallMe "Bruno"), signs everyone "anna" (CallMe "Annina")])
+            memberNames s `shouldBe` [("bruno", "Bruno"), ("anna", "Annina")]
+
+        it "is, for the group, what an admin said" $ do
+            signs everyone "bruno" (CallGroup "Gas") (run []) `shouldBe` Left (SupplyRefused Supply.NamerNotAdmin)
+            fmap (groupName . supply) (signs everyone "anna" (CallGroup "Gas") (run [])) `shouldBe` Right (Just "Gas")
+
     describe "the wire form" $ do
         it "takes a list of six hundred goods, and none too large for a server once locked" $ do
             let written size = encodeBuyingEvent (OfSupply (AddOffer "o" "mill" Nothing Nothing (T.replicate 2000 "\1") noTerms (listOf600 size)))
@@ -227,6 +236,8 @@ genEvent =
                 , PlaceOrder <$> word <*> listOf line
                 , StopOrders <$> word
                 , TakeOrders <$> word
+                , CallMe <$> word
+                , CallGroup <$> word
                 ]
         ]
   where

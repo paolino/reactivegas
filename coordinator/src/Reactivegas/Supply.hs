@@ -63,7 +63,7 @@ import Data.List (find, nub)
 import Data.Maybe (fromMaybe, isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
-import KelGroups.GroupView (GroupView, isMember, members, present)
+import KelGroups.GroupView (GroupView, hasAdmin, isMember, members, present)
 import KelGroups.Vote.Types (Ballot (..))
 import Reactivegas.Money (PurchaseId)
 
@@ -191,11 +191,15 @@ data Supply = Supply
     , buys :: [Buy]
     , statements :: [Statement]
     , usedRequests :: [Name]
+    , memberNames :: [(Text, Name)]
+    -- ^ What members said they are called
+    , groupName :: Maybe Name
+    -- ^ What an admin said the group is called
     }
     deriving stock (Eq, Show)
 
 noSupply :: Supply
-noSupply = Supply [] [] [] [] [] []
+noSupply = Supply [] [] [] [] [] [] [] Nothing
 
 data Event
     = -- | Make a producer known and ask for it to be listed: the signer says yes
@@ -214,6 +218,10 @@ data Event
       PlaceOrder PurchaseId [Line]
     | StopOrders PurchaseId
     | TakeOrders PurchaseId
+    | -- | What the signer wants to be called
+      CallMe Name
+    | -- | What the group is called, said by an admin
+      CallGroup Name
     deriving stock (Eq, Ord, Show)
 
 data Refusal
@@ -246,6 +254,8 @@ data Refusal
     | OrdersStopped
     | OrdersOpen
     | SignerNotBuyer
+    | -- | Only an admin says what the group is called
+      NamerNotAdmin
     deriving stock (Eq, Ord, Show, Enum, Bounded)
 
 -- --------------------------------------------------------
@@ -450,6 +460,13 @@ step view signer event s = do
             b <- own c
             demand OrdersOpen (not (buyTaking b))
             pure (onBuy c (\q -> q{buyTaking = True}) s)
+        CallMe n -> do
+            named n
+            pure s{memberNames = filter ((/= signer) . fst) (memberNames s) <> [(signer, n)]}
+        CallGroup n -> do
+            named n
+            demand NamerNotAdmin (hasAdmin signer view)
+            pure s{groupName = Just n}
   where
     newPoll = Poll signer [signer] []
     named n = when (T.null n) (Left NameMissing)
