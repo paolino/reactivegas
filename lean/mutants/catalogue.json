@@ -272,6 +272,7 @@
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_appFoldCore",
         "Reactivegas.Composition.oneAnswer_appFoldCore",
+        "Reactivegas.appFold_books",
         "Reactivegas.i57_auth_holds",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_noop_holds",
@@ -361,6 +362,7 @@
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
+        "Reactivegas.history_books",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_disjoint_holds",
         "Reactivegas.i57_disjoint_mutant_caught",
@@ -465,6 +467,7 @@
         "Reactivegas.Lifecycle.r1_holds",
         "Reactivegas.Lifecycle.r2_holds",
         "Reactivegas.Lifecycle.refusal_fold_inert",
+        "Reactivegas.appFold_books",
         "Reactivegas.i57_auth_holds",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_franchise_holds",
@@ -486,6 +489,7 @@
       "claimedKills": [
         "Reactivegas.canonical_economy_holds",
         "Reactivegas.integrated_theorem_witness_holds",
+        "Reactivegas.sumBal_split@Reactivegas.Departed",
         "TraceTests.all_checks_pass",
         "bal_bump",
         "bal_cons"
@@ -529,7 +533,8 @@
         "conservation_preserved",
         "refundAll_sum",
         "splitUser_sum_lemma@Reactivegas.State",
-        "sumPledges_append"
+        "sumPledges_append",
+        "sumPledges_toPayees"
       ],
       "note": "a pledge total ignores each amount"
     },
@@ -563,6 +568,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_production_strands_nothing",
+        "Reactivegas.Books.refunded@Reactivegas.Departed",
         "Reactivegas.Composition.bal_refundAll",
         "Reactivegas.integrated_theorem_witness_holds",
         "TraceTests.all_checks_pass",
@@ -618,6 +624,7 @@
       },
       "claimedKills": [
         "Reactivegas.canonical_economy_holds",
+        "Reactivegas.history_shown_adds_up",
         "Reactivegas.integrated_theorem_witness_holds",
         "TraceTests.all_checks_pass"
       ],
@@ -786,6 +793,13 @@
         "after": "  true"
       },
       "claimedKills": [
+        "KelGroups.Vote.counted_iff",
+        "KelGroups.Vote.no_silent_ballot_no_change",
+        "Reactivegas.Lifecycle.l6a_holds",
+        "Reactivegas.Lifecycle.l6a_root_leg_alone_collapsed",
+        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_departed",
+        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_franchise",
+        "Reactivegas.Lifecycle.l6a_root_leg_alone_sweep_first",
         "Reactivegas.Lifecycle.order_holds",
         "Reactivegas.comune_is_never_a_responsabile",
         "Reactivegas.i57_auth_holds",
@@ -839,6 +853,7 @@
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
         "Reactivegas.history_comune_not_a_member",
+        "Reactivegas.history_shown_adds_up",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_disjoint_holds",
         "Reactivegas.i57_disjoint_mutant_caught",
@@ -853,7 +868,9 @@
         "Reactivegas.i57_policyfree_mutant_caught",
         "Reactivegas.i57_r45_holds",
         "Reactivegas.integrated_theorem_witness_holds",
+        "Reactivegas.isMember_keyed@Reactivegas.Departed",
         "Reactivegas.member_accounts_never_negative",
+        "Reactivegas.step_books",
         "Reactivegas.sweep_idempotent_mutant_caught",
         "Reactivegas.sweep_idempotent_witness",
         "TraceTests.all_checks_pass",
@@ -873,11 +890,7 @@
         "after": "  !isMember key view || (view.presentKeys.contains key && hasAdmin key view)"
       },
       "claimedKills": [
-        "Reactivegas.Lifecycle.l6a_holds",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_collapsed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_departed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_franchise",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_sweep_first",
+        "KelGroups.Vote.no_silent_ballot_no_change",
         "Reactivegas.Lifecycle.order_holds",
         "Reactivegas.comune_is_never_a_responsabile"
       ],
@@ -893,40 +906,9 @@
         "after": "  view.members.filter (fun key => !view.adminKeys.contains key && view.presentKeys.contains key)"
       },
       "claimedKills": [
-        "Reactivegas.Lifecycle.fixtures_hold",
-        "Reactivegas.Lifecycle.l1_holds",
-        "Reactivegas.Lifecycle.l2_holds",
-        "Reactivegas.Lifecycle.l2_root_leg_alone_later_step",
-        "Reactivegas.Lifecycle.l2_root_leg_alone_no_closure",
-        "Reactivegas.Lifecycle.l3_holds",
-        "Reactivegas.Lifecycle.l4_holds",
-        "Reactivegas.Lifecycle.l5_holds",
-        "Reactivegas.Lifecycle.l6_holds",
-        "Reactivegas.Lifecycle.l6a_holds",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_collapsed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_departed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_franchise",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_sweep_first",
-        "Reactivegas.Lifecycle.l6b_holds",
-        "Reactivegas.Lifecycle.order_holds",
-        "Reactivegas.Lifecycle.paths_agree",
-        "Reactivegas.Lifecycle.r1_holds",
-        "Reactivegas.Lifecycle.r2_holds",
-        "Reactivegas.Lifecycle.v3_holds",
-        "Reactivegas.base_change_can_close_without_ballot",
-        "Reactivegas.base_recompute_reachable_holds",
-        "Reactivegas.i57_disjoint_holds",
-        "Reactivegas.i57_disjoint_mutant_caught",
-        "Reactivegas.i57_franchise_holds",
-        "Reactivegas.i57_franchise_mutant_caught",
-        "Reactivegas.i57_noexpiry_holds",
-        "Reactivegas.i57_nostale_holds",
-        "Reactivegas.i57_policyfree_holds",
-        "Reactivegas.i57_policyfree_mutant_caught",
-        "Reactivegas.i57_r45_holds",
-        "Reactivegas.integrated_theorem_witness_holds",
-        "Reactivegas.sweep_idempotent_mutant_caught",
-        "Reactivegas.sweep_idempotent_witness"
+        "KelGroups.Vote.no_silent_ballot_no_change",
+        "KelGroups.Vote.someone_stays@GroupContract.Vote.BallotCast",
+        "Reactivegas.Lifecycle.fixtures_hold"
       ],
       "note": "the franchise lists the non-admins"
     },
@@ -1013,6 +995,7 @@
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
+        "Reactivegas.history_shown_adds_up",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_disjoint_holds",
         "Reactivegas.i57_disjoint_mutant_caught",
@@ -1027,7 +1010,9 @@
         "Reactivegas.i57_policyfree_mutant_caught",
         "Reactivegas.i57_r45_holds",
         "Reactivegas.integrated_theorem_witness_holds",
+        "Reactivegas.isMember_keyed@Reactivegas.Departed",
         "Reactivegas.member_accounts_never_negative",
+        "Reactivegas.step_books",
         "Reactivegas.sweep_idempotent_mutant_caught",
         "Reactivegas.sweep_idempotent_witness",
         "TraceTests.all_checks_pass",
@@ -1060,51 +1045,8 @@
         "after": "def franchise (view : GroupView) : List Key := []"
       },
       "claimedKills": [
-        "CompositionTests.l7_departure_reachable",
-        "CompositionTests.l7_mutants_execute",
-        "CompositionTests.l7_production_strands_nothing",
-        "CompositionTests.l7_renounce_reachable",
-        "CompositionTests.l7c_predicate_on_mint_mutant",
-        "KelGroups.Vote.verdictOf_threshold_congr",
-        "Reactivegas.Composition.boundHistory_holds_backed_authorization",
-        "Reactivegas.Composition.retention_arms_reachable",
-        "Reactivegas.Lifecycle.fixtures_hold",
-        "Reactivegas.Lifecycle.l1_holds",
-        "Reactivegas.Lifecycle.l2_holds",
-        "Reactivegas.Lifecycle.l2_root_leg_alone_later_step",
-        "Reactivegas.Lifecycle.l2_root_leg_alone_no_closure",
-        "Reactivegas.Lifecycle.l3_holds",
-        "Reactivegas.Lifecycle.l4_holds",
-        "Reactivegas.Lifecycle.l5_holds",
-        "Reactivegas.Lifecycle.l6_holds",
-        "Reactivegas.Lifecycle.l6a_holds",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_collapsed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_departed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_franchise",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_sweep_first",
-        "Reactivegas.Lifecycle.l6b_holds",
-        "Reactivegas.Lifecycle.order_holds",
-        "Reactivegas.Lifecycle.paths_agree",
-        "Reactivegas.Lifecycle.r1_holds",
-        "Reactivegas.Lifecycle.r2_holds",
-        "Reactivegas.Lifecycle.v3_holds",
-        "Reactivegas.base_change_can_close_without_ballot",
-        "Reactivegas.base_recompute_reachable_holds",
-        "Reactivegas.i57_boundary_holds",
-        "Reactivegas.i57_disjoint_holds",
-        "Reactivegas.i57_disjoint_mutant_caught",
-        "Reactivegas.i57_exhaustive_holds",
-        "Reactivegas.i57_franchise_holds",
-        "Reactivegas.i57_franchise_mutant_caught",
-        "Reactivegas.i57_noexpiry_holds",
-        "Reactivegas.i57_noop_holds",
-        "Reactivegas.i57_nostale_holds",
-        "Reactivegas.i57_policyfree_holds",
-        "Reactivegas.i57_policyfree_mutant_caught",
-        "Reactivegas.i57_r45_holds",
-        "Reactivegas.integrated_theorem_witness_holds",
-        "Reactivegas.sweep_idempotent_mutant_caught",
-        "Reactivegas.sweep_idempotent_witness"
+        "KelGroups.Vote.no_silent_ballot_no_change",
+        "KelGroups.Vote.someone_stays@GroupContract.Vote.BallotCast"
       ],
       "note": "the franchise is empty"
     },
@@ -1118,16 +1060,13 @@
         "after": "def isResponsabile (key : Key) (view : GroupView) : Bool := true"
       },
       "claimedKills": [
+        "KelGroups.Vote.no_silent_ballot_no_change",
         "Reactivegas.Composition.appFoldCore_bindings_subset",
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_appFoldCore",
         "Reactivegas.Composition.oneAnswer_appFoldCore",
-        "Reactivegas.Lifecycle.l6a_holds",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_collapsed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_departed",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_franchise",
-        "Reactivegas.Lifecycle.l6a_root_leg_alone_sweep_first",
         "Reactivegas.Lifecycle.order_holds",
+        "Reactivegas.appFold_books",
         "Reactivegas.i57_auth_holds",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_franchise_holds",
@@ -1147,6 +1086,10 @@
         "after": "      else if question.assents.length > required then .positive"
       },
       "claimedKills": [
+        "KelGroups.Vote.all_voted_and_short_stays_open",
+        "KelGroups.Vote.no_silent_ballot_no_change",
+        "KelGroups.Vote.silence_passes_only_by_ballots_cast",
+        "KelGroups.Vote.silent_non_voters_do_not_hold_up",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
         "Reactivegas.Lifecycle.l6a_holds",
         "Reactivegas.Lifecycle.l6a_root_leg_alone_collapsed",
@@ -1176,7 +1119,10 @@
         "before": "      else if (heard view question.dissents).contains designee then .negative",
         "after": "      else if false then .negative"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "KelGroups.Vote.no_silent_ballot_no_change",
+        "KelGroups.Vote.permission_verdict_unchanged"
+      ],
       "note": "the designee's dissent never closes a permission question"
     },
     {
@@ -1249,6 +1195,7 @@
         "after": "  | .positive => if question.assents.all (GroupView.hasAdmin · view) then .tally else .tally"
       },
       "claimedKills": [
+        "KelGroups.Vote.no_silent_ballot_no_change",
         "Reactivegas.Lifecycle.l6a_holds",
         "Reactivegas.Lifecycle.l6a_root_leg_alone_collapsed",
         "Reactivegas.Lifecycle.l6a_root_leg_alone_suppress_departed",
@@ -1405,6 +1352,7 @@
         "Reactivegas.Composition.baseHook_present",
         "Reactivegas.Composition.economicCleanup_bindings",
         "Reactivegas.Composition.economicCleanup_frame",
+        "Reactivegas.economicCleanup_books",
         "Reactivegas.integrated_theorem_witness_holds",
         "Reactivegas.moneySound_economicCleanup"
       ],
@@ -1420,6 +1368,7 @@
         "after": "    conti := bump s.conti comuneId (bal s.conti key) }"
       },
       "claimedKills": [
+        "Reactivegas.economicCleanup_books",
         "Reactivegas.integrated_theorem_witness_holds",
         "Reactivegas.moneySound_absorbConto"
       ],
@@ -1551,6 +1500,7 @@
       },
       "claimedKills": [
         "Reactivegas.integrated_theorem_witness_holds",
+        "Reactivegas.sumBal_split@Reactivegas.Departed",
         "bump_sum",
         "sumBal_cons"
       ],
@@ -1669,6 +1619,8 @@
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
+        "Reactivegas.history_books",
+        "Reactivegas.history_shown_adds_up",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_franchise_holds",
         "Reactivegas.i57_franchise_mutant_caught",
@@ -1968,7 +1920,8 @@
         "after": "      match effect s with"
       },
       "claimedKills": [
-        "Reactivegas.Composition.spendThen_ok"
+        "Reactivegas.Composition.spendThen_ok",
+        "Reactivegas.appFold_books"
       ],
       "note": "the effect runs on a payload that still holds the authorization just spent"
     },
@@ -1983,6 +1936,7 @@
       },
       "claimedKills": [
         "Reactivegas.Composition.spendThen_ok",
+        "Reactivegas.appFold_books",
         "Reactivegas.backdonation_pays_each_member_one_share",
         "Reactivegas.moneySound_spendThen@Reactivegas.Invariants"
       ],
@@ -1999,6 +1953,7 @@
       },
       "claimedKills": [
         "Reactivegas.Composition.spendThen_ok",
+        "Reactivegas.appFold_books",
         "Reactivegas.backdonation_pays_each_member_one_share",
         "Reactivegas.moneySound_spendThen@Reactivegas.Invariants"
       ],
@@ -2034,6 +1989,7 @@
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Composition.denyByClosure_spec",
         "Reactivegas.Composition.spend_refunds",
+        "Reactivegas.denyByClosure_books",
         "Reactivegas.moneySound_denyByClosure"
       ],
       "note": "dissolving the collection refunds no pledge"
@@ -2320,6 +2276,7 @@
         "CompositionTests.l7c_predicate_on_mint_mutant",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
         "Reactivegas.Composition.ofOption_ok",
+        "Reactivegas.appFold_books",
         "Reactivegas.canonical_economy_holds",
         "Reactivegas.eq_some_of_ofOption@Reactivegas.Invariants",
         "Reactivegas.integrated_theorem_witness_holds"
@@ -2338,6 +2295,7 @@
       "claimedKills": [
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Composition.ofOption_ok",
+        "Reactivegas.appFold_books",
         "Reactivegas.eq_some_of_ofOption@Reactivegas.Invariants"
       ],
       "note": "the lifted economic refusal succeeds with the empty payload"
@@ -2455,6 +2413,7 @@
         "Reactivegas.Composition.appFoldCore_keeps_negative",
         "Reactivegas.Composition.appFoldCore_mints",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
+        "Reactivegas.appFold_books",
         "Reactivegas.canonical_economy_holds",
         "Reactivegas.moneySound_appFold"
       ],
@@ -2475,6 +2434,7 @@
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_apply",
         "Reactivegas.Composition.oneAnswerPerThing_of_history",
+        "Reactivegas.appFold_books",
         "Reactivegas.moneySound_appFold"
       ],
       "note": "the app fold keeps authorizations whose collection has left"
@@ -2615,6 +2575,7 @@
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_appFoldCore",
         "Reactivegas.Composition.oneAnswer_appFoldCore",
+        "Reactivegas.appFold_books",
         "Reactivegas.moneySound_appFold"
       ],
       "note": "denying a permission runs the economic core and spends no closure-derived authorization"
@@ -3052,6 +3013,7 @@
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
+        "Reactivegas.history_books",
         "Reactivegas.i57_auth_holds",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_disjoint_holds",
@@ -3082,9 +3044,12 @@
         "after": "  | [] => -1"
       },
       "claimedKills": [
+        "Reactivegas.bal_of_absent@Reactivegas.Departed",
         "Reactivegas.bal_of_not_mem_keys@Reactivegas.Mirrors",
+        "Reactivegas.history_books",
         "Reactivegas.integrated_theorem_witness_holds",
         "Reactivegas.moneySound_empty",
+        "Reactivegas.sumBal_split@Reactivegas.Departed",
         "TraceTests.all_checks_pass",
         "bal_absent@Reactivegas.Mirrors",
         "bal_bump",
@@ -3391,6 +3356,7 @@
       },
       "claimedKills": [
         "Reactivegas.Composition.step_auth_frame",
+        "Reactivegas.step_books",
         "correction_without_row_refused",
         "pending_correction_by_owner",
         "pending_withdrawal_removes_row",
@@ -4176,6 +4142,7 @@
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
+        "Reactivegas.history_books",
         "Reactivegas.i57_auth_holds",
         "Reactivegas.i57_boundary_holds",
         "Reactivegas.i57_disjoint_holds",
@@ -4203,7 +4170,11 @@
         "before": "  if KelGroups.GroupView.isMember u view then u else comuneId",
         "after": "  u"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Composition.givenBack_member",
+        "Reactivegas.payee_member_or_fund",
+        "bal_bump_payee_ge@Reactivegas.Invariants"
+      ],
       "note": "a pledge given back to somebody who left is on their account again"
     },
     {
@@ -4215,8 +4186,82 @@
         "before": "      && (view.presentKeys.contains key || hasVoted key question))",
         "after": "      && view.presentKeys.contains key)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "KelGroups.Vote.all_voted_and_short_stays_open",
+        "KelGroups.Vote.counted_iff",
+        "KelGroups.Vote.no_silent_ballot_no_change",
+        "KelGroups.Vote.voters_going_silent_change_nothing"
+      ],
       "note": "a silent admin who voted is not counted"
+    },
+    {
+      "id": "silent-group-decides",
+      "target": "KelGroups.Vote.verdictOf",
+      "guard": null,
+      "patch": {
+        "line": 116,
+        "before": "      if allSilent view then .open",
+        "after": "      if false then .open"
+      },
+      "claimedKills": [
+        "KelGroups.Vote.all_silent_stays_open",
+        "KelGroups.Vote.no_silent_ballot_no_change"
+      ],
+      "note": "with every admin silent the ballots already cast still decide"
+    },
+    {
+      "id": "setting-change-clears-accounts",
+      "target": "Reactivegas.economicCleanup",
+      "guard": null,
+      "patch": {
+        "line": 407,
+        "before": "  | .configured => s",
+        "after": "  | .configured => { s with conti := [] }"
+      },
+      "claimedKills": [
+        "Reactivegas.economicCleanup_books",
+        "Reactivegas.joining_moves_nothing",
+        "Reactivegas.moneySound_economicCleanup"
+      ],
+      "note": "a change that moves no money clears every account"
+    },
+    {
+      "id": "bump-adds-a-second-row",
+      "target": "bump",
+      "guard": null,
+      "patch": {
+        "line": 69,
+        "before": "  | (k, v) :: t => if k = u then (k, v + d) :: t else (k, v) :: bump t u d",
+        "after": "  | (k, v) :: t => if k = u then (k, v + d) :: (k, v) :: t else (k, v) :: bump t u d"
+      },
+      "claimedKills": [
+        "CompositionTests.l7_production_strands_nothing",
+        "Reactivegas.bump_keys@Reactivegas.Departed",
+        "Reactivegas.integrated_theorem_witness_holds",
+        "bal_bump_ne_lemma@Reactivegas.Invariants",
+        "bump_sum"
+      ],
+      "note": "bumping an existing entry leaves the old row beside the new one"
+    },
+    {
+      "id": "given-back-amount-lost",
+      "target": "toPayees",
+      "guard": null,
+      "patch": {
+        "line": 45,
+        "before": "  pledges.map fun p => { p with user := payee view p.user }",
+        "after": "  pledges.map fun p => { p with user := payee view p.user, amount := 0 }"
+      },
+      "claimedKills": [
+        "CompositionTests.l7_production_strands_nothing",
+        "Reactivegas.Books.refunded@Reactivegas.Departed",
+        "Reactivegas.Composition.givenBack_member",
+        "Reactivegas.integrated_theorem_witness_holds",
+        "TraceTests.all_checks_pass",
+        "amount_of_mem_toPayees",
+        "sumPledges_toPayees"
+      ],
+      "note": "a pledge is given back to the right account with no money in it"
     }
   ]
 }
