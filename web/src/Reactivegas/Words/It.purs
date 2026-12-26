@@ -3,6 +3,7 @@ module Reactivegas.Words.It (it) where
 import Prelude
 
 import Data.Array as Array
+import Data.Maybe (maybe)
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
@@ -99,6 +100,7 @@ it =
       , mayLose: "Un browser può anche perderla da solo: Safari la cancella dopo sette giorni in cui usi Safari senza aprire questa pagina. Per stare al sicuro, salvala in un file o lasciane una copia sul server."
       , lockedHow: "Il file e la copia sono chiusi con una password, qui nel tuo browser. Chi ottiene il file, o i dati del server, può provarci delle password quanto vuole senza che tu lo sappia: una password corta si trova, più parole a caso no. Nessuno può recuperare una password dimenticata."
       , onlyHere: "La tua identità è solo in questo browser. Se il browser la perde, un responsabile di ogni gruppo deve aggiungerti di nuovo. Per stare al sicuro, salvala in un file, lasciane una copia sul server, o tutte e due."
+      , adminWhy: "Sei un responsabile. Se questo server smette di aiutare, firmi su un altro che il gruppo continua là, e là ti serve questa identità: salvala in un file."
       , choose: "Tutti e due sono chiusi con una password che scegli qui. Nessuno può recuperarla, e una corta si può indovinare."
       , about: "Cosa sapere"
       , password: "Password"
@@ -507,6 +509,8 @@ it =
       , downloaded: "Tutto il gruppo è in un file."
       , started: "Il gruppo è qui. I suoi membri continuano a questo indirizzo, ognuno con la sua identità."
       , alreadyHere: "Questo server ha già il gruppo."
+      , waits: "Il gruppo è là. Continua quando più della metà dei suoi responsabili avrà firmato."
+      , comeSigned: "La tua firma c'è."
       , identityWaiting: "La tua identità è qui. Questo server non ne ha ancora traccia."
       }
   , moved:
@@ -524,7 +528,7 @@ it =
       , takeIdentity: "Questo browser tiene la tua identità solo per questo indirizzo. Salvala in un file, sotto La tua identità, in Tu, e apri quel file al nuovo indirizzo. Una copia lasciata su questo server resta su questo server."
       , notThereYet: "Se il nuovo server non ha ancora il gruppo, qualcuno lo fa ripartire là: scarica qui tutto il gruppo, apri il nuovo indirizzo e scegli Fai ripartire un gruppo dal suo file."
       , startTitle: "Fai ripartire un gruppo dal suo file"
-      , startExplain: "Per un gruppo che i suoi responsabili hanno spostato a questo indirizzo: scegli il file scaricato dopo il loro voto."
+      , startExplain: "Per un gruppo che i suoi responsabili hanno spostato a questo indirizzo, o il cui vecchio server ha smesso di aiutare: scegli il file del gruppo."
       , file: "Il file del gruppo"
       , start: "Fai ripartire il gruppo qui"
       , askFirst: \address -> "Questo server accoglie un gruppo solo su richiesta. Scrivi a " <> address <> " e indica l'identificativo del gruppo. Quando ti dicono che si può, premi di nuovo Fai ripartire il gruppo qui."
@@ -539,6 +543,29 @@ it =
       , keyReplaced: "Hai sostituito la chiave altrove. Porta qui quella nuova, da un file o dalla copia sul server."
       }
 
+  , elsewhere:
+      { waitingTitle: "Il gruppo aspetta i suoi responsabili"
+      , waits: \url -> "Questo server, " <> url <> ", ha una copia del gruppo. Qui il gruppo continua quando più della metà dei suoi responsabili avrà firmato."
+      , knownAt: \address -> "Tu lo conoscevi su " <> address <> "."
+      , fromFile: "Qualcuno ha dato a questo server il file del gruppo."
+      , signedUpTo: \day hour -> "L'ultima firma nella copia è del " <> day <> " alle " <> hour <> ": quello che è successo dopo non c'è."
+      , admins: \names -> "I suoi responsabili: " <> names <> "."
+      , noneSaid: "Nessun responsabile ha ancora firmato qui."
+      , haveSaid: \names -> "Hanno firmato qui: " <> names <> "."
+      , more: \n -> if n == 1 then "Ne manca uno." else "Ne mancano " <> show n <> "."
+      , youSaid: "Hai firmato. Il gruppo si apre quando avranno firmato abbastanza altri."
+      , youSign: "Firmi che il gruppo continua a questo indirizzo, con questo server. Firma solo se sai che è qui che va il tuo gruppo."
+      , sign: "Firma: il gruppo continua qui"
+      , questionTitle: "Prima di continuare"
+      , came: \day from -> "Questo gruppo è arrivato qui il " <> day <> maybe "" (" da " <> _) from <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
+      , lacks: "Qui non c'è tutto quello che avevi visto."
+      , adminsThen: \names -> "L'ultima volta che l'hai visto, i responsabili erano: " <> names <> "."
+      , gone: \names -> "Qui non sono responsabili: " <> names <> "."
+      , nothingReplaced: "Niente di tuo viene sostituito se non continui. Se non sei sicuro, chiedi a un responsabile che conosci, fuori da questa pagina."
+      , goOn: "Lo so, continua"
+      , notThisOne: "Non questo"
+      , nothingSigned: "Non è stato firmato nulla: leggi prima quello che è detto di questo gruppo."
+      }
   , server:
       { title: "Il server di questo gruppo"
       , otherKey: \key -> "Quello che un server dice di un gruppo porta la sua firma. Questo firma con una chiave che il gruppo non ha accettato: " <> key <> ". Succede quando un gruppo è ripartito da una copia. Chiedi a chi gestisce il server se questa chiave è la sua, prima che un responsabile la accetti."
@@ -557,7 +584,9 @@ it =
   , kept:
       { title: "Il server non risponde"
       , shown: \day -> "Questo è il gruppo come questo browser l'ha letto l'ultima volta, il " <> day <> "."
-      , goesOn: "Non si può firmare nulla finché il server non risponde: questa pagina continua a chiedere. Se non torna, salva il gruppo in un file e dallo ai responsabili: da lì può ripartire su un altro server."
+      , goesOn: "Non si può firmare nulla finché il server non risponde: questa pagina continua a chiedere."
+      , adminsNext: "Se non torna, i responsabili possono continuare altrove: salva il gruppo in un file, dai il file a un nuovo server, e più della metà dei responsabili firma là. Salva in un file anche la tua identità, in Tu: questo browser la tiene solo per questo indirizzo."
+      , talkTo: \names -> "Se non torna, parla con un responsabile: " <> names <> "."
       , save: "Salva il gruppo in un file"
       , saved: "Il gruppo è in un file."
       , nothingSigned: "Non è stato firmato nulla: il server non risponde, e quella che vedi è la copia di questo browser."
@@ -770,10 +799,15 @@ it =
       , stillServed: "Questo server ha già il gruppo: aprilo con il suo identificativo."
       , badHistory: "Questo file non regge: la storia di un membro è stata cambiata. Scaricalo di nuovo."
       , notOfThisGroup: "Questo file non regge: ha la storia di qualcuno che non è di questo gruppo. Scaricalo di nuovo."
-      , diverges: "Questo file racconta un'altra storia da quella che questo server ha tenuto. Scaricalo dal server dove il gruppo è andato avanti."
+      , newerKind: "Questo gruppo contiene qualcosa fatto da una versione più nuova del programma. Ricarica la pagina."
+      , diverges: "Questo file e il gruppo che questo server ha tenuto vanno per strade diverse. Scarica il file dal server dove il gruppo è andato avanti."
+      , waitingForAdmins: "Il gruppo non è ancora qui: qui firmano solo i suoi responsabili, per dire che continua. Se sei uno di loro, firma nella pagina del gruppo."
+      , groupIsHere: "Questo server ha già il gruppo: aprilo con il suo identificativo."
+      , alreadySaid: "Questo l'hai già firmato. Aspetta gli altri responsabili."
+      , signedToComeHere: "Un responsabile ha già firmato per la copia che aspetta qui: un altro file non ne prende il posto. Apri il gruppo e guarda chi ha firmato."
+      , lacksRecorded: "Questo server aveva già il gruppo, e a questo file manca una parte di quello che è stato fatto qui. Prendi il file da dove il gruppo è andato avanti."
       , badLine: "Questo file non regge: manca un'azione, o ce n'è una contro le regole. Scaricalo di nuovo."
       , copyAhead: "L'ultima azione di questo file è successiva all'orologio di qui. Metti a posto l'orologio e riprova."
-      , movedToAnotherKey: "I responsabili hanno spostato questo gruppo su un server a questo indirizzo con un'altra chiave. Chiedi loro di spostarlo di nuovo, e riscarica il file dopo il voto."
       , notMovedHere: "I responsabili non hanno spostato questo gruppo. Chiedi loro di spostarlo e riscarica il file dopo il voto. Se il vecchio server non c'è più, chiedi a chi gestisce questo di far ripartire il gruppo."
       , noProducerNamed: "Si compra da un produttore della lista dei membri. Scegli quale."
       , nameMissing: "Scrivi prima un nome."

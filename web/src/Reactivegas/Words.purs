@@ -9,7 +9,7 @@ module Reactivegas.Words
 
 import Prelude
 
-import Data.Maybe (fromMaybe)
+import Data.Maybe (Maybe, fromMaybe)
 import Data.String as String
 import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
@@ -111,6 +111,7 @@ type Words =
       , mayLose :: String
       , lockedHow :: String
       , onlyHere :: String
+      , adminWhy :: String
       , choose :: String
       , about :: String
       , password :: String
@@ -539,6 +540,8 @@ type Words =
       , downloaded :: String
       , started :: String
       , alreadyHere :: String
+      , waits :: String
+      , comeSigned :: String
       , identityWaiting :: String
       , olderSent :: String
       }
@@ -572,6 +575,30 @@ type Words =
       , knownAt :: String -> String
       , keyReplaced :: String
       }
+  -- a group that waits for its admins on a server, or that came by them
+  , elsewhere ::
+      { waitingTitle :: String
+      , waits :: String -> String
+      , knownAt :: String -> String
+      , fromFile :: String
+      , signedUpTo :: String -> String -> String
+      , admins :: String -> String
+      , noneSaid :: String
+      , haveSaid :: String -> String
+      , more :: Int -> String
+      , youSaid :: String
+      , youSign :: String
+      , sign :: String
+      , questionTitle :: String
+      , came :: String -> Maybe String -> String
+      , lacks :: String
+      , adminsThen :: String -> String
+      , gone :: String -> String
+      , nothingReplaced :: String
+      , goOn :: String
+      , notThisOne :: String
+      , nothingSigned :: String
+      }
   -- what is said of a server that no longer has what was seen
   , server ::
       { title :: String
@@ -592,6 +619,8 @@ type Words =
       { title :: String
       , shown :: String -> String
       , goesOn :: String
+      , adminsNext :: String
+      , talkTo :: String -> String
       , save :: String
       , saved :: String
       , nothingSigned :: String
@@ -810,11 +839,17 @@ type Refusals =
   , stillServed :: String
   , badHistory :: String
   , notOfThisGroup :: String
+  , newerKind :: String
   , diverges :: String
+  , waitingForAdmins :: String
+  , groupIsHere :: String
+  , alreadySaid :: String
+  , signedToComeHere :: String
+  , lacksRecorded :: String
   , badLine :: String
   , copyAhead :: String
   , notMovedHere :: String
-  , movedToAnotherKey :: String
+
   -- producers, offers, requests and orders
   , noProducerNamed :: String
   , nameMissing :: String

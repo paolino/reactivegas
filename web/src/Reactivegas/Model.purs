@@ -2,6 +2,7 @@
 module Reactivegas.Model
   ( Uneven
   , View
+  , Waiting
   , NotCounted
   , Proposal
   , Purchase
@@ -225,6 +226,17 @@ type Statement = { author :: String, about :: About, text :: String }
 -- | An action that is recorded and counts for nothing, and the name of why.
 type NotCounted = { by :: String, time :: Number, why :: String }
 
+type Waiting =
+  { url :: String
+  , address :: String
+  -- | When the last action of what waits was signed
+  , signedUpTo :: Number
+  -- | The admins who have said that the group goes on there, and how many
+  -- | more must
+  , said :: Array String
+  , needed :: Int
+  }
+
 type View =
   { time :: Number
   , members :: Array String
@@ -254,6 +266,13 @@ type View =
   , comesFrom :: Maybe String
   -- | Where the group is opened now, if it has moved from this server
   , movedTo :: Maybe String
+  -- | Where the group waits for its admins to say that it goes on there
+  , waiting :: Maybe Waiting
+  -- | When it came where it is by its admins' own signatures, to who did not
+  -- | sign for it then
+  , arrival :: Maybe Number
+  -- | What the person had seen elsewhere is not all here
+  , lacks :: Boolean
   -- | Every action of the group, by digest and time, oldest first
   , actions :: Array (Tuple String Number)
   -- | What had been seen here and the server no longer has

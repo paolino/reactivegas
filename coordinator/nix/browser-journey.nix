@@ -34,6 +34,7 @@
   naming,
   elsewhere,
   gone,
+  leaving,
   older,
   people,
   # Chromium alone is what every check runs; the other engines need them all
@@ -72,6 +73,7 @@ let
     const naming = eval(fs.readFileSync("${naming}", "utf8"));
     const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
     const gone = eval(fs.readFileSync("${gone}", "utf8"));
+    const leaving = eval(fs.readFileSync("${leaving}", "utf8"));
     const older = eval(fs.readFileSync("${older}", "utf8"));
     const olderMade = JSON.parse(fs.readFileSync("${../test/older/identities.json}", "utf8"));
     const olderFile = fs.readFileSync("${../test/older/group.json}");
@@ -257,6 +259,9 @@ let
             firststeps: async () => firststeps(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
             gone: async () => gone(await at(open), await serving("gone-" + code), people, words),
+            leaving: async () => leaving(await at(open),
+              [await serving("leaving-old-" + code), await serving("leaving-new-" + code), await serving("leaving-forged-" + code)],
+              people, words),
             older: async () => older(await at(open), people, words, olderMade, olderFile),
           };
         };
@@ -264,7 +269,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "locked", "asking", "older",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "locked", "asking", "older",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

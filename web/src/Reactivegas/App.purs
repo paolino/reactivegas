@@ -275,6 +275,13 @@ act = case _ of
       sign _.done.proposed (encodeJson { t: "propose", mutation: { t: "move", to: there.address, key } })
   NotMove -> H.modify_ _ { moving = Nothing }
   StartFromFile -> working startFromFile
+  ComeHere address -> working do
+    liftAff (Server.signsWith "") >>= either failed \key ->
+      sign _.done.comeSigned (encodeJson { t: "come", to: address, key })
+  GoThere -> working do
+    H.gets _.loaded >>= traverse_ \l -> for_ l.question \question -> do
+      liftEffect (Memory.agree l.group question.key)
+      readAgain
   NameMember i -> nameMember i
   SignName key done event -> signName key done event
   CreateGroup -> working createGroup
@@ -325,7 +332,7 @@ startFromFile = do
     Right text -> liftAff (Moving.readCopy text Nothing) >>= case _ of
       Left t -> failed t
       Right { group } -> liftAff (Moving.start group text) >>= case _ of
-        Right _ -> there group _.done.started
+        Right waits -> there group (if isJust waits then _.done.waits else _.done.started)
         Left { error: "stillServed" } -> there group _.done.alreadyHere
         Left t | t.error == "notAllowed" -> liftAff Moving.contact >>= case _ of
           Right (Just contact) -> H.modify_ _ { permission = Just { group, contact } }
@@ -913,7 +920,10 @@ groupPage kept reader l =
       (if l.own then [ Tuple "own" ownCard ] else [])
         <> maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
-        <> (if isJust v.movedTo || l.own then [] else map (Tuple "server") (serverCard v.server))
+        <> maybe [] (\question -> [ Tuple "question" (questionCard question) ]) l.question
+        -- where it went comes before where it is waited for
+        <> maybe [] (\there -> if isJust v.movedTo then [] else [ Tuple "waiting" (waitingCard there) ]) v.waiting
+        <> (if isJust v.movedTo || isJust v.waiting || l.own then [] else map (Tuple "server") (serverCard v.server))
         -- who has just come in is told first where they are
         <> (if st.part == Purchases && not l.own && May.greeted v me then [ Tuple "welcome" welcomeCard ] else [])
         <> (if admin && not l.own && me /= l.group && not (Array.elem adminHere st.knownAdmin) then [ Tuple "newAdmin" newAdminCard ] else [])
@@ -1007,7 +1017,9 @@ groupPage kept reader l =
   -- Who is no member signs nothing here, and nobody does once the group has
   -- moved, or while its server does not answer: every card below is drawn for
   -- nobody
-  me = if member && isNothing v.movedTo && not l.own then reader else ""
+  me = if member && isNothing v.movedTo && isNothing v.waiting && isNothing l.question && not l.own then reader else ""
+  -- an admin of a group that waits signs that alone, whatever else holds
+  admin' = Array.elem reader v.admins
   admin = isAdmin v me
   c = { st, view: v, me, admin, name, words: w, reader, group: l.group }
 
@@ -1016,10 +1028,55 @@ groupPage kept reader l =
 
   -- a slow server is not said to be gone while it is still being asked
   ownCard = card (if st.busy then w.kept.notYet else w.kept.title)
-    [ note (w.kept.shown (Past.onDay w.code l.read))
-    , note w.kept.goesOn
-    , row [ strong st Refresh w.group.readAgain, button st SaveCopy w.kept.save ]
-    ]
+    ( [ note (w.kept.shown (Past.onDay w.code l.read))
+      , note w.kept.goesOn
+      ]
+        <>
+          ( if st.busy then []
+            else if admin' then [ note w.kept.adminsNext ]
+            else if Array.null v.admins then []
+            else [ note (w.kept.talkTo (listed c v.admins)) ]
+          )
+        <> [ row [ strong st Refresh w.group.readAgain, button st SaveCopy w.kept.save ] ]
+    )
+
+  -- the group as this server has it, waiting for its admins
+  waitingCard there = card w.elsewhere.waitingTitle
+    ( [ note (w.elsewhere.waits there.url)
+      , note (maybe w.elsewhere.fromFile w.elsewhere.knownAt l.from)
+      , note (w.elsewhere.signedUpTo (Past.onDay w.code there.signedUpTo) (Past.atTime w.code there.signedUpTo))
+      , note (w.elsewhere.admins (listed c v.admins))
+      , note
+          ( (if Array.null there.said then w.elsewhere.noneSaid else w.elsewhere.haveSaid (listed c there.said))
+              <> " "
+              <> w.elsewhere.more there.needed
+          )
+      ]
+        <>
+          if not admin' || isJust l.question || isJust v.missing then []
+          else if Array.elem reader there.said then [ note w.elsewhere.youSaid ]
+          else
+            [ note w.elsewhere.youSign
+            , row [ strong st (ComeHere there.address) w.elsewhere.sign ]
+            ]
+    )
+
+  questionCard question = card w.elsewhere.questionTitle
+    ( maybe [] (\at -> [ note (w.elsewhere.came (Past.onDay w.code at) question.from) ]) question.arrived
+        <> (if question.lacks then [ note w.elsewhere.lacks ] else [])
+        <> [ note (w.elsewhere.admins (listed c v.admins)) ]
+        <> maybe [] (\them -> [ note (w.elsewhere.adminsThen (listed c them)) ]) question.knew
+        <>
+          ( let
+              missing = Array.filter (\a -> not (Array.elem a v.admins)) (fromMaybe [] question.knew)
+            in
+              if Array.null missing then [] else [ note (w.elsewhere.gone (listed c missing)) ]
+          )
+        <>
+          [ note w.elsewhere.nothingReplaced
+          , row [ button st GoThere w.elsewhere.goOn, strong st CloseGroup w.elsewhere.notThisOne ]
+          ]
+    )
 
   -- the only place that still has the group, or some of it, is not emptied with
   -- one press

@@ -19,7 +19,7 @@ import Prelude
 import Control.Alt ((<|>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush, isRight)
-import Data.Foldable (for_)
+import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
 import Data.Traversable (for, traverse)
@@ -42,8 +42,9 @@ import Reactivegas.Carry as Carry
 import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
+import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, strong, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, slot, strong, keyed, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, keep, look, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
@@ -70,7 +71,8 @@ saveFile = working $ withPassword \secret -> do
   synced
   home <- reload
   names <- H.gets _.names
-  liftAff (Carry.lock secret (Carry.kept home names)) >>= case _ of
+  what <- liftEffect (Carry.kept home names)
+  liftAff (Carry.lock secret what) >>= case _ of
     Left t -> failed t
     Right text -> do
       let name = maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries)
@@ -100,7 +102,7 @@ leaveCopy = working $ withPassword \secret -> do
           Nothing -> liftAff (Groups.taken home.secrets mine) <#> map _.entry
         case signing <|> Array.head mine of
           Nothing -> complain _.problem.nothingToKeep
-          Just entry -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by (Carry.kept home names)) >>= case _ of
+          Just entry -> liftEffect (Carry.kept home names) >>= \mine' -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by mine') >>= case _ of
             Left t -> failed t
             Right what -> do
               keepHere Home.addCopied what
@@ -159,6 +161,7 @@ yourIdentity st = card w.identity.title
       ]
   , note w.identity.secret
   , if kept then HH.text "" else note w.identity.onlyHere
+  , slot (if admin then [ note w.identity.adminWhy ] else [])
   , folded w.identity.about
       ( [ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ] )
   -- the words the page suggests take the place of this, which is as large as
@@ -187,6 +190,8 @@ yourIdentity st = card w.identity.title
   where
   w = st.words
   there = st.copied == Just true
+  admin = st.loaded # maybe false \l ->
+    Array.any (\e -> e.group == l.group && Array.elem e.identity l.view.admins) st.home.entries
   suggested = case Object.lookup "suggested" st.inputs of
     Just six | Just six == Object.lookup "identity-password" st.inputs -> Just six
     _ -> Nothing
@@ -261,7 +266,8 @@ replaceKeys spare copy = do
   home <- reload
   names <- H.gets _.names
   server <- H.gets _.server
-  for_ copy \c -> liftAff (Carry.leaveCopy c.entry c.by (Carry.kept home names))
+  what <- liftEffect (Carry.kept home names)
+  for_ copy \c -> liftAff (Carry.leaveCopy c.entry c.by what)
   let mine = Home.here server home
   left <- liftAff $ for (Array.filter (\e -> not (Array.elem e.identity spare)) mine) \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
   synced
@@ -330,6 +336,8 @@ keepHere seenIn what = do
     Home.addSecrets what.secrets
     seenIn what.secrets
     Home.addPlaces what.identities
+    traverse_ (\(Tuple group there) -> Memory.bringHad group there)
+      (maybe [] Object.toUnfoldable what.had :: Array _)
   let all = Object.union names what.names
   H.modify_ _ { names = all }
   keep "names" (encodeJson all)

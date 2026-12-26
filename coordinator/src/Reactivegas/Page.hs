@@ -13,6 +13,7 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "refusals"}
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
 >  "identity": .., "secrets": [..], "tag": .., "movedTo": <address> | null,
+>  "waits": <address> | null, "had": <digest> | null,
 >  "said": <what the server signs> | null, "saidBefore": <the same> | null}
 > {"ask": "place", "written": .., "key": <key> | null}
 > {"ask": "offered", "text": ..}
@@ -35,7 +36,12 @@ what its members wrote for the identity that asks. What counts for nothing is
 With @"signed": <digest>@ it also says, as @recorded@, whether
 that event is part of what it replayed. Its @movedTo@ is where the group is
 opened now, if the server says that it moved and its admins voted that
-address; a server that says anything else is not believed. Its @server@ is what
+address; a server that says anything else is not believed. Where the server
+waits for the admins to say that the group comes to it, @waiting@ has where
+that is, how old what it holds is, which admins have said so and how many
+more must. @arrival@ is when the group came where it is by the admins' own
+signatures, to who did not sign for it then. @lacks@ says that the action
+given as @had@, the last one the person had seen, is not there. Its @server@ is what
 the signature of the server is worth, see "Reactivegas.ServerWord": @said@ is
 there to be kept, and given as @saidBefore@ the next time. What is @missing@ has
 a @proof@ when the server had signed it. @place@ reads the
@@ -117,7 +123,7 @@ import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
-import KelGroups.Address (addressText)
+import KelGroups.Address (Address, addressText)
 import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (copyGroup), StartRefusal (..))
 import KelGroups.Group (
@@ -179,6 +185,20 @@ import Reactivegas.Whole qualified as Whole
 -- | A question that cannot be answered: a name and a sentence.
 data Trouble = Trouble Text Text
 
+-- | A group that waits at an address for its admins to say that it goes on.
+waitingThere :: Seen -> Address -> Value
+waitingThere seen there =
+    object
+        [ "url" .= Whole.urlOf there
+        , "address" .= addressText there
+        , "signedUpTo" .= signedUpTo seen
+        , "said" .= said
+        , "needed" .= max 0 (length (admins (groupRoster g)) `div` 2 + 1 - length said)
+        ]
+  where
+    g = latest seen
+    said = saidToCome g there
+
 answer :: ByteString -> ByteString
 answer question =
     encode $ case eitherDecode question of
@@ -208,6 +228,8 @@ parse = withObject "question" $ \o -> do
             who <- o .: "identity"
             keys <- keysOf o
             served <- o .:? "movedTo"
+            waits <- o .:? "waits"
+            had <- o .:? "had"
             before <- o .:? "remembered" .!= []
             word <- saidOf o "said"
             wordBefore <- saidOf o "saidBefore"
@@ -218,6 +240,7 @@ parse = withObject "question" $ \o -> do
                     steps = walk seen
                     changes = Changes.changesOf who (latest seen) steps
                 unless (isNothing served || served == fmap addressText voted) $ Left moved
+                there <- traverse (either (const (Left (refused NotAnAddress))) Right . Whole.placeOf) (waits :: Maybe Text)
                 pure $
                     encodeGroup
                         who
@@ -229,6 +252,13 @@ parse = withObject "question" $ \o -> do
                             (mine :: Maybe Text)
                             <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
                                , "actions" .= actionsOf seen
+                               , "waiting" .= fmap (waitingThere seen) there
+                               , -- When it came here by its admins' signatures,
+                                 -- to who was not among them
+                                 "arrival" .= cameBySignatures who seen
+                               , -- What the person had seen, by the digest of
+                                 -- its last action, is not all here
+                                 "lacks" .= maybe False (\d -> d `notElem` map fst (actionsOf seen)) (had :: Maybe Text)
                                , -- A server the group left has rightly less
                                  "missing" .= (gone (broken group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
                                , "server" .= wordOf (worth (Group.acceptedKey (latest seen)) group (actionsOf seen) word)

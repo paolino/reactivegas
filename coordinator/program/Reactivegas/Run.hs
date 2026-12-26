@@ -735,7 +735,7 @@ changeKeys folder h0 = do
         stop "But a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again with identity upload."
   where
     servers k = nub (map (Locked.server . held) (mine k))
-    keptSecrets (Kept s _ _) = s
+    keptSecrets (Kept s _ _ _) = s
     -- Where several identities are kept for the group, which one it is
     notMoved saved others done (m, (elsewhere, why)) =
         "In group "
@@ -848,7 +848,7 @@ inIdentity folder = \case
         unless (one == two) $ stop "The two are different."
         pure one
 kept :: Home -> Kept
-kept Home{secrets, mine, names} = Kept secrets (map held mine) names
+kept Home{secrets, mine, names} = Kept secrets (map held mine) names mempty
 
 -- | The identity that holds the person's copy on a server, if one does.
 copyHolder :: Home -> Text -> IO (Maybe Mine)
@@ -860,7 +860,7 @@ copyHolder h server = do
 
 -- | Use here what was opened, beside what is already here of it.
 settle :: FilePath -> Text -> Kept -> IO ()
-settle folder server (Kept theirSecrets theirGroups theirNames) = do
+settle folder server (Kept theirSecrets theirGroups theirNames _) = do
     let groups = movedTo server theirGroups
         onIt = [g | g <- groups, Locked.server g == server]
     to <- connect server
@@ -909,12 +909,14 @@ putCopy h m by = go (5 :: Int)
         before <- believed (copyState (at a) (identity (held m)))
         there <- believed (fetchCopy (at a) (place by))
         let both = case there >>= open by of
-                Just (Kept theirSecrets theirGroups theirNames)
+                Just (Kept theirSecrets theirGroups theirNames theirHad)
                     | any (`elem` secrets h) theirSecrets ->
+                        -- what the page wrote of what it had seen stays
                         Kept
                             (nub (secrets h <> theirSecrets))
                             (together (map held (mine h)) theirGroups)
                             (names h <> theirNames)
+                            theirHad
                 _ -> kept h
         nonce <- getRandomBytes 24
         sealed <- maybe (stop "The identity could not be locked.") pure (seal nonce by both)

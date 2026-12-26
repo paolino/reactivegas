@@ -68,9 +68,12 @@ download secrets entry =
               , detail: "The server gave a copy that is not of this group as it stands."
               }
 
--- | Ask this server to go on with a group from its copy.
-start :: String -> String -> Aff (Either Trouble Unit)
-start group text = map (map (const unit)) (request (Browser.post ("/groups?group=" <> group) text))
+-- | Ask this server to go on with a group from its copy. Nothing, or the
+-- | address it waits at for its admins to say that it goes on there.
+start :: String -> String -> Aff (Either Trouble (Maybe String))
+start group text =
+  map (_ >>= parsed >>> map \(taken :: { waits :: Maybe String }) -> taken.waits)
+    (request (Browser.post ("/groups?group=" <> group) text))
 
 -- | Whom to ask on a server that takes groups in on request.
 contact :: Aff (Either Trouble (Maybe String))

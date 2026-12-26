@@ -31,6 +31,8 @@ request go = do
   pure case r of
     Left e -> Left { error: "noAnswer", detail: "The server does not answer: " <> message e }
     Right { status: 200, body } -> Right body
+    -- taken, and waiting for the group's admins
+    Right { status: 202, body } -> Right body
     Right { status, body } -> Left case parsed body of
       Right (t :: Trouble) -> t
       Left _ -> { error: "status" <> show status, detail: "The server refused this." }

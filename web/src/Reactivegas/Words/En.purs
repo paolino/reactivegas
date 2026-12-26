@@ -3,6 +3,7 @@ module Reactivegas.Words.En (en) where
 import Prelude
 
 import Data.Array as Array
+import Data.Maybe (maybe)
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
@@ -99,6 +100,7 @@ en =
       , mayLose: "A browser can also lose it by itself: Safari deletes it after seven days of using Safari without opening this page. To be safe, save it to a file or leave a copy on the server."
       , lockedHow: "The file and the copy are locked with a password, here in your browser. Whoever gets the file, or the data of the server, can try passwords on it for as long as they like and you would not know: a short password is found, several random words are not. Nobody can recover a forgotten password."
       , onlyHere: "Your identity is only in this browser. If the browser loses it, an admin of each group has to add you again. To be safe, save it to a file, leave a copy on the server, or both."
+      , adminWhy: "You are an admin. If this server stops helping, you sign on another one that the group goes on there, and you need this identity there: save it to a file."
       , choose: "Both are locked with a password you choose here. Nobody can recover it, and a short one can be guessed."
       , about: "What to know about it"
       , password: "Password"
@@ -507,6 +509,8 @@ en =
       , downloaded: "The whole group is in a file."
       , started: "The group is here. Its members go on at this address, each with their identity."
       , alreadyHere: "This server has the group already."
+      , waits: "The group is there. It goes on once more than half of its admins have signed."
+      , comeSigned: "Your signature is in."
       , identityWaiting: "Your identity is here. This server has no trace of it yet."
       }
   , moved:
@@ -524,7 +528,7 @@ en =
       , takeIdentity: "This browser keeps your identity for this address only. Save it to a file, under Your identity, in You, and open that file at the new address. A copy left on this server stays on this server."
       , notThereYet: "If the new server does not have the group yet, somebody starts it there: download the whole group here, open the new address and choose Start a group from its file."
       , startTitle: "Start a group from its file"
-      , startExplain: "For a group whose admins moved it to this address: choose the file downloaded after their vote."
+      , startExplain: "For a group whose admins moved it to this address, or whose old server stopped helping: choose the file of the group."
       , file: "The file of the group"
       , start: "Start the group here"
       , askFirst: \address -> "This server takes in a group only after being asked. Write to " <> address <> " and give the identifier of the group. When you are told that it can, press Start the group here again."
@@ -539,6 +543,29 @@ en =
       , keyReplaced: "You replaced your key elsewhere. Bring the new one here, from a file or from the copy on the server."
       }
 
+  , elsewhere:
+      { waitingTitle: "The group is waiting for its admins"
+      , waits: \url -> "This server, " <> url <> ", has a copy of the group. It goes on here once more than half of its admins have signed."
+      , knownAt: \address -> "You knew it at " <> address <> "."
+      , fromFile: "Somebody gave this server the file of the group."
+      , signedUpTo: \day hour -> "The copy was last signed on " <> day <> " at " <> hour <> ": what happened later is not in it."
+      , admins: \names -> "Its admins: " <> names <> "."
+      , noneSaid: "No admin has signed here yet."
+      , haveSaid: \names -> "Signed here: " <> names <> "."
+      , more: \n -> if n == 1 then "One more must." else show n <> " more must."
+      , youSaid: "You have signed. The group opens when enough of the others have."
+      , youSign: "You sign that the group goes on at this address, with this server. Sign only if you know that this is where your group goes."
+      , sign: "Sign: the group goes on here"
+      , questionTitle: "Before you go on"
+      , came: \day from -> "This group came here on " <> day <> maybe "" (" from " <> _) from <> " by its admins' own signatures, not by a vote on the server where it was."
+      , lacks: "What is here does not have everything you had seen."
+      , adminsThen: \names -> "When you last saw it, its admins were: " <> names <> "."
+      , gone: \names -> "Not admins here: " <> names <> "."
+      , nothingReplaced: "Nothing of yours is replaced unless you go on. If you are not sure, ask an admin you know, outside this page."
+      , goOn: "I know, go on"
+      , notThisOne: "Not this one"
+      , nothingSigned: "Nothing was signed: read first what is said about this group."
+      }
   , server:
       { title: "The server of this group"
       , otherKey: \key -> "What a server says of a group carries its signature. This one signs with a key your group has not accepted: " <> key <> ". It is so when a group was started again from a copy. Ask whoever runs the server whether this key is theirs, before an admin accepts it."
@@ -557,7 +584,9 @@ en =
   , kept:
       { title: "The server does not answer"
       , shown: \day -> "This is the group as this browser last read it, on " <> day <> "."
-      , goesOn: "Nothing can be signed until the server answers: this page goes on asking. If it does not come back, save the group to a file and give it to the admins: it can start again from there on another server."
+      , goesOn: "Nothing can be signed until the server answers: this page goes on asking."
+      , adminsNext: "If it does not come back, the admins can go on elsewhere: save the group to a file, give the file to a new server, and more than half of the admins sign there. Save your identity to a file too, under You: this browser keeps it for this address only."
+      , talkTo: \names -> "If it does not come back, talk to an admin: " <> names <> "."
       , save: "Save the group to a file"
       , saved: "The group is in a file."
       , nothingSigned: "Nothing was signed: the server does not answer, and what you see is this browser's own copy."
@@ -770,10 +799,15 @@ en =
       , stillServed: "This server has the group already: open it with its identifier."
       , badHistory: "This file does not hold together: the history of a member was changed. Download it again."
       , notOfThisGroup: "This file does not hold together: it has the history of somebody who is not of this group. Download it again."
-      , diverges: "This file tells another story than the one this server kept. Download it from the server where the group went on."
+      , newerKind: "This group holds something made by a newer version of the program. Load the page again."
+      , diverges: "This file and the group this server kept part ways. Download the file from the server where the group went on."
+      , waitingForAdmins: "The group is not here yet: only its admins sign here, to say that it goes on. If you are one of them, sign on the group's page."
+      , groupIsHere: "This server has the group already: open it with its identifier."
+      , alreadySaid: "You have signed this already. It waits for the other admins."
+      , signedToComeHere: "An admin has already signed for the copy that waits here: another file does not take its place. Open the group and see who signed."
+      , lacksRecorded: "This server had the group before, and this file lacks some of what was done here. Get the file from where the group went on."
       , badLine: "This file does not hold together: an action is missing, or breaks the rules. Download it again."
       , copyAhead: "The last action in this file is later than the clock here. Set the clock right and try again."
-      , movedToAnotherKey: "The admins moved this group to a server at this address with another key. Ask them to move it again, and download the file again after the vote."
       , notMovedHere: "The admins did not move this group. Ask them to move it and download the file again after the vote. If the old server is gone, ask whoever runs this one to start the group."
       , noProducerNamed: "A purchase is from a producer the members have on their list. Choose which one."
       , nameMissing: "Write a name first."

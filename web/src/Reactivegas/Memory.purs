@@ -9,23 +9,65 @@ module Reactivegas.Memory
   , keep
   , goOn
   , forget
+  , Had
+  , admins
+  , keepAdmins
+  , had
+  , bringHad
+  , dropHad
+  , agreed
+  , agree
   ) where
 
 import Prelude
 
 import Data.Argonaut.Core (Json, stringify)
-import Data.Argonaut.Decode (decodeJson)
+import Data.Argonaut.Decode (class DecodeJson, decodeJson)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Argonaut.Parser (jsonParser)
 import Data.Array as Array
 import Data.Either (hush)
-import Data.Maybe (Maybe, fromMaybe)
+import Data.Maybe (Maybe, fromMaybe, maybe)
 import Data.Set as Set
 import Data.Tuple (Tuple, fst)
 import Effect (Effect)
 import Reactivegas.Browser as Browser
 
 type Actions = Array (Tuple String Number)
+
+-- | What a person had seen of a group on another address, as their identity
+-- | file says it: where, the last action by digest and time, and the admins.
+type Had = { server :: String, head :: String, time :: Number, admins :: Array String }
+
+-- | The admins of a group when it was last read with nothing to ask about.
+admins :: String -> Effect (Maybe (Array String))
+admins group = stored ("admins:" <> group)
+
+keepAdmins :: String -> Array String -> Effect Unit
+keepAdmins group = Browser.save ("admins:" <> group) <<< stringify <<< encodeJson
+
+had :: String -> Effect (Maybe Had)
+had group = stored ("had:" <> group)
+
+-- | Of two, what was seen later.
+bringHad :: String -> Had -> Effect Unit
+bringHad group new = had group >>= \old ->
+  unless (maybe false (\o -> o.time > new.time) old) $
+    Browser.save ("had:" <> group) (stringify (encodeJson new))
+
+dropHad :: String -> Effect Unit
+dropHad group = Browser.remove ("had:" <> group)
+
+-- | What the person said yes to, before going on with a group.
+agreed :: String -> Effect (Maybe String)
+agreed group = Browser.load ("agreed:" <> group)
+
+agree :: String -> String -> Effect Unit
+agree group = Browser.save ("agreed:" <> group)
+
+stored :: forall a. DecodeJson a => String -> Effect (Maybe a)
+stored name = Browser.load name <#> \text ->
+  text >>= (hush <<< jsonParser) >>= (hush <<< decodeJson)
 
 key :: String -> String
 key group = "seen:" <> group

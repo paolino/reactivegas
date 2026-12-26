@@ -10,6 +10,7 @@ module Reactivegas.Past
   , fundMovements
   , purchasesOver
   , onDay
+  , atTime
   , dayOver
   ) where
 
@@ -33,6 +34,12 @@ foreign import dayOver :: String -> Boolean
 -- | The day of an instant, in this language.
 onDay :: String -> Number -> String
 onDay = dayImpl
+
+foreign import timeImpl :: String -> Number -> String
+
+-- | The hour and the minute, where the reader is.
+atTime :: String -> Number -> String
+atTime = timeImpl
 
 type Line = { account :: String, amount :: Number, after :: Number }
 

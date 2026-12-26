@@ -92,6 +92,9 @@ const view = {
   comesFrom: just(bruno),
   server: { worth: "otherKey", key: just("D" + "A".repeat(43)), said: nothing },
   movedTo: nothing,
+  waiting: nothing,
+  arrival: nothing,
+  lacks: false,
   actions: [],
   missing: nothing,
   movements,
@@ -251,7 +254,7 @@ for (const code of ["en", "it"]) {
     for (const movedTo of [nothing, just("https://gas.example.org")])
     for (const left of world.departures) {
       const shown = { ...world.view, movedTo, departures: left };
-      const loaded = { group: "G", head: "h", histories: {}, view: shown };
+      const loaded = { group: "G", head: "h", histories: {}, view: shown, question: nothing, from: nothing };
       const state = {
         ...blank,
         server: "s",
