@@ -389,7 +389,11 @@ theorem emptyVoteState_wellFormed (θ : Threshold) : VoteWellFormed θ view empt
 theorem verdictOf_threshold_congr (θ θ' : Threshold) (gs : VoteState) (q : Question)
     (h : θ (counted view q).length = θ' (counted view q).length) :
     verdictOf θ view q = verdictOf θ' view q := by
-  sorry
+  cases q with
+  | mk kind proposer assents dissents =>
+    cases kind with
+    | collective => simp only [verdictOf, h]
+    | permission _ => rfl
 
 /-! ## The sweep -/
 private theorem sweepStep_key (θ : Threshold) (gs : VoteState) (entry : QuestionId × Question)
