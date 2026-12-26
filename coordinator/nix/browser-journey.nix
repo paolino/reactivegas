@@ -302,7 +302,7 @@ pkgs.writeShellApplication {
       export LIBGL_ALWAYS_SOFTWARE=1
     fi
     port=''${1:-18099}
-    program=''${REACTIVEGAS:-reactivegas}
+    program=$(command -v "''${REACTIVEGAS:-reactivegas}")
     folder=$(mktemp -d)
     "$program" serve --port "$port" --data "$folder/group.db" &
     server=$!
