@@ -1232,7 +1232,7 @@ inGroup folder h = \case
                 T.putStrLn
                     ( "You have pledges in others' purchases, which stay in them: "
                         <> listed staying
-                        <> ". If one comes back after you have left, it goes to the common fund."
+                        <> ". If one comes back while you are not a member, it goes to the common fund."
                     )
                 hFlush stdout
                 answer <- askLine "Not left. There is nothing to read your yes from: run it again with --yes." "Leave the group? Type yes: "

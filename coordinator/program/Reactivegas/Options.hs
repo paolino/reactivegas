@@ -391,7 +391,7 @@ rulesParser =
             ]
         <*> duration
             "silence"
-            "After this long without signing, an admin stops counting in votes: 14d, 12h, 30m"
+            "After this long without signing, an admin is no longer waited for: 14d, 12h, 30m"
         <*> duration
             "wait"
             "How long a decision waits when it passes only because someone is silent: 3d, 12h, 30m"

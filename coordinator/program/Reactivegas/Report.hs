@@ -242,12 +242,11 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
         let pledges = departingPledges (going x)
          in [ (if x == reader then "Your pledges in others' purchases stay in them: " else name x <> " has pledges in others' purchases, which stay in them: ")
                 <> T.intercalate ", " [c <> " " <> money v | (c, v) <- pledges]
-                <> "."
+                <> ". If one comes back while "
+                <> (if x == reader then "you are" else name x <> " is")
+                <> " not a member, it goes to the common fund."
             | not (null pledges)
             ]
-                <> [ "If one comes back while " <> (if x == reader then "you are" else name x <> " is") <> " not a member, it goes to the common fund."
-                   | not (null pledges)
-                   ]
     ended Gone{goneMutation, goneProposer, goneWhy} = case goneWhy of
         Pointless m' ->
             let (about, x) = pointless m'

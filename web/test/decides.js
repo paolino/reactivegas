@@ -239,7 +239,7 @@ async (page, past, cli, people, T, E) => {
 
   // a proposal whose proposer leaves stops
   cli(hugo.home, "group", "make-admin", carla.id);
-  const goodbye = cli(hugo.home, "group", "leave");
+  const goodbye = cli(hugo.home, "group", "leave", "--yes");
   await must("leaving on the command line does not say that pledges stay", async () =>
     has(goodbye, E.group.leavingPledged("beans " + E.amount(100))));
   await follow(carla, oil);

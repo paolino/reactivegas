@@ -570,11 +570,12 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
                ]
   where
     past = Movements.historyFrom steps
-    short Lacking{missing, toVote, uncounted, shortfall} =
+    short Lacking{missing, toVote, uncounted, silentCounted, shortfall} =
         object
             [ "missing" .= missing
             , "toVote" .= toVote
             , "uncounted" .= uncounted
+            , "silentCounted" .= silentCounted
             , "noHolds" .= case shortfall of
                 Just (NoHolds who) -> who
                 _ -> []

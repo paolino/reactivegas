@@ -147,10 +147,21 @@ voting c shown buyer question yes no =
   still lacks = map note
     ( map w.vote.missing (Array.fromFoldable lacks.missing)
         <> (if Array.null lacks.toVote then [] else [ w.vote.stillToVote (voters c lacks.toVote) ])
+        <> (if Array.null lacks.silentCounted then [] else [ w.vote.countedSilent (voters c lacks.silentCounted) ])
         <> (if Array.null lacks.uncounted then [] else [ w.vote.notCounted (voters c lacks.uncounted) ])
         <> (if Array.null lacks.silentCanReturn then [] else [ w.vote.silentCanReturn (voters c lacks.silentCanReturn) ])
-        <> (if Array.null lacks.noHolds then [] else [ w.vote.onlyIfChanged (voters c lacks.noHolds) ] <> cancels)
+        <>
+          ( if Array.null lacks.noHolds then []
+            else [ w.vote.onlyIfChanged (voters c lacks.noHolds) ] <> quietNoes lacks <> cancels
+          )
     )
+
+  -- the silent admins whose no holds the vote: it goes with their role
+  quietNoes lacks =
+    let
+      quiet = Array.filter (_ `Array.elem` lacks.silentCounted) lacks.noHolds
+    in
+      if Array.null quiet then [] else [ w.vote.removeSilent (voters c quiet) ]
 
   cancels = case buyer of
     Just who
