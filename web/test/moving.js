@@ -118,6 +118,11 @@ async (page, there, allow, people, T) => {
   await press(anna, T.group.title, T.moved.confirm);
   await said(anna, T.done.proposed);
   await card(anna, T.proposals.title).getByText(T.proposals.move(address)).waitFor();
+  // and a removal that is still open goes with it too
+  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: T.members.remove, exact: true }).click();
+  await idle(anna);
   await card(anna, T.proposals.title).locator(".proposal").filter({ hasText: T.proposals.move(address) })
     .getByRole("button", { name: T.proposals.approve, exact: true }).click();
   await idle(anna);
@@ -137,6 +142,9 @@ async (page, there, allow, people, T) => {
   await gone(anna);
   await again(bruno);
   await gone(bruno);
+  // whom the removal is about reads it as said to them, as before the move
+  const removal = card(bruno, T.proposals.title).locator(".proposal").filter({ hasText: T.proposals.remove("me") });
+  await removal.getByText(T.proposals.removingYou.account(T.amount(1000))).waitFor({ timeout: 3000 });
   const late = await file(bruno, T.moved.title, T.moved.download);
   const brunos = await saveIdentity(bruno);
   const annas = await saveIdentity(anna);
