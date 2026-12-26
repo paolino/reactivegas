@@ -605,8 +605,8 @@ It lists the members with their accounts and the cash each admin holds, the
 common fund, the open purchases and proposals, the open votes about producers,
 what is asked for, the offers, what was said to the group, and the group's
 rules. After the
-commands above, Bruno has 30.00 on his account, Carla 70.50, Anna 30.00, and
-Anna holds 130.50 in cash, which is the sum of the three. Anna's own line says
+commands above, Bruno has 30.00 € on his account, Carla 70.50 €, Anna 30.00 €, and
+Anna holds 130.50 € in cash, which is the sum of the three. Anna's own line says
 `me`, because she is the one looking.
 
 ### What moved the money

@@ -9,6 +9,7 @@ The rules count cents; people write @12.50@.
 module Reactivegas.Amount (
     readAmount,
     showAmount,
+    showSum,
     readQuantity,
     showQuantity,
 ) where
@@ -39,6 +40,12 @@ showAmount n = sign <> show whole <> "." <> pad (show cents)
     sign = if n < 0 then "-" else ""
     (whole, cents) = abs n `divMod` 100
     pad x = replicate (2 - length x) '0' <> x
+
+{- | A sum as it is read, with the sign of the money. What is to be typed back
+to a command is written with 'showAmount'.
+-}
+showSum :: Integer -> String
+showSum n = showAmount n <> " €"
 
 {- | Read a quantity as people write it: @6@ pieces, @500g@, @1.5kg@,
 @250ml@ or @2l@. The rules count whole pieces, grams and millilitres, so a

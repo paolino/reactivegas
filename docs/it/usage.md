@@ -622,8 +622,8 @@ Elenca i membri con i loro conti e i contanti che tiene ogni responsabile, la
 cassa comune, gli acquisti e le proposte aperte, le votazioni sui produttori,
 quello che è stato chiesto, le offerte, quello che è stato detto al gruppo, e le
 regole del gruppo. Dopo i
-comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
-130.50 in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
+comandi qui sopra, Bruno ha 30.00 € sul conto, Carla 70.50 €, Anna 30.00 €, e Anna tiene
+130.50 € in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
 lei che guarda.
 
 ### Che cosa ha mosso il denaro

@@ -34,7 +34,7 @@ import Data.Maybe (isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.GroupView (GroupView)
-import Reactivegas.Amount (showAmount, showQuantity)
+import Reactivegas.Amount (showAmount, showQuantity, showSum)
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
 import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), PurchaseId)
 import Reactivegas.Supply
@@ -89,7 +89,7 @@ unevenShown r c = concatMap shown (maybe [] uneven (askedIn r c))
                   ]
     whose k his mine = if k == self r then "You " <> mine else called r k <> " " <> his
     whose' k = if k == self r then "have" else "has"
-    change k v = "reactivegas purchase change " <> quoted c <> " " <> money v <> (if k == self r then "" else " --member " <> quoted (called r k))
+    change k v = "reactivegas purchase change " <> quoted c <> " " <> T.pack (showAmount v) <> (if k == self r then "" else " --member " <> quoted (called r k))
 
 -- | Somebody inside a sentence.
 them :: Reading -> Text -> Text
@@ -106,7 +106,7 @@ indented :: [Text] -> [Text]
 indented = map ("  " <>) . concatMap T.lines
 
 money :: Integer -> Text
-money = T.pack . showAmount
+money = T.pack . showSum
 
 quantity :: Measure -> Integer -> Text
 quantity m = T.pack . showQuantity m
