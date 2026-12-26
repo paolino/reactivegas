@@ -166,13 +166,14 @@ export const keepCursor = () => {
   }).observe(document.body, { childList: true, subtree: true });
 };
 
-// The keyboard's key presses the button that says it answers the field the key
-// is pressed in. Where no button says so, nothing happens
+// The keyboard's key presses the button, in the card of the field the key is
+// pressed in, that says it answers that field. Where no button says so, nothing
+// happens
 export const enterPresses = () => {
   document.addEventListener("keydown", (e) => {
     const field = e.target;
-    if (e.key !== "Enter" || e.isComposing || !(field instanceof HTMLInputElement)) return;
-    const button = [...document.querySelectorAll("button[data-enter]")]
+    if (e.key !== "Enter" || e.repeat || e.isComposing || !(field instanceof HTMLInputElement)) return;
+    const button = [...(field.closest("section")?.querySelectorAll("button[data-enter]") ?? [])]
       .find((b) => b.getClientRects().length && b.dataset.enter.split("\n").includes(field.name));
     if (!button) return;
     e.preventDefault();
@@ -201,16 +202,31 @@ const LONG_AGO = -Infinity;
 let touched = LONG_AGO, looked = LONG_AGO;
 export const still = () => performance.now() - touched >= HANDS_OFF;
 // A finger already on its way down would press what has just arrived, and Enter
-// too: for a moment nothing can be pressed. What is typed goes on.
-let settling;
+// too: for a moment nothing can be pressed. What is typed goes on. And a press
+// counts only for what was there when it began, however long it is held: how
+// many times the page has been drawn anew, and how many it had been then
+let settling, drawn = 0, began;
 export const settle = () => {
+  drawn += 1;
   document.body.style.pointerEvents = "none";
   // of two pauses that run into each other, the later one ends both
   clearTimeout(settling);
   settling = setTimeout(() => { document.body.style.pointerEvents = ""; settling = undefined; }, 700);
 };
+addEventListener("pointerdown", () => { began = drawn; }, true);
+addEventListener("pointercancel", () => { began = undefined; }, true);
+addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (!(e.target instanceof Element && e.target.closest("button, a, summary, input[type=checkbox], input[type=radio]"))) return;
+  // a key held down is one press: it would press again what has been drawn since
+  if (e.repeat) e.preventDefault();
+  else began = drawn;
+}, true);
 addEventListener("click", (e) => {
-  if (settling === undefined) return;
+  // a click the page makes itself has no press to compare
+  const gone = e.isTrusted && began !== undefined && began !== drawn;
+  if (e.isTrusted) began = undefined;
+  if (!gone && settling === undefined) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);

@@ -143,6 +143,44 @@ main = hspec $
             says w "bruno" ["request", "take-back", "bread"] "The request bread is taken back."
             says w "carla" ["request", "list"] "Nothing is asked for."
 
+        it "writes and reads its text in UTF-8 where the terminal names no locale" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            around <- getEnvironment
+            let bare = ("LC_ALL", "C") : [(k, v) | (k, v) <- around, k /= "LANG", not ("LC_" `isPrefixOf` k)]
+                said args = do
+                    let asked = (proc "reactivegas" (["--home", folderOf w </> "anna"] <> args)){env = Just bare}
+                    (code, out, err) <- readCreateProcessWithExitCode asked ""
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    pure out
+            said ["money", "deposit", "bruno", "12.50"] >>= (`shouldSatisfy` isInfixOf "12.50 € deposited")
+            said ["producer", "propose", "Caffè Nò", "Coffee"] >>= (`shouldSatisfy` isInfixOf "Caffè Nò")
+            said ["producer", "list"] >>= (`shouldSatisfy` isInfixOf "Caffè Nò")
+
+        it "shows a price that had its tax in it as it was written, and charges it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let jars = folderOf w </> "jars.json"
+                priced code measure price per =
+                    "{\"code\": \""
+                        <> code
+                        <> "\", \"title\": \""
+                        <> code
+                        <> "\", \"measure\": \""
+                        <> measure
+                        <> "\", \"price\": "
+                        <> price
+                        <> ", \"per\": "
+                        <> per
+                        <> ", \"tax\": 400}"
+            -- 9.99 a kilo, 0.01 and 10.00 a piece, each with 4% in it
+            writeFile jars (offerOf [priced "miele" "gram" "999" "1040", priced "noci" "piece" "25" "26", priced "olio" "piece" "12500" "13"])
+            says w "bruno" ["offer", "check", jars] "miele  miele  9.99 € per kg with 4% tax"
+            says w "bruno" ["offer", "check", jars] "noci  noci  0.01 € each with 4% tax"
+            says w "bruno" ["offer", "check", jars] "olio  olio  10.00 € each with 4% tax"
+            says w "bruno" ["offer", "add", "jars", "--from", "mill", jars] "The offer jars is added."
+            says w "anna" ["money", "deposit", "bruno", "300"] "deposited"
+            says w "anna" ["purchase", "open", "jars", "--from", "mill", "--by", "jars"] "open for pledges"
+            says w "bruno" ["purchase", "order", "jars", "miele=1.5kg", "noci=15000", "olio=10"] "264.99 €"
+
         it "orders from an offer read from a file, stops the orders and pays" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             let spring = folderOf w </> "spring.json"

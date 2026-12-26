@@ -99,13 +99,13 @@ WHERE MISTAKES HAPPEN
 - Tax already in the price. If the list says that prices include tax, take it
   out: price without tax = price with tax in cents x 10000 / (10000 + tax). If
   that is a whole number of cents, write it, with "per" for one piece (1) or one
-  kilo or litre (1000). If it is not, do not round it: write the price of 10000
-  times as much, to the nearest cent, with "per" 10000 for a piece, or 10000000
-  for a price by the kilo or litre. Then whole pieces cost exactly what the list
-  says. A piece at 10.00 with 4% included is "price": 9615385, "per": 10000. A
-  piece at 10.40 with 4% included is "price": 1000, "per": 1. Say in the note
-  that the prices were worked out this way. Take the tax out of the sums in the
-  terms to the nearest cent. If the list does not say which it is, ask.
+  kilo or litre (1000). If it is not, do not round it: a price is an amount for a
+  quantity, so it can be written exactly. Take "price" = price with tax in cents
+  x 10000 and "per" = (1 or 1000) x (10000 + tax), and divide both by the largest
+  number that divides both. 9.99 a kilo with 4% in it: 999 x 10000 and
+  1000 x 10400, both divided by 10000, give "price": 999, "per": 1040. Say in the
+  note that the prices were worked out this way. Take the tax out of the sums in
+  the terms to the nearest cent. If the list does not say which it is, ask.
 - Days gone by. If the last day of the list is past, or you do not know today's
   date, tell the person and ask if these prices still hold. If a day has no year,
   ask which year it is.

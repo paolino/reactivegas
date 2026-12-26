@@ -233,16 +233,40 @@ contents note Terms{minBoxes, minAmount, transport, freeFrom} goods =
             <> "  "
             <> goodTitle g
             <> "  "
-            <> money (goodPrice g)
-            <> " "
-            <> per g
-            <> (if goodTax g == 0 then "" else " plus " <> percent (goodTax g) <> " tax")
+            <> maybe (net g) (withTax g) (hadTax g)
             <> maybe "" (\b -> ", boxes of " <> quantity (goodMeasure g) b) (goodBox g)
-    per g = case (goodMeasure g, goodPer g) of
+    net g =
+        money (goodPrice g)
+            <> " "
+            <> per (goodMeasure g) (goodPer g)
+            <> (if goodTax g == 0 then "" else " plus " <> percent (goodTax g) <> " tax")
+    withTax g gross =
+        money gross
+            <> " "
+            <> per (goodMeasure g) (one (goodMeasure g))
+            <> " with "
+            <> percent (goodTax g)
+            <> " tax"
+    -- A price that had its tax in it, and is no whole number of cents without,
+    -- is kept for an amount: it is said for one and with the tax, as written
+    hadTax g
+        | goodTax g > 0
+        , goodPer g > 0
+        , (goodPrice g * n) `mod` goodPer g /= 0
+        , rest == 0 =
+            Just gross
+        | otherwise = Nothing
+      where
+        n = one (goodMeasure g)
+        (gross, rest) = (goodPrice g * n * (10_000 + goodTax g)) `divMod` (goodPer g * 10_000)
+    one = \case
+        Piece -> 1
+        _ -> 1000
+    per m n = case (m, n) of
         (Piece, 1) -> "each"
         (Gram, 1000) -> "per kg"
         (Millilitre, 1000) -> "per l"
-        (m, n) -> "per " <> quantity m n
+        _ -> "per " <> quantity m n
     percent hundredths =
         let (w, f) = hundredths `divMod` 100
             digits = T.dropWhileEnd (== '0') (T.drop 1 (T.pack (show (100 + f))))

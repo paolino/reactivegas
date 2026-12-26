@@ -71,7 +71,7 @@ requestCard c r = card r.request
   event t = money (encodeJson { t, request: r.request })
   joining = case wishLines c stem offer lines of
     Left why -> Unwritten why
-    Right some -> SignWritten (Array.cons stem (map (\l -> stem <> " " <> l.code) some)) _.supply.joined
+    Right some -> SignWritten (Array.cons stem (map (\l -> quantityKey stem l.code) some)) _.supply.joined
       (money (encodeJson { t: "joinRequest", request: r.request, wish: { text: wishText, lines: some } }))
   wishText = String.trim (fromMaybe (maybe "" _.text mine) (Object.lookup stem st.inputs))
   -- the purchase is called like the request, unless something else is written

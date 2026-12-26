@@ -285,7 +285,7 @@ order p pledging = fresh \l -> do
                       (money (encodeJson { t: "order", purchase: p.purchase, lines }))
                   after <- H.get
                   when (isNothing after.trouble) do
-                    H.modify_ \s -> s { costs = Object.delete stem s.costs, inputs = Object.filterKeys (isNothing <<< String.stripPrefix (String.Pattern (stem <> " "))) s.inputs }
+                    H.modify_ \s -> s { costs = Object.delete stem s.costs, inputs = Array.foldr (Object.delete <<< quantityKey stem <<< _.code) s.inputs offer.goods }
                     when pledging (pledge me cents (lines /= standing))
     _ -> complain _.changed.gone
   where
