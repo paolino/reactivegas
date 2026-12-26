@@ -81,7 +81,7 @@ it =
   , welcome:
       { title: "Sei dentro"
       , youAreIn: \group -> "Sei nel gruppo " <> group <> "."
-      , giveCash: \admins -> "Per impegnare dei soldi, dai dei contanti a " <> admins <> ": finiscono sul tuo conto."
+      , giveCash: \admins -> "Quello che ordini si paga dal tuo conto qui. Per metterci dei soldi, dai dei contanti a " <> admins <> "."
       , lookAround: "In Acquisti ordini da quello che è aperto, o chiedi qualcosa."
       }
   , newAdmin:
