@@ -673,7 +673,7 @@ en =
       , noOrder: "You have no order here."
       , ordersStopped: "The buyer takes no more changes to the orders. Ask them."
       , ordersOpen: "Orders are open already."
-      , notAnOffer: "This cannot be read as an offer."
+      , notAnOffer: "This cannot be read as an offer. Paste the whole answer, from { to }. A list holds 600 goods at most, fewer if their names are long."
       }
   }
   where

@@ -674,7 +674,7 @@ it =
       , noOrder: "Qui non hai un ordine."
       , ordersStopped: "Il referente non accetta più cambiamenti agli ordini. Parlane con il referente."
       , ordersOpen: "Gli ordini sono già aperti."
-      , notAnOffer: "Non si riesce a leggerla come un'offerta."
+      , notAnOffer: "Non si riesce a leggerla come un'offerta. Incolla tutta la risposta, da { a }. Un listino tiene al massimo 600 prodotti, meno se i nomi sono lunghi."
       }
   }
   where

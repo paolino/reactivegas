@@ -103,5 +103,6 @@ BEFORE YOU ANSWER
 2. Compare three prices at random, and the dearest and the cheapest, with the
    list.
 3. Check that every price is without tax and in cents, that no code is there
-   twice, and that there are at most 600 goods. More than that: ask which part
-   of the list to keep.
+   twice, and that there are at most 600 goods. Keep titles under 100 characters
+   when there are more than 300. If the list is longer than that, ask which part
+   of it to keep.

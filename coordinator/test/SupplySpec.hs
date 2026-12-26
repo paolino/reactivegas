@@ -9,11 +9,12 @@ the program, and the wire form.
 -}
 module SupplySpec (spec) where
 
-import Data.Aeson (Value (Object), object, (.=))
+import Data.Aeson (Value (Object), encode, object, (.=))
 import Data.Aeson.KeyMap qualified as KeyMap
-import Data.Either (isLeft)
+import Data.ByteString.Lazy qualified as LB
+import Data.Either (isLeft, isRight)
 import Data.Foldable (for_)
-import Data.List (find, foldl')
+import Data.List (find, foldl', partition)
 import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -177,6 +178,15 @@ spec = describe "what the group buys, and from whom" $ do
                  in (2 * over - under < 2 * c * under) && (2 * c * under <= 2 * over + under)
 
     describe "the wire form" $ do
+        it "takes a list of six hundred goods, and none too large for a server once locked" $ do
+            let written size = encodeBuyingEvent (OfSupply (AddOffer "o" "mill" Nothing Nothing (T.replicate 2000 "\1") noTerms (listOf600 size)))
+                -- locked it is written in base64, with what else is signed
+                locked v = LB.length (encode v) * 4 `div` 3 + 2048
+                (taken, refused) = partition (isRight . decodeBuyingEvent) (map written [0 .. 200])
+            length (listOf600 100) `shouldBe` 600
+            decodeBuyingEvent (written 100) `shouldSatisfy` isRight
+            refused `shouldSatisfy` (not . null)
+            maximum (map locked taken) `shouldSatisfy` (< 262_144)
         it "is read back as it was written" $
             withMaxSuccess 500 $
                 forAll genEvent $
@@ -227,3 +237,10 @@ genEvent =
     good = Good <$> word <*> word <*> elements [minBound .. maxBound] <*> amount <*> amount <*> amount <*> perhaps amount
     line = Line <$> word <*> amount
     wish = Wish <$> word <*> listOf line
+
+-- | Six hundred goods, each with a title so long.
+listOf600 :: Int -> [Good]
+listOf600 size =
+    [ flour{goodCode = "good-" <> T.pack (show n), goodTitle = T.replicate size "à"}
+    | n <- [1 .. 600 :: Int]
+    ]
