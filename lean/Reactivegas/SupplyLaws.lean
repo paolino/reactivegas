@@ -633,6 +633,310 @@ theorem paid_request_is_gone (stillOpen : CollId → Bool) (c : CollId) (s : Sta
 
 /-! ## Prices -/
 
+/-! ## What a signed event does to the list, from before it to after it -/
+
+/-- A yes is counted as a yes and a no as a no, whatever was said before. -/
+theorem cast_as_said (poll : Poll) (key : Key) :
+    (key ∈ (poll.cast key .assent).yes ∧ key ∉ (poll.cast key .assent).no)
+      ∧ (key ∈ (poll.cast key .dissent).no ∧ key ∉ (poll.cast key .dissent).yes) := by
+  simp [Poll.cast]
+
+private theorem judge_name (view : GroupView) (p : Producer) : (judge view p).name = p.name := by
+  unfold judge; (repeat' split) <;> rfl
+
+private theorem find_changed (ps : List Producer) (name other : Name) (f : Producer → Producer)
+    (keeps : ∀ p, (f p).name = p.name) :
+    (ps.map fun p => if p.name == name then f p else p).find? (·.name == other)
+      = (ps.find? (·.name == other)).map fun p => if p.name == name then f p else p := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    have same : (if p.name == name then f p else p).name = p.name := by
+      split
+      · exact keeps p
+      · rfl
+    simp only [List.map_cons, List.find?_cons, same]
+    split
+    · rfl
+    · exact ih
+
+private theorem listed_changed {s : State} {name other : Name} {f : Producer → Producer}
+    (keeps : ∀ p, (f p).name = p.name) {p : Producer} (hp : s.producer? name = some p)
+    (moved : (s.onProducer name f).isListed other ≠ s.isListed other) :
+    other = name ∧ (f p).listed ≠ p.listed := by
+  simp only [State.isListed, State.producer?, State.onProducer, find_changed _ _ _ _ keeps] at moved
+  cases hq : s.producers.find? (·.name == other) with
+  | none => simp [hq] at moved
+  | some q =>
+    have qn : q.name = other := by simpa using List.find?_some hq
+    simp only [hq, Option.map_some] at moved
+    by_cases e : q.name = name
+    · have eo : other = name := qn.symm.trans e
+      subst eo
+      have : q = p := by
+        have := hp; simp only [State.producer?] at this; rw [hq] at this; exact Option.some.inj this
+      subst this
+      simp only [e, beq_self_eq_true, if_true] at moved
+      exact ⟨rfl, moved⟩
+    · simp [e] at moved
+
+/-- The ballots a signed event leaves on the table for a producer, before anybody
+counts them: the ones there were, with what the signer says now. -/
+def tally (s : State) (signer : Key) (name : Name) : Event → Option Poll
+  | .proposeProducer n _ => if n = name then some (openPoll signer) else none
+  | .proposeChange n => if n = name then some (openPoll signer) else none
+  | .voteProducer n ballot =>
+      if n = name then ((s.producer? n).bind (·.poll)).map (·.cast signer ballot) else none
+  | _ => none
+
+/-- Nothing anybody signs moves a producer on or off the list, unless more than half
+of those who count said yes to it, what is signed now included. -/
+theorem list_moves_by_majority {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (h : step view s signer event = some s') (name : Name)
+    (moved : s'.isListed name ≠ s.isListed name) :
+    ∃ poll, tally s signer name event = some poll
+      ∧ (counted view poll).length < 2 * poll.yes.length := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event with
+    | proposeProducer n about =>
+      simp only at h
+      split at h
+      · cases h
+      · next fresh =>
+        cases h
+        have unknown : s.producers.find? (·.name == n) = none := by
+          simp only [State.producer?, Bool.or_eq_true, not_or, Option.not_isSome_iff_eq_none] at fresh
+          exact fresh.2
+        simp only [State.isListed, State.producer?, List.find?_append] at moved
+        by_cases e : n = name
+        · subst e
+          simp only [unknown, Option.none_or, List.find?_cons, judge_name, beq_self_eq_true] at moved
+          obtain ⟨poll, hp, many⟩ := listing_needs_more_than_half view
+            { name := n, about, listed := false, poll := some (openPoll signer) } moved
+          cases hp
+          exact ⟨_, by simp [tally], many⟩
+        · exfalso; apply moved
+          cases hq : s.producers.find? (·.name == name) <;>
+            simp [judge_name, e]
+    | proposeChange n =>
+      simp only at h
+      split at h
+      · next hp =>
+        cases h
+        obtain ⟨rfl, now⟩ := listed_changed (keeps := by intro p; exact judge_name view _) hp moved
+        obtain ⟨poll, hpoll, many⟩ := listing_needs_more_than_half view _ now
+        cases hpoll
+        exact ⟨_, by simp [tally], many⟩
+      · cases h
+    | voteProducer n ballot =>
+      simp only at h
+      split at h
+      · next poll hp =>
+        cases h
+        obtain ⟨rfl, now⟩ := listed_changed (keeps := by intro p; exact judge_name view _) hp moved
+        obtain ⟨poll', hpoll, many⟩ := listing_needs_more_than_half view _ now
+        cases hpoll
+        exact ⟨_, by simp [tally, hp], many⟩
+      · cases h
+    | withdrawProposal n =>
+      simp only at h
+      split at h
+      · next poll hp =>
+        split at h
+        · cases h
+          exact absurd rfl (listed_changed (f := fun p => { p with poll := none })
+            (fun _ => rfl) hp moved).2
+        · cases h
+      · cases h
+    | _ =>
+      simp only at h
+      (repeat' split at h) <;> cases h <;> exact absurd rfl moved
+
+/-! ## A request stays with the purchase that picked it up -/
+
+private theorem find_request (rs : List Request) (name other : Name) (f : Request → Request)
+    (keeps : ∀ r, (f r).name = r.name) (apart : other ≠ name) :
+    (rs.map fun r => if r.name == name then f r else r).find? (·.name == other)
+      = rs.find? (·.name == other) := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    simp only [List.map_cons, List.find?_cons]
+    by_cases e : r.name = name
+    · have : r.name ≠ other := fun h => apart (h.symm.trans e)
+      have hn : ((f r).name == other) = false := by simp [keeps, this]
+      have ho : (r.name == other) = false := by simp [this]
+      have hb : (r.name == name) = true := by simp [e]
+      simp only [hb, if_true, hn, ho]; exact ih
+    · have hb : (r.name == name) = false := by simp [e]
+      simp only [hb]; simp only [Bool.false_eq_true, if_false]
+      split
+      · rfl
+      · exact ih
+
+/-- While a purchase holds a request, nothing a member signs changes that request:
+nobody joins, leaves, takes it back or picks it up again. -/
+theorem held_request_untouched {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (h : step view s signer event = some s') {name : Name} {r : Request}
+    (there : s.request? name = some r) (held : r.taken.isSome = true) :
+    s'.request? name = some r := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event with
+    | request n producer offer text wish =>
+      simp only at h
+      split at h
+      · cases h
+      · cases h
+        simp only [State.request?, List.find?_append] at there ⊢
+        rw [there]; rfl
+    | join n wish =>
+      simp only at h
+      split at h
+      · next q hq =>
+        split at h
+        · cases h
+        · next free =>
+          cases h
+          have apart : name ≠ n := by
+            rintro rfl; rw [there] at hq; cases hq; simp [held] at free
+          simp only [State.request?, State.onRequest] at there ⊢
+          exact (find_request s.requests n name _ (by intro _; rfl) apart).trans there
+      · cases h
+    | leave n =>
+      simp only at h
+      split at h
+      · next q hq =>
+        split at h
+        · cases h
+        · next free =>
+          cases h
+          have apart : name ≠ n := by
+            rintro rfl; rw [there] at hq; cases hq; simp [held] at free
+          simp only [State.request?, State.onRequest] at there ⊢
+          exact (find_request s.requests n name _ (by intro _; rfl) apart).trans there
+      · cases h
+    | takeBack n =>
+      simp only at h
+      split at h
+      · next q hq =>
+        split at h
+        · cases h
+        · next free =>
+          cases h
+          have apart : name ≠ n := by
+            rintro rfl; rw [there] at hq; cases hq; simp [held] at free
+          simp only [State.request?] at there ⊢
+          rw [List.find?_filter, ← there]
+          congr 1; funext x
+          by_cases e : x.name = name
+          · simp [e, apart]
+          · simp [e]
+      · cases h
+    | _ =>
+      simp only at h
+      (repeat' split at h) <;> cases h <;> exact there
+
+/-- Nor does another purchase being opened, or ending while this one is open. -/
+theorem held_request_waits (stillOpen : CollId → Bool) (paid : Option CollId) {s : State}
+    {r : Request} {c : CollId} (there : r ∈ s.requests) (held : r.taken = some c)
+    (goes_on : stillOpen c = true) (unpaid : paid ≠ some c) :
+    r ∈ (settle stillOpen paid s).requests := by
+  simp only [settle, List.mem_map, List.mem_filter]
+  refine ⟨r, ⟨there, ?_⟩, ?_⟩
+  · have : (some c == paid) = false := by
+      cases paid with
+      | none => rfl
+      | some d => simpa using fun e : c = d => unpaid (e ▸ rfl)
+    simp [held, this]
+  · simp [held, goes_on]
+
+/-- And so no other purchase can be opened for it. -/
+theorem held_request_not_picked (s : State) (producer : Name) (offer : Option Name)
+    {name : Name} {r : Request} (there : s.request? name = some r)
+    (held : r.taken.isSome = true) : canOpen s producer offer (some name) = false := by
+  cases ht : r.taken with
+  | none => simp [ht] at held
+  | some c => simp [canOpen, there, ht]
+
+/-! ## The name of a request is used once -/
+
+/-- A name that was used stays used, whatever is signed. -/
+theorem used_name_stays {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (h : step view s signer event = some s') {name : Name} (used : name ∈ s.usedRequests) :
+    name ∈ s'.usedRequests := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event <;> simp only at h <;> (repeat' split at h) <;> cases h <;>
+      first | exact used | exact List.mem_cons_of_mem _ used
+
+/-- Whatever becomes of purchases and members, too. -/
+theorem used_names_only_grow (s : State) :
+    (∀ stillOpen paid, (settle stillOpen paid s).usedRequests = s.usedRequests)
+      ∧ (∀ key, (without key s).usedRequests = s.usedRequests)
+      ∧ (∀ view, (sweep view s).usedRequests = s.usedRequests)
+      ∧ (∀ buyer c producer offer request,
+          (opened s buyer c producer offer request).usedRequests = s.usedRequests) := by
+  refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ _ _ request => ?_⟩
+  cases request <;> rfl
+
+/-- And nobody can ask under it again. -/
+theorem used_name_refused (view : GroupView) (s : State) (signer : Key) {name : Name}
+    (used : name ∈ s.usedRequests) (producer offer text wish) :
+    step view s signer (.request name producer offer text wish) = none := by
+  simp [step, used]
+
+/-! ## Every member can -/
+
+/-- Any member may say something about what is there. -/
+theorem any_member_says (view : GroupView) (s : State) (signer : Key) (about : About) (text)
+    (member : GroupView.isMember signer view = true) (said : text ≠ "")
+    (there : aboutExists s about = true) :
+    (step view s signer (.say about text)).isSome = true := by
+  simp [step, member, said, there]
+
+/-- Any member may write down what a known producer offers. -/
+theorem any_member_offers (view : GroupView) (s : State) (signer : Key)
+    (name producer validFrom validUntil note terms goods)
+    (member : GroupView.isMember signer view = true) (named : name ≠ "")
+    (fresh : s.offer? name = none) (known : (s.producer? producer).isSome = true)
+    (good : goodsWellFormed goods = true) :
+    (step view s signer
+      (.addOffer name producer validFrom validUntil note terms goods)).isSome = true := by
+  cases hp : s.producer? producer with
+  | none => simp [hp] at known
+  | some p => simp [step, member, named, fresh, hp, good]
+
+/-- Any member may ask for something from a known producer. -/
+theorem any_member_asks (view : GroupView) (s : State) (signer : Key)
+    (name producer offer text wish)
+    (member : GroupView.isMember signer view = true) (named : name ≠ "")
+    (fresh : name ∉ s.usedRequests) (known : (s.producer? producer).isSome = true)
+    (theirs : (offer.all fun o => (s.offer? o).any (·.producer == producer)) = true)
+    (fits : linesFit s offer wish.lines = true) :
+    (step view s signer (.request name producer offer text wish)).isSome = true := by
+  cases hp : s.producer? producer with
+  | none => simp [hp] at known
+  | some p => simp only [step, member, hp, theirs, fits]; simp [named, fresh]
+
+/-- Any member may join a request nobody has picked up. -/
+theorem any_member_joins (view : GroupView) (s : State) (signer : Key) (name wish)
+    (member : GroupView.isMember signer view = true) {r : Request}
+    (there : s.request? name = some r) (free : r.taken = none)
+    (fits : linesFit s r.offer wish.lines = true) :
+    (step view s signer (.join name wish)).isSome = true := by
+  simp [step, member, there, free, fits]
+
+/-- An offer is not used up: opening a purchase by it leaves it as good for the next. -/
+theorem offer_used_again (s : State) (buyer : Key) (c : CollId) (producer : Name)
+    (offer : Option Name) (producer' : Name) (offer' : Option Name) :
+    canOpen (opened s buyer c producer offer none) producer' offer' none
+      = canOpen s producer' offer' none := rfl
+
 /-- What a quantity costs is the exact sum with tax, to the nearest cent. -/
 theorem cost_is_nearest (good : Good) (quantity : Nat) (h : 0 < good.per) :
     let over := quantity * good.price * (10000 + good.tax)

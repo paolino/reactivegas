@@ -177,11 +177,8 @@ writeOffer c producer = folded w.supply.addOffer $
             , note w.supply.checkIt
             , note (String.trim (validity w o))
             , slot (termsOf w o.terms)
-            , HH.ul [ cls "goods" ] $ o.goods <#> \g ->
-                HH.li [ cls "good" ]
-                  [ HH.span_ [ HH.text g.title, HH.small_ [ HH.text (price w g) ] ]
-                  , button st (RemoveGood producer g.code) w.supply.removeGood
-                  ]
+            , note (w.supply.howMany (Array.length o.goods))
+            , slot (toCheck o.goods)
             , folded w.supply.byHand byHand
             , field st (at "offer-name") w.supply.offerName
             , longField st (at "offer-note") w.supply.offerNote
@@ -193,6 +190,20 @@ writeOffer c producer = folded w.supply.addOffer $
   w = c.words
   mine = Object.lookup producer st.drafts
   at = fieldOf producer
+  -- a long list is looked through by name, so that signing it is never far
+  toCheck goods =
+    let
+      few = matching (typed st (at "find new")) (const false) goods
+    in
+      (if Array.length goods > Array.length few.shown then [ field st (at "find new") w.supply.find ] else [])
+        <>
+          [ HH.ul [ cls "goods" ] $ few.shown <#> \g ->
+              HH.li [ cls "good" ]
+                [ HH.span_ [ HH.text g.title, HH.small_ [ HH.text (price w g) ] ]
+                , button st (RemoveGood producer g.code) w.supply.removeGood
+                ]
+          ]
+        <> (if few.more > 0 then [ note (w.supply.more few.more) ] else [])
   signing
     | String.trim (typed st (at "offer-name")) == "" = Unwritten _.supply.problem.offerName
     | maybe true (Array.null <<< _.goods) mine = Unwritten _.supply.problem.noGoods
