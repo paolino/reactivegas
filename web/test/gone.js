@@ -1,11 +1,11 @@
 // A server that is there no more. Who had read the group still opens the page,
 // sees the group as they last read it, signs nothing, and has it in a file that
-// a server can start it from. Run with a page of a browser that has opened the
-// server, and the words of the page.
-async (page, people, T) => {
+// a server can start it from. Run with a page of a browser, a server that only
+// this journey uses and stops, and the words of the page.
+async (page, { server, url }, people, T) => {
   const problems = [];
   const { card, again, idle, press, said, person, create, join, close } =
-    people(page.context().browser(), new URL(page.url()).origin, T, problems, { lasting: true });
+    people(page.context().browser(), url, T, problems, { lasting: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("gone: " + what);
   };
@@ -57,9 +57,17 @@ async (page, people, T) => {
   await press(bruno, T.kept.title, T.group.readAgain);
   await own.waitFor();
 
-  // It is back: the group is read from it, and can be signed on
+  // A server that takes every request and answers none is waited for once
   await bruno.p.context().setOffline(false);
-  await press(bruno, T.kept.title, T.group.readAgain);
+  server.kill("SIGSTOP");
+  const began = Date.now();
+  await bruno.p.reload({ timeout: 25000 });
+  await own.waitFor({ timeout: 25000 });
+  check(Date.now() - began < 22000, "a server that hangs is waited for again and again: " + (Date.now() - began) + " ms");
+  server.kill("SIGCONT");
+
+  // It is back: the group is read from it, and can be signed on
+  await again(bruno);
   await own.waitFor({ state: "detached" });
   await card(bruno, T.supply.askFor).waitFor();
 

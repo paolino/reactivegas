@@ -74,6 +74,29 @@ let
     const past = (who, ...args) =>
       execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
         "--home", folder + "/" + who, ...args]).toString();
+    // a server for one journey, which can stop it
+    const serving = async (name) => {
+      const port = await new Promise((done) => {
+        const free = require("net").createServer().listen(0, "127.0.0.1", () => {
+          const { port } = free.address();
+          free.close(() => done(port));
+        });
+      });
+      const server = require("child_process").spawn(program,
+        ["serve", "--port", String(port), "--data", folder + "/" + name + ".db"], { stdio: "ignore" });
+      server.unref();
+      process.on("exit", () => server.kill("SIGKILL"));
+      const url = "http://127.0.0.1:" + port + "/";
+      for (let tries = 0; ; tries++) {
+        try {
+          await fetch(url);
+          return { server, url };
+        } catch (e) {
+          if (tries === 100) throw e;
+          await new Promise((done) => setTimeout(done, 100));
+        }
+      }
+    };
     const cli = (who, ...args) =>
       execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
     // The command line two minutes from now, to read what will have happened
@@ -173,7 +196,7 @@ let
             supply: async () => supply(await at(open), people, words, process.env.SHOTS),
             naming: async () => naming(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
-            gone: async () => gone(await at(open), people, words),
+            gone: async () => gone(await at(open), await serving("gone-" + code), people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
