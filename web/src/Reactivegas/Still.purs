@@ -4,6 +4,7 @@
 -- | it is known, who did it.
 module Reactivegas.Still
   ( Still
+  , Who
   , accepted
   , agreed
   , asking
@@ -27,54 +28,70 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Model (Purchase, Settings, View, at, decided, questionsOn)
 import Reactivegas.Model as Model
+import Reactivegas.Tell (them)
 import Reactivegas.Words (Words)
 
 type Still = View -> Maybe (Words -> String)
 
--- | How an identifier is called by this reader.
-type Name = String -> String
+-- | How an identifier is called by this reader, and who they are.
+type Who = { name :: String -> String, reader :: String }
 
 -- | The purchase is open.
-open :: Name -> String -> Still
-open name p v = if Array.any (eq p <<< _.purchase) v.money.purchases then Nothing else Just ended
+open :: Who -> String -> Still
+open who p v = if Array.any (eq p <<< _.purchase) v.money.purchases then Nothing else Just ended
   where
   ended = case Array.find (eq p <<< _.purchase) (Array.reverse v.over) of
     Just o
-      | isNothing o.why -> \w -> w.changed.paidBy p (name o.buyer)
-      | Just who <- o.by -> \w -> w.changed.closedBy p (name who)
+      | isNothing o.why -> \w -> w.changed.paidBy p (them w who.name who.reader o.buyer)
+      | Just by <- o.by -> \w -> w.changed.closedBy p (them w who.name who.reader by)
     _ -> _.changed.gone
 
 -- | This pledge is waiting, and is the amount the buyer read.
-waiting :: Name -> String -> String -> Number -> Still
-waiting name p user was v = opened name p v \now -> case Object.lookup user now.pending of
+waiting :: Who -> String -> String -> Number -> Still
+waiting who p user was v = opened who p v \now -> case Object.lookup user now.pending of
   Just amount
     | amount == was -> Nothing
-    | otherwise -> Just \w -> w.changed.pledge (name user) (w.amount was) (w.amount amount)
+    | otherwise -> Just (changed who user was amount)
   Nothing -> Just case Object.lookup user now.accepted of
-    Just amount -> \w -> w.changed.accepted (name user) (w.amount amount)
-    Nothing -> \w -> w.changed.notWaiting (name user)
+    Just amount -> \w ->
+      if user == who.reader then w.changed.yoursAccepted (w.amount amount)
+      else w.changed.accepted (who.name user) (w.amount amount)
+    Nothing -> notWaiting who user
 
 -- | This pledge is accepted, at the amount the buyer read.
-accepted :: Name -> String -> String -> Number -> Still
-accepted name p user was v = opened name p v \now -> case Object.lookup user now.accepted of
+accepted :: Who -> String -> String -> Number -> Still
+accepted who p user was v = opened who p v \now -> case Object.lookup user now.accepted of
   Just amount
     | amount == was -> Nothing
-    | otherwise -> Just \w -> w.changed.pledge (name user) (w.amount was) (w.amount amount)
-  Nothing -> Just \w -> w.changed.notWaiting (name user)
+    | otherwise -> Just (changed who user was amount)
+  Nothing -> Just (notWaiting who user)
+
+-- | What is said of somebody's pledge that is another amount now.
+changed :: Who -> String -> Number -> Number -> Words -> String
+changed who user was amount w =
+  if user == who.reader then w.changed.yours (w.amount was) (w.amount amount)
+  else w.changed.pledge (who.name user) (w.amount was) (w.amount amount)
+
+-- | What is said of somebody's pledge that waits no more.
+notWaiting :: Who -> String -> Words -> String
+notWaiting who user w =
+  if user == who.reader then w.changed.yoursGone else w.changed.notWaiting (who.name user)
 
 -- | One's own pledge is still waiting, at the amount one read.
-mine :: Name -> String -> String -> Number -> Still
-mine name p me was v = opened name p v \now -> case Object.lookup me now.pending of
+mine :: Who -> String -> String -> Number -> Still
+mine who p me was v = opened who p v \now -> case Object.lookup me now.pending of
   Just amount
     | amount == was -> Nothing
     | otherwise -> Just \w -> w.changed.yours (w.amount was) (w.amount amount)
   Nothing -> Just case Object.lookup me now.accepted of
-    Just amount -> \w -> w.changed.acceptedYours (name now.referente) (w.amount amount)
+    Just amount -> \w ->
+      if now.referente == who.reader then w.changed.acceptedOwn (w.amount amount)
+      else w.changed.acceptedYours (who.name now.referente) (w.amount amount)
     Nothing -> _.changed.yoursGone
 
 -- | The accepted pledges come to what one read.
-total :: Name -> String -> Number -> Still
-total name p was v = opened name p v \now ->
+total :: Who -> String -> Number -> Still
+total who p was v = opened who p v \now ->
   let
     amount = sum now.accepted
   in
@@ -89,8 +106,8 @@ voting q v =
     Nothing -> _.changed.gone
 
 -- | Nobody has asked for the vote yet.
-asking :: Name -> Purchase -> Still
-asking name p v = opened name p.purchase v \_ ->
+asking :: Who -> Purchase -> Still
+asking who p v = opened who p.purchase v \_ ->
   if not (Array.null (questionsOn v target)) then Just _.changed.voting
   else if decided v target == Just "yes" then Just \w -> w.changed.voteOver true
   else Nothing
@@ -98,12 +115,12 @@ asking name p v = opened name p.purchase v \_ ->
   target = Model.closing p.purchase
 
 -- | The vote said no, and nobody has asked again.
-closing :: Name -> String -> Still
-closing name p v = opened name p v \_ ->
+closing :: Who -> String -> Still
+closing who p v = opened who p v \_ ->
   if Array.null (questionsOn v (Model.closing p)) then Nothing else Just _.changed.voting
 
 -- | The admin holds what one read.
-holds :: Name -> String -> Number -> Still
+holds :: (String -> String) -> String -> Number -> Still
 holds name admin was v =
   let
     amount = at admin v.money.cashBoxes
@@ -125,10 +142,10 @@ rules was v = if v.rules.config == was then Nothing else Just _.changed.rules
 agreed :: Array Still -> Still
 agreed stills v = Array.head (Array.mapMaybe (_ $ v) stills)
 
-opened :: Name -> String -> View -> (Purchase -> Maybe (Words -> String)) -> Maybe (Words -> String)
-opened name p v ask = case Array.find (eq p <<< _.purchase) v.money.purchases of
+opened :: Who -> String -> View -> (Purchase -> Maybe (Words -> String)) -> Maybe (Words -> String)
+opened who p v ask = case Array.find (eq p <<< _.purchase) v.money.purchases of
   Just now -> ask now
-  Nothing -> open name p v
+  Nothing -> open who p v
 
 sum :: Object Number -> Number
 sum = Array.foldl (\all (Tuple _ a) -> all + a) 0.0 <<< Object.toUnfoldable

@@ -15,6 +15,7 @@ en =
   , choose: "choose…"
   , past: Past.en
   , amount: showAmount
+  , you: { them: "you", listed: "you" }
   , nobody: "nobody"
   , day: \n -> counted n "day" "days"
   , hour: \n -> counted n "hour" "hours"
@@ -223,6 +224,7 @@ en =
       , cancel: "Cancel the purchase"
       , votedOn: \voted now -> "The admins voted on " <> voted <> ". The total is now " <> now <> "."
       , changedYours: \by from to -> by <> " changed your pledge from " <> from <> " to " <> to <> "."
+      , changedOwn: \from to -> "You changed your pledge from " <> from <> " to " <> to <> "."
       , votedWithout: \names -> "The vote passed without " <> names <> ", silent for too long to count."
       }
   , vote:
@@ -276,6 +278,8 @@ en =
       , notWaiting: \member -> member <> "'s pledge is not waiting any more. Nothing was signed."
       , yours: \shown now -> "Your pledge is now " <> now <> ", not " <> shown <> ". Nothing was signed."
       , acceptedYours: \buyer amount -> buyer <> " has already accepted your pledge of " <> amount <> ": only " <> buyer <> " can change it now."
+      , acceptedOwn: \amount -> "You have already accepted your pledge of " <> amount <> "."
+      , yoursAccepted: \amount -> "Your pledge of " <> amount <> " has already been accepted."
       , yoursGone: "Your pledge is not waiting any more. Nothing was signed."
       , total: \now shown -> "The accepted pledges now come to " <> now <> ", not " <> shown <> ". Nothing was signed."
       , holds: \admin shown now -> admin <> " now holds " <> now <> " of the group's cash, not " <> shown <> ". Nothing was signed."
@@ -299,6 +303,10 @@ en =
       , grant: \name -> "Make " <> name <> " an admin"
       , revoke: \name -> "End the admin role of " <> name
       , elect: \name -> "Choose " <> name <> " as the new admin"
+      , removeYou: "Remove you"
+      , grantYou: "Make you an admin"
+      , revokeYou: "End your admin role"
+      , electYou: "Choose you as the new admin"
       , configure: \rules -> "Change the rules: " <> rules
       , unknown: "An unknown change"
       , move: \address -> "Move the group to " <> address
@@ -328,6 +336,7 @@ en =
           }
       , aboutYou: "This is about you: the others decide."
       , mootGone: \name -> name <> " is not in the group any more: approving this changes nothing."
+      , mootGoneYou: "You are not in the group any more: approving this changes nothing."
       , mootNotAdmin: \name -> name <> " is no admin any more: approving this changes nothing."
       , mootAdmin: \name -> name <> " is an admin already: approving this changes nothing."
       , mootNotAdminYou: "You are no admin any more: approving this changes nothing."
@@ -335,6 +344,7 @@ en =
       , stopped: \what by why -> "Stopped: " <> what <> ", proposed by " <> by <> ". " <> why
       , nothingChanged: \what why -> "Nothing changed: " <> what <> ". " <> why
       , notMember: \name -> name <> " is not in the group any more."
+      , notMemberYou: "You are not in the group any more."
       , notAdmin: \name -> name <> " is no admin any more."
       , notAdminYou: "You are no admin any more."
       , adminCounts: \name -> name <> ", an admin, counts again."
@@ -358,6 +368,7 @@ en =
       , title: "Recorded and not counted"
       , explain: "These were signed, and change nothing for anybody. Ask who signed them: their program is not as it should be."
       , signed: \name time why -> name <> ", " <> time <> " ago: " <> why
+      , signedYou: \time why -> "You, " <> time <> " ago: " <> why
       , notReadable: "it does not open with the key of the group."
       , sawOther: "whoever signed it saw other accounts."
       , againstTheRules: "it breaks the rules of the money."

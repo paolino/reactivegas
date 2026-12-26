@@ -143,7 +143,7 @@ async (page, there, allow, people, T) => {
   await again(bruno);
   await gone(bruno);
   // whom the removal is about reads it as said to them, as before the move
-  const removal = card(bruno, T.proposals.title).locator(".proposal").filter({ hasText: T.proposals.remove("me") });
+  const removal = card(bruno, T.proposals.title).locator(".proposal").filter({ hasText: T.proposals.removeYou });
   await removal.getByText(T.proposals.removingYou.account(T.amount(1000))).waitFor({ timeout: 3000 });
   const late = await file(bruno, T.moved.title, T.moved.download);
   const brunos = await saveIdentity(bruno);

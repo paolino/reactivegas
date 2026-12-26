@@ -1,5 +1,10 @@
 -- | The page: one's groups on this server, and the one in view.
-module Reactivegas.App (app) where
+module Reactivegas.App
+  ( app
+  -- what the page's unit checks draw, without a browser
+  , blank
+  , groupPage
+  ) where
 
 import Prelude
 
@@ -50,41 +55,45 @@ import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
 import Reactivegas.Words (refused)
 
+-- | The page before it has read anything.
+blank :: State
+blank =
+  { server: ""
+  , home: { secrets: [], entries: [], filed: [], copied: [] }
+  , names: Object.empty
+  , group: Nothing
+  , loaded: Nothing
+  , signed: Nothing
+  , unanswered: false
+  , part: Purchases
+  , outside: false
+  , untaken: Nothing
+  , readBefore: Nothing
+  , moving: Nothing
+  , permission: Nothing
+  , standings: Object.empty
+  , adding: Nothing
+  , joining: Nothing
+  , asked: Nothing
+  , shown: Nothing
+  , overdrawn: Nothing
+  , words: speaking "en"
+  , trouble: Nothing
+  , leaving: Nothing
+  , electionTime: Nothing
+  , said: Nothing
+  , founding: Nothing
+  , copied: Nothing
+  , busy: false
+  , uncopied: false
+  , inputs: Object.empty
+  , chosen: Nothing
+  , chosenGroup: Nothing
+  }
+
 app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
-  { initialState: const
-      { server: ""
-      , home: { secrets: [], entries: [], filed: [], copied: [] }
-      , names: Object.empty
-      , group: Nothing
-      , loaded: Nothing
-      , signed: Nothing
-      , unanswered: false
-      , part: Purchases
-      , outside: false
-      , untaken: Nothing
-      , readBefore: Nothing
-      , moving: Nothing
-      , permission: Nothing
-      , standings: Object.empty
-      , adding: Nothing
-      , joining: Nothing
-      , asked: Nothing
-      , shown: Nothing
-      , overdrawn: Nothing
-      , words: speaking "en"
-      , trouble: Nothing
-      , leaving: Nothing
-      , electionTime: Nothing
-      , said: Nothing
-      , founding: Nothing
-      , copied: Nothing
-      , busy: false
-      , uncopied: false
-      , inputs: Object.empty
-      , chosen: Nothing
-      , chosenGroup: Nothing
-      }
+  { initialState: const blank
   , render
   , eval: H.mkEval H.defaultEval { handleAction = handleAction, initialize = Just Start }
   }

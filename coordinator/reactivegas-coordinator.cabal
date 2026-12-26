@@ -64,12 +64,15 @@ library
 test-suite money
   import:         shared
   type:           exitcode-stdio-1.0
-  hs-source-dirs: test
+  hs-source-dirs: test program
   main-is:        Main.hs
   other-modules:
     LeanSpec
     MoneySpec
     MovementsSpec
+    Reactivegas.Amount
+    Reactivegas.Report
+    ReaderSpec
     ReadingSpec
     SentenceSpec
     WaitingSpec

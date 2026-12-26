@@ -23,6 +23,9 @@ type Words =
   , working :: String
   , choose :: String
   , amount :: Number -> String
+  -- | The reader, where a sentence would hold another's name: after a word
+  -- | such as "by", and in a list after a colon
+  , you :: { them :: String, listed :: String }
   , nobody :: String
   , day :: Int -> String
   , hour :: Int -> String
@@ -238,6 +241,7 @@ type Words =
       , votedOn :: String -> String -> String
       -- who changed it, from what, to what
       , changedYours :: String -> String -> String -> String
+      , changedOwn :: String -> String -> String
       -- the admins who did not count
       , votedWithout :: String -> String
       }
@@ -300,6 +304,8 @@ type Words =
       , yours :: String -> String -> String
       -- who accepted it, and at what
       , acceptedYours :: String -> String -> String
+      , acceptedOwn :: String -> String
+      , yoursAccepted :: String -> String
       , yoursGone :: String
       -- the accepted pledges now, and what the button showed
       , total :: String -> String -> String
@@ -326,6 +332,10 @@ type Words =
       , grant :: String -> String
       , revoke :: String -> String
       , elect :: String -> String
+      , removeYou :: String
+      , grantYou :: String
+      , revokeYou :: String
+      , electYou :: String
       , configure :: String -> String
       , unknown :: String
       , move :: String -> String
@@ -353,6 +363,7 @@ type Words =
       , revokingYou :: { cash :: String -> String, owed :: String -> String }
       , aboutYou :: String
       , mootGone :: String -> String
+      , mootGoneYou :: String
       , mootNotAdmin :: String -> String
       , mootNotAdminYou :: String
       , mootAdmin :: String -> String
@@ -360,6 +371,7 @@ type Words =
       , stopped :: String -> String -> String -> String
       , nothingChanged :: String -> String -> String
       , notMember :: String -> String
+      , notMemberYou :: String
       , notAdmin :: String -> String
       , notAdminYou :: String
       , adminCounts :: String -> String
@@ -385,6 +397,7 @@ type Words =
       , explain :: String
       -- who signed it, how long ago, and why it does not count
       , signed :: String -> String -> String -> String
+      , signedYou :: String -> String -> String
       , notReadable :: String
       , sawOther :: String
       , againstTheRules :: String

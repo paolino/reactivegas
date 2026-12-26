@@ -11,6 +11,7 @@ module Reactivegas.Page.Html
   , folded
   , instead
   , lacking
+  , listed
   , longField
   , note
   , offered
@@ -22,6 +23,7 @@ module Reactivegas.Page.Html
   , slot
   , strong
   , thereLink
+  , them
   , typed
   , voters
   ) where
@@ -44,6 +46,7 @@ import Reactivegas.Model (View)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
 import Reactivegas.Still (Still)
+import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words)
 
 -- | What every card of a group's page is drawn from.
@@ -174,15 +177,26 @@ shownAmountButton :: forall m. State -> Still -> String -> String -> (Words -> S
 shownAmountButton st still key label done make =
   row [ field st key st.words.purchase.amount, button st (SignAmountShown still done make key) label ]
 
--- | These people by name, or that there is nobody.
+-- | These people by name, or that there is nobody: after a word such as "by".
 voters :: Card -> Array String -> String
-voters { words: w, name } = case _ of
+voters c = people c (them c)
+
+-- | The same, in a list after a colon.
+listed :: Card -> Array String -> String
+listed c@{ words: w, name, reader } = people c \i -> if i == reader then w.you.listed else name i
+
+people :: Card -> (String -> String) -> Array String -> String
+people { words: w } called = case _ of
   [] -> w.nobody
-  some -> String.joinWith ", " (map name some)
+  some -> String.joinWith ", " (map called some)
+
+-- | One of them after such a word.
+them :: Card -> String -> String
+them { words: w, name, reader } = Tell.them w name reader
 
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
-reading { words: w, name } = { code: w.code, words: w.past, amount: w.amount, name }
+reading c@{ words: w, name, reader } = { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader }
 
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m
