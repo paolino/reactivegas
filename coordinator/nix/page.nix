@@ -37,6 +37,7 @@ let
         ${compile}
         node ${web}/unit/invitation.mjs output
         node ${web}/unit/names.mjs output ${../test/names.json}
+        node ${web}/unit/paying.mjs output
         node ${web}/unit/period.mjs output
         node ${web}/unit/reader.mjs output
         node ${web}/unit/rules.mjs output

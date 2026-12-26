@@ -20,7 +20,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Effect.Aff.Class (class MonadAff, liftAff)
-import Data.Foldable (for_, traverse_)
+import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
@@ -134,8 +134,14 @@ beforeAccepting c p member pledged = case buyOf c.view p.purchase of
 -- | Whose order the producer is not asked for, beside the button that pays.
 beforePaying :: forall m. Card -> Purchase -> Array (Html m)
 beforePaying c p = case buyOf c.view p.purchase of
-  Just b | isJust b.offer, left <- Array.filter (not <<< covered c.view p) (map _.member b.orders), not (Array.null left) ->
-    [ note (c.words.supply.leftOut (listed c left)) ]
+  Just b | isJust b.offer ->
+    let
+      { yes: asked, no: left } = Array.partition (covered c.view p) (map _.member b.orders)
+      lacks x = costOf b x - at x p.accepted
+      partly = Array.filter (\x -> lacks x > 0.0) asked
+    in
+      (if Array.null left then [] else [ note (c.words.supply.leftOut (listed c left)) ])
+        <> if Array.null partly then [] else [ note (c.words.supply.notCovered (c.words.amount (sum (map lacks partly))) (listed c partly)) ]
   _ -> []
 
 -- | The accepted pledges that are not what the order comes to, and that nobody

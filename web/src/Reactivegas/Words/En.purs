@@ -540,7 +540,7 @@ en =
       , notPaid: \why -> "The supplier was not paid. " <> why
       , purchaseClosed: "This purchase is closed."
       , cannotPay: "This purchase cannot be paid now."
-      , ordersChanged: "The orders have changed since you read them. Read them again, then pay."
+      , ordersChanged: "The pledges or the orders have changed since you read them. Read them again, then pay."
       , identifierNeeded: "Paste the request, or the identifier, of who you are adding."
       , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password under Your identity and press again, or delete the copy first. Your key was not replaced."
       , copyWithoutKey: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
