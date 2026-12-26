@@ -144,12 +144,12 @@ pledgesOf c x =
 -- | The actions the group's rules did not count, with who signed them and why.
 notCountedCard :: forall m. Card -> Html m
 notCountedCard c = card w.unproven.title $
-  [ note w.unproven.explain ] <> map
+  [ note (if Array.all (\n -> n.by == reader) v.notCounted then w.unproven.explainYou else w.unproven.explain) ] <> map
     ( \n ->
         let
           ago = Tell.duration w (v.time - n.time)
           why = case n.why of
-            "sawOther" -> w.unproven.sawOther
+            "sawOther" -> if n.by == reader then w.unproven.sawOtherYou else w.unproven.sawOther
             "notReadable" -> w.unproven.notReadable
             _ -> w.unproven.againstTheRules
         in

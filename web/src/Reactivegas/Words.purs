@@ -245,6 +245,8 @@ type Words =
       , changedOwn :: String -> String -> String
       -- the admins who did not count
       , votedWithout :: String -> String
+      -- the reader among them, and the others if any
+      , votedWithoutYou :: String -> String
       }
   , vote ::
       { tally :: String -> String -> String
@@ -401,6 +403,9 @@ type Words =
       , signedYou :: String -> String -> String
       , notReadable :: String
       , sawOther :: String
+      -- the same of what the reader signed, and when nothing else is listed
+      , sawOtherYou :: String
+      , explainYou :: String
       , againstTheRules :: String
       }
   , group ::

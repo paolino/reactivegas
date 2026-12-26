@@ -1,7 +1,9 @@
 // No sentence names its own reader. The whole group page is drawn for a reader
 // who is in every place a sentence puts somebody, under a name no sentence
-// holds by chance: nothing read, and nothing a button would say when the group
-// has changed under it, may hold that name. A list row is not a sentence.
+// holds by chance: nothing read, nothing a button would say when the group has
+// changed under it, and nothing it says once pressed may hold that name. A list
+// row is not a sentence. The page is drawn also for a group of more than five,
+// for a common fund below zero, and for a reader with two identities there.
 // Run with the folder the compiled modules are in.
 import assert from "node:assert/strict";
 import path from "node:path";
@@ -132,8 +134,8 @@ const every = (words, at = "") => Object.entries(words).flatMap(([k, v]) =>
   typeof v === "function" ? [at + k] : v && v.constructor === Object ? every(v, at + k + ".") : []);
 
 // What is on a page as drawn: every text, and what every button holds
-const read = (html, texts, stills) => {
-  if (Array.isArray(html)) return html.forEach((h) => read(h, texts, stills));
+const read = (html, texts, stills, answers) => {
+  if (Array.isArray(html)) return html.forEach((h) => read(h, texts, stills, answers));
   const kind = html.constructor.name;
   if (kind === "Text") return texts.push(html.value0);
   assert.ok(kind === "Elem" || kind === "Keyed", "the page holds a " + kind);
@@ -141,47 +143,104 @@ const read = (html, texts, stills) => {
     if (prop.constructor.name === "Handler") {
       if (prop.value0 !== "click") continue;
       const action = prop.value1({}).value0.value0;
-      if (["SignShown", "SignAmountShown", "AskVote"].includes(action.constructor.name)) stills.push(action.value0);
+      const name = action.constructor.name;
+      if (["SignShown", "SignAmountShown", "AskVote"].includes(name)) stills.push(action.value0);
+      // what the press will answer with, where the button holds it
+      if (["Sign", "SignAmount", "Copy"].includes(name)) answers.push(action.value0);
+      if (["SignShown", "SignAmountShown"].includes(name)) answers.push(action.value1);
     } else {
       const value = prop.constructor.name === "Attribute" ? prop.value2 : prop.value1;
       if (typeof value === "string") texts.push(value);
     }
   }
-  read(kind === "Keyed" ? html.value3.map((t) => t.value1) : html.value3, texts, stills);
+  read(kind === "Keyed" ? html.value3.map((t) => t.value1) : html.value3, texts, stills, answers);
 };
 
 // Said of somebody who cannot be the reader: the reader is not on the list of
 // whose cash to take, and nobody else's words are drawn on this page
 const unreachable = ["changed.holds"];
 
+// The group of the check, and three more it can be
+const members = ["D", "E", "F", "G"].map((c) => "E" + c.repeat(43));
+const many = {
+  ...view,
+  members: view.members.concat(members),
+  money: { ...view.money, accounts: { ...view.money.accounts, ...Object.fromEntries(members.map((m) => [m, 100])) } },
+};
+const owing = { ...view, money: { ...view.money, commonFund: -100000, stalled: true } };
+
+// The reader's other identity is in every place the reader was: the one in use
+// stays a member and nothing else
+const other = "E" + "O".repeat(43);
+const moved2 = (v) => {
+  if (v === reader) return other;
+  if (Array.isArray(v)) return v.map(moved2);
+  if (v === null || typeof v !== "object") return v;
+  const copy = Object.fromEntries(Object.entries(v).map(([k, x]) => [moved2(k), moved2(x)]));
+  return Object.getPrototypeOf(v) === Object.prototype ? copy : Object.assign(Object.create(Object.getPrototypeOf(v)), copy);
+};
+const second = moved2(view);
+const twice = { ...second, members: [reader, ...second.members], admins: [reader, ...second.admins] };
+// the page calls every identity of one's own "me"
+const word = /(^|[^\p{L}])me($|[^\p{L}])/u;
+const names = { [reader]: me, [bruno]: "bruno", [carla]: "carla", "group G": "gas" };
+const worlds = [
+  { name: "the group", view, departures, names },
+  { name: "more than five members", view: many, departures, names },
+  { name: "a common fund below zero", view: owing, departures, names },
+  { name: "two identities", view: twice, departures: moved2(departures), names: { ...names, [reader]: "me", [other]: "me" },
+    holds: (t) => word.test(t) && t !== "me", row: other.slice(0, 10) },
+].map((w) => ({ holds: (t) => t.includes(me) && !rows.some((row) => row.test(t)), ...w }));
+// when all that does not count is the reader's, there is nobody else to ask
+worlds.push({ ...worlds[0], name: "only the reader's actions do not count", view: { ...view, notCounted: [view.notCounted.find((n) => n.by === reader)] },
+  holds: (t) => /who signed them|chi le ha firmate/.test(t) });
+// spoken to, the reader is not then spoken about, and Italian says "senza di te"
+const about = /^(You|Tu), .*(whoever signed|chi l'ha firmata)|senza te\b/;
+
 const found = [];
 for (const code of ["en", "it"]) {
   const made = new Set();
   const words = noted(speaking(code), made);
-  for (const movedTo of [nothing, just("https://gas.example.org")])
-  for (const left of departures) {
-    const shown = { ...view, movedTo, departures: left };
-    const loaded = { group: "G", head: "h", histories: {}, view: shown };
-    const state = {
-      ...blank,
-      server: "s",
-      names: { [reader]: me, [bruno]: "bruno", [carla]: "carla", "group G": "gas" },
-      group: just("G"),
-      loaded: just(loaded),
-      part: Purchases.value,
-      words,
-      inputs: { "cash-member": bruno, share: "1" },
-      overdrawn: just({ from: bruno, amount: 200, held: 100 }),
-    };
-    const texts = [], stills = [];
-    read(groupPage(state)(reader)(loaded), texts, stills);
-    for (const still of stills)
-      for (const after of later) {
-        const said = still({ ...after, movedTo });
-        if (said instanceof Just) texts.push(said.value0(words));
+  // what a press can answer that takes no figure, whichever button holds it
+  const answered = Object.values(speaking(code).done).filter((w) => typeof w === "string");
+  // a word that takes nobody's name cannot name anybody
+  const fixed = new Set();
+  const gather = (words) => Object.values(words).forEach((w) =>
+    typeof w === "string" ? fixed.add(w) : w && w.constructor === Object && gather(w));
+  gather(speaking(code));
+  for (const world of worlds) {
+    const drawn = new Set();
+    for (const movedTo of [nothing, just("https://gas.example.org")])
+    for (const left of world.departures) {
+      const shown = { ...world.view, movedTo, departures: left };
+      const loaded = { group: "G", head: "h", histories: {}, view: shown };
+      const state = {
+        ...blank,
+        server: "s",
+        names: world.names,
+        group: just("G"),
+        loaded: just(loaded),
+        part: Purchases.value,
+        words,
+        inputs: { "cash-member": bruno, share: "1" },
+        overdrawn: just({ from: bruno, amount: 200, held: 100 }),
+      };
+      const texts = [], stills = [], answers = [];
+      read(groupPage(state)(reader)(loaded), texts, stills, answers);
+      for (const still of stills)
+        for (const after of later) {
+          const then = world.name === "two identities" ? moved2(after) : after;
+          const said = still({ ...then, movedTo });
+          if (said instanceof Just) texts.push(said.value0(words));
+        }
+      for (const answer of answers) texts.push(answer(words));
+      for (const text of texts.concat(answered)) {
+        drawn.add(text);
+        if ((world.holds(text) && !(world.row && fixed.has(text))) || about.test(text)) found.push(`${code}, ${world.name}: ${text}`);
       }
-    for (const text of texts)
-      if (text.includes(me) && !rows.some((row) => row.test(text))) found.push(code + ": " + text);
+    }
+    // the other identity has a line of its own, which says which it is
+    if (world.row && !drawn.has(world.row)) found.push(`${code}, ${world.name}: no line for ${world.row}`);
   }
   // a request made by the reader themselves, from a group they are in: it is
   // checked while it is read, so what is said of it is asked for here

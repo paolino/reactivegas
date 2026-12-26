@@ -44,6 +44,7 @@ import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
+import Reactivegas.Reading qualified as Reading
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
@@ -71,7 +72,11 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showAmount
     wrong NotCounted{by, at, why} =
-        (if by == reader then "You" else name by) <> ", " <> ago (max 0 (now - at)) <> " ago: " <> reason why
+        (if by == reader then "You" else name by) <> ", " <> ago (max 0 (now - at)) <> " ago: " <> said
+      where
+        said
+            | by == reader, why == Reading.SawOther = "you saw other accounts"
+            | otherwise = reason why
     negative
         | stalled m = "  (negative: no money goes out until a donation)"
         | otherwise = ""
@@ -330,11 +335,11 @@ aboutMember yours who = \case
 the reader knows them in a group, or that it is the reader.
 -}
 vouched :: Bool -> Text -> Text -> Text
-vouched yours who group = "This is " <> named <> " in the group " <> group <> " (checked)."
+vouched yours who group = "This is " <> named <> " (checked)."
   where
     named
-        | yours = "you, as you are"
-        | otherwise = who <> ", as you know them"
+        | yours = "you, from the group " <> group
+        | otherwise = who <> ", as you know them in the group " <> group
 
 {- | Why a purchase that is not open any more takes nothing: it was paid or
 closed, and by whom when somebody did it.

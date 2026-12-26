@@ -26,7 +26,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Target, called, closing, decided, questionsOn)
+import Reactivegas.Model (Purchase, Target, called, closing, decided, questionsOn, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, row, shownAmountButton, slot, strong, them, typed, voters)
 import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, sign, signUnless)
 import Reactivegas.Server (Loaded)
@@ -70,7 +70,7 @@ purchaseCard c p =
                   else Just (note (w.purchase.votedOn (w.amount voted) (w.amount total)))
               )
               (Array.fromFoldable (Object.lookup p.purchase v.votedTotals))
-            <> map (\silent -> note (w.purchase.votedWithout (voters c silent)))
+            <> map (note <<< without)
               (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
             <> map
               ( \x -> note
@@ -127,6 +127,13 @@ purchaseCard c p =
   where
   { st, me, name, reader } = c
   who = { name, reader }
+  without silent
+    | Array.elem reader silent =
+        let
+          others = Array.delete reader silent
+        in
+          st.words.purchase.votedWithoutYou (if Array.null others then "" else voters c others)
+    | otherwise = st.words.purchase.votedWithout (voters c silent)
   v = c.view
   w = c.words
 
@@ -202,7 +209,7 @@ pay p = fresh \l -> do
   st <- H.get
   inView >>= traverse_ \entry -> do
     let
-      who = { name: called st.names, reader: entry.identity }
+      who = { name: called (seenBy entry.identity st.names), reader: entry.identity }
       shown = Still.agreed [ Still.open who p.purchase, Still.total who p.purchase (accepted p) ]
     case shown l.view <|> payable entry.identity p _.problem.nothingSent l of
       Just why -> complain why

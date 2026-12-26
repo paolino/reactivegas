@@ -128,7 +128,7 @@ en =
       { who: "Who asks to be added:"
       , noIntroduction: "Nothing in this request says who it is from. Ask them to read you the first characters of their identifier in this group, on their screen, and add them only if they match."
       , checked: \name group -> "This is " <> name <> ", as you know them in the group " <> group <> " (checked)."
-      , checkedYou: \group -> "This is you, as you are in the group " <> group <> " (checked)."
+      , checkedYou: \group -> "This is you, from the group " <> group <> " (checked)."
       , unchecked: \why -> "The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier, and add them only if they match."
       , notInThatGroup: "you are not in the group it comes from"
       , notOfThisRequest: "it was not made for this request"
@@ -227,6 +227,7 @@ en =
       , changedYours: \by from to -> by <> " changed your pledge from " <> from <> " to " <> to <> "."
       , changedOwn: \from to -> "You changed your pledge from " <> from <> " to " <> to <> "."
       , votedWithout: \names -> "The vote passed without " <> names <> ", silent for too long to count."
+      , votedWithoutYou: \others -> "The vote passed without you" <> (if others == "" then "" else ", " <> others) <> ", silent for too long to count."
       }
   , vote:
       { tally: \yes no -> "Yes: " <> yes <> ". No: " <> no <> "."
@@ -372,6 +373,8 @@ en =
       , signedYou: \time why -> "You, " <> time <> " ago: " <> why
       , notReadable: "it does not open with the key of the group."
       , sawOther: "whoever signed it saw other accounts."
+      , sawOtherYou: "you saw other accounts."
+      , explainYou: "You signed these, and they change nothing for anybody: the program you signed them with is not as it should be."
       , againstTheRules: "it breaks the rules of the money."
       }
   , group:

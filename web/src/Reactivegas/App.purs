@@ -47,7 +47,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
 import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, told, working)
-import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
+import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
@@ -780,7 +780,7 @@ letter st me address = card w.letter.title $
     )
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
-groupPage st reader l =
+groupPage kept reader l =
   [ HK.div_ $
       maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
@@ -839,6 +839,7 @@ groupPage st reader l =
     if Array.null cards then [ Tuple "needs" (slot []) ]
     else [ Tuple "needs" (HH.h2 [ cls "part" ] [ HH.text w.parts.needsYou ]) ] <> cards
 
+  st = kept { names = seenBy reader kept.names }
   v = l.view
   w = st.words
   name = called st.names

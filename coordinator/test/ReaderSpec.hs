@@ -175,6 +175,11 @@ spec = describe "what is said to the reader never names them" $ do
     it "the purchases that are over" $
         naming (purchaseHistory reader name (const "today") past) `shouldBe` []
 
+    it "speaks to the reader of what they signed, and not then about them" $ do
+        let mine = filter ("You, " `T.isPrefixOf`) (map T.strip (concatMap T.lines (report reader name changes False (seenAs (head groups)))))
+        map (snd . T.breakOn ": ") mine `shouldBe` [": you saw other accounts"]
+        vouched True me "choir" `shouldBe` "This is you, from the group choir (checked)."
+
     it "what a command says of a member" $
         naming
             ( map (aboutMember True me) [TellsAccepted 500, TellsRefused, TellsAcceptedBefore 500, TellsNoneWaits, TellsMember]

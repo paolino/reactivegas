@@ -129,7 +129,7 @@ it =
       { who: "Chi chiede di essere aggiunto:"
       , noIntroduction: "La richiesta non dice chi è la persona. Chiedile di leggerti i primi caratteri del suo identificativo in questo gruppo, che vede sul suo schermo, e aggiungila solo se sono questi."
       , checked: \name group -> "È " <> name <> ", che conosci nel gruppo " <> group <> " (verificato)."
-      , checkedYou: \group -> "Sei tu, come sei nel gruppo " <> group <> " (verificato)."
+      , checkedYou: \group -> "Sei tu, dal gruppo " <> group <> " (verificato)."
       , unchecked: \why -> "La richiesta porta una firma di un altro gruppo per dire chi è la persona, ma non si è potuto verificarla: " <> why <> ". Chiedile di leggerti i primi caratteri del suo identificativo, e aggiungila solo se sono questi."
       , notInThatGroup: "non sei nel gruppo da cui viene"
       , notOfThisRequest: "non è stata fatta per questa richiesta"
@@ -228,6 +228,7 @@ it =
       , changedYours: \by from to -> by <> " ha cambiato il tuo impegno da " <> from <> " a " <> to <> "."
       , changedOwn: \from to -> "Hai cambiato il tuo impegno da " <> from <> " a " <> to <> "."
       , votedWithout: \names -> "Il voto è passato senza " <> names <> ", in silenzio da troppo tempo per contare."
+      , votedWithoutYou: \others -> "Il voto è passato senza di te" <> (if others == "" then "" else " e senza " <> others) <> ", in silenzio da troppo tempo per contare."
       }
   , vote:
       { tally: \yes no -> "Sì: " <> yes <> ". No: " <> no <> "."
@@ -373,6 +374,8 @@ it =
       , signedYou: \time why -> "Tu, " <> time <> " fa: " <> why
       , notReadable: "non si apre con la chiave del gruppo."
       , sawOther: "chi l'ha firmata vedeva altri conti."
+      , sawOtherYou: "vedevi altri conti."
+      , explainYou: "Le hai firmate tu, e non cambiano niente per nessuno: il programma con cui le hai firmate non è come dovrebbe."
       , againstTheRules: "non rispetta le regole del denaro."
       }
   , group:
