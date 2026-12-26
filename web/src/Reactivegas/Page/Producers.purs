@@ -18,7 +18,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Data.Tuple (Tuple(..))
 import Reactivegas.Model (Producer)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, field, longField, note, row, slot, strong, typed, listed)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, field, longField, note, row, slot, strong, typed, listed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, writeOffer)
 import Reactivegas.Page.Parts (undecided)
 import Reactivegas.Page.State (Action(..), money)
@@ -69,7 +69,7 @@ voteCard c p = card p.producer $ maybe []
   event t = money (encodeJson { t, producer: p.producer })
   -- who votes last is told what was decided
   ballot b = ThenTell p.producer
-    ( SignShown (Still.ballot p.producer p.listed (maybe "" _.proposer p.vote)) _.supply.voted
+    ( SignShown (Still.ballot p.producer (map _.opened (Object.lookup p.producer c.view.producerVotes))) _.supply.voted
         (money (encodeJson { t: "voteProducer", producer: p.producer, ballot: b }))
     )
 
@@ -117,7 +117,7 @@ proposeCard c = card w.supply.propose
   [ field st "producer" w.supply.producerName
   , longField st "producer-about" w.supply.producerAbout
   , row
-      [ strong st
+      [ strongKeyed [ "producer" ] st
           ( if named == "" then Unwritten _.supply.problem.name
             else ThenTell named
               ( SignWritten [ "producer", "producer-about" ] _.supply.proposed

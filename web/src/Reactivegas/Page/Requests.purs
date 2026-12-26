@@ -19,13 +19,13 @@ import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
 import Reactivegas.Model (Line, Offering, Request, offerOf)
-import Reactivegas.Page.Html (Card, Html, button, card, field, folded, longField, note, pick, row, slot, strong, them, typed)
+import Reactivegas.Page.Html (Card, Html, button, card, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Past (dayOver)
-import Reactivegas.Supply (bare, portion)
+import Reactivegas.Supply (bare, portion, quantityKey)
 
 -- | One request nobody has opened a purchase for.
 requestCard :: forall m. Card -> Request -> Html m
@@ -40,7 +40,7 @@ requestCard c r = card r.request
       else
         [ (if isJust mine then folded w.supply.changeWish else HH.div_)
             ( wishFields c stem offer lines
-                <> [ row [ (if isJust mine then button else strong) st joining (if isJust mine then w.supply.changeWish else w.supply.joinIt) ] ]
+                <> [ row [ (if isJust mine then keyed else strongKeyed) (wishKeys stem offer) st joining (if isJust mine then w.supply.changeWish else w.supply.joinIt) ] ]
             )
         ]
   , slot
@@ -55,7 +55,7 @@ requestCard c r = card r.request
       else
         -- a request that names no offer leaves the choice to who opens it
         (if isNothing r.offer then offersOf c offerKey r.producer else [])
-          <> [ row [ shownField, strong st opening w.supply.openForIt ] ]
+          <> [ row [ shownField, strongKeyed [ nameKey ] st opening w.supply.openForIt ] ]
   , slot (statements c { t: "request", name: Just r.request })
   ]
   where
@@ -95,6 +95,10 @@ wishesOf c r = r.wishes <#> \x ->
   where
   goods = maybe [] _.goods (r.offer >>= offerOf c.view)
 
+-- | The names of the fields that say what one wishes.
+wishKeys :: String -> Maybe Offering -> Array String
+wishKeys stem = maybe [ stem ] \o -> map (quantityKey stem <<< _.code) o.goods
+
 wishFields :: forall m. Card -> String -> Maybe Offering -> Array Line -> Array (Html m)
 wishFields c stem offer lines = case offer of
   Nothing -> [ field c.st stem c.words.supply.myWish ]
@@ -129,7 +133,7 @@ askCard c = card w.supply.askFor
         ( if producer == "" then []
           else wishFields c "request-wish" offer [] <> [ longField st "request-text" w.supply.askDetails ]
         )
-    , row [ strong st asking w.supply.askIt ]
+    , row [ strongKeyed (Array.cons "request" (wishKeys "request-wish" offer)) st asking w.supply.askIt ]
     ]
   where
   { st } = c

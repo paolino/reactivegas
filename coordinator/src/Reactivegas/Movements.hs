@@ -204,9 +204,15 @@ same producer forgets the one before, and a withdrawn one says nothing.
 judged :: What -> Supply -> Supply -> [Ended] -> [Ended]
 judged what was now endings' = foldl' judge endings' (producers now)
   where
+    -- who is removed takes their ballot with them, before the votes are judged
+    -- again: what is left is what decided
+    left = case what of
+        Told Happening{change = Removed k} -> Supply.without k was
+        Quit Happening{change = Removed k} -> Supply.without k was
+        _ -> was
     judge sofar p =
         let name = producerName p
-            old = producerNamed name was
+            old = producerNamed name left
             others = filter ((/= name) . endedOn) sofar
             listedBefore = maybe False producerListed old
             said yes no =

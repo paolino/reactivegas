@@ -84,6 +84,8 @@ type Words =
       , oneStep :: String
       , sendFirst :: String -> String
       , sendFirstAny :: String
+      , pasteTo :: String -> String
+      , pasteToAny :: String
       , alone :: String
       , aloneWhy :: String
       }
@@ -525,7 +527,7 @@ type Words =
       , deposited :: String -> String -> String
       , withdrawn :: String -> String -> String
       , collected :: String -> String -> String
-      , donated :: String
+      , donated :: String -> String
       , shared :: String
       , approved :: String
       , present :: String

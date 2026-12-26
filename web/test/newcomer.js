@@ -88,7 +88,7 @@ async (page, asking, allow, people, T) => {
   await low("abc");
   await must("a refusal is off the screen", () => onScreen(anna, anna.p.getByRole("alert").getByText(T.problem.amount)));
   await low("1");
-  await must("what went well is off the screen", () => onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated)));
+  await must("what went well is off the screen", () => onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated(T.amount(100)))));
   // and it does not stay over what is read next
   await must("the answer stays over the page after scrolling on", async () => {
     await anna.p.evaluate(() => scrollBy(0, 300));

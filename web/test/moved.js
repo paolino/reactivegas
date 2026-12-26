@@ -70,7 +70,7 @@ async (page, people, T) => {
   await cash(bruno, "1", T.cash.deposit, T.done.deposited);
   await anna.p.locator("input[name=donate]").fill("7");
   await press(anna, T.fund.title, T.fund.donate);
-  await said(anna, T.done.donated);
+  await said(anna, T.done.donated(T.amount(700)));
   // carla's line may still be open from when the name was given
   const gone = row(anna, "carla");
   if ((await gone.getAttribute("open")) === null) await gone.locator("summary").click();

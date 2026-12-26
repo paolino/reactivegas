@@ -76,7 +76,9 @@ Apri nel browser l'indirizzo del server. Sul computer dove gira
 
 La prima pagina ha due entrate: **Comincio un gruppo**, e **Ho un invito**, dove
 puoi incollare il link che ti hanno mandato. Il tasto della tastiera per andare
-avanti preme il pulsante del campo in cui stai scrivendo.
+avanti preme il pulsante che appartiene al campo in cui stai scrivendo. Dove un
+campo ha due strade, come i contanti dati o ripresi, il tasto non fa nulla: premi
+quella che intendi.
 
 ### Entrare con un link
 
@@ -92,11 +94,15 @@ Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
 3. Il telefono propone i suoi modi di mandare qualcosa: mandalo a chi ti ha
    invitato. È la tua richiesta, in forma di link. Dove il telefono non propone
    nulla, il link viene copiato, oppure mostrato perché tu lo copi: incollalo in un
-   messaggio. Se chi ti ha invitato non è un responsabile, può girarlo a uno di loro.
-4. Aspetta. Finché la richiesta non è partita dal telefono la pagina dice **Manca un
-   passo**, con **Manda la richiesta**. Poi puoi chiuderla: riaprendola, nello stesso browser, vedi che sei
-   in attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti
-   ha aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
+   messaggio e mandalo. Se chi ti ha invitato non è un responsabile, può girarlo a
+   uno di loro.
+4. Aspetta. Finché il telefono non ha preso la richiesta per mandarla, la pagina
+   dice **Manca un passo**, con **Manda la richiesta**. Una copia non è un invio:
+   dopo, la pagina continua a dirti di incollare il link in un messaggio e mandarlo,
+   anche quando la riapri, finché non ti aggiungono. Quando il telefono l'ha mandata
+   puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei in
+   attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti ha
+   aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
    telefono, **Manda la mia richiesta a un responsabile** la manda da lì.
 
 Il responsabile può chiederti i primi caratteri del tuo identificativo: la pagina lo
@@ -229,7 +235,9 @@ un'offerta**:
   per gli assistenti che le accettano.
 - **Scrivila a mano**: un articolo alla volta, poi **Aggiungi**. Devi dire se il
   prezzo scritto ha già l'IVA dentro o è senza; "4%" e "14,50 €" vanno bene. Il
-  modulo resta aperto per l'articolo dopo.
+  modulo resta aperto per l'articolo dopo. Un prezzo con l'IVA dentro
+  costa quanto hai scritto qualunque sia la quantità: quando il prezzo senza IVA non è
+  un numero intero di centesimi, l'offerta lo tiene per 10.000 pezzi, chili o litri.
 
 I giorni in cui l'offerta vale, il trasporto e l'ordine minimo si possono scrivere
 sotto **Giorni, trasporto e ordine minimo**, comunque siano arrivati gli articoli.
@@ -253,18 +261,22 @@ referente. L'acquisto allora è sotto **Tocca a te** del referente, con un pulsa
 mette a posto l'impegno.
 
 Se la tua richiesta diceva quanto, le quantità sono già nei campi e l'acquisto ti
-aspetta sotto **Tocca a te**: un tocco ordina e impegna.
+aspetta sotto **Tocca a te**: se sul conto c'è abbastanza, un tocco ordina e impegna.
 
-L'acquisto dice che cosa chiede l'offerta per l'ordine intero (ordine minimo,
-cartoni, trasporto) contro quello che è ordinato finora, e se è raggiunto. A quello
-che paghi non si aggiunge niente: per dividere il trasporto mettetevi d'accordo e
-cambiate i vostri impegni. Di un'offerta passata l'ultimo giorno si dice che i suoi
+L'acquisto dice che cosa chiede l'offerta per l'ordine intero: ordine minimo,
+cartoni, trasporto. Quando qualche ordine è coperto da un impegno accettato,
+confronta quello che andrebbe ora al produttore: quanto manca all'ordine minimo,
+poi quanto manca al trasporto gratis, oppure che il trasporto è gratis. Il costo è
+detto solo dove lo si pagherebbe. A quello che paghi non si aggiunge niente: per
+dividere il trasporto mettetevi d'accordo e cambiate i vostri impegni. Di un'offerta passata l'ultimo giorno si dice che i suoi
 giorni sono passati, dove la scegli e nell'acquisto. Sotto una quantità in chili o
 litri di una cosa venduta a cartoni la pagina dice che parte di un cartone è.
 
 **Tutti gli ordini** somma quello che va chiesto al produttore, dice quanti cartoni
 sono e quanto manca al prossimo, e lo copia per il tuo messaggio al produttore. Si
-chiedono solo gli ordini coperti da un impegno accettato; chi resta fuori è nominato.
+chiedono gli ordini coperti da un impegno accettato, quelli che non costano nulla e
+quelli che il referente ha scelto di chiedere anche se è impegnato di meno; chi
+resta fuori è nominato.
 Sotto ogni nome c'è che cosa prende, prima e dopo il pagamento, e **Copia chi prende
 cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
@@ -391,7 +403,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** |
 | lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti)) |
 
-Le cifre si scrivono `12.50` o `12,50`.
+Le cifre si scrivono `12.50` o `12,50`, con il segno € prima o dopo, se vuoi.
 
 Per tornare indietro:
 
@@ -756,8 +768,9 @@ $ reactivegas purchase orders spring-order
 
 Il programma calcola la somma e scrive il comando che la impegna: un ordine non
 muove denaro, l'impegno sì. `purchase orders` elenca che cosa vuole ogni membro, poi
-che cosa chiedere al produttore, che è solo quello coperto dagli impegni accettati, e
-nomina chi resta fuori. Ordinare di nuovo sostituisce l'ordine, e `--none`
+che cosa chiedere al produttore, cioè quello coperto dagli impegni accettati, quello
+che non costa nulla e quello che il referente ha scelto di chiedere anche se è
+impegnato di meno, e nomina chi resta fuori. Ordinare di nuovo sostituisce l'ordine, e `--none`
 lo toglie; un impegno già fatto si cambia con `purchase change`. Il referente
 non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
 accettarle con `purchase take-orders spring-order`.

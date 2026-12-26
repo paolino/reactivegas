@@ -25,7 +25,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, isAdmin, readAmount, share, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, typed)
+import Reactivegas.Page.Html (Card, Html, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -118,7 +118,7 @@ fundCard c = card w.fund.title $
   ]
     <>
       ( if admin then
-          [ amountButton st "donate" w.fund.donate (\_ -> _.done.donated) \a -> money (encodeJson { t: "donate", amount: a })
+          [ amountButton st "donate" w.fund.donate (\given said -> said.done.donated (said.amount given)) \a -> money (encodeJson { t: "donate", amount: a })
           , row [ field st "share" w.fund.each, shareButton c ]
           ] <> tooMuch c
         else []
@@ -162,7 +162,7 @@ tooMuch c = case readAmount (typed st "share") of
 
 shareButton :: forall m. Card -> Html m
 shareButton c = case readAmount (typed st "share") of
-  Just a -> button st (AskVote (const Nothing) ("share-" <> showAmount a) (share a)) w.purchase.ask
+  Just a -> keyed [ "share" ] st (AskVote (const Nothing) ("share-" <> showAmount a) (share a)) w.purchase.ask
   Nothing -> HH.button [ HP.disabled true ] [ HH.text w.purchase.ask ]
   where
   { st } = c

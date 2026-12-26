@@ -10,6 +10,9 @@ module Reactivegas.Page.Html
   , field
   , folded
   , instead
+  , keyed
+  , pressedBy
+  , strongKeyed
   , lacking
   , listed
   , longField
@@ -106,6 +109,20 @@ button :: forall m. State -> Action -> String -> Html m
 button st action label =
   HH.button [ HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
 
+-- | What says of a button that the keyboard's key presses it, in these fields
+-- | and in no other: where no button names a field, the key does nothing there.
+pressedBy :: forall r i. Array String -> HP.IProp r i
+pressedBy = HP.attr (HH.AttrName "data-enter") <<< String.joinWith "\n"
+
+-- | A button that the keyboard's key presses too.
+keyed :: forall m. Array String -> State -> Action -> String -> Html m
+keyed fields st action label =
+  HH.button [ pressedBy fields, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+
+strongKeyed :: forall m. Array String -> State -> Action -> String -> Html m
+strongKeyed fields st action label =
+  HH.button [ cls "strong", pressedBy fields, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+
 -- | The one thing a card is there for.
 strong :: forall m. State -> Action -> String -> Html m
 strong = weighed "strong"
@@ -182,12 +199,12 @@ typed st key = fromMaybe "" (Object.lookup key st.inputs)
 -- | A field for an amount and the button that signs for it.
 amountButton :: forall m. State -> String -> String -> (Number -> Words -> String) -> (Number -> Json) -> Html m
 amountButton st key label done make =
-  row [ field st key st.words.purchase.amount, button st (SignAmount done make key) label ]
+  row [ field st key st.words.purchase.amount, keyed [ key ] st (SignAmount done make key) label ]
 
 -- | The same, signed only if the group still says what the button showed.
 shownAmountButton :: forall m. State -> Still -> String -> String -> (Number -> Words -> String) -> (Number -> Json) -> Html m
 shownAmountButton st still key label done make =
-  row [ field st key st.words.purchase.amount, button st (SignAmountShown still done make key) label ]
+  row [ field st key st.words.purchase.amount, keyed [ key ] st (SignAmountShown still done make key) label ]
 
 -- | These people by name, or that there is nobody: after a word such as "by".
 voters :: Card -> Array String -> String

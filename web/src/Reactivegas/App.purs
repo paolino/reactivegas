@@ -49,7 +49,7 @@ import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, slot, strong, thereLink)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
@@ -500,7 +500,7 @@ askByLink = do
       liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
       void reload
     for_ st.group \g ->
-      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who, passed: st.joining >>= _.passed })
+      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who, passed: st.joining >>= _.passed, copied: st.joining >>= _.copied })
     before <- inView
     askToJoin
     -- one that came here without a request has been passed on already
@@ -744,7 +744,7 @@ entrance st =
       , field st "join-group" w.entrance.groupIdentifier
       ]
         <> introduceField st ""
-        <> [ row [ strong st AskToJoin w.groups.ask ] ]
+        <> [ row [ strongKeyed [ "join-group" ] st AskToJoin w.groups.ask ] ]
     )
   founding = case st.founding of
     Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
@@ -752,7 +752,7 @@ entrance st =
       [ card w.entrance.startTitle
           ( [ note w.entrance.firstAdmin, field st "new-group" w.entrance.name ]
               <> Settings.startFields st
-              <> [ row [ strong st CreateGroup w.entrance.create ] ]
+              <> [ row [ strongKeyed [ "new-group", "silence", "wait" ] st CreateGroup w.entrance.create ] ]
               <> [ Settings.startTime st ]
           )
       ]
@@ -909,7 +909,7 @@ groupPage kept reader l =
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
         <> (if isJust v.movedTo || l.own then [] else map (Tuple "server") (serverCard v.server))
         -- who has just come in is told first where they are
-        <> (if st.part == Purchases && not l.own && isJust v.comesFrom && at me v.money.accounts <= 0.0 then [ Tuple "welcome" welcomeCard ] else [])
+        <> (if st.part == Purchases && not l.own && May.greeted v me then [ Tuple "welcome" welcomeCard ] else [])
         <> (if admin && not l.own && me /= l.group && not (Array.elem adminHere st.knownAdmin) then [ Tuple "newAdmin" newAdminCard ] else [])
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
@@ -1084,11 +1084,11 @@ groupPage kept reader l =
   groupName =
     if admin then row
       [ field st "group-name" w.groups.nameForAll
-      , button st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
+      , keyed [ "group-name" ] st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
       ]
     else row
       [ field st ("name-" <> groupKey l.group) w.groups.name
-      , button st (NameMember (groupKey l.group)) w.members.save
+      , keyed [ "name-" <> groupKey l.group ] st (NameMember (groupKey l.group)) w.members.save
       ]
 
   calledCard = card w.called.title
@@ -1097,7 +1097,7 @@ groupPage kept reader l =
         Nothing -> note (w.called.letters (String.take 10 me))
     , row
         [ field st "own-name" w.called.name
-        , (if waits You then strong else button) st (SignName "own-name" _.done.called "callMe") w.called.save
+        , (if waits You then strongKeyed else keyed) [ "own-name" ] st (SignName "own-name" _.done.called "callMe") w.called.save
         ]
     , note w.called.proves
     ]
@@ -1159,7 +1159,7 @@ groupPage kept reader l =
   move = folded w.moved.moveTitle case st.moving of
     Nothing ->
       [ field st "move" w.moved.address
-      , row [ button st AskMove w.moved.propose ]
+      , row [ keyed [ "move" ] st AskMove w.moved.propose ]
       ]
     Just there ->
       [ note (w.moved.before there.url) ]
