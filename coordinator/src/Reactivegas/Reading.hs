@@ -54,7 +54,6 @@ import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Set qualified as Set
-import Numeric.Natural (Natural)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Group (
@@ -90,6 +89,7 @@ import KelGroups.Reading (
  )
 import KelGroups.Replay (ReplayError, lineOf)
 import Keri.Crypto.Digest (computeSaid)
+import Numeric.Natural (Natural)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), noMoney)

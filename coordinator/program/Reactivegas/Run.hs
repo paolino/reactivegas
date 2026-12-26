@@ -1725,9 +1725,6 @@ add folder h a who yes = do
 -- Money
 -- --------------------------------------------------------
 
-{- | An accepted pledge is changed by the buyer only: say that, rather than
-let the rules answer that one is no admin.
--}
 -- | Who is a member of the group as seen.
 roster :: Seen -> [Text]
 roster = Group.members . groupRoster . latest
@@ -1747,6 +1744,9 @@ still be accepted, refused or lowered.
 pledger :: Home -> Seen -> Text -> Text -> IO Text
 pledger h seen p = resolve h (nub (roster seen <> map fst (pledgedTo seen p)))
 
+{- | An accepted pledge is changed by the buyer only: say that, rather than
+let the rules answer that one is no admin.
+-}
 buyerOnly :: Actor -> Home -> Seen -> Text -> Text -> IO ()
 buyerOnly a h seen p u =
     case find ((== p) . purchaseId) (purchases (money seen)) of

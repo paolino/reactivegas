@@ -30,6 +30,7 @@ import Control.Monad (forM_)
 import Data.Aeson (Value)
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
+import Data.Either (fromLeft)
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
@@ -68,7 +69,7 @@ spec = describe "a group read by its members" $ do
 
     it "meets a group made with an earlier trial version with one sentence" $ do
         let old = Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
-        either id (const "read") (sees anna (put anna (Genesis old) nobody))
+        fromLeft "read" (sees anna (put anna (Genesis old) nobody))
             `shouldBe` "This group was made with an earlier trial version, and has to be started again."
 
     it "does not sign what the rules of the money refuse" $
