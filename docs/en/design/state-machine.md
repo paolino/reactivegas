@@ -534,7 +534,8 @@ an event is either one of the money or one of these.
   and does nothing else (`lean:Reactivegas.Supply.saying_only_says`).
 - Nobody writes another member's order (`lean:Reactivegas.Supply.order_is_ones_own`).
 - A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), stays as it was while that purchase is open
-  (`lean:Reactivegas.Supply.held_request_untouched`), is there again
+  (`lean:Reactivegas.Supply.held_request_untouched`), also when others are opened
+  (`lean:Reactivegas.Supply.held_request_survives_opening`), is there again
   as it was when the purchase is called off
   (`lean:Reactivegas.Supply.called_off_gives_it_back`), and is gone when it is paid
   (`lean:Reactivegas.Supply.paid_request_is_gone`). Its name is never used twice

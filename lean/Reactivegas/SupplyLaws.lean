@@ -931,11 +931,46 @@ theorem any_member_joins (view : GroupView) (s : State) (signer : Key) (name wis
     (step view s signer (.join name wish)).isSome = true := by
   simp [step, member, there, free, fits]
 
-/-- An offer is not used up: opening a purchase by it leaves it as good for the next. -/
-theorem offer_used_again (s : State) (buyer : Key) (c : CollId) (producer : Name)
-    (offer : Option Name) (producer' : Name) (offer' : Option Name) :
-    canOpen (opened s buyer c producer offer none) producer' offer' none
-      = canOpen s producer' offer' none := rfl
+/-- A purchase being opened, for another request or for none, leaves a request that is
+held as it was: still held by the purchase that has it. -/
+theorem held_request_survives_opening {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
+    {w w' : Buying.Buying} {c : CollId} {producer : Name} {offer request : Option Name}
+    (h : Buying.fold auth threshold signer view w (.openFrom c producer offer request) = .ok w')
+    {name : Name} {r : Request} (there : w.supply.request? name = some r)
+    (held : r.taken.isSome = true) : w'.supply.request? name = some r := by
+  simp only [Buying.fold] at h
+  split at h
+  · next can =>
+    split at h
+    · cases h
+      cases request with
+      | none => exact there
+      | some n =>
+        have apart : name ≠ n := by
+          rintro rfl
+          rw [held_request_not_picked w.supply producer offer there held] at can
+          cases can
+        simp only [opened, State.request?, State.onRequest] at there ⊢
+        exact (find_request w.supply.requests n name _ (by intro _; rfl) apart).trans there
+    · cases h
+  · cases h
+
+/-- An offer is not used up: a purchase opened by it, in answer to a request or not,
+leaves every offer as good for the next purchase as it was. -/
+theorem offer_used_again {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
+    {w w' : Buying.Buying} {c : CollId} {producer : Name} {offer request : Option Name}
+    (h : Buying.fold auth threshold signer view w (.openFrom c producer offer request) = .ok w')
+    (producer' : Name) (offer' : Option Name) :
+    w'.supply.offers = w.supply.offers
+      ∧ canOpen w'.supply producer' offer' none = canOpen w.supply producer' offer' none := by
+  simp only [Buying.fold] at h
+  split at h
+  · split at h
+    · cases h; cases request <;> exact ⟨rfl, rfl⟩
+    · cases h
+  · cases h
 
 /-- What a quantity costs is the exact sum with tax, to the nearest cent. -/
 theorem cost_is_nearest (good : Good) (quantity : Nat) (h : 0 < good.per) :
