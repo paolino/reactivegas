@@ -4,8 +4,13 @@ module Reactivegas.Groups
   ( Standing(..)
   , announced
   , moveKeys
+  , rank
+  , ranked
   , standing
+  , standings
   , sync
+  , taken
+  , untold
   ) where
 
 import Prelude
@@ -14,6 +19,8 @@ import Data.Argonaut.Core (Json, jsonEmptyObject, stringify)
 import Data.Argonaut.Encode ((:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
+import Data.Traversable (traverse)
+import Data.Tuple (Tuple(..), snd)
 import Data.Maybe (Maybe(..), maybe)
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
@@ -21,7 +28,7 @@ import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry, Home, Place)
 import Reactivegas.Home as Home
 import Reactivegas.Rules (Trouble, ask, randomHex)
-import Reactivegas.Server (announce, answered, history, signIn, wrongKeys)
+import Reactivegas.Server (Actor, announce, answered, history, signIn, wrongKeys)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 
 type Listed = { list :: String, time :: Number }
@@ -96,8 +103,7 @@ sync = go 5
       )
       >>>= \(change :: Json) -> do
         -- A server keeps few lists for people who take part in nothing
-        writer <- maybe (pure Nothing) (\e -> signIn home.secrets e <#> either (const Nothing) Just)
-          (Array.head (Home.here server home))
+        writer <- taken home.secrets (Home.here server home)
         map (map (const unit))
           (request (Browser.postAs (maybe "" _.session writer) "/lists" (stringify change)))
 
@@ -120,6 +126,41 @@ standing secrets entry =
     | t.error == "notAMember" = NotMember
     | t.error == wrongKeys.error && Home.unsent entry = Unsent
     | otherwise = Unknown t
+
+-- | How much is said of somebody: a member; an identity the server knows; one
+-- | it cannot be told about; one never sent.
+rank :: Standing -> Int
+rank = case _ of
+  Member -> 0
+  NotMember -> 1
+  Unknown _ -> 2
+  Unsent -> 3
+
+-- | Of several identities for one group, each with where it stands. A file does
+-- | not say which was never sent, so the server is asked of each.
+standings :: Array String -> Array Entry -> Aff (Array (Tuple Entry Standing))
+standings secrets = traverse \entry -> Tuple entry <$> standing secrets entry
+
+-- | The one most is said of first; among equals, the order they had.
+ranked :: Array (Tuple Entry Standing) -> Array (Tuple Entry Standing)
+ranked = Array.sortWith (rank <<< snd)
+
+-- | Where none of them is known to be a member, what kept it from telling. A
+-- | refused key is an answer.
+untold :: Array (Tuple Entry Standing) -> Maybe Trouble
+untold found =
+  if Array.any (snd >>> eq Member) found then Nothing
+  else Array.head (Array.mapMaybe (snd >>> trouble) found)
+  where
+  trouble = case _ of
+    Unknown t | t.error /= wrongKeys.error -> Just t
+    _ -> Nothing
+
+-- | The first of these identities that the server takes, signed in.
+taken :: Array String -> Array Entry -> Aff (Maybe Actor)
+taken secrets entries = case Array.uncons entries of
+  Nothing -> pure Nothing
+  Just { head, tail } -> signIn secrets head >>= either (const (taken secrets tail)) (pure <<< Just)
 
 -- | Send the first event of an identity, again if it was sent already, and
 -- | note that the server took it.

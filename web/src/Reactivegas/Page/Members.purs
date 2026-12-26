@@ -31,11 +31,11 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, inView, passOn, rename, sign)
+import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, inView, passOn, rename, settle, sign)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
-import Reactivegas.Words (Words)
+import Reactivegas.Words (Words, refused)
 
 -- | Who is in the group, and for an admin the way to add somebody.
 membersCard :: forall m. Card -> Html m
@@ -166,10 +166,12 @@ introduced
   -> { identity :: String, group :: String }
   -> H.HalogenM State Action () o m { shown :: Words -> String, name :: Maybe String }
 introduced text by = do
+  untold <- settle by.group
   st <- H.get
-  case Home.entryOf st.server by.group st.home of
-    Nothing -> pure (unchecked _.adding.notInThatGroup)
-    Just theirs ->
+  case untold, Home.entryOf st.server by.group st.home of
+    Just t, _ -> pure (unchecked \w -> refused w t)
+    Nothing, Nothing -> pure (unchecked _.adding.notInThatGroup)
+    Nothing, Just theirs ->
       liftAff (Server.signIn st.home.secrets theirs >>>= \actor -> map (map (Tuple actor)) (Server.see actor)) >>= case _ of
         Left _ -> pure (unchecked _.adding.notInThatGroup)
         Right (Tuple actor there) -> do

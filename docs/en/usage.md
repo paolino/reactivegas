@@ -816,9 +816,13 @@ it from its file.
 
 A computer or browser can end up holding two identifiers of yours for one group, as
 when one request never left it and you asked again elsewhere. The one that is a member
-is used. With none, the one the server was given is used, and the one that never
-reached it is not sent. If both are members, the commands say so: an admin can propose
-to take one out with `group remove`.
+is used. With none, the one the server knows is used, and the one that never reached it
+is not sent, also after both have travelled in a file or a copy.
+
+If both are members, the page and the commands say so. An admin can take one out with
+`group remove`. What is on an account goes to the common fund when its member is
+removed, so the admin first records it as given back, and then as received on the one
+that stays.
 
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the

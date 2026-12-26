@@ -46,6 +46,7 @@ module Reactivegas.Page.State
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Decode (class DecodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
@@ -398,30 +399,44 @@ lookForStandings :: forall o m. MonadAff m => Handler o m
 lookForStandings = do
   home <- reload
   server <- H.gets _.server
-  standings <- liftAff $ for (Home.here server home) \e -> Tuple e <$> Groups.standing home.secrets e
-  liftEffect (preferMembers server standings)
+  found <- liftAff (Groups.standings home.secrets (Home.here server home))
+  let
+    ofGroup group = Array.filter (\(Tuple e _) -> e.group == group) found
+    -- where it cannot be told whether one is a member, that is said
+    shown (Tuple e standing) = Tuple e.identity case Groups.untold (ofGroup e.group) of
+      Just t | Array.length (ofGroup e.group) > 1 -> Unknown t
+      _ -> standing
+  liftEffect $ for_ (Array.nub (map (\(Tuple e _) -> e.group) found)) \group -> takeFirst server group (ofGroup group)
   _ <- reload
-  H.modify_ _ { standings = Object.fromFoldable (map (\(Tuple e standing) -> Tuple e.identity standing) standings) }
+  H.modify_ _ { standings = Object.fromFoldable (map shown found) }
 
--- | Of several identities kept for a group, the one taken is a member of it,
--- | where one is.
-settle :: forall o m. MonadAff m => String -> Handler o m
+-- | Of several identities kept for a group, take the one the server says most
+-- | of. With no member among them, what kept it from telling.
+settle :: forall o m. MonadAff m => String -> H.HalogenM State Action () o m (Maybe Trouble)
 settle group = do
   home <- reload
   server <- H.gets _.server
   let theirs = Array.filter (\e -> e.group == group) (Home.here server home)
-  when (Array.length theirs > 1) do
-    standings <- liftAff $ for (Array.filter (not <<< Home.unsent) theirs) \e -> Tuple e <$> Groups.standing home.secrets e
-    liftEffect (preferMembers server standings)
+  if Array.length theirs < 2 then pure Nothing
+  else do
+    found <- liftAff (Groups.standings home.secrets theirs)
+    liftEffect (takeFirst server group found)
     void reload
+    pure (Groups.untold found)
 
--- | Where the identity taken for a group is not a member of it, and another is,
--- | take that one.
-preferMembers :: String -> Array (Tuple Entry Standing) -> Effect Unit
-preferMembers server standings = for_ standings \(Tuple entry standing) -> when (standing == Member) do
+-- | Where another identity of a group is said more of than the one taken for
+-- | it, take that one.
+takeFirst :: String -> String -> Array (Tuple Entry Standing) -> Effect Unit
+takeFirst server group found = do
   home <- Home.read
-  let taken = map _.identity (Home.entryOf server entry.group home)
-  unless (Array.any (\(Tuple o s) -> Just o.identity == taken && s == Member) standings) (Home.prefer entry)
+  let
+    taken = map _.identity (Home.entryOf server group home)
+    now = maybe (Groups.rank Unsent) (Groups.rank <<< snd) (Array.find (\(Tuple e _) -> Just e.identity == taken) found)
+  for_ (Array.head (Groups.ranked found)) \(Tuple best standing) -> when (Groups.rank standing < now) do
+    -- one the server knows has reached it, whatever was noted here
+    when (Groups.rank standing < Groups.rank (Unknown Server.wrongKeys)) $
+      Home.keep best { pending = map (_ { sent = true }) best.pending }
+    Home.prefer best { pending = map (_ { sent = true }) best.pending }
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
@@ -439,12 +454,17 @@ inView = do
 refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
   group <- H.gets _.group
-  for_ group settle
+  untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
   H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
   inView >>= case _ of
     Nothing -> arrived
+    -- it cannot be told whether one of them is a member: nothing is said of
+    -- another one
+    Just _ | Just t <- untold -> do
+      H.modify_ _ { outside = false }
+      failed t
     Just entry -> do
       home <- H.gets _.home
       first <- liftAff (Server.signIn home.secrets entry)
@@ -504,10 +524,17 @@ notice thorough = do
 arrived :: forall o m. MonadAff m => Handler o m
 arrived = do
   st <- H.get
-  case st.group >>= \g -> Array.find (\e -> e.group == g) st.home.entries of
+  let theirs = map (_ { server = st.server }) (Array.filter (\e -> st.group == Just e.group) st.home.entries)
+  -- of several kept for other addresses, the one this server says most of
+  found <-
+    if Array.length theirs < 2 then pure []
+    else liftAff (Groups.standings st.home.secrets theirs)
+  case map (\(Tuple e _) -> e) (Array.head (Groups.ranked found)) <|> Array.head theirs of
     Nothing -> H.modify_ _ { loaded = Nothing, outside = false }
-    Just entry -> do
-      let here = entry { server = st.server }
+    Just _ | Just t <- Groups.untold found -> do
+      H.modify_ _ { loaded = Nothing, outside = false }
+      failed t
+    Just here -> do
       liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= case _ of
         Right l -> do
           liftEffect (Home.keep here)

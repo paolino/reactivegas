@@ -836,10 +836,14 @@ responsabili l'hanno appena spostato lì: fallo ripartire dal suo file.
 
 Un computer o un browser può trovarsi con due tuoi identificativi per lo stesso
 gruppo, per esempio quando una richiesta non ne è mai uscita e l'hai rifatta altrove.
-Si usa quello che è membro. Se non lo è nessuno, si usa quello che il server ha
-ricevuto, e quello che non ci è mai arrivato non viene mandato. Se sono membri tutti e
-due, i comandi lo dicono: un responsabile può proporre di toglierne uno con
-`group remove`.
+Si usa quello che è membro. Se non lo è nessuno, si usa quello che il server conosce,
+e quello che non ci è mai arrivato non viene mandato, anche dopo che tutti e due sono
+passati per un file o per una copia.
+
+Se sono membri tutti e due, la pagina e i comandi lo dicono. Un responsabile può
+toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune
+quando il suo membro viene tolto, quindi il responsabile prima lo registra come
+restituito, e poi come ricevuto su quello che resta.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un

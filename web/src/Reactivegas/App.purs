@@ -4,7 +4,6 @@ module Reactivegas.App (app) where
 import Prelude
 
 import Control.Alt ((<|>))
-import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
@@ -256,17 +255,19 @@ askToJoin = do
   if gid == "" then complain _.problem.groupNeeded
   else do
     synced
-    settle gid
-    when (introduce /= "") (settle introduce)
+    untold <- settle gid
+    unknown <- if introduce == "" then pure Nothing else settle introduce
     home <- reload
     -- an identity for this group is the one, also if the group was elsewhere
     -- when it was made
     let
       kept = Array.filter (\e -> e.group == gid) home.entries
       there = (_ { server = st.server }) <$> (Array.find (not <<< Home.unsent) kept <|> Array.head kept)
-    made <- case Home.entryOf st.server gid home <|> there of
-      Just entry -> pure (Right entry)
-      Nothing -> do
+    made <- case untold <|> unknown, Home.entryOf st.server gid home <|> there of
+      -- another one is not asked with where one of them may be in already
+      Just t, _ -> pure (Left t)
+      Nothing, Just entry -> pure (Right entry)
+      Nothing, Nothing -> do
         tag <- liftEffect randomHex
         nonce <- liftEffect randomHex
         r <- liftAff (asking st.server home gid tag nonce introduce)
@@ -328,7 +329,9 @@ askToJoin = do
 -- | Write again the request of an identity that came here without it, and pass
 -- | it on to an admin. No second identity is made.
 askAgain :: forall o m. MonadAff m => Handler o m
-askAgain = working $ inView >>= traverse_ writeAgain
+askAgain = working $ H.gets _.group >>= traverse_ \group -> settle group >>= case _ of
+  Just t -> failed t
+  Nothing -> inView >>= traverse_ writeAgain
 
 -- | From the history the server keeps of it; where the server has none, from
 -- | the identity itself, which takes its place again; where neither can be
@@ -491,6 +494,7 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
         ]
       else
         [ slot (if st.unanswered && isJust st.group then [ note w.problem.unanswered ] else [])
+        , slot (twiceNote st)
         , slot case st.group of
             Nothing -> entrance st
             Just g -> groupView st g
@@ -510,6 +514,17 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   -- and who opened the request of somebody else is not invited by it
   asker = askerCard st { members: [], admin: false }
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
+
+-- | Who is a member of the group in view under two identifiers is told, with
+-- | what a removal does.
+twiceNote :: forall m. State -> Array (Html m)
+twiceNote st = case map (String.take 10 <<< _.identity) members of
+  [ one, other ] -> [ note (st.words.group.twice one other) ]
+  _ -> []
+  where
+  members = Array.filter
+    (\e -> st.group == Just e.group && Object.lookup e.identity st.standings == Just Member)
+    (Home.here st.server st.home)
 
 -- | The languages, the one in use chosen.
 language :: forall m. State -> Html m

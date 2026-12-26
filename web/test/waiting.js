@@ -8,7 +8,7 @@
 // page of a browser that has opened the server's address.
 async (page, flood, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, create, ask, add, admitted, close } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -47,6 +47,11 @@ async (page, flood, people, T) => {
     await card(w, title).getByRole("button", { name: T.groups.askAgain, exact: true }).click({ timeout: 3000 });
     await idle(w);
   };
+  // the browser's own words for the requests cut or refused here
+  const forget = (who) => {
+    for (let i = problems.length - 1; i >= 0; i--)
+      if (problems[i].startsWith(who) && /net::ERR_FAILED|status of 429/.test(problems[i])) problems.splice(i, 1);
+  };
   const places = (w) => w.p.evaluate((group) => Object.keys(localStorage)
     .filter((k) => k.startsWith("group:") && JSON.parse(localStorage[k]).entry.group === group).length, anna.id);
   const failed = [];
@@ -82,9 +87,7 @@ async (page, flood, people, T) => {
   await press(hana, T.invite.invited, T.invite.ask);
   await card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true }).waitFor();
   await hana.p.unroute("**/kel", cutting);
-  // the browser's own word for the request cut here
-  const cut = problems.findIndex((p) => p.startsWith("hana: ") && p.includes("net::ERR_FAILED"));
-  if (cut >= 0) problems.splice(cut, 1);
+  forget("hana: ");
   const hanas = await ask(onPhone, link);
   const sendIt = () => card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true });
   await must("with a request that waits, the one that never left is offered", async () => {
@@ -92,6 +95,16 @@ async (page, flood, people, T) => {
     check((await sendIt().count()) === 0, "offered to send it");
     check((await card(hana, T.account.outside).locator("code").last().innerText()) === onPhone.id, "another identity");
   });
+  // Saved on the computer, which holds both: on a laptop the one the server
+  // knows is the one, also where the file puts the other first
+  const laptop = await restore("hana's laptop", await save(hana));
+  await must("from a file, the identity never sent is taken for the one that waits", async () => {
+    const waits = card(laptop, T.account.outside).locator("code").last();
+    await waits.waitFor({ timeout: 3000 });
+    check((await waits.innerText()) === onPhone.id, "another identity");
+    check((await card(laptop, T.moved.notHereTitle).count()) === 0, "told that the server has no trace");
+  });
+  const field = (w, name, value) => card(w, T.identity.title).locator(`input[name=${name}]`).fill(value);
   await add(anna, hanas, T.adding.noIntroduction);
   await must("who is a member under one identity is sent a second request", async () => {
     await again(hana);
@@ -105,6 +118,64 @@ async (page, flood, people, T) => {
     await press(hana, T.group.leaveTitle, T.group.another);
     const listed = card(hana, T.groups.title).getByRole("button", { name: T.entrance.open, exact: true });
     check((await listed.count()) === 1, "the group is listed more than once");
+  });
+
+  // there, a copy is left and the key replaced as the identity that is in: the
+  // one never sent is no group left behind
+  await must("on the laptop, a copy or a new key is refused for the identity never sent", async () => {
+    const signed = [];
+    laptop.p.on("request", (r) => {
+      if (r.method() === "POST" && r.url().endsWith("/lists")) signed.push(Boolean(r.headers().authorization));
+    });
+    await again(laptop);
+    await card(laptop, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    const locked = async () => {
+      await field(laptop, "identity-name", "hana " + T.code);
+      await field(laptop, "identity-password", password);
+      await field(laptop, "identity-again", password);
+    };
+    await locked();
+    await press(laptop, T.identity.title, T.identity.leaveCopy);
+    await said(laptop, T.done.copyLeft);
+    await locked();
+    await press(laptop, T.identity.title, T.identity.replace);
+    await said(laptop, T.done.keyReplaced);
+    check(signed.length > 0 && signed.every(Boolean), "the list was written as nobody: " + signed);
+  });
+
+  // Two requests that both reached the server: a phone that did not get the
+  // list asked on its own
+  const ivo = await person("ivo");
+  const ivosPhone = await restore("ivo's phone", await save(ivo));
+  ivo.request = await ask(ivo, link);
+  const listless = (route) => (route.request().method() === "GET" ? route.abort() : route.fallback());
+  await ivosPhone.p.route("**/lists/**", listless);
+  const ivos = await ask(ivosPhone, link);
+  await ivosPhone.p.unroute("**/lists/**", listless);
+  forget("ivo's phone: ");
+  await again(ivosPhone);
+  await add(anna, ivos, T.adding.noIntroduction);
+  const busy = (route) =>
+    (route.request().postData() ?? "").includes(ivosPhone.id) ? route.fulfill({ status: 429, body: "" }) : route.fallback();
+  await ivo.p.route("**/sessions", busy);
+  await must("a busy server is taken for not being a member yet", async () => {
+    await again(ivo);
+    await ivo.p.getByRole("alert").getByText(T.refusals.status429).waitFor({ timeout: 3000 });
+    check((await card(ivo, T.invite.waiting).count()) === 0, "a request is shown as waiting");
+    check((await card(ivo, T.account.outside).count()) === 0, "told that no admin has added them");
+    await press(ivo, T.group.title, T.group.another);
+    const row = card(ivo, T.groups.title);
+    check((await row.getByText(T.groups.notMember).count()) === 0, "listed as not a member");
+  });
+  await ivo.p.unroute("**/sessions", busy);
+  forget("ivo: ");
+  await add(anna, ivo.request, T.adding.noIntroduction);
+  await must("who is in twice is not told so, nor what a removal does", async () => {
+    await follow(ivo, link);
+    await card(ivo, T.members.title).waitFor({ timeout: 3000 });
+    const shown = await ivo.p.locator("main").innerText();
+    const [one, other] = [ivo.id, ivosPhone.id].map((id) => id.slice(0, 10));
+    check(shown.includes(T.group.twice(one)(other)) || shown.includes(T.group.twice(other)(one)), "not said");
   });
 
   await flood(anna.id);

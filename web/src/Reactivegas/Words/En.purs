@@ -366,6 +366,7 @@ en =
       , copyIdentifier: "Copy the identifier"
       , readAgain: "Read again"
       , another: "Another group"
+      , twice: \one other -> "You are in this group twice, as " <> one <> " and as " <> other <> ". An admin can propose to remove one, and what is on that account then goes to the common fund: first record it as given back, and then as received on the one that stays."
       , leave: "Leave the group"
       , leaveTitle: "You in this group"
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."

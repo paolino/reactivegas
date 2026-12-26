@@ -393,6 +393,7 @@ type Words =
       , copyIdentifier :: String
       , readAgain :: String
       , another :: String
+      , twice :: String -> String -> String
       , leave :: String
       , leaveTitle :: String
       , leaving :: String -> String
