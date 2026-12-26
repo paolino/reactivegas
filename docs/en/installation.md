@@ -12,7 +12,7 @@ Take the archive of the [latest release](https://github.com/paolino/reactivegas/
 unpack it anywhere and run the program inside:
 
 ```console
-$ tar -xzf reactivegas-<version>-linux-x86_64.tar.gz
+$ tar -xzf reactivegas-v<version>-linux-x86_64.tar.gz
 $ ./reactivegas/bin/reactivegas --version
 ```
 
@@ -55,7 +55,7 @@ failure. These steps are for a Linux computer with systemd, a name that leads to
 it (`gas.example.org` below) and the archive unpacked into `/opt`:
 
 ```console
-$ sudo tar -xzf reactivegas-<version>-linux-x86_64.tar.gz -C /opt
+$ sudo tar -xzf reactivegas-v<version>-linux-x86_64.tar.gz -C /opt
 $ sudo useradd --system reactivegas
 $ sudo mkdir -p /var/lib/reactivegas /var/backups/reactivegas
 $ sudo chown reactivegas: /var/lib/reactivegas /var/backups/reactivegas
@@ -105,8 +105,9 @@ itself.
 
 ## Let others reach it
 
-Put a web server with a certificate in front. This is the whole of it for nginx.
-First get the certificate:
+Put a web server with a certificate in front. This is the whole of it for nginx,
+with nginx and certbot installed (on Debian or Ubuntu:
+`sudo apt install nginx certbot python3-certbot-nginx`). First get the certificate:
 
 ```console
 $ sudo certbot certonly --nginx -d gas.example.org --deploy-hook "systemctl reload nginx"
@@ -288,7 +289,7 @@ the group shows what you expect.
     ```console
     $ sudo systemctl stop reactivegas
     $ sudo mv /opt/reactivegas /opt/reactivegas.old
-    $ sudo tar -xzf reactivegas-<version>-linux-x86_64.tar.gz -C /opt
+    $ sudo tar -xzf reactivegas-v<version>-linux-x86_64.tar.gz -C /opt
     $ sudo systemctl start reactivegas
     $ sudo journalctl -u reactivegas -n 5
     ```

@@ -23,7 +23,7 @@ On Linux (x86-64), with nothing to install, take the archive from the
 [latest release](https://github.com/paolino/reactivegas/releases) and run:
 
 ```console
-$ tar -xzf reactivegas-<version>-linux-x86_64.tar.gz
+$ tar -xzf reactivegas-v<version>-linux-x86_64.tar.gz
 $ ./reactivegas/bin/reactivegas serve --port 8080 --data group.db
 ```
 

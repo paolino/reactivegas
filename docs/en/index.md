@@ -51,6 +51,7 @@ refused, not shown.
 | buyer | referente | the admin who opened a purchase |
 | account | conto | what the group owes you |
 | pledge | impegno | part of your account set aside for a purchase |
+| collecting pledges | raccolta | the time when a purchase takes pledges |
 | common fund | cassa comune | money of the group as a whole |
 | proposal | proposta | a change that the admins must approve |
 
