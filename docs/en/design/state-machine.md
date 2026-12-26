@@ -8,59 +8,19 @@ manages a group's money, its purchases and its votes, and the way it sits on
 kelgroups membership. It is derived from the Lean sources under
 [`lean/`](https://github.com/paolino/reactivegas/tree/master/lean) and rewritten
 when they change. Every statement that names a Lean declaration is a citation,
-and the hosted build resolves each one against the built library (next section).
+and the hosted build resolves each one against the built library
+([How to cite this page](#how-to-cite-this-page)).
 
 The substrate (membership, the interpretation of an admitted chain, the vote
 machine) has its own page,
 [the group substrate and vote machine](kelgroups-vote-machine.md). This page
 covers what the economic machine adds to it.
 
-## How to cite this page
-
-**Citation.** A citation is a code span made of the prefix lean: and the full
-name of a declaration of the Lean library, for example `lean:KelGroups.GroupView`.
-Some names have no namespace: the economic payload is `lean:State`, its event
-vocabulary is `lean:Event`, and the transition is `lean:step`. The sealed production
-root is `lean:Reactivegas.apply`. Cite by name; a line number is never a citation.
-
-**What resolves.** `scripts/design-citations/check` imports every Lean module it
-finds under `lean/` and asks the resulting Lean environment. A name resolves when
-it is a declaration an author wrote in those modules, or in a module of the pinned
-kelgroups membership model (the Sovereign modules) that they import: private
-declarations, compiler-internal names, recursors and the eliminators Lean
-derives for every inductive type do not count. Run it with `just design-citations`
-after `just lean`; the hosted build runs it right after the Lean build.
-
-**When a code span names a declaration.** Every code span that does not start
-with the prefix is read as code, and a declaration it names must be cited instead.
-The rule: take the identifier tokens of the span (each maximal run of identifier
-characters and dots, and each dot-separated component of such a run); a token
-names a declaration when it equals a trailing run of the components of some
-declaration's name. The span is then refused, wherever the token sits: alone,
-inside an expression, or after a variable and a dot. A bare field name or a bare
-function name in code font is therefore refused, and is cited with its full name
-instead, for example `lean:State.conti`. Lean decides, from the environment; no list is
-kept. A word that happens to be a declaration name is written in plain text when
-it is meant as a word.
-
-**What the check refuses.** An unresolved citation; a code span that names a
-declaration without the prefix; the prefix followed by a name outside a code
-span; a fenced block tagged lean; a record that carries no citation; and a Lean
-library that cannot be imported (not built, or a module missing). Each refusal
-names the file, the line and the span, and the exit status is non-zero. Fenced
-blocks of other kinds are not scanned and hold no declaration names.
-
-**Controls.** `just design-citations-controls` builds each refusal from the record
-itself in a throwaway copy (an unbuilt Lean tree, a renamed citation, a citation
-written once more without the prefix, a record with no citation, a directory
-with no page) and requires the checker to be red for that reason and green on
-the real pages. The hosted build runs it beside the check.
-
 **Law and finite witness.** A claim here rests on one of two kinds of Lean
 statement and says which. A **law** is a theorem quantified over every state and
 event it names. A **finite witness** is a definition evaluated to `true` on a
 fixed exhibit, or an elaboration-time check; it shows that one case behaves as
-described and says nothing about any other. The tables below mark each row.
+described and says nothing about any other.
 Nothing on this page claims the model complete: what a theorem does not state is
 not claimed.
 
@@ -95,10 +55,10 @@ of both lists (`lean:escrowOf`), and across all collections `lean:escrowSum`.
 
 **Balance facts.**
 
-- A zero balance for an absent key is what `lean:bal` returns. A deposit of zero
-  that is accepted stores an entry at zero: `lean:bump` appends an entry when the
-  key is absent. `lean:Reactivegas.absorbConto` is a bump, not an erase, so a departed member's
-  entry survives at zero. Adding a member creates no entry at all.
+- A zero balance for an absent key is what `lean:bal` returns.
+  `lean:Reactivegas.absorbConto` is a bump, not an erase, so a departed member's
+  entry survives at zero: `lean:bump` appends an entry when the key is absent.
+  Adding a member creates no entry at all.
 - The common fund is the `lean:State.conti` balance at the reserved key `lean:comuneId`
   (`lean:comuneBal`). It is never a field of `lean:State`. The empty
   payload `lean:State.empty` has no accounts, no collections, no questions.
@@ -141,15 +101,16 @@ those.
 
 **Where they are met.** An identity is the digest of its own inception, 44
 characters; the fund's key is the word comune. In kelgroups at the pinned
-revision, the function host of `lib/KelGroups/Kel.hs` (lines 197-202) refuses an
-inception whose digest is not its own or whose prefix is not that digest;
-replaying stored logs goes through the same function; and admission takes a
-signer only if hosted, and an added identity only if made for the group. What the
-coordinator ([#67](https://github.com/paolino/reactivegas/issues/67)) still has
-to check: that it uses the identity from the admitted chain, unchanged, as the
-account key, never a display name, and that it keeps the fund's key a string no
-digest can equal. Signatures and the links of the logs are kelgroups' checks,
-which the coordinator gets by admitting through kelgroups.
+revision, the function host of `lib/KelGroups/Kel.hs` refuses an inception whose
+digest is not its own or whose prefix is not that digest; replaying stored logs
+goes through the same function; and admission takes a signer only if hosted, and
+an added identity only if made for the group. The released program uses the
+identifier from the admitted chain, unchanged, as the account key, never a
+display name, and keeps the common fund at the key comune, which no digest can
+equal
+([Money.hs](https://github.com/paolino/reactivegas/blob/master/coordinator/src/Reactivegas/Money.hs)).
+Signatures and the links of the logs are kelgroups' checks, which the program
+gets by admitting through kelgroups.
 
 ## Events
 
@@ -204,21 +165,22 @@ the chain and counts for nothing
 
 A member who writes with the program does not send what the rules refuse:
 `lean:Reactivegas.written` is the production step kept only when the action
-counts. The stored histories, the corpora and the simulator's driver take their
-steps that way, all but one history made to show what is recorded and counts for
+counts. The stored histories, the integrated and vote corpora and the simulator's
+driver take their steps that way, all but one history made to show what is recorded and counts for
 nothing ([MoneyRecorded.lean](https://github.com/paolino/reactivegas/blob/master/lean/MoneyRecorded.lean)).
 
-The guards of `lean:step`, per event (a responsabile is a member holding an admin
-role, `lean:isResponsabile`):
+The guards of `lean:step`, per event. A responsabile is an admin who has not
+gone silent (`lean:isResponsabile`); what money and cash an admin holds follows
+the role, silent or not.
 
 | event | signer and guard |
 | --- | --- |
 | `lean:AppEvent.openPurchase` | a responsabile; the collection id is not in use (`lean:Reactivegas.step_open_inv`) |
 | `lean:AppEvent.grantPermission` | the collection exists; a responsabile (`lean:step_grant_inv`); at the root also an unspent positive authorization for it |
 | `lean:AppEvent.denyPermission` | the collection exists; a responsabile (`lean:step_deny_inv`); at the root a responsabile and an unspent negative authorization for it |
-| `lean:AppEvent.deposit` | a responsabile; the user is a member other than the signer; amount at least zero (`lean:Reactivegas.step_deposit_inv`) |
-| `lean:AppEvent.withdraw` | a responsabile; the user is a member other than the signer; the user's balance covers it; not stalled (`lean:Reactivegas.step_withdraw_inv`) |
-| `lean:AppEvent.transferCassa` | a responsabile; cash comes from a different responsabile; amount above zero (`lean:Reactivegas.step_transferCassa_inv`) |
+| `lean:AppEvent.deposit` | a responsabile; the user is a member other than the signer; amount above zero (`lean:Reactivegas.step_deposit_inv`) |
+| `lean:AppEvent.withdraw` | a responsabile; the user is a member other than the signer; amount above zero; the user's balance covers it; not stalled (`lean:Reactivegas.step_withdraw_inv`) |
+| `lean:AppEvent.transferCassa` | a responsabile; cash comes from a different admin, silent or not; amount above zero (`lean:Reactivegas.step_transferCassa_inv`) |
 | `lean:AppEvent.donate` | a responsabile; amount above zero (`lean:Reactivegas.step_donate_inv`) |
 | `lean:AppEvent.backdonate` | a responsabile; share above zero; the common fund covers share times member count; the veto callback agrees (`lean:Reactivegas.step_backdonate_inv`); at the root also an unspent positive authorization for exactly that share |
 | `lean:AppEvent.pledge` | **the pledging member** (the signer is the user); the user is a member without a pledge in this collection; amount above zero; balance covers it; not stalled (`lean:step_pledge_inv`, `lean:pledge_signed_by_owner`) |
@@ -315,7 +277,9 @@ economic effect only from a closed vote.
    `lean:EconomicTarget.permission` fixes a collection identity;
    `lean:EconomicTarget.backdonation` fixes the per-member share itself. `lean:Reactivegas.bindable`
    requires a fresh question id (neither open nor ever closed) and, for permission,
-   a present collection; for backdonation, a share above zero.
+   a present collection; for backdonation, a share above zero. The question must
+   be one put to the admins together: one addressed to a single person cannot be
+   bound.
 2. When a bound question closes, by a ballot or by the consequences of a
    membership change, `lean:Reactivegas.syncAuth` mints one
    `lean:LiveAuth` carrying the record's question id, its verdict and the bound target.
@@ -371,7 +335,8 @@ the same module whose names end in caught).
 
 **Two refusals.** A renounce by a responsabile who is not the proposer
 (`lean:KelGroups.Vote.VoteError.notProposer`) and a ballot on a permission question by a
-responsabile who is not its named designee (`lean:KelGroups.Vote.VoteError.notDesignee`)
+responsabile who is not its named designee (`lean:KelGroups.Vote.VoteError.notDesignee`; a
+permission question is one addressed to a single person, never one bound to money)
 are refused by `lean:KelGroups.Vote.validateVoteEvent`, in the order not-responsabile,
 question-not-found, then identity. A refused vote event is inert: the state-returning vote step gives back the
 payload it was handed (`lean:KelGroups.Vote.inadmissible_is_noop`, law), the checked
@@ -480,8 +445,8 @@ neighbours in the library build.
 **Executed witnesses of the membership contract.**
 `lean/Reactivegas/ContractTests.lean` runs one scenario per rule of membership
 through `lean:Reactivegas.written`, from the empty chain: removal, grant and
-revocation, leave, the last-admin guard, addition, a refused application event,
-the three losses under a negative fund, the refusals that stay until a donation
+revocation, leave, the last-admin guard, addition, silence, the group's
+threshold, a refused application event, the three losses under a negative fund, the refusals that stay until a donation
 cures the fund, and the naming premise. They are checked at elaboration time and
 are finite witnesses, not laws.
 
@@ -528,8 +493,10 @@ an event is either one of the money or one of these.
   and enough yes always move it (`lean:Reactivegas.Supply.enough_yes_moves`). Any member
   may propose and vote (`lean:Reactivegas.Supply.any_member_proposes`,
   `lean:Reactivegas.Supply.any_member_votes`), and being an admin weighs nothing
-  (`lean:Reactivegas.Supply.admins_have_no_more_say`). A vote ends when as many have voted
-  as count, a tie too (`lean:Reactivegas.Supply.everybody_voted_ends`).
+  (`lean:Reactivegas.Supply.admins_have_no_more_say`). A vote ends once more than
+  half of those who count have said yes, or half have said no
+  (`lean:Reactivegas.Supply.judge`), so at the latest when all of them have voted
+  (`lean:Reactivegas.Supply.everybody_voted_ends`).
 - Any member may write an offer, ask for something, join a request or say what they think
   (`lean:Reactivegas.Supply.any_member_offers`, `lean:Reactivegas.Supply.any_member_asks`,
   `lean:Reactivegas.Supply.any_member_joins`, `lean:Reactivegas.Supply.any_member_says`).
@@ -581,8 +548,6 @@ absent:
 - **What arrived**, and prices that change with the quantity (previous section).
 - **A bridge from a validated trace to `lean:Reach`** (see "Finite-history
   validation").
-- **A coordinator.** The model takes admitted actions and a naming; what the
-  coordinator must check is listed under "Naming, and the common fund".
 
 ## Verifying
 
@@ -591,3 +556,44 @@ just lean                      # lake build, axiom, mirror and coverage checks
 just design-citations          # every citation here resolves, none is missing
 just design-citations-controls # the check is red for each defect it names
 ```
+
+## How to cite this page
+
+**Citation.** A citation is a code span made of the prefix lean: and the full
+name of a declaration of the Lean library, for example `lean:KelGroups.GroupView`.
+Some names have no namespace: the economic payload is `lean:State`, its event
+vocabulary is `lean:Event`, and the transition is `lean:step`. The sealed production
+root is `lean:Reactivegas.apply`. Cite by name; a line number is never a citation.
+
+**What resolves.** `scripts/design-citations/check` imports every Lean module it
+finds under `lean/` and asks the resulting Lean environment. A name resolves when
+it is a declaration an author wrote in those modules, or in a module of the pinned
+kelgroups membership model (the Sovereign modules) that they import: private
+declarations, compiler-internal names, recursors and the eliminators Lean
+derives for every inductive type do not count. Run it with `just design-citations`
+after `just lean`; the hosted build runs it right after the Lean build.
+
+**When a code span names a declaration.** Every code span that does not start
+with the prefix is read as code, and a declaration it names must be cited instead.
+The rule: take the identifier tokens of the span (each maximal run of identifier
+characters and dots, and each dot-separated component of such a run); a token
+names a declaration when it equals a trailing run of the components of some
+declaration's name. The span is then refused, wherever the token sits: alone,
+inside an expression, or after a variable and a dot. A bare field name or a bare
+function name in code font is therefore refused, and is cited with its full name
+instead, for example `lean:State.conti`. Lean decides, from the environment; no list is
+kept. A word that happens to be a declaration name is written in plain text when
+it is meant as a word.
+
+**What the check refuses.** An unresolved citation; a code span that names a
+declaration without the prefix; the prefix followed by a name outside a code
+span; a fenced block tagged lean; a record that carries no citation; and a Lean
+library that cannot be imported (not built, or a module missing). Each refusal
+names the file, the line and the span, and the exit status is non-zero. Fenced
+blocks of other kinds are not scanned and hold no declaration names.
+
+**Controls.** `just design-citations-controls` builds each refusal from the record
+itself in a throwaway copy (an unbuilt Lean tree, a renamed citation, a citation
+written once more without the prefix, a record with no citation, a directory
+with no page) and requires the checker to be red for that reason and green on
+the real pages. The hosted build runs it beside the check.
