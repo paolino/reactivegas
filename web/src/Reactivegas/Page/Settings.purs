@@ -36,7 +36,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Settings, View)
-import Reactivegas.Page.Html (Html, card, cls, folded, note, slot, strong)
+import Reactivegas.Page.Html (Html, card, cls, folded, note, slot, strongKeyed)
 import Reactivegas.Page.State (Action(..), Periods, State)
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
@@ -350,7 +350,7 @@ rulesCard st v may = card w.rules.title $
     [ slot if moved then [ note w.changed.rules ] else []
     , slot case proposed of
         Just c | proposed /= here.current || moved ->
-          [ strong st (ProposeRules (Still.rules (fromMaybe v.rules.config here.current)) (proposal c)) w.rules.propose ]
+          [ strongKeyed [ "silence", "wait" ] st (ProposeRules (Still.rules (fromMaybe v.rules.config here.current)) (proposal c)) w.rules.propose ]
         _ -> []
     -- below the button, as when a group is started
     , electionTime st here

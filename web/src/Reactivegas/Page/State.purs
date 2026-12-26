@@ -185,8 +185,9 @@ type Adding =
 -- | The group's name and who invites, as the invitation said them, their
 -- | identifier until the group has been opened, and the name the person wrote
 -- | when they asked to be added.
--- | `passed` is whether the request left this browser, by a message or a copy.
-type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String, passed :: Maybe Boolean }
+-- | `passed` is whether a share menu took the request; `copied`, whether it was
+-- | copied, which sends nothing.
+type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String, passed :: Maybe Boolean, copied :: Maybe Boolean }
 
 -- | Cash about to be recorded past what the admin who hands it over holds.
 type Overdrawn = { from :: String, amount :: Number, held :: Number }
@@ -377,20 +378,22 @@ copy what text = do
 type Handler o m = H.HalogenM State Action () o m Unit
 
 -- | Pass on a link of this page, with these words before it, and say how it
--- | left, and whether it did. To be done straight from a press: browsers give
+-- | left, if it did. To be done straight from a press: browsers give
 -- | their share menu and their clipboard only then.
-passOn :: forall o m. MonadAff m => String -> (String -> String) -> H.HalogenM State Action () o m Boolean
+passOn :: forall o m. MonadAff m => String -> (String -> String) -> H.HalogenM State Action () o m Invitation.Shared
 passOn text link = do
   address <- liftEffect Browser.pageAddress
   let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
   H.modify_ _ { shown = Nothing }
-  liftAff (Invitation.share text url) >>= case _ of
-    SentByMenu -> note _.invite.sent $> true
-    MenuClosed -> pure false
-    Copied -> note _.invite.copied $> true
+  how <- liftAff (Invitation.share text url)
+  case how of
+    SentByMenu -> note _.invite.sent
+    MenuClosed -> pure unit
+    Copied -> note _.invite.copied
     ToSelect -> do
       H.modify_ _ { shown = Just url }
-      note _.invite.select $> false
+      note _.invite.select
+  pure how
 
 -- | Read the group again, then do this on it.
 fresh :: forall o m. MonadAff m => (Loaded -> Handler o m) -> Handler o m

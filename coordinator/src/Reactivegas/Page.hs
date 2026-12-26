@@ -651,7 +651,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
                , "supply" .= encodeSupply supply
-               , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll poll | p <- producers supply, Just poll <- [producerPoll p]]
+               , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll (producerName p) poll | p <- producers supply, Just poll <- [producerPoll p]]
                , "wished" .= wished reader supply m steps
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
@@ -679,10 +679,24 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
   where
     past = Movements.historyFrom steps
     askedOfOpen = [(p, a) | p <- purchases m, Just a <- [asked (fixed past) supply p]]
-    openPoll poll =
+    -- the action that opened the vote now open on each producer: the latest
+    -- that proposed it
+    openings =
+        Map.fromList
+            [ (n, digest)
+            | step@Walk.Step{Walk.signedAs = Just digest} <- steps
+            , Walk.Arranged _ event <- [Walk.what step]
+            , Just n <- [proposed event]
+            ]
+    proposed = \case
+        Supply.ProposeProducer n _ -> Just n
+        Supply.ProposeChange n -> Just n
+        _ -> Nothing
+    openPoll name poll =
         let who = counted (viewOf g) poll
          in object
-                [ "missing" .= max 0 (needed (viewOf g) poll - length (pollYes poll))
+                [ "opened" .= Map.findWithDefault "" name openings
+                , "missing" .= max 0 (needed (viewOf g) poll - length (pollYes poll))
                 , "toVote" .= filter (`notElem` pollYes poll <> pollNo poll) who
                 ]
     short Lacking{missing, toVote, uncounted, silentCounted, shortfall} =

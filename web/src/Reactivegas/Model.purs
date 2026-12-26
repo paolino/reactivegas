@@ -57,6 +57,7 @@ module Reactivegas.Model
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json)
 import Data.Array as Array
 import Data.Int (floor, toNumber)
@@ -279,7 +280,7 @@ type View =
   -- | How the latest vote on a producer ended, with none open since
   , endings :: Array { producer :: String, listed :: Boolean, carried :: Boolean, yes :: Int, no :: Int }
   -- | What each open vote on a producer lacks, by the producer
-  , producerVotes :: Object { missing :: Int, toVote :: Array String }
+  , producerVotes :: Object { opened :: String, missing :: Int, toVote :: Array String }
   -- | By the purchase: what the reader wrote in its request and has not ordered
   , wished :: Object { lines :: Array Line, cost :: Number }
   , money ::
@@ -317,15 +318,17 @@ showAmount cents = sign <> show whole <> "." <> pad rest
   rest = size `mod` 100
   pad n = if n < 10 then "0" <> show n else show n
 
--- | "12", "12.5" or "12,50" as cents; anything else is nothing.
+-- | "12", "12.5" or "12,50" as cents, with the sign of the money before or
+-- | after it if one likes; anything else is nothing.
 readAmount :: String -> Maybe Number
-readAmount text = case String.split (String.Pattern ".") (dotted (String.trim (unsigned text))) of
+readAmount text = case String.split (String.Pattern ".") (dotted (unsigned (String.trim text))) of
   [ whole ] -> cents whole "0"
   [ whole, part ] | String.length part <= 2 -> cents whole part
   _ -> Nothing
   where
   dotted = String.replace (String.Pattern ",") (String.Replacement ".")
-  unsigned = String.replace (String.Pattern "€") (String.Replacement "")
+  euro = String.Pattern "€"
+  unsigned s = maybe s String.trim (String.stripPrefix euro s <|> String.stripSuffix euro s)
   digits s = s /= "" && Array.all (_ `Array.elem` chars "0123456789") (chars s)
   chars = String.split (String.Pattern "")
   cents whole part

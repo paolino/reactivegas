@@ -73,13 +73,15 @@ it =
       , oneStep: "Manca un passo"
       , sendFirst: \by -> "Manda a " <> by <> " il messaggio con la tua richiesta: finché non arriva a un responsabile, non succede niente."
       , sendFirstAny: "Manda la richiesta a un responsabile: finché non arriva, non succede niente."
+      , pasteTo: \by -> "Il link è copiato: incollalo in un messaggio per " <> by <> " e mandalo."
+      , pasteToAny: "Il link è copiato: incollalo in un messaggio per un responsabile e mandalo."
       , alone: "Invita gli altri"
       , aloneWhy: "Nel gruppo ci sei solo tu."
       }
   , welcome:
       { title: "Sei dentro"
       , youAreIn: \group -> "Sei nel gruppo " <> group <> "."
-      , giveCash: \admins -> "Per ordinare, dai dei contanti a " <> admins <> ": finiscono sul tuo conto."
+      , giveCash: \admins -> "Per impegnare dei soldi, dai dei contanti a " <> admins <> ": finiscono sul tuo conto."
       , lookAround: "In Acquisti ordini da quello che è aperto, o chiedi qualcosa."
       }
   , newAdmin:
@@ -493,7 +495,7 @@ it =
       , deposited: \a who -> "Registrati " <> a <> " di " <> who <> "."
       , withdrawn: \a who -> "Registrati " <> a <> " ridati a " <> who <> "."
       , collected: \a who -> "Presi in consegna " <> a <> " da " <> who <> "."
-      , donated: "Aggiunti alla cassa comune."
+      , donated: \a -> "Aggiunti alla cassa comune: " <> a <> "."
       , shared: "Restituiti a ogni membro."
       , approved: "Approvato."
       , present: "Conti di nuovo."

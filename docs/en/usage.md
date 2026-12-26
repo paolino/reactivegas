@@ -73,7 +73,8 @@ Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
 The first page has two ways in: **Start a group**, and **I have an invitation**,
 where you can paste the link you were sent. The keyboard's key to go on presses the
-button of the field you are writing in.
+button that belongs to the field you are writing in. Where a field has two ways to
+go, such as cash given or taken back, the key does nothing: press the one you mean.
 
 ### Join by a link
 
@@ -87,13 +88,16 @@ Somebody in a group sent you a link. You need nothing but your phone's browser.
    written the page asks for it once; press again to go without one.
 3. Your phone offers ways to send something: send it to whoever invited you. It is
    your request, as a link. Where the phone offers nothing, the link is copied, or
-   shown for you to copy: paste it into a message. If whoever invited you is not an
-   admin, they can send it on to one.
-4. Wait. While the request has not left your phone the page says **One step left**,
-   with **Send the request**. After that you can close it: opening it again, in the same browser, shows that
-   you are waiting, and **Send it again** sends the request once more. When an admin
-   has added you, the page shows the group. If you open your identity on another phone
-   before that, **Send my request to an admin** sends the request from there.
+   shown for you to copy: paste it into a message and send it. If whoever invited you
+   is not an admin, they can send it on to one.
+4. Wait. Until the phone's own way of sending has taken the request, the page says
+   **One step left**, with **Send the request**. A copy is not sent: after it the page
+   goes on telling you to paste the link into a message and send it, also when you
+   open the page again, until you are added. Once the phone has sent it you can close
+   the page: opening it again, in the same browser, shows that you are waiting, and
+   **Send it again** sends the request once more. When an admin has added you, the
+   page shows the group. If you open your identity on another phone before that,
+   **Send my request to an admin** sends the request from there.
 
 The admin may ask you for the first characters of your identifier: the page shows
 it while you wait. To pledge to a purchase you need money on your account: give
@@ -222,7 +226,9 @@ you like. To add one, open the producer's line and **Add an offer**:
   for the assistants that take them.
 - **Write it by hand**: one thing at a time, then **Add this**. Say whether the price
   you wrote has the tax in it or is without it; "4%" and "14,50 €" are taken. The
-  form stays open for the next thing.
+  form stays open for the next thing. A price with the tax in it costs what you wrote
+  however much is ordered: when the price without tax is no whole number of cents,
+  the offer keeps it for 10,000 of them.
 
 The days the offer holds, the delivery and the least order can be written under
 **Days, delivery and least order**, whichever way the things came in. An answer of
@@ -243,18 +249,23 @@ order only: the pledge stays, and only the buyer can change it. The purchase is 
 under the buyer's **Needs you**, with one button that puts the pledge right.
 
 If your request said how much, the quantities are already in the fields and the
-purchase waits for you under **Needs you**: one press orders and pledges.
+purchase waits for you under **Needs you**: when your account holds enough, one press
+orders and pledges.
 
-The purchase says what the offer asks of a whole order (least order, boxes,
-delivery) against what is ordered now, and whether it is reached. Nothing is added to
-what you pay: to share the delivery, agree on it and change your pledges. An offer
+The purchase says what the offer asks of a whole order: least order, boxes,
+delivery. Once some order is covered by an accepted pledge, it compares what would
+go to the producer now: how much is short of the least order, then how much is
+missing for free delivery, or that delivery is free. The charge is said only where
+it would be paid. Nothing is added to what you pay: to share the delivery, agree on
+it and change your pledges. An offer
 past its last day is said to be over where you choose it and in the purchase. Under
 a quantity in kilos or litres sold in boxes the page says what part of a box it is.
 
 **All the orders** adds up what is to be asked of the producer, says how many boxes it
 makes and how much is missing to the next one, and copies it for your message to the
-producer. Only the orders an accepted pledge covers are asked for; who is left out is
-named. Under each name is what they take, before and after paying, and **Copy who
+producer. Asked for are the orders an accepted pledge covers, those that cost
+nothing, and those the buyer chose to ask for although less is pledged; who is left
+out is named. Under each name is what they take, before and after paying, and **Copy who
 takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
 
 A pledge the buyer gave back is said to have been given back: only the buyer can take
@@ -382,7 +393,8 @@ A row marked *admins* has buttons that only admins see.
 | join or start one more group | **You** | **Another group**, under **You in this group** |
 | leave the group | **You** | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
-Amounts are written like `12.50` or `12,50`.
+Amounts are written like `12.50` or `12,50`, with the € sign before or after if you
+like.
 
 To take something back:
 
@@ -739,8 +751,9 @@ $ reactivegas purchase orders spring-order
 
 The program works out the sum and prints the command that pledges it: an order
 moves no money, the pledge does. `purchase orders` lists what each member wants, then
-what to ask the producer for, which is only what accepted pledges cover, and names
-who is left out. Ordering again replaces your order, and
+what to ask the producer for, which is what accepted pledges cover, what costs
+nothing and what the buyer chose to ask for although less is pledged, and names who
+is left out. Ordering again replaces your order, and
 `--none` takes it away; a pledge already made is changed with
 `purchase change`. The buyer takes no more changes with
 `purchase stop-orders spring-order`, and takes them again with

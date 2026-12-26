@@ -32,13 +32,13 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Good, Line, Offered, Offering, Terms, readAmount)
-import Reactivegas.Page.Html (Card, Html, button, cls, field, folded, longField, note, pick, row, slot, strong, them, typed)
+import Reactivegas.Page.Html (Card, Html, button, cls, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, complain, input, signWritten)
 import Reactivegas.Past (dayOver, dayWritten)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.State as State
 import Reactivegas.Rules (ask)
-import Reactivegas.Supply (bare, linesOf, matching, price, quantity, quantityKey, readQuantity, signedOffer, partOfBox, netPrice)
+import Reactivegas.Supply (asked, bare, linesOf, matching, price, quantity, quantityKey, readQuantity, signedOffer, partOfBox, netPrice)
 import Reactivegas.Talk (decoded)
 import Reactivegas.Words (Words)
 
@@ -66,12 +66,7 @@ validity w o = holds <> if maybe false dayOver o.until then " " <> w.supply.days
 termsOf :: forall m. Words -> Terms -> Array (Html m)
 termsOf w t = if Array.null all then [] else [ note (String.joinWith " " all) ]
   where
-  all = Array.catMaybes
-    [ map (w.supply.terms.minBoxes <<< show <<< Int.round) t.minBoxes
-    , map (w.supply.terms.minAmount <<< w.amount) t.minAmount
-    , map (w.supply.terms.transport <<< w.amount) t.transport
-    , map (w.supply.terms.freeFrom <<< w.amount) t.freeFrom
-    ]
+  all = asked w w.amount t
 
 goodsList :: forall m. Words -> Array Good -> Html m
 goodsList w goods = HH.ul [ cls "past" ] $ goods <#> \g ->
@@ -195,7 +190,10 @@ writeOffer c producer = folded w.supply.addOffer $
                 ]
             , field st (at "offer-name") w.supply.offerName
             , longField st (at "offer-note") w.supply.offerNote
-            , row [ strong st signing w.supply.signOffer, button st (NoDraft producer) w.supply.startAgain ]
+            , row
+                [ strongKeyed (map at [ "offer-name", "offer-from", "offer-until", "offer-transport", "offer-free", "offer-least", "offer-boxes" ]) st signing w.supply.signOffer
+                , button st (NoDraft producer) w.supply.startAgain
+                ]
             ]
       )
   where
@@ -238,7 +236,7 @@ writeOffer c producer = folded w.supply.addOffer $
     , pick st (at "good-taxin") w.supply.goodTaxIn w.supply.choose
         [ { value: "in", label: w.supply.withTax }, { value: "out", label: w.supply.withoutTax } ]
     , field st (at "good-box") w.supply.goodBox
-    , row [ button st (AddGood producer) w.supply.addGood ]
+    , row [ keyed (map at [ "good-title", "good-price", "good-tax", "good-box" ]) st (AddGood producer) w.supply.addGood ]
     ]
 
 readOffer :: forall o m. MonadAff m => String -> Handler o m
@@ -329,7 +327,7 @@ noDraft :: forall o m. String -> Handler o m
 noDraft producer = H.modify_ \s -> s
   { drafts = Object.delete producer s.drafts
   , inputs = Array.foldr (Object.delete <<< fieldOf producer) s.inputs
-      [ "by-hand", "offer-name", "offer-note", "offer-from", "offer-until", "offer-transport", "offer-free", "offer-least", "offer-boxes" ]
+      [ "by-hand", "offer-name", "offer-note", "offer-from", "offer-until", "offer-transport", "offer-free", "offer-least", "offer-boxes", "good-title", "good-price", "good-per", "good-tax", "good-taxin", "good-box" ]
   }
 
 signOffer :: forall o m. MonadAff m => String -> Handler o m

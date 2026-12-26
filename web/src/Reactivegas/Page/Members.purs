@@ -31,7 +31,7 @@ import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong, keyed, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
@@ -54,7 +54,7 @@ membersCard c = card w.members.title
   byHand = folded w.invite.byHandAdd $
     [ row
         [ field st "add" w.members.newMember
-        , button st AskAdd w.members.add
+        , keyed [ "add" ] st AskAdd w.members.add
         ]
     ] <> maybe []
       ( \a ->
@@ -73,7 +73,7 @@ membersCard c = card w.members.title
 inviting :: forall m. Card -> Array (Html m)
 inviting { st, view: v, me, name, words: w } =
   [ slot if isNothing (saysCalled v me) && (name me == "me" || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
-  , row [ strong st Invite w.invite.somebody ]
+  , row [ strongKeyed [ "inviter-name" ] st Invite w.invite.somebody ]
   , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
   ]
 
@@ -113,7 +113,7 @@ memberRow c i = HH.details_
           ]
       ]
   , HH.code_ [ HH.text i ]
-  , row [ field st ("name-" <> i) w.members.name, button st (NameMember i) w.members.save ]
+  , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
   , if admin && i /= me then HH.div_
       [ row
           [ danger st (propose "remove" i) w.members.remove

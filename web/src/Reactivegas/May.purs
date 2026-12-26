@@ -14,6 +14,7 @@ module Reactivegas.May
   , cancel
   , close
   , askVote
+  , greeted
   , deposit
   , giveBack
   , returnShare
@@ -25,7 +26,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Int (toNumber)
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), isJust)
 import Foreign.Object as Object
 import Reactivegas.Model (Purchase, View, at, closing, decided, isAdmin, questionsOn)
 
@@ -117,6 +118,14 @@ askVote v me p =
   else NotYours
   where
   target = closing p.purchase
+
+-- | Who is told first where they are: who has nothing recorded for them yet.
+-- | An admin is, only while it can still be said who let them in.
+greeted :: View -> String -> Boolean
+greeted v me =
+  Array.elem me v.members
+    && not (Array.any (Array.any (eq me <<< _.account) <<< _.lines) v.movements)
+    && (not (isAdmin v me) || isJust v.comesFrom)
 
 -- | The members an admin can record cash with: all but themselves.
 others :: View -> String -> Array String

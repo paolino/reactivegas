@@ -1326,6 +1326,14 @@ main = hspec $
                     movedTo w who there $
                         says w who ["group", "leave"] (own <> " € from your account went to the common fund.")
 
+        it "takes a euro sign before or after a sum, and nowhere inside it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["money", "deposit", "bruno", "12,50 €"] "12.50 € deposited"
+            says w "anna" ["money", "deposit", "bruno", "€3"] "3.00 € deposited"
+            (code, _, err) <- command w "anna" ["money", "deposit", "bruno", "12€50"]
+            code `shouldBe` ExitFailure 2
+            err `shouldSatisfy` ("not an amount: \"12€50\"" `isInfixOf`)
+
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["new-key"] "replaced"
