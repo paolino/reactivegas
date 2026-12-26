@@ -1013,7 +1013,7 @@ groupPage kept reader l =
     , note w.moved.takeIdentity
     , note w.moved.notThereYet
     , row [ thereLink w url l.group ]
-    , row [ button st DownloadGroup w.moved.download ]
+    , if l.own then HH.text "" else row [ button st DownloadGroup w.moved.download ]
     ]
 
   absentCard = card w.account.presentTitle
@@ -1093,6 +1093,8 @@ groupPage kept reader l =
   -- A moved group is downloaded from the card that says where it went
   download =
     if isJust v.movedTo then []
+    -- while the server does not answer, the browser's own copy is offered above
+    else if l.own then []
     else [ row [ button st DownloadGroup w.moved.download ], note w.moved.downloadNote ]
 
   move = folded w.moved.moveTitle case st.moving of

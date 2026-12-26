@@ -252,7 +252,9 @@ async (page, people, T) => {
     const answer = (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" });
     await anna.p.route("**/groups/*", answer);
     await again(anna);
-    await refused(anna, T.refusals[name]);
+    // where it cannot reach the group's server, the page has its own copy
+    if (status > 500) await card(anna, T.kept.title).waitFor();
+    else await refused(anna, T.refusals[name]);
     await anna.p.unroute("**/groups/*", answer);
   }
   // a server put back to an older file: what it answers now is kept, more is

@@ -48,6 +48,7 @@ async (page, people, T) => {
   await card(bruno, T.account.title).getByText(T.amount(3000)).first().waitFor();
   check((await bruno.p.getByRole("alert").count()) === 0, "it is said twice that the server does not answer");
   check((await card(bruno, T.supply.askFor).count()) === 0, "something can still be signed");
+  check((await bruno.p.getByRole("button", { name: T.moved.download }).count()) === 0, "a server that does not answer is asked for the group");
   check((await card(bruno, T.server.title).count()) === 0, "the page speaks of a signature of a server that says nothing");
   const saved = await saves(bruno, T.kept.title, T.kept.save);
   await said(bruno, T.kept.saved);
@@ -82,6 +83,7 @@ async (page, people, T) => {
   await again(bruno);
   check(inOrder(await saves(bruno, T.account.outside, T.kept.save)) === inOrder(given), "who is out has another group");
   await press(bruno, T.account.outside, T.kept.remove);
+  await said(bruno, T.kept.removed);
   check((await card(bruno, T.account.outside).getByRole("button", { name: T.kept.save }).count()) === 0, "it is still there");
 
   unheard();
