@@ -51,6 +51,20 @@ async (page, people, T, old, file) => {
   await card(dora, T.group.title).waitFor();
   check(await dora.p.locator("code.mine").innerText() !== old.founder.identity, "the group is of the old identity");
 
+  // Erin's browser holds what a file saved then gives: the secret, and the
+  // identity with no first event. The server does not take it: sending the
+  // request again makes another one, and says why
+  const erin = await person("erin");
+  await erin.p.evaluate(({ secret, identity, group }) => {
+    const entry = { server: location.origin, group, identity, tag: "aa" };
+    localStorage.setItem("secret:" + secret, "1");
+    localStorage.setItem("group:" + identity, JSON.stringify({ order: 1, entry }));
+  }, { secret: "02" + "07".repeat(31), identity: old.joining.identity, group: old.joining.group });
+  await follow(erin, link.replace(anna.id, old.joining.group));
+  await erin.p.getByRole("button", { name: T.groups.askAgain, exact: true }).click();
+  await said(erin, T.done.olderRequest);
+  check(await card(erin, T.invite.waiting).locator("code.mine").innerText() !== old.joining.identity, "the identity of the file is shown still");
+
   // A file of a group from before is told as that, not as a changed history
   const carla = await person("carla");
   const start = card(carla, T.moved.startTitle);
