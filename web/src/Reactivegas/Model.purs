@@ -481,13 +481,14 @@ uneven v p = Array.filter (\x -> x.purchase == p.purchase) v.uneven
 costOf :: Buy -> String -> Number
 costOf b who = maybe 0.0 _.cost (Array.find (\x -> x.member == who) b.costs)
 
--- | What paying a purchase spends, and on what: read before, and the same when
--- | it is signed.
-type Settled = { orders :: Array { member :: String, lines :: Array Line }, uneven :: Array Uneven, covered :: Array String }
+-- | What paying a purchase spends, whose it is, and on what: read before, and
+-- | the same when it is signed.
+type Settled = { accepted :: Object Number, orders :: Array { member :: String, lines :: Array Line }, uneven :: Array Uneven, covered :: Array String }
 
 settled :: View -> Purchase -> Settled
 settled v p =
-  { orders: maybe [] _.orders (buyOf v p.purchase)
+  { accepted: p.accepted
+  , orders: maybe [] _.orders (buyOf v p.purchase)
   , uneven: uneven v p
   , covered: fromMaybe [] (Object.lookup p.purchase v.covered)
   }

@@ -232,9 +232,10 @@ says so under **Needs you**. One button makes the pledge what the order comes to
 account holds enough, or gives it back when nothing is ordered. The other leaves the
 amount as it is, and says what that does: **Order it all the same** asks the producer
 for the whole order although the pledge does not cover it, and **Keep** spends what is
-pledged beyond the order, for instance because you share the delivery out. Nothing is
-paid until each is settled, or when somebody changes an order while you are about to
-pay: the page then asks you to read the orders again.
+pledged beyond the order, for instance because you share the delivery out. When the
+pledge is zero, it is **Leave the order out**: the producer is not asked for that order,
+and that member pays nothing. Nothing is paid until each is settled, or when a pledge or
+an order changes while you are about to pay: the page then asks you to read them again.
 
 Under a producer, an offer or a request, and on the **Notice board** in **Group**, any
 member can say something to the others. It stays there with their name, and decides

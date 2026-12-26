@@ -335,6 +335,7 @@ async (page, people, T, folder) => {
   await go(anna, purchases);
   await press(anna, title, S.orderAnyway(T.amount(1222)));
   await said(anna, S.orderedAnyway(T.amount(104)));
+  await shows(anna, title, S.notCovered(T.amount(104))(short(bruno)));
   await press(anna, title, T.purchase.pay(T.amount(1222)));
   await said(anna, T.done.paid(T.amount(1222)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");
