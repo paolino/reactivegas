@@ -758,6 +758,14 @@ ripartire il gruppo su un server; nessuno può firmare con esso, e non ci sono i
 dato agli altri. È quello da conservare nel caso il server vada perso, insieme alla
 [tua identità in un file](#la-tua-identita-in-piu-posti).
 
+Il tuo browser tiene da solo una copia così, e la rinnova ogni volta che leggi il
+gruppo. Tiene anche la pagina. Se il server non risponde, apri lo stesso indirizzo in
+quel browser: sotto **Il server non risponde** vedi il gruppo come l'hai letto l'ultima
+volta, e **Salva il gruppo in un file** ti dà lo stesso file. Non si può firmare nulla
+finché un server non risponde. In **Tu**, sotto **La copia del gruppo**, premi **Toglila
+da questo browser** se il computer non è tuo: lì non resta nessuna copia finché non la
+chiedi di nuovo.
+
 ### Spostarlo
 
 Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre
@@ -852,8 +860,8 @@ l'ultima.
   questo gruppo**, e lo dicono anche i comandi. Puoi andare avanti, ma non potresti
   provare quello che perde.
 - Se rifiuta quello che firmi, non si può obbligarlo a prenderlo. Il gruppo ha la sua
-  via d'uscita: ogni membro può
-  [prendere una copia di tutto il gruppo](#prendere-una-copia-di-tutto-il-gruppo), e i
+  via d'uscita: il browser di ogni membro
+  [ha una copia di tutto il gruppo](#prendere-una-copia-di-tutto-il-gruppo), e i
   responsabili possono [spostarlo](#spostarlo).
 
 Chi gestisce il server può fermare il tuo gruppo lì, ma non può tenerselo. Dove i

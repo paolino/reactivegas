@@ -1,0 +1,91 @@
+// A server that is there no more. Who had read the group still opens the page,
+// sees the group as they last read it, signs nothing, and has it in a file that
+// a server can start it from. Run with a page of a browser that has opened the
+// server, and the words of the page.
+async (page, people, T) => {
+  const problems = [];
+  const { card, again, idle, press, said, person, create, join, close } =
+    people(page.context().browser(), new URL(page.url()).origin, T, problems, { lasting: true });
+  const check = (ok, what) => {
+    if (!ok) throw new Error("gone: " + what);
+  };
+  // the browser says so of each request to a server that is gone
+  const unheard = () => {
+    for (let i = problems.length; i--; ) if (/Failed to load resource|Failed to fetch|NetworkError|Load failed/.test(problems[i])) problems.splice(i, 1);
+  };
+  // the files of the page are kept a moment after it was opened first
+  const settled = (w) => w.p.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const kept = await caches.open("page");
+    for (let tries = 0; tries < 100 && (await kept.keys()).length < 9; tries++) await new Promise((done) => setTimeout(done, 100));
+    return (await kept.keys()).length;
+  });
+  const saves = async (w, title, name) => {
+    const [file] = await Promise.all([w.p.waitForEvent("download"), press(w, title, name)]);
+    const parts = [];
+    for await (const part of await file.createReadStream()) parts.push(part);
+    return JSON.parse(Buffer.concat(parts));
+  };
+  const inOrder = ({ copy, group, kels }) => JSON.stringify({ copy, group, kels: kels.map((kel) => JSON.stringify(kel)).sort() });
+
+  const anna = await person("anna"), bruno = await person("bruno");
+  await create(anna);
+  await join(anna, bruno);
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("30");
+  await press(anna, T.cash.title, T.cash.deposit);
+  await said(anna, T.done.deposited);
+  await again(bruno);
+  check((await settled(bruno)) === 9, "the page is not kept whole");
+  await card(bruno, T.kept.cardTitle).getByText(T.kept.here).waitFor();
+  const given = await saves(bruno, T.group.title, T.moved.download);
+
+  // The server is gone, and the page is opened anew
+  await bruno.p.context().setOffline(true);
+  await again(bruno);
+  const own = card(bruno, T.kept.title);
+  await own.getByText(T.kept.goesOn).waitFor();
+  await card(bruno, T.account.title).getByText(T.amount(3000)).first().waitFor();
+  check((await bruno.p.getByRole("alert").count()) === 0, "it is said twice that the server does not answer");
+  check((await card(bruno, T.supply.askFor).count()) === 0, "something can still be signed");
+  check((await card(bruno, T.server.title).count()) === 0, "the page speaks of a signature of a server that says nothing");
+  const saved = await saves(bruno, T.kept.title, T.kept.save);
+  await said(bruno, T.kept.saved);
+  check(inOrder(saved) === inOrder(given), "the file is not the group the server gave");
+  // asked again, it still does not answer
+  await press(bruno, T.kept.title, T.group.readAgain);
+  await own.waitFor();
+
+  // It is back: the group is read from it, and can be signed on
+  await bruno.p.context().setOffline(false);
+  await press(bruno, T.kept.title, T.group.readAgain);
+  await own.waitFor({ state: "detached" });
+  await card(bruno, T.supply.askFor).waitFor();
+
+  // Who wants no copy here has none, also after the group is read again
+  await press(bruno, T.kept.cardTitle, T.kept.remove);
+  await said(bruno, T.kept.removed);
+  await again(bruno);
+  await card(bruno, T.kept.cardTitle).getByText(T.kept.none).waitFor();
+  await bruno.p.context().setOffline(true);
+  await again(bruno);
+  await bruno.p.getByRole("alert").waitFor();
+  check((await own.count()) === 0, "a copy that was removed is shown");
+  await bruno.p.context().setOffline(false);
+  await again(bruno);
+  await press(bruno, T.kept.cardTitle, T.kept.allow);
+  await said(bruno, T.kept.keptNow);
+
+  // Whom the server lets in no more has the group they had read
+  await bruno.p.route("**/groups/*", (route) =>
+    route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "notAMember", detail: "" }) }));
+  await again(bruno);
+  check(inOrder(await saves(bruno, T.account.outside, T.kept.save)) === inOrder(given), "who is out has another group");
+  await press(bruno, T.account.outside, T.kept.remove);
+  check((await card(bruno, T.account.outside).getByRole("button", { name: T.kept.save }).count()) === 0, "it is still there");
+
+  unheard();
+  await close();
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  return "the group is read without its server";
+}

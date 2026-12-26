@@ -547,6 +547,24 @@ type Words =
       , keyNotKnown :: String -> String
       , itsKey :: String
       }
+  , kept ::
+      { title :: String
+      , shown :: String -> String
+      , goesOn :: String
+      , save :: String
+      , saved :: String
+      , nothingSigned :: String
+      , cardTitle :: String
+      , here :: String
+      , remove :: String
+      , removed :: String
+      , none :: String
+      , allow :: String
+      , keptNow :: String
+      , cannot :: String
+      , notThere :: String
+      , held :: String -> String
+      }
   , lost ::
       { title :: String
       , missing :: Int -> String -> String

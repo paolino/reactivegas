@@ -517,6 +517,24 @@ it =
       , keyNotKnown: \address -> "Quel server da qui non risponde, quindi non si sa con quale chiave firma. Chi lo gestisce la legge su " <> address <> "/server: chiedila."
       , itsKey: "La chiave del nuovo server"
       }
+  , kept:
+      { title: "Il server non risponde"
+      , shown: \day -> "Questo è il gruppo come questo browser l'ha letto l'ultima volta, il " <> day <> "."
+      , goesOn: "Non si può firmare nulla finché il server non risponde: questa pagina continua a chiedere. Se non torna, salva il gruppo in un file e dallo ai responsabili: da lì può ripartire su un altro server."
+      , save: "Salva il gruppo in un file"
+      , saved: "Il gruppo è in un file."
+      , nothingSigned: "Non è stato firmato nulla: il server non risponde, e quella che vedi è la copia di questo browser."
+      , cardTitle: "La copia del gruppo"
+      , here: "Questo browser tiene una copia di tutto il gruppo, rinnovata ogni volta che lo leggi. Se il server smette di rispondere, questa pagina si apre lo stesso e mostra il gruppo dalla copia. Quello che i membri hanno scritto sul denaro vi resta chiuso."
+      , remove: "Toglila da questo browser"
+      , removed: "La copia non è più in questo browser."
+      , none: "Questo browser non tiene nessuna copia del gruppo: se il server smettesse di rispondere, da qui non vedresti il gruppo."
+      , allow: "Tieni una copia qui"
+      , keptNow: "Questo browser tiene una copia del gruppo."
+      , cannot: "Questo browser non lascia che la pagina tenga una copia."
+      , notThere: "Questo browser non ha nessuna copia del gruppo."
+      , held: \day -> "Questo browser ha ancora tutto il gruppo, come l'ha letto il " <> day <> "."
+      }
   , lost:
       { title: "Mancano delle azioni"
       , missing: \count day -> "Il server non ha più azioni che hai visto: " <> (if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day) <> "."

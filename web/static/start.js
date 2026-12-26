@@ -13,6 +13,11 @@
     page.type = "module";
     page.src = "index.js";
     document.body.appendChild(page);
+    // the files of the page are kept, for when its server does not answer
+    if (navigator.serviceWorker)
+      addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
     return;
   }
 

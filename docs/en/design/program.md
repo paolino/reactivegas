@@ -51,6 +51,15 @@ server's files can try passwords against it. Every server keeps a list of allowe
 founders, and only one that gives groups on request obeys it. Losing either loses
 no group.
 
+The page outlives its server. The browser keeps the files the page is made of and,
+for each group, every signed action as it last read them, what is written about
+money still locked. The server is asked first, always: what is kept is used only
+when it gives nothing, for the page's files, and does not answer, for the group. A
+group shown from the browser's copy is judged by the same rules, and nothing can be
+signed on it. A server that shows less than the browser has does not replace the
+copy until the member chooses to go on with what the server has, and a server that
+says someone is not a member does not take their copy away.
+
 ## Who reads what
 
 What the members write about money is locked with a key of the group that only

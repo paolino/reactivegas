@@ -517,6 +517,24 @@ en =
       , keyNotKnown: \address -> "That server does not answer from here, so the key it signs with is not known. Whoever runs it reads it at " <> address <> "/server: ask them for it."
       , itsKey: "The key of the new server"
       }
+  , kept:
+      { title: "The server does not answer"
+      , shown: \day -> "This is the group as this browser last read it, on " <> day <> "."
+      , goesOn: "Nothing can be signed until the server answers: this page goes on asking. If it does not come back, save the group to a file and give it to the admins: it can start again from there on another server."
+      , save: "Save the group to a file"
+      , saved: "The group is in a file."
+      , nothingSigned: "Nothing was signed: the server does not answer, and what you see is this browser's own copy."
+      , cardTitle: "The copy of the group"
+      , here: "This browser keeps a whole copy of the group, renewed each time you read it. If the server stops answering, this page still opens and shows the group from its copy. What the members wrote about money stays locked in it."
+      , remove: "Remove it from this browser"
+      , removed: "The copy is no longer in this browser."
+      , none: "This browser keeps no copy of the group: if the server stopped answering, you would not see the group from here."
+      , allow: "Keep a copy here"
+      , keptNow: "This browser keeps a copy of the group."
+      , cannot: "This browser lets the page keep no copy."
+      , notThere: "This browser has no copy of the group."
+      , held: \day -> "This browser still has the whole group, as it read it on " <> day <> "."
+      }
   , lost:
       { title: "Actions are missing"
       , missing: \count day -> "The server no longer has actions you have seen: " <> (if count == 1 then "1 action, signed on " <> day else show count <> " actions, the first signed on " <> day) <> "."

@@ -3,6 +3,7 @@
 module Reactivegas.Server
   ( Actor
   , Loaded
+  , fromCopy
   , News(..)
   , Stopped(..)
   , announce
@@ -16,6 +17,7 @@ module Reactivegas.Server
   , see
   , send
   , signIn
+  , unreachable
   , wrongKeys
   ) where
 
@@ -26,8 +28,8 @@ import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
-import Data.Either (Either(..), either)
-import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
+import Data.Either (Either(..), either, hush)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Foldable (traverse_)
 import Data.Traversable (traverse)
@@ -38,6 +40,7 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry)
+import Reactivegas.Kept as Kept
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (View)
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -56,6 +59,12 @@ type Loaded =
   , head :: String
   , histories :: Object (Array Json)
   , view :: View
+  -- | When the server gave it, in seconds
+  , read :: Number
+  -- | Whether this browser has a copy of it
+  , copied :: Boolean
+  -- | Whether it is that copy, because the server does not answer
+  , own :: Boolean
   }
 
 -- | Why nothing was recorded: a refusal, or what the group about to be signed
@@ -202,7 +211,7 @@ news secrets known entry loaded thorough = case known of
     Left t, _ -> pure (without (Just actor) t)
     Right _, Nothing -> pure Otherwise
     Right newest, Just l
-      | not thorough && newest.head == l.head && newest.movedTo == l.view.movedTo -> pure (Same (Just actor))
+      | not thorough && not l.own && newest.head == l.head && newest.movedTo == l.view.movedTo -> pure (Same (Just actor))
       | otherwise -> either (without (Just actor)) (Newer actor) <$> see actor
   -- who waits to be let in is told nothing until they are
   without actor t
@@ -238,37 +247,58 @@ read before saidBefore actor signed =
         Right all -> do
           let
             group = actor.entry.group
-            given = Object.fromFoldable all
-          r <- ask
-            ( "ask" := "see"
-                ~> "group" := group
-                ~> "head" := index.head
-                ~> "histories" := given
-                ~> "identity" := actor.entry.identity
-                ~> "secrets" := actor.secrets
-                ~> "tag" := actor.entry.tag
-                ~> "now" := now
-                ~> "signed" := signed
-                ~> "movedTo" := index.movedTo
-                ~> "remembered" := before
-                ~> "said" := index.said
-                ~> "saidBefore" := saidBefore
-                ~> jsonEmptyObject
-            )
-          let
-            answer = do
-              json <- r
-              view <- decoded json
-              { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
-              pure { loaded: { group, head: index.head, histories: given, view }, recorded }
+            copy = { read: now, head: index.head, movedTo: fromMaybe "" index.movedTo, histories: Object.fromFoldable all }
+          answer <- rebuilt actor.secrets actor.entry now copy { signed, before, said: index.said, saidBefore }
           case answer of
-            Right { loaded: { view } } | isNothing view.missing, isNothing view.movedTo -> liftEffect do
-              Memory.keep group view.actions
-              -- another tab may have read more meanwhile, with a later answer
-              seen <- Memory.remembered group
-              when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
-            _ -> pure unit
-          pure answer
+            Right found@{ loaded: { view } } | isNothing view.missing -> do
+              when (isNothing view.movedTo) $ liftEffect do
+                Memory.keep group view.actions
+                -- another tab may have read more meanwhile, with a later answer
+                seen <- Memory.remembered group
+                when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
+              copied <- Kept.keep group copy
+              pure (Right found { loaded = found.loaded { copied = copied } })
+            _ -> pure answer
+
+-- | What the rules make of the signed histories of a group.
+rebuilt
+  :: Array String
+  -> Entry
+  -> Number
+  -> Kept.Copy
+  -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json }
+  -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+rebuilt secrets entry now { read: given, head, movedTo, histories } { signed, before, said, saidBefore } =
+  ask
+    ( "ask" := "see"
+        ~> "group" := entry.group
+        ~> "head" := head
+        ~> "histories" := histories
+        ~> "identity" := entry.identity
+        ~> "secrets" := secrets
+        ~> "tag" := entry.tag
+        ~> "now" := now
+        ~> "signed" := signed
+        ~> "movedTo" := (if movedTo == "" then Nothing else Just movedTo)
+        ~> "remembered" := before
+        ~> "said" := said
+        ~> "saidBefore" := saidBefore
+        ~> jsonEmptyObject
+    ) <#> \answer -> do
+    json <- answer
+    view <- decoded json
+    { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
+    pure { loaded: { group: entry.group, head, histories, view, read: given, copied: false, own: false }, recorded }
+
+-- | The group as this browser last read it, if it kept a copy that can be read.
+fromCopy :: Array String -> Entry -> Aff (Maybe Loaded)
+fromCopy secrets entry = Kept.kept entry.group >>= case _ of
+  Nothing -> pure Nothing
+  Just copy -> do
+    now <- liftEffect Browser.now
+    said <- liftEffect (Memory.said entry.group)
+    answer <- rebuilt secrets entry now copy { signed: "", before: [], said, saidBefore: Nothing }
+    pure (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
@@ -320,7 +350,9 @@ send secrets entry loaded against payload = go 5 [] loaded
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
   -- Nothing is signed on a group that lost actions until the person goes on
-  lost l = map (\_ -> \w -> w.lost.nothingSigned) l.view.missing
+  lost l
+    | l.own = Just _.kept.nothingSigned
+    | otherwise = map (\_ -> \w -> w.lost.nothingSigned) l.view.missing
   -- The key of the group is locked for who is let in: their history has theirs
   letIn actor = case decodeJson payload of
     Right ({ t: "add", member } :: { t :: String, member :: String }) ->

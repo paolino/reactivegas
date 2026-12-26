@@ -91,6 +91,7 @@
         supply = ../web/test/supply.js;
         naming = ../web/test/naming.js;
         elsewhere = ../web/test/elsewhere.js;
+        gone = ../web/test/gone.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;

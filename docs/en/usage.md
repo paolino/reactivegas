@@ -739,6 +739,14 @@ start the group again on a server; nobody can sign with it, and it has none of t
 names you gave to others. It is what to keep in case the server is lost, together with
 [your identity in a file](#your-identity-in-more-than-one-place).
 
+Your browser keeps such a copy by itself, and renews it every time you read the
+group. It keeps the page as well. If the server does not answer, open the same
+address in that browser: under **The server does not answer** you see the group as
+you last read it, and **Save the group to a file** gives you the same file as the
+download. Nothing can be signed until a server answers. In **You**, under **The copy
+of the group**, press **Remove it from this browser** if the computer is not yours: no
+copy is kept there until you ask for one again.
+
 ### Move it
 
 The admins decide, as for every proposal. In the page an admin opens **Move the group
@@ -833,7 +841,7 @@ one.
   of this group**, and the commands say so too. You can go on, but you could not
   prove what it loses.
 - If it refuses what you sign, it cannot be made to take it. The group has its way
-  out: any member can [take a copy of the whole group](#take-a-copy-of-the-whole-group),
+  out: every member's browser [has a copy of the whole group](#take-a-copy-of-the-whole-group),
   and the admins can [move it](#move-it).
 
 Whoever runs the server can stop your group there, but cannot keep it. Where the

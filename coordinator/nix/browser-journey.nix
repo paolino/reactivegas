@@ -32,6 +32,7 @@
   supply,
   naming,
   elsewhere,
+  gone,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -67,6 +68,7 @@ let
     const supply = eval(fs.readFileSync("${supply}", "utf8"));
     const naming = eval(fs.readFileSync("${naming}", "utf8"));
     const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
+    const gone = eval(fs.readFileSync("${gone}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -117,8 +119,12 @@ let
         for (const code of ["en", "it"]) {
           browsers[code] = await playwright[engine].launch(engine === "chromium" ? { channel: "chromium" } : {});
           const newContext = browsers[code].newContext.bind(browsers[code]);
-          browsers[code].newContext = async ({ arriving = false, ...options } = {}) => {
+          browsers[code].newContext = async ({ arriving = false, lasting = false, ...options } = {}) => {
             const context = await newContext(options);
+            // Only the journey about a server that is gone keeps the page: the
+            // others answer some of its requests themselves
+            if (!lasting) await context.addInitScript(() =>
+              Object.defineProperty(navigator, "serviceWorker", { value: undefined }));
             // A page looks for news by itself every so often. Only the journey
             // about that wants it: in the others news come when they are read
             if (!arriving) await context.addInitScript(() => {
@@ -167,13 +173,14 @@ let
             supply: async () => supply(await at(open), people, words, process.env.SHOTS),
             naming: async () => naming(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
+            gone: async () => gone(await at(open), people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "arriving", "late", "parts", "inviting", "elsewhere", "locked", "asking",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

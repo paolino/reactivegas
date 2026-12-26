@@ -60,8 +60,9 @@ import Data.Foldable (for_, maximum, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
-import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect (Effect)
+import Effect.Aff (Milliseconds(..), delay)
+import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Foreign.Object (Object)
 import Foreign.Object as Object
@@ -75,6 +76,7 @@ import Reactivegas.Home (Entry, Home)
 import Reactivegas.Home as Home
 import Reactivegas.Invitation (Shared(..))
 import Reactivegas.Invitation as Invitation
+import Reactivegas.Kept as Kept
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, learned, readAmount, cameAs)
@@ -98,6 +100,9 @@ type State =
   , signed :: Maybe Server.Actor
   -- | The server did not answer the last look for news
   , unanswered :: Boolean
+  -- | When this browser last read the group that no longer lets one in, if it
+  -- | keeps a copy
+  , held :: Maybe Number
   -- | How many looks for news have begun, and the last of them that had begun
   -- | when the server was last heard: one that gives up later says nothing
   , looks :: Int
@@ -238,6 +243,10 @@ data Action
   | CollectAnyway Overdrawn
   | NotCollect
   | NewKey
+  -- | Save to a file the copy this browser keeps, take it away, keep one again
+  | SaveCopy
+  | RemoveCopy
+  | AllowCopy
   | DownloadGroup
   | AskMove
   | MoveNow Moving.Place
@@ -278,8 +287,12 @@ start = do
   H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
   _ <- reload
   busily do
+    meanwhile
     synced
     refresh
+    -- what the group on show says of the server is enough
+    own <- maybe false _.own <$> H.gets _.loaded
+    when own (H.modify_ _ { trouble = Nothing })
     look
 
 chooseLanguage :: forall o m. MonadAff m => String -> Handler o m
@@ -533,6 +546,7 @@ inView = do
 
 refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
+  meanwhile
   group <- H.gets _.group
   untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
@@ -542,9 +556,9 @@ refresh = do
     Nothing -> arrived
     -- it cannot be told whether one of them is a member: nothing is said of
     -- another one
-    Just _ | Just t <- untold, not (Groups.replaced t) -> do
+    Just entry | Just t <- untold, not (Groups.replaced t) -> do
       H.modify_ _ { outside = false }
-      failed t
+      unread entry t
     Just entry -> do
       home <- H.gets _.home
       first <- liftAff (Server.signIn home.secrets entry)
@@ -571,11 +585,41 @@ refresh = do
             unless older (H.modify_ _ { said = Nothing, noted = Nothing })
             void reload
         Left t
-          | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
-              H.modify_ _ { loaded = Nothing, outside = true }
+          | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) -> do
+              held <- liftAff (Kept.kept entry.group)
+              H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
         Left t -> do
           H.modify_ _ { untaken = untakenBy t }
-          failed t
+          unread entry t
+
+-- | The group could not be read. If its server does not answer, it is shown as
+-- | this browser last read it.
+unread :: forall o m. MonadAff m => Entry -> Trouble -> Handler o m
+unread entry t = do
+  shown <- H.gets _.loaded
+  if not (Server.unreachable t) || maybe false (not <<< _.own) shown then failed t
+  else do
+    when (isNothing shown) (showCopy entry)
+    own <- isJust <$> H.gets _.loaded
+    if own then H.modify_ _ { unanswered = true } else failed t
+
+showCopy :: forall o m. MonadAff m => Entry -> Handler o m
+showCopy entry = do
+  secrets <- H.gets _.home.secrets
+  liftAff (Server.fromCopy secrets entry) >>= traverse_ \l -> do
+    st <- H.get
+    -- the server may have answered meanwhile, or another group is in view
+    when (isNothing st.loaded && st.group == Just l.group && not st.outside) do
+      H.modify_ _ { loaded = Just l, unanswered = true }
+      learnNames l
+
+-- | A server that is gone can take a minute to be given up. Whoever opens the
+-- | page then sees the copy before that.
+meanwhile :: forall o m. MonadAff m => Handler o m
+meanwhile = void $ H.fork do
+  liftAff (delay (Milliseconds 8000.0))
+  st <- H.get
+  when (st.busy && isNothing st.loaded) (inView >>= traverse_ showCopy)
 
 -- | Look for news of the group in view without a word. Nothing is touched
 -- | while a button works, if what is shown changed meanwhile, or under the
@@ -665,7 +709,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       maybe (failed t) complain (now >>= against)
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
-      when (isNothing there) (liftEffect (Memory.forget entry.group))
+      when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))
       H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
       traverse_ learnNames there
       say done

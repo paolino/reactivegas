@@ -73,7 +73,7 @@ async (page, people, T) => {
   await said(bruno, T.done.pledged);
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
-  await cards(bruno, T.called.title, T.identity.title, T.groups.title, T.group.leaveTitle, T.language);
+  await cards(bruno, T.called.title, T.identity.title, T.groups.title, T.kept.cardTitle, T.group.leaveTitle, T.language);
 
   // His pledge waits for Anna: the bar says so in every part, and the purchase
   // comes first, until she accepts it

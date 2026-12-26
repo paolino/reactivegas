@@ -34,6 +34,7 @@ import Reactivegas.Groups (Standing(..))
 import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
+import Reactivegas.Kept as Kept
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
@@ -71,6 +72,7 @@ blank =
   , loaded: Nothing
   , signed: Nothing
   , unanswered: false
+  , held: Nothing
   , looks: 0
   , heard: 0
   , part: Purchases
@@ -198,12 +200,29 @@ act = case _ of
   GoOn -> H.gets _.loaded >>= traverse_ \l -> do
     liftEffect (Memory.goOn l.group l.view.actions)
     H.modify_ _ { loaded = Just l { view = l.view { missing = Nothing } }, trouble = Nothing }
+    -- what the browser kept had what the server has no more
+    liftAff (Kept.drop l.group)
+    keepCopy
     say _.lost.wentOn
   SaveProof proof -> do
     H.gets _.loaded >>= traverse_ \l ->
       liftEffect (Browser.saveFile ("reactivegas-proof-" <> String.take 10 l.group <> ".json") (stringify proof))
     say _.server.proofSaved
   Refresh -> readAgain
+  SaveCopy -> H.gets _.group >>= traverse_ \group -> liftAff (Kept.kept group) >>= case _ of
+    Nothing -> complain _.kept.notThere
+    Just there -> do
+      liftEffect (Browser.saveFile ("reactivegas-group-" <> String.take 10 group <> ".json") (Kept.file group there.histories))
+      say _.kept.saved
+  RemoveCopy -> H.gets _.group >>= traverse_ \group -> do
+    liftAff (Kept.refuse group)
+    H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false }, held = Nothing }
+    say _.kept.removed
+  AllowCopy -> do
+    H.gets _.group >>= traverse_ (liftEffect <<< Kept.allow)
+    keepCopy
+    there <- maybe false _.copied <$> H.gets _.loaded
+    if there then say _.kept.keptNow else complain _.kept.cannot
   DownloadGroup -> working do
     st <- H.get
     inView >>= traverse_ \entry ->
@@ -574,7 +593,8 @@ news st = HH.div [ cls (if stays then "news stays" else "news") ]
     else case st.noted of
       Just n -> said (if n.refused then "alert" else "status") (if n.refused then "trouble" else "said") (n.what w)
       Nothing
-        | st.unanswered && isJust st.group -> said "status" "note" w.problem.unanswered
+        -- a group shown from the browser's own copy says it itself
+        | st.unanswered && isJust st.group && not (maybe false _.own st.loaded) -> said "status" "note" w.problem.unanswered
         | otherwise -> HH.text ""
   ]
   where
@@ -661,6 +681,13 @@ outsideCard st entry =
     Nothing -> card w.account.outside
       ( [ note w.groups.notAdded ]
           <> maybe [] (\t -> [ note (w.lost.before (Past.onDay w.code t)) ]) st.readBefore
+          <> maybe []
+            ( \t ->
+                [ note (w.kept.held (Past.onDay w.code t))
+                , row [ button st SaveCopy w.kept.save, button st RemoveCopy w.kept.remove ]
+                ]
+            )
+            st.held
           <>
             [ HH.code_ [ HH.text entry.identity ]
             -- who founded it has no request to send
@@ -849,9 +876,10 @@ letter st me address = card w.letter.title $
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage kept reader l =
   [ HK.div_ $
-      maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
+      (if l.own then [ Tuple "own" ownCard ] else [])
+        <> maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
-        <> (if isJust v.movedTo then [] else map (Tuple "server") (serverCard v.server))
+        <> (if isJust v.movedTo || l.own then [] else map (Tuple "server") (serverCard v.server))
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
@@ -915,6 +943,7 @@ groupPage kept reader l =
         <>
       [ Tuple "identity" (yourIdentity st)
       , Tuple "groups" (groupsCard st)
+      , Tuple "copy" copyCard
       , Tuple "leave" leaveCard
       , Tuple "language" (card w.language [ language st ])
       ]
@@ -936,13 +965,26 @@ groupPage kept reader l =
   name = called st.names
   member = Array.elem reader v.members
   -- Who is no member signs nothing here, and nobody does once the group has
-  -- moved: every card below is drawn for nobody
-  me = if member && isNothing v.movedTo then reader else ""
+  -- moved, or while its server does not answer: every card below is drawn for
+  -- nobody
+  me = if member && isNothing v.movedTo && not l.own then reader else ""
   admin = isAdmin v me
   c = { st, view: v, me, admin, name, words: w, reader, group: l.group }
 
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
+
+  ownCard = card w.kept.title
+    [ note (w.kept.shown (Past.onDay w.code l.read))
+    , note w.kept.goesOn
+    , row [ strong st Refresh w.group.readAgain, button st SaveCopy w.kept.save ]
+    ]
+
+  copyCard = card w.kept.cardTitle
+    if l.copied then
+      [ note w.kept.here, row [ button st RemoveCopy w.kept.remove ] ]
+    else
+      [ note w.kept.none, row [ button st AllowCopy w.kept.allow ] ]
 
   lostCard gone = card w.lost.title
     ( [ note (w.lost.missing gone.count (Past.onDay w.code gone.since)) ]
@@ -1062,3 +1104,9 @@ groupPage kept reader l =
       [ note (w.moved.before there.url) ]
         <> (if isJust there.key then [] else [ note (w.server.keyNotKnown there.url), field st "move-key" w.server.itsKey ])
         <> [ row [ strong st (MoveNow there) w.moved.confirm, button st NotMove w.moved.notNow ] ]
+
+-- | The group on show is kept in this browser, unless the member wants none.
+keepCopy :: forall o m. MonadAff m => Handler o m
+keepCopy = H.gets _.loaded >>= traverse_ \l -> unless l.own do
+  copied <- liftAff (Kept.keep l.group { read: l.read, head: l.head, movedTo: fromMaybe "" l.view.movedTo, histories: l.histories })
+  H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied } }
