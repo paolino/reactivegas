@@ -769,6 +769,7 @@ en =
       , notAnAddress: "This is not the address of a server. Write it as people open it, for example https://gas.example.org."
       , stillServed: "This server has the group already: open it with its identifier."
       , badHistory: "This file does not hold together: the history of a member was changed. Download it again."
+      , newerKind: "This history holds a kind of key this program does not know, so it cannot say whether it is right; a newer version may."
       , notOfThisGroup: "This file does not hold together: it has the history of somebody who is not of this group. Download it again."
       , diverges: "This file tells another story than the one this server kept. Download it from the server where the group went on."
       , badLine: "This file does not hold together: an action is missing, or breaks the rules. Download it again."

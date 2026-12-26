@@ -1420,6 +1420,7 @@
         "Reactivegas.i57_partition_holds",
         "Reactivegas.integrated_theorem_witness_holds",
         "Reactivegas.moneySound_told",
+        "Reactivegas.quiet@Reactivegas.Departed",
         "Reactivegas.sweep_idempotent_witness"
       ],
       "note": "a base change does not re-sweep the questions"
@@ -4224,7 +4225,8 @@
       "claimedKills": [
         "Reactivegas.economicCleanup_books",
         "Reactivegas.joining_moves_nothing",
-        "Reactivegas.moneySound_economicCleanup"
+        "Reactivegas.moneySound_economicCleanup",
+        "Reactivegas.quiet@Reactivegas.Departed"
       ],
       "note": "a change that moves no money clears every account"
     },

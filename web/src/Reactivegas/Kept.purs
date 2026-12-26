@@ -28,8 +28,11 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 
--- | `read` is when, in seconds; `movedTo` is empty for a group that stays.
-type Copy = { read :: Number, head :: String, movedTo :: String, histories :: Object (Array Json) }
+-- | `read` is when, in seconds; `movedTo` is empty for a group that stays;
+-- | `checked` names the checks of changes of key that came out right, so the
+-- | next reading makes no copy of those. They go with the copy and nowhere
+-- | else: who could put a name there could make a wrong change be taken.
+type Copy = { read :: Number, head :: String, movedTo :: String, histories :: Object (Array Json), checked :: Array String }
 
 foreign import putImpl :: String -> Copy -> (Boolean -> Effect Unit) -> Effect Unit
 foreign import getImpl :: Maybe Copy -> (Copy -> Maybe Copy) -> String -> (Maybe Copy -> Effect Unit) -> Effect Unit

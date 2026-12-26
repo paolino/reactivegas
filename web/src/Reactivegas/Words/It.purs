@@ -769,6 +769,7 @@ it =
       , notAnAddress: "Questo non è l'indirizzo di un server. Scrivilo come lo si apre, per esempio https://gas.example.org."
       , stillServed: "Questo server ha già il gruppo: aprilo con il suo identificativo."
       , badHistory: "Questo file non regge: la storia di un membro è stata cambiata. Scaricalo di nuovo."
+      , newerKind: "In questa storia c'è un tipo di chiave che questo programma non conosce, perciò non può dire se è giusta; una versione più nuova potrebbe dirlo."
       , notOfThisGroup: "Questo file non regge: ha la storia di qualcuno che non è di questo gruppo. Scaricalo di nuovo."
       , diverges: "Questo file racconta un'altra storia da quella che questo server ha tenuto. Scaricalo dal server dove il gruppo è andato avanti."
       , badLine: "Questo file non regge: manca un'azione, o ce n'è una contro le regole. Scaricalo di nuovo."

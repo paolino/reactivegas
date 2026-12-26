@@ -59,6 +59,8 @@ type Loaded =
   { group :: String
   , head :: String
   , histories :: Object (Array Json)
+  -- | The names of the checks of changes of key that came out right
+  , checked :: Array String
   , view :: View
   -- | When the server gave it, in seconds
   , read :: Number
@@ -254,9 +256,12 @@ read before saidBefore actor signed =
       case traverse identity histories of
         Left t -> pure (Left t)
         Right all -> do
+          let group = actor.entry.group
+          -- what was found right before is not made again; a reading that
+          -- stops leaves what was kept
+          earlier <- Kept.kept group
           let
-            group = actor.entry.group
-            copy = { read: now, head: index.head, movedTo: fromMaybe "" index.movedTo, histories: Object.fromFoldable all }
+            copy = { read: now, head: index.head, movedTo: fromMaybe "" index.movedTo, histories: Object.fromFoldable all, checked: maybe [] _.checked earlier }
           answer <- rebuilt actor.secrets actor.entry now copy { signed, before, said: index.said, saidBefore }
           case answer of
             Right found@{ loaded: { view } } | isNothing view.missing -> do
@@ -265,7 +270,7 @@ read before saidBefore actor signed =
                 -- another tab may have read more meanwhile, with a later answer
                 seen <- Memory.remembered group
                 when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
-              copied <- Kept.keep group copy
+              copied <- Kept.keep group copy { checked = found.loaded.checked }
               pure (Right found { loaded = found.loaded { copied = copied } })
             -- what is missing now may still be in the copy, which stays as it is
             Right found -> do
@@ -287,7 +292,7 @@ rebuilt
   -> Kept.Copy
   -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json }
   -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
-rebuilt secrets entry now { read: given, head, movedTo, histories } { signed, before, said, saidBefore } =
+rebuilt secrets entry now { read: given, head, movedTo, histories, checked } { signed, before, said, saidBefore } =
   ask
     ( "ask" := "see"
         ~> "group" := entry.group
@@ -302,22 +307,27 @@ rebuilt secrets entry now { read: given, head, movedTo, histories } { signed, be
         ~> "remembered" := before
         ~> "said" := said
         ~> "saidBefore" := saidBefore
+        ~> "checked" := checked
         ~> jsonEmptyObject
     ) <#> \answer -> do
     json <- answer
     view <- decoded json
     { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
-    pure { loaded: { group: entry.group, head, histories, view, read: given, copied: false, holding: Nought, own: false }, recorded }
+    found <- decoded json :: Either Trouble { checked :: Array String }
+    pure { loaded: { group: entry.group, head, histories, checked: found.checked, view, read: given, copied: false, holding: Nought, own: false }, recorded }
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
-fromCopy :: Array String -> Entry -> Aff (Maybe Loaded)
+-- | A copy that only a newer program can judge is told as that.
+fromCopy :: Array String -> Entry -> Aff (Either Trouble (Maybe Loaded))
 fromCopy secrets entry = Kept.kept entry.group >>= case _ of
-  Nothing -> pure Nothing
+  Nothing -> pure (Right Nothing)
   Just copy -> do
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
     answer <- rebuilt secrets entry now copy { signed: "", before: [], said, saidBefore: Nothing }
-    pure (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
+    pure case answer of
+      Left t | t.error == "newerKind" -> Left t
+      _ -> Right (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
@@ -350,6 +360,7 @@ send secrets entry loaded against payload = go 5 [] loaded
             ~> "histories" := Object.union theirs (maybe Object.empty _.histories top)
             ~> "random" := [ key, nonce ]
             ~> "tried" := tried
+            ~> "checked" := maybe [] _.checked top
             ~> jsonEmptyObject
         )
         >>>= (pure <<< decoded)

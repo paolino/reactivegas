@@ -57,6 +57,7 @@ import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_, maximum, traverse_)
+import Data.Functor (($>))
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
@@ -621,19 +622,26 @@ unread entry t = do
   shown <- H.gets _.loaded
   if not (Server.unreachable t) || maybe false (not <<< _.own) shown then failed t
   else do
-    when (isNothing shown) (showCopy entry)
+    newer <- if isNothing shown then showCopy entry else pure false
     own <- isJust <$> H.gets _.loaded
-    if own then H.modify_ _ { unanswered = true } else failed t
+    -- what was said of the copy says more than that the server is silent
+    if own then H.modify_ _ { unanswered = true } else unless newer (failed t)
 
-showCopy :: forall o m. MonadAff m => Entry -> Handler o m
+-- | Show the copy this browser has, if it can be read. Whether something was
+-- | said of it instead.
+showCopy :: forall o m. MonadAff m => Entry -> H.HalogenM State Action () o m Boolean
 showCopy entry = do
   secrets <- H.gets _.home.secrets
-  liftAff (Server.fromCopy secrets entry) >>= traverse_ \l -> do
-    st <- H.get
-    -- the server may have answered meanwhile, or another group is in view
-    when (isNothing st.loaded && st.group == Just l.group && not st.outside) do
-      H.modify_ _ { loaded = Just l, unanswered = true }
-      learnNames l
+  liftAff (Server.fromCopy secrets entry) >>= case _ of
+    Left t -> failed t $> true
+    Right found -> do
+      for_ found \l -> do
+        st <- H.get
+        -- the server may have answered meanwhile, or another group is in view
+        when (isNothing st.loaded && st.group == Just l.group && not st.outside) do
+          H.modify_ _ { loaded = Just l, unanswered = true }
+          learnNames l
+      pure false
 
 -- | A server that is gone can take a minute to be given up. Whoever opens the
 -- | page then sees the copy before that.
@@ -641,7 +649,7 @@ meanwhile :: forall o m. MonadAff m => Handler o m
 meanwhile = void $ H.fork do
   liftAff (delay (Milliseconds 8000.0))
   st <- H.get
-  when (st.busy && isNothing st.loaded) (inView >>= traverse_ showCopy)
+  when (st.busy && isNothing st.loaded) (inView >>= traverse_ (void <<< showCopy))
 
 -- | Look for news of the group in view without a word. Nothing is touched
 -- | while a button works, if what is shown changed meanwhile, or under the

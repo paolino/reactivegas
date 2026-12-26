@@ -8873,7 +8873,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Books.refunded@Reactivegas.Departed` (killed by `given-back-amount-lost`), `Reactivegas.appFold_books` (killed by `appFold-skips-prune`), `Reactivegas.bump_keys@Reactivegas.Departed` (killed by `bump-adds-a-second-row`) and 10 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Books.refunded@Reactivegas.Departed` (killed by `given-back-amount-lost`), `Reactivegas.appFold_books` (killed by `appFold-skips-prune`), `Reactivegas.bump_keys@Reactivegas.Departed` (killed by `bump-adds-a-second-row`) and 11 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.i57_auth_holds",
@@ -12622,6 +12622,14 @@
       "reason": "masked: its proof uses `Reactivegas.Books.refunded@Reactivegas.Departed` (killed by `given-back-amount-lost`), `Reactivegas.bump_keys@Reactivegas.Departed` (killed by `bump-adds-a-second-row`), `Reactivegas.economicCleanup_books` (killed by `absorbConto-keeps`), `Reactivegas.isMember_keyed@Reactivegas.Departed` (killed by `isMember-negated`) and 4 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
+      "theorem": "Reactivegas.quiet@Reactivegas.Departed",
+      "class": "KILLED",
+      "killedBy": [
+        "baseHook-no-sweep",
+        "setting-change-clears-accounts"
+      ]
+    },
+    {
       "theorem": "Reactivegas.stays@Reactivegas.Departed",
       "class": "OPEN",
       "attempted": [
@@ -12781,7 +12789,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Books.refunded@Reactivegas.Departed` (killed by `given-back-amount-lost`), `Reactivegas.bump_keys@Reactivegas.Departed` (killed by `bump-adds-a-second-row`), `Reactivegas.economicCleanup_books` (killed by `absorbConto-keeps`), `Reactivegas.isMember_keyed@Reactivegas.Departed` (killed by `isMember-negated`) and 4 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Books.refunded@Reactivegas.Departed` (killed by `given-back-amount-lost`), `Reactivegas.bump_keys@Reactivegas.Departed` (killed by `bump-adds-a-second-row`), `Reactivegas.economicCleanup_books` (killed by `absorbConto-keeps`), `Reactivegas.isMember_keyed@Reactivegas.Departed` (killed by `isMember-negated`) and 5 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.sumBal_split@Reactivegas.Departed",

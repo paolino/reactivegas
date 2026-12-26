@@ -6,9 +6,11 @@ License     : BSD-3-Clause
 
 The actions of each group as they were last read, by digest and time, so
 that a server which has lost some can be noticed. Only what was read from a
-server is kept, never what was only sent to one. With them is the last thing
-the server signed of the group, see "Reactivegas.ServerWord". It is for its
-owner alone, one file for each group.
+server is kept, never what was only sent to one. With them are the last thing
+the server signed of the group, see "Reactivegas.ServerWord", and the names of
+the checks of changes of key that came out right, so that the next reading
+makes no copy of those. It is for its owner alone, one file for each group:
+whoever could write it could make a wrong change be taken as right.
 -}
 module Reactivegas.Memory (
     remembered,
@@ -18,26 +20,29 @@ module Reactivegas.Memory (
     shownBefore,
     goOnWith,
     forgotten,
+    checksKept,
+    keepChecks,
 ) where
 
 import Control.Applicative ((<|>))
 import Control.Monad (unless, when)
 import Data.Aeson (decodeFileStrict, encodeFile, object, withObject, (.!=), (.:?), (.=))
 import Data.Aeson.Types (parseMaybe)
+import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Said (Said)
-import Reactivegas.Reading (Actions)
+import Reactivegas.Reading (Actions, namesOfChecks)
 import Reactivegas.ServerWord (Signed (..))
 import System.Directory (createDirectoryIfMissing, doesFileExist, removeFile, renameFile)
 import System.FilePath ((</>))
 import System.Posix.Files (setFileCreationMask)
 
-{- | What is seen, what was on show when something was said missing, and what
-the server had signed of what is seen.
+{- | What is seen, what was on show when something was said missing, what
+the server had signed of what is seen, and the names of the checks.
 -}
-data Kept = Kept Actions (Maybe Actions) (Maybe Said)
+data Kept = Kept Actions (Maybe Actions) (Maybe Said) (Set Text)
     deriving stock (Eq)
 
 file :: FilePath -> Text -> FilePath
@@ -52,30 +57,35 @@ readKept folder group = do
             written <- decodeFileStrict (file folder group)
             pure . maybe none id $ written >>= parseMaybe parse
   where
-    none = Kept [] Nothing Nothing
+    none = Kept [] Nothing Nothing Set.empty
     parse = withObject "seen" $ \o ->
-        Kept <$> o .:? "seen" .!= [] <*> o .:? "shown" <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
+        Kept
+            <$> o .:? "seen" .!= []
+            <*> o .:? "shown"
+            <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
+            -- read by itself: damaged, it takes nothing else with it
+            <*> (namesOfChecks <$> o .:? "checked")
 
 writeKept :: FilePath -> Text -> Kept -> IO ()
-writeKept folder group kept@(Kept seen shown said) = do
+writeKept folder group kept@(Kept seen shown said checks) = do
     before <- readKept folder group
     unless (before == kept) $ do
         old <- setFileCreationMask 0o077
         createDirectoryIfMissing True (folder </> "seen")
-        encodeFile (file folder group <> ".new") (object ["seen" .= seen, "shown" .= shown, "said" .= fmap Signed said])
+        encodeFile (file folder group <> ".new") (object ["seen" .= seen, "shown" .= shown, "said" .= fmap Signed said, "checked" .= checks])
         _ <- setFileCreationMask old
         renameFile (file folder group <> ".new") (file folder group)
 
 -- | Nothing for a group never read here.
 remembered :: FilePath -> Text -> IO Actions
 remembered folder group = do
-    Kept seen _ _ <- readKept folder group
+    Kept seen _ _ _ <- readKept folder group
     pure seen
 
 -- | The last thing the server signed that was true of the group.
 signedBefore :: FilePath -> Text -> IO (Maybe Said)
 signedBefore folder group = do
-    Kept _ _ said <- readKept folder group
+    Kept _ _ said _ <- readKept folder group
     pure said
 
 {- | What was read adds to what is remembered, and never takes from it:
@@ -84,25 +94,38 @@ what was on show when something was is past.
 -}
 keepSeen :: FilePath -> Text -> Actions -> Maybe Said -> IO ()
 keepSeen folder group actions said = do
-    Kept seen _ before <- readKept folder group
+    Kept seen _ before checks <- readKept folder group
     let held = Set.fromList (map fst seen)
         latest = if length actions < length seen then before else said <|> before
-    writeKept folder group $ Kept (seen <> filter ((`Set.notMember` held) . fst) actions) Nothing latest
+    writeKept folder group $ Kept (seen <> filter ((`Set.notMember` held) . fst) actions) Nothing latest checks
 
 -- | What the person is looking at when told that actions are missing.
 keepShown :: FilePath -> Text -> Actions -> IO ()
 keepShown folder group actions = do
-    Kept seen _ said <- readKept folder group
-    writeKept folder group (Kept seen (Just actions) said)
+    Kept seen _ said checks <- readKept folder group
+    writeKept folder group (Kept seen (Just actions) said checks)
 
 shownBefore :: FilePath -> Text -> IO (Maybe Actions)
 shownBefore folder group = do
-    Kept _ shown _ <- readKept folder group
+    Kept _ shown _ _ <- readKept folder group
     pure shown
 
 -- | The person goes on with what they were shown.
 goOnWith :: FilePath -> Text -> Actions -> IO ()
-goOnWith folder group actions = writeKept folder group (Kept actions Nothing Nothing)
+goOnWith folder group actions = do
+    Kept _ _ _ checks <- readKept folder group
+    writeKept folder group (Kept actions Nothing Nothing checks)
+
+-- | The names of the checks of the last reading of the group that went through.
+checksKept :: FilePath -> Text -> IO (Set Text)
+checksKept folder group = do
+    Kept _ _ _ checks <- readKept folder group
+    pure checks
+
+keepChecks :: FilePath -> Text -> Set Text -> IO ()
+keepChecks folder group checks = do
+    Kept seen shown said _ <- readKept folder group
+    writeKept folder group (Kept seen shown said checks)
 
 forgotten :: FilePath -> Text -> IO ()
 forgotten folder group = do

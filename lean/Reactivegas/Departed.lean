@@ -487,6 +487,24 @@ private theorem advanceFrom_carries (t : Nat) :
       rw [told_append]
       exact ih _ _ _ (tick_carries _ _ _ _ h)
 
+/-- Being told that somebody is back, or that the group is somewhere else,
+moves no money. -/
+private theorem quiet (view : KelGroups.GroupView) :
+    ∀ (hs : List Happening),
+      (∀ h ∈ hs, h.change = .configured ∨ ∃ x, h.change = .cameBack x) →
+      ∀ s : State, Books view s →
+        Books view (KelGroups.told (integration name auth C skew) hs s) := by
+  intro hs
+  induction hs with
+  | nil => intro _ s books; exact books
+  | cons h rest ih =>
+    intro plain s books
+    rw [← List.singleton_append, told_append]
+    refine ih (fun k hk => plain k (List.mem_cons_of_mem _ hk)) _ ?_
+    refine books.same ?_
+    show (baseHook (KelGroups.keyedChange name h.change) _ _ _ s).conti = s.conti
+    rcases plain h List.mem_cons_self with hc | ⟨x, hc⟩ <;> rw [hc] <;> rfl
+
 /-- One recorded action: what passed before it is judged from the group before
 to the view it is offered in, and what it causes from there to the group
 after. A founding action meets a group with nobody in it. -/
@@ -507,12 +525,47 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
           (g.step (KelGroups.Sovereign.idOf C) skew a).group.view)
         (KelGroups.told (integration name auth C skew)
           (g.step (KelGroups.Sovereign.idOf C) skew a).caused s)) := by
+  cases coming : a.payload.isCome with
+  | true =>
+    obtain ⟨to, key, hp⟩ : ∃ to key, a.payload = .come to key := by
+      cases hp : a.payload <;> simp_all [KelGroups.Sovereign.Payload.isCome]
+    simp only [Group.step, hp]
+    constructor
+    · intro s hs
+      refine quiet _ _ (fun h hh => ?_) s hs
+      split at hh
+      · obtain ⟨x, _, rfl⟩ := List.mem_map.mp hh
+        exact .inr ⟨x, rfl⟩
+      · cases hh
+    · intro s hs
+      unfold Group.arrive
+      split
+      · -- the group is there: its open questions are judged, everybody heard
+        unfold Group.arrivalHappenings
+        dsimp only
+        rw [← List.singleton_append, told_append]
+        have there := quiet (name := name) (auth := auth) (C := C) (skew := skew)
+          (KelGroups.keyedView name g.view)
+          [KelGroups.Sovereign.happening a.time .configured g
+            { (KelGroups.Sovereign.judge skew
+                (g.landed a.time ⟨some to, key⟩) a.time).1 with
+              last := a.time, coming := [] }]
+          (fun h hh => by
+            rw [List.mem_singleton] at hh
+            subst hh
+            exact .inl rfl) s hs
+        exact enactFull_carries (g.landed a.time ⟨some to, key⟩) a.time _
+          (KelGroups.Sovereign.cleanup (g.landed a.time ⟨some to, key⟩), [])
+          _ (stays (g := g) (fun i hi => hi) there)
+      · exact hs
+  | false =>
+  rw [KelGroups.Sovereign.step_on _ _ _ _ coming]
   constructor
   · intro s hs
     have run := advanceFrom_carries (name := name) (auth := auth) (C := C)
       (skew := skew) a.time
       ((g.proposals.length + 1) * (g.members.length + 1)) g.last g s hs
-    dsimp only [Group.step]
+    dsimp only [Group.stepOn]
     rw [told_append]
     split
     · exact one (g := (KelGroups.Sovereign.advance g a.time).1)
@@ -526,7 +579,7 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
       intro h
       rw [founding h]
       rfl
-    dsimp only [Group.step] at hs ⊢
+    dsimp only [Group.stepOn] at hs ⊢
     generalize KelGroups.Sovereign.cleanup
       ((KelGroups.Sovereign.advance g a.time).1.see a.signer a.time) = g₁ at hs empty ⊢
     rw [told_append]
@@ -555,6 +608,7 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
     | approve i => exact stays (fun i hi => hi) hs
     | present => exact hs
     | app d => exact hs
+    | come to key => rw [hp] at coming; cases coming
 
 /-! ### Every state a history reaches -/
 

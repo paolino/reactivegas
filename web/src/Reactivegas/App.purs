@@ -1211,7 +1211,7 @@ groupPage kept reader l =
 -- | The group on show is kept in this browser, unless the member wants none.
 keepCopy :: forall o m. MonadAff m => Handler o m
 keepCopy = H.gets _.loaded >>= traverse_ \l -> unless (isJust l.view.missing) do
-  copied <- liftAff (Kept.keep l.group { read: l.read, head: l.head, movedTo: fromMaybe "" l.view.movedTo, histories: l.histories })
+  copied <- liftAff (Kept.keep l.group { read: l.read, head: l.head, movedTo: fromMaybe "" l.view.movedTo, histories: l.histories, checked: l.checked })
   H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied } }
 
 -- | The copy of a group whose server does not show it, or not to this member:
