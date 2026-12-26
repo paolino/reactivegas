@@ -22,8 +22,9 @@ You need your phone's browser and nothing else.
    Whoever adds you may ask you for the first characters of your identifier, which
    the page shows while you wait. Once you are in, press **Tell the group** under
    **What you are called**, so that the others see your name.
-5. Give cash to an admin: the page says who. When they have recorded it, the top of
-   the page shows it as **your money**.
+5. Give cash to an admin: the page says who. If you see only letters, ask whoever
+   invited you who that is. When the admin has recorded it, the top of the page
+   shows it as **your money**.
 6. When an admin has opened a purchase, it is in **Purchases**. Where it has a list
    of things, write how much you want of each and press **Order and pledge**. Where
    it has none, write an amount and press **Pledge**. (**Order without pledging**

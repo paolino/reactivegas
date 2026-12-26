@@ -719,7 +719,7 @@ groupView st g = case st.untaken, st.loaded of
     _ -> []
   about =
     [ HH.code_ [ HH.text g ]
-    , row [ button st Refresh st.words.group.readAgain, button st CloseGroup (anotherGroup st false) ]
+    , row [ button st Refresh st.words.group.readAgain, button st CloseGroup (anotherGroup st) ]
     ]
   w = st.words
   known = maybe []
@@ -746,28 +746,31 @@ outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
   if Home.unsent entry then card w.account.outside
     [ note w.groups.notSent
-    , row [ strong st AskToJoin w.groups.sendAgain, button st CloseGroup (anotherGroup st true) ]
+    , row [ strong st AskToJoin w.groups.sendAgain, button st CloseGroup (anotherGroup st) ]
     ]
   else case entry.pending >>= _.request of
     Just asked -> waitingCard st entry asked
     Nothing -> card w.account.outside
-      ( [ note w.groups.notAdded ]
+      ( [ note if passed then w.invite.waitingHow else w.groups.notAdded ]
           <> maybe [] (\t -> [ note (w.lost.before (Past.onDay w.code t)) ]) st.readBefore
           <> heldHere st
+          <> (if passed then [ note w.groups.yourIdentifier ] else [])
           <>
             [ HH.code_ [ HH.text entry.identity ]
             -- who founded it has no request to send
-            , slot if entry.identity == entry.group then [] else [ row [ button st AskAgain w.groups.askAgain ] ]
+            , slot if entry.identity == entry.group then [] else [ row [ button st AskAgain if passed then w.invite.sendAgain else w.groups.askAgain ] ]
             , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
             , row
                 [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
                 , button st Refresh w.group.readAgain
-                , button st CloseGroup (anotherGroup st false)
+                , button st CloseGroup (anotherGroup st)
                 ]
             ]
       )
   where
   w = st.words
+  -- who was out and has sent the request is told to send nothing
+  passed = (st.joining >>= _.passed) == Just true
 
 entrance :: forall m. State -> Array (Html m)
 entrance st =

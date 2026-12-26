@@ -146,7 +146,6 @@ it =
       , sayName: "Dillo al gruppo"
       , none: "Non sei ancora in nessun gruppo."
       , askTitle: "Chiedi di entrare in un gruppo"
-      , askAnother: "Chiedi di entrare in un altro gruppo"
       , askExplain: "Scrivi l'identificativo del gruppo, come te lo dà uno dei suoi membri."
       , ask: "Chiedi di entrare"
       , introduceBy: "Un tuo gruppo i cui membri devono riconoscerti"

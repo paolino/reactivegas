@@ -199,6 +199,24 @@ async (page, asking, allow, people, T) => {
     await card(carla, T.account.outside).getByRole("button", { name: T.group.copyIdentifier }).waitFor({ timeout: 8000 });
   });
 
+  // once the phone has sent the request, nothing still says to send something
+  const outside = () => card(carla, T.account.outside);
+  const hasGone = async () => {
+    await outside().getByRole("button", { name: T.invite.sendAgain, exact: true }).waitFor({ timeout: 4000 });
+    await gone(outside().getByText(T.groups.notAdded, { exact: true }), "still says to send the identifier");
+    await gone(outside().getByRole("button", { name: T.groups.askAgain, exact: true }), "still offered as not sent");
+  };
+  await must("after a request to come back has left, the page still says to send something", async () => {
+    await carla.p.evaluate(() =>
+      Object.defineProperty(navigator, "share", { value: async () => {}, configurable: true }));
+    await press(carla, T.account.outside, T.groups.askAgain);
+    await hasGone();
+  });
+  await must("after a reload, a request to come back that has left is forgotten", async () => {
+    await carla.p.reload();
+    await hasGone();
+  });
+
   // and comes back by the identifier that screen gives to copy
   await must("who has left cannot be added again by their identifier", async () => {
     await byHand(anna);
@@ -208,6 +226,13 @@ async (page, asking, allow, people, T) => {
     await said(anna, T.done.added);
     await press(carla, T.account.outside, T.group.readAgain);
     await card(carla, T.members.title).waitFor({ timeout: 4000 });
+  });
+  await must("who is out again is told that a request of before is still on its way", async () => {
+    await press(carla, T.group.leaveTitle, T.group.leave);
+    await press(carla, T.group.leaveTitle, T.group.leaveNow);
+    await said(carla, T.done.left);
+    await shows(carla, T.account.outside, T.groups.notAdded);
+    await outside().getByRole("button", { name: T.groups.askAgain, exact: true }).waitFor({ timeout: 4000 });
   });
 
   // Opened on another phone before any admin has added: the request can be sent

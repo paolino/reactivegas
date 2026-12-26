@@ -146,7 +146,6 @@ en =
       , sayName: "Tell the group"
       , none: "You are in no group yet."
       , askTitle: "Ask to join a group"
-      , askAnother: "Ask to join another group"
       , askExplain: "Write the identifier of the group, as one of its members gives it to you."
       , ask: "Ask to join"
       , introduceBy: "A group of yours whose members should recognise you"

@@ -646,8 +646,8 @@ async (page, people, T) => {
     check((await dino.p.getByText(T.done.requestReady).count()) === 0, "the page still says to send it");
     await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.invite.sendAgain, exact: true }).waitFor(short);
   });
-  await step("14: who is in no group and waits for one is offered another to ask", async () => {
-    await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.groups.askAnother, exact: true }).waitFor(short);
+  await step("14: who is in no group, also while waiting for one, is offered to ask to join a group", async () => {
+    await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.groups.askTitle, exact: true }).waitFor(short);
   });
 
   // ------------------------------------------------- the three questions

@@ -75,7 +75,8 @@ remember { link } = case link of
   _ -> pure unit
 
 -- | Once the group opens, who invited is called by the name their invitation
--- | gave, if they are a member of it and no name is kept for them.
+-- | gave, if they are a member of it and no name is kept for them. And for who
+-- | is in, the request is history: out again, they have sent nothing.
 meetInviter :: forall o m. MonadAff m => Handler o m
 meetInviter = do
   st <- H.get
@@ -91,6 +92,9 @@ meetInviter = do
     let met = joining { from = Nothing }
     keep ("joining:" <> l.group) (encodeJson met)
     H.modify_ _ { joining = Just met }
+  here \l joining -> for_ (_.identity <$> Home.entryOf st.server l.group st.home) \me ->
+    when (Array.elem me l.view.members && (isJust joining.passed || isJust joining.copied)) $
+      keptOf l.group _ { passed = Nothing, copied = Nothing }
 
 -- | What a link asks for, once its group is in view. Opening only shows: who
 -- | a request is about is added by a press.
@@ -160,12 +164,11 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
   by = st.joining >>= _.by
 
 -- | The way to one more group, as it reads where one is not a member: by
--- | whether they are in some group, or wait for one. The group in view does
--- | not count: what was last told of it may be from before they left.
-anotherGroup :: State -> Boolean -> String
-anotherGroup st waits =
+-- | whether they are in some other one. The group in view does not count:
+-- | what was last told of it may be from before they left.
+anotherGroup :: State -> String
+anotherGroup st =
   if Array.any member (Home.here st.server st.home) then st.words.group.another
-  else if waits then st.words.groups.askAnother
   else st.words.groups.askTitle
   where
   member e = Just e.group /= st.group && Object.lookup e.identity st.standings == Just Member
@@ -184,7 +187,7 @@ waitingCard st entry asked = card title
       , HH.code [ cls "request" ] [ HH.text asked ]
       , row [ button st (CopyRequest asked) w.groups.copyRequest ]
       ]
-  , row [ button st Refresh w.group.readAgain, button st CloseGroup (anotherGroup st true) ]
+  , row [ button st Refresh w.group.readAgain, button st CloseGroup (anotherGroup st) ]
   ]
   where
   w = st.words

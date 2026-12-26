@@ -23,7 +23,8 @@ Ti basta il browser del telefono.
    tieni aperta. Chi ti aggiunge può chiederti i primi caratteri del tuo
    identificativo, che la pagina mostra mentre aspetti. Appena sei dentro, premi
    **Dillo al gruppo** sotto **Come ti chiami**, così gli altri vedono il tuo nome.
-5. Dai dei contanti a un responsabile: la pagina dice a chi. Quando li ha
+5. Dai dei contanti a un responsabile: la pagina dice a chi. Se vedi solo delle
+   lettere, chiedi a chi ti ha invitato chi è. Quando il responsabile li ha
    registrati, in cima alla pagina compaiono come **i tuoi soldi**.
 6. Quando un responsabile ha aperto un acquisto, lo trovi in **Acquisti**. Se ha un
    elenco di cose, scrivi quanto vuoi di ognuna e premi **Ordina e impegna**. Se non

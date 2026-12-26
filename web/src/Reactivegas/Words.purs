@@ -158,7 +158,6 @@ type Words =
       , sayName :: String
       , none :: String
       , askTitle :: String
-      , askAnother :: String
       , askExplain :: String
       , ask :: String
       , introduceBy :: String
