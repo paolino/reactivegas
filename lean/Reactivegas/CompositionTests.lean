@@ -5,7 +5,7 @@ import Reactivegas.CompositionRefund
 /-!
 # Vote-derived economic effects through the production step
 
-Every witness runs `Reactivegas.apply` on a group reached from the empty chain.
+Every witness runs `Reactivegas.written` on a group reached from the empty chain.
 A closure is obtained only by executing `openBound`/`openQuestion`/`cast`/
 `renounce` or a membership change through that step; the expected authorization
 is read back from the closure record the fold emitted. A removal or a change of
@@ -65,7 +65,7 @@ def actionFor (gs : Root) (signer : KelGroups.Key) (e : Ev) : Action :=
 
 def rootAs (auth : BackdonateAuth) (gs : Root) (signer : KelGroups.Key)
     (e : Ev) : Res :=
-  Reactivegas.apply name auth concrete Fixtures.skew Fixtures.hosted
+  Reactivegas.written name auth concrete Fixtures.skew Fixtures.hosted
     (actionFor gs signer e).time gs (actionFor gs signer e)
 
 /-- The proposal to remove a member. -/
@@ -771,10 +771,10 @@ theorem l7_antecedent_of_check {events : List (KelGroups.Key × Ev)}
     · next next out hres =>
       simp only [Bool.and_eq_true] at h
       obtain ⟨⟨hcloses, hauth⟩, _⟩ := h
-      refine ⟨next, .admit p.2 Fixtures.hosted _ _ hres, ?_,
+      refine ⟨next, .admit p.2 Fixtures.hosted _ _ (written_is_apply hres), ?_,
         holdsNegativeAuth_iff.mp hauth⟩
       simp only [closesNegativeBound, Bool.and_eq_true] at hcloses
-      exact hcloses.2
+      exact hcloses.1.2
     · exact Bool.noConfusion h
 
 /-- The no-stranding conclusion holds, non-vacuously, in a named production
@@ -827,6 +827,98 @@ def checkL7c_continuationGuards : Bool :=
               [AS alice (.refusePledge dave 1), AS alice (.failPurchase 1)])).isNone
 
 #guard checkL7c_continuationGuards
+
+/-! ### A later answer about the same thing replaces an unused earlier one -/
+
+/-- Collection 1 with pledges, and no question about it yet. -/
+def beforeAsking : List (KelGroups.Key × Ev) := l7Funding ++ l7Escrow alice
+
+/-- Ask about `target` and have two admins refuse. -/
+def answeredNo (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
+    List (KelGroups.Key × Ev) :=
+  [ AS bob (.openBound qid .collective target), AS bob (.cast qid .dissent),
+    AS alice (.cast qid .dissent) ]
+
+/-- Ask about `target` and have two admins agree. -/
+def answeredYes (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
+    List (KelGroups.Key × Ev) :=
+  [ AS bob (.openBound qid .collective target), AS bob (.cast qid .assent),
+    AS alice (.cast qid .assent) ]
+
+/-- After `asked`, whether the event is applied. -/
+def appliedAfter (asked : List (KelGroups.Key × Ev)) (e : AppEvent) : Bool :=
+  (runWith productionStep foundedL7 (beforeAsking ++ asked)).isSome
+    && (runWith productionStep foundedL7
+      (beforeAsking ++ asked ++ [AS alice e])).isSome
+
+/-- No, then yes: the purchase can be made ready and can no longer be
+cancelled. Yes, then no: the reverse. A question still open changes nothing. -/
+def checkLatestPermission : Bool :=
+  let one : EconomicTarget := .permission 1
+  appliedAfter (answeredNo "q" one) (.denyPermission 1)
+    && appliedAfter (answeredNo "q" one ++ answeredYes "r" one) (.grantPermission 1)
+    && !(appliedAfter (answeredNo "q" one ++ answeredYes "r" one) (.denyPermission 1))
+    && appliedAfter (answeredYes "q" one) (.grantPermission 1)
+    && appliedAfter (answeredYes "q" one ++ answeredNo "r" one) (.denyPermission 1)
+    && !(appliedAfter (answeredYes "q" one ++ answeredNo "r" one) (.grantPermission 1))
+    && appliedAfter (answeredYes "q" one ++ [AS bob (.openBound "r" .collective one)])
+      (.grantPermission 1)
+
+#guard checkLatestPermission
+
+/-- The same for an equal share of one amount; another amount is another
+thing. -/
+def checkLatestShare : Bool :=
+  let ten : EconomicTarget := .backdonation 10
+  appliedAfter (answeredYes "q" ten) (.backdonate 10)
+    && !(appliedAfter (answeredYes "q" ten ++ answeredNo "r" ten) (.backdonate 10))
+    && appliedAfter (answeredNo "q" ten ++ answeredYes "r" ten) (.backdonate 10)
+    && appliedAfter (answeredYes "q" ten ++ answeredNo "r" (.backdonation 20))
+      (.backdonate 10)
+    && !(appliedAfter (answeredYes "q" ten ++ answeredYes "r" ten
+      ++ [AS alice (.backdonate 10)]) (.backdonate 10))
+
+#guard checkLatestShare
+
+/-- Ask about `target` and take the question back before anyone votes. -/
+def withdrawn (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
+    List (KelGroups.Key × Ev) :=
+  [AS bob (.openBound qid .collective target), AS bob (.renounce qid)]
+
+/-- Ask about `target` and remove the asker before anyone votes. -/
+def askerRemoved (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
+    List (KelGroups.Key × Ev) :=
+  [AS bob (.openBound qid .collective target)] ++ l7DepartPending ++ [l7DepartStep]
+
+/-- A question nobody voted on takes nothing back: withdrawn, or its asker
+removed, the earlier answer stays usable. With no earlier one it leaves its
+no. -/
+def checkUnvotedKeeps : Bool :=
+  [withdrawn, askerRemoved].all fun unvoted =>
+    let one : EconomicTarget := .permission 1
+    let ten : EconomicTarget := .backdonation 10
+    appliedAfter (answeredYes "q" one ++ unvoted "r" one) (.grantPermission 1)
+      && !(appliedAfter (answeredYes "q" one ++ unvoted "r" one) (.denyPermission 1))
+      && appliedAfter (answeredNo "q" one ++ unvoted "r" one) (.denyPermission 1)
+      && appliedAfter (unvoted "r" one) (.denyPermission 1)
+      && appliedAfter (answeredYes "q" ten ++ unvoted "r" ten) (.backdonate 10)
+      && !(appliedAfter (unvoted "q" ten) (.backdonate 10))
+
+#guard checkUnvotedKeeps
+
+/-- Another question about the collection that is asked keeps the unused
+refusal; one that closes ends the continuation. -/
+def checkL7c_replacementEndsContinuation : Bool :=
+  match runWith productionStep foundedL7 l7RenounceSteps with
+  | none => false
+  | some g =>
+      (runHolding name acceptAuth concrete Fixtures.skew 1 g
+          (held g [AS bob (.openBound "r" .collective (.permission 1))])).isSome
+        && (runWith productionStep (some g) (answeredYes "r" (.permission 1))).isSome
+        && (runHolding name acceptAuth concrete Fixtures.skew 1 g
+            (held g (answeredYes "r" (.permission 1)))).isNone
+
+#guard checkL7c_replacementEndsContinuation
 
 
 /-! ### Mutants of the L-7 refund

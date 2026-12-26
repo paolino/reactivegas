@@ -10,10 +10,11 @@ going silent, waits ending, proposals taking effect, the signer's own change —
 each with the views before and after it and the vote threshold then in force.
 
 The application state is a function of the chain. It is told every happening
-and can refuse none: its consequences return a state. An action carrying
-application data is offered to the application's rules on the view its signer
-acts in, and those rules are the judge kelgroups asks before it records the
-action: what they refuse does not enter the chain.
+and can refuse none: its consequences return a state. What an action writes for
+the application is locked: the server takes it without reading it, so it enters
+the chain whatever it says. The application's rules meet it when the chain is
+read, on the view its signer acts in: what they refuse is in the chain and counts
+for nothing.
 
 Neither the roster nor who is present is stored beside the chain: every view is
 computed from it.
@@ -156,28 +157,18 @@ def interpretChain (integration : Integration AppState AppEvent AppError)
   chain.foldl (fun gs action => (interpret integration gs action).1)
     (emptyState integration)
 
-/-- **The judge the application gives kelgroups**: data is recorded exactly when
-it can be read and the application's rules take it. -/
-def judge (integration : Integration AppState AppEvent AppError) : Judge :=
-  fun chain action =>
-    match action.payload with
-    | .app data =>
-        match integration.decode data with
-        | none => false
-        | some event =>
-            match offer integration (interpretChain integration chain) action event with
-            | .ok _ => true
-            | .error _ => false
-    | _ => true
+/-- **The judge the server asks**: it cannot read what members write, so it takes
+all of it. -/
+def serverJudge : Judge := fun _ _ => true
 
 /-- kelgroups' group rules for one action against the chain it would extend,
-when the server's clock reads `now`, with the application as judge. A genesis
+when the server's clock reads `now`, with the server's judge. A genesis
 opens an empty chain. -/
 def Admits (integration : Integration AppState AppEvent AppError)
     (hosted : Ident → Bool) (now : Nat) (chain : List Action)
     (action : Action) : Prop :=
   (action.payload.isGenesis = true → chain = []) ∧
-    groupOk integration.skew hosted (judge integration) now chain
+    groupOk integration.skew hosted serverJudge now chain
       (groupOf integration chain) action = true
 
 instance (integration : Integration AppState AppEvent AppError)

@@ -14,7 +14,7 @@ The substrate has two sources.
 
 - **Membership is kelgroups'.** The model imports it from the
   [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
-  revision (`e30907c62cceeca23016bb31246fcd6dda9251ed`, directory
+  revision (`94ebf4f66834cc8ecad4606cf1dc5c45dc951a9c`, directory
   `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
   Lean.
 - **The interpretation of a log and the vote machine are this repository's**,
@@ -39,8 +39,9 @@ are waiting for approval are all the replay of that chain
 
 The founding action states the group's settings
 (`lean:KelGroups.Sovereign.Config`): after how long without signing a member
-counts as silent, how long a change approved by those present waits, and the
-vote threshold (`lean:KelGroups.Sovereign.ThresholdRule`).
+counts as silent, how long a change approved by those present waits, the vote
+threshold (`lean:KelGroups.Sovereign.ThresholdRule`) and the version of the
+application's rules, which never goes down.
 
 An action other than the founding one needs a signer who is a member, and every
 action passes the group rules (`lean:KelGroups.Sovereign.membershipOk`,
@@ -49,7 +50,7 @@ action passes the group rules (`lean:KelGroups.Sovereign.membershipOk`,
 | payload | signed by | required | effect |
 | --- | --- | --- | --- |
 | `lean:KelGroups.Sovereign.Payload.genesis` | the creator | an empty chain, valid settings | the creator is the only member and an admin |
-| `lean:KelGroups.Sovereign.Payload.add` | an admin | the identity is not a member and its log is hosted | a member |
+| `lean:KelGroups.Sovereign.Payload.add` | an admin | the identity is not a member and was made for this group | a member |
 | `lean:KelGroups.Sovereign.Payload.propose` | an admin, or any member for an election | the change makes sense on the group as it stands | an open proposal |
 | `lean:KelGroups.Sovereign.Payload.approve` | someone with a say who has not approved it | the proposal is open | one approval more |
 | `lean:KelGroups.Sovereign.Payload.leave` | the member who leaves | they are not the last admin of a group with other members | leaves both lists |
@@ -61,7 +62,8 @@ admin role, changing the settings and electing an admin are proposals
 (`lean:KelGroups.Sovereign.Mutation`: `lean:KelGroups.Sovereign.Mutation.remove`,
 `lean:KelGroups.Sovereign.Mutation.grant`, `lean:KelGroups.Sovereign.Mutation.revoke`,
 `lean:KelGroups.Sovereign.Mutation.configure`,
-`lean:KelGroups.Sovereign.Mutation.elect`). Approving is separate from proposing.
+`lean:KelGroups.Sovereign.Mutation.elect`), and so is moving the group to
+another server (`lean:KelGroups.Sovereign.Mutation.move`). Approving is separate from proposing.
 A proposal other than an election takes effect at once when present admins
 approving it make a majority of all admins
 (`lean:KelGroups.Sovereign.passesFull`). When it has only a majority of the
@@ -120,13 +122,29 @@ group (`lean:KelGroups.BaseHook`). Rules and consequences take views and return
 payload, so neither can return a member list.
 
 **One step.** `lean:KelGroups.admitAction` returns nothing when the group rules
-refuse the action (`lean:KelGroups.Admits`), and then nothing changes. The
-application's own rules are part of them (`lean:KelGroups.judge`): data they
-cannot read or do not accept does not enter the chain
-(`lean:KelGroups.refused_event_not_recorded`), and data that was recorded was
-applied (`lean:KelGroups.recorded_event_applied`), both laws. Otherwise
-`lean:KelGroups.interpret` extends the chain and says what the action did
-(`lean:KelGroups.Outcome`).
+refuse the action (`lean:KelGroups.Admits`), and then nothing changes. What an
+action writes for the application is locked, so the server takes it without
+reading it (`lean:KelGroups.serverJudge`). Otherwise `lean:KelGroups.interpret`
+extends the chain and says what the action did (`lean:KelGroups.Outcome`): what
+the application's rules refuse, or cannot read, is in the chain and counts for
+nothing (`lean:KelGroups.refused_event_counts_nothing`); what they accept counts
+(`lean:KelGroups.accepted_is_counted`), and what counts they accepted
+(`lean:KelGroups.counted_was_accepted`); all laws.
+
+**Reading a history.** A member's program has the rules by their version and goes
+through the chain (`lean:KelGroups.reading`), in the form of kelgroups' own
+reading model (`lean:KelGroups.Sovereign.Reading.read`). A program with the
+application's rules shows the state of the history
+(`lean:KelGroups.reader_with_the_rules`); about one action it shows that it
+counts exactly when the history counts it
+(`lean:KelGroups.shown_counted_iff_accepted`): a pledge of more than the member
+has is shown as not counted; two programs that agree on the rules
+they share come to the same state and count the same actions
+(`lean:KelGroups.readers_agree`, `lean:KelGroups.readers_count_the_same`); and
+nothing anybody writes stops a program that has every version the chain puts in
+force (`lean:KelGroups.reading_never_stops`); all laws. Two things are left out:
+the encryption itself, and that an action counts only if its signer saw the same
+state as the reader.
 
 **What happens to a group.** One action can bring several things, in order
 (`lean:KelGroups.BaseChange`): admins or members going silent and waits ending
@@ -138,11 +156,22 @@ data).
 
 **What the step does not check.** kelgroups admits an action when its signature
 verifies, it follows the tip of the signer's log and the head of the group chain,
-and the group rules accept it. The step of this model checks only the group
-rules. With the other three given, it accepts exactly what kelgroups admits
+a founding action names the group by its founder, whose identity was made for
+it, and the group rules accept it. The step of this model checks only the group
+rules, told which identities were made for the group. The other checks are
+assumed. With them given, it accepts exactly what kelgroups admits
 (`lean:KelGroups.admits_iff_admissible`,
 `lean:KelGroups.admitAction_of_admissible`; laws), and every chain kelgroups can
 reach is a history of this model (`lean:KelGroups.history_of_reachable`, law).
+An identity takes part in one group: on such a server nobody is a member in the
+histories of two (`lean:KelGroups.member_of_one_group`, law).
+
+**A group that moves.** The application's state is a function of the chain, so
+moving a group moves no money. Once a server has recorded the move, whatever it
+is asked, short of starting the group there again, the accounts stay as they were
+(`lean:KelGroups.moved_group_money_stands`). A server that starts the group from
+a copy holding all that was recorded has the same accounts
+(`lean:KelGroups.moved_money_is_the_same`). Both are laws.
 
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
 empty chain. Along a history the group keeps an admin while it has members

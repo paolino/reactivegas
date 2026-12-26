@@ -58,6 +58,13 @@ attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato d
 responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
 indietro, anche quelli in attesa.
 
+Quando si chiede di nuovo ai responsabili, la risposta di prima vale finché il nuovo
+voto non finisce. Poi la nuova risposta prende il suo posto. Se la nuova domanda
+cade prima, perché il responsabile che l'ha fatta se ne va o viene tolto, resta la
+risposta di prima. Un pagamento già fatto resta fatto. Se un pagamento si è fermato a
+metà e poi i responsabili dicono no, il referente può ancora finirlo, e qualunque
+responsabile può ancora annullare l'acquisto.
+
 ## Con la pagina web
 
 Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o

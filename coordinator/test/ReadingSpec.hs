@@ -18,6 +18,10 @@ module ReadingSpec (
     put,
     signs,
     cheats,
+    forces,
+    nobody,
+    signingAt,
+    lastAction,
     right,
 ) where
 
@@ -146,7 +150,6 @@ spec = describe "a group read by its members" $ do
             . signs bruno (MakePledge (idOf bruno) "oil" 300)
             . signs anna (OpenPurchase "oil")
             $ signs anna (Deposit (idOf bruno) 700) together
-    anything = (fromJust (version moneyProgram 1)){appJudge = \_ _ _ _ s -> Right s}
 
 anna, bruno, carla :: Person
 anna = person 1 "aa" Found
@@ -186,8 +189,18 @@ together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreTha
 
 togetherWith :: Config -> World
 togetherWith settings = put anna (Add (idOf bruno)) (put anna (Genesis settings) nobody)
-  where
-    nobody = World (Map.fromList [(idOf p, inception' p) | p <- [anna, bruno]]) "" 1
+
+-- | No group yet, and the histories of Anna and Bruno.
+nobody :: World
+nobody = World (Map.fromList [(idOf p, inception' p) | p <- [anna, bruno]]) "" 1
+
+-- | The same world, about to be signed at this second.
+signingAt :: Integer -> World -> World
+signingAt second w = w{count = second}
+
+-- | The digest of the group's last action.
+lastAction :: World -> Text
+lastAction = end
 
 sees :: Person -> World -> Either Text Seen
 sees p World{kels, end, count} =
@@ -222,7 +235,18 @@ signs p = put p . App . encodeEvent
 
 -- | Bruno's program takes 90 from the group.
 cheats :: Person -> Program Money -> World -> World
-cheats p program w@World{kels, end, count} = record p (actionAnchor time (Just (idOf anna, end)) Present locking) w
+cheats p program = offers p program (encodeEvent (Withdraw (idOf p) 9000))
+
+-- | Signed by a program that refuses nothing of the money.
+forces :: Person -> Value -> World -> World
+forces p = offers p moneyProgram{version = const (Just anything)}
+
+anything :: AppRules Money
+anything = (fromJust (version moneyProgram 1)){appJudge = \_ _ _ _ s -> Right s}
+
+-- | What is signed for the money with this program, whatever an honest one says.
+offers :: Person -> Program Money -> Value -> World -> World
+offers p program given w@World{kels, end, count} = record p (actionAnchor time (Just (idOf anna, end)) Present locking) w
   where
     time = 1000 + count
     Seen{chain, reading} = right (sees p w)
@@ -236,4 +260,4 @@ cheats p program w@World{kels, end, count} = record p (actionAnchor time (Just (
                 reading
                 (fresh w)
                 (Move "" (idOf p) time Present)
-                (Just (encodeEvent (Withdraw (idOf p) 9000)))
+                (Just given)

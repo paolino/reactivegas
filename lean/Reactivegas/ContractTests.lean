@@ -4,10 +4,10 @@ import KelGroups.Sovereign.Example
 /-!
 # The membership contract, executed
 
-One scenario per rule, through the production step `Reactivegas.apply`. Every
-state is reached from the empty chain by production steps: a genesis, then the
-actions kelgroups' rules and the money rules admit. Nothing is written into a
-state by hand.
+One scenario per rule, through the production step as a writer takes it,
+`Reactivegas.written`. Every state is reached from the empty chain by production
+steps: a genesis, then the actions kelgroups' rules admit and the money rules
+count. Nothing is written into a state by hand.
 
 The cryptographic assumptions are kelgroups' own concrete witness.
 -/
@@ -40,15 +40,15 @@ def skew : Nat := 5
 
 /-- Silent after 1000 seconds, a wait of 100, questions decided by half the
 present admins rounded up. -/
-def config : Config := ⟨1000, 100, .atLeast 1 2⟩
+def config : Config := ⟨1000, 100, .atLeast 1 2, 1⟩
 
 def act (signer : Ident) (payload : Payload) (time : Nat) : Action :=
   { signer, gid := 0, p := 0, payload, prev := none, time, sig := signer }
 
-/-- The genesis of the group: its identifier is that of the action itself. -/
+/-- The genesis of the group: the group is named by its founder. -/
 def genesis (signer : Ident) (settings : Config) : Action :=
   { act signer (.genesis settings) 0 with
-    gid := concrete.said (act signer (.genesis settings) 0) }
+    gid := signer }
 
 def app (event : AppEvent) : Payload := .app (encodeEvent event)
 
@@ -69,7 +69,7 @@ clock reads the action's own time. -/
 def stepAs (naming : Ident → Key) (gs : World) (action : Action) :
     Option (GroupState State × Outcome StepError) :=
   gs.bind fun gs =>
-    Reactivegas.apply naming probeAuth concrete skew hosted action.time gs action
+    Reactivegas.written naming probeAuth concrete skew hosted action.time gs action
 
 /-- An action signed at `time`. -/
 def at' (gs : World) (time : Nat) (signer : Ident) (payload : Payload) : World :=
@@ -289,7 +289,7 @@ def noAnswer : World :=
 
 /-- Questions need every present admin. -/
 def unanimity : World :=
-  let gs := foundedWith ⟨1000, 100, .atLeast 1 1⟩
+  let gs := foundedWith ⟨1000, 100, .atLeast 1 1, 1⟩
   runAll (vote (run gs alice (.add bob)) alice (.grant bob) [alice])
     [(alice, app (.openQuestion "q" .collective)),
      (alice, app (.cast "q" .assent))]
