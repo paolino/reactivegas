@@ -10,6 +10,7 @@ import Control.Exception (SomeException, displayException, fromException, try)
 import Data.Foldable (for_)
 import Data.Maybe (fromMaybe)
 import Data.Version (Version, makeVersion, versionBranch)
+import GHC.IO.Encoding (mkTextEncoding, setFileSystemEncoding, setLocaleEncoding, utf8)
 import OptEnvConf (runSettingsParser)
 import Paths_reactivegas_coordinator qualified as Package
 import Reactivegas.Help (commandAsked, epilogue, identityLine, packedVersion, suggestion)
@@ -17,10 +18,11 @@ import Reactivegas.Options (Options)
 import Reactivegas.Run (run)
 import System.Environment (getArgs, withArgs)
 import System.Exit (ExitCode (..), exitFailure, exitSuccess, exitWith)
-import System.IO (hPutStrLn, stderr)
+import System.IO (hPutStrLn, hSetEncoding, stderr, stdin, stdout)
 
 main :: IO ()
 main = do
+    textInUtf8
     options <- parsed =<< getArgs
     try (run options) >>= \case
         Right () -> pure ()
@@ -29,6 +31,17 @@ main = do
             | otherwise -> do
                 hPutStrLn stderr (displayException (e :: SomeException))
                 exitFailure
+
+{- | All text is UTF-8, whatever the terminal says of itself: names have
+accents and sums have the euro sign, and a system with no locale would
+stop the program at the first one. A file's name may hold any bytes, which
+are kept as they are.
+-}
+textInUtf8 :: IO ()
+textInUtf8 = do
+    setLocaleEncoding utf8
+    setFileSystemEncoding =<< mkTextEncoding "UTF-8//ROUNDTRIP"
+    mapM_ (`hSetEncoding` utf8) [stdin, stdout, stderr]
 
 {- | The release's version. A program built by hand has only the package's,
 with one more zero after it.

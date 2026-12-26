@@ -141,6 +141,19 @@ main = hspec $
             says w "bruno" ["request", "take-back", "bread"] "The request bread is taken back."
             says w "carla" ["request", "list"] "Nothing is asked for."
 
+        it "writes and reads its text in UTF-8 where the terminal names no locale" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            around <- getEnvironment
+            let bare = ("LC_ALL", "C") : [(k, v) | (k, v) <- around, k /= "LANG", not ("LC_" `isPrefixOf` k)]
+                said args = do
+                    let asked = (proc "reactivegas" (["--home", folderOf w </> "anna"] <> args)){env = Just bare}
+                    (code, out, err) <- readCreateProcessWithExitCode asked ""
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    pure out
+            said ["money", "deposit", "bruno", "12.50"] >>= (`shouldSatisfy` isInfixOf "12.50 € deposited")
+            said ["producer", "propose", "Caffè Nò", "Coffee"] >>= (`shouldSatisfy` isInfixOf "Caffè Nò")
+            said ["producer", "list"] >>= (`shouldSatisfy` isInfixOf "Caffè Nò")
+
         it "shows a price that had its tax in it as it was written, and charges it" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             let jars = folderOf w </> "jars.json"
