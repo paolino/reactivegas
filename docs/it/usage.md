@@ -242,9 +242,11 @@ l'ordine, l'acquisto lo dice sotto **Tocca a te**. Un pulsante porta l'impegno a
 fa l'ordine, se sul conto ce n'è abbastanza, o lo restituisce quando non è ordinato
 niente. L'altro lascia la cifra com'è, e dice che cosa comporta: **Ordina lo stesso**
 chiede al produttore tutto l'ordine anche se l'impegno non lo copre, e **Tieni** spende
-quello che è impegnato oltre l'ordine, per esempio perché dividi il trasporto. Non si
-paga niente finché non è tutto sistemato, e nemmeno se qualcuno cambia un ordine mentre
-stai per pagare: la pagina allora ti chiede di rileggere gli ordini.
+quello che è impegnato oltre l'ordine, per esempio perché dividi il trasporto. Se
+l'impegno è zero, è **Lascia fuori l'ordine**: al produttore quell'ordine non si chiede,
+e quel membro non paga niente. Non si paga niente finché non è tutto sistemato, e nemmeno
+se un impegno o un ordine cambia mentre stai per pagare: la pagina allora ti chiede di
+rileggerli.
 
 Sotto un produttore, un'offerta o una richiesta, e nella **Bacheca** in **Gruppo**,
 chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide nulla.

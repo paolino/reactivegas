@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 407 | 1922 |
-| EXCLUDED (generated) | 311 | 1463 |
+| DISCOVERED theorem constants | 454 | 2040 |
+| EXCLUDED (generated) | 347 | 1538 |
 | HELPER | 1 | 6 |
-| REQUIRED (authored − HELPER) | 95 | 453 |
-| KILLED | 63 | 302 |
-| OPEN | 32 | 151 |
+| REQUIRED (authored − HELPER) | 106 | 496 |
+| KILLED | 71 | 327 |
+| OPEN | 35 | 169 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 63 / 95 here, 302 / 453 over the whole ledger.
+KILLED / REQUIRED: 71 / 106 here, 327 / 496 over the whole ledger.
 
 ## Theorems
 
@@ -64,10 +64,11 @@ KILLED / REQUIRED: 63 / 95 here, 302 / 453 over the whole ledger.
 | theorem | class | evidence |
 |---|---|---|
 | `KelGroups.Vote.openCleanIff@GroupContract.Mirrors` | OPEN | attempted `assocLookup-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Vote.opensOpenIff@GroupContract.Mirrors` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `franchise-empty`, `isMember-negated`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.opensOpenIff@GroupContract.Mirrors` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `counted-only-present`, `franchise-empty`, `isMember-negated`, `silent-group-decides`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.questionClean_corr` | OPEN | inexpressible: its computed statement closure holds only type declarations (`KelGroups.Key`, `KelGroups.Vote.Question`, `KelGroups.Vote.QuestionKind`) and no production definition with a computational body |
+| `KelGroups.Vote.quieter_corr` | OPEN | inexpressible: its computed statement closure holds only type declarations (`KelGroups.GroupView`, `KelGroups.Key`, `KelGroups.Vote.Quieter`) and no production definition with a computational body |
 | `KelGroups.Vote.sweepReady_corr` | OPEN | attempted `assocLookup-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Vote.voteWellFormed_corr` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `franchise-empty`, `isMember-negated`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.voteWellFormed_corr` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `counted-only-present`, `franchise-empty`, `isMember-negated`, `silent-group-decides`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` (killed by `assocLookup-misses`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.assocLookup_some_mem_nodupfree@GroupContract.Mirrors` | KILLED | killed by `assocLookup-misses` |
 
 ### `GroupContract.Reading`
@@ -92,6 +93,21 @@ KILLED / REQUIRED: 63 / 95 here, 302 / 453 over the whole ledger.
 | `KelGroups.assocLookup_insert_of_none` | KILLED | killed by `assocInsert-appends` |
 | `KelGroups.assocLookup_insert_self` | KILLED | killed by `assocLookup-misses` |
 
+### `GroupContract.Vote.BallotCast`
+
+| theorem | class | evidence |
+|---|---|---|
+| `KelGroups.Vote.all_silent_stays_open` | KILLED | killed by `silent-group-decides` |
+| `KelGroups.Vote.all_voted_and_short_stays_open` | KILLED | killed by `counted-only-present`, `verdict-collective-strict` |
+| `KelGroups.Vote.counted_iff` | KILLED | killed by `counted-only-present`, `hasAdmin-all` |
+| `KelGroups.Vote.length_le_of_nodup_subset@GroupContract.Vote.BallotCast` | OPEN | inexpressible: a fact about two lists of keys, one without repetitions and held in the other; no shipped function occurs in the statement. |
+| `KelGroups.Vote.no_silent_ballot_no_change` | KILLED | killed by `admins-non-admins`, `closureCause-always-tally`, `counted-only-present`, `franchise-empty`, `hasAdmin-all`, `isAdmin-absent-true`, `silent-group-decides`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `vote-isResponsabile-true` |
+| `KelGroups.Vote.permission_verdict_unchanged` | KILLED | killed by `verdict-permission-ignores-dissent` |
+| `KelGroups.Vote.silence_passes_only_by_ballots_cast` | KILLED | killed by `verdict-collective-strict` |
+| `KelGroups.Vote.silent_non_voters_do_not_hold_up` | KILLED | killed by `verdict-collective-strict` |
+| `KelGroups.Vote.someone_stays@GroupContract.Vote.BallotCast` | KILLED | killed by `admins-non-admins`, `franchise-empty` |
+| `KelGroups.Vote.voters_going_silent_change_nothing` | KILLED | killed by `counted-only-present` |
+
 ### `GroupContract.Vote.Invariants`
 
 | theorem | class | evidence |
@@ -109,21 +125,21 @@ KILLED / REQUIRED: 63 / 95 here, 302 / 453 over the whole ledger.
 | `KelGroups.Vote.assocInsert_other_lookup@GroupContract.Vote.Invariants` | KILLED | killed by `assocInsert-appends` |
 | `KelGroups.Vote.assocLookup_some_mem'@GroupContract.Vote.Invariants` | KILLED | killed by `assocLookup-misses` |
 | `KelGroups.Vote.assoc_entries_key_unique@GroupContract.Vote.Invariants` | OPEN | inexpressible: its computed statement closure holds only type declarations (`KelGroups.Key`, `KelGroups.Vote.Question`, `KelGroups.Vote.QuestionKind`) and no production definition with a computational body |
-| `KelGroups.Vote.ballots_nodup_disjoint` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`), `KelGroups.Vote.assocInsert_keys_nodup'@GroupContract.Vote.Invariants` (killed by `assocInsert-appends`) and 13 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.ballots_nodup_disjoint` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `counted-only-present`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `silent-group-decides`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`), `KelGroups.Vote.assocInsert_keys_nodup'@GroupContract.Vote.Invariants` (killed by `assocInsert-appends`) and 13 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.closeProposerQuestions_sweepReady` | KILLED | killed by `closeProposer-cause-tally`, `closeProposer-closes-positive`, `closeProposer-forgets-closed`, `closeProposer-keeps-open`, `closeProposer-records-all` |
 | `KelGroups.Vote.closed_guard_absent@GroupContract.Vote.Invariants` | OPEN | inexpressible: its computed statement closure holds only type declarations (`KelGroups.Key`, `KelGroups.Vote.ClosureCause`, `KelGroups.Vote.ClosureRecord`, `KelGroups.Vote.Question`, `KelGroups.Vote.QuestionId`, `KelGroups.Vote.QuestionKind`, `KelGroups.Vote.Verdict`) and no production definition with a computational body |
-| `KelGroups.Vote.departure_wellFormed` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `closeProposer-cause-tally`, `closeProposer-closes-positive`, `closeProposer-forgets-closed`, `closeProposer-keeps-open`, `closeProposer-records-all`, `closureCause-always-tally`, `franchise-empty`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.assocLookup_some_mem'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.closeProposerQuestions_sweepReady` (killed by `closeProposer-cause-tally`), `KelGroups.Vote.mem_assocLookup_some'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.sweepClosures_closed_mem@GroupContract.Vote.Invariants` (killed by `sweepClosures-discards-records`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.departure_wellFormed` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `closeProposer-cause-tally`, `closeProposer-closes-positive`, `closeProposer-forgets-closed`, `closeProposer-keeps-open`, `closeProposer-records-all`, `closureCause-always-tally`, `counted-only-present`, `franchise-empty`, `hasAdmin-all`, `isMember-negated`, `silent-group-decides`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.Vote.assocLookup_some_mem'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.closeProposerQuestions_sweepReady` (killed by `closeProposer-cause-tally`), `KelGroups.Vote.mem_assocLookup_some'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.sweepClosures_closed_mem@GroupContract.Vote.Invariants` (killed by `sweepClosures-discards-records`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.effectedState_preserves_qid@GroupContract.Vote.Invariants` | KILLED | killed by `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open` |
 | `KelGroups.Vote.effectedState_sweepReady@GroupContract.Vote.Invariants` | KILLED | killed by `assocInsert-appends`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `lookupQuestion-misses`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open` |
 | `KelGroups.Vote.effectedState_tally_growth@GroupContract.Vote.Invariants` | KILLED | killed by `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `lookupQuestion-misses`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open` |
 | `KelGroups.Vote.emptyVoteState_sweepReady` | KILLED | killed by `emptyVoteState-has-question` |
 | `KelGroups.Vote.emptyVoteState_wellFormed` | KILLED | killed by `emptyVoteState-has-question` |
 | `KelGroups.Vote.filterMap_keys_nodup@GroupContract.Vote.Invariants` | OPEN | inexpressible: its computed statement closure holds only type declarations (`KelGroups.Key`, `KelGroups.Vote.ClosureCause`, `KelGroups.Vote.ClosureRecord`, `KelGroups.Vote.Question`, `KelGroups.Vote.QuestionId`, `KelGroups.Vote.QuestionKind`, `KelGroups.Vote.Verdict`) and no production definition with a computational body |
-| `KelGroups.Vote.filter_open_idem` | OPEN | attempted `admins-non-admins`, `franchise-empty`, `isMember-negated`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. unconstrained: under none of its 6 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** List.filter applied twice with one predicate equals applying it once, for every predicate; `verdictOf` only supplies the predicate, so no edit of it falsifies the statement. It is the list lemma behind `sweepClosures_idempotent`, whose mutants kill that theorem. |
+| `KelGroups.Vote.filter_open_idem` | OPEN | attempted `admins-non-admins`, `counted-only-present`, `franchise-empty`, `isMember-negated`, `silent-group-decides`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. unconstrained: under none of its 8 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** List.filter applied twice with one predicate equals applying it once, for every predicate; `verdictOf` only supplies the predicate, so no edit of it falsifies the statement. It is the list lemma behind `sweepClosures_idempotent`, whose mutants kill that theorem. |
 | `KelGroups.Vote.foldFrom_preserves_qid@GroupContract.Vote.Invariants` | KILLED | killed by `foldFrom-ignores-initial` |
 | `KelGroups.Vote.foldFrom_preserves_wellFormed@GroupContract.Vote.Invariants` | KILLED | killed by `foldFrom-ignores-initial` |
 | `KelGroups.Vote.foldVote_append@GroupContract.Vote.Invariants` | KILLED | killed by `foldFrom-ignores-initial` |
-| `KelGroups.Vote.foldVote_wellFormed` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`), `KelGroups.Vote.assocInsert_keys_nodup'@GroupContract.Vote.Invariants` (killed by `assocInsert-appends`) and 13 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.foldVote_wellFormed` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `counted-only-present`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `silent-group-decides`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`), `KelGroups.Vote.assocInsert_keys_nodup'@GroupContract.Vote.Invariants` (killed by `assocInsert-appends`) and 13 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.franchise_of_tallies` | KILLED | killed by `emptyVoteState-has-question` |
 | `KelGroups.Vote.inadmissible_is_noop` | KILLED | killed by `applyVoteEvent-rejected-resets` |
 | `KelGroups.Vote.mem_assocLookup_some'@GroupContract.Vote.Invariants` | KILLED | killed by `assocLookup-misses` |
@@ -134,10 +150,10 @@ KILLED / REQUIRED: 63 / 95 here, 302 / 453 over the whole ledger.
 | `KelGroups.Vote.nodup_append_mem@GroupContract.Vote.Invariants` | HELPER | statement closure holds no production definition |
 | `KelGroups.Vote.nodup_erase@GroupContract.Vote.Invariants` | OPEN | inexpressible: its computed statement closure holds only type declarations (`KelGroups.Key`) and no production definition with a computational body |
 | `KelGroups.Vote.nonresponsabile_event_noop` | KILLED | killed by `guard-vote-responsabile` |
-| `KelGroups.Vote.open_questions_are_open` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`), `KelGroups.Vote.assocInsert_keys_nodup'@GroupContract.Vote.Invariants` (killed by `assocInsert-appends`) and 13 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.open_questions_are_open` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `counted-only-present`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `silent-group-decides`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`), `KelGroups.Vote.assocInsert_keys_nodup'@GroupContract.Vote.Invariants` (killed by `assocInsert-appends`) and 13 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.placeBallot_clean@GroupContract.Vote.Invariants` | KILLED | killed by `placeBallot-keeps-dissent` |
 | `KelGroups.Vote.placeBallot_tally@GroupContract.Vote.Invariants` | KILLED | killed by `placeBallot-keeps-dissent` |
-| `KelGroups.Vote.questions_partition` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_qid@GroupContract.Vote.Invariants` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`) and 18 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.questions_partition` | OPEN | attempted `admins-non-admins`, `applyVoteEvent-rejected-resets`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `closureCause-always-tally`, `counted-only-present`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `guard-cast-designee`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-vote-question-exists`, `guard-vote-responsabile`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `placeBallot-keeps-dissent`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `silent-group-decides`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.applyVoteEvent_preserves_qid@GroupContract.Vote.Invariants` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.applyVoteEvent_preserves_wellFormed` (killed by `applyVoteEvent-rejected-resets`), `KelGroups.Vote.assocErase_key_absent'@GroupContract.Vote.Invariants` (killed by `assocErase-erases-others`), `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`) and 18 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.setInsert_mem_cases@GroupContract.Vote.Invariants` | KILLED | killed by `setInsert-duplicates` |
 | `KelGroups.Vote.setInsert_nodup'@GroupContract.Vote.Invariants` | KILLED | killed by `setInsert-duplicates` |
 | `KelGroups.Vote.sweepClosures_closed_mem@GroupContract.Vote.Invariants` | KILLED | killed by `sweepClosures-discards-records` |
@@ -146,16 +162,16 @@ KILLED / REQUIRED: 63 / 95 here, 302 / 453 over the whole ledger.
 | `KelGroups.Vote.sweepClosures_preserves_qid@GroupContract.Vote.Invariants` | KILLED | killed by `sweepStep-cause-tally` |
 | `KelGroups.Vote.sweepClosures_sweepReady@GroupContract.Vote.Invariants` | KILLED | killed by `sweepClosures-discards-records` |
 | `KelGroups.Vote.sweepClosures_tallyKeys@GroupContract.Vote.Invariants` | KILLED | killed by `sweepStep-cause-tally` |
-| `KelGroups.Vote.sweepClosures_wellFormed@GroupContract.Vote.Invariants` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `closureCause-always-tally`, `franchise-empty`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.assocLookup_some_mem'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.mem_assocLookup_some'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.sweepClosures_closed_mem@GroupContract.Vote.Invariants` (killed by `sweepClosures-discards-records`), `KelGroups.Vote.sweepClosures_open_mem@GroupContract.Vote.Invariants` (killed by `sweepClosures-keeps-open`) and 2 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Vote.sweepDuplicating_duplicates` | OPEN | attempted `admins-non-admins`, `closureCause-always-tally`, `franchise-empty`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. unconstrained: under none of its 12 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** Negative control about a hand-written replacement of the sweep (`sweepDuplicating`, defined beside the theorem, not shipped). The proof reads `sweepStep` only through the hypothesis that its output is non-empty, so the statement holds for every definition of `sweepStep`. The shipped sweep is stated by `sweepClosures_idempotent`. |
+| `KelGroups.Vote.sweepClosures_wellFormed@GroupContract.Vote.Invariants` | OPEN | attempted `admins-non-admins`, `assocLookup-misses`, `closureCause-always-tally`, `counted-only-present`, `franchise-empty`, `hasAdmin-all`, `isMember-negated`, `silent-group-decides`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.Vote.assocLookup_some_mem'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.mem_assocLookup_some'@GroupContract.Vote.Invariants` (killed by `assocLookup-misses`), `KelGroups.Vote.sweepClosures_closed_mem@GroupContract.Vote.Invariants` (killed by `sweepClosures-discards-records`), `KelGroups.Vote.sweepClosures_open_mem@GroupContract.Vote.Invariants` (killed by `sweepClosures-keeps-open`) and 2 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.sweepDuplicating_duplicates` | OPEN | attempted `admins-non-admins`, `closureCause-always-tally`, `counted-only-present`, `franchise-empty`, `hasAdmin-all`, `isMember-negated`, `silent-group-decides`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. unconstrained: under none of its 12 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** Negative control about a hand-written replacement of the sweep (`sweepDuplicating`, defined beside the theorem, not shipped). The proof reads `sweepStep` only through the hypothesis that its output is non-empty, so the statement holds for every definition of `sweepStep`. The shipped sweep is stated by `sweepClosures_idempotent`. |
 | `KelGroups.Vote.sweepStep_key@GroupContract.Vote.Invariants` | KILLED | killed by `sweepStep-open-arm-closes` |
 | `KelGroups.Vote.sweepStep_of_open` | KILLED | killed by `sweepStep-open-arm-closes` |
-| `KelGroups.Vote.sweep_filterMap_of_swept` | OPEN | attempted `admins-non-admins`, `closureCause-always-tally`, `franchise-empty`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`. masked: its proof uses `KelGroups.Vote.sweepStep_of_open` (killed by `sweepStep-open-arm-closes`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Vote.sweep_filterMap_of_swept` | OPEN | attempted `admins-non-admins`, `closureCause-always-tally`, `counted-only-present`, `franchise-empty`, `hasAdmin-all`, `isMember-negated`, `silent-group-decides`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. masked: its proof uses `KelGroups.Vote.sweepStep_of_open` (killed by `sweepStep-open-arm-closes`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.tallyKeysOfState_erased_le@GroupContract.Vote.Invariants` | OPEN | attempted `assocErase-erases-others`, `assocErase-keeps`, `assocLookup-misses`. masked: its proof uses `KelGroups.Vote.assocErase_sublist'@GroupContract.Vote.Invariants` (killed by `assocErase-keeps`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Vote.tallyKeysOfState_insert_cases@GroupContract.Vote.Invariants` | KILLED | killed by `assocInsert-appends` |
 | `KelGroups.Vote.tally_keys_franchised_from@GroupContract.Vote.Invariants` | KILLED | killed by `applyVoteEvent-rejected-resets`, `foldFrom-ignores-initial` |
 | `KelGroups.Vote.unfranchised_cast_noop` | KILLED | killed by `applyVoteEvent-rejected-resets` |
-| `KelGroups.Vote.verdictOf_threshold_congr` | KILLED | killed by `franchise-empty` |
+| `KelGroups.Vote.verdictOf_threshold_congr` | OPEN | attempted `admins-non-admins`, `counted-only-present`, `franchise-empty`, `isMember-negated`, `silent-group-decides`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`. unconstrained: under none of its 8 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The verdict depends on the threshold only through its value at the number of admins the question counts. `verdictOf` asks the threshold about that number and nothing else, and the hypothesis names the same list (`counted`), so an edit of who is counted changes both sides alike. Which admins are counted is stated by `counted_iff`, which mutants kill. |
 
 ## Refusal constructors
 
@@ -167,7 +183,7 @@ emits it, so there is no guard to mutate.
 
 | constructor | emitted by | guard mutants | kills | outcome |
 |---|---|---|---|---|
-| `KelGroups.Vote.VoteError.notResponsabile` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-vote-responsabile` | 9 | KILLS |
+| `KelGroups.Vote.VoteError.notResponsabile` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-vote-responsabile` | 10 | KILLS |
 | `KelGroups.Vote.VoteError.questionNotFound` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-vote-question-exists`, `guard-renounce-question-exists` | 1 | KILLS |
 | `KelGroups.Vote.VoteError.notDesignee` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-cast-designee` | 3 | KILLS |
 | `KelGroups.Vote.VoteError.notProposer` | `KelGroups.Vote.validateVoteEvent`, `Reactivegas.journeyItems` | `guard-renounce-proposer` | 3 | KILLS |
@@ -176,10 +192,10 @@ emits it, so there is no guard to mutate.
 
 | mutant | target | guard | edit | line | kills |
 |---|---|---|---|---|---|
-| `guard-vote-responsabile` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notResponsabile` | `isResponsabile signer view` → `true` | GroupContract.Vote.Validate:60 | 9 |
+| `guard-vote-responsabile` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notResponsabile` | `isResponsabile signer view` → `true` | GroupContract.Vote.Validate:60 | 10 |
 | `guard-vote-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:70 | 1 |
 | `guard-app-fold-refusal` | `KelGroups.interpret` |  | `.refused err` → `.applied` | GroupContract.Integration:146 | 15 |
-| `interpret-accepted-not-counted` | `KelGroups.interpret` |  | `state, .applied` → `(told integration s.passed gs.appFold), .unreadable` | GroupContract.Integration:145 | 47 |
+| `interpret-accepted-not-counted` | `KelGroups.interpret` |  | `state, .applied` → `(told integration s.passed gs.appFold), .unreadable` | GroupContract.Integration:145 | 48 |
 | `reading-shows-refused-as-counted` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.or (some state)` | GroupContract.Reading:44 | 1 |
 | `reading-counts-nothing` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.filter (fun _ => false)` | GroupContract.Reading:44 | 2 |
 | `reading-stops-on-refused` | `KelGroups.reading` |  | `program` → `(fun v => if (List.range chain.length).any (fun i => match chain[i]? with | some a => ((interpret integration (interpretChain integration (chain.take i)) a).2 matches .refused _) | none => false) then none else program v)` | GroupContract.Reading:95 | 3 |
@@ -188,19 +204,19 @@ emits it, so there is no guard to mutate.
 | `assocLookup-misses` | `KelGroups.assocLookup` |  | `some value` → `none` | GroupContract.Types:20 | 54 |
 | `assocErase-keeps` | `KelGroups.assocErase` |  | `` → `(candidate, value) :: ` | GroupContract.Types:25 | 28 |
 | `assocAdjust-ignores-f` | `KelGroups.assocAdjust` |  | `f ` → `` | GroupContract.Types:34 | 0 |
-| `hasAdmin-all` | `KelGroups.GroupView.hasAdmin` |  | `view.adminKeys.contains key && isMember key view` → `true` | GroupContract.View:34 | 8 |
-| `isMember-negated` | `KelGroups.GroupView.isMember` |  | `` → `!` | GroupContract.View:30 | 53 |
-| `isAdmin-absent-true` | `KelGroups.GroupView.isAdmin` |  | `view.presentKeys.contains key && hasAdmin key view` → `!isMember key view || (view.presentKeys.contains key && hasAdmin key view)` | GroupContract.View:39 | 7 |
-| `admins-non-admins` | `KelGroups.GroupView.admins` |  | `view.adminKeys.filter (fun key => isMember key view` → `view.members.filter (fun key => !view.adminKeys.contains key` | GroupContract.View:43 | 34 |
+| `hasAdmin-all` | `KelGroups.GroupView.hasAdmin` |  | `view.adminKeys.contains key && isMember key view` → `true` | GroupContract.View:34 | 15 |
+| `isMember-negated` | `KelGroups.GroupView.isMember` |  | `` → `!` | GroupContract.View:30 | 56 |
+| `isAdmin-absent-true` | `KelGroups.GroupView.isAdmin` |  | `view.presentKeys.contains key && hasAdmin key view` → `!isMember key view || (view.presentKeys.contains key && hasAdmin key view)` | GroupContract.View:39 | 3 |
+| `admins-non-admins` | `KelGroups.GroupView.admins` |  | `view.adminKeys.filter (fun key => isMember key view` → `view.members.filter (fun key => !view.adminKeys.contains key` | GroupContract.View:43 | 3 |
 | `assocInsert-appends` | `KelGroups.assocInsert` |  | `assocErase key ` → `` | GroupContract.Types:29 | 29 |
-| `view-lookupMember-misses` | `KelGroups.GroupView.isMember` |  | `view.members.contains key` → `false` | GroupContract.View:30 | 51 |
+| `view-lookupMember-misses` | `KelGroups.GroupView.isMember` |  | `view.members.contains key` → `false` | GroupContract.View:30 | 54 |
 | `adminCount-counts-all` | `KelGroups.GroupView.adminCount` |  | `(admins view).length` → `view.members.length` | GroupContract.View:50 | 1 |
-| `franchise-empty` | `KelGroups.Vote.franchise` |  | `GroupView.admins view` → `[]` | GroupContract.Vote.State:67 | 45 |
-| `vote-isResponsabile-true` | `KelGroups.Vote.isResponsabile` |  | `GroupView.isAdmin key view` → `true` | GroupContract.Vote.State:74 | 16 |
-| `verdict-collective-strict` | `KelGroups.Vote.verdictOf` |  | `≥` → `>` | GroupContract.Vote.State:98 | 17 |
-| `verdict-permission-ignores-dissent` | `KelGroups.Vote.verdictOf` |  | `(heard view question.dissents).contains designee` → `false` | GroupContract.Vote.State:103 | 0 |
-| `lookupQuestion-misses` | `KelGroups.Vote.lookupQuestion` |  | `assocLookup questionId gs.openQuestions` → `none` | GroupContract.Vote.State:108 | 47 |
-| `closureCause-always-tally` | `KelGroups.Vote.closureCause` |  | `.franchiseChange` → `.tally` | GroupContract.Vote.State:120 | 5 |
+| `franchise-empty` | `KelGroups.Vote.franchise` |  | `GroupView.admins view` → `[]` | GroupContract.Vote.State:67 | 2 |
+| `vote-isResponsabile-true` | `KelGroups.Vote.isResponsabile` |  | `GroupView.isAdmin key view` → `true` | GroupContract.Vote.State:74 | 13 |
+| `verdict-collective-strict` | `KelGroups.Vote.verdictOf` |  | `≥` → `>` | GroupContract.Vote.State:117 | 21 |
+| `verdict-permission-ignores-dissent` | `KelGroups.Vote.verdictOf` |  | `(heard view question.dissents).contains designee` → `false` | GroupContract.Vote.State:122 | 2 |
+| `lookupQuestion-misses` | `KelGroups.Vote.lookupQuestion` |  | `assocLookup questionId gs.openQuestions` → `none` | GroupContract.Vote.State:127 | 47 |
+| `closureCause-always-tally` | `KelGroups.Vote.closureCause` |  | `.franchiseChange` → `.tally` | GroupContract.Vote.State:139 | 6 |
 | `placeBallot-keeps-dissent` | `KelGroups.Vote.placeBallot` |  | `question.dissents.erase voter` → `question.dissents` | GroupContract.Vote.Fold:54 | 2 |
 | `sweepStep-cause-tally` | `KelGroups.Vote.sweepStep` |  | `closureCause view entry.2 verdict` → `.tally` | GroupContract.Vote.Fold:67 | 7 |
 | `sweepClosures-keeps-open` | `KelGroups.Vote.sweepClosures` |  | `verdictOf threshold view entry.2 = .open` → `true` | GroupContract.Vote.Fold:76 | 18 |
@@ -208,7 +224,7 @@ emits it, so there is no guard to mutate.
 | `legacyThreshold-floor` | `KelGroups.Vote.legacyThreshold` |  | `(responsabili + 1)` → `responsabili` | GroupContract.Vote.Types:43 | 27 |
 | `guard-renounce-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:77 | 1 |
 | `emptyVoteState-has-question` | `KelGroups.Vote.emptyVoteState` |  | `` → `("q", { kind := .collective, proposer := "p", assents := ["a"], dissents := ["a"] })` | GroupContract.Vote.State:58 | 24 |
-| `groupView-empty` | `KelGroups.groupView` |  | `keyedView integration.name (groupOf integration gs.chain).view` → `{ members := [], adminKeys := [], presentKeys := [] }` | GroupContract.Integration:102 | 32 |
+| `groupView-empty` | `KelGroups.groupView` |  | `keyedView integration.name (groupOf integration gs.chain).view` → `{ members := [], adminKeys := [], presentKeys := [] }` | GroupContract.Integration:102 | 34 |
 | `guard-cast-designee` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notDesignee` | `signer == designee` → `true` | GroupContract.Vote.Validate:69 | 3 |
 | `guard-renounce-proposer` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notProposer` | `signer == question.proposer` → `true` | GroupContract.Vote.Validate:76 | 3 |
 | `renounce-keeps-open` | `KelGroups.Vote.effectedState` |  | `assocErase questionId ` → `` | GroupContract.Vote.Fold:105 | 9 |
@@ -229,8 +245,10 @@ emits it, so there is no guard to mutate.
 | `renounce-forgets-closed` | `KelGroups.Vote.effectedState` |  | `gs.closed` → `([] : List ClosureRecord)` | GroupContract.Vote.Fold:106 | 10 |
 | `assocErase-erases-others` | `KelGroups.assocErase` |  | `=` → `!` | GroupContract.Types:25 | 32 |
 | `assocAdjust-deletes` | `KelGroups.assocAdjust` |  | `(candidate, f value) :: ` → `` | GroupContract.Types:34 | 2 |
-| `applyEvent-app-clears-members` | `KelGroups.interpret` |  | `gs.chain ++ [action` → `[` | GroupContract.Integration:138 | 50 |
-| `groupOf-replays-backwards` | `KelGroups.groupOf` |  | `chain` → `chain.reverse` | GroupContract.Integration:97 | 46 |
+| `applyEvent-app-clears-members` | `KelGroups.interpret` |  | `gs.chain ++ [action` → `[` | GroupContract.Integration:138 | 51 |
+| `groupOf-replays-backwards` | `KelGroups.groupOf` |  | `chain` → `chain.reverse` | GroupContract.Integration:97 | 47 |
+| `counted-only-present` | `KelGroups.Vote.counted` |  | `(view.presentKeys.contains key || hasVoted key question)` → `view.presentKeys.contains key` | GroupContract.Vote.State:92 | 4 |
+| `silent-group-decides` | `KelGroups.Vote.verdictOf` |  | `allSilent view` → `false` | GroupContract.Vote.State:116 | 2 |
 
 ## Limits
 
@@ -270,7 +288,7 @@ What a row here does not establish.
 
 Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem` command, produced it: the environment records no source declaration range of its own for it (equation, injectivity, sizeOf, auxiliary-proof and simp lemmas), or it is a structure projection (a `Prop` field of a structure); every other theorem constant is AUTHORED.
 
-<details><summary>311 identities</summary>
+<details><summary>347 identities</summary>
 
 - `Except.toBool.match_1.eq_1@GroupContract.Reading`
 - `Except.toBool.match_1.eq_2@GroupContract.Reading`
@@ -301,9 +319,14 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.GroupState.mk.inj`
 - `KelGroups.GroupState.mk.injEq`
 - `KelGroups.GroupState.mk.sizeOf_spec`
+- `KelGroups.GroupView.admins.eq_1`
+- `KelGroups.GroupView.hasAdmin.eq_1`
+- `KelGroups.GroupView.isAdmin.eq_1`
+- `KelGroups.GroupView.isMember.eq_1`
 - `KelGroups.GroupView.mk.inj`
 - `KelGroups.GroupView.mk.injEq`
 - `KelGroups.GroupView.mk.sizeOf_spec`
+- `KelGroups.GroupView.silentAdmins.eq_1`
 - `KelGroups.History.brecOn`
 - `KelGroups.Integration.mk.inj`
 - `KelGroups.Integration.mk.injEq`
@@ -335,6 +358,7 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.QuestionKind.permission.inj`
 - `KelGroups.Vote.QuestionKind.permission.injEq`
 - `KelGroups.Vote.QuestionKind.permission.sizeOf_spec`
+- `KelGroups.Vote.Quieter.eq_1`
 - `KelGroups.Vote.SweepReady.closedClean`
 - `KelGroups.Vote.SweepReady.closedNodup`
 - `KelGroups.Vote.SweepReady.closedNotOpen`
@@ -364,6 +388,7 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.VoteState.mk.sizeOf_spec`
 - `KelGroups.Vote.VoteWellFormed.opensOpen`
 - `KelGroups.Vote.VoteWellFormed.toSweepReady`
+- `KelGroups.Vote.allSilent.eq_1`
 - `KelGroups.Vote.applyVoteEvent.eq_1`
 - `KelGroups.Vote.applyVoteEvent.match_1.eq_1@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.applyVoteEvent.match_1.eq_2@GroupContract.Vote.Invariants`
@@ -371,10 +396,25 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.assocInsert_keys_nodup'._simp_1_1@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.assocInsert_mem_cases._simp_1_1@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.assoc_entries_key_unique._simp_1_1@GroupContract.Vote.Invariants`
+- `KelGroups.Vote.causeDroppingSilent.eq_1`
+- `KelGroups.Vote.causeDroppingSilent.eq_2`
+- `KelGroups.Vote.causeDroppingSilent.eq_3`
+- `KelGroups.Vote.causeDroppingSilent.match_1.eq_1@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.causeDroppingSilent.match_1.eq_2@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.causeDroppingSilent.match_1.eq_3@GroupContract.Vote.BallotCast`
 - `KelGroups.Vote.closeProposerQuestions.eq_1`
 - `KelGroups.Vote.closeProposerQuestions_sweepReady._simp_1_2`
 - `KelGroups.Vote.closeProposerQuestions_sweepReady._simp_1_3`
 - `KelGroups.Vote.closeProposerQuestions_sweepReady._simp_1_4`
+- `KelGroups.Vote.closureCause.eq_1`
+- `KelGroups.Vote.closureCause.eq_2`
+- `KelGroups.Vote.closureCause.eq_3`
+- `KelGroups.Vote.closureCause.match_1.eq_1@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.closureCause.match_1.eq_2@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.closureCause.match_1.eq_3@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.counted.eq_1`
+- `KelGroups.Vote.counted_iff._simp_1_2`
+- `KelGroups.Vote.counted_iff._simp_1_4`
 - `KelGroups.Vote.effectedState.eq_1`
 - `KelGroups.Vote.effectedState.eq_2`
 - `KelGroups.Vote.effectedState.eq_3`
@@ -388,6 +428,7 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.foldVote.eq_1`
 - `KelGroups.Vote.franchise.eq_1`
 - `KelGroups.Vote.franchiseSize.eq_1`
+- `KelGroups.Vote.hasVoted.eq_1`
 - `KelGroups.Vote.instDecidableEqBallot._proof_1`
 - `KelGroups.Vote.instDecidableEqBallot._proof_2`
 - `KelGroups.Vote.instDecidableEqClosureCause._proof_1`
@@ -427,10 +468,14 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.instDecidableEqVoteState.decEq._proof_1`
 - `KelGroups.Vote.instDecidableEqVoteState.decEq._proof_2`
 - `KelGroups.Vote.instDecidableEqVoteState.decEq._proof_3`
+- `KelGroups.Vote.isResponsabile.eq_1`
+- `KelGroups.Vote.length_le_of_nodup_subset._proof_1_1@GroupContract.Vote.BallotCast`
 - `KelGroups.Vote.lookupQuestion.eq_1`
 - `KelGroups.Vote.mem_assocLookup_some'._simp_1_1@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.mem_erase_inv._simp_1_1@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.mem_map_fst_erase_of_ne._simp_1_1@GroupContract.Vote.Invariants`
+- `KelGroups.Vote.no_silent_ballot_no_change._simp_1_2`
+- `KelGroups.Vote.no_silent_ballot_no_change._simp_1_4`
 - `KelGroups.Vote.openCleanIff.match_1.eq_1@GroupContract.Mirrors`
 - `KelGroups.Vote.openCleanIff.match_1.eq_2@GroupContract.Mirrors`
 - `KelGroups.Vote.placeBallot.eq_1`
@@ -443,6 +488,14 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.preservesQuestionDecide.match_1.eq_2@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.questionCleanB.eq_1`
 - `KelGroups.Vote.questionClean_corr._simp_1_3`
+- `KelGroups.Vote.quieterB.eq_1`
+- `KelGroups.Vote.quieter_corr._simp_1_3`
+- `KelGroups.Vote.quieter_corr._simp_1_4`
+- `KelGroups.Vote.someone_stays._simp_1_10@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.someone_stays._simp_1_11@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.someone_stays._simp_1_7@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.someone_stays._simp_1_8@GroupContract.Vote.BallotCast`
+- `KelGroups.Vote.someone_stays._simp_1_9@GroupContract.Vote.BallotCast`
 - `KelGroups.Vote.sweepClosures.eq_1`
 - `KelGroups.Vote.sweepClosures_closed_mem._simp_1_2@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.sweepClosures_closed_mem._simp_1_3@GroupContract.Vote.Invariants`
@@ -459,6 +512,7 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Vote.validateVoteEvent.match_5.eq_1@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.validateVoteEvent.match_5.eq_2@GroupContract.Vote.Invariants`
 - `KelGroups.Vote.validateVoteEvent.match_5.eq_3@GroupContract.Vote.Invariants`
+- `KelGroups.Vote.verdictDroppingSilent.eq_1`
 - `KelGroups.Vote.verdictOf.eq_1`
 - `KelGroups.Vote.voteWellFormed_corr._simp_1_1`
 - `KelGroups.admitAction_eq_some._simp_1_1`

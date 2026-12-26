@@ -3,6 +3,7 @@ module Reactivegas.Page.Purchases
   ( askVote
   , newPurchase
   , pay
+  , payable
   , purchaseCard
   , voting
   ) where
@@ -258,7 +259,7 @@ accepted :: Purchase -> Number
 accepted p = Array.foldl (+) 0.0 (Object.values p.accepted)
 
 -- | Why this purchase cannot be paid by this person on this group, if it
--- | cannot, or the orders are no longer those that were read.
+-- | cannot, or the pledges and orders are no longer those that were read.
 payable :: String -> Purchase -> Settled -> (Words -> String -> String) -> Loaded -> Maybe (Words -> String)
 payable me p read told l =
   map (\why w -> told w (why w)) case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of

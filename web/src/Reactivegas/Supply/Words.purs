@@ -149,6 +149,7 @@ type Words =
   , firstBox :: String -> String
   , andMore :: String -> String -> String -> String
   , leftOut :: String -> String
+  , notCovered :: String -> String -> String
   , copyList :: String
   , listCopied :: String
   , copyShares :: String
@@ -330,6 +331,7 @@ en =
   , firstBox: \lack -> lack <> " short of a box"
   , andMore: \boxes rest lack -> boxes <> " and " <> rest <> ", " <> lack <> " short of the next box"
   , leftOut: \names -> "Not in the order for the producer, because no accepted pledge covers it: " <> names <> "."
+  , notCovered: \sum names -> "Of what was ordered, " <> sum <> " is not covered by the pledge of whoever ordered it: " <> names <> "."
   , copyList: "Copy the order for the producer"
   , listCopied: "Copied. Paste it into your message to the producer."
   , copyShares: "Copy who takes what"
@@ -509,6 +511,7 @@ it =
   , firstBox: \lack -> "per un cartone manca ancora " <> lack
   , andMore: \boxes rest lack -> boxes <> " e " <> rest <> ", per il prossimo cartone manca ancora " <> lack
   , leftOut: \names -> "Fuori dall'ordine per il produttore, perché nessun impegno accettato lo copre: " <> names <> "."
+  , notCovered: \sum names -> "Di quello che è ordinato, " <> sum <> " non è coperto dall'impegno di chi l'ha ordinato: " <> names <> "."
   , copyList: "Copia l'ordine per il produttore"
   , listCopied: "Copiato. Incollalo nel messaggio al produttore."
   , copyShares: "Copia chi prende cosa"
