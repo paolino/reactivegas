@@ -35,6 +35,7 @@ import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, inp
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
+import Reactivegas.Tell (vouched)
 import Reactivegas.Words (Words, refused)
 
 -- | Who is in the group, and for an admin the way to add somebody.
@@ -188,7 +189,7 @@ introduced text by = do
             Left _ -> unchecked _.adding.notAMemberThere
             Right (c :: { checked :: Boolean, why :: Maybe String })
               | c.checked ->
-                  { shown: \w -> w.adding.checked (called st.names by.identity) (groupCalled st.names by.group)
+                  { shown: \w -> vouched w (called st.names) theirs.identity by.identity (groupCalled st.names by.group)
                   , name: Object.lookup by.identity st.names
                   }
               | otherwise -> unchecked case c.why of

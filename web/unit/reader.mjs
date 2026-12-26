@@ -12,6 +12,7 @@ globalThis.addEventListener ??= () => {};
 const output = path.resolve(process.argv[2]);
 const load = (module) => import(pathToFileURL(path.join(output, module, "index.js")));
 const { blank, groupPage } = await load("Reactivegas.App");
+const { vouched } = await load("Reactivegas.Tell");
 const { speaking } = await load("Reactivegas.Languages");
 const { Just, Nothing } = await load("Data.Maybe");
 const { Tuple } = await load("Data.Tuple");
@@ -182,6 +183,10 @@ for (const code of ["en", "it"]) {
     for (const text of texts)
       if (text.includes(me) && !rows.some((row) => row.test(text))) found.push(code + ": " + text);
   }
+  // a request made by the reader themselves, from a group they are in: it is
+  // checked while it is read, so what is said of it is asked for here
+  const said = vouched(speaking(code))((k) => (k === reader ? me : k))(reader)(reader)("gas");
+  if (said.includes(me)) found.push(code + ": " + said);
   // a sentence added to these cards has to be drawn here too
   const unmade = ["past", "proposals", "vote", "purchase", "changed", "unproven"]
     .flatMap((part) => every(speaking(code)[part], part + "."))

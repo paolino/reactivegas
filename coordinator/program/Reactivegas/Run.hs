@@ -102,7 +102,7 @@ import Reactivegas.Options (
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, ago, describe, notOpen, purchaseHistory, report, spans)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
@@ -1703,7 +1703,7 @@ add folder h a who yes = do
                                     Just kel -> case checkIntroduction kel (Group.members (groupRoster (latest there))) asked of
                                         Left reason -> unchecked (uncheckedReason reason)
                                         Right () -> do
-                                            T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
+                                            T.putStrLn (vouched (introducer i == identity (held theirs)) (called h (introducer i)) (groupCalled h (fromGroup i)))
                                             pure (Map.lookup (introducer i) (names h))
     unchecked why = do
         T.putStrLn ("The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match.")

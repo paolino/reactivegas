@@ -17,6 +17,7 @@ module Reactivegas.Report (
     AboutMember (..),
     aboutMember,
     notOpen,
+    vouched,
 ) where
 
 import Data.Map.Strict qualified as Map
@@ -324,6 +325,16 @@ aboutMember yours who = \case
   where
     pledge = if yours then "Your pledge" else "The pledge of " <> who
     money = T.pack . showAmount
+
+{- | What is said of a request whose introduction was checked: who made it, as
+the reader knows them in a group, or that it is the reader.
+-}
+vouched :: Bool -> Text -> Text -> Text
+vouched yours who group = "This is " <> named <> " in the group " <> group <> " (checked)."
+  where
+    named
+        | yours = "you, as you are"
+        | otherwise = who <> ", as you know them"
 
 {- | Why a purchase that is not open any more takes nothing: it was paid or
 closed, and by whom when somebody did it.

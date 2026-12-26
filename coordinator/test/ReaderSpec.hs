@@ -26,7 +26,7 @@ import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Reading (NotCounted (..), Seen (..))
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, purchaseHistory, report)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, purchaseHistory, report, vouched)
 import Reactivegas.Report qualified as Report
 import Reactivegas.Waiting (Moot (..))
 import ReadingSpec (aGroupAsSeen)
@@ -180,5 +180,6 @@ spec = describe "what is said to the reader never names them" $ do
             ( map (aboutMember True me) [TellsAccepted 500, TellsRefused, TellsAcceptedBefore 500, TellsNoneWaits, TellsMember]
                 <> [Report.notOpen reader name "oil" paid (Just reader) | paid <- [False, True]]
                 <> map (Report.describe reader name) mutations
+                <> [vouched True me "choir"]
             )
             `shouldBe` []

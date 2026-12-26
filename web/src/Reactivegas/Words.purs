@@ -141,6 +141,7 @@ type Words =
       , noIntroduction :: String
       -- the name of who introduces, and of the group
       , checked :: String -> String -> String
+      , checkedYou :: String -> String
       , unchecked :: String -> String
       , notInThatGroup :: String
       , notOfThisRequest :: String

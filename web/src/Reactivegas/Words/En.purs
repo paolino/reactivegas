@@ -128,6 +128,7 @@ en =
       { who: "Who asks to be added:"
       , noIntroduction: "Nothing in this request says who it is from. Ask them to read you the first characters of their identifier in this group, on their screen, and add them only if they match."
       , checked: \name group -> "This is " <> name <> ", as you know them in the group " <> group <> " (checked)."
+      , checkedYou: \group -> "This is you, as you are in the group " <> group <> " (checked)."
       , unchecked: \why -> "The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier, and add them only if they match."
       , notInThatGroup: "you are not in the group it comes from"
       , notOfThisRequest: "it was not made for this request"

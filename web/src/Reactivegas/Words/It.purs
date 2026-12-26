@@ -129,6 +129,7 @@ it =
       { who: "Chi chiede di essere aggiunto:"
       , noIntroduction: "La richiesta non dice chi è la persona. Chiedile di leggerti i primi caratteri del suo identificativo in questo gruppo, che vede sul suo schermo, e aggiungila solo se sono questi."
       , checked: \name group -> "È " <> name <> ", che conosci nel gruppo " <> group <> " (verificato)."
+      , checkedYou: \group -> "Sei tu, come sei nel gruppo " <> group <> " (verificato)."
       , unchecked: \why -> "La richiesta porta una firma di un altro gruppo per dire chi è la persona, ma non si è potuto verificarla: " <> why <> ". Chiedile di leggerti i primi caratteri del suo identificativo, e aggiungila solo se sono questi."
       , notInThatGroup: "non sei nel gruppo da cui viene"
       , notOfThisRequest: "non è stata fatta per questa richiesta"

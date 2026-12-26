@@ -7,6 +7,7 @@ module Reactivegas.Tell
   , settingsText
   , spans
   , them
+  , vouched
   , whole
   ) where
 
@@ -54,6 +55,12 @@ units w seconds = Array.mapMaybe said parts
 
 -- | Who stands after a word such as "by": the reader is not named, but
 -- | spoken to.
+-- | What is said of a request whose introduction was checked.
+vouched :: Words -> (String -> String) -> String -> String -> String -> String
+vouched w name reader identity group =
+  if identity == reader then w.adding.checkedYou group
+  else w.adding.checked (name identity) group
+
 them :: Words -> (String -> String) -> String -> String -> String
 them w name reader i = if i == reader then w.you.them else name i
 
