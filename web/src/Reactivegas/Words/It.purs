@@ -258,6 +258,8 @@ it =
       , changeMine: "Cambia il mio impegno (0 lo ritira)"
       , changeThis: "Cambia questo impegno"
       , onlyBuyer: \buyer -> "Il tuo impegno è accettato: solo " <> buyer <> " può cambiarlo."
+      , gaveBack: \buyer -> buyer <> " ti ha restituito l'impegno. Solo " <> buyer <> " può prenderne uno nuovo: chiedi a " <> buyer <> "."
+      , gaveBackOwn: "Hai restituito a te l'impegno: per rimettere dei soldi, apri il tuo nome nell'acquisto e cambia la cifra."
       , accept: "Accetta"
       , refuse: "Rifiuta"
       , ask: "Chiedi il voto ai responsabili"

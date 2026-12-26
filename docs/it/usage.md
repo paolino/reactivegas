@@ -266,6 +266,9 @@ chiedono solo gli ordini coperti da un impegno accettato; chi resta fuori è nom
 Sotto ogni nome c'è che cosa prende, prima e dopo il pagamento, e **Copia chi prende
 cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
+Di un impegno che il referente ha restituito la pagina dice che è stato restituito:
+solo il referente può prenderne uno nuovo, perciò si chiede al referente.
+
 Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
 quando lo copre un impegno che hai accettato, o quando non costa niente, e la pagina
 dice di chi è quello che resta fuori. Quando un impegno accettato non è quanto fa

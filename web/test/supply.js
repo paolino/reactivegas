@@ -275,10 +275,17 @@ async (page, people, T, folder) => {
   // and he orders again: Anna takes the pledge to what it comes to
   await again(bruno);
   await go(bruno, purchases);
+  // a pledge given back is said to be, and whom to ask: before he orders again,
+  // and beside the order that nothing covers
+  const givenBack = () => card(bruno, title).getByText(T.purchase.gaveBack(short(anna)), { exact: false });
+  await givenBack().waitFor();
   await type(bruno, `take ${title} 1204`, "8");
   await type(bruno, `take ${title} 2001`, kilos.slice(0, 3));
   await press(bruno, title, S.order);
   await said(bruno, S.ordered);
+  await givenBack().waitFor();
+  check((await givenBack().count()) === 1, "it is said twice");
+  check((await card(bruno, title).getByText(T.purchase.onlyBuyer(short(anna))).count()) === 0, "a pledge given back is called accepted");
   await again(anna);
   await go(anna, purchases);
   await press(anna, title, S.pledgeNow(T.amount(1222)));

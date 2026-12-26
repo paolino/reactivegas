@@ -258,6 +258,8 @@ en =
       , changeMine: "Change my pledge (0 withdraws it)"
       , changeThis: "Change this pledge"
       , onlyBuyer: \buyer -> "Your pledge is accepted: only " <> buyer <> " can change it."
+      , gaveBack: \buyer -> buyer <> " gave your pledge back. Only " <> buyer <> " can take a new one: ask " <> buyer <> "."
+      , gaveBackOwn: "You gave your own pledge back: to put money in again, open your name in the purchase and change the amount."
       , accept: "Accept"
       , refuse: "Refuse"
       , ask: "Ask the admins to vote"

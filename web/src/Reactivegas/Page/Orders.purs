@@ -120,7 +120,12 @@ yourOrder c p b offer =
     if Array.null standing || changed || covered v p me then []
     else [ note (w.supply.notAsked (them c b.buyer)) ]
   taken = Object.lookup me p.accepted
-  already amount = note (if b.buyer == me then w.supply.acceptedYourOwn (w.amount amount) else w.supply.acceptedAlready (name b.buyer) (w.amount amount))
+  -- a pledge given back is said so beside the order it leaves uncovered; with
+  -- no order, below in the purchase
+  already amount
+    | amount /= 0.0 = note (if b.buyer == me then w.supply.acceptedYourOwn (w.amount amount) else w.supply.acceptedAlready (name b.buyer) (w.amount amount))
+    | Array.null standing = HH.text ""
+    | otherwise = note (if b.buyer == me then w.purchase.gaveBackOwn else w.purchase.gaveBack (name b.buyer))
   what = case want of
     Left g -> [ row [ button st (Unwritten \x -> x.supply.problem.quantity g.title) w.supply.order ] ]
     Right [] | Array.null standing ->

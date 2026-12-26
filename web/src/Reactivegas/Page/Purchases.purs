@@ -26,7 +26,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Settled, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, questionsOn, seenBy, settled, uneven)
+import Reactivegas.Model (Purchase, Settled, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, questionsOn, seenBy, settled, uneven)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, yourOrder)
 import Reactivegas.Page.Part (Part(..))
@@ -130,7 +130,14 @@ purchaseCard c p =
           (Object.lookup me p.pending)
       , slot (changedSince c p)
       , slot $
-          (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (them c p.referente)) ] else [])
+          ( case Object.lookup me p.accepted of
+              Just amount
+                | isOwner -> []
+                | amount /= 0.0 -> [ note (w.purchase.onlyBuyer (them c p.referente)) ]
+                -- given back: said here, or beside the order in the offer
+                | maybe true (\b -> Array.null (ordered b me)) buy -> [ note (w.purchase.gaveBack (them c p.referente)) ]
+              _ -> []
+          )
             <> Array.concatMap
               ( \q -> voting c (Still.agreed [ Still.voting q.question, Still.total who p.purchase total ])
                   (Just p.referente)

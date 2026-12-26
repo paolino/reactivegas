@@ -97,7 +97,9 @@ mine who p me was v = opened who p v \now -> case Object.lookup me now.pending o
     | otherwise -> Just \w -> w.changed.yours (w.amount was) (w.amount amount)
   Nothing -> Just case Object.lookup me now.accepted of
     Just amount -> \w ->
-      if now.referente == who.reader then w.changed.acceptedOwn (w.amount amount)
+      if now.referente == who.reader then
+        if amount == 0.0 then w.purchase.gaveBackOwn else w.changed.acceptedOwn (w.amount amount)
+      else if amount == 0.0 then w.purchase.gaveBack (who.name now.referente)
       else w.changed.acceptedYours (who.name now.referente) (w.amount amount)
     Nothing -> _.changed.yoursGone
 

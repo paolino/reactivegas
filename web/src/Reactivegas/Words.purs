@@ -273,6 +273,9 @@ type Words =
       , changeMine :: String
       , changeThis :: String
       , onlyBuyer :: String -> String
+      -- a pledge accepted at nothing: the buyer gave it back
+      , gaveBack :: String -> String
+      , gaveBackOwn :: String
       , accept :: String
       , refuse :: String
       , ask :: String

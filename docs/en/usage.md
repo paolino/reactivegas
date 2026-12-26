@@ -252,6 +252,9 @@ producer. Only the orders an accepted pledge covers are asked for; who is left o
 named. Under each name is what they take, before and after paying, and **Copy who
 takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
 
+A pledge the buyer gave back is said to have been given back: only the buyer can take
+a new one, so ask them.
+
 Paying spends the pledges, not the orders. The producer is asked for an order only
 when a pledge you accepted covers it, or the order costs nothing, and the page names
 whose is left out. When an accepted pledge is not what the order comes to, the purchase
