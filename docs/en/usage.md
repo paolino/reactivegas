@@ -71,7 +71,7 @@ later, or Firefox 89 or later; an older browser is told so.
 
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
-The first page has two ways in: **Start a group**, and **I have an invitation**,
+For somebody new the first page has two ways in: **Start a group**, and **I have an invitation**,
 where you can paste the link you were sent. The keyboard's key to go on presses the
 button that belongs to the field you are writing in. Where a field has two ways to
 go, such as cash given or taken back, the key does nothing: press the one you mean.
@@ -147,7 +147,7 @@ The page of a group has five parts. The bar at the bottom goes from one to anoth
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
-| **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), and the language |
+| **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), **The copy of the group**, and the language |
 
 What waits for you comes first in its part, under **Needs you**, and the bar shows
 on each part how many things wait there:
@@ -297,13 +297,14 @@ there with their name, and decides nothing.
    **Purchases**), press **Invite somebody**. If you have not said what you are called, write **Your name**
    above the button: the invitation says who sends it. It also says what the group is called, if it has a name. The phone offers its ways of sending the
    link; where it cannot, the link is copied, or shown for you to copy, and the
-   page says which.
+   page says which. One link serves everybody: you can send it to your group's chat,
+   and each person sends back a request of their own.
 2. Who opens the link writes their name and presses the button that asks you to
    let them in. That makes their identity, if they have none, and writes their
    request as a link, which they send back to you in the same way.
 3. Open their link in the browser where you use the group. The page goes to the
-   **Group** part and shows who asks: press **Add them**. Opening the link adds
-   nobody. If the page says that this browser is not in the group (some messaging
+   **Group** part and shows who asks: press **Add them**, or **Not now**. Opening
+   the link adds nobody. If the page says that this browser is not in the group (some messaging
    apps open links in a window of their own), copy the link from the message and
    open it in your own browser.
 4. Their page shows the group once they are added: within about twenty seconds if it

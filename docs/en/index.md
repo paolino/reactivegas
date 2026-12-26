@@ -6,6 +6,38 @@ what each member has paid in, what is pledged to each purchase, which admin hold
 the cash, and what the group decided. Cash is still handed over in person:
 Reactivegas records who gave what to whom, and moves no money itself.
 
+## Somebody sent you a link: your first purchase
+
+You need your phone's browser and nothing else.
+
+1. Open the link in the browser you will use from now on: your identity is kept
+   there. If your messaging app opens it in a window of its own, copy the link and
+   open it in your browser.
+2. Write **Your name** and press the button under it: **Ask Anna to let you in**,
+   with the name of whoever invited you, or **Ask to join**.
+3. Your phone offers ways to send something: send it to whoever invited you. That
+   is your request to be added. Where the phone offers nothing, the link is copied,
+   or shown for you to copy: paste it into a message and send it.
+4. Wait to be added. The page then shows the group, by itself if you keep it open.
+   Whoever adds you may ask you for the first characters of your identifier, which
+   the page shows while you wait. Once you are in, press **Tell the group** under
+   **What you are called**, so that the others see your name.
+5. Give cash to an admin: the page says who. When they have recorded it, the top of
+   the page shows it as **your money**.
+6. When an admin has opened a purchase, it is in **Purchases**. Where it has a list
+   of things, write how much you want of each and press **Order and pledge**. Where
+   it has none, write an amount and press **Pledge**. (**Order without pledging**
+   means your money is not enough yet: give some more, then press **Order and
+   pledge**.)
+7. That is your part. The admin who opened the purchase accepts your pledge, the
+   admins vote, and that admin pays the supplier. You then find it under
+   **Purchases that are over**; the goods are handed over in person.
+
+A number on **Producers** in the bar at the bottom is a vote waiting for you: open it
+and press **Yes** or **No**. Your identity is only in this browser, so do not clear
+what the browser stores; to keep it safe, open **You** and save it under **Your
+identity**. If you run the group, send this page to the people you invite.
+
 ## What you can do, and what stops you
 
 | You are | You want to | You see when it is refused |

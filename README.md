@@ -36,6 +36,10 @@ command line: `./reactivegas/bin/reactivegas --help`.
 - **English**: https://paolino.github.io/reactivegas/
 - **Italiano**: https://paolino.github.io/reactivegas/it/
 
+Sent an invitation to a group? The first page above takes you to your first
+purchase. / Ti hanno invitato in un gruppo? La prima pagina qui sopra ti porta al
+primo acquisto.
+
 ## Status
 
 Releases are alpha: early versions, with no promise of support or of

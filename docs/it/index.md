@@ -6,6 +6,39 @@ impegnato in ogni acquisto, quale responsabile ha i contanti e che cosa il grupp
 ha deciso. I contanti si passano sempre di mano: Reactivegas registra chi ha dato
 quanto a chi, e non sposta denaro.
 
+## Ti hanno mandato un link: il tuo primo acquisto
+
+Ti basta il browser del telefono.
+
+1. Apri il link nel browser che userai da qui in poi: la tua identità resta lì. Se
+   la tua app di messaggi lo apre in una finestra sua, copia il link e aprilo nel
+   tuo browser.
+2. Scrivi **Il tuo nome** e premi il pulsante sotto: **Chiedi a Anna di farti
+   entrare**, con il nome di chi ti ha invitato, oppure **Chiedi di entrare**.
+3. Il telefono propone i suoi modi di mandare qualcosa: mandalo a chi ti ha
+   invitato. È la tua richiesta di essere aggiunto. Dove il telefono non propone
+   nulla, il link viene copiato, oppure mostrato perché tu lo copi: incollalo in un
+   messaggio e mandalo.
+4. Aspetta che ti aggiungano. La pagina allora mostra il gruppo, da sola se la
+   tieni aperta. Chi ti aggiunge può chiederti i primi caratteri del tuo
+   identificativo, che la pagina mostra mentre aspetti. Appena sei dentro, premi
+   **Dillo al gruppo** sotto **Come ti chiami**, così gli altri vedono il tuo nome.
+5. Dai dei contanti a un responsabile: la pagina dice a chi. Quando li ha
+   registrati, in cima alla pagina compaiono come **i tuoi soldi**.
+6. Quando un responsabile ha aperto un acquisto, lo trovi in **Acquisti**. Se ha un
+   elenco di cose, scrivi quanto vuoi di ognuna e premi **Ordina e impegna**. Se non
+   ce l'ha, scrivi una cifra e premi **Impegna**. (**Ordina senza impegnare** vuol
+   dire che i tuoi soldi ancora non bastano: danne degli altri, poi premi **Ordina e
+   impegna**.)
+7. La tua parte è finita. Il responsabile che ha aperto l'acquisto accetta il tuo
+   impegno, i responsabili votano, e il fornitore viene pagato. Poi lo trovi sotto
+   **Acquisti conclusi**; la merce si consegna di persona.
+
+Un numero su **Produttori**, nella barra in basso, è un voto che aspetta te: aprilo e
+premi **Sì** o **No**. La tua identità sta solo in questo browser, quindi non
+cancellare i dati del browser; per metterla al sicuro, apri **Tu** e salvala sotto
+**La tua identità**. Se il gruppo lo tieni tu, manda questa pagina a chi inviti.
+
 ## Che cosa puoi fare, e che cosa ti ferma
 
 | Sei | Vuoi | Quando è rifiutato |
