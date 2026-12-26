@@ -101,7 +101,7 @@ def mutationOf : Proposal → KelGroups.Sovereign.Mutation
   | .revoke k => .revoke (identityOf keys k)
 
 def payloadOf : Ev → Payload
-  | .genesis => .genesis Fixtures.config
+  | .genesis => .genesis Fixtures.config Fixtures.server
   | .approve => Fixtures.approveNewest
   | .leave => .leave
   | .add k => .add (identityOf keys k)

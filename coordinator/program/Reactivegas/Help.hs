@@ -115,6 +115,7 @@ examples =
     , (["group", "go-on"], [])
     , (["group", "download"], ["choir.group"])
     , (["group", "move"], ["https://gas.example.org"])
+    , (["group", "accept-server"], [])
     , (["group", "follow"], [])
     , (["group", "follow"], ["--server", "https://gas.example.org", "--copy", "choir.group"])
     , (["money", "deposit"], ["bruno", "50"])

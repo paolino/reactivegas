@@ -36,6 +36,7 @@ import KelGroups.Group (
     silentMembers,
     viewOf,
  )
+import KelGroups.ServerKey (serverKeyText)
 import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
@@ -382,7 +383,8 @@ describe reader name = \case
         | otherwise -> "end the admin role of " <> name x
     Elect x -> "choose " <> spoken reader name x <> " as the new admin"
     Configure c -> "change the rules (" <> T.intercalate "; " (rules c) <> ")"
-    MoveTo there -> "move the group to " <> addressText there
+    MoveTo there _ -> "move the group to " <> addressText there
+    Accept key -> "accept the key this server signs with, " <> serverKeyText key
 
 -- | A number of seconds in the largest units that fit.
 ago :: Integer -> Text

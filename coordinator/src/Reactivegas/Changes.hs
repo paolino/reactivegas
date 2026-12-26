@@ -22,7 +22,7 @@ import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import KelGroups.Group (
     Config,
-    Group (config, groupRoster, place, proposals),
+    Group (acceptedKey, config, groupRoster, place, proposals),
     Mutation (..),
     Proposal (..),
     Roster (..),
@@ -153,7 +153,8 @@ changesOf reader now steps = since end Nothing now noted
         Elect x -> x `elem` admins' g
         Revoke x -> x `notElem` admins' g
         Configure c -> config g == (c :: Config)
-        MoveTo a -> place g == Just a
+        MoveTo a k -> place g == Just a && acceptedKey g == k
+        Accept k -> acceptedKey g == k
 
     signed asked found who money = \case
         OpenPurchase p -> (asked, forget p found)

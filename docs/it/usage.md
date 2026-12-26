@@ -769,6 +769,11 @@ passa subito:
 $ reactivegas group move https://gas.example.org
 ```
 
+Il voto nomina il nuovo server con il suo indirizzo e con la chiave con cui firma, che
+la pagina e il comando gli chiedono. Se da dove sei non risponde, chi lo gestisce
+legge la chiave su `https://gas.example.org/server`: scrivila dove la pagina la
+chiede, o dalla con `--key KEY`.
+
 Da quando passa, il vecchio server non registra più nulla per il gruppo, e dice ai
 membri dove è andato.
 
@@ -821,6 +826,39 @@ I membri continuano poi con `reactivegas group follow --server https://gas.examp
 oppure aprono quell'indirizzo e il file della loro identità. Quello che è stato firmato
 dopo che la copia è stata scaricata non c'è.
 
+Quel server firma con una chiave che il gruppo non ha accettato, e la pagina e il
+comando lo dicono finché i responsabili non la accettano. Chiedi a chi gestisce il
+server se la chiave mostrata è la sua. Poi un responsabile preme **Proponi di
+accettare questa chiave** in **Gruppo**, o dà `reactivegas group accept-server`, e i
+responsabili approvano come ogni proposta.
+
+## Che cosa può fare il server { #what-the-server-can-do }
+
+Il server mette in ordine quello che i membri firmano. Non decide nulla: non può
+firmare al posto di un membro, non può cambiare quello che è firmato, e non può
+leggere le cifre né gli acquisti. Può rifiutare un'azione, metterci tempo, o mostrare
+un gruppo più vecchio di quello che ha.
+
+Per questo il server firma quello che dice. A ogni risposta firma quante azioni ha il
+gruppo e qual è l'ultima, con la chiave che il gruppo ha accettato quando è stato
+fondato o spostato. Il tuo browser e la riga di comando controllano la firma e tengono
+l'ultima.
+
+- Se poi il server mostra il gruppo senza un'azione che aveva firmato, hai la prova:
+  vedi [Quando mancano delle azioni](#when-actions-are-missing).
+- Se non firma, o firma con un'altra chiave, la pagina lo dice sotto **Il server di
+  questo gruppo**, e lo dicono anche i comandi. Puoi andare avanti, ma non potresti
+  provare quello che perde.
+- Se rifiuta quello che firmi, non si può obbligarlo a prenderlo. Il gruppo ha la sua
+  via d'uscita: ogni membro può
+  [prendere una copia di tutto il gruppo](#prendere-una-copia-di-tutto-il-gruppo), e i
+  responsabili possono [spostarlo](#spostarlo).
+
+Chi gestisce il server può fermare il tuo gruppo lì, ma non può tenerselo. Dove i
+responsabili sono uno o due e uno di loro gestisce il server, gli altri hanno la copia
+ma non un voto senza quella persona: ripartono dalla copia su un server gestito da
+qualcun altro.
+
 ## Quando mancano delle azioni { #when-actions-are-missing }
 
 Un server ripristinato da una copia, o a cui è stato rimesso un file più vecchio,
@@ -835,6 +873,11 @@ Non si firma nulla finché non prosegui con quello che il server ha adesso:
 - con la riga di comando, `reactivegas group go-on`.
 
 Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo.
+
+Se il server aveva firmato che il gruppo aveva quelle azioni, quella firma è la prova
+che le ha perse o le nasconde. Nella pagina premi **Salva la prova**; la riga di
+comando la scrive da sola in un file nella sua cartella, e dice dove. Dalla agli altri
+membri: ha quello che il server aveva firmato allora e quello che mostra adesso.
 
 - Se leggi un gruppo per la prima volta, o da un browser o un computer nuovo, non
   puoi sapere che manca qualcosa, e non viene detto nulla.

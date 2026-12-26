@@ -1,0 +1,10 @@
+Usage: reactivegas group accept-server 
+
+Propose to accept the key this server signs with (admins vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas group accept-server

@@ -41,7 +41,7 @@ def emitIntegratedSteps (gs : KelGroups.GroupState State) :
 
 /-- The founding, the money and the open question the later steps act on. -/
 def corpusSetup : List (KelGroups.Key × Payload) :=
-  [ ("alice", .genesis Fixtures.config)
+  [ ("alice", .genesis Fixtures.config Fixtures.server)
   , ("alice", .add 3), ("alice", .propose (.grant 3))
   , ("alice", Fixtures.approveNewest)
   , ("alice", .add 4), ("alice", .propose (.grant 4))

@@ -1,0 +1,100 @@
+{-# LANGUAGE NamedFieldPuns #-}
+
+{- |
+Module      : Reactivegas.ServerWord
+Description : What the signature of a server is worth to a member
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+A server signs how far a group goes ("KelGroups.Said"). A member keeps the
+last such answer that agreed with the group. When the same server later shows
+a group that has not what it had signed, the answer kept is the proof.
+-}
+module Reactivegas.ServerWord (
+    Worth (..),
+    worth,
+    Broken (..),
+    broken,
+    Signed (..),
+    signedValue,
+) where
+
+import Control.Monad (guard)
+import Data.Aeson (FromJSON (..), ToJSON (..), Value, object, withObject, (.:), (.=))
+import Data.Text (Text)
+import KelGroups.Said (Answer (..), Said (..), contradicts, holds)
+import KelGroups.ServerKey (ServerKey, serverKey, serverKeyText)
+import Reactivegas.Reading (Actions)
+
+-- | An answer as servers write it.
+newtype Signed = Signed Said
+    deriving stock (Eq, Show)
+
+instance FromJSON Signed where
+    parseJSON = withObject "said" $ \o -> do
+        key <- o .: "key" >>= either (fail . show) pure . serverKey
+        Signed <$> (Said key <$> o .: "text" <*> o .: "signature")
+
+instance ToJSON Signed where
+    toJSON (Signed Said{saidKey, saidText, saidSignature}) =
+        object ["key" .= serverKeyText saidKey, "text" .= saidText, "signature" .= saidSignature]
+
+signedValue :: Said -> Value
+signedValue = toJSON . Signed
+
+-- | What an answer is worth beside the group it came with.
+data Worth
+    = -- | Signed with the key the group accepts, and true of the group: to be kept
+      Agreed Said
+    | -- | Signed with that key, and not true of the group
+      Denied
+    | -- | Signed with a key the group has not accepted
+      OtherKey ServerKey
+    | -- | There is none, or its signature is not good
+      Unsigned
+    deriving stock (Eq, Show)
+
+-- | By the key the group accepts, its identifier and its actions.
+worth :: ServerKey -> Text -> Actions -> Maybe Said -> Worth
+worth accepted group actions = \case
+    Just said@Said{saidKey}
+        | Just answer <- holds said ->
+            if saidKey /= accepted
+                then OtherKey saidKey
+                else case answer of
+                    Last{ofGroup}
+                        | ofGroup == group && not (contradicts group (map fst actions) answer) -> Agreed said
+                    _ -> Denied
+    _ -> Unsigned
+
+-- | What a server had signed of a group, that the group it shows denies.
+data Broken = Broken
+    { signedAt :: Integer
+    , signedCount :: Int
+    -- ^ How many actions it said the group had
+    , proof :: Value
+    -- ^ For whoever has the group: they can check it without believing anybody
+    }
+    deriving stock (Eq, Show)
+
+-- | The answer kept from before, the one of now, and the actions shown now.
+broken :: Text -> Maybe Said -> Maybe Said -> Actions -> Maybe Broken
+broken group before now actions = do
+    said <- before
+    answer@Last{count, at} <- holds said
+    guard (contradicts group digests answer)
+    pure
+        Broken
+            { signedAt = at
+            , signedCount = count
+            , proof =
+                object
+                    [ "proof" .= ("a server signed that this group had an action which it no longer shows" :: Text)
+                    , "group" .= group
+                    , "signedBefore" .= signedValue said
+                    , "signedNow" .= fmap signedValue now
+                    , "actionsShownNow" .= digests
+                    ]
+            }
+  where
+    digests = map fst actions

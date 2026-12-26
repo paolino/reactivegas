@@ -8,6 +8,7 @@ module Reactivegas.Server
   , announce
   , offer
   , answered
+  , signsWith
   , history
   , look
   , memberHistory
@@ -28,6 +29,7 @@ import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.String as String
+import Data.Foldable (traverse_)
 import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..))
 import Effect.Aff (Aff)
@@ -176,6 +178,13 @@ unreachable t = t.error == "noAnswer" || String.take 7 t.error == "status5"
 -- | group to be read from the start: let in, no longer in, other keys.
 data News = Same (Maybe Actor) | Newer Actor Loaded | Unanswered | Otherwise
 
+-- | The key a server says it signs with; nothing before the address for the
+-- | one this page is from.
+signsWith :: String -> Aff (Either Trouble String)
+signsWith url =
+  map (_ >>= parsed) (request (Browser.get (url <> "/server")))
+    >>>= \(it :: { key :: String }) -> pure (Right it.key)
+
 -- | Ask only for the newest action, and read the group if it is another, or if
 -- | time alone may have changed it. The session in use serves until the server
 -- | wants a new one.
@@ -213,12 +222,15 @@ look actor signed = once >>= case _ of
   Right { loaded } | isJust loaded.view.missing -> once
   answer -> pure answer
   where
-  once = liftEffect (Memory.remembered actor.entry.group) >>= \before -> read before actor signed
+  once = do
+    before <- liftEffect (Memory.remembered actor.entry.group)
+    said <- liftEffect (Memory.said actor.entry.group)
+    read before said actor signed
 
-read :: Memory.Actions -> Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
-read before actor signed =
+read :: Memory.Actions -> Maybe Json -> Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+read before saidBefore actor signed =
   get parsed actor ("/groups/" <> actor.entry.group)
-    >>>= \(index :: { head :: String, kels :: Array { prefix :: String }, movedTo :: Maybe String }) -> do
+    >>>= \(index :: { head :: String, kels :: Array { prefix :: String }, movedTo :: Maybe String, said :: Maybe Json }) -> do
       histories <- traverse (\k -> map (Tuple k.prefix) <$> memberHistory actor k.prefix) index.kels
       now <- liftEffect Browser.now
       case traverse identity histories of
@@ -239,6 +251,8 @@ read before actor signed =
                 ~> "signed" := signed
                 ~> "movedTo" := index.movedTo
                 ~> "remembered" := before
+                ~> "said" := index.said
+                ~> "saidBefore" := saidBefore
                 ~> jsonEmptyObject
             )
           let
@@ -248,8 +262,11 @@ read before actor signed =
               { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
               pure { loaded: { group, head: index.head, histories: given, view }, recorded }
           case answer of
-            Right { loaded: { view } } | isNothing view.missing, isNothing view.movedTo ->
-              liftEffect (Memory.keep group view.actions)
+            Right { loaded: { view } } | isNothing view.missing, isNothing view.movedTo -> liftEffect do
+              Memory.keep group view.actions
+              -- another tab may have read more meanwhile, with a later answer
+              seen <- Memory.remembered group
+              when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
             _ -> pure unit
           pure answer
 

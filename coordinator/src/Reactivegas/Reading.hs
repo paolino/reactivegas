@@ -323,7 +323,7 @@ signedAnchor ::
     Payload ->
     Either Unsigned Value
 signedAnchor me kels here fresh now payload = case (here, payload) of
-    (Nothing, Genesis _) -> do
+    (Nothing, Genesis{}) -> do
         kel <- maybe missing Right (Map.lookup (readerId me) kels)
         key <- maybe missing Right (listToMaybe (fst (currentKeys kel)))
         actionAnchor now Nothing payload

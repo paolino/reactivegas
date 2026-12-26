@@ -47,7 +47,7 @@ def act (signer : Ident) (payload : Payload) (time : Nat) : Action :=
 
 /-- The genesis of the group: the group is named by its founder. -/
 def genesis (signer : Ident) (settings : Config) : Action :=
-  { act signer (.genesis settings) 0 with
+  { act signer (.genesis settings 100) 0 with
     gid := signer }
 
 def app (event : AppEvent) : Payload := .app (encodeEvent event)

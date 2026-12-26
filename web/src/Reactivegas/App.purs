@@ -199,6 +199,10 @@ act = case _ of
     liftEffect (Memory.goOn l.group l.view.actions)
     H.modify_ _ { loaded = Just l { view = l.view { missing = Nothing } }, trouble = Nothing }
     say _.lost.wentOn
+  SaveProof proof -> do
+    H.gets _.loaded >>= traverse_ \l ->
+      liftEffect (Browser.saveFile ("reactivegas-proof-" <> String.take 10 l.group <> ".json") (stringify proof))
+    say _.server.proofSaved
   Refresh -> readAgain
   DownloadGroup -> working do
     st <- H.get
@@ -210,10 +214,15 @@ act = case _ of
           say _.done.downloaded
   AskMove -> working do
     written <- input "move"
-    liftAff (Moving.place written) >>= either failed \there -> H.modify_ _ { moving = Just there }
-  MoveNow address -> do
-    H.modify_ \s -> s { moving = Nothing, inputs = Object.delete "move" s.inputs }
-    sign _.done.proposed (encodeJson { t: "propose", mutation: { t: "move", to: address } })
+    liftAff (Moving.placeOf written) >>= either failed \there -> H.modify_ _ { moving = Just there }
+  MoveNow there -> do
+    typed <- input "move-key"
+    known <- case there.key of
+      Just key -> pure (Just key)
+      Nothing -> liftAff (Moving.place there.url (Just typed)) >>= either (\t -> failed t $> Nothing) (pure <<< _.key)
+    for_ known \key -> do
+      H.modify_ \s -> s { moving = Nothing, inputs = Object.delete "move" (Object.delete "move-key" s.inputs) }
+      sign _.done.proposed (encodeJson { t: "propose", mutation: { t: "move", to: there.address, key } })
   NotMove -> H.modify_ _ { moving = Nothing }
   StartFromFile -> working startFromFile
   NameMember i -> nameMember i
@@ -490,7 +499,9 @@ createGroup = do
               home <- reload
               r <- liftAff $ Groups.announced home.secrets first >>= case _ of
                 Left refusal -> pure (Left (Refused refusal))
-                Right _ -> Server.send home.secrets first Nothing (const Nothing) (encodeJson { t: "genesis", config: c })
+                Right _ -> Server.signsWith "" >>= case _ of
+                  Left refusal -> pure (Left (Refused refusal))
+                  Right server -> Server.send home.secrets first Nothing (const Nothing) (encodeJson { t: "genesis", config: c, server })
               case r of
                 Left (Found why _) -> complain why
                 Left (Refused refusal)
@@ -840,6 +851,7 @@ groupPage kept reader l =
   [ HK.div_ $
       maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
+        <> (if isJust v.movedTo then [] else map (Tuple "server") (serverCard v.server))
         <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
@@ -933,11 +945,27 @@ groupPage kept reader l =
     [ HH.text w.account.stalled ]
 
   lostCard gone = card w.lost.title
-    [ note (w.lost.missing gone.count (Past.onDay w.code gone.since))
-    , note w.lost.who
-    , note w.lost.nothing
-    , row [ strong st GoOn w.lost.goOn ]
-    ]
+    ( [ note (w.lost.missing gone.count (Past.onDay w.code gone.since)) ]
+        <> maybe [] (\s -> [ note (w.server.hadSigned s.count (Past.onDay w.code s.at)) ]) gone.signed
+        <>
+          [ note w.lost.who
+          , note w.lost.nothing
+          , row (maybe [] (\s -> [ button st (SaveProof s.proof) w.server.saveProof ]) gone.signed <> [ strong st GoOn w.lost.goOn ])
+          ]
+    )
+
+  -- what it signs is said only when there is something to do about it
+  serverCard s = case s.worth, s.key of
+    "agreed", _ -> []
+    "otherKey", Just key ->
+      [ card w.server.title
+          [ note (w.server.otherKey key)
+          , if admin && not (Array.any (\p -> (_.key =<< p.change.mutation) == Just key) v.proposals) then row [ button st (Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: "accept", key } })) w.server.accept ]
+            else note w.server.adminsAccept
+          ]
+      ]
+    _, _ -> [ card w.server.title [ note w.server.unsigned ] ]
+
   movedCard url = card w.moved.title
     [ note (w.moved.gone url)
     , note w.moved.takeIdentity
@@ -1031,6 +1059,6 @@ groupPage kept reader l =
       , row [ button st AskMove w.moved.propose ]
       ]
     Just there ->
-      [ note (w.moved.before there.url)
-      , row [ strong st (MoveNow there.address) w.moved.confirm, button st NotMove w.moved.notNow ]
-      ]
+      [ note (w.moved.before there.url) ]
+        <> (if isJust there.key then [] else [ note (w.server.keyNotKnown there.url), field st "move-key" w.server.itsKey ])
+        <> [ row [ strong st (MoveNow there) w.moved.confirm, button st NotMove w.moved.notNow ] ]

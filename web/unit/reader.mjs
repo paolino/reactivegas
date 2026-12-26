@@ -32,7 +32,7 @@ const rows = [
 ];
 
 const config = { silence: 2592000, wait: 172800, threshold: { t: "moreThan", num: 1, den: 2 }, rules: nothing };
-const change = (t, member) => ({ t: "group", mutation: just({ t, member: member ? just(member) : nothing, config: t === "configure" ? just(config) : nothing, to: t === "move" ? just("gas.example.org") : nothing }) });
+const change = (t, member) => ({ t: "group", mutation: just({ t, member: member ? just(member) : nothing, config: t === "configure" ? just(config) : nothing, to: t === "move" ? just("gas.example.org") : nothing, key: t === "move" || t === "accept" ? just("D" + "B".repeat(43)) : nothing }) });
 const because = (why, who) => ({ why, who: just(who) });
 // each said of the reader, and of somebody else
 const either = [reader, bruno];
@@ -40,10 +40,10 @@ const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, chan
 const proposals = [
   change("remove", reader), change("remove", bruno), change("revoke", reader), change("revoke", bruno),
   change("grant", reader), change("grant", carla), change("elect", reader), change("elect", carla),
-  change("configure"), change("move"),
+  change("configure"), change("move"), change("accept"),
 ].map((what, n) => proposal(n, what, nothing))
   .concat(["notMember", "notAdmin", "alreadyAdmin"].flatMap((why, n) =>
-    either.map((who, m) => proposal(10 + 2 * n + m, change("grant", who), just(because(why, who))))));
+    either.map((who, m) => proposal(11 + 2 * n + m, change("grant", who), just(because(why, who))))));
 
 const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "notDone"].flatMap((why) =>
   [false, true].flatMap((pointless) =>
@@ -88,6 +88,7 @@ const view = {
   },
   departures: {},
   comesFrom: just(bruno),
+  server: { worth: "otherKey", key: just("D" + "A".repeat(43)), said: nothing },
   movedTo: nothing,
   actions: [],
   missing: nothing,

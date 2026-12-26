@@ -6,6 +6,7 @@ module Reactivegas.Moving
   , contact
   , download
   , place
+  , placeOf
   , readCopy
   , start
   ) where
@@ -21,21 +22,30 @@ import Effect.Class (liftEffect)
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry)
 import Reactivegas.Rules (Trouble, ask)
-import Reactivegas.Server (see, signIn)
+import Reactivegas.Server (see, signIn, signsWith)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 
 -- | A copy that holds together: its group, and whether it has an action asked
 -- | about.
 type Copied = { group :: String, holds :: Boolean }
 
--- | A server, as its admins vote it and as people open it.
-type Place = { address :: String, url :: String }
+-- | A server, as its admins vote it and as people open it, with the key it
+-- | signs with, once it is known.
+type Place = { address :: String, url :: String, key :: Maybe String }
 
--- | Read an address as people write it.
-place :: String -> Aff (Either Trouble Place)
-place written =
-  ask ("ask" := "place" ~> "written" := written ~> jsonEmptyObject)
+-- | Read an address, and a key, as people write them.
+place :: String -> Maybe String -> Aff (Either Trouble Place)
+place written key =
+  ask ("ask" := "place" ~> "written" := written ~> "key" := key ~> jsonEmptyObject)
     >>>= (pure <<< decoded)
+
+-- | The same, asking that server for its key; without it, when it does not
+-- | answer from here.
+placeOf :: String -> Aff (Either Trouble Place)
+placeOf written = place written Nothing >>>= \there ->
+  signsWith there.url >>= case _ of
+    Left _ -> pure (Right there)
+    Right key -> place written (Just key)
 
 readCopy :: String -> Maybe String -> Aff (Either Trouble Copied)
 readCopy text action = do

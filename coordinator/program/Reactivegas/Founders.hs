@@ -119,7 +119,7 @@ onlyFounders contact fs@(Founders c) kels = do
             again <- replay [body] req
             case eitherDecode body >>= decodeSignedEvent of
                 Right e
-                    | Right Action{signer, gid, payload = Genesis _} <- decodeAction e ->
+                    | Right Action{signer, gid, payload = Genesis{}} <- decodeAction e ->
                         -- One at a time: a permission is for one group
                         withMVar lock $ \() -> do
                             can <- mayCreate signer gid

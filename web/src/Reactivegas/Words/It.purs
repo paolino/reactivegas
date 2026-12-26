@@ -504,6 +504,19 @@ it =
       , keyReplaced: "Hai sostituito la chiave altrove. Porta qui quella nuova, da un file o dalla copia sul server."
       }
 
+  , server:
+      { title: "Il server di questo gruppo"
+      , otherKey: \key -> "Quello che un server dice di un gruppo porta la sua firma. Questo firma con una chiave che il gruppo non ha accettato: " <> key <> ". Succede quando un gruppo è ripartito da una copia. Chiedi a chi gestisce il server se questa chiave è la sua, prima che un responsabile la accetti."
+      , accept: "Proponi di accettare questa chiave"
+      , adminsAccept: "La accettano i responsabili con un voto, in Gruppo."
+      , acceptKey: \key -> "Accettare la chiave con cui firma questo server: " <> key
+      , unsigned: "Questo server non firma quello che dice del gruppo, o quello che firma non è così. Puoi andare avanti, ma se perde qualcosa non potresti provarlo. Dillo a chi lo gestisce."
+      , hadSigned: \count day -> "Il " <> day <> " il server aveva firmato che il gruppo aveva " <> (if count == 1 then "1 azione" else show count <> " azioni") <> ", e l'ultima di quelle non la mostra più. La sua firma è la prova: salvala e dalla agli altri. Chi ha il gruppo può controllarla."
+      , saveProof: "Salva la prova"
+      , proofSaved: "La prova è in un file."
+      , keyNotKnown: \address -> "Quel server da qui non risponde, quindi non si sa con quale chiave firma. Chi lo gestisce la legge su " <> address <> "/server: chiedila."
+      , itsKey: "La chiave del nuovo server"
+      }
   , lost:
       { title: "Mancano delle azioni"
       , missing: \count day -> "Il server non ha più azioni che hai visto: " <> (if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day) <> "."
@@ -666,6 +679,8 @@ it =
       , madeForAnotherGroup: "Questa richiesta è stata fatta per un altro gruppo. Chiedi alla persona di rifarla per questo."
       , requestTooLarge: "Questa richiesta ha più chiavi di quante ne accetta un server. Chiedi alla persona di rifarla con una chiave sola."
       , notAFounder: "Un'identità fatta per entrare in un gruppo non può crearne uno. Crea il gruppo come nuovo."
+      , keyOfAnotherServer: "Questo era firmato per un server con un'altra chiave. Riprova."
+      , alreadyAccepted: "Il gruppo accetta già questa chiave del suo server."
       , alreadyThere: "Il gruppo è già stato spostato a questo indirizzo."
       , movedAway: "Questo gruppo si è spostato a un altro indirizzo. Chiedilo a un responsabile."
       , olderRules: "Il gruppo ha già regole del denaro più nuove. Rileggi il gruppo."
@@ -684,6 +699,7 @@ it =
       , notInThisGroup: "Questo identificativo non è mai stato in questo gruppo. Controlla di averlo copiato bene."
       , notStarted: "Questo file non fa ripartire un gruppo qui. Controlla che sia intero: scaricalo di nuovo."
       , notACopy: "Questo file non è la copia di un gruppo: scegli quello scaricato dal gruppo."
+      , notAServerKey: "Questa non è la chiave di un server: ha 44 lettere e segni, e comincia con D."
       , notAnAddress: "Questo non è l'indirizzo di un server. Scrivilo come lo si apre, per esempio https://gas.example.org."
       , stillServed: "Questo server ha già il gruppo: aprilo con il suo identificativo."
       , badHistory: "Questo file non regge: la storia di un membro è stata cambiata. Scaricalo di nuovo."
@@ -691,6 +707,7 @@ it =
       , diverges: "Questo file racconta un'altra storia da quella che questo server ha tenuto. Scaricalo dal server dove il gruppo è andato avanti."
       , badLine: "Questo file non regge: manca un'azione, o ce n'è una contro le regole. Scaricalo di nuovo."
       , copyAhead: "L'ultima azione di questo file è successiva all'orologio di qui. Metti a posto l'orologio e riprova."
+      , movedToAnotherKey: "I responsabili hanno spostato questo gruppo su un server a questo indirizzo con un'altra chiave. Chiedi loro di spostarlo di nuovo, e riscarica il file dopo il voto."
       , notMovedHere: "I responsabili non hanno spostato questo gruppo. Chiedi loro di spostarlo e riscarica il file dopo il voto. Se il vecchio server non c'è più, chiedi a chi gestisce questo di far ripartire il gruppo."
       , noProducerNamed: "Si compra da un produttore della lista dei membri. Scegli quale."
       , nameMissing: "Scrivi prima un nome."

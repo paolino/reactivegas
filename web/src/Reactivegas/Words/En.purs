@@ -504,6 +504,19 @@ en =
       , keyReplaced: "You replaced your key elsewhere. Bring the new one here, from a file or from the copy on the server."
       }
 
+  , server:
+      { title: "The server of this group"
+      , otherKey: \key -> "What a server says of a group carries its signature. This one signs with a key your group has not accepted: " <> key <> ". It is so when a group was started again from a copy. Ask whoever runs the server whether this key is theirs, before an admin accepts it."
+      , accept: "Propose to accept this key"
+      , adminsAccept: "Accepting it is a vote of the admins, under Group."
+      , acceptKey: \key -> "Accept the key this server signs with: " <> key
+      , unsigned: "This server does not sign what it says of the group, or what it signs is not so. You can go on, but if it loses something you could not prove it. Tell whoever runs it."
+      , hadSigned: \count day -> "On " <> day <> " the server had signed that the group had " <> (if count == 1 then "1 action" else show count <> " actions") <> ", the last of which it no longer shows. Its signature is the proof: save it and give it to the others. Whoever has the group can check it."
+      , saveProof: "Save the proof"
+      , proofSaved: "The proof is in a file."
+      , keyNotKnown: \address -> "That server does not answer from here, so the key it signs with is not known. Whoever runs it reads it at " <> address <> "/server: ask them for it."
+      , itsKey: "The key of the new server"
+      }
   , lost:
       { title: "Actions are missing"
       , missing: \count day -> "The server no longer has actions you have seen: " <> (if count == 1 then "1 action, signed on " <> day else show count <> " actions, the first signed on " <> day) <> "."
@@ -666,6 +679,8 @@ en =
       , madeForAnotherGroup: "This request was made for another group. Ask the person to ask again, for this one."
       , requestTooLarge: "This request has more keys than a server takes. Ask the person to ask again with one key."
       , notAFounder: "An identity made to join a group cannot create one. Create a group as a new one."
+      , keyOfAnotherServer: "This was signed for a server with another key. Try again."
+      , alreadyAccepted: "The group accepts this key of its server already."
       , alreadyThere: "The group was moved to this address already."
       , movedAway: "This group has moved to another address. Ask an admin for it."
       , olderRules: "The group already has newer rules for the money. Read the group again."
@@ -684,6 +699,7 @@ en =
       , notInThisGroup: "This identifier was never in this group. Check what you copied."
       , notStarted: "This file does not start a group here. Check that it is a whole one: download it again."
       , notACopy: "This file is not a copy of a group: choose the one downloaded from the group."
+      , notAServerKey: "This is not the key of a server: it has 44 letters and signs, and begins with D."
       , notAnAddress: "This is not the address of a server. Write it as people open it, for example https://gas.example.org."
       , stillServed: "This server has the group already: open it with its identifier."
       , badHistory: "This file does not hold together: the history of a member was changed. Download it again."
@@ -691,6 +707,7 @@ en =
       , diverges: "This file tells another story than the one this server kept. Download it from the server where the group went on."
       , badLine: "This file does not hold together: an action is missing, or breaks the rules. Download it again."
       , copyAhead: "The last action in this file is later than the clock here. Set the clock right and try again."
+      , movedToAnotherKey: "The admins moved this group to a server at this address with another key. Ask them to move it again, and download the file again after the vote."
       , notMovedHere: "The admins did not move this group. Ask them to move it and download the file again after the vote. If the old server is gone, ask whoever runs this one to start the group."
       , noProducerNamed: "A purchase is from a producer the members have on their list. Choose which one."
       , nameMissing: "Write a name first."

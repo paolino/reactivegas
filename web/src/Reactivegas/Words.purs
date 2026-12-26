@@ -534,6 +534,19 @@ type Words =
       , keyReplaced :: String
       }
   -- what is said of a server that no longer has what was seen
+  , server ::
+      { title :: String
+      , otherKey :: String -> String
+      , accept :: String
+      , adminsAccept :: String
+      , acceptKey :: String -> String
+      , unsigned :: String
+      , hadSigned :: Int -> String -> String
+      , saveProof :: String
+      , proofSaved :: String
+      , keyNotKnown :: String -> String
+      , itsKey :: String
+      }
   , lost ::
       { title :: String
       , missing :: Int -> String -> String
@@ -703,6 +716,8 @@ type Refusals =
   , requestTooLarge :: String
   , notAFounder :: String
   , alreadyThere :: String
+  , keyOfAnotherServer :: String
+  , alreadyAccepted :: String
   , movedAway :: String
   , olderRules :: String
   , inClear :: String
@@ -721,6 +736,7 @@ type Refusals =
   , notStarted :: String
   , notACopy :: String
   , notAnAddress :: String
+  , notAServerKey :: String
   , stillServed :: String
   , badHistory :: String
   , notOfThisGroup :: String
@@ -728,6 +744,7 @@ type Refusals =
   , badLine :: String
   , copyAhead :: String
   , notMovedHere :: String
+  , movedToAnotherKey :: String
   -- producers, offers, requests and orders
   , noProducerNamed :: String
   , nameMissing :: String

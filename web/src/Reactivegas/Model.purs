@@ -57,6 +57,7 @@ module Reactivegas.Model
 
 import Prelude
 
+import Data.Argonaut.Core (Json)
 import Data.Array as Array
 import Data.Int (floor, toNumber)
 import Data.Int as Int
@@ -84,7 +85,7 @@ type Settings =
 
 type Change =
   { t :: String
-  , mutation :: Maybe { t :: String, member :: Maybe String, config :: Maybe Settings, to :: Maybe String }
+  , mutation :: Maybe { t :: String, member :: Maybe String, config :: Maybe Settings, to :: Maybe String, key :: Maybe String }
   }
 
 type Proposal =
@@ -256,6 +257,9 @@ type View =
   , actions :: Array (Tuple String Number)
   -- | What had been seen here and the server no longer has
   , missing :: Maybe Lost
+  -- | What the signature of the server is worth: "agreed", "denied",
+  -- | "otherKey", with that key, or "unsigned"; and what is to be kept of it
+  , server :: { worth :: String, key :: Maybe String, said :: Maybe Json }
   , movements :: Array Past.Movement
   , over :: Array Past.Over
   -- | The accepted pledges that are not what the order comes to, and that the
@@ -287,7 +291,9 @@ type View =
   }
 
 -- | Actions seen before that a group no longer holds.
-type Lost = { since :: Number, count :: Int }
+-- | With what the server had signed of them: when, of how many actions in all,
+-- | and the proof of it.
+type Lost = { since :: Number, count :: Int, signed :: Maybe { at :: Number, count :: Int, proof :: Json } }
 
 -- | A member's own secrets, kept in this browser only.
 type Identity = { identity :: String, secrets :: Array String }

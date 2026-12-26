@@ -152,7 +152,7 @@ def voteCorpusInitial : KelGroups.GroupState State := Fixtures.empty
 def voteCorpusEventsUnder (rule : KelGroups.Sovereign.ThresholdRule) :
     List (KelGroups.Key × KelGroups.Sovereign.Payload) :=
   let app := Fixtures.app
-  [ ("anna", .genesis { Fixtures.config with threshold := rule })
+  [ ("anna", .genesis { Fixtures.config with threshold := rule } Fixtures.server)
   , ("anna", .add 2), ("anna", .propose (.grant 2))
   , ("anna", Fixtures.approveNewest)
   , ("anna", .add 3), ("anna", .propose (.grant 3))

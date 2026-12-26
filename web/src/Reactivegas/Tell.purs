@@ -109,6 +109,7 @@ change w names reader proposed = case proposed.mutation of
   Just { t: "revoke", member: Just m } -> about m w.proposals.revokeYou w.proposals.revoke
   Just { t: "elect", member: Just m } -> about m w.proposals.electYou w.proposals.elect
   Just { t: "move", to: Just address } -> w.proposals.move address
+  Just { t: "accept", key: Just key } -> w.server.acceptKey key
   Just { t: "configure", config: Just c } -> w.proposals.configure (String.joinWith " " (settingsText w c))
   _ -> w.proposals.unknown
   where

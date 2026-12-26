@@ -23,6 +23,7 @@ module Reactivegas.Client (
     ownHistory,
     historyIn,
     fetchGroup,
+    fetchServerKey,
     announce,
     offer,
     submit,
@@ -56,6 +57,8 @@ import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Reader)
+import KelGroups.Said (Said)
+import KelGroups.ServerKey (ServerKey, serverKey)
 import Keri.Event (eventDigest)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -75,6 +78,7 @@ import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Reading (Seen (latest), seeGroup, unreadable)
 import Reactivegas.Reading qualified as Reading
+import Reactivegas.ServerWord (Signed (..))
 
 data Server = Server
     { manager :: Manager
@@ -242,27 +246,43 @@ and whom an admin is letting in.
 historyIn :: Session -> Text -> Text -> IO (Either Problem MemberKel)
 historyIn session gid who = historyAt session ("/groups/" <> gid <> "/kel/" <> who) who
 
-data Index = Index Text [Text] (Maybe Text)
+data Index = Index Text [Text] (Maybe Text) (Maybe Said)
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
-        Index <$> o .: "head" <*> (o .: "kels" >>= traverse (.: "prefix")) <*> o .:? "movedTo"
+        Index
+            <$> o .: "head"
+            <*> (o .: "kels" >>= traverse (.: "prefix"))
+            <*> o .:? "movedTo"
+            <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
+
+newtype Key = Key ServerKey
+
+instance FromJSON Key where
+    parseJSON = withObject "server" $ \o ->
+        o .: "key" >>= either (fail . T.unpack) (pure . Key) . serverKey
+
+-- | The key a server says it signs with.
+fetchServerKey :: Server -> IO (Either Problem ServerKey)
+fetchServerKey at = do
+    answer <- request at Nothing "/server" Nothing
+    pure $ answer >>= believe . eitherDecode >>= \(Key k) -> Right k
 
 {- | A group and its money, read by one of its members and rebuilt from the
-histories of everyone who is or was in it, with those histories, the last action, and the address it has moved
-to: the one its admins voted, if the server says that it is no longer there.
+histories of everyone who is or was in it, with those histories, the last action, the address it has moved
+to: the one its admins voted, if the server says that it is no longer there, and what the server signs of it.
 -}
 fetchGroup ::
     Session ->
     Reader ->
     Integer ->
     Text ->
-    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Seen))
+    IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Maybe Said, Seen))
 fetchGroup session@Session{server, token} me now gid = do
     answer <- request server (Just token) ("/groups/" <> gid) Nothing
     case answer >>= believe . eitherDecode of
         Left e -> pure (Left e)
-        Right (Index headDigest prefixes moved) -> do
+        Right (Index headDigest prefixes moved said) -> do
             fetched <-
                 traverse
                     (historyIn session gid)
@@ -274,7 +294,7 @@ fetchGroup session@Session{server, token} me now gid = do
                 let voted = place (latest seen)
                 unless (isNothing moved || moved == fmap addressText voted) $
                     believe (Left "it says that the group has moved where its admins did not vote")
-                pure (known, headDigest, voted <* moved, seen)
+                pure (known, headDigest, voted <* moved, said, seen)
   where
     notRead e = case e of
         Reading.NotBelievable _ -> NotBelievable (unreadable e)

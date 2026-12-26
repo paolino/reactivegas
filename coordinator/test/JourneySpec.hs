@@ -582,8 +582,8 @@ main = hspec $
         it "gives a pledge back to the common fund once its owner has left" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["money", "deposit", "carla", "20"] "deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
-            says w "anna" ["purchase", "open", "flour"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill"] "open for pledges"
             says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
             says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
             says w "carla" ["purchase", "pledge", "flour", "8"] "pledged"
@@ -614,8 +614,8 @@ main = hspec $
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["money", "deposit", "carla", "20"] "deposited"
-            says w "anna" ["purchase", "open", "oil"] "open for pledges"
-            says w "anna" ["purchase", "open", "flour"] "open for pledges"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill"] "open for pledges"
             says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
             says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
             says w "carla" ["purchase", "pledge", "flour", "8"] "pledged"
@@ -959,6 +959,11 @@ main = hspec $
                     out `shouldSatisfy` ("12.00" `isInfixOf`)
                     err `shouldSatisfy` ("2 actions, the first signed on " `isInfixOf`)
                     err `shouldSatisfy` ("reactivegas group go-on" `isInfixOf`)
+                    -- the server had signed what it lost: the proof is in a file
+                    err `shouldSatisfy` ("the server had signed that the group had " `isInfixOf`)
+                    let proof = last (words err)
+                    written <- readFile proof
+                    written `shouldSatisfy` (\t -> all (`isInfixOf` t) ["signedBefore", "kelgroups last", "actionsShownNow"])
                     _ <- warned "bruno" ["money", "history"]
                     says w "bruno" ["group", "list"] "you had seen actions it no longer has"
                     -- who had not seen them is not alarmed
@@ -2184,6 +2189,15 @@ main = hspec $
                 says w who (["group", "follow"] <> serverOf w) "You go on with this group"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
             says w "bruno" ["group", "show"] "8.00"
+            -- it signs with a key of its own, until the admins accept it
+            says w "bruno" ["group", "show"] "This server signs with a key the group has not accepted"
+            says w "anna" ["group", "accept-server"] "Proposed and approved."
+            after <- output w "bruno" ["group", "show"]
+            after `shouldNotSatisfy` ("This server signs" `isInfixOf`)
+            says w "anna" ["group", "accept-server"] "accepts the key of this server already"
+            -- who moves it to a server that does not answer gives its key
+            refuses w "anna" ["group", "move", "http://127.0.0.1:1"] "give it with --key KEY"
+            refuses w "anna" ["group", "move", "http://127.0.0.1:1", "--key", "D"] "44 characters"
 
         it "goes back to a server it had left, and on from server to server" $
             withServer $ \w -> withServer $ \second -> withServer $ \third -> do
@@ -2999,7 +3013,7 @@ allOfThemOnOil w = do
     third <- proposalOf w "make elena"
     says w "bruno" ["group", "approve", third] "Approved."
     says w "anna" ["money", "deposit", "elena", "30"] "deposited"
-    says w "anna" ["purchase", "open", "oil"] "open for pledges"
+    says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
     says w "elena" ["purchase", "pledge", "oil", "20"] "pledged"
     says w "anna" ["purchase", "accept", "oil", "elena"] "accepted"
     says w "anna" ["purchase", "ask", "oil"] "can vote now"

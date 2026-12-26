@@ -25,7 +25,8 @@ deriving instance Lean.ToJson, Lean.FromJson for
 
 instance : Lean.ToJson Payload where
   toJson
-    | .genesis settings => Lean.Json.mkObj [("genesis", Lean.toJson settings)]
+    | .genesis settings server => Lean.Json.mkObj
+        [("genesis", Lean.toJson settings), ("server", Lean.toJson server)]
     | .add x => Lean.Json.mkObj [("add", Lean.toJson x)]
     | .propose m => Lean.Json.mkObj [("propose", Lean.toJson m)]
     | .approve i => Lean.Json.mkObj [("approve", Lean.toJson i)]
@@ -45,7 +46,8 @@ instance : Lean.FromJson Payload where
         match j.getObjValAs? Config "genesis", j.getObjValAs? Nat "add",
             j.getObjValAs? Mutation "propose", j.getObjValAs? Nat "approve",
             j.getObjValAs? Nat "data", j.getObjValAs? AppEvent "app" with
-        | .ok settings, _, _, _, _, _ => .ok (.genesis settings)
+        | .ok settings, _, _, _, _, _ =>
+            (j.getObjValAs? Nat "server").map (.genesis settings)
         | _, .ok x, _, _, _, _ => .ok (.add x)
         | _, _, .ok m, _, _, _ => .ok (.propose m)
         | _, _, _, .ok i, _, _ => .ok (.approve i)

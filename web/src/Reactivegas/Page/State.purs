@@ -198,6 +198,7 @@ data Action
   | Notice Boolean
   | GoTo Part
   | GoOn
+  | SaveProof Json
   | NameMember String
   -- | Say to the group the name written in a field
   | SignName String (Words -> String) String
@@ -239,7 +240,7 @@ data Action
   | NewKey
   | DownloadGroup
   | AskMove
-  | MoveNow String
+  | MoveNow Moving.Place
   | NotMove
   | StartFromFile
   | SuggestPassword

@@ -33,6 +33,7 @@ import KelGroups.Copy (Copy (..), How (Recover), StartRefusal, Started (..), dec
 import KelGroups.Group (Group (place), Hosted (..), Stepped (stepGroup), actionDigest, chainActions, clockSkew, emptyGroup, moveOf, step)
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Replay (replayChain)
+import KelGroups.ServerKey (noServerKey)
 import Keri.Event (eventDigest)
 import Keri.Kel (SignedEvent (event))
 
@@ -59,7 +60,7 @@ data NotWhole
 checked :: Integer -> ByteString -> Either NotWhole Checked
 checked now body = do
     copy <- first (const Unreadable) (eitherDecode body >>= decodeCopy)
-    started <- first Broken (startGroup now Nothing Recover nobody copy)
+    started <- first Broken (startGroup noServerKey now Nothing Recover nobody copy)
     state <- fst <$> first InClear (replayChain nothingInClear (startedChain started))
     let actions = chainActions (startedChain started)
         after = drop 1 (scanl (\g a -> stepGroup (step clockSkew g (moveOf a))) emptyGroup actions)

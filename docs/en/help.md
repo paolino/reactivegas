@@ -122,6 +122,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/group-move.txt"
 ```
 
+## reactivegas group accept-server
+
+```text
+--8<-- "coordinator/test/help/group-accept-server.txt"
+```
+
 ## reactivegas group follow
 
 ```text

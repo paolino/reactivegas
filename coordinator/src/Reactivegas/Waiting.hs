@@ -124,7 +124,8 @@ moot g = \case
         | isAdmin' x -> Nothing
         | otherwise -> gone x `orElse` Just (NotAnAdminAnyMore x)
     Configure _ -> Nothing
-    MoveTo _ -> Nothing
+    MoveTo{} -> Nothing
+    Accept _ -> Nothing
   where
     view = viewOf g
     isAdmin' x = hasAdmin x view

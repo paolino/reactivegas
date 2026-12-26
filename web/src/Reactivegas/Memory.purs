@@ -1,8 +1,11 @@
 -- | The actions of each group as this browser last read them, so that a
--- | server which has lost some can be noticed.
+-- | server which has lost some can be noticed; and the last thing the server
+-- | signed that was true of them, so that it can be proved.
 module Reactivegas.Memory
   ( Actions
   , remembered
+  , said
+  , keepSaid
   , keep
   , goOn
   , forget
@@ -10,7 +13,7 @@ module Reactivegas.Memory
 
 import Prelude
 
-import Data.Argonaut.Core (stringify)
+import Data.Argonaut.Core (Json, stringify)
 import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Argonaut.Parser (jsonParser)
@@ -45,12 +48,22 @@ keep group actions = do
   let more = Array.filter (\a -> not (Set.member (fst a) held)) actions
   unless (Array.null more) $ write group (before <> more)
 
--- | The person goes on with what they were shown.
+-- | The person goes on with what they were shown, and what the server had
+-- | signed of the rest is no longer asked of it.
 goOn :: String -> Actions -> Effect Unit
-goOn = write
+goOn group actions = write group actions *> Browser.remove (saidKey group)
 
 forget :: String -> Effect Unit
-forget group = Browser.remove (key group)
+forget group = Browser.remove (key group) *> Browser.remove (saidKey group)
+
+saidKey :: String -> String
+saidKey group = "said:" <> group
+
+said :: String -> Effect (Maybe Json)
+said group = Browser.load (saidKey group) <#> \text -> text >>= hush <<< jsonParser
+
+keepSaid :: String -> Json -> Effect Unit
+keepSaid group = Browser.save (saidKey group) <<< stringify
 
 write :: String -> Actions -> Effect Unit
 write group actions = Browser.save (key group) (stringify (encodeJson actions))
