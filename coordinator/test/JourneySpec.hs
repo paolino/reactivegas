@@ -18,7 +18,7 @@ import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
-import Data.IORef (IORef, atomicModifyIORef', newIORef)
+import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.List (isInfixOf, isPrefixOf, sort)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, isJust)
@@ -1401,6 +1401,103 @@ main = hspec $
                 code `shouldBe` ExitSuccess
                 for_ ["You are in this group twice", first', second, "reactivegas group remove"] $ \said ->
                     err `shouldSatisfy` (said `isInfixOf`)
+                -- A removal sends the account to the common fund
+                for_ ["goes to the common fund", "reactivegas money withdraw", "reactivegas money deposit"] $ \said ->
+                    err `shouldSatisfy` (said `isInfixOf`)
+
+        it "takes the identity the server knows from a file that holds one never sent" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file name = folderOf w </> (name <> ".file")
+                opened name home = do
+                    (code, out, err) <- typed w home "a b c" (["identity", "load", file name] <> serverOf w)
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    pure out
+            done (typed w "bruno" "a b c" ["identity", "save", file "bruno"]) "Your identity is in"
+            _ <- opened "bruno" "phone"
+            cutting w $ \there -> movedTo w "bruno" there $ do
+                (code, _, _) <- command w "bruno" ["join", "--server", there, "--group", group]
+                code `shouldBe` ExitFailure 1
+            asked <- request w "phone" group []
+            waits <- asker asked
+            _ <- output w "bruno" ["group", "list"]
+            -- saved on the computer, which holds both, and opened on a laptop
+            done (typed w "bruno" "a b c" ["identity", "save", file "both"]) "Your identity is in"
+            listed <- opened "both" "laptop"
+            length (filter (take 10 group `isInfixOf`) (lines listed)) `shouldBe` 1
+            listed `shouldSatisfy` (waits `isInfixOf`)
+            request w "laptop" group [] >>= asker >>= (`shouldBe` waits)
+            -- and the copy on the server, which is made the same way
+            done (typed w "bruno" "a b c" ["identity", "upload", "bruno"]) "A locked copy"
+            done (typed w "tablet" "a b c" (["identity", "download", "bruno"] <> serverOf w)) "Your identity is here."
+            request w "tablet" group [] >>= asker >>= (`shouldBe` waits)
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            done (typed w "laptop" "d e f" ["identity", "upload", "laptop"]) "A locked copy"
+            -- a new key: the one never sent is no group left behind, and the
+            -- list is written as the one the server knows
+            writers <- newIORef []
+            let writing req =
+                    when (requestMethod req == "POST" && rawPathInfo req == "/lists") $
+                        atomicModifyIORef' writers (\seen -> (isJust (lookup "Authorization" (requestHeaders req)) : seen, ()))
+            through w (const (pure False)) writing (const (pure ())) $ \there -> movedTo w "laptop" there $ do
+                (code, out, err) <- commandWith "laptop\nd e f\n" w "laptop" ["new-key"]
+                (code, err) `shouldBe` (ExitSuccess, "")
+                out `shouldSatisfy` ("Your key was replaced in every group." `isInfixOf`)
+            signed <- readIORef writers
+            signed `shouldSatisfy` (\seen -> not (null seen) && and seen)
+
+        it "says busy, not that one is not a member, where it cannot tell which identity is" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+                joining = ["join", "--server", address w, "--group", group]
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            done (typed w "phone" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            _ <- request w "bruno" group []
+            other <- listless w $ \there -> movedTo w "phone" there $ do
+                (_, out, _) <- command w "phone" ["join", "--server", there, "--group", group]
+                pure (last (lines out))
+            second <- asker other
+            _ <- output w "phone" joining
+            says w "anna" ["group", "add", other, "--yes"] "is a member"
+            says w "bruno" ["group", "list"] "you are a member"
+            says w "bruno" ["group", "use", group] "You are a member of this group."
+            busyFor w second $ \there -> movedTo w "bruno" there $ do
+                for_ [["group", "show"], ["group", "use", group], ["whoami"]] $ \args -> do
+                    (code, out, err) <- command w "bruno" args
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` ("The server is busy" `isInfixOf`)
+                    out `shouldBe` ""
+                (_, listed, _) <- command w "bruno" ["group", "list"]
+                listed `shouldSatisfy` ("The server is busy" `isInfixOf`)
+                listed `shouldSatisfy` (not . ("you are not a member" `isInfixOf`))
+
+        it "follows with the identity the new server knows, where the old one is gone" $ withServer $ \w -> do
+            let copy = folderOf w </> "choir"
+                file name = folderOf w </> (name <> ".file")
+            group <- withServer $ \gone' -> do
+                let gone = gone'{folderOf = folderOf w}
+                _ <- start gone "anna" []
+                group <- groupOf gone "anna"
+                member gone "bruno"
+                done (typed gone "bruno" "a b c" ["identity", "save", file "bruno"]) "Your identity is in"
+                done (typed gone "phone" "a b c" (["identity", "load", file "bruno"] <> serverOf gone)) "Your identity is here."
+                cutting gone $ \there -> movedTo gone "bruno" there $ do
+                    (code, _, _) <- command gone "bruno" ["join", "--server", there, "--group", group]
+                    code `shouldBe` ExitFailure 1
+                asked <- request gone "phone" group []
+                says gone "anna" ["group", "add", asked, "--yes"] "is a member"
+                _ <- output gone "bruno" ["group", "list"]
+                done (typed gone "bruno" "a b c" ["identity", "save", file "both"]) "Your identity is in"
+                done (typed gone "laptop" "a b c" (["identity", "load", file "both"] <> serverOf gone)) "Your identity is here."
+                says gone "anna" ["group", "move", address w] "Proposed and approved."
+                says gone "anna" ["group", "download", copy] "The whole group is in"
+                says gone "anna" ["group", "follow"] ("You go on with this group on " <> address w)
+                pure group
+            says w "laptop" ["group", "follow", "--copy", copy] ("You go on with this group on " <> address w)
+            says w "laptop" ["group", "show"] group
 
         it "keeps a founder on the server they followed the group to" $ withServer $ \w -> withServer $ \other -> do
             _ <- start w "anna" []
