@@ -253,9 +253,16 @@ pick h several@(_ : _ : _) = do
     case [m | (m, Right IsMember) <- answers] of
         members@(m : others) -> do
             unless (null others) . T.hPutStrLn stderr $
-                "You are in this group twice, as "
+                "You are in this group "
+                    <> (if length members == 2 then "twice" else T.pack (show (length members)) <> " times")
+                    <> ", as "
                     <> T.intercalate " and as " (map (identity . held) members)
-                    <> ". An admin can propose to take one out, and what is on that account then goes to the common fund: \
+                    <> ". An admin can propose to take "
+                    <> ( if length members == 2
+                            then "one out, and what is on that account"
+                            else "all but one out, and what is on each of those accounts"
+                       )
+                    <> " then goes to the common fund: \
                        \first record it as given back, with reactivegas money withdraw, and then as received on the one that \
                        \stays, with reactivegas money deposit. Money in a pledge is not on the account: before that, \
                        \wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back. \

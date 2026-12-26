@@ -1418,6 +1418,32 @@ main = hspec $
             says w "anna" ["purchase", "change", "wine", "0", "--member", first'] "0.00"
             says w "anna" ["money", "withdraw", first', "10"] "given back"
 
+        it "says how many times, where a person is in a group more than twice" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            for_ ["phone", "tablet"] $ \there ->
+                done (typed w there "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            one <- request w "bruno" group []
+            -- the others ask without having had the list
+            others <- for ["phone", "tablet"] $ \who -> listless w $ \there -> movedTo w who there $ do
+                (code, out, _) <- command w who ["join", "--server", there, "--group", group]
+                code `shouldBe` ExitSuccess
+                pure (last (lines out))
+            all' <- for (one : others) $ \asked -> do
+                says w "anna" ["group", "add", asked, "--yes"] "is a member"
+                asker asked
+            let joining = ["join", "--server", address w, "--group", group]
+            -- each of the others tells the list what it holds
+            for_ ["phone", "tablet"] $ \there -> command w there joining
+            (code, _, err) <- command w "bruno" joining
+            code `shouldBe` ExitSuccess
+            for_ (["You are in this group 3 times", "take all but one out", "reactivegas group remove"] <> all') $ \said ->
+                err `shouldSatisfy` (said `isInfixOf`)
+            err `shouldSatisfy` (not . ("twice" `isInfixOf`))
+
         it "says the key was replaced elsewhere, where one of two identities has an old one" $ withServer $ \w -> do
             _ <- start w "anna" []
             group <- groupOf w "anna"
