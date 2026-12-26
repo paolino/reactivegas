@@ -215,16 +215,27 @@ askElectionTime key = do
         H.modify_ _ { electionTime = Just { asked, seconds: time } }
       _ -> pure unit
 
-electionTime :: forall m. State -> Form -> Html m
-electionTime st form = slot case periods st form, st.electionTime of
-  Just chosen, Just { asked, seconds: time } | asked == chosen, Just chosen /= inForce ->
-    [ note
-        if time <= 0.0 then st.words.settings.electionNever
-        else st.words.settings.electionTime (String.joinWith st.words.and (Tell.spans st.words time))
-    ]
-  _, _ -> []
+-- | The time these periods leave, when they are not the ones in force.
+timeLeft :: State -> Form -> Maybe Number
+timeLeft st form = case periods st form, st.electionTime of
+  Just chosen, Just { asked, seconds: time } | asked == chosen, Just chosen /= inForce -> Just time
+  _, _ -> Nothing
   where
   inForce = (\c -> { silence: c.silence, wait: c.wait }) <$> form.current
+
+-- | Shown below the button: the rules work it out, so it comes a moment after the
+-- | last answer, and above the button it moved it away from under a press.
+electionTime :: forall m. State -> Form -> Html m
+electionTime st form = slot case timeLeft st form of
+  Just time | time > 0.0 -> [ note (st.words.settings.electionTime (String.joinWith st.words.and (Tell.spans st.words time))) ]
+  _ -> []
+
+-- | Shown above the button, although it comes late too: below it, on a phone,
+-- | nobody would see it before pressing.
+electionNever :: forall m. State -> Form -> Html m
+electionNever st form = slot case timeLeft st form of
+  Just time | time <= 0.0 -> [ note st.words.settings.electionNever ]
+  _ -> []
 
 -- ----------------------------------------------------------
 -- The questions
@@ -303,6 +314,7 @@ questions st form =
   [ majority st form
   , periodQuestion st form silence { ask: w.silence, line: w.silenceShort, help: w.silenceHelp }
   , periodQuestion st form waiting { ask: w.wait, line: w.waitShort, help: w.waitHelp }
+  , electionNever st form
   ]
   where
   w = st.words.settings
@@ -311,8 +323,7 @@ questions st form =
 startFields :: forall m. State -> Array (Html m)
 startFields st = questions st start
 
--- | Shown below the button: the rules work it out, so it comes a moment after the
--- | last answer, and above the button it moved it away from under a press.
+-- | What stands below the button that starts it.
 startTime :: forall m. State -> Html m
 startTime st = electionTime st start
 
