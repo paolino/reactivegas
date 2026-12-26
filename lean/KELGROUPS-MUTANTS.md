@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 454 | 2518 |
-| EXCLUDED (generated) | 347 | 1939 |
+| DISCOVERED theorem constants | 454 | 2520 |
+| EXCLUDED (generated) | 347 | 1940 |
 | HELPER | 1 | 6 |
-| REQUIRED (authored − HELPER) | 106 | 573 |
-| KILLED | 71 | 397 |
+| REQUIRED (authored − HELPER) | 106 | 574 |
+| KILLED | 71 | 398 |
 | OPEN | 35 | 176 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 71 / 106 here, 397 / 573 over the whole ledger.
+KILLED / REQUIRED: 71 / 106 here, 398 / 574 over the whole ledger.
 
 ## Theorems
 
