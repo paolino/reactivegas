@@ -52,10 +52,14 @@ theorem counted_iff (view : GroupView) (poll : Poll) (key : Key) :
       ∧ (view.presentKeys.contains key = true ∨ poll.voted key = true) := by
   simp [counted, GroupView.isMember]
 
-/-- Being an admin gives no more say: the admins of the view are never read. -/
+/-- Being an admin gives no more say: but for the name of the group, the admins of the
+view are never read. -/
 theorem admins_have_no_more_say (view : GroupView) (admins : List Key) (s : State)
-    (signer : Key) (event : Event) :
-    step { view with adminKeys := admins } s signer event = step view s signer event := rfl
+    (signer : Key) (event : Event) (other : ∀ name, event ≠ .callGroup name) :
+    step { view with adminKeys := admins } s signer event = step view s signer event := by
+  cases event with
+  | callGroup name => exact absurd rfl (other name)
+  | _ => rfl
 
 /-- Only the latest ballot of a member counts, and it counts once. -/
 theorem cast_replaces (poll : Poll) (key : Key) (ballot : KelGroups.Vote.Ballot) :
@@ -456,6 +460,71 @@ theorem offering_only_offers {view : GroupView} {s s' : State} {signer : Key}
   simp only [step] at h
   (repeat' split at h) <;> cases h
   rfl
+
+theorem lookup_of_others (l : List (Key × Name)) {signer key : Key} (e : key ≠ signer) :
+    (l.filter (·.1 != signer)).lookup key = l.lookup key := by
+  induction l with
+  | nil => rfl
+  | cons p ps ih =>
+    obtain ⟨k, n⟩ := p
+    by_cases ek : k = signer
+    · subst ek
+      have apart : (key == k) = false := beq_false_of_ne e
+      simp [List.lookup_cons, apart, ih]
+    · simp [ek, List.lookup_cons, ih]
+
+theorem lookup_once_gone (l : List (Key × Name)) (key : Key) :
+    (l.filter (·.1 != key)).lookup key = none := by
+  simp only [List.lookup_eq_none_iff, List.mem_filter, bne_iff_ne, ne_eq, and_imp]
+  intro p _ other same
+  exact other (by simpa using same.symm)
+
+/-- What a member is called is what they said last, and nobody else says it. -/
+theorem called_as_they_say {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (h : step view s signer event = some s') (key : Key) (moved : s'.called.lookup key ≠ s.called.lookup key) :
+    key = signer ∧ ∃ name, event = .callMe name ∧ s'.called.lookup key = some name := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event with
+    | callMe name =>
+      simp only at h
+      split at h
+      · cases h
+      · cases h
+        by_cases e : key = signer
+        · subst e
+          refine ⟨rfl, name, rfl, ?_⟩
+          simp [List.lookup_append, lookup_once_gone]
+        · exfalso; apply moved
+          have apart : (key == signer) = false := beq_false_of_ne e
+          simp [List.lookup_append, lookup_of_others _ e, List.lookup_cons, apart]
+    | _ =>
+      simp only at h
+      (repeat' split at h) <;> cases h <;> first | exact absurd rfl moved | (simp at moved)
+
+/-- Saying what one is called, or what the group is, does nothing else. -/
+theorem calling_only_calls {view : GroupView} {s s' : State} {signer : Key} {name : Name}
+    (h : step view s signer (.callMe name) = some s' ∨ step view s signer (.callGroup name) = some s') :
+    s' = { s with called := s'.called, groupName := s'.groupName } := by
+  rcases h with h | h <;> simp only [step] at h <;> (repeat' split at h) <;> cases h <;> rfl
+
+/-- Only an admin says what the group is called. -/
+theorem group_called_by_admins {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (h : step view s signer event = some s') (moved : s'.groupName ≠ s.groupName) :
+    GroupView.isAdmin signer view = true ∧ ∃ name, event = .callGroup name ∧ s'.groupName = some name := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event with
+    | callGroup name =>
+      simp only at h
+      split at h
+      · cases h
+      · next ok => cases h; simp at ok; exact ⟨ok.2, name, rfl, rfl⟩
+    | _ =>
+      simp only at h
+      (repeat' split at h) <;> cases h <;> exact absurd rfl moved
 
 /-! ## A request, followed by its name -/
 

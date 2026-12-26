@@ -503,6 +503,7 @@ an event is either one of the money or one of these.
 | requests | what a member needs, from whom, and who joined with how much | any member asks, joins, leaves; who asked takes it back |
 | purchases | the producer, the offer and the request an open purchase is about, and each member's order | the buyer stops and reopens the orders; each member writes their own |
 | statements | what a member said of the group, a producer, an offer or a request | any member; nothing else depends on them |
+| names | what each member says they are called, and what the group is called | each member says their own, an admin says the group's; nothing else depends on them |
 
 **What is proved.**
 
@@ -532,6 +533,12 @@ an event is either one of the money or one of these.
   (`lean:Reactivegas.Supply.offer_found_as_written`), and buying by it does not use it up
   (`lean:Reactivegas.Supply.offer_used_again`). What a member says is kept as said
   and does nothing else (`lean:Reactivegas.Supply.saying_only_says`).
+- A member is called what they said last, and nobody else can say it for them
+  (`lean:Reactivegas.Supply.called_as_they_say`); only an admin says what the group is
+  called (`lean:Reactivegas.Supply.group_called_by_admins`); and a name changes nothing
+  but the name (`lean:Reactivegas.Supply.calling_only_calls`). It proves nothing about who
+  somebody is: whoever shows names shows two alike with the first letters of their
+  identifiers.
 - Nobody writes another member's order (`lean:Reactivegas.Supply.order_is_ones_own`).
 - A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), stays as it was while that purchase is open
   (`lean:Reactivegas.Supply.held_request_untouched`), also when others are opened
