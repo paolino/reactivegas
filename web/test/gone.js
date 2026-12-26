@@ -48,6 +48,16 @@ async (page, server, people, T) => {
   await card(bruno, T.kept.cardTitle).getByText(T.kept.here).waitFor();
   const given = await saves(bruno, T.group.title, T.moved.download);
 
+  // The rules answer a page of their own release and no other
+  const answers = (name) => bruno.p.evaluate((name) => new Promise((done) => {
+    const rules = new Worker("rules.js?release=" + name);
+    rules.onmessage = () => done(true);
+    rules.onerror = () => done(false);
+  }), name);
+  check(await answers(await release(bruno)), "the rules do not answer their own page");
+  check(!(await answers("another")), "the rules answer a page of another release");
+
+
   // The server is gone, and the page is opened anew
   await server.stop();
   await again(bruno);
@@ -210,6 +220,9 @@ async (page, server, people, T) => {
 
   unheard();
   await close();
+  // the rules refused once, as they had to
+  const refused = problems.findIndex((said) => said.includes("another release"));
+  if (refused >= 0) problems.splice(refused, 1);
   if (problems.length) throw new Error(JSON.stringify(problems));
   return "the group is read without its server";
 }

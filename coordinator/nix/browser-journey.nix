@@ -123,13 +123,14 @@ let
         // without the files named, and nothing of any group
         released: (release, ...without) => new Promise((done) => {
           const web = require("path").dirname(require("path").dirname(fs.realpathSync(program))) + "/share/reactivegas/web";
+          const own = /name="release" content="([^"]*)/.exec(fs.readFileSync(web + "/index.html"))[1];
           const other = require("http").createServer((asked, answer) => {
             const file = asked.url.split("?")[0].slice(1) || "index.html";
             if (without.includes(file) || !fs.existsSync(web + "/" + file)) return answer.writeHead(502).end("nothing here");
             const text = fs.readFileSync(web + "/" + file);
             const type = { js: "text/javascript", css: "text/css", html: "text/html", wasm: "application/wasm" }[file.split(".").pop()] ?? "text/plain";
             answer.writeHead(200, { "content-type": type, "cache-control": "no-cache" })
-              .end(file === "index.html" ? text.toString().replaceAll(/name="release" content="([^"]*)/.exec(text)[1], release) : text);
+              .end(["index.html", "rules.js"].includes(file) ? text.toString().replaceAll(own, release) : text);
           }).listen(port, "127.0.0.1", () => done(() => new Promise((gone) => {
             other.close(gone);
             other.closeAllConnections();

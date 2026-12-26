@@ -4,6 +4,12 @@
 // questions.
 let compiled = null;
 
+// A page that was open while its server went to another release asks for rules
+// that are not there any more: these do not answer it, as they could call its
+// group false. It says that it could not work it out, and to load it again
+if (new URLSearchParams(self.location.search).get("release") !== "unreleased")
+  throw new Error("These rules are of another release than the page.");
+
 const load = () => {
   // what could not be fetched is fetched again at the next question
   compiled ??= WebAssembly.compileStreaming(fetch("rules.wasm" + self.location.search)).catch((e) => {
