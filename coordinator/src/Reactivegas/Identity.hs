@@ -40,7 +40,7 @@ module Reactivegas.Identity (
     replacement,
 
     -- * From before the second key
-    olderFounders,
+    olderAs,
     withoutSecondKey,
 
     -- * Events
@@ -333,13 +333,14 @@ identityFor :: Purpose -> Maybe Text -> [Secret] -> Text -> Maybe SignedEvent
 identityFor purpose introduction secrets tag =
     uncurry (inception purpose introduction) <$> newestKeys secrets tag
 
-{- | The identifiers that a version from before the second key gave who made
-an identity with this tag to found a group: its first event had no ML-KEM
-key. This version makes another identifier from the same secret and tag.
+{- | The identifiers that a version from before the second key gave an
+identity with this tag, made for this and with nothing that says who it is:
+its first event had no ML-KEM key. This version makes another identifier from
+the same secret and tag.
 -}
-olderFounders :: [Secret] -> Text -> [Text]
-olderFounders secrets tag =
-    [ eventPrefix (event (firstEvent [] Found Nothing current next))
+olderAs :: Purpose -> [Secret] -> Text -> [Text]
+olderAs purpose secrets tag =
+    [ eventPrefix (event (firstEvent [] purpose Nothing current next))
     | n <- [1 .. length secrets]
     , Just (current, next) <- [newestKeys (take n secrets) tag]
     ]

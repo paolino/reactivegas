@@ -27,7 +27,7 @@ import Data.Bifunctor (first)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
 import Data.Char (isControl)
-import Data.Either (rights)
+import Data.Either (isLeft, isRight, lefts, rights)
 import Data.Foldable (foldl', for_)
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.List (find, nub, sortOn)
@@ -401,8 +401,13 @@ believed act = act >>= either (stop . told) pure
 told :: Problem -> Text
 told = \case
     Unreachable e -> "The server does not answer. " <> e
-    Refused "notProven" _ -> replaced
-    Refused "notSignedIn" _ -> replaced
+    -- Which of the three it is, the server says
+    Refused "notProven" "olderKey" -> keyReplaced
+    Refused "notProven" "notHere" ->
+        "This server has no trace of your identity: the group may not be on this server. Ask for the group again with reactivegas join --server URL --group GROUP, naming the server that has it."
+    Refused "notProven" _ ->
+        "The server does not take the key kept here. If the group has just been moved to this server, it has to be started here from its file first. If you replaced your key on another computer or browser, bring the new one here with identity download, or identity load."
+    Refused name@"notSignedIn" detail -> sentenceFor name detail
     Refused "movedAway" there -> hasMoved there
     -- What exactly is wrong with the copy
     Refused name@"notStarted" detail -> "Refused: " <> detail <> " (" <> name <> ")"
@@ -412,11 +417,26 @@ told = \case
     CannotRead e -> e
     Overloaded -> "The server is busy or limits how often it is asked: wait a minute and try again."
     Oversized -> "This is too large for the server, or for the web server in front of it. Tell whoever runs it."
-  where
-    replaced = "The server does not take the key kept here: it was replaced on another computer or browser. Bring the new one here with identity download, or identity load."
 
+-- | Of a key that another one has taken the place of.
+keyReplaced :: Text
+keyReplaced = "The server does not take the key kept here: it was replaced on another computer or browser. Bring the new one here with identity download, or identity load."
+
+-- | The signed history shows the keys kept here are not those in use.
 wrongKeys :: IO a
-wrongKeys = stop (told (Refused "notProven" ""))
+wrongKeys = stop keyReplaced
+
+{- | What is said where the server takes none of several identities: that a
+key was replaced only where it answers so of one of them, and that it has no
+trace only where it answers so of every one.
+-}
+takenNone :: [Problem] -> IO a
+takenNone refusals
+    | Refused "notProven" "olderKey" `elem` refusals = say "olderKey"
+    | all (== Refused "notProven" "notHere") refusals = say "notHere"
+    | otherwise = say ""
+  where
+    say = stop . told . Refused "notProven"
 
 -- --------------------------------------------------------
 -- The list of groups on a server
@@ -531,12 +551,12 @@ askToJoin folder server gid introduce = do
         (Just m, Nothing) ->
             signedIn h m >>= \case
                 -- The server does not know this identity
-                Left (Refused "notProven" _) -> askingAgain h m Nothing >>= sendAsking
+                Left e@(Refused "notProven" _) -> askingAgain h m (Left e) >>= sendAsking
                 Left e -> stop (told e)
                 Right a ->
                     look a >>= \case
                         Right Seen{moved} -> alreadyIn h m moved
-                        Left (Refused "notAMember" _) -> askingAgain h m (Just a) >>= sendAsking
+                        Left (Refused "notAMember" _) -> askingAgain h m (Right a) >>= sendAsking
                         Left e -> stop (told e)
   where
     sendAsking (m, asked) = do
@@ -559,7 +579,7 @@ askToJoin folder server gid introduce = do
                     Refused "movedAway" there ->
                         "This group has moved to " <> there <> ". Ask to join it there: reactivegas join --server " <> there <> " --group " <> gid
                     _ -> told e
-            answered -> believed (pure answered)
+            answered -> believed (pure (() <$ answered))
         -- As with a group created: in use only if there is no other
         now' <- keep folder $ \k -> (remember m{unsent = False, request = Just (writeRequest asked)} k){inUse = inUse k <|> Just gid}
         _ <- synced folder server
@@ -586,15 +606,15 @@ askToJoin folder server gid introduce = do
     -- does not hold the request: it is written again.
     askingAgain h m signed'
         -- Only a create can tell whether the group was made
-        | founding m && isJust signed' = stop "You made this identity to create a group, and are not in it: run reactivegas group create, which says what became of it."
+        | founding m && isRight signed' = stop "You made this identity to create a group, and are not in it: run reactivegas group create, which says what became of it."
         | founding m && unsent m = stop "You made this identity to create a group: run reactivegas group create, which says what became of it."
-        | founding m = wrongKeys
+        | founding m = turnedDown []
         | Just text <- request m = (m,) <$> either stop pure (readRequest text)
         -- Who founded it and does not sign in was not told anything of it
-        | gid == identity (held m) && isNothing signed' = wrongKeys
+        | gid == identity (held m) && isLeft signed' = turnedDown []
         | gid == identity (held m) =
             stop ("You founded this group and are not in it. Ask an admin to add you back: reactivegas group add " <> identity (held m))
-        | Just a <- signed' = do
+        | Right a <- signed' = do
             kel <- believed (ownHistory (session a))
             first' <- maybe (stop "The server shows an empty history of yours.") pure (listToMaybe (kelEvents kel))
             when (isJust (kelIntroduction kel)) $
@@ -607,8 +627,11 @@ askToJoin folder server gid introduce = do
             -- Only a refused key shows that: a busy server says nothing of it
             when (null (rights others)) $
                 for_ [e | Left e <- others, not (refusedKey e)] (stop . told)
-            when (not (null others) && null (rights others)) wrongKeys
+            when (not (null others) && null (rights others)) $
+                turnedDown (lefts others)
             stop cannotWrite
+      where
+        turnedDown more = takenNone (lefts [signed'] <> more)
     refusedKey = \case
         Refused "notProven" _ -> True
         _ -> False
@@ -673,8 +696,8 @@ changeKeys folder h0 = do
     h <- known folder
     -- A device whose keys were replaced already changes nothing
     tried <- mapM (signedIn h) (mine h)
-    let refused = [() | Left (Refused "notProven" _) <- tried]
-    when (not (null refused) && null [() | Right _ <- tried]) wrongKeys
+    let refused = [e | Left e@(Refused "notProven" _) <- tried]
+    when (not (null refused) && null [() | Right _ <- tried]) (takenNone refused)
     let taking = [group (held m) | (m, Right _) <- zip (mine h) tried]
         -- Never sent, or gone from the waiting list, beside one of its group
         -- that the server takes: not a group left behind
@@ -773,7 +796,7 @@ moveKeys h m = go (3 :: Int)
                 ownHistory (session a) >>= \case
                     Left e -> pure (Just (failure e))
                     Right kel -> case replacement (secrets h) (tag (held m)) kel of
-                        Nothing -> pure (Just (failure (Refused "notProven" "")))
+                        Nothing -> pure (Just (False, keyReplaced))
                         Just Nothing -> pure Nothing
                         Just (Just event)
                             | tries > 0 ->
@@ -865,11 +888,13 @@ settle folder server (Kept theirSecrets theirGroups theirNames _) = do
         onIt = [g | g <- groups, Locked.server g == server]
     to <- connect server
     tried <- forM onIt $ \g -> signIn to (identity g) (keysFor theirSecrets (tag g))
-    let refused = [() | Left (Refused "notProven" _) <- tried]
+    let refused = [e | Left e@(Refused "notProven" _) <- tried]
         opened = rights tried
     for_ (listToMaybe [e | null opened, null refused, Left e <- tried]) (stop . told)
     when (not (null refused) && null opened) $
-        stop "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
+        if Refused "notProven" "olderKey" `elem` refused
+            then stop "This is from before your key was replaced, and no longer works. Open a newer file, or the copy on the server."
+            else takenNone refused
     let theirs = [Mine g Nothing False False | g <- groups]
         first = group <$> listToMaybe onIt
     new <- createHome folder (Home server theirSecrets theirs first theirNames folder)
@@ -2045,7 +2070,7 @@ create folder h0 rules = do
     kept <- case find (\m -> founding m && Locked.server (held m) == server) (mine h) of
         -- Made by an older version: let go, unless this server knows it
         Just m
-            | identity (held m) `elem` olderFounders (secrets h) (tag (held m)) ->
+            | identity (held m) `elem` olderAs Found (secrets h) (tag (held m)) ->
                 signedIn h m >>= \case
                     Left (Refused "notProven" _) -> do
                         _ <- keep folder (forget m)

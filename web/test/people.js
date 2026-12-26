@@ -15,7 +15,7 @@
   // the page calls them "me"
   const unnamed = async (w) => {
     for (const text of await w.p.locator("[role=status], [role=alert]").allInnerTexts())
-      if (/(^|[^\p{L}])me($|[^\p{L}])/u.test(text)) problems.push(w.name + " is named after a press: " + text);
+      if (/(^|[^\p{L}\p{N}_-])me($|[^\p{L}\p{N}_-])/u.test(text)) problems.push(w.name + " is named after a press: " + text);
   };
   const press = async (w, title, name, nth = 0, asIs = false) => {
     // a purchase is from a producer, chosen here unless the journey did
@@ -63,7 +63,7 @@
     // refusals the page expects show here too, and what WebKit says of the rules
     // still being fetched by a worker when a page was left or loaded again
     p.on("console", (m) =>
-      m.type() === "error" && !/\/rules\.wasm due to access control checks\.$/.test(m.text()) && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
+      m.type() === "error" && !/\/rules\.wasm(\?release=\w+)? due to access control checks\.$/.test(m.text()) && !/status of (401|403|404|409|410|413|422|429|502|503)/.test(m.text()) && problems.push(name + ": " + m.text()));
     // WebKit also reports here whatever was still being read when a page was
     // left or loaded again, which nobody sees
     p.on("pageerror", (e) => / due to access control checks\.$/.test(e.message) || problems.push(name + ": " + e.message));

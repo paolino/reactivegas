@@ -20,6 +20,7 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "cost", "goods": [..], "lines": [{"code": .., "quantity": n}]}
 > {"ask": "copy", "copy": <text>, "holds": <digest>, "now": n}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
+> {"ask": "older", "secrets": [..], "tag": .., "group": .., "identity": ..}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
 >  "vouching": {"group": .., "tag": .., "history": [<event>]} | null}
 > {"ask": "written", "group": .., "history": [<event>]}
@@ -159,6 +160,7 @@ import Reactivegas.Identity (
     interaction,
     keysFor,
     keysInTurn,
+    olderAs,
     readSecret,
     replacement,
     signWith,
@@ -311,6 +313,12 @@ parse = withObject "question" $ \o -> do
             purpose <- maybe Found Join <$> o .:? "group"
             pure . maybe noSecret (Right . object . madeFields) $
                 identityFor purpose Nothing secrets tag
+        "older" -> do
+            secrets <- secretsOf o
+            tag <- o .: "tag"
+            group <- o .: "group"
+            who <- o .: "identity"
+            pure . Right $ object ["older" .= (who `elem` olderAs (Join group) secrets tag)]
         "request" -> do
             secrets <- secretsOf o
             tag <- o .: "tag"
