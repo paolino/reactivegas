@@ -18,6 +18,7 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
 >  "vouching": {"group": .., "tag": .., "history": [<event>]} | null}
+> {"ask": "written", "group": .., "history": [<event>]}
 > {"ask": "replace", "secrets": [..], "tag": .., "history": [<event>]}
 > {"ask": "sign", "history": [<event>], "secrets": [..], "tag": .., "time": n,
 >  "place": {"group": .., "head": ..} | null, "payload": <group payload>,
@@ -34,6 +35,8 @@ opened now, if the server says that it moved and its admins voted that
 address; a server that says anything else is not believed. @place@ reads the
 address of a server as people write it, and @copy@ replays a whole group from
 its copy, says where its admins put it, and whether it has an action.
+@written@ writes the request again from the history a server keeps of who
+asks, without an introduction, for a browser that was not the one to write it.
 @identity@, @request@, @replace@ and
 @sign@ answer with a signed event to be posted and its digest as @signed@.
 @replace@ gives the next rotation towards the newest secret, and no event once
@@ -100,7 +103,7 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (asum)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isNothing, listToMaybe)
+import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
@@ -121,7 +124,7 @@ import KelGroups.Group (
     viewOf,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
+import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (Broken, TooOld), Unwritten (..))
@@ -263,6 +266,20 @@ parse = withObject "question" $ \o -> do
                 asked <- maybe wrongKeys Right (requestToJoin group secrets tag by)
                 pure . object $
                     madeFields (requestEvent asked) <> ["request" .= writeRequest asked]
+        "written" -> do
+            group <- o .: "group"
+            events <- o .: "history"
+            pure $ do
+                kel <- history events
+                first' <- maybe (Left (Trouble (ownName HistoryNotBelievable) "an empty history")) Right (listToMaybe (kelEvents kel))
+                let asked = Request group first' Nothing
+                _ <- named DamagedRequest (newcomer group asked)
+                pure $
+                    object
+                        [ "request" .= writeRequest asked
+                        , -- said of them in another group, and not in this request
+                          "introduced" .= isJust (kelIntroduction kel)
+                        ]
         "asked" -> do
             text <- o .: "request"
             group <- o .: "group"

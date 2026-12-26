@@ -77,7 +77,8 @@ Somebody in a group sent you a link. You need nothing but your phone's browser.
    admin, they can send it on to one.
 4. Wait. You can close the page: opening it again, in the same browser, shows that
    you are waiting, and **Send it again** sends the request once more. When an admin
-   has added you, the page shows the group.
+   has added you, the page shows the group. If you open your identity on another phone
+   before that, **Send my request to an admin** sends the request from there.
 
 The admin may ask you for the first characters of your identifier: the page shows
 it while you wait. To pledge to a purchase you need money on your account: give
@@ -136,6 +137,13 @@ looks at once.
 Members appear by the first letters of their identifier. Press a member's line to
 give them a name that only you see, with **Save**; the group takes a name of your
 own in the same way, under **This group**.
+
+If the page closed before the group showed, open it again. A group that was made is
+listed under **Your groups**: press **Open**. Where anybody may start a group,
+pressing **Create the group** again opens that same group, whatever you choose this
+time, and says the rules it has. Where a new group needs a permission, the page
+says at once that the group was made, and its letter asks for a new one. After you
+have seen the group, **Create the group** starts another.
 
 ### Bring people in
 
@@ -283,6 +291,10 @@ The last line that `group create` prints is the group's identifier. Who wants to
 join asks with it, and gets a request to send to an admin: it is the last line the
 command prints.
 
+If `group create` is stopped before it prints the identifier, run it again: when
+the group was made, it says so and shows the rules in force now, which the admins
+may have changed since. The next `group create` then starts another group.
+
 ```console
 $ bruno_asks=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
 $ carla_asks=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
@@ -297,7 +309,8 @@ $ bruno=$(reactivegas --home bruno whoami)
 $ carla=$(reactivegas --home carla whoami)
 ```
 
-Anna adds them: the command shows who asks, and she answers `yes`. Then she gives
+Anna adds them: the command shows who asks, and she answers `yes` (it asks the same
+when given an identifier; `--yes` answers beforehand). Then she gives
 them names that only she sees:
 
 ```console
@@ -787,6 +800,35 @@ $ reactivegas identity download anna --server https://gas.example.org
 
 You go on as the same member of all your groups, with the names you gave to the
 others: the groups you joined after you saved the file are on the server's list.
+
+A file saved while you were still waiting to be added does not hold your request:
+`join --server URL --group GROUP` writes it again, for the same identifier. When the
+server has given your place to somebody else and you had said who you are in another
+group, it cannot be written again, and no second identifier is made: send the request
+from the computer or browser where you asked, or ask anew from a new folder
+(`--home FOLDER`), in the page from another browser or profile.
+
+The server keeps nothing of a waiting place it has given away. So the page, opened at
+the group's address with such a file, says that the server has no trace of your
+identity. Either your place went to somebody else: press **Send my request to an admin**.
+Or the group is not on that server, because the admins have just moved it there: start
+it from its file.
+
+A computer or browser can end up holding two identifiers of yours for one group, as
+when one request never left it and you asked again elsewhere. The one that is a member
+is used. With none, the one the server knows is used, and the one that never reached it
+is not sent, also after both have travelled in a file or a copy.
+
+A key that was replaced elsewhere is said first: with no member among the identities
+and one of them on an old key, you are told that, and no request is offered for
+another. Replacing the key again says for which group it could not.
+
+If both are members, the page and the commands say so. An admin can take one out with
+`group remove`. What is on an account goes to the common fund when its member is
+removed, so the admin first records it as given back, and then as received on the one
+that stays. Money in a pledge is not on the account. Before that, wait until its
+purchases are paid or cancelled, or have the buyer take the pledges back: **Refuse** a
+waiting one, or change an accepted one to 0.
 
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the

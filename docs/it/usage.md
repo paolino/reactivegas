@@ -82,7 +82,8 @@ Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
    messaggio. Se chi ti ha invitato non è un responsabile, può girarlo a uno di loro.
 4. Aspetta. Puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei
    in attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti
-   ha aggiunto, la pagina mostra il gruppo.
+   ha aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
+   telefono, **Manda la mia richiesta a un responsabile** la manda da lì.
 
 Il responsabile può chiederti i primi caratteri del tuo identificativo: la pagina lo
 mostra mentre aspetti. Per impegnare denaro in un acquisto devi averne sul conto:
@@ -141,6 +142,14 @@ per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
 I membri compaiono con le prime lettere del loro identificativo. Premi la riga di un
 membro per dargli un nome che vedi solo tu, con **Salva**; al gruppo si dà un nome
 tuo allo stesso modo, sotto **Questo gruppo**.
+
+Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
+è nella lista **I tuoi gruppi**: premi **Apri**. Dove chiunque può creare un gruppo,
+premendo di nuovo **Crea il gruppo** si apre quello stesso gruppo, qualunque cosa tu
+scelga questa volta, e la pagina dice le regole che ha. Dove per un gruppo nuovo
+serve un permesso, la pagina dice subito che il gruppo è stato creato, e la sua
+lettera ne chiede uno nuovo. Dopo che hai visto il gruppo, **Crea il gruppo** ne
+avvia un altro.
 
 ### Far entrare le persone
 
@@ -291,6 +300,11 @@ L'ultima riga che `group create` stampa è l'identificativo del gruppo. Chi vuol
 entrare lo chiede con quello, e riceve una richiesta da mandare a un responsabile:
 è l'ultima riga che il comando stampa.
 
+Se `group create` viene interrotto prima di stampare l'identificativo, ripetilo:
+quando il gruppo era stato creato, lo dice e mostra le regole in vigore adesso, che i
+responsabili possono aver cambiato nel frattempo. Il `group create` successivo avvia
+un altro gruppo.
+
 ```console
 $ bruno_chiede=$(reactivegas --home bruno join --server http://localhost:8080 --group $group | tail -n 1)
 $ carla_chiede=$(reactivegas --home carla join --server http://localhost:8080 --group $group | tail -n 1)
@@ -305,7 +319,8 @@ $ bruno=$(reactivegas --home bruno whoami)
 $ carla=$(reactivegas --home carla whoami)
 ```
 
-Anna li aggiunge: il comando mostra chi chiede, e lei risponde `yes`. Poi dà loro
+Anna li aggiunge: il comando mostra chi chiede, e lei risponde `yes` (lo chiede
+anche quando riceve un identificativo; `--yes` risponde in anticipo). Poi dà loro
 nomi che vede solo lei:
 
 ```console
@@ -804,6 +819,39 @@ $ reactivegas identity download anna --server https://gas.example.org
 Continui come lo stesso membro di tutti i tuoi gruppi, con i nomi che hai dato agli
 altri: i gruppi in cui sei entrato dopo aver salvato il file sono nell'elenco sul
 server.
+
+Un file salvato mentre aspettavi ancora di essere aggiunto non contiene la tua
+richiesta: `join --server URL --group GRUPPO` la scrive di nuovo, per lo stesso
+identificativo. Quando il server ha dato il tuo posto a un altro e tu avevi detto chi
+sei in un altro gruppo, non si può riscrivere, e non viene creato un secondo
+identificativo: manda la richiesta dal computer o dal browser da cui l'hai chiesta,
+oppure chiedi di nuovo da una cartella nuova (`--home CARTELLA`), nella pagina da un
+altro browser o profilo.
+
+Di un posto in attesa dato a un altro il server non conserva nulla. Perciò la pagina,
+aperta all'indirizzo del gruppo con un file così, dice che il server non ha traccia
+della tua identità. O il tuo posto è andato a qualcun altro: premi
+**Manda la mia richiesta a un responsabile**. Oppure il gruppo non è su quel server, perché i
+responsabili l'hanno appena spostato lì: fallo ripartire dal suo file.
+
+Un computer o un browser può trovarsi con due tuoi identificativi per lo stesso
+gruppo, per esempio quando una richiesta non ne è mai uscita e l'hai rifatta altrove.
+Si usa quello che è membro. Se non lo è nessuno, si usa quello che il server conosce,
+e quello che non ci è mai arrivato non viene mandato, anche dopo che tutti e due sono
+passati per un file o per una copia.
+
+Una chiave sostituita altrove viene detta per prima: se nessuna identità è membro e
+una ha una chiave vecchia, è questo che ti viene detto, e non ti viene proposta la
+richiesta di un'altra. Sostituendo ancora la chiave, ti viene detto per quale gruppo
+non si è potuto.
+
+Se sono membri tutti e due, la pagina e i comandi lo dicono. Un responsabile può
+toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune
+quando il suo membro viene tolto, quindi il responsabile prima lo registra come
+restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un
+acquisto non è sul conto. Prima, aspetta che i suoi acquisti siano pagati o
+annullati, oppure che il referente ritiri gli impegni: **Rifiuta** quelli in attesa, o
+porta a 0 quelli accettati.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un

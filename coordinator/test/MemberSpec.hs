@@ -114,6 +114,14 @@ main = hspec $ do
             newcomer choir request{requestEvent = brunoInChoir} `shouldSatisfy` isLeft'
             readRequest "hello" `shouldSatisfy` isLeft'
             readRequest (T.dropEnd 5 (writeRequest request)) `shouldSatisfy` isLeft'
+        it "is written again from the history the server keeps, without saying who asks" $ do
+            let written events = field "request" =<< field "ok" (pageAnswer [("ask", "written"), ("group", String club), ("history", toJSON (map wireOf events))])
+                again = case written [requestEvent request] of
+                    Just (String line) -> readRequest line
+                    _ -> Left "nothing written"
+            fmap (\r -> (newcomer club r, introduction r)) again `shouldBe` Right (Right (prefixOf (requestEvent request)), Nothing)
+            -- an identity made for another group asks for nothing here
+            written [brunoInChoir] `shouldBe` Nothing
         it "says by name what is wrong with it, for the page to say in its language" $ do
             let asked line = pageAnswer [("ask", "asked"), ("request", String line), ("group", String club)]
                 refusal = field "error" . asked
