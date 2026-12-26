@@ -104,7 +104,9 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
    everybody in it will see, and answer the three questions. Nothing is chosen for
    you, and the line under each question opens what it means.
    - **Who must agree before a purchase is paid?** **More than half**, **Two
-     thirds** (at least two thirds) or **Everyone**, of the admins who are active.
+     thirds** (at least two thirds) or **Everyone**, of the admins who are active
+     or have already voted on it. An admin who goes quiet after voting stays
+     counted.
    - **When is a quiet admin no longer waited for?** **7 days**, **14 days**,
      **30 days**, or **Other** and a number of days.
    - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
@@ -180,8 +182,9 @@ have seen the group, **Create the group** starts another.
 A purchase is always from a producer on the group's list. The list belongs to the
 members, not to the admins: in **Producers**, any member writes a name under **Propose
 a producer** and says who they are, and all the members vote **Yes** or **No**. It
-needs the yes of more than half of those who count; once half of them say no, the vote
-is over and the list stays as it was. Taking one off the list goes the same way, from
+needs the yes of more than half of the members who are active or have already voted on
+it; once half of them say no, the vote is over and the list stays as it was. Taking
+one off the list goes the same way, from
 its line, with **Propose to take it off the list**: purchases already open from it go
 on. One that is not on the list has **Propose to put it on the list**.
 
@@ -492,8 +495,8 @@ $ reactivegas --home bruno money deposit anna 30
 
 A purchase is from one producer, and that producer has to be on the group's
 list. All the members decide the list, admins or not, each with one vote: more
-than half of the members who are active; the vote ends without change once half
-of them say no. Anna proposes the mill, which counts
+than half of the members who are active or have already voted; the vote ends
+without change once half of them say no. Anna proposes the mill, which counts
 as her yes, and Bruno's makes two of three:
 
 ```console
@@ -987,7 +990,8 @@ typed. A group that has moved to another server changes its rules there.
 
 From the command line, `group change-rules` proposes the same: `--majority` takes
 `more-than-1/2` (more than half), `at-least-2/3` (at least two thirds) or
-`at-least-1/1` (all of them), and `--silence` and `--wait` take a time, such as
+`at-least-1/1` (all of them), of the admins who are active or have already voted on
+the purchase, and `--silence` and `--wait` take a time, such as
 `14d`. The command line needs your identity first: see
 [Your identity in more than one place](#your-identity-in-more-than-one-place).
 
@@ -1004,6 +1008,11 @@ page shows them again and asks you to confirm again. Before anybody approves a
 removal, the proposal says the same of whoever would be removed. Before anybody
 approves the end of an admin's role, it says which cash is taken out of the
 common fund and which purchases are cancelled.
+
+From the command line, `group remove`, `group unmake-admin` and the `group
+approve` that decides a removal or the end of a role say the same before they
+sign. When something would be lost or stay behind, they ask you to type yes,
+unless you give `--yes`.
 
 - Whatever is left on a member's account when they leave or are removed goes to
   the common fund. Give it back with `money withdraw` before that.

@@ -57,6 +57,8 @@ import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix)
 import KelGroups.Reading (Reader, Unwritten (NoCopyFor, Unread))
 import KelGroups.Reading qualified as Reading (Unwritten (Refused))
+import KelGroups.Said (Answer (Last), Said)
+import KelGroups.Said qualified as Said (holds)
 import KelGroups.ServerKey (serverKey, serverKeyText)
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
@@ -114,7 +116,7 @@ import Reactivegas.Options (
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
@@ -932,6 +934,12 @@ wrongPassword = stop "This does not open: the password is another one, or the co
 {- | A line typed, or given on standard input. With nothing to read it from,
 say what was not done.
 -}
+sureOf :: Bool -> Text -> Text -> IO ()
+sureOf yes refusal question = unless yes $ do
+    hFlush stdout
+    answer <- askLine (refusal <> " There is nothing to read your yes from: run it again with --yes.") (question <> " Type yes: ")
+    unless (T.strip answer == "yes") $ stop refusal
+
 askLine :: Text -> Text -> IO Text
 askLine nothing prompt = do
     typed <- hIsTerminalDevice stdin
@@ -1139,7 +1147,7 @@ signedOn a choose = go (5 :: Int) []
 cannot be read is asked for again, for about a second. Who is no longer a
 member reads it no more: then their own history says what was recorded.
 -}
-confirmed :: Actor -> Text -> Either Problem () -> IO (Either Problem (Maybe Seen))
+confirmed :: Actor -> Text -> Either Problem (Maybe Said) -> IO (Either Problem (Maybe Seen))
 confirmed a digest answer = do
     after <- patient (4 :: Int)
     case (after, answer) of
@@ -1148,6 +1156,13 @@ confirmed a digest answer = do
         (Right _, Left e@Overloaded) -> stop (told e <> " " <> absent)
         (Right _, Left e@Oversized) -> stop (told e <> " " <> absent)
         (Right _, Left e@ServerFailed) -> stop (told e <> " " <> absent)
+        (Right seen, Right (Just said))
+            | Just word' <- broken (gid seen) (Just said) (saidNow (word seen)) (actionsOf (within seen))
+            , Just (Last _ _ missingOne moment) <- Said.holds said -> do
+                -- from now on it is missing, as if it had been seen
+                Memory.keepSeen (seenIn a) (gid seen) (actionsOf (within seen) <> [(missingOne, moment)]) (Just said)
+                keepProof (seenIn a) (gid seen) word'
+                stop "The server signed that it recorded this, and shows the group without it."
         (Right _, _) -> stop absent
         (Left _, Left e@(Refused _ _)) ->
             ownHistory (session a) >>= \case
@@ -1167,6 +1182,9 @@ confirmed a digest answer = do
             Left ServerFailed | n > 1 -> again n
             other -> pure other
     again n = threadDelay 300_000 *> patient (n - 1)
+    saidNow = \case
+        Agreed said -> Just said
+        _ -> Nothing
     absent = "This is not in the group's history. Nothing happened, unless the server records it later: look with: reactivegas group show"
     unknown =
         stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
@@ -1181,11 +1199,11 @@ send ::
     Integer ->
     Maybe Seen ->
     Payload ->
-    IO (Text, Either Problem ())
+    IO (Text, Either Problem (Maybe Said))
 send a tried time seen payload = do
     kel <- believed (ownHistory (session a))
     case find (`holdsEvent` kel) tried of
-        Just digest -> pure (digest, Right ())
+        Just digest -> pure (digest, Right Nothing)
         Nothing -> do
             fresh <- getRandomBytes 56 >>= maybe (stop "No good random numbers here.") pure . Reading.freshFrom
             others <- maybe (pure Map.empty) (arriving payload) seen
@@ -1371,17 +1389,22 @@ inGroup folder h = \case
     Options.Add who yes -> do
         (_, a) <- current h
         add folder h a who yes
-    Options.Remove who -> propose who Group.Remove
-    MakeAdmin who -> propose who Group.Grant
-    UnmakeAdmin who -> propose who Group.Revoke
-    ChooseAdmin who -> propose who Group.Elect
+    Options.Remove who yes -> propose yes who Group.Remove
+    MakeAdmin who -> propose False who Group.Grant
+    UnmakeAdmin who yes -> propose yes who Group.Revoke
+    ChooseAdmin who -> propose False who Group.Elect
     ChangeRules rules -> do
         let wanted seen = settings (Group.rulesVersion (Group.config (latest seen))) rules
-        after <- proposal (pure . Group.Configure . wanted)
+        after <- proposal False (pure . Group.Configure . wanted)
         -- Alone, they are in force at once; otherwise they wait
         for_ after $ \seen -> sayElectionTime (Group.config (latest seen) == wanted seen) rules
-    Options.Approve which -> do
+    Options.Approve which yes -> do
         (_, a) <- current h
+        before <- see a
+        chosen' <- pick before which
+        let g = standing before
+        when (Group.mayApprove (my a) g chosen' && brings a before g chosen') $
+            forewarn yes a before (Group.mutation chosen') ("Not approved.", "Approve it?")
         seen <- sign a $ \seen -> do
             p <- pick seen which
             when (othersDecide (identity (held (me a))) (latest seen) p) $
@@ -1405,9 +1428,7 @@ inGroup folder h = \case
                         <> listed staying
                         <> ". If one comes back while you are not a member, it goes to the common fund."
                     )
-                hFlush stdout
-                answer <- askLine "Not left. There is nothing to read your yes from: run it again with --yes." "Leave the group? Type yes: "
-                unless (T.strip answer == "yes") $ stop "Not left."
+                sureOf yes "Not left." "Leave the group?"
         (_, on, _) <- signedOn a (const (pure Leave))
         _ <- keep folder $ \k -> k{inUse = Nothing}
         Memory.forgotten folder (gid on)
@@ -1448,22 +1469,33 @@ inGroup folder h = \case
                 connect (urlOf voted) >>= fetchServerKey >>= \case
                     Right key -> pure key
                     Left e -> stop ("The new server has to say which key it signs with. " <> told e <> " Whoever runs it reads the key at " <> urlOf voted <> "/server: give it with --key KEY.")
-        void (proposal (const (pure (Group.MoveTo voted key))))
+        void (proposal False (const (pure (Group.MoveTo voted key))))
     AcceptServer -> do
         (_, a) <- current h
         seen <- see a
         case word seen of
-            OtherKey key -> void (proposal (const (pure (Group.Accept key))))
+            OtherKey key -> void (proposal False (const (pure (Group.Accept key))))
             Agreed _ -> T.putStrLn "The group accepts the key of this server already."
             _ -> stop "This server does not sign what it says of the group: there is no key to accept."
     Follow to file -> follow folder h to file
   where
-    propose who make = void (proposal (\seen -> make <$> somebody h seen who))
+    propose yes who make = void (proposal yes (\seen -> make <$> somebody h seen who))
     -- the group as it is once proposed, where it could be read
-    proposal make = do
+    proposal yes make = do
         (_, a) <- current h
         seen0 <- see a
         wanted <- make seen0
+        -- Alone, this command brings it about: say first what that does
+        let g = standing seen0
+            asked =
+                fromMaybe
+                    (Group.Proposal "" (my a) wanted [] Nothing)
+                    (find ((== wanted) . Group.mutation) (Group.proposals g))
+            offered = g{Group.proposals = filter (/= asked) (Group.proposals g) <> [asked]}
+        when (aloneIn a offered asked && brings a seen0 offered asked) $
+            forewarn yes a seen0 wanted $ case wanted of
+                Group.Remove _ -> ("Not removed.", "Remove them?")
+                _ -> ("Not ended.", "End the admin role?")
         -- The same proposal, still open: one is enough, also after a command
         -- that was stopped
         (digest, after) <- case find ((== wanted) . Group.mutation) (Group.proposals (latest seen0)) of
@@ -1486,10 +1518,31 @@ inGroup folder h = \case
                         pure approved
                 _ -> after <$ (T.putStrLn "Proposed." >> waiting a seen)
     -- whoever signs can approve, and nobody else who is there can
-    alone a seen p =
-        let my = identity (held (me a))
-         in Group.mayApprove my (latest seen) p
-                && all (== my) (Group.awaited (latest seen) p)
+    alone a seen = aloneIn a (latest seen)
+    aloneIn a g p =
+        Group.mayApprove (my a) g p && all (== my a) (Group.awaited g p)
+    my a = identity (held (me a))
+    -- the group as it stands now, the time that has passed counted in
+    standing seen = fst (Group.advance (time seen) (latest seen))
+    -- whether an approval of mine, signed now, is what brings a removal or the
+    -- end of a role about: at once, or with time if nothing stops it. The
+    -- group's own step says, on a copy nobody else sees
+    brings a seen g p =
+        let approved =
+                Group.stepGroup $
+                    Group.step Group.clockSkew g (Group.Move "" (my a) (time seen) (Group.Approve (Group.proposalId p)))
+            held' x = case Group.mutation p of
+                Group.Remove who -> who `elem` Group.members (groupRoster x)
+                Group.Revoke who -> who `elem` Group.admins (groupRoster x)
+                _ -> False
+            timed x = any (\q -> Group.proposalId q == Group.proposalId p && isJust (Group.due q)) (Group.proposals x)
+         in held' g && (not (held' approved) || (timed approved && not (timed g)))
+    -- what the removal or the end of the role does to the money, said before
+    -- signing, and the yes asked for when something is lost or stays behind
+    forewarn yes a seen wanted (refusal, question) = do
+        let (said, lost) = afterwards (my a) (called h) (latest seen) (money seen) wanted
+        mapM_ T.putStrLn said
+        when lost $ sureOf yes refusal question
     pick seen which =
         case filter ((which `T.isPrefixOf`) . Group.proposalId) (Group.proposals (latest seen)) of
             [p] -> pure p
@@ -1882,10 +1935,7 @@ add folder h a who yes = do
                 _ <- sign a (const (pure (Group.Add i)))
                 T.putStrLn (aboutMember (i == identity (held (me a))) (called h i) TellsMember)
   where
-    sure =
-        unless yes $ do
-            answer <- askLine "Not added. There is nothing to read your yes from: run it again with --yes." "Add them to the group? Type yes: "
-            unless (T.strip answer == "yes") $ stop "Not added."
+    sure = sureOf yes "Not added." "Add them to the group?"
     -- The name of who asks, when the introduction shows it
     introducedBy asked = case introduction asked of
         Nothing -> do

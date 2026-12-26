@@ -28,8 +28,8 @@ import KelGroups.Group (
     Roster (..),
     emptyGroup,
     presentAdmins,
-    silentMembers,
  )
+import KelGroups.GroupView (silentAdmins)
 import KelGroups.Vote.State (Question (..), VoteState (openQuestions))
 import KelGroups.Vote.Types (Verdict (Positive))
 import Reactivegas.Money
@@ -70,7 +70,7 @@ data Changes = Changes
     { votedTotals :: Map PurchaseId Integer
     -- ^ What was accepted when the admins began voting on a purchase
     , votedWithout :: Map PurchaseId [Text]
-    -- ^ The admins who did not count when its vote passed
+    -- ^ The admins who did not count when the vote that decided passed
     , pledgesChanged :: [PledgeChange]
     -- ^ The reader's, changed by another since the reader last signed
     , stopped :: [Gone]
@@ -92,7 +92,7 @@ changesOf reader now steps = since end Nothing now noted
     -- beside what is found, the questions asked about purchases, and the
     -- group of the step before
     ((_, end), noted) = foldl' note ((Map.empty, emptyGroup), none) steps
-    note ((asked, earlier), sofar) Step{by, group, before, after, what} =
+    note ((asked, earlier), sofar) Step{by, group, counted, before, after, what} =
         let (asked', found') = case what of
                 Signed who
                     | who == reader ->
@@ -102,7 +102,7 @@ changesOf reader now steps = since end Nothing now noted
                 Did who event -> signed asked sofar who before event
                 _ -> (asked, sofar)
          in ( (asked', group)
-            , since earlier by group (noticed group before after found')
+            , since earlier by group (noticed counted before after found')
             )
 
     -- what is different from one group to the next
@@ -161,7 +161,7 @@ changesOf reader now steps = since end Nothing now noted
         ClosePurchase p -> (asked, forget p found)
         FailPurchase p -> (asked, forget p found)
         DenyPermission p -> (asked, forget p found)
-        AskBound q (ClosePermission p) -> (Map.insert q p asked, forget p found)
+        AskBound q (ClosePermission p) -> (Map.insert q p asked, askedAgain p found)
         CastBallot q _
             | Just p <- Map.lookup q asked ->
                 ( asked
@@ -185,28 +185,32 @@ changesOf reader now steps = since end Nothing now noted
             , votedWithout = Map.delete p (votedWithout found)
             }
 
-    -- A vote that has just passed: who was not counted in it
-    noticed g before after found =
-        found{votedWithout = foldl' mark (votedWithout found) (passedIn after)}
+    -- a second vote leaves the first answer, and who was left out of it, until
+    -- it gives its own
+    askedAgain p found = found{votedTotals = Map.delete p (votedTotals found)}
+
+    -- A question just answered: who was not counted in it, told in place of
+    -- whatever an earlier answer about the same purchase said
+    noticed view before after found =
+        found{votedWithout = foldl' mark (votedWithout found) answered}
       where
-        mark without p
-            | p `elem` passedIn before = without
-            | otherwise = case filter (leftOut p) (admins (groupRoster g)) of
-                [] -> without
-                silent -> Map.insert p silent without
-        -- silent, and with no ballot in the vote that has just passed
-        leftOut p a = a `elem` silentMembers g && a `notElem` votersOn p before
-        votersOn p money =
+        known = map authorizationQuestion (authorizations before)
+        answered =
+            [ (q, p, verdict)
+            | Authorization q (ClosePermission p) verdict <- authorizations after
+            , q `notElem` known
+            ]
+        mark without (q, p, verdict) =
+            case filter (`notElem` votersOn q) (silentAdmins view) of
+                silent@(_ : _)
+                    | verdict == Positive -> Map.insert p silent without
+                _ -> Map.delete p without
+        -- the ballots of this question alone
+        votersOn i =
             concat
                 [ questionAssents q <> questionDissents q
-                | (i, q) <- openQuestions (votes money)
-                , lookup i (bindings money) == Just (ClosePermission p)
+                | Just q <- [lookup i (openQuestions (votes before))]
                 ]
-        passedIn money =
-            [ p
-            | Authorization{authorizationTarget = ClosePermission p, authorizationVerdict = Positive} <-
-                authorizations money
-            ]
 
     collection p = find ((== p) . purchaseId) . purchases
     acceptedOn p = maybe 0 (sum . map pledgeAmount . accepted) . collection p
