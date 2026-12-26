@@ -247,7 +247,7 @@ act = case _ of
   AskRemoveCopy asked -> H.modify_ _ { removingCopy = asked }
   RemoveCopy -> H.gets _.group >>= traverse_ \group -> do
     liftAff (Kept.refuse group)
-    H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false }, held = Nothing, removingCopy = false }
+    H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false, whole = false }, held = Nothing, removingCopy = false }
     say _.kept.removed
   AllowCopy -> do
     H.gets _.group >>= traverse_ (liftEffect <<< Kept.allow)
@@ -1015,7 +1015,7 @@ groupPage kept reader l =
 
   -- the only place that still has the group, or some of it, is not emptied with
   -- one press
-  last = l.own || isJust v.missing
+  last = l.own || st.unanswered || isJust v.missing
   copyCard = card w.kept.cardTitle
     if l.copied && last && st.removingCopy then
       [ note w.kept.lastOne
@@ -1029,13 +1029,13 @@ groupPage kept reader l =
   lostCard gone = card w.lost.title
     ( [ note (w.lost.missing gone.count (Past.onDay w.code gone.since)) ]
         <> maybe [] (\s -> [ note ((if s.byAnother then w.server.anotherHadSigned else w.server.hadSigned) s.count (Past.onDay w.code s.at)) ]) gone.signed
-        <> (if l.copied then [ note w.kept.hasMissing ] else [])
+        <> (if l.whole then [ note w.kept.hasMissing ] else [])
         <>
           [ note w.lost.who
           , note w.lost.nothing
           , row
               ( maybe [] (\s -> [ button st (SaveProof s.proof) (if s.byAnother then w.server.saveSigned else w.server.saveProof) ]) gone.signed
-                  <> (if l.copied then [ button st SaveCopy w.kept.save ] else [])
+                  <> (if l.whole then [ button st SaveCopy w.kept.save ] else [])
                   <> [ strong st GoOn w.lost.goOn ]
               )
           ]
@@ -1170,7 +1170,7 @@ groupPage kept reader l =
 keepCopy :: forall o m. MonadAff m => Handler o m
 keepCopy = H.gets _.loaded >>= traverse_ \l -> unless (isJust l.view.missing) do
   copied <- liftAff (Kept.keep l.group { read: l.read, head: l.head, movedTo: fromMaybe "" l.view.movedTo, histories: l.histories })
-  H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied } }
+  H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied, whole = copied } }
 
 -- | The copy of a group whose server does not show it, or not to this member:
 -- | often the last there is, so it is removed only after asking.

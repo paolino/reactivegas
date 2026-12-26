@@ -577,6 +577,7 @@ it =
       { title: "Mancano delle azioni"
       , missing: \count day -> "Il server non ha più azioni che hai visto: " <> (if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day) <> "."
       , withheld: "Il server ha firmato di averla registrata, e mostra il gruppo senza. La sua firma è la prova."
+      , withheldByAnother: "Il server che l'ha registrata qui non risponde più: ne risponde un altro, che mostra il gruppo senza."
       , who: "Chi gestisce il server, o un altro membro, potrebbe averle. Se il gruppo si è spostato, aprilo al nuovo indirizzo."
       , nothing: "Non si può firmare nulla finché non prosegui con quello che il server ha adesso."
       , goOn: "Prosegui senza"
