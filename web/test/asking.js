@@ -61,7 +61,8 @@ async (page, allow, T) => {
   await press(T.parts.group);
   await heading(T.members.title).waitFor();
 
-  await press(T.parts.you);
+  // the badge says that the name is still to be told
+  await page.getByRole("button", { name: new RegExp("^" + T.parts.you) }).click();
   await press(T.group.another);
   await heading(T.letter.title).waitFor();
   check((await heading(T.entrance.startTitle).count()) === 0, "a second group is offered");
