@@ -1,6 +1,8 @@
 {-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
+-- with optimisation the listings of these long types do not finish compiling
+{-# OPTIONS_GHC -O0 #-}
 
 {- |
 Module      : SentenceSpec
