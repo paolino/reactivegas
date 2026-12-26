@@ -5,8 +5,8 @@ import Reactivegas.CorpusCodec
 # Integrated trace producer (production step)
 
 Emits the `reactivegas-integrated.trace` version-2 seed envelopes the economics
-simulator embeds. Every step is a signed action given to `Reactivegas.apply` —
-the same step the running system uses — so each recorded aggregate is what that
+simulator embeds. Every step is a signed action given to `Reactivegas.written` —
+the production step, kept when the action counts — so each recorded aggregate is what that
 step left: the roster and responsabili kelgroups computes from the chain, and
 the application state after the consequences of a membership change, hook-driven
 closures without any ballot included. A removal or a change of role is a
@@ -153,7 +153,7 @@ def actionOf (gs : GroupState State) (signer : Key) (ev : Ev) :
 def step (gs : GroupState State) (signer : Key) (ev : Ev) :
     Option (GroupState State × Outcome StepError) :=
   let action := actionOf gs signer ev
-  Reactivegas.apply (Fixtures.names keys) toyAuth concrete Fixtures.skew
+  Reactivegas.written (Fixtures.names keys) toyAuth concrete Fixtures.skew
     Fixtures.hosted action.time gs action
 
 /-- What one action changes about the group, by key and in order. -/

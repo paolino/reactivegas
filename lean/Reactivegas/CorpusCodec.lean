@@ -5,8 +5,8 @@ import Reactivegas.Fixtures
 /-!
 # How the corpora spell a production step
 
-A corpus step is one signed payload given to `Reactivegas.apply` and what it
-leaves. The JSON instances for the payload, the action, the aggregate and the
+A corpus step is one signed payload of a writer who does not send what the rules
+refuse, and what it leaves. The JSON instances for the payload, the action, the aggregate and the
 membership change live here, beside the corpora that need them; an application
 payload is written as the event it encodes.
 
@@ -68,15 +68,16 @@ def corpusAction (keys : List KelGroups.Key) (gs : KelGroups.GroupState State)
     (signer : KelGroups.Key) (event : Payload) : KelGroups.Sovereign.Action :=
   Fixtures.actionOf (Fixtures.names keys) gs (identityOf keys signer) event
 
-/-- What the production step leaves for a signed payload of a corpus: the
-aggregate, whether it was recorded, and the changes it brought. The server's
+/-- What a signed payload of a corpus leaves: the aggregate, whether it was
+sent, and the changes it brought. The server's
 clock reads the action's own time, and every identity is hosted. -/
 def corpusStep (keys : List KelGroups.Key) (gs : KelGroups.GroupState State)
     (signer : KelGroups.Key) (event : Payload) :
     KelGroups.GroupState State × Bool × List KelGroups.BaseChange :=
   let action := corpusAction keys gs signer event
-  stepResult (Fixtures.names keys) probeAuth concrete Fixtures.skew
+  let result := stepResult (Fixtures.names keys) probeAuth concrete Fixtures.skew
     Fixtures.hosted action.time gs action
+  if result.2.1 then result else (gs, false, [])
 
 /-- A stored corpus step as the finite-history validator reads it: the action the
 signed payload makes on the state before it, and what was stored for it. -/
@@ -87,12 +88,12 @@ def corpusHistoryStep (keys : List KelGroups.Key)
   let action := corpusAction keys prior signer event
   { action, hosted := true, now := action.time, accepted, state, changes }
 
-/-- Whether a stored corpus step says of `Reactivegas.apply` what it does. The
-judge is the validator, which reads the production step itself and not
+/-- Whether a stored corpus step says of `Reactivegas.written` what it does. The
+judge is the validator, which reads that step itself and not
 `corpusStep`, the function the step was recorded with. -/
 def corpusJudge (keys : List KelGroups.Key)
     (prior : KelGroups.GroupState State) (step : HistoryStep) : Bool :=
-  (stepRefusal (Fixtures.names keys) probeAuth concrete Fixtures.skew 0 prior
+  (writerStepRefusal (Fixtures.names keys) probeAuth concrete Fixtures.skew 0 prior
     step).isNone
 
 /-! ## The spelling of a payload

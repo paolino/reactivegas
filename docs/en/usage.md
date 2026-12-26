@@ -37,6 +37,7 @@ stateDiagram-v2
     voting --> yes : enough admins say yes
     voting --> no : the admins say no
     no --> voting : an admin asks again
+    yes --> voting : an admin asks again, from the command line
     yes --> paid : the buyer pays
     collecting --> cancelled : the buyer cancels
     voting --> cancelled : the buyer cancels
@@ -50,6 +51,13 @@ Members can pledge until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor
 cancelling is possible. The exception is a purchase the admins have voted down: any
 admin can then close it, and every pledge is returned, waiting ones too.
+
+When the admins are asked again, the earlier answer stands until the new vote
+ends. Then the new answer replaces it. If the new question is dropped before
+that, because the admin who asked leaves or is removed, the earlier answer
+stays. A payment already made stays made. If a payment stopped
+half way and the admins then say no, the buyer can still finish it, and any admin
+can still cancel the purchase.
 
 ## With the web page
 
