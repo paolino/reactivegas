@@ -1494,6 +1494,48 @@ main = hspec $
             code `shouldBe` ExitFailure 1
             err `shouldSatisfy` ("cannot be read: it is from an older version" `isInfixOf`)
 
+        -- Everybody whose group was on a server that started again with no data
+        for_ [["group", "show"], ["money", "history"], ["group", "list"], ["new-key"]] $ \args ->
+            it ("says of " <> unwords args <> " that the server has no trace of the identity, not that its key was replaced") $
+                withServer $ \w -> withServer $ \other -> do
+                    _ <- start w "anna" []
+                    movedTo w "anna" (address other) $ do
+                        (_, out, err) <- command w "anna" args
+                        (out <> err) `shouldSatisfy` (noTrace `isInfixOf`)
+                        (out <> err) `shouldSatisfy` (not . ("was replaced" `isInfixOf`))
+
+        it "says of join that the server has no trace of the identity of who founded the group" $
+            withServer $ \w -> withServer $ \other -> do
+                _ <- start w "anna" []
+                group <- groupOf w "anna"
+                (code, _, err) <- command w "anna" ["join", "--server", address other, "--group", group]
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` (noTrace `isInfixOf`)
+                err `shouldSatisfy` (not . ("was replaced" `isInfixOf`))
+
+        it "does not call a saved identity old where the server has no trace of it" $
+            withServer $ \w -> withServer $ \other -> do
+                _ <- start w "anna" []
+                let file = folderOf w </> "anna.file"
+                done (typed w "anna" "a b c" ["identity", "save", file]) "Your identity is in"
+                (code, _, err) <- typed w "desk" "a b c" (["identity", "load", file] <> serverOf other)
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` (noTrace `isInfixOf`)
+                err `shouldSatisfy` (not . ("was replaced" `isInfixOf`))
+
+        it "does not say a key was replaced where the server only does not take it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            -- keys the server never saw for this identity
+            let file who = folderOf w </> who </> "identity.json"
+                secretsOf = T.takeWhile (/= ']') . snd . T.breakOn "\"secrets\":["
+            theirs <- secretsOf <$> T.readFile (file "bruno")
+            mine <- T.readFile (file "anna")
+            T.writeFile (file "anna") (T.replace (secretsOf mine) theirs mine)
+            (code, _, err) <- command w "anna" ["group", "show"]
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` ("The server does not take the key kept here" `isInfixOf`)
+            err `shouldSatisfy` (not . ("it was replaced" `isInfixOf`))
+
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             createDirectory (folderOf w </> "lost")
@@ -2833,6 +2875,10 @@ olderHome w who first group identity asked founding unsent = do
             , "group" .= (Nothing :: Maybe String)
             , "names" .= object []
             ]
+
+-- | What is said of an identity the server has no history of.
+noTrace :: String
+noTrace = "This server has no trace of your identity"
 
 withServer :: (World -> IO a) -> IO a
 withServer use =
