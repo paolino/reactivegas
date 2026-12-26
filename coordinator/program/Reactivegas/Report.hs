@@ -17,6 +17,7 @@ module Reactivegas.Report (
 ) where
 
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Address (addressText)
@@ -27,6 +28,7 @@ import KelGroups.Group (
     Proposal (..),
     Roster (..),
     ThresholdRule (..),
+    awaited,
     silentMembers,
     viewOf,
  )
@@ -41,10 +43,11 @@ import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
-what changed for the reader without them.
+what changed for the reader without them. In a group that has moved from this
+server nothing is approved any more.
 -}
-report :: Text -> (Text -> Text) -> Changes -> Seen -> [Text]
-report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
+report :: Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
+report reader name changes gone Seen{latest = g, money = m, time = now, notCounted} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -171,6 +174,18 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
                 Remove x | x `elem` members (groupRoster g) -> removal x
                 Revoke x | x `elem` admins (groupRoster g) -> revocation x
                 _ -> []
+            <> waitsFor p
+    -- whose approval it can still get, as the rules say; what takes effect
+    -- with time waits for nobody's
+    waitsFor p@Proposal{due}
+        | gone || isJust due = []
+        | otherwise = case awaited g p of
+            [] -> []
+            some
+                | reader `elem` some -> ["Waits for your approval" <> andOf (filter (/= reader) some) <> "."]
+                | otherwise -> ["Waits for the approval of " <> voters some <> "."]
+    andOf [] = ""
+    andOf some = " and that of " <> voters some
     -- what becomes of the money of whoever is removed
     removal x =
         accountOf x

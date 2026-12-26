@@ -1165,7 +1165,7 @@ inGroup folder h = \case
                 let self = identity (held (me a))
                     mine = changesOf self (latest seen) (walk (within seen))
                 mapM_ T.putStrLn $
-                    report self (called h) mine (within seen)
+                    report self (called h) mine (isJust (moved seen)) (within seen)
     List' -> listGroups folder h
     GoOn -> do
         (_, a) <- current h

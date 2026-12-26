@@ -342,6 +342,30 @@ main = hspec $
                 _ <- output w "bruno" ["join", "--server", other]
                 refuses w "bruno" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"] "wrongServerName"
 
+        it "says whose approval a proposal waits for" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla", "dora"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "make-admin", "carla"] "Proposed."
+            third <- proposalOf w "make carla an admin"
+            says w "anna" ["group", "show"] "Waits for the approval of bruno."
+            says w "bruno" ["group", "show"] "Waits for your approval."
+            says w "dora" ["group", "show"] "Waits for the approval of bruno."
+            says w "bruno" ["group", "approve", third] "Approved."
+            says w "anna" ["group", "make-admin", "dora"] "Proposed."
+            says w "anna" ["group", "show"] "Waits for the approval of carla, bruno."
+            says w "bruno" ["group", "show"] "Waits for your approval and that of carla."
+
+        it "waits for nobody's approval in a group that has moved" $ withServer $ \w -> withServer $ \other -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "remove", "carla"] "Proposed."
+            says w "anna" ["group", "move", address other] "Proposed."
+            proposal <- proposalOf w "move the group to"
+            says w "bruno" ["group", "approve", proposal] "has moved to"
+            shown <- output w "bruno" ["group", "show"]
+            shown `shouldSatisfy` ("remove carla" `isInfixOf`)
+            shown `shouldNotSatisfy` ("Waits for" `isInfixOf`)
+
         it "removes a member only with the approval of another admin" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
