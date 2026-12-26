@@ -8,7 +8,9 @@ License     : BSD-3-Clause
 
 A server signs how far a group goes ("KelGroups.Said"). A member keeps the
 last such answer that agreed with the group. When the same server later shows
-a group that has not what it had signed, the answer kept is the proof.
+a group that has not what it had signed, the answer kept is the proof. A server
+with another key, started from an older copy, signed nothing it does not show:
+the answer kept then proves only that the actions were there.
 -}
 module Reactivegas.ServerWord (
     Worth (..),
@@ -72,8 +74,10 @@ data Broken = Broken
     { signedAt :: Integer
     , signedCount :: Int
     -- ^ How many actions it said the group had
+    , byAnother :: Bool
+    -- ^ Whether the server that shows the group now is another, with its own key
     , proof :: Value
-    -- ^ For whoever has the group: they can check it without believing anybody
+    -- ^ For whoever has the group: they need not believe anybody
     }
     deriving stock (Eq, Show)
 
@@ -83,13 +87,18 @@ broken group before now actions = do
     said <- before
     answer@Last{count, at} <- holds said
     guard (contradicts group digests answer)
+    let byAnother = maybe False (\it -> saidKey it /= saidKey said) (now >>= \it -> it <$ holds it)
+        what
+            | byAnother = "a server signed that this group had an action, and another server, with another key, shows the group without it" :: Text
+            | otherwise = "a server signed that this group had an action which it no longer shows"
     pure
         Broken
             { signedAt = at
             , signedCount = count
+            , byAnother
             , proof =
                 object
-                    [ "proof" .= ("a server signed that this group had an action which it no longer shows" :: Text)
+                    [ "proof" .= what
                     , "group" .= group
                     , "signedBefore" .= signedValue said
                     , "signedNow" .= fmap signedValue now

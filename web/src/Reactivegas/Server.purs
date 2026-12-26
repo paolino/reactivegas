@@ -179,9 +179,11 @@ type Tip = { head :: String, movedTo :: Maybe String }
 tip :: Actor -> Aff (Either Trouble Tip)
 tip actor = get parsed actor ("/groups/" <> actor.entry.group)
 
--- | The server did not answer, or failed: nothing is known of the group.
+-- | The server did not answer, or failed, or what stands before it says that
+-- | nothing is there: the server's own refusals have a name. Nothing is known of
+-- | the group.
 unreachable :: Trouble -> Boolean
-unreachable t = t.error == "noAnswer" || String.take 7 t.error == "status5"
+unreachable t = t.error == "noAnswer" || t.error == "status404" || String.take 7 t.error == "status5"
 
 -- | What a look at the group in view finds. `Otherwise` is all that needs the
 -- | group to be read from the start: let in, no longer in, other keys.
@@ -257,6 +259,10 @@ read before saidBefore actor signed =
                 seen <- Memory.remembered group
                 when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
               copied <- Kept.keep group copy
+              pure (Right found { loaded = found.loaded { copied = copied } })
+            -- what is missing now may still be in the copy, which stays as it is
+            Right found -> do
+              copied <- isJust <$> Kept.kept group
               pure (Right found { loaded = found.loaded { copied = copied } })
             _ -> pure answer
 
@@ -347,8 +353,25 @@ send secrets entry loaded against payload = go 5 [] loaded
             Left { error: "notAMember" }, _ -> map (map Right) (gone made.signed sent)
             Right _, Left t | t.error /= "noAnswer" -> pure (Left t)
             Left _, Left t | not (unreachable t) -> pure (Left t)
+            Right _, Right receipt -> either (const (Left notThere)) (Right <<< Left) <$> withheld receipt
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
+  -- The server took the action and shows a group without it. If it signed that
+  -- it had it, that is remembered, as if the action had been seen
+  withheld receipt = case parsed receipt :: Either Trouble { head :: String, said :: Json } of
+    Left t -> pure (Left t)
+    Right { head, said } -> do
+      now <- liftEffect Browser.now
+      before <- liftEffect (Memory.remembered entry.group)
+      let withIt = Array.snoc before (Tuple head now)
+      signIn secrets entry >>>= (\a -> read withIt (Just said) a "") >>= case _ of
+        Right { loaded: l } | Just { signed: Just _ } <- l.view.missing -> do
+          liftEffect do
+            Memory.keep entry.group [ Tuple head now ]
+            Memory.keepSaid entry.group said
+          pure (Right (Found _.lost.withheld l))
+        Right _ -> pure (Left notThere)
+        Left t -> pure (Left t)
   -- Nothing is signed on a group that lost actions until the person goes on
   lost l
     | l.own = Just _.kept.nothingSigned

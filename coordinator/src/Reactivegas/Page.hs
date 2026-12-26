@@ -517,7 +517,7 @@ parse = withObject "question" $ \o -> do
         object
             [ "since" .= missingSince
             , "count" .= missingCount
-            , "signed" .= fmap (\Broken{signedAt, signedCount, proof} -> object ["at" .= signedAt, "count" .= signedCount, "proof" .= proof]) proven
+            , "signed" .= fmap (\Broken{signedAt, signedCount, byAnother, proof} -> object ["at" .= signedAt, "count" .= signedCount, "byAnother" .= byAnother, "proof" .= proof]) proven
             ]
     -- What cannot be read is as if it had not been signed
     saidOf o name = fmap (\(Signed s) -> s) . (>>= parseMaybe parseJSON) <$> (o .:? name :: Parser (Maybe Value))

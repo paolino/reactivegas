@@ -542,6 +542,8 @@ type Words =
       , acceptKey :: String -> String
       , unsigned :: String
       , hadSigned :: Int -> String -> String
+      , anotherHadSigned :: Int -> String -> String
+      , saveSigned :: String
       , saveProof :: String
       , proofSaved :: String
       , keyNotKnown :: String -> String
@@ -564,10 +566,16 @@ type Words =
       , cannot :: String
       , notThere :: String
       , held :: String -> String
+      , notYet :: String
+      , hasMissing :: String
+      , lastOne :: String
+      , removeAnyway :: String
+      , leaveIt :: String
       }
   , lost ::
       { title :: String
       , missing :: Int -> String -> String
+      , withheld :: String
       , who :: String
       , nothing :: String
       , goOn :: String

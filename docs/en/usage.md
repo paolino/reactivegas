@@ -743,9 +743,14 @@ Your browser keeps such a copy by itself, and renews it every time you read the
 group. It keeps the page as well. If the server does not answer, open the same
 address in that browser: under **The server does not answer** you see the group as
 you last read it, and **Save the group to a file** gives you the same file as the
-download. Nothing can be signed until a server answers. In **You**, under **The copy
+download. The same button is there when the server answers but has no trace of the
+group. Nothing can be signed until a server answers. In **You**, under **The copy
 of the group**, press **Remove it from this browser** if the computer is not yours: no
 copy is kept there until you ask for one again.
+
+A browser may throw away what a page keeps, for example when the disk is full or, in
+Safari, when you have not opened the page for a week. So an admin does well to
+download the group to a file now and then.
 
 ### Move it
 
@@ -867,7 +872,19 @@ What is missing is not part of the group: if it is still wanted, sign it again.
 If the server had signed that the group had those actions, that signature is the
 proof that it lost them or hides them. In the page press **Save the proof**; the
 command line writes it by itself to a file in its folder and says where. Give it to
-the other members: it has what the server signed then and what it shows now.
+the other members: it has what the server signed then and what it shows now. It is
+the same when the server signs that it recorded what you have just signed, and then
+shows the group without it.
+
+A server with another key signed nothing of what is missing: somebody may have
+started the group there from an older copy, because the first server was lost. The
+page and the command say so, and **Save what the other signed** keeps the word of the
+first server, which proves that the actions were there.
+
+Your browser may still [have the group with those actions](#take-a-copy-of-the-whole-group).
+The page then says so: press **Save the group to a file** before you go on, and
+give the file to whoever runs the server. After **Go on without them** the copy in
+the browser follows the server.
 
 - Reading a group for the first time, or from a new browser or computer, you
   cannot know that something is missing, and nothing is said.

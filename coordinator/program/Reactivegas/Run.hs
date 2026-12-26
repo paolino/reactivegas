@@ -1031,7 +1031,7 @@ look a =
 file for whoever wants to check it.
 -}
 keepProof :: FilePath -> Text -> Broken -> IO ()
-keepProof folder g Broken{signedAt, signedCount, proof} = do
+keepProof folder g Broken{signedAt, signedCount, byAnother, proof} = do
     let file = folder </> T.unpack ("proof-" <> T.take 10 g <> "-" <> T.pack (show signedAt) <> ".json")
     there <- doesFileExist file
     unless there $ writeWhole file (encode proof)
@@ -1039,9 +1039,13 @@ keepProof folder g Broken{signedAt, signedCount, proof} = do
     T.hPutStrLn stderr $
         "On "
             <> day signedAt
-            <> " the server had signed that the group had "
+            <> (if byAnother then " another server" else " the server")
+            <> " had signed that the group had "
             <> (if signedCount == 1 then "1 action" else T.pack (show signedCount) <> " actions")
-            <> ", and now it shows a group without the last of them. The proof, for whoever has the group, is in "
+            <> ( if byAnother
+                    then ". This one has another key, and shows the group without the last of them: it may have been started from an older copy. What the other signed is in "
+                    else ", and now it shows a group without the last of them. The proof, for whoever has the group, is in "
+               )
             <> T.pack file
 
 -- | What there is to say of the signature of the server, if anything.

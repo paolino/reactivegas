@@ -73,6 +73,7 @@ blank =
   , signed: Nothing
   , unanswered: false
   , held: Nothing
+  , removingCopy: false
   , looks: 0
   , heard: 0
   , part: Purchases
@@ -194,7 +195,7 @@ act = case _ of
     look
   CloseGroup -> working do
     liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
-    H.modify_ \s -> s { group = Nothing, loaded = Nothing, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+    H.modify_ \s -> s { group = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
     look
   -- What was on show when it was said, not what has come since
   GoOn -> H.gets _.loaded >>= traverse_ \l -> do
@@ -209,14 +210,18 @@ act = case _ of
       liftEffect (Browser.saveFile ("reactivegas-proof-" <> String.take 10 l.group <> ".json") (stringify proof))
     say _.server.proofSaved
   Refresh -> readAgain
-  SaveCopy -> H.gets _.group >>= traverse_ \group -> liftAff (Kept.kept group) >>= case _ of
-    Nothing -> complain _.kept.notThere
-    Just there -> do
-      liftEffect (Browser.saveFile ("reactivegas-group-" <> String.take 10 group <> ".json") (Kept.file group there.histories))
-      say _.kept.saved
+  SaveCopy -> H.gets _.group >>= traverse_ \group -> do
+    copy <- liftAff (Kept.kept group)
+    shown <- H.gets (map _.histories <<< _.loaded)
+    case Kept.fuller copy shown of
+      Nothing -> complain _.kept.notThere
+      Just histories -> do
+        liftEffect (Browser.saveFile ("reactivegas-group-" <> String.take 10 group <> ".json") (Kept.file group histories))
+        say _.kept.saved
+  AskRemoveCopy asked -> H.modify_ _ { removingCopy = asked }
   RemoveCopy -> H.gets _.group >>= traverse_ \group -> do
     liftAff (Kept.refuse group)
-    H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false }, held = Nothing }
+    H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false }, held = Nothing, removingCopy = false }
     say _.kept.removed
   AllowCopy -> do
     H.gets _.group >>= traverse_ (liftEffect <<< Kept.allow)
@@ -629,7 +634,7 @@ groupView st g = case st.untaken, st.loaded of
     -- the server has no trace of this identity, and no more than that is known:
     -- the request comes first
     [ card st.words.moved.notHereTitle
-        ((if Array.null again then [] else [ note st.words.moved.notHereWaiting ] <> again) <> [ note st.words.moved.notHere ] <> known <> about)
+        ((if Array.null again then [] else [ note st.words.moved.notHereWaiting ] <> again) <> [ note st.words.moved.notHere ] <> known <> heldHere st <> about)
     , startCard st
     ]
   Just "olderKey", Nothing ->
@@ -681,13 +686,7 @@ outsideCard st entry =
     Nothing -> card w.account.outside
       ( [ note w.groups.notAdded ]
           <> maybe [] (\t -> [ note (w.lost.before (Past.onDay w.code t)) ]) st.readBefore
-          <> maybe []
-            ( \t ->
-                [ note (w.kept.held (Past.onDay w.code t))
-                , row [ button st SaveCopy w.kept.save, button st RemoveCopy w.kept.remove ]
-                ]
-            )
-            st.held
+          <> heldHere st
           <>
             [ HH.code_ [ HH.text entry.identity ]
             -- who founded it has no request to send
@@ -974,25 +973,38 @@ groupPage kept reader l =
   stalled = HH.p [ cls "trouble" ]
     [ HH.text w.account.stalled ]
 
-  ownCard = card w.kept.title
+  -- a slow server is not said to be gone while it is still being asked
+  ownCard = card (if st.busy then w.kept.notYet else w.kept.title)
     [ note (w.kept.shown (Past.onDay w.code l.read))
     , note w.kept.goesOn
     , row [ strong st Refresh w.group.readAgain, button st SaveCopy w.kept.save ]
     ]
 
+  -- the only place that still has the group, or some of it, is not emptied with
+  -- one press
+  last = l.own || isJust v.missing
   copyCard = card w.kept.cardTitle
-    if l.copied then
-      [ note w.kept.here, row [ button st RemoveCopy w.kept.remove ] ]
+    if l.copied && last && st.removingCopy then
+      [ note w.kept.lastOne
+      , row [ button st SaveCopy w.kept.save, danger st RemoveCopy w.kept.removeAnyway, button st (AskRemoveCopy false) w.kept.leaveIt ]
+      ]
+    else if l.copied then
+      [ note w.kept.here, row [ button st (if last then AskRemoveCopy true else RemoveCopy) w.kept.remove ] ]
     else
       [ note w.kept.none, row [ button st AllowCopy w.kept.allow ] ]
 
   lostCard gone = card w.lost.title
     ( [ note (w.lost.missing gone.count (Past.onDay w.code gone.since)) ]
-        <> maybe [] (\s -> [ note (w.server.hadSigned s.count (Past.onDay w.code s.at)) ]) gone.signed
+        <> maybe [] (\s -> [ note ((if s.byAnother then w.server.anotherHadSigned else w.server.hadSigned) s.count (Past.onDay w.code s.at)) ]) gone.signed
+        <> (if l.copied then [ note w.kept.hasMissing ] else [])
         <>
           [ note w.lost.who
           , note w.lost.nothing
-          , row (maybe [] (\s -> [ button st (SaveProof s.proof) w.server.saveProof ]) gone.signed <> [ strong st GoOn w.lost.goOn ])
+          , row
+              ( maybe [] (\s -> [ button st (SaveProof s.proof) (if s.byAnother then w.server.saveSigned else w.server.saveProof) ]) gone.signed
+                  <> (if l.copied then [ button st SaveCopy w.kept.save ] else [])
+                  <> [ strong st GoOn w.lost.goOn ]
+              )
           ]
     )
 
@@ -1109,6 +1121,21 @@ groupPage kept reader l =
 
 -- | The group on show is kept in this browser, unless the member wants none.
 keepCopy :: forall o m. MonadAff m => Handler o m
-keepCopy = H.gets _.loaded >>= traverse_ \l -> unless l.own do
+keepCopy = H.gets _.loaded >>= traverse_ \l -> unless (isJust l.view.missing) do
   copied <- liftAff (Kept.keep l.group { read: l.read, head: l.head, movedTo: fromMaybe "" l.view.movedTo, histories: l.histories })
   H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied } }
+
+-- | The copy of a group whose server does not show it, or not to this member:
+-- | often the last there is, so it is removed only after asking.
+heldHere :: forall m. State -> Array (Html m)
+heldHere st = st.held # maybe [] \t ->
+  if st.removingCopy then
+    [ note w.lastOne
+    , row [ button st SaveCopy w.save, danger st RemoveCopy w.removeAnyway, button st (AskRemoveCopy false) w.leaveIt ]
+    ]
+  else
+    [ note (w.held (Past.onDay st.words.code t))
+    , row [ button st SaveCopy w.save, button st (AskRemoveCopy true) w.remove ]
+    ]
+  where
+  w = st.words.kept

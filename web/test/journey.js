@@ -362,6 +362,20 @@ async (page, people, T) => {
   await anna.p.unroute("**/groups/*", unsigned);
   await again(anna);
   check((await card(anna, T.server.title).count()) === 0, "a server that signs is said not to");
+  // a server that takes an action, signs that it has it and shows the group
+  // without it: that is said, and its word is kept as the proof
+  await anna.p.route(readingGroup, keeping);
+  await again(anna);
+  await anna.p.unroute(readingGroup, keeping);
+  await anna.p.route(readingGroup, restored);
+  await record();
+  await refused(anna, T.lost.withheld);
+  await missingCard.getByRole("button", { name: T.server.saveProof, exact: true }).waitFor();
+  await again(anna);
+  await missingCard.getByRole("button", { name: T.server.saveProof, exact: true }).waitFor();
+  await anna.p.unroute(readingGroup, restored);
+  await again(anna);
+  check((await missingCard.count()) === 0, "an action that is there is said to be missing");
   // who is no longer let in, and had read the group, is told of both ways
   const before = T.lost.before("\u0000").split("\u0000")[0];
   await again(bruno);

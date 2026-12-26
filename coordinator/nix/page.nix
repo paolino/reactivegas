@@ -63,4 +63,7 @@ pkgs.runCommand "reactivegas-page"
     cp -r ${web}/static/* ${rules}/rules.wasm $out/
     # what to tell an AI that reads a price list is the skill, without its heading
     awk 'f>=2{if(n++||$0!="")print} /^---$/{f++}' ${offerSkill} > $out/offer-for-ai.txt
+    # the page names the files it goes with: a browser keeps those of one release
+    substituteInPlace $out/index.html --replace-fail unreleased \
+      "$(cd $out && find . -type f | sort | xargs sha256sum | sha256sum | cut -c1-20)"
   ''

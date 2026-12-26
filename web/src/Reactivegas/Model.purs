@@ -293,7 +293,7 @@ type View =
 -- | Actions seen before that a group no longer holds.
 -- | With what the server had signed of them: when, of how many actions in all,
 -- | and the proof of it.
-type Lost = { since :: Number, count :: Int, signed :: Maybe { at :: Number, count :: Int, proof :: Json } }
+type Lost = { since :: Number, count :: Int, signed :: Maybe { at :: Number, count :: Int, byAnother :: Boolean, proof :: Json } }
 
 -- | A member's own secrets, kept in this browser only.
 type Identity = { identity :: String, secrets :: Array String }

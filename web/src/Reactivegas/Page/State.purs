@@ -103,6 +103,7 @@ type State =
   -- | When this browser last read the group that no longer lets one in, if it
   -- | keeps a copy
   , held :: Maybe Number
+  , removingCopy :: Boolean
   -- | How many looks for news have begun, and the last of them that had begun
   -- | when the server was last heard: one that gives up later says nothing
   , looks :: Int
@@ -245,6 +246,7 @@ data Action
   | NewKey
   -- | Save to a file the copy this browser keeps, take it away, keep one again
   | SaveCopy
+  | AskRemoveCopy Boolean
   | RemoveCopy
   | AllowCopy
   | DownloadGroup
@@ -535,7 +537,7 @@ chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
   -- whom to be recognised by was chosen for the group left
-  H.modify_ \s -> s { group = Just id, loaded = Nothing, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -589,7 +591,8 @@ refresh = do
               held <- liftAff (Kept.kept entry.group)
               H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
         Left t -> do
-          H.modify_ _ { untaken = untakenBy t }
+          held <- liftAff (Kept.kept entry.group)
+          H.modify_ _ { untaken = untakenBy t, held = map _.read held }
           unread entry t
 
 -- | The group could not be read. If its server does not answer, it is shown as
@@ -680,7 +683,8 @@ arrived = do
               _ <- reload
               H.modify_ _ { loaded = Nothing, outside = true }
         Left t -> do
-          H.modify_ _ { loaded = Nothing, untaken = untakenBy t }
+          held <- liftAff (Kept.kept here.group)
+          H.modify_ _ { loaded = Nothing, untaken = untakenBy t, held = map _.read held }
           unless (t.error == Server.wrongKeys.error) (failed t)
 
 untakenBy :: Trouble -> Maybe String

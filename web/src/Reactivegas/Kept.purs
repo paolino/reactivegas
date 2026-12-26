@@ -9,13 +9,17 @@ module Reactivegas.Kept
   , refuse
   , allow
   , file
+  , fuller
   ) where
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, stringify)
 import Data.Argonaut.Encode (encodeJson)
+import Data.Array as Array
 import Data.Either (Either(..))
+import Data.Foldable (sum)
 import Data.Maybe (Maybe(..), isJust)
 import Effect (Effect)
 import Effect.Aff (Aff, makeAff, nonCanceler)
@@ -34,12 +38,13 @@ foreign import dropImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 waitFor :: forall a. ((a -> Effect Unit) -> Effect Unit) -> Aff a
 waitFor go = makeAff \done -> go (done <<< Right) $> nonCanceler
 
--- | Whether the copy is there now: not where the member wants none, nor where
--- | the browser stores nothing.
+-- | Whether a copy is there now: not where the member wants none, nor where the
+-- | browser stores nothing. A full disk leaves the one of before.
 keep :: String -> Copy -> Aff Boolean
 keep group copy = do
   unwanted <- isJust <$> liftEffect (Browser.load (refused group))
-  if unwanted then pure false else waitFor (putImpl group copy)
+  if unwanted then pure false
+  else waitFor (putImpl group copy) >>= if _ then pure true else isJust <$> kept group
 
 kept :: String -> Aff (Maybe Copy)
 kept group = waitFor (getImpl Nothing Just group)
@@ -56,6 +61,14 @@ allow group = Browser.remove (refused group)
 
 refused :: String -> String
 refused group = "no-copy:" <> group
+
+-- | The histories to save: those of the copy, unless what is on show has more.
+fuller :: Maybe Copy -> Maybe (Object (Array Json)) -> Maybe (Object (Array Json))
+fuller copy shown = case _.histories <$> copy, shown of
+  Just a, Just b -> Just (if size a >= size b then a else b)
+  a, b -> a <|> b
+  where
+  size = sum <<< map Array.length
 
 -- | The file that `group download` writes, and that a server starts a group from.
 file :: String -> Object (Array Json) -> String

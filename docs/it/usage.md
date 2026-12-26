@@ -761,10 +761,15 @@ dato agli altri. È quello da conservare nel caso il server vada perso, insieme 
 Il tuo browser tiene da solo una copia così, e la rinnova ogni volta che leggi il
 gruppo. Tiene anche la pagina. Se il server non risponde, apri lo stesso indirizzo in
 quel browser: sotto **Il server non risponde** vedi il gruppo come l'hai letto l'ultima
-volta, e **Salva il gruppo in un file** ti dà lo stesso file. Non si può firmare nulla
+volta, e **Salva il gruppo in un file** ti dà lo stesso file. Lo stesso pulsante c'è
+quando il server risponde ma del gruppo non ha traccia. Non si può firmare nulla
 finché un server non risponde. In **Tu**, sotto **La copia del gruppo**, premi **Toglila
 da questo browser** se il computer non è tuo: lì non resta nessuna copia finché non la
 chiedi di nuovo.
+
+Un browser può buttare via quello che una pagina conserva, per esempio se il disco è
+pieno o, in Safari, se non apri la pagina per una settimana. Perciò è bene che un
+responsabile scarichi ogni tanto il gruppo in un file.
 
 ### Spostarlo
 
@@ -887,7 +892,19 @@ Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo.
 Se il server aveva firmato che il gruppo aveva quelle azioni, quella firma è la prova
 che le ha perse o le nasconde. Nella pagina premi **Salva la prova**; la riga di
 comando la scrive da sola in un file nella sua cartella, e dice dove. Dalla agli altri
-membri: ha quello che il server aveva firmato allora e quello che mostra adesso.
+membri: ha quello che il server aveva firmato allora e quello che mostra adesso. È lo
+stesso quando il server firma di aver registrato quello che hai appena firmato, e poi
+mostra il gruppo senza.
+
+Un server con un'altra chiave non ha firmato nulla di quello che manca: qualcuno può
+aver fatto ripartire il gruppo lì da una copia più vecchia, perché il primo server è
+andato perso. La pagina e il comando lo dicono, e **Salva quello che l'altro ha
+firmato** conserva la parola del primo server, che prova che le azioni c'erano.
+
+Il tuo browser può avere ancora
+[il gruppo con quelle azioni](#prendere-una-copia-di-tutto-il-gruppo). Allora la pagina lo
+dice: premi **Salva il gruppo in un file** prima di proseguire, e dai il file a chi
+gestisce il server. Dopo **Prosegui senza** la copia nel browser segue il server.
 
 - Se leggi un gruppo per la prima volta, o da un browser o un computer nuovo, non
   puoi sapere che manca qualcosa, e non viene detto nulla.

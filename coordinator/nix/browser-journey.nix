@@ -85,8 +85,9 @@ let
       const url = "http://127.0.0.1:" + port + "/";
       let server;
       const start = async () => {
+        fs.mkdirSync(folder + "/" + name, { recursive: true });
         server = require("child_process").spawn(program,
-          ["serve", "--port", String(port), "--data", folder + "/" + name + ".db"], { stdio: "ignore" });
+          ["serve", "--port", String(port), "--data", folder + "/" + name + "/group.db"], { stdio: "ignore" });
         server.unref();
         for (let tries = 0; ; tries++) {
           try {
@@ -97,15 +98,39 @@ let
           }
         }
       };
+      const stop = () => new Promise((done) => server.once("exit", done).kill("SIGKILL"));
       process.on("exit", () => server.kill("SIGKILL"));
       await start();
       return {
         url,
         start,
-        stop: () => new Promise((done) => server.once("exit", done).kill("SIGKILL")),
+        stop,
         // it takes every request, and answers none until it goes on
         freeze: () => server.kill("SIGSTOP"),
         goOn: () => server.kill("SIGCONT"),
+        // while it is stopped, what stands before it answers in its place
+        instead: (status) => new Promise((done) => {
+          const other = require("http").createServer((asked, answer) => {
+            answer.writeHead(status, { "content-type": "text/plain" }).end("nothing here");
+          }).listen(port, "127.0.0.1", () => done(() => new Promise((gone) => {
+            other.close(gone);
+            other.closeAllConnections();
+          })));
+        }),
+        // while it is stopped: put its files aside under a name, put them back,
+        // have none, or have another server started from the file of the group
+        aside: (as) => fs.cpSync(folder + "/" + name, folder + "/" + name + "-" + as, { recursive: true }),
+        back: (as) => {
+          fs.rmSync(folder + "/" + name, { recursive: true });
+          fs.cpSync(folder + "/" + name + "-" + as, folder + "/" + name, { recursive: true });
+        },
+        empty: () => fs.rmSync(folder + "/" + name, { recursive: true }),
+        another: async (copy) => {
+          fs.rmSync(folder + "/" + name, { recursive: true });
+          await start();
+          fs.writeFileSync(folder + "/" + name + "/copy.json", JSON.stringify(copy));
+          execFileSync(program, ["recover", folder + "/" + name + "/copy.json", "--data", folder + "/" + name + "/group.db", "--server", url]);
+        },
       };
     };
     const cli = (who, ...args) =>

@@ -166,7 +166,9 @@ flowchart TB
 The line cannot stop a server from refusing an action, or from hiding one it
 never signed for: a refusal leaves nothing signed. What it does is make a loss
 provable to anybody who has the group: the line was signed with the key in the
-group's own history.
+group's own history. The answer to an action just sent carries such a line too, so
+an action taken and then not shown is provable as well. A server that shows less
+and has another key is not accused: it may have been started from an older copy.
 
 ## One action
 

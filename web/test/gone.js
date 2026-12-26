@@ -29,12 +29,16 @@ async (page, server, people, T) => {
   const inOrder = ({ copy, group, kels }) => JSON.stringify({ copy, group, kels: kels.map((kel) => JSON.stringify(kel)).sort() });
 
   const anna = await person("anna"), bruno = await person("bruno");
+  const deposit = async (amount) => {
+    await again(anna);
+    await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+    await anna.p.locator("input[name=cash]").fill(amount);
+    await press(anna, T.cash.title, T.cash.deposit);
+    await said(anna, T.done.deposited);
+  };
   await create(anna);
   await join(anna, bruno);
-  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
-  await anna.p.locator("input[name=cash]").fill("30");
-  await press(anna, T.cash.title, T.cash.deposit);
-  await said(anna, T.done.deposited);
+  await deposit("30");
   await again(bruno);
   check((await settled(bruno)) === 9, "the page is not kept whole");
   await card(bruno, T.kept.cardTitle).getByText(T.kept.here).waitFor();
@@ -53,6 +57,23 @@ async (page, server, people, T) => {
   const saved = await saves(bruno, T.kept.title, T.kept.save);
   await said(bruno, T.kept.saved);
   check(inOrder(saved) === inOrder(given), "the file is not the group the server gave");
+  // what stands before it says that nothing is there: it is the same
+  const there = await server.instead(404);
+  await again(bruno);
+  await own.getByText(T.kept.goesOn).waitFor();
+  await card(bruno, T.account.title).getByText(T.amount(3000)).first().waitFor();
+  await there();
+  // the last copy is not removed with one press, and can be put back from what
+  // is on show
+  await press(bruno, T.kept.cardTitle, T.kept.remove);
+  await card(bruno, T.kept.cardTitle).getByText(T.kept.lastOne).waitFor();
+  await press(bruno, T.kept.cardTitle, T.kept.leaveIt);
+  await press(bruno, T.kept.cardTitle, T.kept.remove);
+  await press(bruno, T.kept.cardTitle, T.kept.removeAnyway);
+  await said(bruno, T.kept.removed);
+  check(inOrder(await saves(bruno, T.kept.title, T.kept.save)) === inOrder(given), "the group on show cannot be saved");
+  await press(bruno, T.kept.cardTitle, T.kept.allow);
+  await said(bruno, T.kept.keptNow);
   // asked again, it still does not answer
   await press(bruno, T.kept.title, T.group.readAgain);
   await own.waitFor();
@@ -62,13 +83,47 @@ async (page, server, people, T) => {
   server.freeze();
   const began = Date.now();
   await bruno.p.reload({ timeout: 25000 });
-  await own.waitFor({ timeout: 25000 });
+  const late = card(bruno, T.kept.notYet);
+  await late.waitFor({ timeout: 25000 });
   check(Date.now() - began < 22000, "a server that hangs is waited for again and again: " + (Date.now() - began) + " ms");
   server.goOn();
 
   // It is back: the group is read from it, and can be signed on
   await again(bruno);
-  await own.waitFor({ state: "detached" });
+  check((await own.count()) + (await late.count()) === 0, "a server that answers is said not to");
+  await card(bruno, T.supply.askFor).waitFor();
+
+  // Another server, started from a copy one action old: it is not said to have
+  // lost it, and this browser has it, until its copy follows the server
+  await deposit("7");
+  await again(bruno);
+  const whole = await saves(bruno, T.group.title, T.moved.download);
+  await server.stop();
+  server.aside("whole");
+  await server.another(given);
+  await again(bruno);
+  const missing = card(bruno, T.lost.title);
+  await missing.getByText(T.kept.hasMissing).waitFor();
+  const [accused, excused] = [T.server.hadSigned, T.server.anotherHadSigned].map((f) => f(4)("").split("4")[1]);
+  check((await missing.getByText(excused).count()) === 1 && (await missing.getByText(accused).count()) === 0, "a server that lost nothing is accused");
+  check(inOrder(await saves(bruno, T.lost.title, T.kept.save)) === inOrder(whole), "the copy lost what the server has not");
+  await press(bruno, T.kept.cardTitle, T.kept.remove);
+  await press(bruno, T.kept.cardTitle, T.kept.leaveIt);
+  await press(bruno, T.lost.title, T.lost.goOn);
+  await said(bruno, T.lost.wentOn);
+
+  // The server was started with nothing: this browser has the group
+  await server.stop();
+  server.empty();
+  await server.start();
+  await again(bruno);
+  const nowhere = T.moved.notHereTitle;
+  await card(bruno, nowhere).waitFor();
+  check(inOrder(await saves(bruno, nowhere, T.kept.save)) === inOrder(given), "the group is not saved where the server has nothing");
+  await server.stop();
+  server.back("whole");
+  await server.start();
+  await again(bruno);
   await card(bruno, T.supply.askFor).waitFor();
 
   // Who wants no copy here has none, also after the group is read again
@@ -94,8 +149,9 @@ async (page, server, people, T) => {
   await card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true }).click();
   await said(anna, T.done.approved);
   await again(bruno);
-  check(inOrder(await saves(bruno, T.account.outside, T.kept.save)) === inOrder(given), "who is out has another group");
+  check(inOrder(await saves(bruno, T.account.outside, T.kept.save)) === inOrder(whole), "who is out has another group");
   await press(bruno, T.account.outside, T.kept.remove);
+  await press(bruno, T.account.outside, T.kept.removeAnyway);
   await said(bruno, T.kept.removed);
   check((await card(bruno, T.account.outside).getByRole("button", { name: T.kept.save }).count()) === 0, "it is still there");
 

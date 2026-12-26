@@ -112,6 +112,12 @@ spec = describe "a group read by its members" $ do
             said (broken group (Just here) (Just here) actions) `shouldBe` Nothing
             said (broken group (Just here) Nothing (actions <> [("another", 9100)])) `shouldBe` Nothing
             said (broken group Nothing (Just here) fewer) `shouldBe` Nothing
+        it "accuses only the server that signed it, by its key" $ do
+            let fewer = init actions
+                another = (\Broken{byAnother} -> byAnother) <$> broken group (Just here) (Just (signs anotherServer 9000 (n - 1, fst (last fewer)))) fewer
+            another `shouldBe` Just True
+            ((\Broken{byAnother} -> byAnother) <$> broken group (Just here) (Just here) fewer) `shouldBe` Just False
+            ((\Broken{byAnother} -> byAnother) <$> broken group (Just here) Nothing fewer) `shouldBe` Just False
 
     it "meets a group made with an earlier trial version with one sentence" $ do
         let old = Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
