@@ -63,6 +63,7 @@
       page = import ./nix/page.nix {
         inherit pkgs rules;
         web = ../web;
+        offerSkill = ../skills/reactivegas-offer/SKILL.md;
       };
       journeys = {
         inherit pkgs;
@@ -86,6 +87,7 @@
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;
+        supply = ../web/test/supply.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         locked = ../web/test/locked.js;

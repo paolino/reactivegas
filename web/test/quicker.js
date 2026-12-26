@@ -9,7 +9,7 @@
 async (page, past, people, T, E) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close, byHand } =
+  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close, byHand, propose: putOnTheList } =
     people(page.context().browser(), url, T, problems);
   const must = async (what, look) => {
     try {
@@ -45,6 +45,7 @@ async (page, past, people, T, E) => {
   const q = "quicker-q-" + T.code;
   past(q, "join", "--server", url);
   const hushed = last(past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
+  past(q, "producer", "propose", "Cascina", "Cheese and jam");
   const dan = await person("dan");
   await ask(dan, `${url}#group=${hushed}`);
   past(q, "group", "add", dan.id, "--yes");
@@ -52,6 +53,7 @@ async (page, past, people, T, E) => {
   const r = "quicker-r-" + T.code;
   past(r, "join", "--server", url);
   const made = past(r, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
+  past(r, "producer", "propose", "Cascina", "Cheese and jam");
   const half = last(made);
   await must("the command line does not say an election would never take effect", async () =>
     check(made.includes(E.settings.electionNever.split(": ")[0]), "it says: " + made.replace(/\n/g, " | ")));
@@ -95,6 +97,7 @@ async (page, past, people, T, E) => {
   await anna.p.locator("input[name=wait]").fill("3");
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await card(anna, T.group.title).waitFor();
+  await putOnTheList(anna, "Cascina");
   anna.id = await anna.p.locator("code.mine").innerText();
   const home = anna.p.url();
   await join(anna, bruno, elena, carla);
