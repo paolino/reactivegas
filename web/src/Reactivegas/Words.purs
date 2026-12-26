@@ -570,6 +570,7 @@ type Words =
       , notPaid :: String -> String
       , purchaseClosed :: String
       , cannotPay :: String
+      , ordersChanged :: String
       , identifierNeeded :: String
       , copyNeedsKey :: String
       , copyWithoutKey :: String

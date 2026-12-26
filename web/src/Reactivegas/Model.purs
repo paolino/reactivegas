@@ -16,6 +16,8 @@ module Reactivegas.Model
   , at
   , called
   , seenBy
+  , Settled
+  , settled
   , uneven
   , groupCalled
   , learned
@@ -365,15 +367,17 @@ learned group v names = Array.foldl learn names
   shown c = case c.name of
     Just name
       | c.more == 0 -> name
-      | otherwise -> name <> " (" <> some [ 6, 14 ] (c.more - 1) <> ")"
-    Nothing -> some [ 10, 14, 20 ] c.more
+      | otherwise -> name <> " (" <> some [ 6, 14 ] (c.more - 1) <> ")" <> again
+    Nothing -> some [ 10, 14, 20 ] c.more <> again
     where
     some lengths n = maybe c.member (\l -> String.take l c.member) (Array.index lengths n)
+    -- the whole identifier, and the reader calls somebody else just so
+    again = if c.more > 3 then " " <> show (c.more - 2) else ""
   apart cs =
     if Array.any alike cs then apart (map (\c -> if alike c then c { more = c.more + 1 } else c) cs) else cs
     where
     seen = Object.fromFoldableWith (+) (map (\t -> Tuple t 1) (fixed <> map (plain <<< shown) cs))
-    alike c = c.more < 3 && Object.lookup (plain (shown c)) seen /= Just 1
+    alike c = Object.lookup (plain (shown c)) seen /= Just 1
   -- the first ten characters need not be written, but where more were before
   labelled c =
     if isJust c.name || c.more > 0 || Object.member c.member names then Just (Tuple c.member (shown c)) else Nothing
@@ -391,9 +395,10 @@ namesakes v names name = Array.filter
   v.members
 
 -- | A name as one sees it: capitals, spaces and what is not drawn at all tell
--- | nobody apart. The command line has the same (`Reactivegas.Called`).
+-- | nobody apart. The small sigma that ends a word is the other. The command line
+-- | has the same (`Reactivegas.Called`).
 plain :: String -> String
-plain = String.toLower <<< Regex.replace unseen ""
+plain = String.replaceAll (String.Pattern "ς") (String.Replacement "σ") <<< String.toLower <<< Regex.replace unseen ""
 
 unseen :: Regex
 unseen = unsafeRegex """[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800]""" (Flags.global <> Flags.unicode)
@@ -473,6 +478,17 @@ uneven v p = Array.filter (\x -> x.purchase == p.purchase) v.uneven
 -- | What somebody's order comes to; nothing without one.
 costOf :: Buy -> String -> Number
 costOf b who = maybe 0.0 _.cost (Array.find (\x -> x.member == who) b.costs)
+
+-- | What paying a purchase spends, and on what: read before, and the same when
+-- | it is signed.
+type Settled = { orders :: Array { member :: String, lines :: Array Line }, uneven :: Array Uneven, covered :: Array String }
+
+settled :: View -> Purchase -> Settled
+settled v p =
+  { orders: maybe [] _.orders (buyOf v p.purchase)
+  , uneven: uneven v p
+  , covered: fromMaybe [] (Object.lookup p.purchase v.covered)
+  }
 
 -- | Whether the producer is asked for somebody's order.
 covered :: View -> Purchase -> String -> Boolean

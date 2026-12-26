@@ -250,7 +250,7 @@ act = case _ of
   Collect from shown -> collect from shown
   CollectAnyway over -> collectAnyway over
   NotCollect -> notCollect
-  Pay p -> pay p
+  Pay p read -> pay p read
   Copy what text -> copy what text
 
 -- | Give this server the file of a group its admins moved here.

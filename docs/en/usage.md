@@ -222,11 +222,15 @@ makes and how much is missing to the next one, and copies it for your message to
 producer. **Take no more orders** closes the list while you wait for the answer.
 
 Paying spends the pledges, not the orders. The producer is asked for an order only
-when a pledge you accepted covers it, and the page names whose is left out. When an
-accepted pledge is not what the order comes to, the purchase says so under **Your
-turn**, with two buttons: one makes the pledge what the order comes to, or gives it
-back when nothing is ordered; **Leave it at** keeps the amount as it is, for instance
-because you share the delivery out, and the order is then asked for too.
+when a pledge you accepted covers it, or the order costs nothing, and the page names
+whose is left out. When an accepted pledge is not what the order comes to, the purchase
+says so under **Needs you**. One button makes the pledge what the order comes to, if the
+account holds enough, or gives it back when nothing is ordered. The other leaves the
+amount as it is, and says what that does: **Order it all the same** asks the producer
+for the whole order although the pledge does not cover it, and **Keep** spends what is
+pledged beyond the order, for instance because you share the delivery out. Nothing is
+paid until each is settled, or when somebody changes an order while you are about to
+pay: the page then asks you to read the orders again.
 
 Under a producer, an offer or a request, and on the **Notice board** in **Group**, any
 member can say something to the others. It stays there with their name, and decides
@@ -688,7 +692,7 @@ moves no money, the pledge does. Ordering again replaces your order, and
 
 Paying spends the pledges, not the orders. When an accepted pledge is not what the
 order comes to, `purchase orders` and `group show` say so, and `purchase pay` pays
-nothing until the buyer has put it right with `purchase change`: with what the order
+nothing until the buyer has settled it with `purchase change`: with what the order
 comes to, or with the same amount again to leave it as it is.
 
 ## One person, many groups

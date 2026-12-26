@@ -20,7 +20,7 @@ let seed = 7;
 const upTo = (n) => (seed = (seed * 48271) % 2147483647) % n;
 const one = (xs) => xs[upTo(xs.length)];
 // as one sees it: without the spaces and what is not drawn
-const plain = (s) => [...s].filter((c) => !" \u200b\u3164\ufe0f\u2800".includes(c)).join("").toLowerCase();
+const plain = (s) => [...s].filter((c) => !" \u200b\u3164\ufe0f\u2800".includes(c)).join("").toLowerCase().replaceAll("ς", "σ");
 
 const letters = () => {
   // few beginnings, some shared for more than ten letters
@@ -29,9 +29,18 @@ const letters = () => {
 };
 let told = 0;
 const kept = [];
+{
+  // the reader calls three others by what somebody would be told apart with
+  const [a, ...others] = ["A", "B", "C", "D"].map((c) => "E" + c.repeat(43));
+  const mine = Object.fromEntries(others.map((m, i) => [m, `me (${a.slice(0, [6, 14, 44][i])})`]));
+  const view = { members: [a, ...others], supply: { called: [{ member: a, name: "me" }], groupName: Nothing.value } };
+  const shown = view.members.map(called(learned("group")(view)(mine)));
+  assert.equal(new Set(shown.map(plain)).size, 4, JSON.stringify(shown));
+  kept.push({ members: view.members, says: view.supply.called, mine, shown });
+}
 for (let round = 0; round < 20000; round++) {
   const members = [...new Set(Array.from({ length: 2 + upTo(4) }, letters))];
-  const names = ["Sam", "sam ", "Sam\u200b", "\u3164Sam", "Sa\u2800m\ufe0f", "Sam (EABCDE)", "Sam(EABCDE\u200b)", "Sam (EBCDEF)", "sam (eabcdef)", "me", "tu", "EABCDE", "EABCDEFGHI", "EBCDEFAAAA",
+  const names = ["Sam", "sam ", "Sam\u200b", "\u3164Sam", "Sa\u2800m\ufe0f", "Sam (EABCDE)", "Sam(EABCDE\u200b)", "Sam (EBCDEF)", "sam (eabcdef)", "me", "tu", "EABCDE", "EABCDEFGHI", "EBCDEFAAAA", "ΝΙΚΟΣ", "νικος", "νικοσ",
     ...[6, 10, 11, 14, 20, 44].flatMap((n) => [members[0].slice(0, n), `Sam (${members[0].slice(0, n)})`])];
   const says = members.filter(() => upTo(3) > 0).map((member) => ({ member, name: one(names) }));
   const mine = Object.fromEntries(members.filter(() => upTo(4) === 0).map((member) => [member, one(names)]));

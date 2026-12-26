@@ -233,11 +233,15 @@ cartoni sono e quanto manca al prossimo, e lo copia per il tuo messaggio al
 produttore. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
 Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
-quando lo copre un impegno che hai accettato, e la pagina dice di chi è quello che
-resta fuori. Quando un impegno accettato non è quanto fa l'ordine, l'acquisto lo dice
-sotto **Tocca a te**, con due pulsanti: uno porta l'impegno a quanto fa l'ordine, o lo
-restituisce quando non è ordinato niente; **Lascia** tiene la cifra com'è, per esempio
-perché dividi il trasporto, e allora si chiede anche l'ordine.
+quando lo copre un impegno che hai accettato, o quando non costa niente, e la pagina
+dice di chi è quello che resta fuori. Quando un impegno accettato non è quanto fa
+l'ordine, l'acquisto lo dice sotto **Tocca a te**. Un pulsante porta l'impegno a quanto
+fa l'ordine, se sul conto ce n'è abbastanza, o lo restituisce quando non è ordinato
+niente. L'altro lascia la cifra com'è, e dice che cosa comporta: **Ordina lo stesso**
+chiede al produttore tutto l'ordine anche se l'impegno non lo copre, e **Tieni** spende
+quello che è impegnato oltre l'ordine, per esempio perché dividi il trasporto. Non si
+paga niente finché non è tutto sistemato, e nemmeno se qualcuno cambia un ordine mentre
+stai per pagare: la pagina allora ti chiede di rileggere gli ordini.
 
 Sotto un produttore, un'offerta o una richiesta, e nella **Bacheca** in **Gruppo**,
 chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide nulla.

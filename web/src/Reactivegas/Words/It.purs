@@ -537,6 +537,7 @@ it =
       , notPaid: \why -> "Il fornitore non è stato pagato. " <> why
       , purchaseClosed: "Questo acquisto è chiuso."
       , cannotPay: "Ora questo acquisto non si può pagare."
+      , ordersChanged: "Gli ordini sono cambiati da quando li hai letti. Rileggili, poi paga."
       , identifierNeeded: "Incolla la richiesta, o l'identificativo, di chi vuoi aggiungere."
       , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sotto La tua identità e premi di nuovo, oppure prima cancella la copia. La chiave non è stata sostituita."
       , copyWithoutKey: "La chiave è sostituita, ma la copia sul server potrebbe non avere quella nuova: un altro dispositivo l'ha cambiata nel frattempo, o il server non ha risposto. Se ne tieni una lì, lasciala di nuovo."

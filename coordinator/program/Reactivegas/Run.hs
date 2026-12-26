@@ -1978,15 +1978,16 @@ inPurchase h a = \case
         voting a (ClosePermission p) yes
     Pay p -> do
         opened p
-        -- paying spends the pledges, not the orders
-        uneven <- (\seen -> Listing.unevenShown (listing h a seen) p) <$> see a
-        unless (null uneven) $
-            stop (T.intercalate "\n" uneven <> "\nNothing is paid.")
+        see a >>= right p
         _ <- step $ \seen ->
             if any (\c -> purchaseId c == p && permitted c) (purchases (money seen))
                 then Nothing
                 else Just (GrantPermission p)
-        onOpen p (ClosePurchase p)
+        -- on the very group it is signed on: an order may have changed since
+        _ <- event' a $ \seen -> do
+            stillOpen a h seen p
+            right p seen
+            pure (ClosePurchase p)
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
         _ <- event' a $ \seen -> do
@@ -2007,6 +2008,11 @@ inPurchase h a = \case
     own = identity (held (me a))
     did e = () <$ event' a (const (pure e))
     opened p = see a >>= \seen -> stillOpen a h seen p
+    -- paying spends the pledges, not the orders
+    right p seen =
+        let uneven = Listing.unevenShown (listing h a seen) p
+         in unless (null uneven) $
+                stop (T.intercalate "\n" uneven <> "\nNothing is paid.")
     onOpen p e = () <$ event' a (\seen -> e <$ stillOpen a h seen p)
     step choose = do
         seen <- see a

@@ -77,7 +77,7 @@ import Reactivegas.Invitation (Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Target, departure, learned, readAmount, cameAs)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, learned, readAmount, cameAs)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -222,7 +222,7 @@ data Action
   | RemoveGood String String
   | NoDraft String
   | SignOffer String
-  | Pay Purchase
+  | Pay Purchase Settled
   -- | Sign only if the group still says what the button showed
   | SignShown Still (Words -> String) Json
   | SignAmountShown Still (Words -> String) (Number -> Json) String
