@@ -20,7 +20,6 @@ import Data.List (mapAccumL, nub, sort)
 import Data.Text (Text)
 import KelGroups.App (Change (Removed), Happening (Happening, change))
 import KelGroups.App qualified as Happening (Happening (..))
-import KelGroups.GroupView (GroupView)
 import KelGroups.Group (
     Action (signer),
     Group (lastTime, proposals),
@@ -34,6 +33,7 @@ import KelGroups.Group (
     moveOf,
     step,
  )
+import KelGroups.GroupView (GroupView)
 import KelGroups.Reading (Reading (..), Shown (..))
 import Reactivegas.Buying (Buying (..), applyChange, applyEvent, nothingYet)
 import Reactivegas.Buying qualified as Buying

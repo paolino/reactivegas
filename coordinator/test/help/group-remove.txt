@@ -1,4 +1,4 @@
-Usage: reactivegas group remove MEMBER
+Usage: reactivegas group remove MEMBER [--yes]
 
 Propose to remove a member (admins vote)
 
@@ -8,6 +8,10 @@ Available settings:
 
   A name you gave or one they said, or the first letters of an identifier
   argument: MEMBER
+
+  Do not ask when this removal is yours to decide and something is lost
+  switch: --yes
+  default: False
 
 Examples:
   reactivegas group remove bruno

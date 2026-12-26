@@ -957,6 +957,11 @@ approvi di togliere un membro, la proposta dice le stesse cose di chi verrebbe
 tolto. Prima che qualcuno approvi di revocare il ruolo di un responsabile, dice
 quali contanti escono dalla cassa comune e quali acquisti vengono annullati.
 
+Dalla riga di comando, `group remove`, `group unmake-admin` e il `group approve`
+che decide una rimozione o la fine di un ruolo dicono le stesse cose prima di
+firmare. Quando qualcosa andrebbe perso o resterebbe indietro, chiedono di
+scrivere yes, a meno di dare `--yes`.
+
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.
 - Un impegno nell'acquisto di un altro resta in quell'acquisto. Se torna indietro

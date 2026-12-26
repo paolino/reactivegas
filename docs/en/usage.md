@@ -938,6 +938,11 @@ removal, the proposal says the same of whoever would be removed. Before anybody
 approves the end of an admin's role, it says which cash is taken out of the
 common fund and which purchases are cancelled.
 
+From the command line, `group remove`, `group unmake-admin` and the `group
+approve` that decides a removal or the end of a role say the same before they
+sign. When something would be lost or stay behind, they ask you to type yes,
+unless you give `--yes`.
+
 - Whatever is left on a member's account when they leave or are removed goes to
   the common fund. Give it back with `money withdraw` before that.
 - A pledge in somebody else's purchase stays in that purchase. If it comes back

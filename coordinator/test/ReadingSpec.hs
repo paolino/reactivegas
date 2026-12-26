@@ -208,8 +208,8 @@ spec = describe "a group read by its members" $ do
         let proposed = put anna (Propose (Grant (idOf x))) w
          in foldl (\w' p -> put p (Approve (end proposed)) w') proposed yes
     askedFour =
-        signs anna (AskBound "q" (ClosePermission "oil"))
-            $ signs anna (OpenPurchase "oil") fourAdmins
+        signs anna (AskBound "q" (ClosePermission "oil")) $
+            signs anna (OpenPurchase "oil") fourAdmins
     twoYes =
         signs bruno (CastBallot "q" Assent)
             . signs anna (CastBallot "q" Assent)
