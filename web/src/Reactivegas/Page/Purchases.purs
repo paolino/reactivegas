@@ -3,6 +3,7 @@ module Reactivegas.Page.Purchases
   ( askVote
   , newPurchase
   , pay
+  , payable
   , purchaseCard
   , voting
   ) where
@@ -25,7 +26,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, questionsOn, seenBy)
+import Reactivegas.Model (Purchase, Settled, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, questionsOn, seenBy, settled, uneven)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, yourOrder)
 import Reactivegas.Page.Part (Part(..))
@@ -93,13 +94,13 @@ purchaseCard c p =
                 folded (name u <> ": " <> w.amount a)
                   [ row
                       [ field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
-                  , button st
-                      ( SignAmountShown (Still.accepted who p.purchase u a (maybe 0.0 (\b -> costOf b u) buy))
-                          (\x w' -> theirs w'.done.yoursChanged w'.done.pledgeChanged u x w')
-                          (corrected u)
-                          ("accepted-" <> p.purchase <> "-" <> u)
-                      )
-                      w.purchase.changeThis
+                      , button st
+                          ( SignAmountShown (Still.accepted who p.purchase u a (maybe 0.0 (\b -> costOf b u) buy))
+                              (\x w' -> theirs w'.done.yoursChanged w'.done.pledgeChanged u x w')
+                              (corrected u)
+                              ("accepted-" <> p.purchase <> "-" <> u)
+                          )
+                          w.purchase.changeThis
                       ]
                   ]
               else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
@@ -140,7 +141,7 @@ purchaseCard c p =
               questions
             <> offered (May.askVote v me p) [ row [ (if total > 0.0 && Object.isEmpty p.pending then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
             <> offered paying (beforePaying c p)
-            <> offered paying [ row [ strong st (Pay p) (w.purchase.pay (w.amount total)) ] ]
+            <> offered paying [ if not (Array.null (uneven v p)) then note w.supply.settleFirst else row [ strong st (Pay p (settled v p)) (w.purchase.pay (w.amount total)) ] ]
             <> offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
             <> offered cancelling [ row [ danger st (SignShown (Still.open who p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
             <> instead w [ if May.empty pledging then NotYours else pledging, accepting, paying, cancelling ]
@@ -224,8 +225,8 @@ askVote still stem target = fresh \l -> do
   signUnless (still <<< _.view) _.done.canVote
     (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
 
-pay :: forall o m. MonadAff m => Purchase -> Handler o m
-pay p = fresh \l -> do
+pay :: forall o m. MonadAff m => Purchase -> Settled -> Handler o m
+pay p read = fresh \l -> do
   -- Two actions: what both need is looked up on the group before the first
   -- is sent, and again on every group either of them is about to be signed on
   st <- H.get
@@ -233,18 +234,18 @@ pay p = fresh \l -> do
     let
       who = { name: called (seenBy entry.identity st.names), reader: entry.identity }
       shown = Still.agreed [ Still.open who p.purchase, Still.total who p.purchase (accepted p) ]
-    case shown l.view <|> payable entry.identity p _.problem.nothingSent l of
+    case shown l.view <|> payable entry.identity p read _.problem.nothingSent l of
       Just why -> complain why
       Nothing -> do
         unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
-          signUnless (payable entry.identity p _.problem.nothingSent) (const "")
+          signUnless (payable entry.identity p read _.problem.nothingSent) (const "")
             (money (encodeJson { t: "grantPermission", purchase: p.purchase }))
         after <- H.get
         let
           held = maybe [] _.view.money.purchases after.loaded
           total = accepted (fromMaybe p (Array.find (\x -> x.purchase == p.purchase) held))
         when (isNothing after.trouble) $
-          signUnless (payable entry.identity p _.problem.notPaid) (\w -> w.done.paid (w.amount total))
+          signUnless (payable entry.identity p read _.problem.notPaid) (\w -> w.done.paid (w.amount total))
             (money (encodeJson { t: "closePurchase", purchase: p.purchase }))
 
 -- | What the accepted pledges of a purchase come to.
@@ -252,13 +253,16 @@ accepted :: Purchase -> Number
 accepted p = Array.foldl (+) 0.0 (Object.values p.accepted)
 
 -- | Why this purchase cannot be paid by this person on this group, if it
--- | cannot.
-payable :: String -> Purchase -> (Words -> String -> String) -> Loaded -> Maybe (Words -> String)
-payable me p told l =
+-- | cannot, or the pledges and orders are no longer those that were read.
+payable :: String -> Purchase -> Settled -> (Words -> String -> String) -> Loaded -> Maybe (Words -> String)
+payable me p read told l =
   map (\why w -> told w (why w)) case Array.find (\x -> x.purchase == p.purchase) l.view.money.purchases of
     Nothing -> Just _.problem.purchaseClosed
     Just now -> case May.pay l.view me now of
-      Offered -> Nothing
+      Offered
+        | settled l.view now /= read -> Just _.problem.ordersChanged
+        | not (Array.null read.uneven) -> Just _.supply.settleFirst
+        | otherwise -> Nothing
       Lacking m -> Just \w -> lacking w m
       NotYours -> Just _.problem.cannotPay
 

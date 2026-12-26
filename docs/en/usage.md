@@ -153,7 +153,9 @@ on each part how many things wait there:
 
 The page updates itself: it looks every twenty seconds while you have it in view,
 and when you come back to it. It waits while you are touching the page, so that
-nothing moves under your finger, and says so if the server does not answer. Where
+nothing moves under your finger, and says so if the server does not answer. That
+line, **working…** and what is said of a link copied or sent have their own place
+at the top, so that nothing moves as they come and go. Where
 it cannot show the group yet, such as while you wait to be added, **Read again**
 looks at once.
 
@@ -251,11 +253,16 @@ named. Under each name is what they take, before and after paying, and **Copy wh
 takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
 
 Paying spends the pledges, not the orders. The producer is asked for an order only
-when a pledge you accepted covers it, and the page names whose is left out. When an
-accepted pledge is not what the order comes to, the purchase says so under **Your
-turn**, with two buttons: one makes the pledge what the order comes to, or gives it
-back when nothing is ordered; **Leave it at** keeps the amount as it is, for instance
-because you share the delivery out, and the order is then asked for too.
+when a pledge you accepted covers it, or the order costs nothing, and the page names
+whose is left out. When an accepted pledge is not what the order comes to, the purchase
+says so under **Needs you**. One button makes the pledge what the order comes to, if the
+account holds enough, or gives it back when nothing is ordered. The other leaves the
+amount as it is, and says what that does: **Order it all the same** asks the producer
+for the whole order although the pledge does not cover it, and **Keep** spends what is
+pledged beyond the order, for instance because you share the delivery out. When the
+pledge is zero, it is **Leave the order out**: the producer is not asked for that order,
+and that member pays nothing. Nothing is paid until each is settled, or when a pledge or
+an order changes while you are about to pay: the page then asks you to read them again.
 
 Under a producer, an offer or a request any member can **Say something about it**, and
 on the **Notice board** in **Group** can **Write to everybody**. What is said stays
@@ -728,7 +735,7 @@ who is left out. Ordering again replaces your order, and
 
 Paying spends the pledges, not the orders. When an accepted pledge is not what the
 order comes to, `purchase orders` and `group show` say so, and `purchase pay` pays
-nothing until the buyer has put it right with `purchase change`: with what the order
+nothing until the buyer has settled it with `purchase change`: with what the order
 comes to, or with the same amount again to leave it as it is.
 
 ## One person, many groups
@@ -1101,9 +1108,11 @@ is not sent, also after both have travelled in a file or a copy.
 
 A key that was replaced elsewhere is said first: with no member among the identities
 and one of them on an old key, you are told that, and no request is offered for
-another. Replacing the key again says for which group it could not.
+another. Replacing the key again says for which group it could not. With several
+identities for the group it also says which one keeps the old key, and which other
+one got the new one. If it was not you who replaced the old one, tell an admin.
 
-If both are members, the page and the commands say so. An admin can take one out with
+If more than one is a member, the page and the commands say so. An admin can take one out with
 `group remove`. What is on an account goes to the common fund when its member is
 removed, so the admin first records it as given back, and then as received on the one
 that stays. Money in a pledge is not on the account. Before that, wait until its

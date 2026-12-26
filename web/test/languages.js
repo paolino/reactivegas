@@ -68,9 +68,12 @@ async (page, words, sweeping, loader) => {
 
   // every sentence differs from the English one, unless it is the same word
   const alike = ["identity.password", "supply.no", "supply.whoOrdered"];
+  // a sentence that takes a list is given one
+  const lists = { "group.twice": ["a", "b", "c"] };
   const given = (v, some) => (typeof v === "function" ? given(v(some), some) : v);
   // what a sentence is about is a number in some, and a text in others
-  const say = (v) => {
+  const say = (v, at) => {
+    if (lists[at]) return given(v, lists[at]);
     try {
       return given(v, 2);
     } catch {
@@ -82,7 +85,7 @@ async (page, words, sweeping, loader) => {
     for (const key of Object.keys(one)) {
       const at = path ? path + "." + key : key;
       if (typeof one[key] === "object") compare(one[key], other[key], at);
-      else if (say(one[key]) === say(other[key]) && !alike.includes(at)) left.push(at);
+      else if (say(one[key], at) === say(other[key], at) && !alike.includes(at)) left.push(at);
     }
   };
   compare(en, it, "");
@@ -191,7 +194,7 @@ async (page, words, sweeping, loader) => {
     await p.goto(url);
     await p.getByRole("button", { name: T.join.button }).click();
     await p.locator(".busy").waitFor({ state: "detached" });
-    await p.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+    await p.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await p.locator("input[name=open-name]").fill("Anna");
     await p.locator("input[name=open-password]").fill("parola della nonna");
     await p.getByRole("button", { name: T.identity.openCopy }).click();

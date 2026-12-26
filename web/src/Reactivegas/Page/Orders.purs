@@ -156,11 +156,19 @@ beforeAccepting c p member pledged = case buyOf c.view p.purchase of
   Just b | isJust b.offer, costOf b member /= pledged -> [ note (apart c { member, cost: costOf b member, pledged }) ]
   _ -> []
 
--- | Whose order the producer is not asked for, beside the button that pays.
+-- | Whose order the producer is not asked for, and whose own pledge is less than
+-- | their order, beside the button that pays. What another pledged beyond their
+-- | order does not cover it.
 beforePaying :: forall m. Card -> Purchase -> Array (Html m)
 beforePaying c p = case buyOf c.view p.purchase of
-  Just b | isJust b.offer, left <- Array.filter (not <<< covered c.view p) (map _.member b.orders), not (Array.null left) ->
-    [ note (c.words.supply.leftOut (listed c left)) ]
+  Just b | isJust b.offer ->
+    let
+      { yes: asked, no: left } = Array.partition (covered c.view p) (map _.member b.orders)
+      lacks x = costOf b x - at x p.accepted
+      partly = Array.filter (\x -> lacks x > 0.0) asked
+    in
+      (if Array.null left then [] else [ note (c.words.supply.leftOut (listed c left)) ])
+        <> if Array.null partly then [] else [ note (c.words.supply.notCovered (c.words.amount (sum (map lacks partly))) (listed c partly)) ]
   _ -> []
 
 -- | The accepted pledges that are not what the order comes to, and that nobody
@@ -171,11 +179,16 @@ changedSince c p = uneven c.view p <#> \x ->
     enough = at x.member c.view.money.accounts + x.pledged >= x.cost
     settle amount done = SignShown (Still.accepted { name, reader } p.purchase x.member x.pledged x.cost) done
       (money (encodeJson { t: "correctPledge", member: x.member, purchase: p.purchase, amount }))
-    lacking = if x.cost > x.pledged && x.pledged > 0.0 then " " <> w.supply.spentAnyway else ""
+    -- some share the delivery out, or make up what is missing: what leaving the
+    -- pledge as it is does with the order
+    asItIs
+      | x.pledged > x.cost = button st (settle x.pledged \l -> l.supply.keptIt (l.amount x.pledged)) (w.supply.keepIt (w.amount x.pledged))
+      | x.pledged > 0.0 = button st (settle x.pledged \l -> l.supply.orderedAnyway (l.amount (x.cost - x.pledged))) (w.supply.orderAnyway (w.amount x.pledged))
+      | otherwise = button st (settle x.pledged _.supply.leftOutSo) w.supply.leaveOut
     short = if enough then "" else " " <> w.supply.accountShort
   in
     HH.div_
-      ( [ HH.p_ [ HH.text (apart c { member: x.member, cost: x.cost, pledged: x.pledged } <> lacking <> short) ] ]
+      ( [ HH.p_ [ HH.text (apart c { member: x.member, cost: x.cost, pledged: x.pledged } <> short) ] ]
           <>
             if me /= p.referente then []
             else
@@ -183,8 +196,7 @@ changedSince c p = uneven c.view p <#> \x ->
                   ( ( if not enough then []
                       else [ strong st (settle x.cost \w' -> if x.member == reader then w'.done.yoursChanged (w'.amount x.cost) else w'.done.pledgeChanged (w'.amount x.cost) (name x.member)) (if x.cost == 0.0 then w.supply.giveBack (w.amount x.pledged) else w.supply.pledgeNow (w.amount x.cost)) ]
                     )
-                      -- some share the delivery out, or make up what is missing
-                      <> [ button st (settle x.pledged _.supply.leftAsIs) (w.supply.leaveAt (w.amount x.pledged)) ]
+                      <> [ asItIs ]
                   )
               ]
       )

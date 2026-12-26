@@ -2,6 +2,7 @@ module Reactivegas.Words.It (it) where
 
 import Prelude
 
+import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
@@ -100,7 +101,7 @@ it =
       , about: "Cosa sapere"
       , password: "Password"
       , again: "Di nuovo la stessa password"
-      , writeDown: "Scrivi queste sei parole, in quest'ordine. Sono la tua password:"
+      , writeDown: "Nessuno può recuperarle al posto tuo: scrivi queste sei parole, in quest'ordine. Sono la tua password:"
       , suggest: "Suggerisci una password"
       , saveFile: "Salva in un file"
       , copyName: "Un nome per la copia sul server"
@@ -426,7 +427,9 @@ it =
       , copyIdentifier: "Copia l'identificativo"
       , readAgain: "Rileggi"
       , another: "Un altro gruppo"
-      , twice: \one other -> "Sei in questo gruppo due volte, come " <> one <> " e come " <> other <> ". Un responsabile può proporre di toglierne uno, e quello che c'è su quel conto va allora alla cassa comune: prima registralo come restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un acquisto non è sul conto: prima aspetta che i suoi acquisti siano pagati o annullati, oppure che chi li ha aperti ritiri gli impegni."
+      , twice: case _ of
+          [ one, other ] -> "Sei in questo gruppo due volte, come " <> one <> " e come " <> other <> ". Un responsabile può proporre di toglierne uno, e quello che c'è su quel conto va allora alla cassa comune: prima registralo come restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un acquisto non è sul conto: prima aspetta che i suoi acquisti siano pagati o annullati, oppure che chi li ha aperti ritiri gli impegni."
+          all -> "Sei in questo gruppo " <> show (Array.length all) <> " volte, come " <> String.joinWith " e come " all <> ". Un responsabile può proporre di toglierli tutti tranne uno, e quello che c'è su un conto tolto va allora alla cassa comune: prima registralo come restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un acquisto non è sul conto: prima aspetta che i suoi acquisti siano pagati o annullati, oppure che chi li ha aperti ritiri gli impegni."
       , leave: "Lascia il gruppo"
       , leaveTitle: "Tu in questo gruppo"
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
@@ -566,6 +569,7 @@ it =
       , notPaid: \why -> "Il fornitore non è stato pagato. " <> why
       , purchaseClosed: "Questo acquisto è chiuso."
       , cannotPay: "Ora questo acquisto non si può pagare."
+      , ordersChanged: "Gli impegni o gli ordini sono cambiati da quando li hai letti. Rileggili, poi paga."
       , identifierNeeded: "Incolla la richiesta, o l'identificativo, di chi vuoi aggiungere."
       , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sotto La tua identità e premi di nuovo, oppure prima cancella la copia. La chiave non è stata sostituita."
       , copyWithoutKey: "La chiave è sostituita, ma la copia sul server potrebbe non avere quella nuova: un altro dispositivo l'ha cambiata nel frattempo, o il server non ha risposto. Se ne tieni una lì, lasciala di nuovo."
@@ -576,6 +580,11 @@ it =
       , unanswered: "Ora il server non risponde: quello che vedi potrebbe non essere aggiornato."
       , olderKept: \why -> "Il server ha una tua chiave vecchia in questo gruppo, e non ha accettato quella nuova: sarà mandata di nuovo la prossima volta. " <> why
       , notReplaced: \group why -> "Nel gruppo " <> group <> " non è stato possibile sostituirla: " <> why
+      , notReplacedOne: \group identity why -> "Nel gruppo " <> group <> " non è stato possibile sostituire la chiave della tua identità " <> identity <> ": " <> why
+      , oldKeyStays: \group identity -> "Nel gruppo " <> group <> " non è stato possibile sostituire la chiave della tua identità " <> identity <> ": è stata sostituita su un altro computer o browser, e qui c'è solo quella vecchia."
+      , newBeside: \others -> "L'altra tua identità in quel gruppo, " <> others <> ", ha la chiave nuova."
+      , newBesides: \others -> "Le altre tue identità in quel gruppo, " <> others <> ", hanno la chiave nuova."
+      , tellAdmin: "Se la vecchia non l'hai sostituita tu, quell'identità è in mano a chi l'ha fatto: avvisa un responsabile del gruppo."
       , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."
       , pressAgain: "Premi di nuovo quando sarà possibile."
       , movedTo: \address -> "Questo gruppo si è spostato a " <> address

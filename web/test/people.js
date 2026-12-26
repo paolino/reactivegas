@@ -8,6 +8,8 @@
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: named(title), exact: true }) });
   // A group is on show: this card of it, or the bar where one part shows at a time
   const there = (w, title) => (parted ? w.p.getByRole("navigation", { name: T.parts.title }) : card(w, title));
+  // For a moment after an answer the page takes no press: a click waits for it
+  // by itself, and a journey presses with nothing else
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
   // What is said after a press is said to who pressed: it never names them, and
   // the page calls them "me"

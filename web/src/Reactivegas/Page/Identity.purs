@@ -18,9 +18,9 @@ import Prelude
 
 import Control.Alt ((<|>))
 import Data.Array as Array
-import Data.Either (Either(..), either, hush)
+import Data.Either (Either(..), either, hush, isRight)
 import Data.Foldable (for_)
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..), fst, snd)
@@ -161,13 +161,18 @@ yourIdentity st = card w.identity.title
   , if kept then HH.text "" else note w.identity.onlyHere
   , folded w.identity.about
       ( [ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ] )
-  , note w.identity.choose
+  -- the words the page suggests take the place of this, which is as large as
+  -- they need: above the buttons that lock with them, which do not move
+  , HH.div [ cls "either" ]
+      [ HH.div [ cls (if isJust suggested then "away" else "") ] [ note w.identity.choose ]
+      , HH.div [ cls (if isJust suggested then "" else "away") ]
+          [ note w.identity.writeDown
+          -- the place of the words, which are on the page only when there are any
+          , HH.div [ cls "words" ] (maybe [] (\six -> [ HH.code_ [ HH.text six ] ]) suggested)
+          ]
+      ]
   , password st "identity-password" w.identity.password
   , password st "identity-again" w.identity.again
-  , case Object.lookup "suggested" st.inputs of
-      Just six | Just six == Object.lookup "identity-password" st.inputs ->
-        HH.div_ [ note w.identity.writeDown, HH.code_ [ HH.text six ] ]
-      _ -> HH.text ""
   , row [ button st SuggestPassword w.identity.suggest, strong st SaveFile w.identity.saveFile ]
   , field st "identity-name" w.identity.copyName
   , row $
@@ -182,6 +187,9 @@ yourIdentity st = card w.identity.title
   where
   w = st.words
   there = st.copied == Just true
+  suggested = case Object.lookup "suggested" st.inputs of
+    Just six | Just six == Object.lookup "identity-password" st.inputs -> Just six
+    _ -> Nothing
   kept = Array.all elsewhere st.home.secrets
   -- a copy since deleted, here or in another browser, holds nothing
   elsewhere secret =
@@ -258,14 +266,29 @@ replaceKeys spare copy = do
   left <- liftAff $ for (Array.filter (\e -> not (Array.elem e.identity spare)) mine) \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
   synced
   let
+    -- Of those of the same group, the ones that got the new key
+    beside e = Array.mapMaybe
+      (\(Tuple o r) -> if o.group == e.group && isRight r then Just (String.take 10 o.identity) else Nothing)
+      left
+    -- replaced elsewhere already, and the group goes on with another: nothing
+    -- to press again for
+    settled (Tuple e r) = either (\t -> Groups.replaced t && not (Array.null (beside e))) (const true) r
+    -- where several identities are kept for the group, which one it is
+    several e = Array.length (Array.filter (\o -> o.group == e.group) mine) > 1
+    unmoved (Tuple e r) = case r of
+      Right _ -> Nothing
+      Left t -> Just \w ->
+        let
+          group = groupCalled names e.group
+          identity = String.take 10 e.identity
+          others = beside e
+          also = if Array.null others then "" else " " <> (if Array.length others > 1 then w.problem.newBesides else w.problem.newBeside) (String.joinWith w.and others)
+        in
+          if settled (Tuple e r) then w.problem.oldKeyStays group identity <> also <> " " <> w.problem.tellAdmin
+          else if several e then w.problem.notReplacedOne group identity (refused w t) <> also
+          else w.problem.notReplaced group (refused w t)
     failures =
-      Array.mapMaybe
-        ( \(Tuple e r) -> either
-            (\t -> Just \w -> w.problem.notReplaced (groupCalled names e.group) (refused w t))
-            (const Nothing)
-            r
-        )
-        left
+      Array.mapMaybe unmoved left
         <> map (\s w -> w.problem.keepsOld s)
           (Array.nub (Array.filter (_ /= server) (map _.server home.entries)))
   clearPasswords
@@ -281,7 +304,8 @@ replaceKeys spare copy = do
   lookForStandings
   refresh
   if Array.null failures then say _.done.keyReplaced
-  else complain \w -> String.joinWith " " (map (_ $ w) failures <> [ w.problem.pressAgain ])
+  else complain \w -> String.joinWith " "
+    (map (_ $ w) failures <> if Array.all settled left then [] else [ w.problem.pressAgain ])
   unless whole $ complain _.problem.copyWithoutKey
 
 -- | The password, if it was typed twice.

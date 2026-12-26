@@ -183,6 +183,7 @@ type Words =
   , firstBox :: String -> String
   , andMore :: String -> String -> String -> String
   , leftOut :: String -> String
+  , notCovered :: String -> String -> String
   , copyList :: String
   , listCopied :: String
   , copyShares :: String
@@ -194,9 +195,13 @@ type Words =
   , orderChangedYours :: String -> String -> String
   , giveBack :: String -> String
   , pledgeNow :: String -> String
-  , leaveAt :: String -> String
-  , leftAsIs :: String
-  , spentAnyway :: String
+  , orderAnyway :: String -> String
+  , orderedAnyway :: String -> String
+  , keepIt :: String -> String
+  , keptIt :: String -> String
+  , leaveOut :: String
+  , leftOutSo :: String
+  , settleFirst :: String
   , accountShort :: String
   , noOrderPledged :: String -> String -> String
   , noOrderPledgedOwn :: String -> String
@@ -394,6 +399,7 @@ en =
   , firstBox: \lack -> lack <> " short of a box"
   , andMore: \boxes rest lack -> boxes <> " and " <> rest <> ", " <> lack <> " short of the next box"
   , leftOut: \names -> "Not in the order for the producer, because no accepted pledge covers it: " <> names <> "."
+  , notCovered: \sum names -> "Of what was ordered, " <> sum <> " is not covered by the pledge of whoever ordered it: " <> names <> "."
   , copyList: "Copy the order for the producer"
   , listCopied: "Copied. Paste it into your message to the producer."
   , copyShares: "Copy who takes what"
@@ -404,9 +410,13 @@ en =
   , orderChangedYours: \cost pledged -> "Your order comes to " <> cost <> ", and " <> pledged <> " are pledged."
   , giveBack: \pledged -> "Give back " <> pledged
   , pledgeNow: \cost -> "Make the pledge " <> cost
-  , leaveAt: \pledged -> "Leave it at " <> pledged
-  , leftAsIs: "The pledge stays as it is."
-  , spentAnyway: "Until this is put right the producer is not asked for the order, and paying spends the pledge all the same."
+  , orderAnyway: \pledged -> "Order it all the same, with " <> pledged
+  , orderedAnyway: \missing -> "The producer is asked for the whole order: " <> missing <> " is missing."
+  , keepIt: \pledged -> "Keep " <> pledged <> " for the purchase"
+  , keptIt: \pledged -> pledged <> " stays, and is spent when you pay."
+  , leaveOut: "Leave the order out"
+  , leftOutSo: "The producer is not asked for this order."
+  , settleFirst: "Before paying, settle every pledge that is not what its order comes to."
   , accountShort: "The account does not hold the rest."
   , noOrderPledged: \buyer pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: " <> buyer <> " has to give them back."
   , noOrderPledgedOwn: \pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: give them back to yourself in this purchase."
@@ -603,6 +613,7 @@ it =
   , firstBox: \lack -> "per un cartone manca ancora " <> lack
   , andMore: \boxes rest lack -> boxes <> " e " <> rest <> ", per il prossimo cartone manca ancora " <> lack
   , leftOut: \names -> "Fuori dall'ordine per il produttore, perché nessun impegno accettato lo copre: " <> names <> "."
+  , notCovered: \sum names -> "Di quello che è ordinato, " <> sum <> " non è coperto dall'impegno di chi l'ha ordinato: " <> names <> "."
   , copyList: "Copia l'ordine per il produttore"
   , listCopied: "Copiato. Incollalo nel messaggio al produttore."
   , copyShares: "Copia chi prende cosa"
@@ -613,9 +624,13 @@ it =
   , orderChangedYours: \cost pledged -> "Il tuo ordine fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
   , giveBack: \pledged -> "Restituisci " <> pledged
   , pledgeNow: \cost -> "Porta l'impegno a " <> cost
-  , leaveAt: \pledged -> "Lascia " <> pledged
-  , leftAsIs: "L'impegno resta com'è."
-  , spentAnyway: "Finché non è sistemato, l'ordine non si chiede al produttore, e pagare spende lo stesso l'impegno."
+  , orderAnyway: \pledged -> "Ordina lo stesso, con " <> pledged
+  , orderedAnyway: \missing -> "Al produttore si chiede tutto l'ordine: mancano " <> missing <> "."
+  , keepIt: \pledged -> "Tieni " <> pledged <> " per l'acquisto"
+  , keptIt: \pledged -> "Restano impegnati " <> pledged <> ", e si spendono quando paghi."
+  , leaveOut: "Lascia fuori l'ordine"
+  , leftOutSo: "Quest'ordine non si chiede al produttore."
+  , settleFirst: "Prima di pagare, sistema ogni impegno che non è quanto fa il suo ordine."
   , accountShort: "Il conto non basta per il resto."
   , noOrderPledged: \buyer pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: " <> buyer <> " deve restituirteli."
   , noOrderPledgedOwn: \pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: restituisciteli in questo acquisto."

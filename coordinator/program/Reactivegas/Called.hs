@@ -58,7 +58,7 @@ learned gid said groupName members names =
         | otherwise = labels
       where
         seen = Map.fromListWith (+) [(t, 1 :: Int) | t <- fixed <> map (alike . shown) labels]
-        clashes l = more l < 3 && Map.lookup (alike (shown l)) seen /= Just 1
+        clashes l = Map.lookup (alike (shown l)) seen /= Just 1
     -- the first ten letters need not be written, but where more were before
     labelled l@Label{member, name, more}
         | isJust name || more > 0 || Map.member member names = Just (member, shown l)
@@ -79,14 +79,16 @@ shown :: Label -> Text
 shown Label{member, name, more} = case name of
     Just said
         | more == 0 -> said
-        | otherwise -> said <> " (" <> some [6, 14] (more - 1) <> ")"
-    Nothing -> some [10, 14, 20] more
+        | otherwise -> said <> " (" <> some [6, 14] (more - 1) <> ")" <> again
+    Nothing -> some [10, 14, 20] more <> again
   where
     some lengths n = maybe member (`T.take` member) (listToMaybe (drop n lengths))
+    -- the whole identifier, and the reader calls somebody else just so
+    again = if more > 3 then " " <> T.pack (show (more - 2)) else ""
 
--- | A name as two are compared.
+-- | A name as two are compared. The small sigma that ends a word is the other.
 alike :: Text -> Text
-alike = T.toLower . T.filter (not . unseen)
+alike = T.replace "ς" "σ" . T.toLower . T.filter (not . unseen)
 
 -- | A space, or a character that is not drawn.
 unseen :: Char -> Bool

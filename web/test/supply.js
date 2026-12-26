@@ -293,10 +293,9 @@ async (page, people, T, folder) => {
   await waits(anna, purchases, 1);
   await go(anna, purchases);
   await shows(anna, title, S.orderChanged(short(bruno))(T.amount(1326))(T.amount(1222)));
-  await shows(anna, title, S.spentAnyway);
   await seen(anna, "a pledge below its order");
-  await press(anna, title, S.leaveAt(T.amount(1222)));
-  await said(anna, S.leftAsIs);
+  await press(anna, title, S.orderAnyway(T.amount(1222)));
+  await said(anna, S.orderedAnyway(T.amount(104)));
 
   await unfold(anna, title, S.overview);
   await press(anna, title, S.stop);
@@ -314,6 +313,31 @@ async (page, people, T, folder) => {
   // whose order is not in it is said beside the button that pays
   await shows(anna, title, S.leftOut(short(carla)));
   await seen(anna, "before paying");
+  // an order changed after she read it, and before she pays, is not paid for
+  await unfold(anna, title, S.overview);
+  await press(anna, title, S.take);
+  await said(anna, S.taking);
+  await again(bruno);
+  await go(bruno, purchases);
+  await type(bruno, `take ${title} 1204`, "10");
+  await again(anna);
+  await go(anna, purchases);
+  await press(bruno, title, S.order);
+  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1222)));
+  await press(anna, title, T.purchase.pay(T.amount(1222)));
+  await alert(anna, T.problem.ordersChanged);
+  await again(anna);
+  await go(anna, purchases);
+  await shows(anna, title, S.settleFirst);
+  await seen(anna, "a pledge to settle before paying");
+  await type(bruno, `take ${title} 1204`, "9");
+  await press(bruno, title, S.order);
+  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1222)));
+  await again(anna);
+  await go(anna, purchases);
+  await press(anna, title, S.orderAnyway(T.amount(1222)));
+  await said(anna, S.orderedAnyway(T.amount(104)));
+  await shows(anna, title, S.notCovered(T.amount(104))(short(bruno)));
   await press(anna, title, T.purchase.pay(T.amount(1222)));
   await said(anna, T.done.paid(T.amount(1222)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");

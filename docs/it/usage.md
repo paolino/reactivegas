@@ -158,7 +158,9 @@ barra mostra su ogni parte quante cose aspettano lì:
 
 La pagina si aggiorna da sola: guarda ogni venti secondi finché la tieni in vista, e
 quando ci torni. Aspetta mentre la stai toccando, così nulla si sposta sotto il
-dito, e avvisa se il server non risponde. Dove non può ancora mostrare il gruppo,
+dito, e avvisa se il server non risponde. Quell'avviso, **un momento…** e quello che
+viene detto di un link copiato o mandato hanno un posto loro in cima, così nulla si
+sposta quando compaiono o spariscono. Dove non può ancora mostrare il gruppo,
 per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
 
 Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
@@ -265,11 +267,17 @@ Sotto ogni nome c'è che cosa prende, prima e dopo il pagamento, e **Copia chi p
 cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
 Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
-quando lo copre un impegno che hai accettato, e la pagina dice di chi è quello che
-resta fuori. Quando un impegno accettato non è quanto fa l'ordine, l'acquisto lo dice
-sotto **Tocca a te**, con due pulsanti: uno porta l'impegno a quanto fa l'ordine, o lo
-restituisce quando non è ordinato niente; **Lascia** tiene la cifra com'è, per esempio
-perché dividi il trasporto, e allora si chiede anche l'ordine.
+quando lo copre un impegno che hai accettato, o quando non costa niente, e la pagina
+dice di chi è quello che resta fuori. Quando un impegno accettato non è quanto fa
+l'ordine, l'acquisto lo dice sotto **Tocca a te**. Un pulsante porta l'impegno a quanto
+fa l'ordine, se sul conto ce n'è abbastanza, o lo restituisce quando non è ordinato
+niente. L'altro lascia la cifra com'è, e dice che cosa comporta: **Ordina lo stesso**
+chiede al produttore tutto l'ordine anche se l'impegno non lo copre, e **Tieni** spende
+quello che è impegnato oltre l'ordine, per esempio perché dividi il trasporto. Se
+l'impegno è zero, è **Lascia fuori l'ordine**: al produttore quell'ordine non si chiede,
+e quel membro non paga niente. Non si paga niente finché non è tutto sistemato, e nemmeno
+se un impegno o un ordine cambia mentre stai per pagare: la pagina allora ti chiede di
+rileggerli.
 
 Sotto un produttore, un'offerta o una richiesta chiunque può premere **Di' qualcosa
 in proposito**, e nella **Bacheca** in **Gruppo** trova **Scrivi a
@@ -1133,9 +1141,11 @@ passati per un file o per una copia.
 Una chiave sostituita altrove viene detta per prima: se nessuna identità è membro e
 una ha una chiave vecchia, è questo che ti viene detto, e non ti viene proposta la
 richiesta di un'altra. Sostituendo ancora la chiave, ti viene detto per quale gruppo
-non si è potuto.
+non si è potuto. Con più identità per il gruppo ti viene detto anche quale tiene la
+chiave vecchia, e quale altra ha preso quella nuova. Se la vecchia non l'hai
+sostituita tu, avvisa un responsabile.
 
-Se sono membri tutti e due, la pagina e i comandi lo dicono. Un responsabile può
+Se è membro più di una, la pagina e i comandi lo dicono. Un responsabile può
 toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune
 quando il suo membro viene tolto, quindi il responsabile prima lo registra come
 restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un

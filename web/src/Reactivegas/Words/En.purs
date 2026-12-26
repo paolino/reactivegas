@@ -2,6 +2,8 @@ module Reactivegas.Words.En (en) where
 
 import Prelude
 
+import Data.Array as Array
+import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
 import Reactivegas.Supply.Words as Supply
@@ -99,7 +101,7 @@ en =
       , about: "What to know about it"
       , password: "Password"
       , again: "The same password again"
-      , writeDown: "Write these six words down, in this order. They are your password:"
+      , writeDown: "Nobody can recover them for you: write these six words down, in this order. They are your password:"
       , suggest: "Suggest a password"
       , saveFile: "Save to a file"
       , copyName: "A name for the copy on the server"
@@ -425,7 +427,9 @@ en =
       , copyIdentifier: "Copy the identifier"
       , readAgain: "Read again"
       , another: "Another group"
-      , twice: \one other -> "You are in this group twice, as " <> one <> " and as " <> other <> ". An admin can propose to remove one, and what is on that account then goes to the common fund: first record it as given back, and then as received on the one that stays. Money in a pledge is not on the account: before that, wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back."
+      , twice: case _ of
+          [ one, other ] -> "You are in this group twice, as " <> one <> " and as " <> other <> ". An admin can propose to remove one, and what is on that account then goes to the common fund: first record it as given back, and then as received on the one that stays. Money in a pledge is not on the account: before that, wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back."
+          all -> "You are in this group " <> show (Array.length all) <> " times, as " <> String.joinWith " and as " all <> ". An admin can propose to remove all but one, and what is on a removed account then goes to the common fund: first record it as given back, and then as received on the one that stays. Money in a pledge is not on the account: before that, wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back."
       , leave: "Leave the group"
       , leaveTitle: "You in this group"
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."
@@ -565,6 +569,7 @@ en =
       , notPaid: \why -> "The supplier was not paid. " <> why
       , purchaseClosed: "This purchase is closed."
       , cannotPay: "This purchase cannot be paid now."
+      , ordersChanged: "The pledges or the orders have changed since you read them. Read them again, then pay."
       , identifierNeeded: "Paste the request, or the identifier, of who you are adding."
       , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password under Your identity and press again, or delete the copy first. Your key was not replaced."
       , copyWithoutKey: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
@@ -575,6 +580,11 @@ en =
       , unanswered: "The server does not answer now: what you see may no longer be the latest."
       , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
+      , notReplacedOne: \group identity why -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: " <> why
+      , oldKeyStays: \group identity -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: it was replaced on another computer or browser, and only the old key is kept here."
+      , newBeside: \others -> "Your other identity there, " <> others <> ", got its new key."
+      , newBesides: \others -> "Your other identities there, " <> others <> ", got their new key."
+      , tellAdmin: "If it was not you who replaced the old one, whoever did holds that identity: tell an admin of the group."
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."
       , pressAgain: "Press again when that can be done."
       , movedTo: \address -> "This group has moved to " <> address
