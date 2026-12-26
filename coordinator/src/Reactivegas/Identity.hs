@@ -39,6 +39,10 @@ module Reactivegas.Identity (
     keysInTurn,
     replacement,
 
+    -- * From before the second key
+    olderAs,
+    withoutSecondKey,
+
     -- * Events
     Purpose (..),
     inception,
@@ -63,15 +67,17 @@ import Crypto.MAC.HMAC (HMAC, hmac)
 import Crypto.PubKey.Ed25519 qualified as Ed
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (Value, object, (.=))
+import Data.Aeson.Types (Pair)
 import Data.ByteArray (convert)
-import Data.ByteArray.Encoding (Base (Base16), convertFromBase, convertToBase)
+import Data.ByteArray.Encoding (Base (Base16, Base64URLUnpadded), convertFromBase, convertToBase)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.List (find)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text.Encoding qualified as TE
-import KelGroups.Kel (MemberKel, currentKeys, kelEvents, kelPrefix, tip)
+import KelGroups.Kel (KelRefusal (NoQuantumKey), MemberKel, currentKeys, kelEvents, kelPrefix, replayKel, tip)
+import KelGroups.Locked (quantumOf)
 import Keri.Cesr.Decode qualified as Cesr
 import Keri.Cesr.DerivationCode (DerivationCode (..))
 import Keri.Cesr.Encode qualified as Cesr
@@ -81,6 +87,7 @@ import Keri.Event (
     Event (..),
     InceptionData (..),
     RotationData (..),
+    eventPrefix,
     eventSequenceNumber,
  )
 import Keri.Event.Inception (InceptionConfig (..), mkInception)
@@ -216,11 +223,24 @@ keysReplaced kel =
         Rotation RotationData{keys} -> keys
         _ -> []
 
+{- | What is written beside a signing key: the ML-KEM public key made from
+the same seed, behind which the member's copy of a group's key is put.
+-}
+quantumAnchor :: Seed -> Pair
+quantumAnchor seed =
+    "quantum"
+        .= TE.decodeUtf8 (convertToBase Base64URLUnpadded (quantumOf (seedBytes seed)))
+
 {- | The first event of an identity, committing to the key after it. The
 introduction is the digest of what shows who this is, if anything does.
 -}
 inception :: Purpose -> Maybe Text -> Seed -> Seed -> SignedEvent
-inception purpose introduction current next =
+inception purpose introduction current =
+    firstEvent [quantumAnchor current] purpose introduction current
+
+-- | A first event with this written beside what it is for.
+firstEvent :: [Pair] -> Purpose -> Maybe Text -> Seed -> Seed -> SignedEvent
+firstEvent beside purpose introduction current next =
     signed current $
         mkInception
             InceptionConfig
@@ -238,6 +258,7 @@ inception purpose introduction current next =
                 Found -> ["t" .= ("found" :: Text)]
                 Join group -> ["t" .= ("join" :: Text), "group" .= group]
                 <> ["introduction" .= d | Just d <- [introduction]]
+                <> beside
 
 {- | Move to the key the history committed to, and commit to the given new
 one. The seeds may hold others, of rotations that were never announced.
@@ -255,7 +276,7 @@ rotation seeds next kel = do
                 , rcSigningThreshold = 1
                 , rcNextKeys = [commitment next]
                 , rcNextThreshold = 1
-                , rcAnchors = []
+                , rcAnchors = [object [quantumAnchor revealed]]
                 }
 
 -- | Sign one anchor on top of the hosted history with its current key.
@@ -311,6 +332,22 @@ newestKeys secrets tag = case keysFor (take 1 (reverse secrets)) tag of
 identityFor :: Purpose -> Maybe Text -> [Secret] -> Text -> Maybe SignedEvent
 identityFor purpose introduction secrets tag =
     uncurry (inception purpose introduction) <$> newestKeys secrets tag
+
+{- | The identifiers that a version from before the second key gave an
+identity with this tag, made for this and with nothing that says who it is:
+its first event had no ML-KEM key. This version makes another identifier from
+the same secret and tag.
+-}
+olderAs :: Purpose -> [Secret] -> Text -> [Text]
+olderAs purpose secrets tag =
+    [ eventPrefix (event (firstEvent [] purpose Nothing current next))
+    | n <- [1 .. length secrets]
+    , Just (current, next) <- [newestKeys (take n secrets) tag]
+    ]
+
+-- | Whether a first event is refused because it has no ML-KEM key.
+withoutSecondKey :: SignedEvent -> Bool
+withoutSecondKey first = either (== NoQuantumKey) (const False) (replayKel first [])
 
 {- | Every key the identity could have in use, the likeliest first. Before
 signing in its history cannot be read, so each is tried in turn.

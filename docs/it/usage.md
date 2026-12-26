@@ -362,6 +362,11 @@ legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
 proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
 [chi legge che cosa](design/program.md#who-reads-what)).
 
+Ciò che è chiuso resta chiuso anche davanti a un grande computer quantistico, che
+romperebbe una delle due serrature sulla chiave del gruppo e non l'altra. La firma
+non è protetta allo stesso modo (vedi, in inglese,
+[chi legge che cosa](design/program.md#who-reads-what)).
+
 Un nuovo membro legge per prima cosa **Sei dentro**: il gruppo, e che cosa fare.
 Legge tutto dall'inizio. Finché non firma qualcosa un membro diverso da voi due, in
 **Soldi** c'è, chiuso, **Finora quello che vedi lo ha firmato solo Anna**, e

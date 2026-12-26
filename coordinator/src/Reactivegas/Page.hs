@@ -19,6 +19,7 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "cost", "goods": [..], "lines": [{"code": .., "quantity": n}]}
 > {"ask": "copy", "copy": <text>, "holds": <digest>, "now": n}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
+> {"ask": "older", "secrets": [..], "tag": .., "group": .., "identity": ..}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
 >  "vouching": {"group": .., "tag": .., "history": [<event>]} | null}
 > {"ask": "written", "group": .., "history": [<event>]}
@@ -153,6 +154,7 @@ import Reactivegas.Identity (
     interaction,
     keysFor,
     keysInTurn,
+    olderAs,
     readSecret,
     replacement,
     signWith,
@@ -281,6 +283,12 @@ parse = withObject "question" $ \o -> do
             purpose <- maybe Found Join <$> o .:? "group"
             pure . maybe noSecret (Right . object . madeFields) $
                 identityFor purpose Nothing secrets tag
+        "older" -> do
+            secrets <- secretsOf o
+            tag <- o .: "tag"
+            group <- o .: "group"
+            who <- o .: "identity"
+            pure . Right $ object ["older" .= (who `elem` olderAs (Join group) secrets tag)]
         "request" -> do
             secrets <- secretsOf o
             tag <- o .: "tag"
@@ -484,6 +492,7 @@ parse = withObject "question" $ \o -> do
         NotBelievable _ -> ownName GroupNotBelievable
         InClear -> ownName GroupOfBefore
         EarlierTrial -> ownName TrialRules
+        NewerLock -> ownName Sentences.NewerRecipe
         Unreadable (TooOld _ _) -> ownName NewerRules
         Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
         Unreadable (Reading.Broken _ _) -> ownName GroupNotBelievable
@@ -506,6 +515,9 @@ parse = withObject "question" $ \o -> do
     notWhole = \case
         Whole.Unreadable -> refused NotACopy
         Whole.InClear _ -> because "badLine"
+        Whole.Broken why
+            | Whole.older why -> refused GroupOfBefore
+            | Whole.newer why -> refused Sentences.NewerRecipe
         Whole.Broken why -> because $ case why of
             StillServed -> "stillServed"
             BadHistory _ -> "badHistory"

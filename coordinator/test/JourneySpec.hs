@@ -12,8 +12,9 @@ module Main (main) where
 import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, bracketOnError, finally, try)
 import Control.Monad (replicateM, replicateM_, void, when)
-import Data.Aeson (Value, decode, decodeFileStrict, withObject, (.:))
+import Data.Aeson (Key, Value, decode, decodeFileStrict, encodeFile, object, withObject, (.!=), (.:), (.:?), (.=))
 import Data.Aeson.Types (parseEither)
+import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
@@ -21,11 +22,12 @@ import Data.Foldable (for_)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.List (intercalate, isInfixOf, isPrefixOf, sort)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromJust, fromMaybe, isJust)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Data.Traversable (for)
+import Data.Word (Word8)
 import Database.SQLite.Simple (Only (..), execute_, query, withConnection)
 import KelGroups.Kel (kelPrefix)
 import Keri.Event (eventPrefix)
@@ -35,10 +37,10 @@ import Network.HTTP.Types (RequestHeaders, Status, mkStatus, status200, status40
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
-import Reactivegas.Identity (Purpose (..), newSecret, readSecret)
+import Reactivegas.Identity (Purpose (..), newSecret, readSecret, secretFromBytes, secretText)
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
-import System.Directory (copyFile, createDirectory, findExecutable, getModificationTime, listDirectory, setModificationTime)
+import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, setModificationTime)
 import System.Environment (getEnvironment)
 import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
@@ -1492,6 +1494,48 @@ main = hspec $
             code `shouldBe` ExitFailure 1
             err `shouldSatisfy` ("cannot be read: it is from an older version" `isInfixOf`)
 
+        -- Everybody whose group was on a server that started again with no data
+        for_ [["group", "show"], ["money", "history"], ["group", "list"], ["new-key"]] $ \args ->
+            it ("says of " <> unwords args <> " that the server has no trace of the identity, not that its key was replaced") $
+                withServer $ \w -> withServer $ \other -> do
+                    _ <- start w "anna" []
+                    movedTo w "anna" (address other) $ do
+                        (_, out, err) <- command w "anna" args
+                        (out <> err) `shouldSatisfy` (noTrace `isInfixOf`)
+                        (out <> err) `shouldSatisfy` (not . ("was replaced" `isInfixOf`))
+
+        it "says of join that the server has no trace of the identity of who founded the group" $
+            withServer $ \w -> withServer $ \other -> do
+                _ <- start w "anna" []
+                group <- groupOf w "anna"
+                (code, _, err) <- command w "anna" ["join", "--server", address other, "--group", group]
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` (noTrace `isInfixOf`)
+                err `shouldSatisfy` (not . ("was replaced" `isInfixOf`))
+
+        it "does not call a saved identity old where the server has no trace of it" $
+            withServer $ \w -> withServer $ \other -> do
+                _ <- start w "anna" []
+                let file = folderOf w </> "anna.file"
+                done (typed w "anna" "a b c" ["identity", "save", file]) "Your identity is in"
+                (code, _, err) <- typed w "desk" "a b c" (["identity", "load", file] <> serverOf other)
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` (noTrace `isInfixOf`)
+                err `shouldSatisfy` (not . ("was replaced" `isInfixOf`))
+
+        it "does not say a key was replaced where the server only does not take it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            -- keys the server never saw for this identity
+            let file who = folderOf w </> who </> "identity.json"
+                secretsOf = T.takeWhile (/= ']') . snd . T.breakOn "\"secrets\":["
+            theirs <- secretsOf <$> T.readFile (file "bruno")
+            mine <- T.readFile (file "anna")
+            T.writeFile (file "anna") (T.replace (secretsOf mine) theirs mine)
+            (code, _, err) <- command w "anna" ["group", "show"]
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` ("The server does not take the key kept here" `isInfixOf`)
+            err `shouldSatisfy` (not . ("it was replaced" `isInfixOf`))
+
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             createDirectory (folderOf w </> "lost")
@@ -1622,6 +1666,29 @@ main = hspec $
             shown <- output w "bruno" ["group", "list"]
             length (filter (group `isInfixOf`) (lines shown)) `shouldBe` 1
             says w "bruno" ["group", "show"] group
+
+        -- what a program from before the second key made, see test/older
+        it "asks anew for who asked with an older version, taken by it or not" $
+            for_ [True, False] $ \unsent -> withServer $ \w -> do
+                _ <- start w "anna" []
+                group <- groupOf w "anna"
+                (identity, asked) <- olderIdentity "joining"
+                olderHome w "bruno" 2 group identity (Just asked) False unsent
+                out <- output w "bruno" ["join", "--server", address w, "--group", group]
+                out `shouldSatisfy` ("was made by an older version, so a new one was made" `isInfixOf`)
+                let again = last (lines out)
+                again `shouldNotBe` asked
+                says w "anna" ["group", "add", again, "--yes"] "is a member"
+                says w "bruno" ["group", "show"] group
+
+        it "founds with a new identity where an older version made the one kept" $ withServer $ \w -> do
+            (identity, _) <- olderIdentity "founder"
+            olderHome w "anna" 1 identity identity Nothing True True
+            out <- output w "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+            out `shouldSatisfy` ("was made by an older version, so a new one was made" `isInfixOf`)
+            out `shouldSatisfy` ("The group exists and you are its admin." `isInfixOf`)
+            last (lines out) `shouldNotBe` identity
+            says w "anna" ["group", "show"] (last (lines out))
 
         it "asks before adding somebody, named by their request or by their identifier" $ withServer $ \w -> do
             _ <- start w "anna" []
@@ -2773,6 +2840,45 @@ data World = World
     , later :: String
     -- ^ How long after now they all are, as faketime reads it; nothing for now
     }
+
+-- | An identity and the request of who asked, made by an older version.
+olderIdentity :: Key -> IO (String, String)
+olderIdentity who = do
+    made <- decodeFileStrict "test/older/identities.json"
+    let read' = withObject "made" $ \o ->
+            o .: who >>= withObject "one" (\one -> (,) <$> one .: "identity" <*> one .:? "request" .!= "")
+    either fail pure (maybe (Left "no identities") (parseEither read') (made :: Maybe Value))
+
+{- | A home as that version left it, with the secret it made the identity
+from: its bytes are this one and then sevens.
+-}
+olderHome :: World -> String -> Word8 -> String -> String -> Maybe String -> Bool -> Bool -> IO ()
+olderHome w who first group identity asked founding unsent = do
+    let secret = secretText (fromJust (secretFromBytes (BS.pack (first : replicate 31 7))))
+    createDirectoryIfMissing True (folderOf w </> who)
+    encodeFile (folderOf w </> who </> "identity.json") $
+        object
+            [ "version" .= (2 :: Int)
+            , "server" .= address w
+            , "secrets" .= [secret]
+            , "identities"
+                .= [ object
+                        [ "server" .= address w
+                        , "group" .= group
+                        , "identity" .= identity
+                        , "tag" .= ("aa" :: String)
+                        , "request" .= asked
+                        , "founding" .= founding
+                        , "unsent" .= unsent
+                        ]
+                   ]
+            , "group" .= (Nothing :: Maybe String)
+            , "names" .= object []
+            ]
+
+-- | What is said of an identity the server has no history of.
+noTrace :: String
+noTrace = "This server has no trace of your identity"
 
 withServer :: (World -> IO a) -> IO a
 withServer use =

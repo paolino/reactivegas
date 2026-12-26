@@ -19,11 +19,11 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/06e41fafc39d16c7826594a8622bd9242649d73a";
+      url = "github:paolino/kelgroups/f3ef5123f6506c3f083dd8c280a57fab6613ff41";
       flake = false;
     };
     keri-hs = {
-      url = "github:paolino/keri-hs/92352ee75ce7dc933ddce02a833ff12720e3e2ec";
+      url = "github:paolino/keri-hs/4cfe8ad8b06411ccececb0f578529292b20bbcb5";
       flake = false;
     };
     ram = {
@@ -92,6 +92,7 @@
         naming = ../web/test/naming.js;
         elsewhere = ../web/test/elsewhere.js;
         gone = ../web/test/gone.js;
+        older = ../web/test/older.js;
         sweep = ../web/test/sweep.js;
         carrying = ../web/test/carrying.js;
         firststeps = ../web/test/firststeps.js;
@@ -136,6 +137,7 @@
           inherit pkgs rules;
           native = project.rules;
           inherit (project) libraries;
+          inherit (inputs) kelgroups;
           toolchain = ghc-wasm-meta.packages.${system}.all_9_12;
         };
       };

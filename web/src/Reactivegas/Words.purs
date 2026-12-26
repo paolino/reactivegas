@@ -533,6 +533,8 @@ type Words =
       , present :: String
       , left :: String
       , requestReady :: String
+      , olderRequest :: String
+      , olderFounder :: String
       , requestCopied :: String
       , downloaded :: String
       , started :: String
@@ -758,6 +760,7 @@ type Refusals =
   , groupOfBefore :: String
   , trialRules :: String
   , newerRules :: String
+  , newerRecipe :: String
   , noKeyYet :: String
   , noKeyFor :: String
   , historyNotBelievable :: String
@@ -790,6 +793,8 @@ type Refusals =
   , keyNeeded :: String
   , keyNotForThem :: String
   , noGroupNamed :: String
+  , noQuantumKey :: String
+  , unknownRecipe :: String
   , notAsKeriWrites :: String
   , tooManyWaiting :: String
   , tooManyAfterRemoval :: String

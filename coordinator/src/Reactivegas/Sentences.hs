@@ -52,6 +52,7 @@ data Own
     | GroupOfBefore
     | TrialRules
     | NewerRules
+    | NewerRecipe
     | NoKeyYet
     | NoKeyFor
     | NotAnOffer
@@ -105,6 +106,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("notLocked", "This group was made by an older version, and has no key to lock with.")
         , ("keyNeeded", "Who reads this group changed in the meantime. Try again.")
         , ("keyNotForThem", "Who reads this group changed in the meantime. Try again.")
+        , ("unknownRecipe", "The key of the group was locked in a way the server does not know. Check that your program is as new as the server.")
         ]
     identity =
         [ ("unexpectedEventKind", "The server did not accept this signature. Check that your program is as new as the server.")
@@ -121,6 +123,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("alreadyHosted", "This identity is already on the server.")
         , ("unhosted", "This server does not know this identity. Join it with: reactivegas join --server URL")
         , ("noGroupNamed", "This identity does not say which group it is for. Create it again.")
+        , ("noQuantumKey", "This identity lacks the second key that protects what the group writes. Check that your program is as new as the server.")
         , ("notAsKeriWrites", "The server does not read this identity. Check that your program is as new as the server.")
         , ("tooManyWaiting", "This server holds too many identities that are in no group yet. Try again another day, or ask an admin of the group for its link.")
         , ("tooManyAfterRemoval", "You were removed from this group, and your history there takes no more changes. Ask an admin to add you again.")
@@ -228,6 +231,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         GroupOfBefore -> "This group was made by an older version, which this one does not read."
         TrialRules -> "This group was made with an earlier trial version, and has to be started again."
         NewerRules -> "The admins chose newer rules for the money, which are not in this program. Get the newer one."
+        NewerRecipe -> "This group locks its key in a newer way than this program knows. Get the newer one."
         NoKeyYet -> "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
         NoKeyFor -> "What the group writes cannot be locked for one of its members, so nothing was signed. Look at the group again, and tell the others."
         NotAnOffer -> "This is not an offer as this program reads it."

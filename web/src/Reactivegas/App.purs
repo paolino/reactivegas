@@ -17,7 +17,7 @@ import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
-import Effect.Aff (Milliseconds(..), attempt, delay)
+import Effect.Aff (Aff, Milliseconds(..), attempt, delay)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Effect.Exception (message)
@@ -57,7 +57,7 @@ import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLa
 
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
-import Reactivegas.Rules (ask, randomHex)
+import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, request, (>>>=))
@@ -372,13 +372,15 @@ askToJoin = do
       Right entry -> do
         home' <- reload
         liftAff (Groups.announced home'.secrets entry) >>= case _ of
+          -- Made by an older version, so no server takes it now: another one
+          Left t | t.error == "noQuantumKey" && Home.olderMade entry -> do
+            letGo entry
+            askToJoin
+            H.gets _.trouble >>= \trouble -> when (isNothing trouble) (say _.done.olderRequest)
           Left t -> do
             -- What the server refuses for its group is not kept: nothing
             -- would ever come of it
-            when (Home.unsent entry && Array.elem t.error [ "noGroupNamed", "movedAway" ]) do
-              liftEffect (Home.forget entry)
-              H.modify_ \s -> s { names = Object.delete entry.identity s.names }
-              H.gets _.names >>= keep "names" <<< encodeJson
+            when (Home.unsent entry && Array.elem t.error [ "noGroupNamed", "movedAway" ]) (letGo entry)
             refresh
             failed t
           Right _ -> do
@@ -394,31 +396,40 @@ askToJoin = do
               if isNothing (entry.pending >>= _.request) then const ""
               else _.done.requestReady
   where
-  asking server home gid tag nonce introduce =
-    vouching server home introduce >>>= \vouched ->
-      ask
-        ( "ask" := "request"
-            ~> "secrets" := home.secrets
-            ~> "tag" := tag
-            ~> "group" := gid
-            ~> "nonce" := nonce
-            ~> "vouching" := vouched
-            ~> jsonEmptyObject
-        )
-        >>>= (pure <<< decoded)
-        >>>= \(r :: { identity :: String, event :: Json, signed :: String, request :: String }) -> pure $ Right
-          { server
-          , group: gid
-          , identity: r.identity
-          , tag
-          , pending: Just { event: stringify r.event, signed: r.signed, request: Just r.request, sent: false }
-          }
-  -- The identity of this person in a group whose members should know them
-  vouching server home there = case Home.entryOf server there home of
-    Nothing -> pure (Right jsonNull)
-    Just theirs ->
-      Server.signIn home.secrets theirs >>>= Server.history >>>= \events ->
-        pure (Right (encodeJson { group: there, tag: theirs.tag, history: events }))
+  letGo entry = do
+    liftEffect (Home.forget entry)
+    H.modify_ \s -> s { names = Object.delete entry.identity s.names }
+    H.gets _.names >>= keep "names" <<< encodeJson
+
+-- | A new identity for this group, and the request that asks to join it.
+asking :: String -> Home.Home -> String -> String -> String -> String -> Aff (Either Trouble Entry)
+asking server home gid tag nonce introduce =
+  vouching server home introduce >>>= \vouched ->
+    ask
+      ( "ask" := "request"
+          ~> "secrets" := home.secrets
+          ~> "tag" := tag
+          ~> "group" := gid
+          ~> "nonce" := nonce
+          ~> "vouching" := vouched
+          ~> jsonEmptyObject
+      )
+      >>>= (pure <<< decoded)
+      >>>= \(r :: { identity :: String, event :: Json, signed :: String, request :: String }) -> pure $ Right
+        { server
+        , group: gid
+        , identity: r.identity
+        , tag
+        , pending: Just { event: stringify r.event, signed: r.signed, request: Just r.request, sent: false }
+        }
+
+-- | The identity of this person in a group whose members should know them.
+vouching :: String -> Home.Home -> String -> Aff (Either Trouble Json)
+vouching server home there = case Home.entryOf server there home of
+  Nothing -> pure (Right jsonNull)
+  Just theirs ->
+    Server.signIn home.secrets theirs >>>= Server.history >>>= \events ->
+      pure (Right (encodeJson { group: there, tag: theirs.tag, history: events }))
 
 -- | Write again the request of an identity that came here without it, and pass
 -- | it on to an admin. No second identity is made.
@@ -438,7 +449,10 @@ writeAgain entry = do
     noSignIn t = if t.error == Server.wrongKeys.error then fromItself else failed t
     fromItself = liftAff (firstMade st.home.secrets (Array.length st.home.secrets)) >>= case _ of
       Left t -> failed t
-      Right Nothing -> complain _.problem.cannotWrite
+      Right Nothing -> liftAff (older st.home.secrets) >>= case _ of
+        Left t -> failed t
+        Right ({ older: false } :: { older :: Boolean }) -> complain _.problem.cannotWrite
+        Right _ -> anew
       Right (Just made) -> liftAff (Groups.announced st.home.secrets made) >>= case _ of
         Left t -> failed t
         Right _ -> do
@@ -459,6 +473,29 @@ writeAgain entry = do
             pass request
             when introduced $ H.modify_ \s -> s { said = Just \w -> maybe "" (\before -> before w <> " ") s.said <> w.done.introductionLost }
   where
+  -- Made by an older version, so no server takes it: another one asks. The old
+  -- one is not forgotten, since a file or the server's list would bring it
+  -- back, but the new one is taken before it
+  anew = do
+    st <- H.get
+    tag <- liftEffect randomHex
+    nonce <- liftEffect randomHex
+    liftAff (asking st.server st.home entry.group tag nonce "") >>= case _ of
+      Left t -> failed t
+      Right new -> do
+        liftEffect (Home.keep new)
+        liftAff (Groups.announced st.home.secrets new) >>= case _ of
+          Left t -> failed t
+          Right _ -> do
+            liftEffect (Home.prefer new)
+            H.modify_ _ { trouble = Nothing }
+            synced
+            refresh
+            for_ (new.pending >>= _.request) \request -> passRequest { group: entry.group, request, who: st.joining >>= _.who }
+            say _.done.olderRequest
+  older secrets =
+    ask ("ask" := "older" ~> "secrets" := secrets ~> "tag" := entry.tag ~> "group" := entry.group ~> "identity" := entry.identity ~> jsonEmptyObject)
+      >>>= (pure <<< decoded)
   -- the first event of an identity nothing introduces, made with the secrets
   -- there were then
   firstMade secrets count

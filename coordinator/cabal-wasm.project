@@ -1,5 +1,5 @@
 -- The rules for the web page: wasm32-wasi-cabal --project-file=cabal-wasm.project build rules
-index-state: 2026-04-01T00:00:00Z
+index-state: 2026-12-20T00:00:00Z
 
 packages:
   .
@@ -14,7 +14,7 @@ allow-newer:
   *:text,
   *:time
 
-constraints: crypton >=1.1
+constraints: crypton >=1.1.1 && <2
 
 -- memory does not build for WebAssembly; ram is its maintained successor
 source-repository-package

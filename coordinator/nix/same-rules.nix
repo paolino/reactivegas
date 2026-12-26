@@ -7,8 +7,9 @@
   native,
   libraries,
   toolchain,
+  kelgroups,
 }:
-pkgs.runCommand "reactivegas-same-rules" { nativeBuildInputs = [ toolchain ]; } ''
+pkgs.runCommand "reactivegas-same-rules" { nativeBuildInputs = [ toolchain pkgs.jq ]; } ''
   export HOME=$TMPDIR
 
   same() { diff "$1" "$2"; }
@@ -32,5 +33,15 @@ pkgs.runCommand "reactivegas-same-rules" { nativeBuildInputs = [ toolchain ]; } 
     n=$((n + 1))
   done
   [ "$n" -ge 5 ]
+
+  # The published values of ML-KEM and the shared copies, as the page runs them
+  jq -s '{fips: .[0], copies: .[1]}' \
+    ${kelgroups}/test/vectors/ml-kem-768.json ${kelgroups}/test/vectors/copies.json > vectors.json
+  wasmtime run ${rules}/vectors.wasm < vectors.json
+  # The check can fail: one value altered is noticed
+  jq '.fips.keyGen[0].d |= (if startswith("0") then "1" else "0" end) + .[1:]' vectors.json > altered.json
+  if wasmtime run ${rules}/vectors.wasm < altered.json > /dev/null 2>&1; then
+    echo "an altered value went unnoticed" && exit 1
+  fi
   echo "$n questions, $(wc -l < modules) modules" | tee $out
 ''

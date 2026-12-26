@@ -93,11 +93,12 @@ pkgs.stdenvNoCC.mkDerivation {
   buildPhase = ''
     ${prepare}
     tar xf ${dependencies} -C $NIX_BUILD_TOP
-    ${cabal} build exe:rules
+    ${cabal} build exe:rules exe:vectors
   '';
   installPhase = ''
     mkdir -p $out
     wasm-opt -Oz --strip-debug "$(${cabal} list-bin exe:rules)" -o $out/rules.wasm
+    cp "$(${cabal} list-bin exe:vectors)" $out/vectors.wasm
     # The modules compiled for the page, to compare with the program's
     find dist-newstyle $CABAL_DIR/store -name '*.hi' \
       | grep -oE '/(Reactivegas|KelGroups|Keri)(/[A-Za-z0-9]+)*\.hi$' \

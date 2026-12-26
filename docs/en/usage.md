@@ -347,6 +347,10 @@ runs the server cannot read it either: they see who the members and admins are,
 the proposals about members and rules, and who signed when (see
 [who reads what](design/program.md#who-reads-what)).
 
+What is locked stays locked also against a large quantum computer, which would
+break one of the two locks on the group's key and not the other. Signing is not
+protected in that way (see [who reads what](design/program.md#who-reads-what)).
+
 A new member reads first **You are in**: the group, and what to do next. They read
 everything from the start. Until a member other than the two of you signs something,
 **Money** has, folded, **So far only Anna has signed what you see**, and `group show`
