@@ -217,6 +217,7 @@ stateDiagram-v2
     voting --> yes : yes
     voting --> no : no
     no --> voting : ask again
+    yes --> voting : ask again
     yes --> ready : use the yes
     ready --> paid : pay
     collecting --> cancelled : cancel
@@ -243,8 +244,14 @@ fund: the vote fixes the amount for each member, and a second action returns it.
 The buyer can pay or cancel only when no pledge is waiting for an answer. Closing
 after a no returns every pledge, waiting ones included.
 
-One known fault: a later vote does not replace the result of an earlier one
-([issue 136](https://github.com/paolino/reactivegas/issues/136)).
+Only the last answer counts. Asking again changes nothing while the vote is
+open; when it ends, its answer replaces the one not used yet, for that purchase
+or for that amount. An answer already used stays used: a new answer takes back
+neither the ready mark nor a payment, though a no given after the mark still
+lets an admin cancel a purchase that is not paid yet. The command can ask again
+after a yes; the page offers it only after a no. A question withdrawn, or asked
+by an admin who then leaves or is removed, is not an answer: an unused earlier
+one stays.
 
 Only admins who are present can vote, and the number of answers needed is the
 group's threshold of the admins present now, never less than one. A vote already
@@ -308,14 +315,22 @@ approves it themselves, since that approval is their last action.
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
-from kelgroups at revision `e30907c`. The program's tests replay histories judged
-by the money model and require the same answer at every step. The model and the
-program differ here:
+from kelgroups at revision `94ebf4f`, the one the program is built with; a check
+fails when the two differ. The program's tests replay histories judged by the
+money model and require the same answer at every step. The model also writes one
+history of actions signed although the money rules refuse them, which it records
+and counts for nothing. The program's tests sign those actions on a group and
+require that each action carries the signer, the time and the content the model
+says, that the program shows it as the model says, and that the same money and
+members follow. The tests check each history as it is written, not that no line was taken
+out or repeated: the hosted checks hold the file, comparing it byte for byte with
+what the model writes. A step those histories mark refused is refused either by
+the group rules, and nothing is recorded, or only by the money rules: your
+program would not sign it. The model and the program differ here:
 
 | Subject | Program | Lean model |
 | --- | --- | --- |
-| Group rules | those of a later kelgroups, where an identity takes part in one group, the admins can vote to move the group to another server, and what members write is locked | those of kelgroups at `e30907c`, which has none of this |
+| What a member's program makes of the history | opens what is locked, and counts an action only if its signer saw the same accounts as the reader | leaves both out |
 | Size of an amount | above 1,000,000,000,000 it is refused | no upper limit |
 | Sharing out the common fund | a share that was voted is paid | one more check can refuse it; the compared histories set it to allow every share |
-| An action the money rules refuse | stays in the history, counts for nothing for everybody, and is shown as not counted | is not recorded; the money is the same |
 | Reasons for a refusal | a name and a sentence or a code, from your program for the money and from the server for the rest | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |

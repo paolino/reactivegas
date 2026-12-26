@@ -168,6 +168,9 @@ jobs:
           LEAN_DEV_SHELL: ".#lean"
         run: nix --quiet develop .#lean --command just lean-toolchain-contract
 
+      - name: Model and program pin the same kelgroups
+        run: nix --quiet develop .#lean --command just kelgroups-pin
+
       - name: Build lean specification
         run: nix --quiet develop .#lean --command just lean
 

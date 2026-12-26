@@ -457,6 +457,20 @@ main = hspec $
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
             says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
 
+        it "keeps only the answer of the last closed vote" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["purchase", "open", "oil"] "open for pledges"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
+            says w "bruno" ["purchase", "vote", "oil", "yes"] "said yes"
+            says w "anna" ["purchase", "ask", "oil"] "can vote now"
+            says w "anna" ["purchase", "vote", "oil", "no"] "You voted. The vote is still open."
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said yes, asked again: voting"
+            says w "bruno" ["purchase", "vote", "oil", "no"] "You voted, and the vote said no."
+            says w "anna" ["group", "show"] "oil, opened by me: the vote said no"
+            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+
         it "waits for whoever reads the file, so that it can be copied while members sign" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             done <- newEmptyMVar

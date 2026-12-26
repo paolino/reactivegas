@@ -4,8 +4,8 @@ import Reactivegas.CorpusCodec
 /-!
 # Integrated vote corpus (`reactivegas#75`)
 
-The third frozen corpus: signed actions driven through the production step
-`Reactivegas.apply`, so one replayable file carries the founding of a group,
+The third frozen corpus: signed actions driven through the production step as a
+writer takes it, `Reactivegas.written`, so one replayable file carries the founding of a group,
 the vote machine, the membership actions that move its franchise, and the
 economic payload that closures authorize.
 

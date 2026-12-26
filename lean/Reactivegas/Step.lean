@@ -236,20 +236,45 @@ def bindable (s : State) (qid : KelGroups.Vote.QuestionId)
       | .permission c => s.collections.any (fun col => col.id == c)
       | .backdonation w => decide (0 < w)
 
-/-- Install a vote step's payload, minting one authorization for every question
-it closed that was opened bound — carrying the record's own id and verdict and
-the bound target — and dropping the bindings of questions no longer open. -/
+/-- Whether a closure is the group's answer: the votes reached the threshold,
+also where a silent admin stopped counting. A question withdrawn by the one who
+asked it, or closed because they left or were removed, is closed without one. -/
+def votesDecided : KelGroups.Vote.ClosureCause → Bool
+  | .tally | .franchiseChange => true
+  | .renounced | .proposerDeparted => false
+
+/-- Install one minted answer, given whether the votes decided it. A decided one
+replaces every unused one about the same thing. One nobody voted on is held only
+when nothing is held about the thing, so it never takes an earlier answer back.
+An answer already spent is not in the list, so what it did stays done. -/
+def supersede (live : List LiveAuth) (m : LiveAuth × Bool) : List LiveAuth :=
+  if m.2 || !live.any (fun b => decide (b.target = m.1.target)) then
+    live.filter (fun b => decide (b.target ≠ m.1.target)) ++ [m.1]
+  else live
+
+/-- The authorizations a vote step mints: one for every question it newly
+closed that was opened bound, in the order of the closure log, carrying the
+record's own id and verdict and the bound target, and whether the votes decided
+it. -/
+def mintedBy (s : State) (votes : KelGroups.Vote.VoteState) :
+    List (LiveAuth × Bool) :=
+  (votes.closed.filter
+    (fun r => !(s.votes.closed.any (fun p => p.questionId == r.questionId)))).filterMap
+    (fun r => (List.lookup r.questionId s.bindings).map
+      (fun target =>
+        ({ questionId := r.questionId, target, verdict := r.verdict },
+          votesDecided r.cause)))
+
+/-- Install a vote step's payload, minting what `mintedBy` says and dropping the
+bindings of questions no longer open. At most one unused authorization about a
+thing comes out: that of the last question about it the votes decided, or, when
+they decided none, the one already held. -/
 def syncAuth (s : State) (votes : KelGroups.Vote.VoteState) : State :=
-  let fresh := votes.closed.filter
-    (fun r => !(s.votes.closed.any (fun p => p.questionId == r.questionId)))
-  let minted := fresh.filterMap (fun r =>
-    (List.lookup r.questionId s.bindings).map
-      (fun target => { questionId := r.questionId, target, verdict := r.verdict }))
   { s with
     votes
     bindings := s.bindings.filter
       (fun b => (KelGroups.Vote.lookupQuestion b.1 votes).isSome)
-    live := s.live ++ minted }
+    live := (mintedBy s votes).foldl supersede s.live }
 
 /-- A permission target stands while its collection is present; a share
 always stands. -/
@@ -421,14 +446,31 @@ def integration (name : KelGroups.Sovereign.Ident → KelGroups.Key)
   appFold := appFold auth
   baseHook := baseHook
 
-/-- The sole Reactivegas production step: `none` exactly when kelgroups, with
-the money rules as its judge, refuses the action. -/
+/-- The sole Reactivegas production step: `none` exactly when the server refuses
+the action. What the money rules refuse is recorded and counts for nothing. -/
 def apply (name : KelGroups.Sovereign.Ident → KelGroups.Key)
     (auth : BackdonateAuth) (C : KelGroups.Sovereign.Assumptions) (skew : Nat)
     (hosted : KelGroups.Sovereign.Ident → Bool) (now : Nat)
     (gs : KelGroups.GroupState State) (action : KelGroups.Sovereign.Action) :
     Option (KelGroups.GroupState State × KelGroups.Outcome StepError) :=
   KelGroups.admitAction (integration name auth C skew) hosted now gs action
+
+/-- The production step as a writer takes it who does not send what the rules
+refuse: nothing unless the action is counted. -/
+def written (name : KelGroups.Sovereign.Ident → KelGroups.Key)
+    (auth : BackdonateAuth) (C : KelGroups.Sovereign.Assumptions) (skew : Nat)
+    (hosted : KelGroups.Sovereign.Ident → Bool) (now : Nat)
+    (gs : KelGroups.GroupState State) (action : KelGroups.Sovereign.Action) :
+    Option (KelGroups.GroupState State × KelGroups.Outcome StepError) :=
+  (apply name auth C skew hosted now gs action).filter fun r =>
+    match r.2 with
+    | .applied | .changed => true
+    | .refused _ | .unreadable => false
+
+theorem written_is_apply {name auth C skew hosted now gs action result}
+    (h : written name auth C skew hosted now gs action = some result) :
+    apply name auth C skew hosted now gs action = some result :=
+  (Option.filter_eq_some_iff.mp h).1
 
 /-- A production history: the empty chain, whose first admitted action can only
 be a genesis, then the actions `apply` admits. -/

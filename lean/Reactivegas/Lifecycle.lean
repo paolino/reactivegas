@@ -662,7 +662,10 @@ def rootWith (vote : VoteStep) (after : VotesAfter) : Root :=
           let cleaned := economicCleanup change pre post s
           pruneAuth (syncAuth cleaned (after change pre post s.votes)) }
     let action := actionOf name gs signer payload
-    KelGroups.admitAction integ hosted action.time gs action
+    (KelGroups.admitAction integ hosted action.time gs action).filter fun r =>
+      match r.2 with
+      | .applied | .changed => true
+      | .refused _ | .unreadable => false
 
 def voteMutant (vote : VoteStep) : Machine :=
   { vote, depart := closeProposerQuestions

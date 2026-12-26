@@ -15,7 +15,11 @@ accounts, cash boxes, purchases, questions, decisions and authorizations.
 Random histories come first; after them the directed ones, each named by the
 case it is there for.
 
-The one difference from `Reactivegas.apply` is the identifier of a proposal: the
+These histories are a writer's: what the money rules refuse is not sent, so it
+is in no chain. `MoneyRecorded.lean` writes the other case, where it is sent
+all the same.
+
+The one difference from `Reactivegas.written` is the identifier of a proposal: the
 sequence number the generator writes in the action, not a digest.
 
 ```sh
@@ -162,9 +166,12 @@ def ruleJson : ThresholdRule → Json
   | .atLeast n d => tagged "atLeast" [("num", toJson n), ("den", toJson d)]
   | .moreThan n d => tagged "moreThan" [("num", toJson n), ("den", toJson d)]
 
+/-- The version of the money rules is written only when it is not the first:
+a configuration without it means the first. -/
 def configJson (c : Config) : Json :=
-  Json.mkObj [("silence", toJson c.silence), ("wait", toJson c.wait),
+  Json.mkObj ([("silence", toJson c.silence), ("wait", toJson c.wait),
     ("threshold", ruleJson c.threshold)]
+    ++ (if c.rules == 1 then [] else [("rules", toJson c.rules)]))
 
 def mutationJson : Mutation → Json
   | .remove x => tagged "remove" [("member", toJson (names x))]
@@ -172,6 +179,8 @@ def mutationJson : Mutation → Json
   | .revoke x => tagged "revoke" [("member", toJson (names x))]
   | .elect x => tagged "elect" [("member", toJson (names x))]
   | .configure c => tagged "configure" [("config", configJson c)]
+  -- the model's address is a number, the program's a host name
+  | .move a => tagged "move" [("to", toJson s!"host{a}")]
 
 /-- What somebody signs. -/
 inductive Move where
@@ -266,8 +275,10 @@ def situations (w : World) (action : Action) (after : Option (GroupState State))
 def play (w : World) (time : Nat) (move : Move) : Json × World :=
   let action := actionOf w time move
   let after :=
-    (KelGroups.admitAction integration (fun _ => true) time w.gs action).map
-      Prod.fst
+    ((KelGroups.admitAction integration (fun _ => true) time w.gs action).filter
+      fun r => match r.2 with
+        | .applied | .changed => true
+        | .refused _ | .unreadable => false).map Prod.fst
   let record := Json.mkObj
     [ ("signer", toJson move.signer), ("time", toJson time)
     , ("move", moveJson move)
@@ -378,13 +389,13 @@ def rules : List ThresholdRule := [.atLeast 1 2, .moreThan 1 2, .atLeast 1 1]
 
 def configs : List Config :=
   rules.flatMap fun t =>
-    [⟨1000, 400, t⟩, ⟨1500, 600, t⟩, ⟨1000, 550, t⟩]
+    [⟨1000, 400, t, 1⟩, ⟨1500, 600, t, 1⟩, ⟨1000, 550, t, 1⟩]
 
 /-- Changes to who is in the group and how it decides. -/
 def changes (g : KelGroups.Sovereign.Group) : List Move :=
   let admins := g.admins.map names
   let outsiders := everyone.filter (fun u => !g.members.contains (idOfName u))
-  let config := configs.getD (g.last % 9) ⟨1000, 400, .atLeast 1 2⟩
+  let config := configs.getD (g.last % 9) ⟨1000, 400, .atLeast 1 2, 1⟩
   (admins.flatMap fun a =>
       outsiders.map (fun u => .group a (.add (idOfName u)))
       ++ g.members.flatMap (fun x =>
@@ -458,7 +469,7 @@ def history : Nat → List String → World → Chance (List Json)
 
 /-- The actions that found a group of four with three admins. -/
 def founding (wait : Nat) (rule : ThresholdRule) : List Move :=
-  [ .group "anna" (.genesis ⟨1000, wait, rule⟩)
+  [ .group "anna" (.genesis ⟨1000, wait, rule, 1⟩)
   , .group "anna" (.add 2)
   , .group "anna" (.propose (.grant 2)), .group "anna" (.approve 2)
   , .group "anna" (.add 3)
@@ -518,6 +529,81 @@ def usedByMember (shows : String) (ballot : Ballot) (use : AppEvent) :
       , (1, .money "bruno" (.cast "q" ballot))
       , (1, .money "dora" use)
       , (1, .money "anna" use) ] }
+
+/-- Two admins ask about a thing and give the same answer, which decides. -/
+def answered (qid : String) (target : EconomicTarget) (ballot : Ballot) :
+    List (Nat × Move) :=
+  [ (1, .money "anna" (.openBound qid .collective target))
+  , (1, .money "anna" (.cast qid ballot))
+  , (1, .money "bruno" (.cast qid ballot)) ]
+
+/-- A purchase with an accepted pledge in it, and nothing asked yet. -/
+def pledged : List (Nat × Move) :=
+  [ (1, .money "anna" (.deposit "dora" 20))
+  , (1, .money "anna" (.openPurchase 0))
+  , (1, .money "dora" (.pledge "dora" 0 15))
+  , (1, .money "anna" (.acceptPledge "dora" 0)) ]
+
+/-- A yes about the purchase and a yes about a share of 2, neither used. -/
+def approved : List (Nat × Move) :=
+  [ (1, .money "anna" (.donate 50)) ]
+    ++ pledged
+    ++ answered "q" (.permission 0) .assent
+    ++ answered "s" (.backdonation 2) .assent
+
+/-- The purchase is under way when the move is proposed. -/
+def moveAgreed : List (Nat × Move) :=
+  [ (1, .group "anna" (.propose (.move 7)))
+  , (1, .group "bruno" (.approve 12))
+  , (1, .group "carla" (.approve 12)) ]
+
+/-- Moved already: the same move is refused. -/
+def moveAgain : List (Nat × Move) :=
+  [ (1, .group "anna" (.propose (.move 7))) ]
+
+/-- The history of a group that moves, as it is exported. -/
+def movingGroup : Directed :=
+  { shows := "a group that moves keeps its money"
+    moves :=
+      pledged ++ moveAgreed ++ moveAgain
+        ++ [ (1, .money "bruno" (.deposit "carla" 5)) ] }
+
+/-- The world after the first `n` moves of a directed history, run as the export
+runs it. -/
+def worldAfter (d : Directed) (n : Nat) : World :=
+  (script (d.moves.take n) (found 400 d.rule)).2
+
+/-- Who proposes to move the group, and where. -/
+def proposesMove : Move → Option (String × Nat)
+  | .group who (.propose (.move address)) => some (who, address)
+  | _ => none
+
+/-- What the history of a group that moves is there for; without it, it shows
+nothing. The first proposal to move passes: the group ends at that address with
+no proposal open. Once it is there, the same member proposes the same address
+again and is refused. The money, with an accepted pledge in it, is then what it
+was before the first proposal. -/
+def moveShows (d : Directed) : Bool :=
+  let asked := d.moves.zipIdx.filterMap fun ((_, move), i) =>
+    (proposesMove move).map (·, i)
+  let last := (worldAfter d d.moves.length).gs
+  match asked with
+  | [] => false
+  | (first, i) :: later =>
+      let before := (worldAfter d i).gs
+      before.appFold.collections.any (fun c => !c.accepted.isEmpty)
+        && (groupOf before).place != some first.2
+        && (groupOf last).place == some first.2
+        && (groupOf last).proposals.isEmpty
+        && later.any fun (again, j) =>
+          let asking := (worldAfter d j).gs
+          let answer := (worldAfter d (j + 1)).gs
+          again == first
+            && (groupOf asking).place == some first.2
+            && decide (answer.chain = asking.chain)
+            && decide (answer.appFold = before.appFold)
+
+#guard moveShows movingGroup
 
 def directed : List Directed :=
   [ { shows := "nobody pledges another's money or nothing, and only the purchase's admin accepts and pays"
@@ -593,7 +679,7 @@ def directed : List Directed :=
         , (1, .group "bruno" (.approve 11))
         , (1, .group "carla" (.approve 11))
         , (1, .money "dora" (.cast "q" .assent))
-        , (1, .group "anna" (.propose (.configure ⟨1000, 400, .atLeast 1 2⟩)))
+        , (1, .group "anna" (.propose (.configure ⟨1000, 400, .atLeast 1 2, 1⟩)))
         , (1, .group "bruno" (.approve 15))
         , (1, .group "carla" (.approve 15))
         , (1, .money "anna" (.grantPermission 0)) ] }
@@ -635,7 +721,7 @@ def directed : List Directed :=
         , (1, .money "anna" (.denyPermission 0)) ] }
   , { shows := "a changed wait times the next decision"
     , moves :=
-        [ (1, .group "anna" (.propose (.configure ⟨1000, 500, .atLeast 1 2⟩)))
+        [ (1, .group "anna" (.propose (.configure ⟨1000, 500, .atLeast 1 2, 1⟩)))
         , (1, .group "bruno" (.approve 8))
         , (1, .group "carla" (.approve 8))
         , (800, .group "anna" .present)
@@ -713,7 +799,7 @@ def directed : List Directed :=
         [ (1, .group "anna" (.propose (.grant 4)))
         , (1, .group "bruno" (.approve 8))
         , (1, .group "carla" (.approve 8))
-        , (1, .group "anna" (.propose (.configure ⟨500, 400, .moreThan 1 2⟩)))
+        , (1, .group "anna" (.propose (.configure ⟨500, 400, .moreThan 1 2, 1⟩)))
         , (1, .group "bruno" (.approve 11))
         , (498, .group "dora" (.approve 11)) ] }
   , { shows := "a silent admin who is removed loses the yes they gave"
@@ -747,7 +833,92 @@ def directed : List Directed :=
   , usedByMember "only an admin uses a permission the group gave"
       .assent (.grantPermission 0)
   , usedByMember "only an admin uses a permission the group refused"
-      .dissent (.denyPermission 0) ]
+      .dissent (.denyPermission 0)
+  , { shows := "a later yes replaces an unused no about a purchase"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .dissent
+          ++ answered "r" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.denyPermission 0))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "a later no replaces an unused yes about a purchase"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ answered "r" (.permission 0) .dissent
+          ++ [ (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.closePurchase 0))
+             , (1, .money "anna" (.denyPermission 0)) ] }
+  , { shows := "a question still open leaves the last answer in place"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "anna" (.cast "r" .dissent))
+             , (1, .money "anna" (.grantPermission 0)) ] }
+  , { shows := "a question asked again and withdrawn leaves the earlier yes"
+    , moves :=
+        approved
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.renounce "r"))
+             , (1, .money "bruno" (.openBound "t" .collective (.backdonation 2)))
+             , (1, .money "bruno" (.renounce "t"))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "an admin who asks again and leaves takes nothing back"
+    , moves :=
+        approved
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.openBound "t" .collective (.backdonation 2)))
+             , (1, .group "bruno" .leave)
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "an admin who asks again and is removed takes nothing back"
+    , moves :=
+        approved
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.openBound "t" .collective (.backdonation 2)))
+             , (1, .group "anna" (.propose (.remove 2)))
+             , (1, .group "carla" (.approve 21))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , { shows := "a question withdrawn before any vote still lets the purchase be closed"
+    , moves :=
+        pledged
+          ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
+             , (1, .money "bruno" (.renounce "r"))
+             , (1, .money "anna" (.grantPermission 0))
+             , (1, .money "anna" (.denyPermission 0)) ] }
+  , { shows := "after a no, the buyer can still pay a purchase already ready"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.grantPermission 0)) ]
+          ++ answered "r" (.permission 0) .dissent
+          ++ [ (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "after a no, an admin can still cancel a purchase already ready"
+    , moves :=
+        pledged
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "anna" (.grantPermission 0)) ]
+          ++ answered "r" (.permission 0) .dissent
+          ++ [ (1, .money "bruno" (.denyPermission 0))
+             , (1, .money "anna" (.closePurchase 0)) ] }
+  , { shows := "the last answer about a share counts, and each amount has its own"
+    , moves :=
+        [ (1, .money "anna" (.donate 50)) ]
+          ++ answered "s" (.backdonation 2) .assent
+          ++ answered "t" (.backdonation 2) .dissent
+          ++ answered "u" (.backdonation 3) .assent
+          ++ [ (1, .money "anna" (.backdonate 2)) ]
+          ++ answered "v" (.backdonation 2) .dissent
+          ++ answered "w" (.backdonation 2) .assent
+          ++ answered "x" (.backdonation 3) .dissent
+          ++ [ (1, .money "anna" (.backdonate 3))
+             , (1, .money "anna" (.backdonate 2))
+             , (1, .money "anna" (.backdonate 2)) ] }
+  , movingGroup ]
 
 /-- The history, its first step carrying what it shows. -/
 def told (d : Directed) : List Json :=

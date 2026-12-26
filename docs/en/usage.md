@@ -37,6 +37,7 @@ stateDiagram-v2
     voting --> yes : enough admins say yes
     voting --> no : the admins say no
     no --> voting : an admin asks again
+    yes --> voting : an admin asks again, from the command line
     yes --> paid : the buyer pays
     collecting --> cancelled : the buyer cancels
     voting --> cancelled : the buyer cancels
@@ -50,6 +51,13 @@ Members can pledge until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor
 cancelling is possible. The exception is a purchase the admins have voted down: any
 admin can then close it, and every pledge is returned, waiting ones too.
+
+When the admins are asked again, the earlier answer stands until the new vote
+ends. Then the new answer replaces it. If the new question is dropped before
+that, because the admin who asked leaves or is removed, the earlier answer
+stays. A payment already made stays made. If a payment stopped
+half way and the admins then say no, the buyer can still finish it, and any admin
+can still cancel the purchase.
 
 ## With the web page
 
@@ -88,7 +96,8 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
 ### Start a group
 
 1. Press **Create my identity**. You have one secret, kept in that browser, and you
-   get a separate identifier in each group you are in.
+   get a separate identifier in each group you are in: a long code that stands for
+   you there, until somebody gives you a name.
 2. Under **Start a new group**, answer the three questions. Nothing is chosen for
    you, and the line under each question opens what it means.
    - **Who must agree before a purchase is paid?** **More than half**, **Two
@@ -162,8 +171,8 @@ have seen the group, **Create the group** starts another.
    nobody. If the page says that this browser is not in the group (some messaging
    apps open links in a window of their own), copy the link from the message and
    open it in your own browser.
-4. Their page shows the group once they are added, at once if it is open, otherwise
-   the next time they open it. If the invitation said your name, they read it
+4. Their page shows the group once they are added: within about twenty seconds if it
+   is open, otherwise the next time they open it. If the invitation said your name, they read it
    on your line under **Members**. Like any name there, they can change it, and only
    they see it.
 
@@ -179,7 +188,9 @@ The group's address works as an invitation too, without names, and a request can
 be passed by hand. Who asks opens **Send the request by hand** and presses **Copy
 the request**; the admin opens **Add somebody by their request or identifier**,
 under **Members**, pastes it, presses **Add**, looks at who it is and presses
-**Add them**.
+**Add them**. Somebody who has only the group's identifier, for example from
+somebody who uses the command line, writes it in the page under **Ask to join a
+group** and presses **Ask to join**.
 
 ### Your own cash
 
@@ -267,6 +278,9 @@ The commands below follow three people, Anna, Bruno and Carla, from an empty
 group to a paid purchase. You can run them all on one computer: `--home` gives
 each person a folder for their keys. In real use each person runs their own
 commands on their own computer, and leaves `--home` out.
+
+You need the program, under the name `reactivegas` in each terminal you use: see
+[Installation](installation.md#download).
 
 Start a server in one terminal:
 
@@ -397,7 +411,8 @@ $ reactivegas --home anna group show
 It lists the members with their accounts and the cash each admin holds, the
 common fund, the open purchases and proposals, and the group's rules. After the
 commands above, Bruno has 30.00 on his account, Carla 70.50, Anna 30.00, and
-Anna holds 130.50 in cash, which is the sum of the three.
+Anna holds 130.50 in cash, which is the sum of the three. Anna's own line says
+`me`, because she is the one looking.
 
 ### What moved the money
 
@@ -445,7 +460,7 @@ leaving still need nobody else. Here Anna proposes Carla as an admin:
 $ reactivegas --home anna group make-admin carla
 ```
 
-It prints the open proposals, each with ten letters. Bruno approves with those,
+It prints the open proposals, each with a code of ten characters. Bruno approves with those,
 written in place of `LETTERS`:
 
 ```console
@@ -463,8 +478,10 @@ read, that you are the same person. The server keeps the list of your groups, se
 with your secret, so that on another computer or browser they are all there.
 
 To be recognised in a new group by the people of one you are in, say so when you ask
-to join: in the page, open **Be recognised by the people of another group** and
-choose the group, or add `--introduce GROUP`. An admin of the new group who is also
+to join. In the page, if you came by a link, open **Be recognised by the people of
+another group** and choose the group; if you write the group's identifier, choose
+it under **A group of yours whose members should recognise you**. With the
+commands, add `--introduce GROUP`. An admin of the new group who is also
 in that one reads *This is Bruno, as you know them*. To them, your two identifiers
 are then one person.
 
@@ -638,7 +655,8 @@ action again if it was meant.
 ## What is said while waiting
 
 The page and `group show` say what a decision still lacks, and what became of one
-that did not take effect.
+that did not take effect. For a proposal, the page names whose approval it waits
+for; `group show` names who has approved.
 
 - A vote on a purchase says how many more yes it needs, who can still vote, and
   which admins are silent and not counted. When those who have not voted are not
@@ -718,7 +736,7 @@ silence, not with the silence itself: while nobody signs, no wait starts.
 nothing. Votes on purchases do not wait.
 
 If every admin is silent, the members choose a new one, and the page tells each
-member so. Any member proposes one
+member so, under **Your account** in **Money**. Any member proposes one
 who is active, themselves included, and the others approve. In the page, open that
 person's line under **Members** in **Group**, press **Propose as the new admin**,
 and the others press **Approve** under **Proposals**. A member who has been silent
