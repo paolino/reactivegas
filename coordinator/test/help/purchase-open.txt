@@ -1,4 +1,4 @@
-Usage: reactivegas purchase open PURCHASE
+Usage: reactivegas purchase open PURCHASE --from PRODUCER [--by OFFER] [--for REQUEST]
 
 Open a purchase you will take care of (admins)
 
@@ -9,5 +9,15 @@ Available settings:
   The purchase's name
   argument: PURCHASE
 
+  The producer it is from, on the group's list
+  option: --from PRODUCER
+
+  The offer members order from
+  option: --by OFFER
+
+  The request it answers
+  option: --for REQUEST
+
 Examples:
-  reactivegas purchase open oil
+  reactivegas purchase open oil --from mill
+  reactivegas purchase open flour --from mill --by spring --for bread

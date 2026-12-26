@@ -7,19 +7,28 @@ Available settings:
   switch: -h|--help
 
 Available commands:
-  open      Open a purchase you will take care of (admins)                                         
-  pledge    Commit money from your account to a purchase                                           
-  change    Change a pledge; 0 withdraws one still waiting                                         
-  accept    Accept a member's pledge (who opened it)                                               
-  refuse    Refuse a member's pledge (who opened it)                                               
-  ask       Ask the admins to vote on the purchase (admins)                                        
-  vote      Vote on a purchase (admins)                                                            
-  pay       Pay the supplier after a yes vote (who opened it)                                      
-  cancel    Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)
-  history   The purchases that are over, latest first                                              
+  open          Open a purchase you will take care of (admins)                                         
+  pledge        Commit money from your account to a purchase                                           
+  change        Change a pledge; 0 withdraws one still waiting                                         
+  accept        Accept a member's pledge (who opened it)                                               
+  refuse        Refuse a member's pledge (who opened it)                                               
+  ask           Ask the admins to vote on the purchase (admins)                                        
+  vote          Vote on a purchase (admins)                                                            
+  pay           Pay the supplier after a yes vote (who opened it)                                      
+  cancel        Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)
+  history       The purchases that are over, latest first                                              
+  order         Say how much of each good you want                                                     
+  orders        What each member ordered, what it costs, and the whole                                 
+  stop-orders   Take no more changes to the orders (who opened it)                                     
+  take-orders   Take changes to the orders again (who opened it)                                       
 
 Examples:
-  reactivegas purchase open oil
+  reactivegas purchase open oil --from mill
+  reactivegas purchase open flour --from mill --by spring --for bread
+  reactivegas purchase order flour farina=1.5kg eggs=6
+  reactivegas purchase orders flour
+  reactivegas purchase stop-orders flour
+  reactivegas purchase take-orders flour
   reactivegas purchase pledge oil 20
   reactivegas purchase change oil 15
   reactivegas purchase accept oil bruno

@@ -178,6 +178,7 @@ executable reactivegas
     Reactivegas.Help
     Reactivegas.Home
     Reactivegas.Limits
+    Reactivegas.Listing
     Reactivegas.Memory
     Reactivegas.Move
     Reactivegas.Options

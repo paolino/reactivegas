@@ -1,0 +1,16 @@
+Usage: reactivegas producer propose NAME TEXT
+
+Make a producer known and ask for it to be on the list
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The producer's name
+  argument: NAME
+
+  What the group should know of it
+  argument: TEXT
+
+Examples:
+  reactivegas producer propose mill "Flour from the mill by the river"

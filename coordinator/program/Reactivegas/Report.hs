@@ -34,6 +34,7 @@ import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Changes (Changes (..), Gone (..), PledgeChange (..), Why (..))
+import Reactivegas.Listing qualified as Listing
 import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
@@ -44,17 +45,19 @@ import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, mo
 what changed for the reader without them.
 -}
 report :: Text -> (Text -> Text) -> Changes -> Seen -> [Text]
-report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
+report reader name changes Seen{latest = g, money = m, time = now, notCounted, supply} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
         , section "Purchases" (map purchase (purchases m))
         , section "Shares of the common fund" shares
         , section "Proposals" (map proposal (proposals g) <> map ended (stopped changes) <> map elected (chosen changes))
+        , concatMap (uncurry section) (Listing.news listed)
         , section "Recorded and not counted" (map wrong notCounted)
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
+    listed = Listing.Reading reader name (viewOf g) supply
     elected x
         | x == reader = "You have been chosen as an admin."
         | otherwise = name x <> " has been chosen as an admin."
@@ -79,7 +82,8 @@ report reader name changes Seen{latest = g, money = m, time = now, notCounted} =
     purchase c =
         T.intercalate "\n    " $
             (purchaseId c <> ", opened by " <> name (referente c) <> ": " <> status c)
-                : stillWanted c
+                : Listing.purchaseSource listed (purchaseId c)
+                    <> stillWanted c
                     <> moved c
                     <> [name u <> " " <> money v | Pledge u v <- accepted c]
                     <> [ name u <> " " <> money v <> " (waiting to be accepted)"

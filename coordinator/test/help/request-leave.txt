@@ -1,0 +1,13 @@
+Usage: reactivegas request leave NAME
+
+No longer take part in a request you joined
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The request's name
+  argument: NAME
+
+Examples:
+  reactivegas request leave bread

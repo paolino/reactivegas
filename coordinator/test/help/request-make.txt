@@ -1,0 +1,25 @@
+Usage: reactivegas request make NAME --from PRODUCER [--by OFFER] TEXT [CODE=QUANTITY]
+
+Ask for a purchase from a producer
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The name of this request, never used again
+  argument: NAME
+
+  The producer it is from
+  option: --from PRODUCER
+
+  The offer whose goods you name
+  option: --by OFFER
+
+  What you would take, in your words
+  argument: TEXT
+
+  A good's code and how much of it, as farina=1.5kg or eggs=6
+  argument: CODE=QUANTITY
+
+Examples:
+  reactivegas request make bread --from mill "Flour for the winter"

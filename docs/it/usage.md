@@ -417,13 +417,37 @@ $ reactivegas --home bruno name $carla carla
 $ reactivegas --home bruno money deposit anna 30
 ```
 
+### Da chi si compra
+
+Un acquisto è da un solo produttore, e quel produttore deve essere
+nell'elenco del gruppo. L'elenco lo decidono tutti i membri, responsabili o no,
+con un voto a testa: più della metà dei membri attivi. Anna propone il mulino, e
+questo vale come il suo sì; con quello di Bruno sono due su tre:
+
+```console
+$ reactivegas --home anna producer propose mill "Farina del mulino sul fiume"
+$ reactivegas --home bruno producer vote mill yes
+$ reactivegas --home carla producer list
+```
+
+Con `producer change mill` si chiede di toglierlo dall'elenco, o di rimetterlo,
+e i membri votano allo stesso modo. Un acquisto già aperto va avanti, e
+`group show` dice che il suo produttore non è più nell'elenco.
+
+Ogni membro può dire che cosa pensa di un produttore, di un'offerta, di una
+richiesta o di altro. Quello che si dice è firmato e resta:
+
+```console
+$ reactivegas --home carla say "La farina era buona" --producer mill
+```
+
 ### Un acquisto
 
 Anna lo apre e ne è referente. I membri impegnano denaro dal loro conto, e Anna
 accetta ogni impegno:
 
 ```console
-$ reactivegas --home anna purchase open oil
+$ reactivegas --home anna purchase open oil --from mill
 $ reactivegas --home bruno purchase pledge oil 20
 $ reactivegas --home carla purchase pledge oil 30
 $ reactivegas --home anna purchase accept oil bruno
@@ -453,7 +477,7 @@ Il referente può annullare, e ogni impegno torna sul suo conto. Dopo un no, pu�
 farlo qualsiasi responsabile.
 
 ```console
-$ reactivegas --home anna purchase open wine
+$ reactivegas --home anna purchase open wine --from mill
 $ reactivegas --home carla purchase pledge wine 10
 $ reactivegas --home anna purchase accept wine carla
 $ reactivegas --home anna purchase cancel wine
@@ -466,7 +490,9 @@ $ reactivegas --home anna group show
 ```
 
 Elenca i membri con i loro conti e i contanti che tiene ogni responsabile, la
-cassa comune, gli acquisti e le proposte aperte, e le regole del gruppo. Dopo i
+cassa comune, gli acquisti e le proposte aperte, le votazioni sui produttori,
+quello che è stato chiesto, le offerte, quello che è stato detto al gruppo, e le
+regole del gruppo. Dopo i
 comandi qui sopra, Bruno ha 30.00 sul conto, Carla 70.50, Anna 30.00, e Anna tiene
 130.50 in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
 lei che guarda.
@@ -528,6 +554,77 @@ $ reactivegas --home bruno group approve LETTERE
 Il resto di questa pagina scrive i comandi come ognuno li esegue sul proprio
 computer, senza `--home`. Se hai seguito i tre su un solo computer, aggiungi a
 ognuno `--home`, con la cartella di chi agisce.
+
+### Chiedere un acquisto
+
+Un membro a cui serve qualcosa lo chiede, e gli altri dicono che cosa
+prenderebbero. Non si muove denaro e nessuno si impegna:
+
+```console
+$ reactivegas request make bread --from mill "Farina per l'inverno"
+$ reactivegas request join bread "Due chili per me"
+$ reactivegas request list
+```
+
+Un responsabile che la raccoglie apre un acquisto che le risponde:
+
+```console
+$ reactivegas purchase open flour --from mill --for bread
+```
+
+Quando è pagato la richiesta sparisce; se l'acquisto è annullato, la richiesta
+torna libera. Chi l'ha fatta può ritirarla con `request take-back`, e chi si è
+unito può uscirne con `request leave`, finché nessun acquisto le risponde.
+
+### Ordinare da un'offerta
+
+Un'offerta è l'elenco dei beni e dei prezzi di un produttore. Si scrive in un
+file, per esempio `spring.json`:
+
+```json
+{
+  "note": "Prezzi di primavera",
+  "from": "2026-03-01",
+  "terms": { "minAmount": 5000 },
+  "goods": [
+    { "code": "flour", "title": "Flour type 0", "measure": "gram",
+      "price": 120, "per": 1000, "tax": 400, "box": 10000 },
+    { "code": "eggs", "title": "Eggs", "measure": "piece",
+      "price": 30, "per": 1, "tax": 1000 }
+  ]
+}
+```
+
+I prezzi sono in centesimi senza imposta, per la quantità in `per`; `tax` è in
+centesimi di punto percentuale, quindi 400 è il 4%. Una `measure` è `piece`
+(pezzi), `gram` (grammi) o `millilitre` (millilitri), e `box` è quanto il
+produttore mette in una confezione. Tra i `terms` si possono dare
+`minBoxes`, `minAmount`, `transport` e `freeFrom`, somme in centesimi.
+
+Ogni membro può controllare un file, senza firmare niente, e dare l'offerta al
+gruppo. Dopo non cambia più: prezzi nuovi sono un'offerta nuova, con un altro
+nome.
+
+```console
+$ reactivegas offer check spring.json
+$ reactivegas offer add spring --from mill spring.json
+$ reactivegas offer show spring
+```
+
+Un responsabile apre un acquisto da quell'offerta, e ogni membro dice quanto
+vuole di ogni bene, con il suo codice:
+
+```console
+$ reactivegas purchase open spring-order --from mill --by spring
+$ reactivegas purchase order spring-order flour=2kg eggs=6
+$ reactivegas purchase orders spring-order
+```
+
+Il programma calcola la somma e scrive il comando che la impegna: un ordine non
+muove denaro, l'impegno sì. Ordinare di nuovo sostituisce l'ordine, e `--none`
+lo toglie; un impegno già fatto si cambia con `purchase change`. Il referente
+non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
+accettarle con `purchase take-orders spring-order`.
 
 ## Una persona, tanti gruppi
 

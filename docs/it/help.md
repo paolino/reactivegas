@@ -230,6 +230,138 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/purchase-history.txt"
 ```
 
+## reactivegas purchase order
+
+```text
+--8<-- "coordinator/test/help/purchase-order.txt"
+```
+
+## reactivegas purchase orders
+
+```text
+--8<-- "coordinator/test/help/purchase-orders.txt"
+```
+
+## reactivegas purchase stop-orders
+
+```text
+--8<-- "coordinator/test/help/purchase-stop-orders.txt"
+```
+
+## reactivegas purchase take-orders
+
+```text
+--8<-- "coordinator/test/help/purchase-take-orders.txt"
+```
+
+## reactivegas producer
+
+```text
+--8<-- "coordinator/test/help/producer.txt"
+```
+
+## reactivegas producer list
+
+```text
+--8<-- "coordinator/test/help/producer-list.txt"
+```
+
+## reactivegas producer propose
+
+```text
+--8<-- "coordinator/test/help/producer-propose.txt"
+```
+
+## reactivegas producer change
+
+```text
+--8<-- "coordinator/test/help/producer-change.txt"
+```
+
+## reactivegas producer vote
+
+```text
+--8<-- "coordinator/test/help/producer-vote.txt"
+```
+
+## reactivegas producer withdraw
+
+```text
+--8<-- "coordinator/test/help/producer-withdraw.txt"
+```
+
+## reactivegas offer
+
+```text
+--8<-- "coordinator/test/help/offer.txt"
+```
+
+## reactivegas offer list
+
+```text
+--8<-- "coordinator/test/help/offer-list.txt"
+```
+
+## reactivegas offer show
+
+```text
+--8<-- "coordinator/test/help/offer-show.txt"
+```
+
+## reactivegas offer check
+
+```text
+--8<-- "coordinator/test/help/offer-check.txt"
+```
+
+## reactivegas offer add
+
+```text
+--8<-- "coordinator/test/help/offer-add.txt"
+```
+
+## reactivegas request
+
+```text
+--8<-- "coordinator/test/help/request.txt"
+```
+
+## reactivegas request list
+
+```text
+--8<-- "coordinator/test/help/request-list.txt"
+```
+
+## reactivegas request make
+
+```text
+--8<-- "coordinator/test/help/request-make.txt"
+```
+
+## reactivegas request join
+
+```text
+--8<-- "coordinator/test/help/request-join.txt"
+```
+
+## reactivegas request leave
+
+```text
+--8<-- "coordinator/test/help/request-leave.txt"
+```
+
+## reactivegas request take-back
+
+```text
+--8<-- "coordinator/test/help/request-take-back.txt"
+```
+
+## reactivegas say
+
+```text
+--8<-- "coordinator/test/help/say.txt"
+```
+
 ## reactivegas share
 
 ```text

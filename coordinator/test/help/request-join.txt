@@ -1,0 +1,19 @@
+Usage: reactivegas request join NAME TEXT [CODE=QUANTITY]
+
+Say what you would take of what another asked for
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The request's name
+  argument: NAME
+
+  What you would take, in your words
+  argument: TEXT
+
+  A good's code and how much of it, as farina=1.5kg or eggs=6
+  argument: CODE=QUANTITY
+
+Examples:
+  reactivegas request join bread "Some for me too"

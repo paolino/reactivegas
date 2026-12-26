@@ -19,6 +19,10 @@ Available commands:
   money      Deposits, withdrawals, donations, and their history                
   purchase   Open a purchase, pledge to it, vote on it, pay it                  
   share      Return part of the common fund to every member                     
+  producer   Choose together whom the group buys from                           
+  offer      The producers' lists of goods and prices                           
+  request    Ask for a purchase, and join what others ask                       
+  say        Tell the group what you think                                      
   name       Give a member a name that only you see                             
   whoami     Show your identifier in the group you work in                      
   new-key    Replace your keys in every group, say after losing a device        
