@@ -9,7 +9,7 @@
 async (page, past, people, T, E) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close, byHand, propose: putOnTheList } =
+  const { card, idle, press, said, follow, person, create, ask, add, admitted, join, choose: pick, close, byHand, propose: putOnTheList, somebody } =
     people(page.context().browser(), url, T, problems);
   const must = async (what, look) => {
     try {
@@ -227,7 +227,7 @@ async (page, past, people, T, E) => {
     await choose(bruno, anna, "999");
     await press(bruno, T.cash.title, T.cash.collect);
     await press(bruno, T.cash.title, T.cash.anyway);
-    await said(bruno, T.done.collected);
+    await said(bruno, somebody((who) => T.done.collected(T.amount(99900))(who)));
   });
 
   // whoever is left with less than nothing paid it from their own pocket

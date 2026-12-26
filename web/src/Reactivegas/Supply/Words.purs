@@ -66,7 +66,18 @@ type Words =
   , forAi :: String
   , paste :: String
   , readPaste :: String
-  , notRead :: String -> String
+  , notRead :: String
+  , cut :: String
+  , goodTaxIn :: String
+  , withTax :: String
+  , withoutTax :: String
+  , byHandTerms :: String
+  , offerFrom :: String
+  , offerUntil :: String
+  , offerTransport :: String
+  , offerFree :: String
+  , offerLeast :: String
+  , offerBoxes :: String
   , byHand :: String
   , goodTitle :: String
   , goodPrice :: String
@@ -131,7 +142,30 @@ type Words =
   , orderOnly :: String
   , otherAmount :: String
   , wanted :: String
-  , asAsked :: String
+  , beingVoted :: String
+  , waitsVote :: String
+  , voteGone :: String
+  , ended ::
+      { listed :: String -> String -> String -> String
+      , refused :: String -> String -> String -> String
+      , removed :: String -> String -> String -> String
+      , kept :: String -> String -> String -> String
+      }
+  , writeAll :: String
+  , oldOffer :: String
+  , ofBox :: String -> String
+  , against ::
+      { ordered :: String -> String -> String
+      , notCovered :: String
+      , least :: String -> String
+      , short :: String -> String
+      , boxes :: String -> String -> String
+      , freeFrom :: String -> String
+      , delivery :: String -> String
+      , share :: String
+      , reached :: String
+      , notReached :: String
+      }
   , order :: String
   , removeOrder :: String
   , notPledged :: String -> String
@@ -213,7 +247,7 @@ en =
   , askToList: "Propose to put it on the list"
   , voteToList: "The members vote: shall we buy from them?"
   , voteToRemove: "The members vote: shall we stop buying from them?"
-  , missing: \n -> if n == 1 then "One more yes decides it." else show n <> " more yes decide it."
+  , missing: \n -> if n == 1 then "One more yes decides it." else show n <> " more yes votes are needed."
   , toVote: \names -> "Still to vote: " <> names <> "."
   , yes: "Yes"
   , no: "No"
@@ -237,7 +271,7 @@ en =
   , goods: \n -> if n == 1 then "One thing to buy" else show n <> " things to buy"
   , boxOf: \n -> "box of " <> n
   , terms:
-      { minBoxes: \n -> "At least " <> n <> " boxes."
+      { minBoxes: \n -> if n == "1" then "At least 1 box." else "At least " <> n <> " boxes."
       , minAmount: \a -> "At least " <> a <> " without tax."
       , transport: \a -> "Transport costs " <> a <> " without tax."
       , freeFrom: \a -> "Transport is free from " <> a <> " without tax."
@@ -250,10 +284,21 @@ en =
   , forAi: "Give these instructions to an AI together with the producer's price list. Then paste its answer here."
   , paste: "The answer of the AI"
   , readPaste: "Read it"
-  , notRead: \why -> "This cannot be read as an offer: " <> why <> ". Tell the AI, and paste its new answer."
+  , notRead: "This cannot be read as an offer. Ask the AI to answer again as the instructions say, and paste its new answer."
+  , cut: "The answer is cut: copy all of it, down to the last }."
+  , goodTaxIn: "The price you wrote"
+  , withTax: "has the tax in it"
+  , withoutTax: "is without tax: add it"
+  , byHandTerms: "Days, delivery and least order"
+  , offerFrom: "Holds from"
+  , offerUntil: "Holds until"
+  , offerTransport: "Delivery, without tax"
+  , offerFree: "Free delivery from, without tax"
+  , offerLeast: "Least order, without tax"
+  , offerBoxes: "Least number of boxes"
   , byHand: "Write it by hand"
   , goodTitle: "What it is"
-  , goodPrice: "Price without tax"
+  , goodPrice: "Price"
   , goodPer: "The price is for"
   , piece: "one piece"
   , kilo: "a kilo"
@@ -313,7 +358,30 @@ en =
   , orderOnly: "Order without pledging"
   , otherAmount: "Pledge another amount"
   , wanted: "What was asked for"
-  , asAsked: "Fill in what I asked for"
+  , beingVoted: "being voted"
+  , waitsVote: "The members are voting on the producer: a purchase can be opened once it is on the list."
+  , voteGone: "That vote is over: nothing was signed."
+  , ended:
+      { listed: \p yes no -> p <> " is on the list. Yes: " <> yes <> ", no: " <> no <> "."
+      , refused: \p yes no -> p <> " is not on the list: the group said no. Yes: " <> yes <> ", no: " <> no <> "."
+      , removed: \p yes no -> p <> " is off the list. Yes: " <> yes <> ", no: " <> no <> "."
+      , kept: \p yes no -> p <> " stays on the list. Yes: " <> yes <> ", no: " <> no <> "."
+      }
+  , writeAll: "Write to everybody"
+  , oldOffer: "its days are over"
+  , ofBox: \part -> part <> " of a box"
+  , against:
+      { ordered: \with net -> "Ordered now: " <> with <> " with tax, " <> net <> " without."
+      , notCovered: "Not all of it is covered by an accepted pledge: the producer is asked only for what is."
+      , least: \a -> "Least order " <> a <> " without tax:"
+      , short: \a -> a <> " short."
+      , boxes: \least now -> "At least " <> least <> " boxes: " <> now <> " full now."
+      , freeFrom: \a -> "Free delivery from " <> a <> " without tax."
+      , delivery: \a -> "Delivery costs " <> a <> " without tax, and is not in what each one pays."
+      , share: "To share the delivery, agree on it and change your pledges."
+      , reached: "Reached."
+      , notReached: "Not reached."
+      }
   , order: "Order"
   , removeOrder: "Take my order away"
   , notPledged: \why -> "Your order is recorded, but nothing was pledged. " <> why
@@ -417,7 +485,7 @@ it =
   , goods: \n -> if n == 1 then "Un articolo" else show n <> " articoli"
   , boxOf: \n -> "cartone da " <> n
   , terms:
-      { minBoxes: \n -> "Almeno " <> n <> " cartoni."
+      { minBoxes: \n -> if n == "1" then "Almeno 1 cartone." else "Almeno " <> n <> " cartoni."
       , minAmount: \a -> "Almeno " <> a <> " senza IVA."
       , transport: \a -> "Il trasporto costa " <> a <> " senza IVA."
       , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
@@ -430,10 +498,21 @@ it =
   , forAi: "Dai queste istruzioni a un'intelligenza artificiale insieme al listino del produttore. Poi incolla qui la risposta."
   , paste: "La risposta dell'intelligenza artificiale"
   , readPaste: "Leggila"
-  , notRead: \why -> "Non si riesce a leggerla come un'offerta: " <> why <> ". Dillo all'intelligenza artificiale e incolla la nuova risposta."
+  , notRead: "Non si riesce a leggerla come un'offerta. Chiedi all'intelligenza artificiale di rispondere di nuovo come dicono le istruzioni, e incolla la nuova risposta."
+  , cut: "La risposta è tagliata a metà: copiala tutta, fino all'ultima }."
+  , goodTaxIn: "Il prezzo che hai scritto"
+  , withTax: "ha già l'IVA dentro"
+  , withoutTax: "è senza IVA: va aggiunta"
+  , byHandTerms: "Giorni, trasporto e ordine minimo"
+  , offerFrom: "Vale dal"
+  , offerUntil: "Vale fino al"
+  , offerTransport: "Trasporto, senza IVA"
+  , offerFree: "Trasporto gratis da, senza IVA"
+  , offerLeast: "Ordine minimo, senza IVA"
+  , offerBoxes: "Numero minimo di cartoni"
   , byHand: "Scrivila a mano"
   , goodTitle: "Che cos'è"
-  , goodPrice: "Prezzo senza IVA"
+  , goodPrice: "Prezzo"
   , goodPer: "Il prezzo è per"
   , piece: "un pezzo"
   , kilo: "un chilo"
@@ -493,7 +572,30 @@ it =
   , orderOnly: "Ordina senza impegnare"
   , otherAmount: "Impegna un'altra cifra"
   , wanted: "Cosa era stato chiesto"
-  , asAsked: "Metti quello che avevo chiesto"
+  , beingVoted: "si sta votando"
+  , waitsVote: "I membri stanno votando sul produttore: un acquisto si può aprire quando è nella lista."
+  , voteGone: "Quella votazione è finita: non hai firmato niente."
+  , ended:
+      { listed: \p yes no -> p <> " è nella lista. Sì: " <> yes <> ", no: " <> no <> "."
+      , refused: \p yes no -> p <> " non è nella lista: il gruppo ha detto no. Sì: " <> yes <> ", no: " <> no <> "."
+      , removed: \p yes no -> p <> " è uscito dalla lista. Sì: " <> yes <> ", no: " <> no <> "."
+      , kept: \p yes no -> p <> " resta nella lista. Sì: " <> yes <> ", no: " <> no <> "."
+      }
+  , writeAll: "Scrivi a tutti"
+  , oldOffer: "i suoi giorni sono passati"
+  , ofBox: \part -> part <> " di un cartone"
+  , against:
+      { ordered: \with net -> "Ordinato finora: " <> with <> " con IVA, " <> net <> " senza."
+      , notCovered: "Non tutto è coperto da un impegno accettato: al produttore si chiede solo quello che lo è."
+      , least: \a -> "Ordine minimo " <> a <> " senza IVA:"
+      , short: \a -> "mancano " <> a <> "."
+      , boxes: \least now -> "Almeno " <> least <> " cartoni: adesso ne sono pieni " <> now <> "."
+      , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
+      , delivery: \a -> "Il trasporto costa " <> a <> " senza IVA, e non è in quello che paga ciascuno."
+      , share: "Per dividere il trasporto, mettetevi d'accordo e cambiate i vostri impegni."
+      , reached: "Raggiunto."
+      , notReached: "Non raggiunto."
+      }
   , order: "Ordina"
   , removeOrder: "Togli il mio ordine"
   , notPledged: \why -> "Il tuo ordine è registrato, ma non è stato impegnato nulla. " <> why

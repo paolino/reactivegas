@@ -31,6 +31,8 @@ module Reactivegas.Browser
   , setLanguage
   , letAnswersGo
   , keepCursor
+  , enterPresses
+  , follow
   , whileSeen
   , still
   , settle
@@ -142,6 +144,10 @@ foreign import letAnswersGo :: Effect Unit
 
 -- | The field being typed in keeps the cursor when the page is drawn again.
 foreign import keepCursor :: Effect Unit
+
+foreign import enterPresses :: Effect Unit
+
+foreign import follow :: String -> Effect Unit
 
 -- | Told to look for news while the page is in view and nobody is busy with it;
 -- | true when time alone may have changed what is shown.

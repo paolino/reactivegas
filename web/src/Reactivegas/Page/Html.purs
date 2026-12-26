@@ -180,12 +180,12 @@ typed :: State -> String -> String
 typed st key = fromMaybe "" (Object.lookup key st.inputs)
 
 -- | A field for an amount and the button that signs for it.
-amountButton :: forall m. State -> String -> String -> (Words -> String) -> (Number -> Json) -> Html m
+amountButton :: forall m. State -> String -> String -> (Number -> Words -> String) -> (Number -> Json) -> Html m
 amountButton st key label done make =
   row [ field st key st.words.purchase.amount, button st (SignAmount done make key) label ]
 
 -- | The same, signed only if the group still says what the button showed.
-shownAmountButton :: forall m. State -> Still -> String -> String -> (Words -> String) -> (Number -> Json) -> Html m
+shownAmountButton :: forall m. State -> Still -> String -> String -> (Number -> Words -> String) -> (Number -> Json) -> Html m
 shownAmountButton st still key label done make =
   row [ field st key st.words.purchase.amount, button st (SignAmountShown still done make key) label ]
 

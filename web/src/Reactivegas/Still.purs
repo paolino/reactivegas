@@ -7,6 +7,7 @@ module Reactivegas.Still
   , Who
   , accepted
   , agreed
+  , ballot
   , asking
   , closing
   , holds
@@ -35,6 +36,13 @@ type Still = View -> Maybe (Words -> String)
 
 -- | How an identifier is called by this reader, and who they are.
 type Who = { name :: String -> String, reader :: String }
+
+-- | The members still vote what the button showed: the same vote, asked for by
+-- | the same member.
+ballot :: String -> Boolean -> String -> Still
+ballot producer listed proposer v = case Array.find (\p -> p.producer == producer) v.supply.producers of
+  Just p | p.listed == listed && map _.proposer p.vote == Just proposer -> Nothing
+  _ -> Just _.supply.voteGone
 
 -- | The purchase is open.
 open :: Who -> String -> Still
@@ -89,7 +97,9 @@ mine who p me was v = opened who p v \now -> case Object.lookup me now.pending o
     | otherwise -> Just \w -> w.changed.yours (w.amount was) (w.amount amount)
   Nothing -> Just case Object.lookup me now.accepted of
     Just amount -> \w ->
-      if now.referente == who.reader then w.changed.acceptedOwn (w.amount amount)
+      if now.referente == who.reader then
+        if amount == 0.0 then w.purchase.gaveBackOwn else w.changed.acceptedOwn (w.amount amount)
+      else if amount == 0.0 then w.purchase.gaveBack (who.name now.referente)
       else w.changed.acceptedYours (who.name now.referente) (w.amount amount)
     Nothing -> _.changed.yoursGone
 

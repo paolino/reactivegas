@@ -166,6 +166,29 @@ export const keepCursor = () => {
   }).observe(document.body, { childList: true, subtree: true });
 };
 
+// The keyboard's key does what the button of the field's form does: the first
+// one after the field in the nearest place that has one. Looking through a list
+// is no form, and nothing that removes is pressed by a key
+export const enterPresses = () => {
+  document.addEventListener("keydown", (e) => {
+    const field = e.target;
+    if (e.key !== "Enter" || e.isComposing || !(field instanceof HTMLInputElement)) return;
+    if (field.type === "file" || field.name.startsWith("find ")) return;
+    for (let box = field.parentElement; box && box.tagName !== "MAIN"; box = box.parentElement) {
+      const button = [...box.querySelectorAll("button:not([disabled]):not([aria-pressed]):not(.danger)")]
+        .find((b) => b.getClientRects().length && field.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (button) {
+        e.preventDefault();
+        button.click();
+        return;
+      }
+    }
+  });
+};
+
+// Go where this link says: in a page already open there, only the address changes
+export const follow = (url) => () => location.assign(url);
+
 // Safari deletes what a page stored when it is not visited for a while. The
 // browser is asked to keep it; what that gives is not known, so nothing is
 // said. Firefox would put the question to the person, so it is not asked.

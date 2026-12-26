@@ -34,11 +34,11 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Good, Line, Offered, Offering, Terms, readAmount)
 import Reactivegas.Page.Html (Card, Html, button, cls, field, folded, longField, note, pick, row, slot, strong, them, typed)
 import Reactivegas.Page.State (Action(..), Handler, complain, input, signWritten)
-import Reactivegas.Past (dayOver)
+import Reactivegas.Past (dayOver, dayWritten)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.State as State
 import Reactivegas.Rules (ask)
-import Reactivegas.Supply (bare, linesOf, matching, price, quantity, quantityKey, readQuantity, signedOffer)
+import Reactivegas.Supply (bare, linesOf, matching, price, quantity, quantityKey, readQuantity, signedOffer, partOfBox, netPrice)
 import Reactivegas.Talk (decoded)
 import Reactivegas.Words (Words)
 
@@ -57,10 +57,11 @@ validity :: forall r. Words -> { from :: Maybe String, until :: Maybe String | r
 validity w o = holds <> if maybe false dayOver o.until then " " <> w.supply.daysOver else ""
   where
   holds = case o.from, o.until of
-    Just a, Just b -> " " <> w.supply.valid a b
-    Just a, Nothing -> " " <> w.supply.validFrom a
-    Nothing, Just b -> " " <> w.supply.validUntil b
+    Just a, Just b -> " " <> w.supply.valid (day a) (day b)
+    Just a, Nothing -> " " <> w.supply.validFrom (day a)
+    Nothing, Just b -> " " <> w.supply.validUntil (day b)
     Nothing, Nothing -> ""
+  day = dayWritten w.code
 
 termsOf :: forall m. Words -> Terms -> Array (Html m)
 termsOf w t = if Array.null all then [] else [ note (String.joinWith " " all) ]
@@ -109,6 +110,8 @@ picker c stem goods now =
             , HP.placeholder (sign g.measure)
             , HE.onValueInput (Quantity stem goods now <<< Object.singleton key)
             ]
+        , maybe (HH.text "") (\part -> HH.small_ [ HH.text part ])
+            (readQuantity g.measure (fromMaybe standing (Object.lookup key st.inputs)) >>= partOfBox w g)
         ]
   bareNumber = String.takeWhile (_ /= String.codePointFromChar ' ')
   sign = case _ of
@@ -181,7 +184,15 @@ writeOffer c producer = folded w.supply.addOffer $
             , slot (termsOf w o.terms)
             , note (w.supply.howMany (Array.length o.goods))
             , slot (toCheck o.goods)
-            , folded w.supply.byHand byHand
+            , byHandFold
+            , folded w.supply.byHandTerms
+                [ day "offer-from" w.supply.offerFrom
+                , day "offer-until" w.supply.offerUntil
+                , field st (at "offer-transport") w.supply.offerTransport
+                , field st (at "offer-free") w.supply.offerFree
+                , field st (at "offer-least") w.supply.offerLeast
+                , field st (at "offer-boxes") w.supply.offerBoxes
+                ]
             , field st (at "offer-name") w.supply.offerName
             , longField st (at "offer-note") w.supply.offerNote
             , row [ strong st signing w.supply.signOffer, button st (NoDraft producer) w.supply.startAgain ]
@@ -210,12 +221,22 @@ writeOffer c producer = folded w.supply.addOffer $
     | String.trim (typed st (at "offer-name")) == "" = Unwritten _.supply.problem.offerName
     | maybe true (Array.null <<< _.goods) mine = Unwritten _.supply.problem.noGoods
     | otherwise = SignOffer producer
+  -- whoever writes by hand goes on writing: it stays open after each thing
+  byHandFold
+    | typed st (at "by-hand") == "" = folded w.supply.byHand byHand
+    | otherwise = HH.details [ HP.attr (HH.AttrName "open") "open" ] (Array.cons (HH.summary_ [ HH.text w.supply.byHand ]) byHand)
+  day key label = HH.label_
+    [ HH.span_ [ HH.text label ]
+    , HH.input [ HP.type_ HP.InputDate, HP.name (at key), HP.value (typed st (at key)), HE.onValueInput (Type (at key)) ]
+    ]
   byHand =
     [ field st (at "good-title") w.supply.goodTitle
     , field st (at "good-price") w.supply.goodPrice
     , pick st (at "good-per") w.supply.goodPer w.supply.choose
         [ { value: "piece", label: w.supply.piece }, { value: "gram", label: w.supply.kilo }, { value: "millilitre", label: w.supply.litre } ]
     , field st (at "good-tax") w.supply.goodTax
+    , pick st (at "good-taxin") w.supply.goodTaxIn w.supply.choose
+        [ { value: "in", label: w.supply.withTax }, { value: "out", label: w.supply.withoutTax } ]
     , field st (at "good-box") w.supply.goodBox
     , row [ button st (AddGood producer) w.supply.addGood ]
     ]
@@ -224,10 +245,13 @@ readOffer :: forall o m. MonadAff m => String -> Handler o m
 readOffer producer = do
   text <- input (at "offer-paste")
   r <- liftAff (ask (encodeJson { ask: "offered", text }))
+  let
+    marks mark = Array.length (String.split (String.Pattern mark) text)
+    unreadable w = if marks "{" > marks "}" then w.supply.cut else w.supply.notRead
   case r of
-    Left t -> complain \w -> w.supply.notRead t.detail
+    Left _ -> complain unreadable
     Right json -> case decoded json of
-      Left t -> complain \w -> w.supply.notRead t.detail
+      Left _ -> complain unreadable
       Right (offered :: Offered) -> H.modify_ \s -> s
         { drafts = Object.insert producer offered s.drafts
         , inputs = Object.insert (at "offer-note") offered.note (Object.delete (at "offer-paste") s.inputs)
@@ -241,7 +265,8 @@ addGood producer = do
   title <- String.trim <$> input (at "good-title")
   priced <- readAmount <$> input (at "good-price")
   measure <- input (at "good-per")
-  tax <- readAmount <$> input (at "good-tax")
+  tax <- readAmount <<< String.replace (String.Pattern "%") (String.Replacement "") <$> input (at "good-tax")
+  included <- input (at "good-taxin")
   boxed <- String.trim <$> input (at "good-box")
   st <- H.get
   let
@@ -256,16 +281,44 @@ addGood producer = do
     _, Nothing, _ -> complain _.supply.problem.tax
     _, _, Just (Just 0.0) -> complain _.supply.problem.box
     _, _, Nothing -> complain _.supply.problem.box
-    Just cents, Just percent, Just some -> H.modify_ \s -> s
-      { drafts = Object.insert producer
-          (so { goods = Array.snoc so.goods { code, title: String.take 200 title, measure, price: cents, per: if measure == "piece" then 1.0 else 1000.0, tax: percent, box: some } })
-          s.drafts
-      -- the measure and the tax are often the same for the next one
-      , inputs = Object.delete (at "good-title") (Object.delete (at "good-price") (Object.delete (at "good-box") s.inputs))
-      }
+    _, _, _ | included == "" -> complain \w -> w.supply.goodTaxIn <> ": " <> w.choose
+    Just cents, Just percent, Just some -> H.modify_ \s ->
+      let
+        { price: net, per } = netPrice (included == "in") measure cents percent
+      in
+        s
+          { drafts = Object.insert producer
+              (so { goods = Array.snoc so.goods { code, title: String.take 200 title, measure, price: net, per, tax: percent, box: some } })
+              s.drafts
+          -- the measure, the tax and whether it was in are often the same for
+          -- the next one
+          , inputs = Object.insert (at "by-hand") "yes"
+              (Object.delete (at "good-title") (Object.delete (at "good-price") (Object.delete (at "good-box") s.inputs)))
+          }
   where
   at = fieldOf producer
   nothingYet = { note: "", from: Nothing, until: Nothing, terms: { minBoxes: Nothing, minAmount: Nothing, transport: Nothing, freeFrom: Nothing }, goods: [] }
+
+-- | The offer with what was written by hand beside its things: days, delivery
+-- | and least order. What is left empty stays as it was.
+besides :: (String -> String) -> Offered -> Either (Words -> String) Offered
+besides written o = do
+  transport <- money "offer-transport" o.terms.transport
+  freeFrom <- money "offer-free" o.terms.freeFrom
+  minAmount <- money "offer-least" o.terms.minAmount
+  minBoxes <- case written "offer-boxes" of
+    "" -> Right o.terms.minBoxes
+    text -> maybe (Left _.supply.problem.box) (Right <<< Just <<< Int.toNumber) (Int.fromString text)
+  pure o
+    { from = day "offer-from" o.from
+    , until = day "offer-until" o.until
+    , terms = { minBoxes, minAmount, transport, freeFrom }
+    }
+  where
+  money key kept = case written key of
+    "" -> Right kept
+    text -> maybe (Left _.problem.amount) (Right <<< Just) (readAmount text)
+  day key kept = if written key == "" then kept else Just (written key)
 
 removeGood :: forall o m. String -> String -> Handler o m
 removeGood producer code = H.modify_ \s -> s
@@ -275,18 +328,21 @@ removeGood producer code = H.modify_ \s -> s
 noDraft :: forall o m. String -> Handler o m
 noDraft producer = H.modify_ \s -> s
   { drafts = Object.delete producer s.drafts
-  , inputs = Object.delete (fieldOf producer "offer-name") (Object.delete (fieldOf producer "offer-note") s.inputs)
+  , inputs = Array.foldr (Object.delete <<< fieldOf producer) s.inputs
+      [ "by-hand", "offer-name", "offer-note", "offer-from", "offer-until", "offer-transport", "offer-free", "offer-least", "offer-boxes" ]
   }
 
 signOffer :: forall o m. MonadAff m => String -> Handler o m
 signOffer producer = do
   st <- H.get
   case Object.lookup producer st.drafts of
-    Just offered -> do
-      signWritten [ (at "offer-name"), (at "offer-note") ] _.supply.offerAdded
-        (State.money (offer (String.trim (typed st (at "offer-name"))) (String.trim (typed st (at "offer-note"))) offered))
-      after <- H.get
-      when (isNothing after.trouble) (noDraft producer)
+    Just offered -> case besides (String.trim <<< typed st <<< at) offered of
+      Left why -> complain why
+      Right whole -> do
+        signWritten [ (at "offer-name"), (at "offer-note") ] _.supply.offerAdded
+          (State.money (offer (String.trim (typed st (at "offer-name"))) (String.trim (typed st (at "offer-note"))) whole))
+        after <- H.get
+        when (isNothing after.trouble) (noDraft producer)
     Nothing -> pure unit
   where
   at = fieldOf producer
