@@ -146,7 +146,7 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/9f5c78c67d63492b97144d01a66508458c5fb975/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/f3ef5123f6506c3f083dd8c280a57fab6613ff41/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs

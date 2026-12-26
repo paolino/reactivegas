@@ -514,17 +514,17 @@
     "kelgroups": {
       "flake": false,
       "locked": {
-        "lastModified": 1798292139,
+        "lastModified": 1798292874,
         "narHash": "sha256-TvFlSQYVl9EInwboGjL44oE0DoQtHvBe78EYlrlmvH0=",
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "9f5c78c67d63492b97144d01a66508458c5fb975",
+        "rev": "f3ef5123f6506c3f083dd8c280a57fab6613ff41",
         "type": "github"
       },
       "original": {
         "owner": "paolino",
         "repo": "kelgroups",
-        "rev": "9f5c78c67d63492b97144d01a66508458c5fb975",
+        "rev": "f3ef5123f6506c3f083dd8c280a57fab6613ff41",
         "type": "github"
       }
     },
