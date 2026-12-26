@@ -131,11 +131,15 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
                ]
     status c
         | permitted c = "ready to be paid"
-        -- a yes stands over an earlier no, and a question asked again over it
-        | Positive `elem` answersOn c = verdict Positive
-        | Just q <- open (ClosePermission (purchaseId c)) = "voting, " <> tally q
+        -- a yes held stays until a question asked again closes, so show both
+        | Positive `elem` answersOn c =
+            verdict Positive
+                <> maybe "" (\q -> ", asked again: voting, " <> tally q) asked
+        | Just q <- asked = "voting, " <> tally q
         | Negative `elem` answersOn c = verdict Negative
         | otherwise = "collecting pledges"
+      where
+        asked = open (ClosePermission (purchaseId c))
     shares =
         [ T.intercalate "\n    " ((money w <> " to each member: voting, " <> tally q) : wanted Nothing q)
         | (i, q) <- openQuestions (votes m)

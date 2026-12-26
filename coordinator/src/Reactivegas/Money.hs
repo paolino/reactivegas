@@ -76,6 +76,7 @@ import KelGroups.Vote.State (
  )
 import KelGroups.Vote.Types (
     Ballot,
+    ClosureCause (..),
     QuestionId,
     QuestionKind (Collective),
     Threshold,
@@ -419,22 +420,46 @@ step view signer event s = case event of
 -- --------------------------------------------------------
 
 {- | Install a new vote payload: every question it closed that was opened
-with a target leaves one authorization (Lean @syncAuth@).
+with a target mints an authorization. One the votes decided replaces any unused
+one for the same target; one nobody voted on is kept only when there is none
+(Lean @syncAuth@).
 -}
 installVotes :: VoteState -> Money -> Money
 installVotes vs s =
     s
         { votes = vs
         , bindings = filter (isJust . (`lookupQuestion` vs) . fst) (bindings s)
-        , authorizations = authorizations s <> mapMaybe mint fresh
+        , authorizations =
+            foldl' supersede (authorizations s) (mapMaybe mint fresh)
         }
   where
+    -- An answer the votes decided replaces the unused one about the same
+    -- thing; one nobody voted on is held only when nothing is (Lean
+    -- @supersede@)
+    supersede held (a, decided)
+        | decided || not (any (about a) held) =
+            filter (not . about a) held <> [a]
+        | otherwise = held
+    about a = (== authorizationTarget a) . authorizationTarget
     before = map closureQuestionId (closed (votes s))
     fresh = filter ((`notElem` before) . closureQuestionId) (closed vs)
     mint r = do
         target <- lookup (closureQuestionId r) (bindings s)
-        pure $
-            Authorization (closureQuestionId r) target (closureVerdict r)
+        pure
+            ( Authorization (closureQuestionId r) target (closureVerdict r)
+            , votesDecided (closureCause r)
+            )
+
+{- | Whether a closure is the group's answer: the votes reached the threshold,
+also where a silent admin stopped counting. A question withdrawn, or closed
+because its asker left or was removed, is not one (Lean @votesDecided@).
+-}
+votesDecided :: ClosureCause -> Bool
+votesDecided = \case
+    Tally -> True
+    FranchiseChange -> True
+    Renounced -> False
+    ProposerDeparted -> False
 
 {- | Drop what concerns a purchase that has left, so a reused name never
 inherits it (Lean @pruneAuth@).

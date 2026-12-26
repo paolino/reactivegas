@@ -75,7 +75,7 @@ The economic payload `lean:State` has six fields:
 | `lean:State.collections` | open purchase collections (`lean:Collection`) holding escrow |
 | `lean:State.votes` | the vote payload (`lean:KelGroups.Vote.VoteState`): open questions and an append-only closure log |
 | `lean:State.bindings` | the target each open bound question will authorize |
-| `lean:State.live` | unspent authorizations (`lean:LiveAuth`) minted by closed bound questions |
+| `lean:State.live` | unspent authorizations (`lean:LiveAuth`) minted by closed bound questions, at most one for each purchase and each share |
 
 **Where membership lives.** The payload holds no membership. The members and
 admins of a group are kelgroups' replay of its admitted chain
@@ -141,10 +141,10 @@ those.
 
 **Where they are met.** An identity is the digest of its own inception, 44
 characters; the fund's key is the word comune. In kelgroups at the pinned
-revision, the function host of `lib/KelGroups/Kel.hs` (lines 133-139) refuses an
+revision, the function host of `lib/KelGroups/Kel.hs` (lines 197-202) refuses an
 inception whose digest is not its own or whose prefix is not that digest;
 replaying stored logs goes through the same function; and admission takes a
-signer only if hosted, and an added identity only if hosted. What the
+signer only if hosted, and an added identity only if made for the group. What the
 coordinator ([#67](https://github.com/paolino/reactivegas/issues/67)) still has
 to check: that it uses the identity from the admitted chain, unchanged, as the
 account key, never a display name, and that it keeps the fund's key a string no
@@ -197,9 +197,16 @@ shape. The production step `lean:Reactivegas.apply` takes kelgroups' action and
 is the substrate step (`lean:KelGroups.admitAction`) over
 `lean:Reactivegas.integration`: it reads the event, adds the spending of
 authorizations described under "Votes" and runs the consequences of what happens
-to the group. It returns nothing exactly when kelgroups, with the money rules as
-its judge, refuses the action. An application event the money rules refuse does
-not enter the chain (`lean:KelGroups.refused_event_not_recorded`, law).
+to the group. It returns nothing exactly when the server refuses the action. The
+server reads nothing of an application event, so one the money rules refuse is in
+the chain and counts for nothing
+(`lean:KelGroups.refused_event_counts_nothing`, law).
+
+A member who writes with the program does not send what the rules refuse:
+`lean:Reactivegas.written` is the production step kept only when the action
+counts. The stored histories, the corpora and the simulator's driver take their
+steps that way, all but one history made to show what is recorded and counts for
+nothing ([MoneyRecorded.lean](https://github.com/paolino/reactivegas/blob/master/lean/MoneyRecorded.lean)).
 
 The guards of `lean:step`, per event (a responsabile is a member holding an admin
 role, `lean:isResponsabile`):
@@ -309,6 +316,16 @@ economic effect only from a closed vote.
 2. When a bound question closes, by a ballot or by the consequences of a
    membership change, `lean:Reactivegas.syncAuth` mints one
    `lean:LiveAuth` carrying the record's question id, its verdict and the bound target.
+   When the votes decided the question (`lean:Reactivegas.votesDecided`: they
+   reached the threshold either way, also because a silent admin stopped
+   counting), it replaces the unspent one for the same target. A question closed
+   without them, withdrawn or left by an asker who goes, replaces nothing: its
+   authorization is held only when there is none for that target
+   (`lean:Reactivegas.Composition.syncAuth_about` and
+   `lean:Reactivegas.Composition.syncAuth_keeps_unvoted`, laws). No production
+   history holds two (`lean:Reactivegas.Composition.oneAnswerPerThing_of_history`,
+   law). A spent authorization is not in the list: what it did stays done. A
+   question still open replaces nothing.
 3. `lean:AppEvent.grantPermission`, `lean:AppEvent.denyPermission` and `lean:AppEvent.backdonate`
    each spend one unspent authorization for their exact target under the verdict
    they need, atomically with the economic effect (`lean:Reactivegas.spendThen`,
@@ -330,14 +347,16 @@ group, close the question negatively: the closure cause is
 `lean:KelGroups.Vote.ClosureCause.renounced` or
 `lean:KelGroups.Vote.ClosureCause.proposerDeparted`, the record keeps the question as
 it stood, and the verdict is `lean:KelGroups.Vote.Verdict.negative`. Where the question was bound to the
-permission of a collection that is still present, the escrow refunds when the
-negative authorization that closure mints is spent by
+permission of a collection that is still present, and nothing was held about it,
+the escrow refunds when the negative authorization that closure mints is spent by
 `lean:AppEvent.denyPermission`: the closure mints it
-(`lean:Reactivegas.Composition.apply_mints_negative`), nothing but spending it or the
-collection's departure removes it (`lean:Reactivegas.Composition.apply_keeps_negative`),
+(`lean:Reactivegas.Composition.apply_mints_negative`), nothing but spending it, the
+collection's departure or the votes deciding another question about the same
+collection removes it (`lean:Reactivegas.Composition.apply_keeps_negative`),
 spending it refunds every pledge to the key that made it
 (`lean:Reactivegas.Composition.spend_refunds`, `lean:Reactivegas.Composition.apply_deny_refunds`),
-and so no negative authorization for a permission is stranded
+and so no negative authorization for a permission is stranded before the votes
+give a later answer about the collection
 (`lean:Reactivegas.Composition.noStranding_of_history`), all laws. A negative
 closure of a question bound to a backdonation share also mints an authorization,
 which no event spends and pruning keeps (`lean:Reactivegas.pruneAuth`): it stays
@@ -352,8 +371,8 @@ responsabile who is not its named designee (`lean:KelGroups.Vote.VoteError.notDe
 are refused by `lean:KelGroups.Vote.validateVoteEvent`, in the order not-responsabile,
 question-not-found, then identity. A refused vote event is inert: the state-returning vote step gives back the
 payload it was handed (`lean:KelGroups.Vote.inadmissible_is_noop`, law), the checked
-step returns the error, and the production step does not record the event
-(`lean:KelGroups.refused_event_not_recorded`, law). The refusals leave the fold
+step returns the error, and the production step records the event and counts it
+for nothing (`lean:KelGroups.refused_event_counts_nothing`, law). The refusals leave the fold
 as it was (`lean:Reactivegas.Lifecycle.refusal_fold_inert`, finite witness; the refusals
 themselves: `lean:Reactivegas.Lifecycle.r1_holds`, `lean:Reactivegas.Lifecycle.r2_holds`,
 `lean:Reactivegas.Lifecycle.order_holds`).
@@ -437,20 +456,26 @@ about a fixed exhibit, not a law.
 
 **Finite-history validation.** `lean:Reactivegas.historyRefusal` validates one supplied
 history of `lean:Reactivegas.apply` steps: it must start from the empty chain,
-and every stored step must be what the step recomputes. Every aggregate of a
+and every stored step must be what the step recomputes. A stored step says whether
+the action counted and which membership changes it brought. Counting is not
+recording: an action that is recorded and counts for nothing still grows the stored
+chain and keeps its changes, such as a member heard again. Every aggregate of a
 validated history is a production history
-(`lean:Reactivegas.validated_is_production`, law). `lean:Reactivegas.traceRefusal` does the same for a supplied trace of
+(`lean:Reactivegas.validated_is_production`, law).
+`lean:Reactivegas.writerHistoryRefusal` does the same for a history of a writer's
+steps (`lean:Reactivegas.writer_history_is_production`, law).
+`lean:Reactivegas.traceRefusal` does the same for a supplied trace of
 `lean:stepEvent` steps under one view. Each validates one history and decides nothing
 about reachability: no bridge from a validated trace to `lean:Reach` is claimed, and
 a state without a validated history is not thereby unreachable. The committed vote
-corpora are validated this way inside [verify-vote-corpus](https://github.com/paolino/reactivegas/blob/master/scripts/verify-vote-corpus), each
+corpora are validated as writer's histories inside [verify-vote-corpus](https://github.com/paolino/reactivegas/blob/master/scripts/verify-vote-corpus), each
 under its founding rule, and planted defects (a changed post-state, a flipped
 acceptance, a non-genesis start) must each be refused for their own reason. The elaboration-time fixtures are `lean:Reactivegas.fhHistory` and its
 neighbours in the library build.
 
 **Executed witnesses of the membership contract.**
 `lean/Reactivegas/ContractTests.lean` runs one scenario per rule of membership
-through `lean:Reactivegas.apply`, from the empty chain: removal, grant and
+through `lean:Reactivegas.written`, from the empty chain: removal, grant and
 revocation, leave, the last-admin guard, addition, a refused application event,
 the three losses under a negative fund, the refusals that stay until a donation
 cures the fund, and the naming premise. They are checked at elaboration time and
