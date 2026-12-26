@@ -39,6 +39,7 @@ module Reactivegas.Page.State
   , start
   , stored
   , synced
+  , settle
   , told
   , working
   ) where
@@ -64,7 +65,7 @@ import Halogen as H
 import Halogen.Subscription as HS
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
-import Reactivegas.Groups (Standing)
+import Reactivegas.Groups (Standing(..))
 import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry, Home)
 import Reactivegas.Home as Home
@@ -397,8 +398,30 @@ lookForStandings :: forall o m. MonadAff m => Handler o m
 lookForStandings = do
   home <- reload
   server <- H.gets _.server
-  standings <- liftAff $ for (Home.here server home) \e -> Tuple e.identity <$> Groups.standing home.secrets e
-  H.modify_ _ { standings = Object.fromFoldable standings }
+  standings <- liftAff $ for (Home.here server home) \e -> Tuple e <$> Groups.standing home.secrets e
+  liftEffect (preferMembers server standings)
+  _ <- reload
+  H.modify_ _ { standings = Object.fromFoldable (map (\(Tuple e standing) -> Tuple e.identity standing) standings) }
+
+-- | Of several identities kept for a group, the one taken is a member of it,
+-- | where one is.
+settle :: forall o m. MonadAff m => String -> Handler o m
+settle group = do
+  home <- reload
+  server <- H.gets _.server
+  let theirs = Array.filter (\e -> e.group == group) (Home.here server home)
+  when (Array.length theirs > 1) do
+    standings <- liftAff $ for (Array.filter (not <<< Home.unsent) theirs) \e -> Tuple e <$> Groups.standing home.secrets e
+    liftEffect (preferMembers server standings)
+    void reload
+
+-- | Where the identity taken for a group is not a member of it, and another is,
+-- | take that one.
+preferMembers :: String -> Array (Tuple Entry Standing) -> Effect Unit
+preferMembers server standings = for_ standings \(Tuple entry standing) -> when (standing == Member) do
+  home <- Home.read
+  let taken = map _.identity (Home.entryOf server entry.group home)
+  unless (Array.any (\(Tuple o s) -> Just o.identity == taken && s == Member) standings) (Home.prefer entry)
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
@@ -416,6 +439,7 @@ inView = do
 refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
   group <- H.gets _.group
+  for_ group settle
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
   H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
@@ -579,6 +603,9 @@ lookForFounding = do
               if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
                 H.modify_ _ { founding = Just f }
               else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
+                -- in the list, and not let in: the group it made is there, and
+                -- it can ask for no other
+                Left t | t.error == "notAMember" -> liftEffect (Browser.save "founder" "") *> lookForFounding
                 Left _ -> H.modify_ _ { founding = Just f }
                 Right l -> madeBefore entry l *> lookForFounding
           )

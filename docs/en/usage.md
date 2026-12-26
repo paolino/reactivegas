@@ -808,6 +808,18 @@ group, it cannot be written again, and no second identifier is made: send the re
 from the computer or browser where you asked, or ask anew from a new folder
 (`--home FOLDER`), in the page from another browser or profile.
 
+The server keeps nothing of a waiting place it has given away. So the page, opened at
+the group's address with such a file, says that the server has no trace of your
+identity. Either your place went to somebody else: press **Send my request to an admin**.
+Or the group is not on that server, because the admins have just moved it there: start
+it from its file.
+
+A computer or browser can end up holding two identifiers of yours for one group, as
+when one request never left it and you asked again elsewhere. The one that is a member
+is used. With none, the one the server was given is used, and the one that never
+reached it is not sent. If both are members, the commands say so: an admin can propose
+to take one out with `group remove`.
+
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the
 same moment and the new secret is not in it, you are told, and leave it again from the

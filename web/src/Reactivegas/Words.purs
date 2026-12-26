@@ -484,6 +484,7 @@ type Words =
       , untakenTitle :: String
       , untaken :: String
       , notHereTitle :: String
+      , notHereWaiting :: String
       , notHere :: String
       , knownAt :: String -> String
       , keyReplaced :: String

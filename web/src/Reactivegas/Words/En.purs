@@ -430,7 +430,7 @@ en =
       , downloaded: "The whole group is in a file."
       , started: "The group is here. Its members go on at this address, each with their identity."
       , alreadyHere: "This server has the group already."
-      , identityWaiting: "Your identity is here. This server does not have your group yet: if the group moved here, start it from its file."
+      , identityWaiting: "Your identity is here. This server has no trace of it yet."
       }
   , moved:
       { download: "Download the whole group"
@@ -455,8 +455,9 @@ en =
       , memberAlready: "If you are a member of this group already, for example because it has moved here, open your identity file instead of making a new identity."
       , untakenTitle: "This server does not take your key for this group"
       , untaken: "If its admins have just moved the group here, it has to be started here from its file, below. If you replaced your key elsewhere, bring the new one here."
-      , notHereTitle: "This group is not on this server"
-      , notHere: "If its admins have just moved it here, it has to be started here from its file, below."
+      , notHereTitle: "This server has no trace of your identity"
+      , notHereWaiting: "If you asked to join and were still waiting, your place may have been given to somebody else: send your request to an admin again."
+      , notHere: "The group may not be on this server: if its admins have just moved it here, it has to be started here from its file, below."
       , knownAt: \address -> "This browser knows it at " <> address <> "."
       , keyReplaced: "You replaced your key elsewhere. Bring the new one here, from a file or from the copy on the server."
       }

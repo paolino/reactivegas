@@ -289,6 +289,20 @@ async (page, asking, allow, people, T) => {
     if (second === first) throw new Error("the same group");
   });
 
+  // Said also when the list of one's groups cannot then be brought up to date
+  const pia = await unheard("pia");
+  await pia.p.route("**/lists/**", (route) => route.abort());
+  await must("with the list out of reach, that the group was made before is not said", async () => {
+    await createOther(pia);
+    const unlisted = T.problem.notSynced("\u0000").split("\u0000")[0];
+    await pia.p.getByRole("alert").getByText(unlisted).waitFor({ timeout: 4000 });
+    await pia.p.getByRole("status").getByText(T.done.groupThere).waitFor({ timeout: 4000 });
+  });
+  await pia.p.unroute("**/lists/**");
+  // the browser's own words for the requests cut here
+  for (let i = problems.length - 1; i >= 0; i--)
+    if (problems[i].startsWith("pia: ") && problems[i].includes("net::ERR_FAILED")) problems.splice(i, 1);
+
   // Who left that group before trying again can start another
   const gia = await unheard("gia");
   await gia.p.getByRole("button", { name: T.entrance.open, exact: true }).first().click();
@@ -349,6 +363,16 @@ async (page, asking, allow, people, T) => {
     await card(ugo, T.members.title).waitFor({ timeout: 4000 });
   });
 
+  // The tab is closed, so that nothing of the page runs on, and the address is
+  // opened again in the same browser
+  const reopen = async (w, at) => {
+    const context = w.p.context();
+    await w.p.close();
+    w.p = await context.newPage();
+    await w.p.goto(at);
+    await idle(w);
+  };
+
   // Where groups are given on request, the group made has used the permission:
   // the next one is asked for with a new identifier
   const ivo = await visitor("ivo", asking);
@@ -364,16 +388,6 @@ async (page, asking, allow, people, T) => {
     if ((await identifier.innerText()) === used) throw new Error("the used identifier");
   });
 
-  // The tab is closed, so that nothing of the page runs on, and the address is
-  // opened again in the same browser
-  const reopen = async (w, at) => {
-    const context = w.p.context();
-    await w.p.close();
-    w.p = await context.newPage();
-    await w.p.goto(at);
-    await idle(w);
-  };
-
   // Closed again while the group that had been made was still being brought
   // here: the same button gives the same group
   const olga = await unheard("olga");
@@ -388,6 +402,59 @@ async (page, asking, allow, people, T) => {
     await createOther(olga);
     await olga.p.getByRole("status").getByText(T.done.groupThere).waitFor({ timeout: 4000 });
     await card(olga, T.members.title).waitFor({ timeout: 4000 });
+  });
+
+  // Where groups are given on request: made, never heard of here, and left from
+  // a phone. The permission is used, and the letter asks with another identifier
+  const nino = await visitor("nino", asking);
+  await nino.p.getByRole("button", { name: T.join.button }).click();
+  const letters = card(nino, T.letter.title).locator("code");
+  const once = await letters.innerText();
+  allow(once);
+  await press(nino, T.letter.title, T.letter.lookAgain);
+  let held;
+  const holding = new Promise((done) => (held = done));
+  await nino.p.route("**/actions", async (route) => {
+    await route.fetch();
+    held();
+  });
+  await answer(nino);
+  await card(nino, T.entrance.startTitle).getByRole("button", { name: T.entrance.create, exact: true }).click();
+  await holding;
+  const root = new URL(asking).origin + "/";
+  // opened again at the address of another group: the list is brought up to
+  // date, and nothing looks at what became of the creation
+  await reopen(nino, root + "#group=" + used);
+  for (const name of ["identity-password", "identity-again"])
+    await card(nino, T.identity.title).locator(`input[name=${name}]`).fill("parola del nonno");
+  const [ninos] = await Promise.all([nino.p.waitForEvent("download"), press(nino, T.identity.title, T.identity.saveFile)]);
+  const other = await visitor("nino's phone", root);
+  const ninoFile = card(other, T.join.already);
+  await ninoFile.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+  await ninoFile.locator("input[name=open-file]").setInputFiles(await ninos.path());
+  await ninoFile.locator("input[name=open-password]").fill("parola del nonno");
+  await press(other, T.join.already, T.identity.openFile);
+  await reopen(other, root + "#group=" + once);
+  await card(other, T.members.title).waitFor();
+  const olmo = await visitor("olmo", root + "#group=" + once);
+  await add(other, await ask(olmo, root + "#group=" + once), T.adding.noIntroduction);
+  await admitted(olmo);
+  const olmos = card(other, T.members.title).locator("details").filter({ hasText: olmo.id });
+  await again(other);
+  await olmos.locator("summary").click();
+  await olmos.getByRole("button", { name: T.members.grant, exact: true }).click();
+  await idle(other);
+  await press(other, T.proposals.title, T.proposals.approve);
+  await press(other, T.group.leaveTitle, T.group.leave);
+  await press(other, T.group.leaveTitle, T.group.leaveNow);
+  await said(other, T.done.left);
+  await must("after it was left elsewhere, the letter names the identifier already used", async () => {
+    await reopen(nino, root);
+    await card(nino, T.letter.title).locator("code").waitFor({ timeout: 4000 });
+    await nino.p.waitForFunction(([title, used]) => {
+      const card = [...document.querySelectorAll("section")].find((s) => s.querySelector("h2, h3")?.textContent === title);
+      return card && card.querySelector("code").textContent !== used;
+    }, [T.letter.title, once], { timeout: 4000 });
   });
 
   // Where groups are given on request: who opened the group at its own address

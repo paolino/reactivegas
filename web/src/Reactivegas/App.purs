@@ -4,6 +4,7 @@ module Reactivegas.App (app) where
 import Prelude
 
 import Control.Alt ((<|>))
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
@@ -41,7 +42,7 @@ import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, in
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, told, working)
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
@@ -255,10 +256,14 @@ askToJoin = do
   if gid == "" then complain _.problem.groupNeeded
   else do
     synced
+    settle gid
+    when (introduce /= "") (settle introduce)
     home <- reload
     -- an identity for this group is the one, also if the group was elsewhere
     -- when it was made
-    let there = (_ { server = st.server }) <$> Array.find (\e -> e.group == gid) home.entries
+    let
+      kept = Array.filter (\e -> e.group == gid) home.entries
+      there = (_ { server = st.server }) <$> (Array.find (not <<< Home.unsent) kept <|> Array.head kept)
     made <- case Home.entryOf st.server gid home <|> there of
       Just entry -> pure (Right entry)
       Nothing -> do
@@ -434,7 +439,11 @@ createGroup = do
       liftAff (Server.signIn known.secrets first >>>= Server.see) >>= case _ of
         Right l -> do
           madeBefore first l
+          -- opening brings the list up to date, and a failure of that takes
+          -- the place of what was said: it is said again
+          before <- H.gets _.said
           opened first.group (Just l)
+          for_ before say
         Left t
           | t.error /= "notAMember" && t.error /= Server.wrongKeys.error -> failed t
           | otherwise -> do
@@ -510,8 +519,10 @@ language st = HH.select [ HP.name "language", HP.attr (HH.AttrName "aria-label")
 groupView :: forall m. State -> String -> Array (Html m)
 groupView st g = case st.untaken, st.loaded of
   Just "notHere", Nothing ->
+    -- the server has no trace of this identity, and no more than that is known:
+    -- the request comes first
     [ card st.words.moved.notHereTitle
-        ([ note st.words.moved.notHere ] <> known <> about <> again)
+        ((if Array.null again then [] else [ note st.words.moved.notHereWaiting ] <> again) <> [ note st.words.moved.notHere ] <> known <> about)
     , startCard st
     ]
   Just "olderKey", Nothing ->
@@ -650,7 +661,8 @@ groupsCard st = card w.groups.title
     mine
   where
   w = st.words
-  mine = Home.here st.server st.home
+  -- a group once, as the identity taken for it
+  mine = Array.mapMaybe (\group -> Home.entryOf st.server group st.home) (Array.nub (map _.group (Home.here st.server st.home)))
   elsewhere = Array.nubBy (comparing _.group)
     (Array.filter (\e -> e.server /= st.server && not (Array.any (\m -> m.group == e.group) mine)) st.home.entries)
   elsewhereRow e = row
@@ -686,7 +698,7 @@ introduceField st asked =
     ]
   where
   w = st.words
-  others = Array.filter
+  others = Array.nubBy (comparing _.group) $ Array.filter
     (\e -> e.group /= asked && Object.lookup e.identity st.standings == Just Member)
     (Home.here st.server st.home)
 

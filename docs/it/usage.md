@@ -828,6 +828,19 @@ identificativo: manda la richiesta dal computer o dal browser da cui l'hai chies
 oppure chiedi di nuovo da una cartella nuova (`--home CARTELLA`), nella pagina da un
 altro browser o profilo.
 
+Di un posto in attesa dato a un altro il server non conserva nulla. Perciò la pagina,
+aperta all'indirizzo del gruppo con un file così, dice che il server non ha traccia
+della tua identità. O il tuo posto è andato a qualcun altro: premi
+**Manda la mia richiesta a un responsabile**. Oppure il gruppo non è su quel server, perché i
+responsabili l'hanno appena spostato lì: fallo ripartire dal suo file.
+
+Un computer o un browser può trovarsi con due tuoi identificativi per lo stesso
+gruppo, per esempio quando una richiesta non ne è mai uscita e l'hai rifatta altrove.
+Si usa quello che è membro. Se non lo è nessuno, si usa quello che il server ha
+ricevuto, e quello che non ci è mai arrivato non viene mandato. Se sono membri tutti e
+due, i comandi lo dicono: un responsabile può proporre di toglierne uno con
+`group remove`.
+
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un
 altro dispositivo cambia la copia e il segreto nuovo non c'è, te lo diciamo, e la

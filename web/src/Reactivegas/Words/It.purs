@@ -431,7 +431,7 @@ it =
       , downloaded: "Tutto il gruppo è in un file."
       , started: "Il gruppo è qui. I suoi membri continuano a questo indirizzo, ognuno con la sua identità."
       , alreadyHere: "Questo server ha già il gruppo."
-      , identityWaiting: "La tua identità è qui. Questo server non ha ancora il tuo gruppo: se il gruppo si è spostato qui, fallo ripartire dal suo file."
+      , identityWaiting: "La tua identità è qui. Questo server non ne ha ancora traccia."
       }
   , moved:
       { download: "Scarica tutto il gruppo"
@@ -456,8 +456,9 @@ it =
       , memberAlready: "Se sei già un membro di questo gruppo, per esempio perché si è spostato qui, apri il file della tua identità invece di crearne una nuova."
       , untakenTitle: "Questo server non accetta la tua chiave per questo gruppo"
       , untaken: "Se i responsabili hanno appena spostato qui il gruppo, va fatto ripartire qui dal suo file, qui sotto. Se hai sostituito la chiave altrove, porta qui quella nuova."
-      , notHereTitle: "Questo gruppo non è su questo server"
-      , notHere: "Se i responsabili l'hanno appena spostato qui, va fatto ripartire qui dal suo file, qui sotto."
+      , notHereTitle: "Questo server non ha traccia della tua identità"
+      , notHereWaiting: "Se avevi chiesto di entrare ed eri ancora in attesa, il tuo posto può essere andato a qualcun altro: manda di nuovo la tua richiesta a un responsabile."
+      , notHere: "Il gruppo può non essere su questo server: se i responsabili l'hanno appena spostato qui, va fatto ripartire qui dal suo file, qui sotto."
       , knownAt: \address -> "Questo browser lo conosce su " <> address <> "."
       , keyReplaced: "Hai sostituito la chiave altrove. Porta qui quella nuova, da un file o dalla copia sul server."
       }
