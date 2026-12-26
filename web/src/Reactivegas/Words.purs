@@ -538,6 +538,10 @@ type Words =
       , unanswered :: String
       -- the group, and why
       , notReplaced :: String -> String -> String
+      , notReplacedOne :: String -> String -> String -> String
+      , oldKeyStays :: String -> String -> String
+      , newBeside :: String -> String
+      , tellAdmin :: String
       , olderKept :: String -> String
       , keepsOld :: String -> String
       , pressAgain :: String

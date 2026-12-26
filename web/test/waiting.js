@@ -242,7 +242,7 @@ async (page, flood, people, T) => {
   const lists = /\/lists($|\/)/;
   const cut = (route) => route.abort();
   await lea.p.route(lists, cut);
-  await ask(lea, link);
+  const leasOwn = await ask(lea, link);
   const leas = await ask(leasPhone, link);
   await add(anna, leas, T.adding.noIntroduction);
   await again(leasPhone);
@@ -265,8 +265,23 @@ async (page, flood, people, T) => {
     if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.group.another);
     await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await press(lea, T.identity.title, T.identity.replace);
-    await lea.p.getByRole("alert").getByText(T.refusals.notProven).waitFor({ timeout: 3000 });
+    await lea.p.getByRole("alert").getByText(leasPhone.id.slice(0, 10)).waitFor({ timeout: 3000 });
     check((await lea.p.getByRole("status").getByText(T.done.keyReplaced).count()) === 0, "said to be replaced everywhere");
+  });
+  // The phone's identity is taken out and the computer's added: the old key
+  // stays beside it for good
+  await remove(leasPhone.id.slice(0, 10));
+  await add(anna, leasOwn, T.adding.noIntroduction);
+  await must("a key that stays old beside one removed is not named, or is to be tried again", async () => {
+    await again(lea);
+    await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await press(lea, T.identity.title, T.identity.replace);
+    const alert = lea.p.getByRole("alert");
+    await alert.waitFor({ timeout: 3000 });
+    const shown = await alert.innerText();
+    for (const [what, id] of [["the one that keeps the old key", leasPhone.id], ["the one that got the new key", lea.id]])
+      check(shown.includes(id.slice(0, 10)), what + " is not named: " + shown);
+    check(!shown.includes(T.problem.pressAgain), "it is to be tried again");
   });
   forget("lea: ");
   forget("lea's phone: ");

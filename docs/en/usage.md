@@ -823,7 +823,9 @@ is not sent, also after both have travelled in a file or a copy.
 
 A key that was replaced elsewhere is said first: with no member among the identities
 and one of them on an old key, you are told that, and no request is offered for
-another. Replacing the key again says for which group it could not.
+another. Replacing the key again says for which group it could not. With several
+identities for the group it also says which one keeps the old key, and which other
+one got the new one. If it was not you who replaced the old one, tell an admin.
 
 If more than one is a member, the page and the commands say so. An admin can take one out with
 `group remove`. What is on an account goes to the common fund when its member is

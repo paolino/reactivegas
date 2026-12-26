@@ -514,6 +514,10 @@ en =
       , unanswered: "The server does not answer now: what you see may no longer be the latest."
       , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
+      , notReplacedOne: \group identity why -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: " <> why
+      , oldKeyStays: \group identity -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: it was replaced on another computer or browser, and only the old key is kept here."
+      , newBeside: \others -> "Your other identity there, " <> others <> ", got its new key."
+      , tellAdmin: "If it was not you who replaced the old one, whoever did holds that identity: tell an admin of the group."
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."
       , pressAgain: "Press again when that can be done."
       , movedTo: \address -> "This group has moved to " <> address

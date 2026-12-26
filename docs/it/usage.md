@@ -845,7 +845,9 @@ passati per un file o per una copia.
 Una chiave sostituita altrove viene detta per prima: se nessuna identità è membro e
 una ha una chiave vecchia, è questo che ti viene detto, e non ti viene proposta la
 richiesta di un'altra. Sostituendo ancora la chiave, ti viene detto per quale gruppo
-non si è potuto.
+non si è potuto. Con più identità per il gruppo ti viene detto anche quale tiene la
+chiave vecchia, e quale altra ha preso quella nuova. Se la vecchia non l'hai
+sostituita tu, avvisa un responsabile.
 
 Se è membro più di una, la pagina e i comandi lo dicono. Un responsabile può
 toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune

@@ -18,7 +18,7 @@ import Prelude
 
 import Control.Alt ((<|>))
 import Data.Array as Array
-import Data.Either (Either(..), either, hush)
+import Data.Either (Either(..), either, hush, isRight)
 import Data.Foldable (for_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
@@ -259,14 +259,29 @@ replaceKeys spare copy = do
   left <- liftAff $ for (Array.filter (\e -> not (Array.elem e.identity spare)) mine) \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
   synced
   let
+    -- Of those of the same group, the ones that got the new key
+    beside e = Array.mapMaybe
+      (\(Tuple o r) -> if o.group == e.group && isRight r then Just (String.take 10 o.identity) else Nothing)
+      left
+    -- replaced elsewhere already, and the group goes on with another: nothing
+    -- to press again for
+    settled (Tuple e r) = either (\t -> Groups.replaced t && not (Array.null (beside e))) (const true) r
+    -- where several identities are kept for the group, which one it is
+    several e = Array.length (Array.filter (\o -> o.group == e.group) mine) > 1
+    unmoved (Tuple e r) = case r of
+      Right _ -> Nothing
+      Left t -> Just \w ->
+        let
+          group = groupCalled names e.group
+          identity = String.take 10 e.identity
+          others = beside e
+          also = if Array.null others then "" else " " <> w.problem.newBeside (String.joinWith w.and others)
+        in
+          if settled (Tuple e r) then w.problem.oldKeyStays group identity <> also <> " " <> w.problem.tellAdmin
+          else if several e then w.problem.notReplacedOne group identity (refused w t) <> also
+          else w.problem.notReplaced group (refused w t)
     failures =
-      Array.mapMaybe
-        ( \(Tuple e r) -> either
-            (\t -> Just \w -> w.problem.notReplaced (groupCalled names e.group) (refused w t))
-            (const Nothing)
-            r
-        )
-        left
+      Array.mapMaybe unmoved left
         <> map (\s w -> w.problem.keepsOld s)
           (Array.nub (Array.filter (_ /= server) (map _.server home.entries)))
   clearPasswords
@@ -282,7 +297,8 @@ replaceKeys spare copy = do
   lookForStandings
   refresh
   if Array.null failures then say _.done.keyReplaced
-  else complain \w -> String.joinWith " " (map (_ $ w) failures <> [ w.problem.pressAgain ])
+  else complain \w -> String.joinWith " "
+    (map (_ $ w) failures <> if Array.all settled left then [] else [ w.problem.pressAgain ])
   unless whole $ complain _.problem.copyWithoutKey
 
 -- | The password, if it was typed twice.
