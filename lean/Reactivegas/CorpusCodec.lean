@@ -32,6 +32,8 @@ instance : Lean.ToJson Payload where
     | .approve i => Lean.Json.mkObj [("approve", Lean.toJson i)]
     | .leave => Lean.Json.str "leave"
     | .present => Lean.Json.str "present"
+    | .come to key => Lean.Json.mkObj
+        [("come", Lean.toJson to), ("server", Lean.toJson key)]
     | .app data =>
         match decodeEvent data with
         | some event => Lean.Json.mkObj [("app", Lean.toJson event)]
@@ -53,7 +55,10 @@ instance : Lean.FromJson Payload where
         | _, _, _, .ok i, _, _ => .ok (.approve i)
         | _, _, _, _, .ok data, _ => .ok (.app data)
         | _, _, _, _, _, .ok event => .ok (.app (encodeEvent event))
-        | _, _, _, _, _, _ => .error s!"unknown payload {j.compress}"
+        | _, _, _, _, _, _ =>
+            match j.getObjValAs? Nat "come" with
+            | .ok to => (j.getObjValAs? Nat "server").map (.come to)
+            | .error _ => .error s!"unknown payload {j.compress}"
 
 deriving instance Lean.ToJson, Lean.FromJson for KelGroups.Sovereign.Action
 deriving instance Lean.ToJson, Lean.FromJson for KelGroups.GroupState

@@ -302,34 +302,33 @@ theorem history_of_reachable {s : Sovereign.State}
 /-! ## A group that moves -/
 
 /-- **Once a group has moved, its money stands still** where it was: whatever
-the server is asked, short of starting the group there again, the accounts are
-those it had and it goes on not serving the group. -/
+a server that is not waiting for it is asked, short of being given a copy of it,
+the accounts are those it had and it goes on not serving the group. -/
 theorem moved_group_money_stands {w : Sovereign.Server}
     (hw : Sovereign.Lives C integration.skew serverJudge w) {gid : GroupId}
     (moved : w.serves C integration.skew gid = false)
+    (notWaiting : w.waits gid = none)
     (request : Sovereign.Request)
-    (notStarted : ∀ now here copy recover,
-      request ≠ .start now here gid copy recover) :
+    (notStarted : ∀ now here copy, request ≠ .start now here gid copy) :
     interpretChain integration
         ((w.step C integration.skew serverJudge request).state.chain gid)
         = interpretChain integration (w.state.chain gid) ∧
       (w.step C integration.skew serverJudge request).serves C integration.skew
         gid = false := by
   obtain ⟨hchain, _, hserves⟩ :=
-    Sovereign.nothing_after_move C hw moved request notStarted
+    Sovereign.nothing_after_move C hw moved notWaiting request notStarted
   exact ⟨congrArg _ hchain, hserves⟩
 
-/-- **The money is the same on the other side**: a server that starts the group
-from a copy holding all that was recorded of it, and nothing else, has the same
-accounts, purchases and questions. -/
+/-- **The money is the same on the other side**: a server given a copy holding
+all that was recorded of the group, and nothing else, has the same accounts,
+purchases and questions. -/
 theorem moved_money_is_the_same {src w w' : Sovereign.Server} {now : Nat}
-    {here : Sovereign.Address} {gid : GroupId} {copy : List Op} {recover : Bool}
+    {here : Sovereign.Address} {gid : GroupId} {copy : List Op}
     (hsrc : Sovereign.Lives C integration.skew serverJudge src)
     (hw : Sovereign.Lives C integration.skew serverJudge w)
     (whole : ∀ a, a ∈ src.state.chain gid ↔ ∃ at_, Op.admit at_ a ∈ copy)
     (earlier : ∀ a ∈ w.state.chain gid, a ∈ src.state.chain gid)
-    (h : w.start C integration.skew serverJudge now here gid copy recover
-      = some w') :
+    (h : w.start C integration.skew serverJudge now here gid copy = some w') :
     interpretChain integration (w'.state.chain gid)
       = interpretChain integration (src.state.chain gid) :=
   congrArg _ (Sovereign.nothing_lost C hsrc hw whole earlier h).1

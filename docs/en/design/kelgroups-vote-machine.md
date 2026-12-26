@@ -14,7 +14,7 @@ The substrate has two sources.
 
 - **Membership is kelgroups'.** The model imports it from the
   [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
-  revision (`f3ef5123f6506c3f083dd8c280a57fab6613ff41`, directory
+  revision (`2b233ecb370a62ad27df2c09173b9554aa6b7173`, directory
   `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
   Lean.
 - **The interpretation of a log and the vote machine are this repository's**,
@@ -167,10 +167,11 @@ An identity takes part in one group: on such a server nobody is a member in the
 histories of two (`lean:KelGroups.member_of_one_group`, law).
 
 **A group that moves.** The application's state is a function of the chain, so
-moving a group moves no money. Once a server has recorded the move, whatever it
-is asked, short of starting the group there again, the accounts stay as they were
-(`lean:KelGroups.moved_group_money_stands`). A server that starts the group from
-a copy holding all that was recorded has the same accounts
+moving a group moves no money. Once a server has recorded the move, and while it
+is not waiting for the group to come back, whatever it is asked, short of being
+given a copy of the group, the accounts stay as they were
+(`lean:KelGroups.moved_group_money_stands`). A server given a copy holding all
+that was recorded has the same accounts
 (`lean:KelGroups.moved_money_is_the_same`). Both are laws.
 
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
