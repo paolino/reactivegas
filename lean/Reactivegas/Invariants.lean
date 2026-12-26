@@ -2029,6 +2029,13 @@ theorem backdonation_pays_each_member_one_share (hname : Function.Injective name
     have hnodup : view.members.Nodup := by
       have sound := (KelGroups.Sovereign.later_ready
         (KelGroups.groupOf i gs.chain) action).sound (KelGroups.history_sound h)
+      -- what carries application data is signed in the view made ready for it
+      have ready : s.view = ((KelGroups.groupOf i gs.chain).ready action).view := by
+        show ((KelGroups.groupOf i gs.chain).step i.idOf i.skew action).view = _
+        rw [KelGroups.Sovereign.step_on _ _ _ _ (by rw [hpayload]; rfl)]
+        rfl
+      show (KelGroups.keyedView name s.view).members.Nodup
+      rw [ready]
       exact List.Pairwise.map _ (fun _ _ hne heq => hne (hname heq))
         sound.members_nodup
     unfold appFold appFoldCore spendThen at happ'

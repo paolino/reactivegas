@@ -487,6 +487,16 @@ private theorem advanceFrom_carries (t : Nat) :
       rw [told_append]
       exact ih _ _ _ (tick_carries _ _ _ _ h)
 
+/-- Telling that admins are back moves no money. -/
+private theorem told_back_conti (t : Nat) (g g' : Group) (who : List Ident) :
+    ∀ s : State,
+      (KelGroups.told (integration name auth C skew)
+        (who.map fun x => KelGroups.Sovereign.happening t (.cameBack x) g g')
+        s).conti = s.conti := by
+  induction who with
+  | nil => intro s; rfl
+  | cons x who ih => intro s; exact (ih _).trans rfl
+
 /-- One recorded action: what passed before it is judged from the group before
 to the view it is offered in, and what it causes from there to the group
 after. A founding action meets a group with nobody in it. -/
@@ -507,12 +517,57 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
           (g.step (KelGroups.Sovereign.idOf C) skew a).group.view)
         (KelGroups.told (integration name auth C skew)
           (g.step (KelGroups.Sovereign.idOf C) skew a).caused s)) := by
+  by_cases come : a.payload.isCome = true
+  · obtain ⟨to, key, hp⟩ := KelGroups.Sovereign.is_come come
+    simp only [Group.step, hp]
+    constructor
+    · intro s hs
+      split
+      · exact hs.same (told_back_conti a.time g _ _ s)
+      · exact hs
+    · intro s hs
+      split
+      · next arrives =>
+        have told : Books
+            (KelGroups.keyedView name
+              (g.landed a.time ⟨some to, key⟩).view)
+            (KelGroups.tell (integration name auth C skew) s
+              (KelGroups.Sovereign.happening a.time .configured g
+                (g.arrive skew a.time a.signer ⟨some to, key⟩))) :=
+          (stays (g := g) (g' := g.landed a.time ⟨some to, key⟩)
+            (fun i hi => hi) hs).same rfl
+        show Books
+          (KelGroups.keyedView name
+            (g.arrive skew a.time a.signer ⟨some to, key⟩).view)
+          (KelGroups.told (integration name auth C skew)
+            (KelGroups.Sovereign.judge skew
+              (g.landed a.time ⟨some to, key⟩) a.time).2
+            (KelGroups.tell (integration name auth C skew) s
+              (KelGroups.Sovereign.happening a.time .configured g
+                (g.arrive skew a.time a.signer ⟨some to, key⟩))))
+        generalize KelGroups.tell (integration name auth C skew) s
+          (KelGroups.Sovereign.happening a.time .configured g
+            (g.arrive skew a.time a.signer ⟨some to, key⟩)) = s' at told ⊢
+        have judged := enactFull_carries (name := name) (auth := auth)
+          (C := C) (skew := skew)
+          (KelGroups.Sovereign.cleanup (g.landed a.time ⟨some to, key⟩))
+          a.time (g.landed a.time ⟨some to, key⟩).proposals.length
+          (KelGroups.Sovereign.cleanup (g.landed a.time ⟨some to, key⟩), [])
+          s' (stays (g := g.landed a.time ⟨some to, key⟩)
+            (fun i hi => hi) told)
+        rw [Group.arrive, if_pos arrives]
+        exact stays (fun i hi => hi) judged
+      · next stays_away =>
+        rw [Group.arrive, if_neg stays_away]
+        exact stays (g := g) (fun i hi => hi) hs
+  have other : a.payload.isCome = false := by simpa using come
+  rw [KelGroups.Sovereign.step_on _ _ _ _ other]
   constructor
   · intro s hs
     have run := advanceFrom_carries (name := name) (auth := auth) (C := C)
       (skew := skew) a.time
       ((g.proposals.length + 1) * (g.members.length + 1)) g.last g s hs
-    dsimp only [Group.step]
+    dsimp only [Group.stepOn]
     rw [told_append]
     split
     · exact one (g := (KelGroups.Sovereign.advance g a.time).1)
@@ -526,7 +581,7 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
       intro h
       rw [founding h]
       rfl
-    dsimp only [Group.step] at hs ⊢
+    dsimp only [Group.stepOn] at hs ⊢
     generalize KelGroups.Sovereign.cleanup
       ((KelGroups.Sovereign.advance g a.time).1.see a.signer a.time) = g₁ at hs empty ⊢
     rw [told_append]
@@ -554,6 +609,9 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
     | propose m => exact stays (fun i hi => hi) hs
     | approve i => exact stays (fun i hi => hi) hs
     | present => exact hs
+    | come to key =>
+      rw [hp] at other
+      cases other
     | app d => exact hs
 
 /-! ### Every state a history reaches -/

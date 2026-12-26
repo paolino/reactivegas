@@ -32,6 +32,8 @@ instance : Lean.ToJson Payload where
     | .approve i => Lean.Json.mkObj [("approve", Lean.toJson i)]
     | .leave => Lean.Json.str "leave"
     | .present => Lean.Json.str "present"
+    | .come to key => Lean.Json.mkObj
+        [("come", Lean.toJson to), ("key", Lean.toJson key)]
     | .app data =>
         match decodeEvent data with
         | some event => Lean.Json.mkObj [("app", Lean.toJson event)]
@@ -43,6 +45,9 @@ instance : Lean.FromJson Payload where
     | .str "leave" => .ok .leave
     | .str "present" => .ok .present
     | _ =>
+      match j.getObjValAs? Nat "come" with
+      | .ok to => (j.getObjValAs? Nat "key").map (.come to)
+      | .error _ =>
         match j.getObjValAs? Config "genesis", j.getObjValAs? Nat "add",
             j.getObjValAs? Mutation "propose", j.getObjValAs? Nat "approve",
             j.getObjValAs? Nat "data", j.getObjValAs? AppEvent "app" with
