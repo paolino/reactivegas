@@ -155,6 +155,8 @@ type State =
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
+  -- The group being read for the first time, when that is taking long
+  , opening :: Maybe String
   -- The email could not be copied: it is shown, to be selected
   , uncopied :: Boolean
   , inputs :: Object String
@@ -646,10 +648,25 @@ showCopy entry = do
 -- | A server that is gone can take a minute to be given up. Whoever opens the
 -- | page then sees the copy before that.
 meanwhile :: forall o m. MonadAff m => Handler o m
-meanwhile = void $ H.fork do
-  liftAff (delay (Milliseconds 8000.0))
-  st <- H.get
-  when (st.busy && isNothing st.loaded) (inView >>= traverse_ (void <<< showCopy))
+meanwhile = do
+  patient
+  void $ H.fork do
+    liftAff (delay (Milliseconds 8000.0))
+    st <- H.get
+    when (st.busy && isNothing st.loaded) (inView >>= traverse_ (void <<< showCopy))
+
+-- | Reading a group this browser never read can take long: then that is said.
+patient :: forall o m. MonadAff m => Handler o m
+patient = do
+  H.modify_ _ { opening = Nothing }
+  void $ H.fork do
+    liftAff (delay (Milliseconds 3000.0))
+    st <- H.get
+    when (st.busy && isNothing st.loaded)
+      ( inView >>= traverse_ \entry -> do
+          kept <- liftAff (Kept.kept entry.group)
+          when (isNothing kept) (H.modify_ _ { opening = Just entry.group })
+      )
 
 -- | Look for news of the group in view without a word. Nothing is touched
 -- | while a button works, if what is shown changed meanwhile, or under the

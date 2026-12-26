@@ -463,6 +463,8 @@ type Words =
       }
   , group ::
       { title :: String
+      -- said where reading a group this browser never read takes long
+      , opening :: String
       , share :: String
       , copyIdentifier :: String
       , readAgain :: String
