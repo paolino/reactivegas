@@ -20,6 +20,7 @@ module Reactivegas.Page.State
   , inView
   , input
   , keep
+  , learnNames
   , look
   , madeBefore
   , lookForCopy
@@ -637,6 +638,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group))
       H.modify_ _ { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore }
+      traverse_ learnNames there
       say done
 
 -- | The identity that would found a group here: the same one until it does,

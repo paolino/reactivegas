@@ -46,7 +46,7 @@ import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, in
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, saysCalled)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
@@ -448,6 +448,7 @@ createGroup = do
       Settings.forgetStart
       chooseGroup group
       H.modify_ _ { loaded = there }
+      traverse_ learnNames there
       synced
       look
     -- it is there, and this identity reads it no more: another one is needed

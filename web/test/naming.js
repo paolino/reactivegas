@@ -29,7 +29,7 @@ async (page, people, T) => {
   await answer(anna);
   const link = await create(anna);
   for (const w of [bruno, carla]) {
-    await add(anna, await ask(w, link));
+    await add(anna, await ask(w, link), T.adding.noIntroduction);
     await admitted(w);
   }
 
@@ -90,6 +90,7 @@ async (page, people, T) => {
     await anna.p.locator("input[name=group-name]").fill("Borgo");
     await press(anna, T.group.title, T.groups.sayName);
     await said(anna, T.done.groupNamed);
+    await anna.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor();
     for (const w of [bruno, carla]) {
       await again(w);
       await w.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor();

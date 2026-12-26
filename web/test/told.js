@@ -53,6 +53,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const oil = anna.p.url(), oilId = anna.id;
   await anna.p.locator(`input[name=group-name]`).fill("Oil");
   await press(anna, T.group.title, T.groups.sayName);
+  await said(anna, T.done.groupNamed);
   await must("nothing at the top says which group this is", () =>
     anna.p.getByRole("heading", { level: 1, name: "Oil", exact: true }).first().waitFor(short));
 
