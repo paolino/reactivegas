@@ -11446,6 +11446,11 @@
       "reason": "masked: its proof uses `Reactivegas.sweep_idempotent_witness` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
+      "theorem": "KelGroups.stays_not_waiting@GroupContract.Invariants",
+      "class": "HELPER",
+      "reason": "statement closure holds no production definition"
+    },
+    {
       "theorem": "KelGroups.Vote.openCleanIff@GroupContract.Mirrors",
       "class": "OPEN",
       "attempted": [
