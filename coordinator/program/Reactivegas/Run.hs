@@ -27,7 +27,7 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
 import Data.Foldable (foldl', for_)
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
-import Data.List (find, nub)
+import Data.List (find, nub, sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
@@ -210,12 +210,41 @@ keysOf h Mine{held} = keysFor (secrets h) (tag held)
 
 -- | The identity of the group in use.
 chosen :: Home -> IO Mine
-chosen Home{inUse, mine} =
-    maybe (stop noneInUse) pure (find ((== inUse) . Just . group . held) mine)
+chosen h@Home{inUse, mine} =
+    pick h (filter ((== inUse) . Just . group . held) mine)
+        >>= maybe (stop noneInUse) pure . fst
   where
     noneInUse
         | null mine = "You are not in a group yet. Create one, or ask to join one: reactivegas join --server URL --group GROUP"
         | otherwise = "No group is in use. Choose one of yours with: reactivegas group use GROUP (reactivegas group list shows them). Or create one, or ask to join one."
+
+{- | Which identity to go on with, of those kept here for one group: one that
+is a member; else one the server was given; else one never sent. With no
+member found, also what kept it from telling.
+-}
+pick :: Home -> [Mine] -> IO (Maybe Mine, Maybe Problem)
+pick h several@(_ : _ : _) = do
+    let sent = filter (not . unsent) several
+    answers <- forM sent $ \m -> (m,) <$> member' m
+    case [m | (m, Right True) <- answers] of
+        members@(m : others) -> do
+            unless (null others) . T.hPutStrLn stderr $
+                "You are in this group twice, as "
+                    <> T.intercalate " and as " (map (identity . held) members)
+                    <> ". An admin can propose to take one out: reactivegas group remove IDENTIFIER"
+            pure (Just m, Nothing)
+        [] -> pure (listToMaybe (sent <> several), listToMaybe [e | (_, Left e) <- answers])
+  where
+    member' m =
+        signedIn h m >>= \case
+            Left (Refused "notProven" _) -> pure (Right False)
+            Left e -> pure (Left e)
+            Right a ->
+                look a >>= \case
+                    Right _ -> pure (Right True)
+                    Left (Refused "notAMember" _) -> pure (Right False)
+                    Left e -> pure (Left e)
+pick _ one = pure (listToMaybe one, Nothing)
 
 -- | A new random text, for a tag or a nonce.
 random :: IO Text
@@ -413,18 +442,18 @@ askToJoin folder server gid introduce = do
     unless (isIdentifier gid) $ stop (sentenceFor (ownName NotAnIdentifier) "" <> " (" <> ownName NotAnIdentifier <> ")")
     _ <- ensureHome folder server
     h <- synced folder server
-    case find ((== gid) . group . held) (mine h) of
-        Nothing -> newAsking h >>= sendAsking
-        Just found -> do
-            -- What did not reach the server is finished by the next time
-            let m = found{held = (held found){Locked.server = server}}
+    pick h [f{held = (held f){Locked.server = server}} | f <- mine h, group (held f) == gid] >>= \case
+        (Nothing, _) -> newAsking h >>= sendAsking
+        (_, Just e) -> stop (told e)
+        -- What did not reach the server is finished by the next time
+        (Just m, Nothing) ->
             signedIn h m >>= \case
                 -- The server does not know this identity
                 Left (Refused "notProven" _) -> askingAgain h m Nothing >>= sendAsking
                 Left e -> stop (told e)
                 Right a ->
                     look a >>= \case
-                        Right _ -> alreadyIn h m
+                        Right Seen{moved} -> alreadyIn h m moved
                         Left (Refused "notAMember" _) -> askingAgain h m (Just a) >>= sendAsking
                         Left e -> stop (told e)
   where
@@ -448,10 +477,19 @@ askToJoin folder server gid introduce = do
         unless (inUse now' == Just gid) . T.putStrLn $
             "Once you are added, work in it with: reactivegas group use " <> gid
         T.putStrLn (writeRequest asked)
-    alreadyIn h m = do
-        now' <- keep folder $ \k -> (remember m{unsent = False} k){inUse = inUse k <|> Just gid}
-        _ <- synced folder (Locked.server (held m))
+    alreadyIn h m went = do
+        -- A server the group has left is not where to go on from
+        let stays = case (went, [k | k <- mine h, identity (held k) == identity (held m)]) of
+                (Just _, k : _) -> k
+                _ -> m
+        now' <- keep folder $ \k -> (remember stays{unsent = False} k){inUse = inUse k <|> Just gid}
+        _ <- synced folder (Locked.server (held stays))
         T.putStrLn ("You are a member of this group already, " <> groupCalled h gid <> ": there is nothing to send.")
+        for_ went $ \there ->
+            T.putStrLn $
+                if urlOf there == Locked.server (held stays)
+                    then "This group has moved to " <> urlOf there <> ", and you go on there already."
+                    else hasMoved (addressText there)
         unless (inUse now' == Just gid) . T.putStrLn $
             "Work in it with: reactivegas group use " <> gid
     -- The request of an identity that is here already. A file or a copy of it
@@ -476,8 +514,14 @@ askToJoin folder server gid introduce = do
         | otherwise = do
             -- With none of the other identities here taken either, the keys are old
             others <- forM [o | o <- mine h, Locked.server (held o) == server, identity (held o) /= identity (held m)] (signedIn h)
+            -- Only a refused key shows that: a busy server says nothing of it
+            when (null (rights others)) $
+                for_ [e | Left e <- others, not (refusedKey e)] (stop . told)
             when (not (null others) && null (rights others)) wrongKeys
             stop cannotWrite
+    refusedKey = \case
+        Refused "notProven" _ -> True
+        _ -> False
     cannotWrite =
         "Your request cannot be written again: the server does not take the key kept here for this group. "
             <> "If you replaced your key on another computer or browser, bring the new one here with identity download, or identity load. "
@@ -510,9 +554,10 @@ askToJoin folder server gid introduce = do
 oneOf :: Home -> [Mine] -> Text -> IO Mine
 oneOf h among which =
     case if null exact then filter fits among else exact of
-        [m] -> pure m
         [] -> stop ("You have no identity for a group " <> which <> " here. See: reactivegas group list")
-        _ -> stop (which <> " fits more than one of your groups; write more letters.")
+        found@(m : _)
+            | all ((== group (held m)) . group . held) found -> fromMaybe m . fst <$> pick h found
+            | otherwise -> stop (which <> " fits more than one of your groups; write more letters.")
   where
     exact = filter ((== which) . group . held) among
     fits m =
@@ -1423,7 +1468,7 @@ listGroups folder h0 = do
     let why = \case
             Refused name detail -> sentenceFor name detail
             e -> told e
-    for_ (mine h) $ \m -> do
+    standings <- forM (mine h) $ \m -> do
         standing <-
             signedIn h m >>= \case
                 Left (Refused "notProven" _)
@@ -1440,10 +1485,19 @@ listGroups folder h0 = do
                             | founding m -> pure "not created yet, or you are no longer in it: run group create again"
                             | otherwise -> pure "you are not a member"
                         Left e -> pure (told e)
-        let g = group (held m)
+        let rank
+                | "you are a member" `T.isPrefixOf` standing = 0 :: Int
+                | unsent m = 2
+                | otherwise = 1
+        pure (group (held m), (rank, standing))
+    -- One line for a group, whatever is held for it: of the identity gone on with
+    for_ (nub (map fst standings)) $ \g -> do
+        let theirs = sortOn fst [s | (of', s) <- standings, of' == g]
+            best = takeWhile ((== 0) . fst) theirs
             mark = if inUse h == Just g then "* " else "  "
             named = maybe "" ("  " <>) (Map.lookup (groupKey g) (names h))
-        T.putStrLn (mark <> g <> named <> "  " <> standing)
+        for_ (if null best then take 1 theirs else best) $ \(_, standing) ->
+            T.putStrLn (mark <> g <> named <> "  " <> standing)
 
 {- | Create a group, as an identity made to found it. The same one is used
 again until the group exists: a server that asks for a permission gives it to
@@ -1564,21 +1618,22 @@ add folder h a who yes = do
         Nothing -> do
             T.putStrLn "Nothing in this request says who it is from. Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match."
             pure Nothing
-        Just i -> case find (\m -> group (held m) == fromGroup i && Locked.server (held m) == Locked.server (held (me a))) (mine h) of
-            Nothing -> unchecked "you are not in the group it comes from"
-            Just theirs ->
-                signedIn h theirs >>= \case
-                    Left e -> unchecked (told e)
-                    Right b ->
-                        look b >>= \case
-                            Left _ -> unchecked "you are not in the group it comes from"
-                            Right there -> case Map.lookup (introducer i) (histories there) of
-                                Nothing -> unchecked (uncheckedReason NotAMemberThere)
-                                Just kel -> case checkIntroduction kel (Group.members (groupRoster (latest there))) asked of
-                                    Left reason -> unchecked (uncheckedReason reason)
-                                    Right () -> do
-                                        T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
-                                        pure (Map.lookup (introducer i) (names h))
+        Just i ->
+            pick h [m | m <- mine h, group (held m) == fromGroup i, Locked.server (held m) == Locked.server (held (me a))] >>= \case
+                (Nothing, _) -> unchecked "you are not in the group it comes from"
+                (Just theirs, _) ->
+                    signedIn h theirs >>= \case
+                        Left e -> unchecked (told e)
+                        Right b ->
+                            look b >>= \case
+                                Left _ -> unchecked "you are not in the group it comes from"
+                                Right there -> case Map.lookup (introducer i) (histories there) of
+                                    Nothing -> unchecked (uncheckedReason NotAMemberThere)
+                                    Just kel -> case checkIntroduction kel (Group.members (groupRoster (latest there))) asked of
+                                        Left reason -> unchecked (uncheckedReason reason)
+                                        Right () -> do
+                                            T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
+                                            pure (Map.lookup (introducer i) (names h))
     unchecked why = do
         T.putStrLn ("The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match.")
         pure Nothing

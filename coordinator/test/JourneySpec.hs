@@ -1280,6 +1280,7 @@ main = hspec $
             _ <- start w "anna" ["carla", "dora"]
             choir <- groupOf w "anna"
             club <- create w "anna"
+            doraInChoir <- identifier w "dora"
             plain <- request w "carla" club []
             introduced <- request w "dora" club ["--introduce", choir]
             carla <- asker plain
@@ -1321,6 +1322,12 @@ main = hspec $
             eventsOf w dora `shouldReturn` 0
             -- The request with an introduction is only where it was made
             restored "dora" "tablet"
+            -- A busy server says nothing about her keys
+            busyFor w doraInChoir $ \there -> movedTo w "tablet" there $ do
+                (code, _, err) <- command w "tablet" ["join", "--server", there, "--group", club]
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` ("The server is busy" `isInfixOf`)
+                err `shouldSatisfy` (not . ("replaced" `isInfixOf`))
             cannot "tablet"
             eventsOf w dora `shouldReturn` 0
             _ <- writes "dora" dora
@@ -1338,6 +1345,73 @@ main = hspec $
             restored "carla" "later"
             says w "later" joining "You are a member of this group already"
             one "later"
+
+        it "goes on with the identity that is a member, where two are held for a group" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+                joining = ["join", "--server", address w, "--group", group]
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            done (typed w "phone" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            -- his request from the computer does not reach the server
+            cutting w $ \there -> movedTo w "bruno" there $ do
+                (code, _, _) <- command w "bruno" ["join", "--server", there, "--group", group]
+                code `shouldBe` ExitFailure 1
+            placesIn w "bruno" group `shouldReturn` 1
+            asked <- request w "phone" group []
+            waits <- asker asked
+            -- the computer now holds both: it writes the one that waits
+            written <- request w "bruno" group []
+            asker written >>= (`shouldBe` waits)
+            waiting <- output w "bruno" ["group", "list"]
+            length (filter (group `isInfixOf`) (lines waiting)) `shouldBe` 1
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            shown <- output w "bruno" joining
+            shown `shouldSatisfy` ("You are a member of this group already" `isInfixOf`)
+            shown `shouldSatisfy` (not . ("reactivegas-request:" `isInfixOf`))
+            listed <- output w "bruno" ["group", "list"]
+            length (filter (group `isInfixOf`) (lines listed)) `shouldBe` 1
+            listed `shouldSatisfy` ("you are a member" `isInfixOf`)
+            says w "bruno" ["group", "use", group] "You are a member of this group."
+            says w "bruno" ["group", "show"] group
+            identifier w "bruno" >>= (`shouldBe` waits)
+
+        it "says so where a person is twice in a group, and goes on" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+                joining = ["join", "--server", address w, "--group", group]
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            done (typed w "phone" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            one <- request w "bruno" group []
+            -- the phone asks without having had the list
+            other <- listless w $ \there -> movedTo w "phone" there $ do
+                (code, out, _) <- command w "phone" ["join", "--server", there, "--group", group]
+                code `shouldBe` ExitSuccess
+                pure (last (lines out))
+            first' <- asker one
+            second <- asker other
+            second `shouldNotBe` first'
+            _ <- output w "phone" joining
+            for_ [one, other] $ \asked -> says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            for_ [joining, ["group", "use", group], ["group", "show"]] $ \args -> do
+                (code, _, err) <- command w "bruno" args
+                code `shouldBe` ExitSuccess
+                for_ ["You are in this group twice", first', second, "reactivegas group remove"] $ \said ->
+                    err `shouldSatisfy` (said `isInfixOf`)
+
+        it "keeps a founder on the server they followed the group to" $ withServer $ \w -> withServer $ \other -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            says w "anna" ["group", "move", address other] "Proposed and approved."
+            says w "anna" ["group", "follow"] ("You go on with this group on " <> address other)
+            shown <- output w "anna" ["join", "--server", address w, "--group", group]
+            shown `shouldSatisfy` ("You are a member of this group already" `isInfixOf`)
+            shown `shouldSatisfy` (("This group has moved to " <> address other) `isInfixOf`)
+            there <- output w "anna" ["group", "show"]
+            there `shouldSatisfy` (not . ("reactivegas group follow" `isInfixOf`))
 
         it "makes no new request with keys that were replaced on another computer" $ withServer $ \w -> do
             _ <- start w "anna" ["carla"]
@@ -2200,6 +2274,28 @@ through w quiet before' after' use = do
                     before' req
                     r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = kept req} manager
                     after' req
+                    respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+    standing (spare w) app use
+
+-- | The server behind somebody who loses every new identity on the way.
+cutting :: World -> (String -> IO a) -> IO a
+cutting w = through w (\req -> pure (requestMethod req == "POST" && rawPathInfo req == "/kel")) (const (pure ())) (const (pure ()))
+
+-- | The server behind somebody who does not give the list of one's groups.
+listless :: World -> (String -> IO a) -> IO a
+listless w = through w (pure . ("/lists" `B.isPrefixOf`) . rawPathInfo) (const (pure ())) (const (pure ()))
+
+-- | The server, too busy to sign in one identity.
+busyFor :: World -> String -> (String -> IO a) -> IO a
+busyFor w who use = do
+    manager <- Http.newManager Http.defaultManagerSettings
+    let app req respond = do
+            body <- strictRequestBody req
+            if rawPathInfo req == "/sessions" && B.pack who `B.isInfixOf` LB.toStrict body
+                then respond (responseLBS status429 [] "")
+                else do
+                    to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = kept req} manager
                     respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
     standing (spare w) app use
 
