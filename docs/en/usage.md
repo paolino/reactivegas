@@ -837,6 +837,11 @@ page and the command ask it for. If it does not answer from where you are, whoev
 runs it reads the key at `https://gas.example.org/server`: write it where the page
 asks, or give it with `--key KEY`.
 
+Before the admins vote to go back to a server the group once left, compare what
+that server holds of each member with your copy: somebody who changed their key
+there, and has signed elsewhere since, keeps the group out, by mistake or on
+purpose.
+
 From the moment it passes, the old server records nothing more for the group, and
 tells its members where it went.
 
@@ -844,7 +849,9 @@ tells its members where it went.
 
 Somebody gives the new server the group. In the page, open the new address, choose
 the file under **Start a group from its file** and press **Start the group here**.
-The file must have been downloaded after the vote: the old server still gives it.
+Give a file downloaded after the vote: the old server still gives it. A file from
+before the vote leaves the group waiting until the admins sign, as in [If the
+server stops helping you](#if-the-server-stops-helping-you).
 With the commands, the first member who follows the group does it:
 
 ```console
@@ -877,9 +884,10 @@ groups** the new server lists it with the address it is on and a link to it.
 
 ### If the old server is gone
 
-No server starts a group only because somebody sends it a copy: the admins' vote must
-send it there. Without that vote, whoever runs a server can start the group from a
-copy, on the computer where the server keeps its file:
+The admins can take it elsewhere by their own signatures, as in [If the server
+stops helping you](#if-the-server-stops-helping-you). If they cannot, whoever runs
+a server can start the group from a copy without them, on the computer where the
+server keeps its file:
 
 ```console
 $ reactivegas recover choir.group --data group.db --server https://gas.example.org
@@ -894,6 +902,83 @@ command say so until the admins accept it. Ask whoever runs the server whether t
 key shown is theirs. Then an admin presses **Propose to accept this key** in
 **Group**, or gives `reactivegas group accept-server`, and the admins approve it as
 any proposal.
+
+## If the server stops helping you
+
+Dora buys with her neighbours. Their group is on a server that a friend of theirs
+runs. One Monday the server does not answer, and the friend does not either. The
+admins, Anna, Bruno and Carla, can take the group to another server without
+either of them.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Served: on the friend's server
+    Served --> Silent: the server stops answering
+    Silent --> Waiting: a member gives the file to a new server
+    Waiting --> Waiting: half of the admins or fewer have signed
+    Waiting --> Open: more than half of all the admins have signed
+    Open --> [*]: everybody goes on there
+```
+
+**What Dora sees.** Her browser still shows the group as she last read it, under
+**The server does not answer**. Nothing can be signed. An admin reads there what
+to do next; Dora, who is no admin, reads whom to talk to.
+
+**Anna takes the group to a new server.** On the old page she presses **Save the
+group to a file**, or has the file from before. Any member can do this step. An
+admin also saves their identity to a file, in **You** under **Your identity**:
+the browser keeps it for the old address only, and they sign with it at the new
+one. A server that takes groups on request has to say yes first: send whoever runs
+it the identifier of the group.
+
+At the new address Anna chooses the file under **Start a group from its file** and
+presses **Start the group here**. The group does not open yet: it waits.
+
+**The admins sign.** Each admin opens the new address and their identity file.
+There they read where the group comes from, when the copy was last signed, who the
+admins are, who has signed and how many must still. An admin who knows that this is
+where the group goes presses **Sign: the group goes on here**. More than half of
+all the admins must sign, silent ones included: with two admins both, with three
+two. So Carla, who is away, holds nobody up. Then the group opens, with balances,
+purchases, votes and admins as in the copy.
+
+With the commands, the member who has the file starts it, and each admin, in their
+own folder, signs:
+
+```console
+$ reactivegas group start choir.group --server https://new.example.org
+$ reactivegas group come --server https://new.example.org
+```
+
+Give the longest copy there is, before anybody signs. Until then a longer one can
+still be given; after the first signature no other copy is taken. What was signed
+on the old server after the copy is not in it: sign it again.
+
+**Dora follows.** She opens the new address with the identity file she saved on
+the old page. The file carries what her browser had seen there, and the page
+compares. The group came by the admins' signatures and not by a vote, so before
+going on she reads, once: from which server it came and when, who the admins are
+there, and who of the admins she knew is not. She presses **I know, go on** or
+**Not this one**. If something she had seen is not there, she reads that too.
+Nothing of hers is replaced unless she goes on.
+
+```console
+$ reactivegas group follow --server https://new.example.org
+```
+
+The command asks the same before it goes on (`--yes` answers for you). It refuses
+when actions you have seen are not there, unless you give `--anyway`, and it keeps
+a whole copy of the group as `group download` writes it.
+
+**What nothing can prevent.** Anybody who was an admin in some copy of the group
+can take that copy to a server and sign there. The page you read at a new address
+comes from whoever runs that server, so it can be made to say nothing. Give your
+identity file only to an address you have from somebody you know, and when in
+doubt ask an admin you know, outside the page. The commands are your own program.
+
+**If the old server comes back**, it knows nothing of signatures given elsewhere,
+and still takes actions. What is signed there is not in the group on the new
+server: go on at the new one.
 
 ## What the server can do
 
@@ -914,12 +999,13 @@ one.
   prove what it loses.
 - If it refuses what you sign, it cannot be made to take it. The group has its way
   out: every member's browser [has a copy of the whole group](#take-a-copy-of-the-whole-group),
-  and the admins can [move it](#move-it).
+  and the admins can [move it](#move-it) or [go on
+  elsewhere](#if-the-server-stops-helping-you).
 
 Whoever runs the server can stop your group there, but cannot keep it. Where the
-admins are one or two and one of them runs the server, the others have a copy but
-not a vote without them: they start again from the copy on a server run by somebody
-else.
+admins are one or two and one of them runs the server, the others cannot reach
+more than half without them: whoever runs another server starts the group from the
+copy, as in [If the old server is gone](#if-the-old-server-is-gone).
 
 ## When actions are missing
 
@@ -960,7 +1046,8 @@ the browser follows the server.
 - A group that its admins moved is not missing anything: open it at its new
   address.
 - `reactivegas group follow` onto a server that holds less than you had seen says
-  so, how many actions and from which day, and goes on there.
+  so, how many actions and from which day, and goes on there only with
+  `--anyway`.
 
 ## When the answer is no
 
