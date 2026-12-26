@@ -55,9 +55,9 @@ admin can then close it, and every pledge is returned, waiting ones too.
 When the admins are asked again, the earlier answer stands until the new vote
 ends. Then the new answer replaces it. If the new question is dropped before
 that, because the admin who asked leaves or is removed, the earlier answer
-stays. A payment already made stays made. A no
-given after a purchase is marked ready still lets an admin cancel it, if it is
-not paid yet.
+stays. A payment already made stays made. If a payment stopped
+half way and the admins then say no, the buyer can still finish it, and any admin
+can still cancel the purchase.
 
 ## With the web page
 
