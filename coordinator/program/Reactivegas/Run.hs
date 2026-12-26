@@ -19,7 +19,7 @@ module Reactivegas.Run (
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
-import Control.Monad (forM, guard, unless, when, (>=>))
+import Control.Monad (forM, guard, unless, void, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
@@ -1204,7 +1204,11 @@ inGroup folder h = \case
     MakeAdmin who -> propose who Group.Grant
     UnmakeAdmin who -> propose who Group.Revoke
     ChooseAdmin who -> propose who Group.Elect
-    ChangeRules rules -> sayElectionTime rules *> proposal (\seen -> pure (Group.Configure (settings (Group.rulesVersion (Group.config (latest seen))) rules)))
+    ChangeRules rules -> do
+        let wanted seen = settings (Group.rulesVersion (Group.config (latest seen))) rules
+        after <- proposal (pure . Group.Configure . wanted)
+        -- Alone, they are in force at once; otherwise they wait
+        for_ after $ \seen -> sayElectionTime (Group.config (latest seen) == wanted seen) rules
     Options.Approve which -> do
         (_, a) <- current h
         seen <- sign a $ \seen -> do
@@ -1255,10 +1259,11 @@ inGroup folder h = \case
         T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file sees who the members are and when they signed, and can start the group again on a server. Only a member reads the rest, and nobody can sign with it.")
     Move there -> do
         voted <- either stop pure (placeOf there)
-        proposal (const (pure (Group.MoveTo voted)))
+        void (proposal (const (pure (Group.MoveTo voted))))
     Follow to file -> follow folder h to file
   where
-    propose who make = proposal (\seen -> make <$> somebody h seen who)
+    propose who make = void (proposal (\seen -> make <$> somebody h seen who))
+    -- the group as it is once proposed, where it could be read
     proposal make = do
         (_, a) <- current h
         seen0 <- see a
@@ -1275,14 +1280,15 @@ inGroup folder h = \case
             Nothing -> signed a (fmap Propose . make)
         -- With nobody else to approve, the proposer approves too.
         case after of
-            Nothing -> T.putStrLn "Proposed."
+            Nothing -> Nothing <$ T.putStrLn "Proposed."
             Just seen -> case find ((== digest) . Group.proposalId) (Group.proposals (latest seen)) of
                 Just p
                     | alone a seen p -> do
                         approved <- sign a (const (pure (Group.Approve (Group.proposalId p))))
                         T.putStrLn "Proposed and approved."
                         mapM_ waiting approved
-                _ -> T.putStrLn "Proposed." >> waiting seen
+                        pure approved
+                _ -> after <$ (T.putStrLn "Proposed." >> waiting seen)
     -- whoever signs can approve, and nobody else who is there can
     alone a seen p =
         let my = identity (held (me a))
@@ -1502,14 +1508,18 @@ settings version Rules{majority, silence, wait} =
             AtLeast a b -> Group.AtLeast (fromInteger a) (fromInteger b)
         }
 
--- | Said before the periods of a group are chosen: the time they leave.
-sayElectionTime :: Rules -> IO ()
-sayElectionTime rules =
-    when (Group.configValid Group.clockSkew chosenRules) $
-        T.putStrLn $
-            if electionsStall chosenRules
-                then "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
-                else "If every admin goes silent, members have " <> time <> " to approve an election."
+{- | Said of the periods of a group that was made, or of rules that were
+proposed: the time they leave to approve an election, once they are in force;
+and that they leave none, already while they wait for approval.
+-}
+sayElectionTime :: Bool -> Rules -> IO ()
+sayElectionTime inForce rules
+    | not (Group.configValid Group.clockSkew chosenRules) = pure ()
+    | electionsStall chosenRules =
+        T.putStrLn "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+    | otherwise =
+        when inForce . T.putStrLn $
+            "If every admin goes silent, members have " <> time <> " to approve an election."
   where
     chosenRules = settings 1 rules
     -- the periods are longer than what the clocks may differ by, so this
@@ -1594,7 +1604,6 @@ create folder h0 rules = do
             T.putStrLn i
             toldOf m
         Left (Refused "notAMember" _) -> do
-            sayElectionTime rules
             moment <- now
             (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
             confirmed a digest answer >>= \case
@@ -1607,6 +1616,7 @@ create folder h0 rules = do
                     stop ("This group exists already and you are not a member of it. To start another one, run group create again. (" <> name <> ")")
                 Left e -> stop (told e)
             inIt m
+            sayElectionTime True rules
             T.putStrLn "The group exists and you are its admin. Its identifier, for those you add:"
             T.putStrLn i
             toldOf m
