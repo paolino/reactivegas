@@ -1978,6 +1978,10 @@ inPurchase h a = \case
         voting a (ClosePermission p) yes
     Pay p -> do
         opened p
+        -- paying spends the pledges, not the orders
+        uneven <- (\seen -> Listing.unevenShown (listing h a seen) p) <$> see a
+        unless (null uneven) $
+            stop (T.intercalate "\n" uneven <> "\nNothing is paid.")
         _ <- step $ \seen ->
             if any (\c -> purchaseId c == p && permitted c) (purchases (money seen))
                 then Nothing
@@ -2029,6 +2033,7 @@ listing h a seen =
         (viewOf (latest seen))
         (Reading.supply (within seen))
         (Reading.money (within seen))
+        (Movements.fixed (Movements.history (within seen)))
 
 {- | Sign one event about producers, offers, requests or orders. One the
 rules would refuse on the group as it stands is not sent: what is said then

@@ -2,8 +2,13 @@
 // call them, but for two the reader named alike. The compiled page's rule is
 // asked for many small groups whose names and identifiers collide often.
 //
-//   node unit/names.mjs output
+// The first of those groups are kept, with what everybody is shown as, for the
+// command line to be asked the same (coordinator/test/CalledSpec.hs).
+//
+//   node unit/names.mjs output ../coordinator/test/names.json
+//   UPDATE_NAMES=1 node unit/names.mjs ... writes them again
 import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
@@ -23,13 +28,16 @@ const letters = () => {
   return (start + Array.from({ length: 44 }, () => one(["A", "B"])).join("")).slice(0, 44);
 };
 let told = 0;
+const kept = [];
 for (let round = 0; round < 20000; round++) {
   const members = [...new Set(Array.from({ length: 2 + upTo(4) }, letters))];
-  const names = ["Sam", "sam ", "Sam\u200b", "\u3164Sam", "Sa\u2800m\ufe0f", "Sam (EABCDE)", "Sam(EABCDE\u200b)", "Sam (EBCDEF)", "sam (eabcdef)", "me", "tu", "EABCDE", "EABCDEFGHI", "EBCDEFAAAA", members[0].slice(0, 10)];
+  const names = ["Sam", "sam ", "Sam\u200b", "\u3164Sam", "Sa\u2800m\ufe0f", "Sam (EABCDE)", "Sam(EABCDE\u200b)", "Sam (EBCDEF)", "sam (eabcdef)", "me", "tu", "EABCDE", "EABCDEFGHI", "EBCDEFAAAA",
+    ...[6, 10, 11, 14, 20, 44].flatMap((n) => [members[0].slice(0, n), `Sam (${members[0].slice(0, n)})`])];
   const says = members.filter(() => upTo(3) > 0).map((member) => ({ member, name: one(names) }));
   const mine = Object.fromEntries(members.filter(() => upTo(4) === 0).map((member) => [member, one(names)]));
   const view = { members, supply: { called: says, groupName: Nothing.value } };
   const seen = learned("group")(view)(mine);
+  if (round < 400) kept.push({ members, says, mine, shown: members.map(called(seen)) });
   const shown = members.map((m) => plain(called(seen)(m)));
   members.forEach((a, i) =>
     members.forEach((b, j) => {
@@ -41,3 +49,6 @@ for (let round = 0; round < 20000; round++) {
   assert.deepEqual(learned("group")(view)(seen), seen);
 }
 assert.ok(told > 20000);
+const text = "[" + kept.map((k) => JSON.stringify(k)).join("\n,") + "]\n";
+if (process.env.UPDATE_NAMES) writeFileSync(process.argv[3], text);
+else assert.ok(readFileSync(process.argv[3], "utf8") === text, "the cases kept for the command line are others: UPDATE_NAMES=1 writes them");

@@ -155,11 +155,11 @@ past =
                     <> map (AccountToFund x) lost
             ]
         , over =
-            [ Over "oil" x [Pledge x 100] 0 (Just x) outcome' Nothing
+            [ Over "oil" x [Pledge x 100] 0 (Just x) outcome' Nothing []
             | x <- either'
             , outcome' <- Paid : map Cancelled (ByBuyer : ByVote : map BuyerGone lost)
             ]
-        , reordered = []
+        , fixed = []
         , replayed = noMoney
         }
 

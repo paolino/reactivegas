@@ -55,7 +55,7 @@ const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", 
   .concat(["left", "removed", "notAdmin"].map((why) => moved("cashTaken", why, who)))
   .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
-  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100 }], of: just({ producer: "farm" }) })));
+  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100 }], covered: either, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });
@@ -73,6 +73,8 @@ const view = {
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
   votedTotals: { wine: 500 },
   votedWithout: { wine: [reader, bruno], bread: [reader] },
+  uneven: either.flatMap((member) => [[0, 100], [300, 100], [50, 100]].map(([cost, pledged]) => ({ purchase: "wine", member, cost, pledged }))),
+  covered: { wine: [bruno] },
   pledgesChanged: [{ purchase: "wine", by: reader, from: 100, to: 200 }, { purchase: "wine", by: bruno, from: 100, to: 200 }],
   stopped,
   chosen: [reader, bruno],

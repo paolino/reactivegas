@@ -171,7 +171,9 @@ changesOf reader now steps = since end Nothing now noted
         CorrectPledge u p v
             | u == reader
             , who /= reader
-            , Just old <- pledgeOn p u money ->
+            , Just old <- pledgeOn p u money
+            , -- a buyer can also leave it as it is, for the order it is for
+              old /= v ->
                 (asked, found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old v]})
         _ -> (asked, found)
 

@@ -239,6 +239,13 @@ Se sei il referente, **Tutti gli ordini** somma quello che vogliono tutti, dice 
 cartoni sono e quanto manca al prossimo, e lo copia per il tuo messaggio al
 produttore. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
+Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
+quando lo copre un impegno che hai accettato, e la pagina dice di chi è quello che
+resta fuori. Quando un impegno accettato non è quanto fa l'ordine, l'acquisto lo dice
+sotto **Tocca a te**, con due pulsanti: uno porta l'impegno a quanto fa l'ordine, o lo
+restituisce quando non è ordinato niente; **Lascia** tiene la cifra com'è, per esempio
+perché dividi il trasporto, e allora si chiede anche l'ordine.
+
 Sotto un produttore, un'offerta o una richiesta, e nella **Bacheca** in **Gruppo**,
 chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide nulla.
 
@@ -708,6 +715,11 @@ muove denaro, l'impegno sì. Ordinare di nuovo sostituisce l'ordine, e `--none`
 lo toglie; un impegno già fatto si cambia con `purchase change`. Il referente
 non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
 accettarle con `purchase take-orders spring-order`.
+
+Pagare spende gli impegni, non gli ordini. Quando un impegno accettato non è quanto
+fa l'ordine, lo dicono `purchase orders` e `group show`, e `purchase pay` non paga
+niente finché il referente non lo sistema con `purchase change`: con quanto fa
+l'ordine, o di nuovo con la stessa cifra per lasciarlo com'è.
 
 ## Una persona, tanti gruppi
 

@@ -30,6 +30,7 @@ library
   import:          shared
   hs-source-dirs:  src
   exposed-modules:
+    Reactivegas.Asked
     Reactivegas.Buying
     Reactivegas.Changes
     Reactivegas.Identity
@@ -70,10 +71,12 @@ test-suite money
   hs-source-dirs: test program
   main-is:        Main.hs
   other-modules:
+    CalledSpec
     LeanSpec
     MoneySpec
     MovementsSpec
     Reactivegas.Amount
+    Reactivegas.Called
     Reactivegas.Listing
     Reactivegas.Report
     ReaderSpec

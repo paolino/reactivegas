@@ -25,9 +25,9 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Target, buyOf, called, closing, decided, offerOf, onTheList, questionsOn, seenBy)
+import Reactivegas.Model (Purchase, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, questionsOn, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters)
-import Reactivegas.Page.Orders (about, changedSince, orders, yourOrder)
+import Reactivegas.Page.Orders (about, beforeAccepting, beforePaying, changedSince, orders, yourOrder)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Requests (offersOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
@@ -91,7 +91,7 @@ purchaseCard c p =
                   [ row
                       [ field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
                   , button st
-                      ( SignAmountShown (Still.accepted who p.purchase u a) _.done.pledgeChanged (corrected u)
+                      ( SignAmountShown (Still.accepted who p.purchase u a (maybe 0.0 (\b -> costOf b u) buy)) _.done.pledgeChanged (corrected u)
                           ("accepted-" <> p.purchase <> "-" <> u)
                       )
                       w.purchase.changeThis
@@ -104,6 +104,7 @@ purchaseCard c p =
       , slot $ map
           ( \(Tuple u a) -> row $
               [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
+                <> beforeAccepting c p u a
                 <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a) _.done.pledgeAccepted (regarding "acceptPledge" u)) w.purchase.accept ]
                 <>
                   if isOwner then [ button st (SignShown (Still.waiting who p.purchase u a) _.done.pledgeRefused (regarding "refusePledge" u)) w.purchase.refuse ]
@@ -133,6 +134,7 @@ purchaseCard c p =
               )
               questions
             <> offered (May.askVote v me p) [ row [ (if total > 0.0 && Object.isEmpty p.pending then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
+            <> offered paying (beforePaying c p)
             <> offered paying [ row [ strong st (Pay p) (w.purchase.pay (w.amount total)) ] ]
             <> offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
             <> offered cancelling [ row [ danger st (SignShown (Still.open who p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]

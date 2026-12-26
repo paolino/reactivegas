@@ -18,6 +18,7 @@ module Reactivegas.Listing (
     offeredWrong,
     requestList,
     ordersShown,
+    unevenShown,
     purchaseSource,
     news,
     voteState,
@@ -34,6 +35,7 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.GroupView (GroupView)
 import Reactivegas.Amount (showAmount, showQuantity)
+import Reactivegas.Asked (Asked (..), Uneven (..), asked)
 import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), PurchaseId)
 import Reactivegas.Supply
 import Reactivegas.SupplyJson (Offered (..))
@@ -46,12 +48,48 @@ data Reading = Reading
     , supply :: Supply
     , buying :: Money
     -- ^ The purchases that are open, with what is pledged to them
+    , fixed :: [(PurchaseId, Text)]
+    -- ^ Whose accepted pledge the buyer set themselves for their order
     }
 
 -- | What somebody has pledged to a purchase, once its buyer accepted it.
 pledgedTo :: Reading -> PurchaseId -> Text -> Integer
 pledgedTo r c k =
     sum [pledgeAmount q | p <- purchases (buying r), purchaseId p == c, q <- accepted p, pledgeMember q == k]
+
+askedIn :: Reading -> PurchaseId -> Maybe Asked
+askedIn r c = asked (fixed r) (supply r) =<< find ((== c) . purchaseId) (purchases (buying r))
+
+{- | The accepted pledges that are not what the order comes to, and how the
+buyer puts them right.
+-}
+unevenShown :: Reading -> PurchaseId -> [Text]
+unevenShown r c = concatMap shown (maybe [] uneven (askedIn r c))
+  where
+    buyer = maybe "" buyBuyer (buyOf c (supply r))
+    shown Uneven{unevenMember = k, unevenCost, unevenPledged}
+        | unevenCost == 0 =
+            (whose k "orders" "order" <> " nothing, and " <> whose' k <> " " <> money unevenPledged <> " pledged.")
+                : [ "Give it back with: " <> change k 0 <> ", or leave it so with: " <> change k unevenPledged
+                  | buyer == self r
+                  ]
+        | otherwise =
+            ( (if k == self r then "Your order" else called r k <> ": the order")
+                <> " comes to "
+                <> money unevenCost
+                <> ", and "
+                <> money unevenPledged
+                <> " are pledged."
+                <> if unevenCost > unevenPledged && unevenPledged > 0
+                    then " Until this is put right the producer is not asked for it, and paying spends the pledge all the same."
+                    else ""
+            )
+                : [ "Put it right with: " <> change k unevenCost <> ", or leave it so with: " <> change k unevenPledged
+                  | buyer == self r
+                  ]
+    whose k his mine = if k == self r then "You " <> mine else called r k <> " " <> his
+    whose' k = if k == self r then "have" else "has"
+    change k v = "reactivegas purchase change " <> quoted c <> " " <> money v <> (if k == self r then "" else " --member " <> quoted (called r k))
 
 -- | Somebody inside a sentence.
 them :: Reading -> Text -> Text
@@ -297,13 +335,13 @@ ordersShown r c = case buyOf c (supply r) of
                             | (k, ls) <- orders
                             ]
                             <> asking offer orders
+                <> unevenShown r c
   where
     instead cost pledged
         | pledged == cost = ""
         | otherwise = "  (accepted pledge " <> money pledged <> ")"
-    -- the producer is asked only for what an accepted pledge covers
     asking offer orders =
-        let (paidFor, left) = partition (\(k, ls) -> pledgedTo r c k >= orderCost offer ls) orders
+        let (paidFor, left) = partition ((`elem` maybe [] covered (askedIn r c)) . fst) orders
          in ( if null paidFor
                 then ["Nothing to ask the producer for yet."]
                 else

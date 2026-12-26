@@ -176,14 +176,16 @@ let
           "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "parts", "inviting", "elsewhere", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
-        // JOURNEYS names the only ones to run
+        // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the
+        // halves two machines share: one language each
         const only = process.env.JOURNEYS?.split(" ");
+        const [part, of] = (process.env.PART || "1/1").split("/").map(Number);
         const said = await inTurn([
           ...longest.flatMap((name) =>
             ["en", "it"].map((code) => [code + " " + name, async () => code + ": " + await each[code][name]()])),
           ["languages", async () => languages(await visit(open, "en"),
             { en: speaking("en"), it: speaking("it") }, sweep, fs.readFileSync("${loader}", "utf8"))],
-        ].filter(([name]) => !only || only.includes(name.split(" ").pop())));
+        ].filter(([name], i) => i % of === part - 1 && (!only || only.includes(name.split(" ").pop()))));
         console.log(said.join("\n"));
       } finally {
         console.log(engine + ": the rules program crashed and was asked again " + crashed.length + " times");
@@ -226,10 +228,11 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    # A run takes 330 s on four processors: the limit is twice that, to end a
-    # run that has stopped going forward and not one on a slower machine.
-    # The other engines are slower, and are run by hand
-    limit=660
+    # Half a run takes about 350 s on four processors: the limit is twice that,
+    # to end a run that has stopped going forward and not one on a slower
+    # machine. The other engines are slower, and are run by hand
+    limit=700
+    [ -n "''${PART:-}" ] || limit=1400
     [ "''${ENGINE:-chromium}" = chromium ] || limit=1800
     timeout "$limit" node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"

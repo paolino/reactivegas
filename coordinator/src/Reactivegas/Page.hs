@@ -138,6 +138,7 @@ import KelGroups.Vote.State (VoteState (openQuestions))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
+import Reactivegas.Asked (Asked (..), Uneven (..), asked, askedOf)
 import Reactivegas.Changes qualified as Changes
 import Reactivegas.Identity (
     Purpose (..),
@@ -152,14 +153,14 @@ import Reactivegas.Identity (
  )
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
-import Reactivegas.Money (Departure (..), Money (votes), Pledge (..), departure)
+import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
-import Reactivegas.Supply (Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
+import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, offerNamed, orderCost)
 import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
@@ -584,10 +585,16 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "comesFrom" .= comesFrom
                , "movements" .= map movement (movements past)
                , "over" .= map ended (over past)
-               , "reordered" .= [object ["purchase" .= c, "member" .= k] | (c, k) <- reordered past]
+               , "uneven"
+                    .= [ object ["purchase" .= purchaseId p, "member" .= unevenMember, "cost" .= unevenCost, "pledged" .= unevenPledged]
+                       | (p, a) <- askedOfOpen
+                       , Uneven{unevenMember, unevenCost, unevenPledged} <- uneven a
+                       ]
+               , "covered" .= object [Key.fromText (purchaseId p) .= covered a | (p, a) <- askedOfOpen]
                ]
   where
     past = Movements.historyFrom steps
+    askedOfOpen = [(p, a) | p <- purchases m, Just a <- [asked (fixed past) supply p]]
     openPoll poll =
         let who = counted (viewOf g) poll
          in object
@@ -646,7 +653,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, wasOf} =
+    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, wasOf, wasFixed} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -657,6 +664,8 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                 Cancelled why -> Just (cancelledBy why :: Text)
             , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
             , "of" .= fmap encodeBuy wasOf
+            , -- whose order the producer was asked for
+              "covered" .= maybe [] covered (do b <- wasOf; o <- (`offerNamed` supply) =<< buyOffer b; pure (askedOf wasFixed o b shares))
             ]
     proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object

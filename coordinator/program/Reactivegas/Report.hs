@@ -53,7 +53,7 @@ what changed for the reader without them. In a group that has moved from this
 server nothing is approved any more.
 -}
 report :: Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
-report reader name changes gone Seen{latest = g, money = m, time = now, notCounted, supply} =
+report reader name changes gone seen@Seen{latest = g, money = m, time = now, notCounted, supply} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -65,7 +65,8 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
-    listed = Listing.Reading reader name (viewOf g) supply m
+    listed = Listing.Reading reader name (viewOf g) supply m fixed
+    Movements.History{fixed} = Movements.history seen
     them = spoken reader name
     elected x
         | x == reader = "You have been chosen as an admin."
@@ -103,6 +104,7 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
                     <> [ name u <> " " <> money v <> " (waiting to be accepted)"
                        | Pledge u v <- pending c
                        ]
+                    <> Listing.unevenShown listed (purchaseId c)
     stillWanted c
         | permitted c || Positive `elem` answersOn c = []
         | otherwise = maybe [] (wanted (Just (referente c))) (open (ClosePermission (purchaseId c)))

@@ -322,6 +322,8 @@ it =
       , acceptedOwn: \amount -> "Hai già accettato il tuo impegno di " <> amount <> "."
       , yoursAccepted: \amount -> "Il tuo impegno di " <> amount <> " è già stato accettato."
       , yoursGone: "Il tuo impegno non è più in attesa. Non è stato firmato nulla."
+      , order: \member shown now -> "L'ordine di " <> member <> " ora fa " <> now <> ", non " <> shown <> ". Non è stato firmato nulla."
+      , yourOrder: \shown now -> "Il tuo ordine ora fa " <> now <> ", non " <> shown <> ". Non è stato firmato nulla."
       , total: \now shown -> "Gli impegni accettati ora sono " <> now <> " in tutto, non " <> shown <> ". Non è stato firmato nulla."
       , holds: \admin shown now -> admin <> " ora tiene " <> now <> " di contanti del gruppo, non " <> shown <> ". Non è stato firmato nulla."
       , paidBy: \purchase who -> purchase <> " è già stato pagato da " <> who <> "."

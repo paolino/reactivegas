@@ -33,7 +33,7 @@ import Prelude
 
 import Data.Argonaut.Core (Json)
 import Data.Array as Array
-import Data.Maybe (fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen as H
@@ -212,7 +212,7 @@ reading c@{ words: w, name, reader } =
   { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from, took }
   where
   took o who = fromMaybe [] do
-    b <- o.of
+    b <- if Array.elem who o.covered then o.of else Nothing
     offer <- b.offer >>= offerOf c.view
     theirs <- Array.find (\x -> x.member == who) b.orders
     pure (map (portion w offer.goods) theirs.lines)

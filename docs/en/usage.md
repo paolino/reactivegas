@@ -227,6 +227,13 @@ As the buyer, **All the orders** adds up what everybody wants, says how many box
 makes and how much is missing to the next one, and copies it for your message to the
 producer. **Take no more orders** closes the list while you wait for the answer.
 
+Paying spends the pledges, not the orders. The producer is asked for an order only
+when a pledge you accepted covers it, and the page names whose is left out. When an
+accepted pledge is not what the order comes to, the purchase says so under **Your
+turn**, with two buttons: one makes the pledge what the order comes to, or gives it
+back when nothing is ordered; **Leave it at** keeps the amount as it is, for instance
+because you share the delivery out, and the order is then asked for too.
+
 Under a producer, an offer or a request, and on the **Notice board** in **Group**, any
 member can say something to the others. It stays there with their name, and decides
 nothing.
@@ -689,6 +696,11 @@ moves no money, the pledge does. Ordering again replaces your order, and
 `purchase change`. The buyer takes no more changes with
 `purchase stop-orders spring-order`, and takes them again with
 `purchase take-orders spring-order`.
+
+Paying spends the pledges, not the orders. When an accepted pledge is not what the
+order comes to, `purchase orders` and `group show` say so, and `purchase pay` pays
+nothing until the buyer has put it right with `purchase change`: with what the order
+comes to, or with the same amount again to leave it as it is.
 
 ## One person, many groups
 
