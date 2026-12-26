@@ -2,7 +2,6 @@
 module Reactivegas.Page.Purchases
   ( askVote
   , newPurchase
-  , openPurchase
   , pay
   , purchaseCard
   , voting
@@ -15,7 +14,7 @@ import Data.Argonaut.Core (Json)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Foldable (traverse_)
-import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Effect.Aff.Class (class MonadAff)
@@ -26,10 +25,14 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Target, called, closing, decided, questionsOn)
-import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, note, offered, row, shownAmountButton, slot, strong, typed, voters)
-import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, sign, signUnless)
+import Reactivegas.Model (Purchase, Target, buyOf, called, closing, decided, listed, offerOf, questionsOn)
+import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, note, offered, pick, row, shownAmountButton, slot, strong, typed, voters)
+import Reactivegas.Page.Orders (about, orders, yourOrder)
+import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Requests (offersOf)
+import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
 import Reactivegas.Server (Loaded)
+import Reactivegas.Supply (bare)
 import Reactivegas.Still (Still)
 import Reactivegas.Still as Still
 import Reactivegas.Words (Words)
@@ -48,13 +51,16 @@ purchaseCard c p =
     cancelling = if closingIt == Offered then NotYours else May.cancel v me p
     total = accepted p
     outcome = decided v target
+    buy = buyOf v p.purchase
+    offer = buy >>= _.offer >>= offerOf v
     questions = questionsOn v target
     event t = money (encodeJson { t, purchase: p.purchase })
-    about t u = money (encodeJson { t, member: u, purchase: p.purchase })
+    regarding t u = money (encodeJson { t, member: u, purchase: p.purchase })
     corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
   in
     card p.purchase
-      [ slot $
+      [ slot (maybe [] (about c) buy)
+      , slot $
           [ note
               ( w.purchase.openedBy (name p.referente) (w.amount total) <> " "
                   <>
@@ -90,16 +96,23 @@ purchaseCard c p =
               else HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
           )
           (pairs p.accepted)
+      , slot (Array.fromFoldable (orders c p <$> buy <*> offer))
       , slot $ map
           ( \(Tuple u a) -> row $
               [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
-                <> offered accepting [ strong st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeAccepted (about "acceptPledge" u)) w.purchase.accept ]
+                <> offered accepting [ strong st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeAccepted (regarding "acceptPledge" u)) w.purchase.accept ]
                 <>
-                  if isOwner then [ button st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeRefused (about "refusePledge" u)) w.purchase.refuse ]
+                  if isOwner then [ button st (SignShown (Still.waiting name p.purchase u a) _.done.pledgeRefused (regarding "refusePledge" u)) w.purchase.refuse ]
                   else []
           )
           (pairs p.pending)
-      , slot $ offered pledging [ shownAmountButton st (Still.open name p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a }) ]
+      , slot (fromMaybe [] (yourOrder c p <$> buy <*> offer))
+      -- with a list to choose from, writing an amount is the exception
+      , slot $ offered pledging
+          let
+            byAmount = shownAmountButton st (Still.open name p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a })
+          in
+            if isJust offer then [ folded w.supply.otherAmount [ byAmount ] ] else [ byAmount ]
       , slot $ maybe []
           ( \own -> [ shownAmountButton st (Still.mine name p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged (corrected me) ]
           )
@@ -158,29 +171,30 @@ voting c shown buyer question yes no =
       | otherwise -> [ w.vote.buyerCanCancel (name who) ]
     Nothing -> []
 
--- | Open a purchase.
+-- | Open a purchase from a producer on the list, by an offer if there is one.
 newPurchase :: forall m. Card -> Html m
 newPurchase c = card w.purchase.openTitle
-  [ field st "purchase" w.purchase.name
-  , row
-      [ strong st
-          (if itsName == "" then Unwritten _.problem.purchaseName else OpenPurchase itsName)
-          w.purchase.open
-      ]
-  ]
+  if Array.null (listed c.view) then
+    [ note w.supply.needsProducer
+    , row [ button st (GoTo Producers) w.supply.goPropose ]
+    ]
+  else
+    [ field st "purchase" w.purchase.name
+    , pick st "purchase-producer" w.supply.fromWhom w.supply.choose (map (\p -> { value: p.producer, label: p.producer }) (listed c.view))
+    , slot (offersOf c "purchase-offer" producer)
+    , row [ strong st opening w.purchase.open ]
+    ]
   where
   { st } = c
   w = c.words
   itsName = String.trim (typed st "purchase")
-
--- | Its card then says the name, so the box is emptied for the next one. A name
--- | that is refused stays, to be changed, and so does one typed meanwhile.
-openPurchase :: forall o m. MonadAff m => String -> Handler o m
-openPurchase purchase = do
-  sign _.done.opened (money (encodeJson { t: "openPurchase", purchase }))
-  after <- H.get
-  when (isNothing after.trouble && String.trim (typed after "purchase") == purchase) $
-    H.modify_ \s -> s { inputs = Object.delete "purchase" s.inputs }
+  producer = typed st "purchase-producer"
+  offer = offerOf c.view (typed st "purchase-offer") >>= \o -> if o.producer == producer then Just o.offer else Nothing
+  opening
+    | itsName == "" = Unwritten _.problem.purchaseName
+    | producer == "" = Unwritten _.supply.problem.producer
+    | otherwise = SignWritten [ "purchase", "purchase-producer", "purchase-offer" ] _.done.opened
+        (money (bare (encodeJson { t: "openPurchase", purchase: itsName, producer, offer })))
 
 askVote :: forall o m. MonadAff m => Still -> String -> Target -> Handler o m
 askVote still stem target = fresh \l -> do

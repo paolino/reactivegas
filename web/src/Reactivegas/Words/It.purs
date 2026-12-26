@@ -5,6 +5,7 @@ import Prelude
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
 it :: Words
@@ -15,6 +16,7 @@ it =
   , working: "un momento…"
   , choose: "scegli…"
   , past: Past.it
+  , supply: Supply.it
   , amount: String.replace (String.Pattern ".") (String.Replacement ",") <<< showAmount
   , nobody: "nessuno"
   , day: \n -> counted n "giorno" "giorni"
@@ -477,6 +479,7 @@ it =
   , parts:
       { title: "Parti del gruppo"
       , purchases: "Acquisti"
+      , producers: "Produttori"
       , money: "Soldi"
       , group: "Gruppo"
       , you: "Tu"
@@ -644,6 +647,34 @@ it =
       , badLine: "Questo file non regge: manca un'azione, o ce n'è una contro le regole. Scaricalo di nuovo."
       , copyAhead: "L'ultima azione di questo file è successiva all'orologio di qui. Metti a posto l'orologio e riprova."
       , notMovedHere: "I responsabili non hanno spostato questo gruppo. Chiedi loro di spostarlo e riscarica il file dopo il voto. Se il vecchio server non c'è più, chiedi a chi gestisce questo di far ripartire il gruppo."
+      , noProducerNamed: "Si compra da un produttore della lista dei membri. Scegli quale."
+      , nameMissing: "Scrivi prima un nome."
+      , nameUsed: "Questo nome è già preso. Scegline un altro."
+      , noSuchProducer: "Il gruppo non conosce un produttore con questo nome. Chiunque può proporne uno."
+      , producerNotListed: "Questo produttore non è nella lista. Chiunque può proporlo, e i membri votano."
+      , voteAlreadyOpen: "I membri stanno già votando su questo produttore. Vota lì."
+      , noVoteOpen: "Questo voto è finito."
+      , notYourProposal: "Può ritirarla solo chi l'ha proposta."
+      , nothingSaid: "Scrivi prima qualcosa."
+      , nothingToTalkAbout: "Quello di cui parli non è più nel gruppo."
+      , noGoods: "In un'offerta ci vuole almeno un articolo."
+      , badGood: "In questa offerta c'è un articolo senza codice, o con un prezzo o una quantità impossibile."
+      , codeTwice: "Lo stesso articolo c'è due volte."
+      , noSuchOffer: "Non c'è un'offerta con questo nome."
+      , offerOfAnother: "Questa offerta è di un altro produttore. Scegli di nuovo."
+      , noSuchRequest: "Questa richiesta non è più aperta."
+      , requestTaken: "Un responsabile ha già aperto un acquisto per questa richiesta. Continua lì."
+      , requestOfAnother: "Questa richiesta è per un altro produttore."
+      , notYourRequest: "Può ritirarla solo chi l'ha fatta."
+      , askerCannotLeave: "Questa richiesta è tua: ritirala, invece."
+      , notJoined: "Non eri tra chi vuole questa richiesta."
+      , notInOffer: "Qui c'è qualcosa che non è nell'offerta."
+      , noQuantity: "Una quantità deve essere maggiore di zero."
+      , noOffer: "Questo acquisto non ha un elenco da cui scegliere: impegna una cifra."
+      , noOrder: "Qui non hai un ordine."
+      , ordersStopped: "Il referente non accetta più cambiamenti agli ordini. Parlane con il referente."
+      , ordersOpen: "Gli ordini sono già aperti."
+      , notAnOffer: "Non si riesce a leggerla come un'offerta."
       }
   }
   where

@@ -1,0 +1,475 @@
+-- | What the page says of producers, offers, requests and orders. It is part of
+-- | 'Reactivegas.Words': a language that lacks one of these does not compile.
+module Reactivegas.Supply.Words
+  ( Words
+  , en
+  , it
+  ) where
+
+import Prelude
+
+import Data.String as String
+
+type Words =
+  -- the producers
+  { decimal :: String -> String
+  , producers :: String
+  , producersExplain :: String
+  , noProducers :: String
+  , listed :: String
+  , notListed :: String
+  , propose :: String
+  , producerName :: String
+  , producerAbout :: String
+  , proposeIt :: String
+  , proposed :: String
+  , askToRemove :: String
+  , askToList :: String
+  , voteToList :: String
+  , voteToRemove :: String
+  , missing :: Int -> String
+  , toVote :: String -> String
+  , yes :: String
+  , no :: String
+  , changeMind :: String
+  , withdraw :: String
+  , withdrawn :: String
+  , voted :: String
+  -- what members say
+  , said :: String
+  , saidGroup :: String
+  , say :: String
+  , sayWhat :: String
+  , sayIt :: String
+  , sayNote :: String
+  , sayDone :: String
+  -- the offers
+  , offers :: String
+  , offerBy :: String -> String
+  , valid :: String -> String -> String
+  , validFrom :: String -> String
+  , validUntil :: String -> String
+  , goods :: Int -> String
+  , boxOf :: String -> String
+  , terms ::
+      { minBoxes :: String -> String
+      , minAmount :: String -> String
+      , transport :: String -> String
+      , freeFrom :: String -> String
+      }
+  , addOffer :: String
+  , addExplain :: String
+  , withAi :: String
+  , copyForAi :: String
+  , copiedForAi :: String
+  , forAi :: String
+  , paste :: String
+  , readPaste :: String
+  , notRead :: String -> String
+  , byHand :: String
+  , goodTitle :: String
+  , goodPrice :: String
+  , goodPer :: String
+  , piece :: String
+  , kilo :: String
+  , litre :: String
+  , goodTax :: String
+  , goodBox :: String
+  , addGood :: String
+  , understood :: String
+  , checkIt :: String
+  , removeGood :: String
+  , startAgain :: String
+  , offerName :: String
+  , offerNote :: String
+  , signOffer :: String
+  , offerAdded :: String
+  -- the requests
+  , requests :: String
+  , requestsExplain :: String
+  , noRequests :: String
+  , requestOf :: String -> String -> String
+  , alsoWant :: Int -> String
+  , requestTaken :: String -> String -> String
+  , askFor :: String
+  , askWhat :: String
+  , askDetails :: String
+  , purchaseCalled :: String
+  , asked :: String
+  , askIt :: String
+  , fromWhom :: String
+  , choose :: String
+  , whichOffer :: String
+  , noOffer :: String
+  , myWish :: String
+  , joinIt :: String
+  , joined :: String
+  , changeWish :: String
+  , leaveIt :: String
+  , left :: String
+  , takeBack :: String
+  , takenBack :: String
+  , openForIt :: String
+  , needsListed :: String
+  -- the purchases
+  , needsProducer :: String
+  , goPropose :: String
+  , from :: String -> String
+  , fromBy :: String -> String -> String
+  , answers :: String -> String
+  , ordersClosed :: String
+  , yourOrder :: String
+  , chooseGoods :: String
+  , find :: String
+  , more :: Int -> String
+  , quantity :: String
+  , total :: String -> String
+  , orderAndPledge :: String -> String
+  , orderAndChange :: String -> String
+  , orderOnly :: String
+  , otherAmount :: String
+  , wanted :: String
+  , asAsked :: String
+  , order :: String
+  , removeOrder :: String
+  , notPledged :: String -> String
+  , ordered :: String
+  , orderedPledged :: String -> String
+  , noOrder :: String
+  , short :: String -> String -> String
+  , acceptedAlready :: String -> String -> String
+  , overview :: String
+  , nobodyOrdered :: String
+  , whoOrdered :: String -> String -> String
+  , pledgedInstead :: String -> String
+  , boxes :: String -> String
+  , toFill :: String -> String -> String
+  , copyList :: String
+  , listCopied :: String
+  , stop :: String
+  , stopped :: String
+  , take :: String
+  , taking :: String
+  -- what is missing
+  , problem ::
+      { name :: String
+      , producer :: String
+      , something :: String
+      , price :: String
+      , tax :: String
+      , box :: String
+      , quantity :: String -> String
+      , nothingChosen :: String
+      , paste :: String
+      , noGoods :: String
+      , offerName :: String
+      , title :: String
+      , sameTitle :: String
+      }
+  }
+
+en :: Words
+en =
+  { decimal: identity
+  , producers: "Producers"
+  , producersExplain: "You buy from the producers on this list. Any member proposes one, and the members vote."
+  , noProducers: "No producer yet. Propose the first one."
+  , listed: "on the list"
+  , notListed: "not on the list"
+  , propose: "Propose a producer"
+  , producerName: "Name of the producer"
+  , producerAbout: "Who they are, what they sell, why you trust them"
+  , proposeIt: "Propose it"
+  , proposed: "Proposed. Your yes is counted already."
+  , askToRemove: "Propose to take it off the list"
+  , askToList: "Propose to put it on the list"
+  , voteToList: "The members vote: shall we buy from them?"
+  , voteToRemove: "The members vote: shall we stop buying from them?"
+  , missing: \n -> if n == 1 then "One more yes decides it." else show n <> " more yes decide it."
+  , toVote: \names -> "Still to vote: " <> names <> "."
+  , yes: "Yes"
+  , no: "No"
+  , changeMind: "You have voted. You can still change your vote."
+  , withdraw: "Withdraw the proposal"
+  , withdrawn: "Withdrawn."
+  , voted: "Your vote is recorded."
+  , said: "What members say"
+  , saidGroup: "Notice board"
+  , say: "Say something about it"
+  , sayWhat: "What you want the others to know"
+  , sayIt: "Say it"
+  , sayNote: "It stays in the group with your name. It decides nothing."
+  , sayDone: "Said."
+  , offers: "Offers"
+  , offerBy: \name -> "Written down by " <> name <> "."
+  , valid: \from until -> "Valid from " <> from <> " to " <> until <> "."
+  , validFrom: \from -> "Valid from " <> from <> "."
+  , validUntil: \until -> "Valid until " <> until <> "."
+  , goods: \n -> if n == 1 then "One thing to buy" else show n <> " things to buy"
+  , boxOf: \n -> "box of " <> n
+  , terms:
+      { minBoxes: \n -> "At least " <> n <> " boxes."
+      , minAmount: \a -> "At least " <> a <> "."
+      , transport: \a -> "Transport costs " <> a <> "."
+      , freeFrom: \a -> "Transport is free from " <> a <> "."
+      }
+  , addOffer: "Add an offer"
+  , addExplain: "With an offer everybody chooses from a list and the page does the sums. It can be used again and again. It binds nobody."
+  , withAi: "From the producer's price list, with an AI"
+  , copyForAi: "Copy the instructions for the AI"
+  , copiedForAi: "Copied. Paste them into the AI you use, together with the price list, and bring the answer back here."
+  , forAi: "Give these instructions to an AI together with the producer's price list. Then paste its answer here."
+  , paste: "The answer of the AI"
+  , readPaste: "Read it"
+  , notRead: \why -> "This cannot be read as an offer: " <> why <> ". Tell the AI, and paste its new answer."
+  , byHand: "Write it by hand"
+  , goodTitle: "What it is"
+  , goodPrice: "Price without tax"
+  , goodPer: "The price is for"
+  , piece: "one piece"
+  , kilo: "a kilo"
+  , litre: "a litre"
+  , goodTax: "Tax, in percent"
+  , goodBox: "How many in a box, if it comes in boxes"
+  , addGood: "Add this"
+  , understood: "This is what the page understood"
+  , checkIt: "Check it against the price list before you sign. Prices here have the tax in them."
+  , removeGood: "Take away"
+  , startAgain: "Start again"
+  , offerName: "Name of the offer"
+  , offerNote: "Anything else worth knowing"
+  , signOffer: "Add the offer"
+  , offerAdded: "The offer is there for everybody."
+  , requests: "What members ask for"
+  , requestsExplain: "Need something? Ask for it. Others join, and an admin can open the purchase."
+  , noRequests: "Nobody is asking for anything now."
+  , requestOf: \name producer -> name <> " asks for it from " <> producer <> "."
+  , alsoWant: \n -> if n == 1 then "One member wants it." else show n <> " members want it."
+  , requestTaken: \name purchase -> name <> " opened the purchase " <> purchase <> " for it."
+  , askFor: "Ask for something"
+  , askWhat: "What you need"
+  , askDetails: "By when, and anything else worth knowing"
+  , purchaseCalled: "What the purchase is called"
+  , asked: "Asked. The others see it now."
+  , askIt: "Ask the group"
+  , fromWhom: "From which producer"
+  , choose: "Choose"
+  , whichOffer: "By which offer"
+  , noOffer: "No offer: everybody writes an amount"
+  , myWish: "How much you want"
+  , joinIt: "I want it too"
+  , joined: "Written down."
+  , changeWish: "Change what I want"
+  , leaveIt: "I do not want it any more"
+  , left: "Taken away."
+  , takeBack: "Take the request back"
+  , takenBack: "The request is gone."
+  , openForIt: "Open the purchase"
+  , needsListed: "The producer is not on the list: the members have to vote it in before a purchase can be opened."
+  , needsProducer: "A purchase is from a producer the members have on their list, and there is none yet."
+  , goPropose: "Propose a producer"
+  , from: \producer -> "From " <> producer <> "."
+  , fromBy: \producer offer -> "From " <> producer <> ", by the offer " <> offer <> "."
+  , answers: \request -> "For the request " <> request <> "."
+  , ordersClosed: "The buyer takes no more changes to the orders."
+  , yourOrder: "Your order"
+  , chooseGoods: "Choose what you want"
+  , find: "Find by name"
+  , more: \n -> show n <> " more: write part of a name to find them."
+  , quantity: "Quantity"
+  , total: \amount -> "It comes to " <> amount <> "."
+  , orderAndPledge: \amount -> "Order and pledge " <> amount
+  , orderAndChange: \amount -> "Change the order and pledge " <> amount
+  , orderOnly: "Order without pledging"
+  , otherAmount: "Pledge another amount"
+  , wanted: "What was asked for"
+  , asAsked: "Fill in what I asked for"
+  , order: "Order"
+  , removeOrder: "Take my order away"
+  , notPledged: \why -> "Your order is recorded, but nothing was pledged. " <> why
+  , ordered: "Your order is recorded."
+  , orderedPledged: \amount -> "Your order is recorded, and " <> amount <> " are pledged."
+  , noOrder: "Your order is taken away."
+  , short: \has needs -> "Your account has " <> has <> ", and this comes to " <> needs <> ". You can order now, and pledge when there is enough."
+  , acceptedAlready: \buyer amount -> buyer <> " accepted your pledge of " <> amount <> " already: only they can change it."
+  , overview: "All the orders"
+  , nobodyOrdered: "Nobody has ordered yet."
+  , whoOrdered: \name amount -> name <> ": " <> amount
+  , pledgedInstead: \amount -> "pledged " <> amount
+  , boxes: \n -> if n == "1" then "1 box" else n <> " boxes"
+  , toFill: \rest lack -> rest <> " more, " <> lack <> " short of the next box"
+  , copyList: "Copy the order for the producer"
+  , listCopied: "Copied. Paste it into your message to the producer."
+  , stop: "Take no more orders"
+  , stopped: "Orders are closed."
+  , take: "Take orders again"
+  , taking: "Orders are open."
+  , problem:
+      { name: "Write a name first."
+      , producer: "Choose the producer first."
+      , something: "Write something first."
+      , price: "Write the price like 12.50."
+      , tax: "Write the tax as a percentage, like 4 or 10. If there is none, write 0."
+      , box: "Write how many are in a box as a whole number, or leave it empty."
+      , quantity: \what -> "Write the quantity of " <> what <> " as a number."
+      , nothingChosen: "Write how much you want of at least one thing."
+      , paste: "Paste the answer of the AI first."
+      , noGoods: "Add at least one thing to buy."
+      , offerName: "Give the offer a name, like the producer and the season."
+      , title: "Write what it is."
+      , sameTitle: "This is in the offer already. Take it away first, or give it another name."
+      }
+  }
+
+it :: Words
+it =
+  { decimal: String.replace (String.Pattern ".") (String.Replacement ",")
+  , producers: "Produttori"
+  , producersExplain: "Si compra dai produttori di questa lista. Chiunque nel gruppo ne propone uno, e i membri votano."
+  , noProducers: "Ancora nessun produttore. Proponi il primo."
+  , listed: "nella lista"
+  , notListed: "fuori dalla lista"
+  , propose: "Proponi un produttore"
+  , producerName: "Nome del produttore"
+  , producerAbout: "Chi è, cosa vende, perché ti fidi"
+  , proposeIt: "Proponi"
+  , proposed: "Proposto. Il tuo sì è già contato."
+  , askToRemove: "Proponi di toglierlo dalla lista"
+  , askToList: "Proponi di metterlo nella lista"
+  , voteToList: "I membri votano: compriamo da loro?"
+  , voteToRemove: "I membri votano: smettiamo di comprare da loro?"
+  , missing: \n -> if n == 1 then "Manca un sì per decidere." else "Mancano " <> show n <> " sì per decidere."
+  , toVote: \names -> "Devono ancora votare: " <> names <> "."
+  , yes: "Sì"
+  , no: "No"
+  , changeMind: "Hai votato. Puoi ancora cambiare il tuo voto."
+  , withdraw: "Ritira la proposta"
+  , withdrawn: "Ritirata."
+  , voted: "Il tuo voto è registrato."
+  , said: "Cosa dicono i membri"
+  , saidGroup: "Bacheca"
+  , say: "Di' qualcosa in proposito"
+  , sayWhat: "Cosa vuoi far sapere agli altri"
+  , sayIt: "Dillo"
+  , sayNote: "Resta nel gruppo con il tuo nome. Non decide nulla."
+  , sayDone: "Detto."
+  , offers: "Offerte"
+  , offerBy: \name -> "Scritta da " <> name <> "."
+  , valid: \from until -> "Vale dal " <> from <> " al " <> until <> "."
+  , validFrom: \from -> "Vale dal " <> from <> "."
+  , validUntil: \until -> "Vale fino al " <> until <> "."
+  , goods: \n -> if n == 1 then "Un articolo" else show n <> " articoli"
+  , boxOf: \n -> "cartone da " <> n
+  , terms:
+      { minBoxes: \n -> "Almeno " <> n <> " cartoni."
+      , minAmount: \a -> "Almeno " <> a <> "."
+      , transport: \a -> "Il trasporto costa " <> a <> "."
+      , freeFrom: \a -> "Trasporto gratis da " <> a <> "."
+      }
+  , addOffer: "Aggiungi un'offerta"
+  , addExplain: "Con un'offerta ognuno sceglie da un elenco e i conti li fa la pagina. Si può usare tutte le volte che serve. Non obbliga nessuno."
+  , withAi: "Dal listino del produttore, con un'intelligenza artificiale"
+  , copyForAi: "Copia le istruzioni per l'intelligenza artificiale"
+  , copiedForAi: "Copiate. Incollale nell'intelligenza artificiale che usi, insieme al listino, e riporta qui la risposta."
+  , forAi: "Dai queste istruzioni a un'intelligenza artificiale insieme al listino del produttore. Poi incolla qui la risposta."
+  , paste: "La risposta dell'intelligenza artificiale"
+  , readPaste: "Leggila"
+  , notRead: \why -> "Non si riesce a leggerla come un'offerta: " <> why <> ". Dillo all'intelligenza artificiale e incolla la nuova risposta."
+  , byHand: "Scrivila a mano"
+  , goodTitle: "Che cos'è"
+  , goodPrice: "Prezzo senza IVA"
+  , goodPer: "Il prezzo è per"
+  , piece: "un pezzo"
+  , kilo: "un chilo"
+  , litre: "un litro"
+  , goodTax: "IVA, in percentuale"
+  , goodBox: "Quanti in un cartone, se è in cartoni"
+  , addGood: "Aggiungi"
+  , understood: "Questo è quello che la pagina ha capito"
+  , checkIt: "Confrontalo con il listino prima di firmare. Qui i prezzi hanno già l'IVA."
+  , removeGood: "Togli"
+  , startAgain: "Ricomincia"
+  , offerName: "Nome dell'offerta"
+  , offerNote: "Altro che è utile sapere"
+  , signOffer: "Aggiungi l'offerta"
+  , offerAdded: "L'offerta è a disposizione di tutti."
+  , requests: "Cosa chiedono i membri"
+  , requestsExplain: "Ti serve qualcosa? Chiedilo. Gli altri si uniscono, e un responsabile può aprire l'acquisto."
+  , noRequests: "Adesso nessuno chiede niente."
+  , requestOf: \name producer -> "Lo chiede " <> name <> ", da " <> producer <> "."
+  , alsoWant: \n -> if n == 1 then "Lo vuole una persona." else "Lo vogliono in " <> show n <> "."
+  , requestTaken: \name purchase -> name <> " ha aperto l'acquisto " <> purchase <> "."
+  , askFor: "Chiedi qualcosa"
+  , askWhat: "Cosa ti serve"
+  , askDetails: "Per quando, e altro da sapere"
+  , purchaseCalled: "Come si chiama l'acquisto"
+  , asked: "Chiesto. Adesso lo vedono tutti."
+  , askIt: "Chiedi al gruppo"
+  , fromWhom: "Da quale produttore"
+  , choose: "Scegli"
+  , whichOffer: "Con quale offerta"
+  , noOffer: "Nessuna offerta: ognuno scrive una cifra"
+  , myWish: "Quanto ne vuoi"
+  , joinIt: "Lo voglio anch'io"
+  , joined: "Segnato."
+  , changeWish: "Cambia quello che voglio"
+  , leaveIt: "Non lo voglio più"
+  , left: "Tolto."
+  , takeBack: "Ritira la richiesta"
+  , takenBack: "La richiesta non c'è più."
+  , openForIt: "Apri l'acquisto"
+  , needsListed: "Il produttore non è nella lista: prima di aprire un acquisto i membri devono votarlo."
+  , needsProducer: "Si compra da un produttore della lista dei membri, e ancora non ce n'è nessuno."
+  , goPropose: "Proponi un produttore"
+  , from: \producer -> "Da " <> producer <> "."
+  , fromBy: \producer offer -> "Da " <> producer <> ", con l'offerta " <> offer <> "."
+  , answers: \request -> "Per la richiesta " <> request <> "."
+  , ordersClosed: "Il referente non accetta più cambiamenti agli ordini."
+  , yourOrder: "Il tuo ordine"
+  , chooseGoods: "Scegli cosa vuoi"
+  , find: "Cerca per nome"
+  , more: \n -> "Altri " <> show n <> ": scrivi una parte del nome per trovarli."
+  , quantity: "Quantità"
+  , total: \amount -> "Fanno " <> amount <> "."
+  , orderAndPledge: \amount -> "Ordina e impegna " <> amount
+  , orderAndChange: \amount -> "Cambia l'ordine e impegna " <> amount
+  , orderOnly: "Ordina senza impegnare"
+  , otherAmount: "Impegna un'altra cifra"
+  , wanted: "Cosa era stato chiesto"
+  , asAsked: "Metti quello che avevo chiesto"
+  , order: "Ordina"
+  , removeOrder: "Togli il mio ordine"
+  , notPledged: \why -> "Il tuo ordine è registrato, ma non è stato impegnato nulla. " <> why
+  , ordered: "Il tuo ordine è registrato."
+  , orderedPledged: \amount -> "Il tuo ordine è registrato, con " <> amount <> " impegnati."
+  , noOrder: "Il tuo ordine è tolto."
+  , short: \has needs -> "Sul tuo conto ci sono " <> has <> ", e questo fa " <> needs <> ". Puoi ordinare adesso e impegnare quando bastano."
+  , acceptedAlready: \buyer amount -> buyer <> " ha già accettato il tuo impegno di " <> amount <> ": può cambiarlo solo il referente."
+  , overview: "Tutti gli ordini"
+  , nobodyOrdered: "Ancora nessuno ha ordinato."
+  , whoOrdered: \name amount -> name <> ": " <> amount
+  , pledgedInstead: \amount -> "impegnati " <> amount
+  , boxes: \n -> if n == "1" then "1 cartone" else n <> " cartoni"
+  , toFill: \rest lack -> "più " <> rest <> ", per il prossimo cartone mancano " <> lack
+  , copyList: "Copia l'ordine per il produttore"
+  , listCopied: "Copiato. Incollalo nel messaggio al produttore."
+  , stop: "Chiudi gli ordini"
+  , stopped: "Ordini chiusi."
+  , take: "Riapri gli ordini"
+  , taking: "Ordini aperti."
+  , problem:
+      { name: "Scrivi prima un nome."
+      , producer: "Scegli prima il produttore."
+      , something: "Scrivi prima qualcosa."
+      , price: "Scrivi il prezzo come 12,50."
+      , tax: "Scrivi l'IVA in percentuale, come 4 o 10. Se non c'è, scrivi 0."
+      , box: "Scrivi quanti ce ne sono in un cartone con un numero intero, o lascia vuoto."
+      , quantity: \what -> "Scrivi con un numero quanto vuoi di " <> what <> "."
+      , nothingChosen: "Scrivi quanto vuoi di almeno un articolo."
+      , paste: "Incolla prima la risposta dell'intelligenza artificiale."
+      , noGoods: "Aggiungi almeno un articolo."
+      , offerName: "Dai un nome all'offerta, come il produttore e la stagione."
+      , title: "Scrivi che cos'è."
+      , sameTitle: "C'è già nell'offerta. Prima toglilo, o dagli un altro nome."
+      }
+  }

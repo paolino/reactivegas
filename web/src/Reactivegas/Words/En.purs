@@ -4,6 +4,7 @@ import Prelude
 
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
 en :: Words
@@ -14,6 +15,7 @@ en =
   , working: "working…"
   , choose: "choose…"
   , past: Past.en
+  , supply: Supply.en
   , amount: showAmount
   , nobody: "nobody"
   , day: \n -> counted n "day" "days"
@@ -476,6 +478,7 @@ en =
   , parts:
       { title: "Parts of the group"
       , purchases: "Purchases"
+      , producers: "Producers"
       , money: "Money"
       , group: "Group"
       , you: "You"
@@ -643,6 +646,34 @@ en =
       , badLine: "This file does not hold together: an action is missing, or breaks the rules. Download it again."
       , copyAhead: "The last action in this file is later than the clock here. Set the clock right and try again."
       , notMovedHere: "The admins did not move this group. Ask them to move it and download the file again after the vote. If the old server is gone, ask whoever runs this one to start the group."
+      , noProducerNamed: "A purchase is from a producer the members have on their list. Choose which one."
+      , nameMissing: "Write a name first."
+      , nameUsed: "This name is taken already. Choose another."
+      , noSuchProducer: "The group knows no producer with this name. Any member can propose one."
+      , producerNotListed: "This producer is not on the list. Any member can propose it, and the members vote."
+      , voteAlreadyOpen: "The members are voting on this producer already. Vote there."
+      , noVoteOpen: "This vote is over."
+      , notYourProposal: "Only the member who proposed this can withdraw it."
+      , nothingSaid: "Write something first."
+      , nothingToTalkAbout: "What this is about is no longer in the group."
+      , noGoods: "An offer needs at least one thing to buy."
+      , badGood: "Something in this offer has no code, or a price or a quantity that cannot be."
+      , codeTwice: "The same thing is there twice."
+      , noSuchOffer: "There is no offer with this name."
+      , offerOfAnother: "This offer is of another producer. Choose again."
+      , noSuchRequest: "This request is not open any more."
+      , requestTaken: "An admin has opened a purchase for this request already. Go on there."
+      , requestOfAnother: "This request is for another producer."
+      , notYourRequest: "Only the member who made this request can take it back."
+      , askerCannotLeave: "This request is yours: take it back instead."
+      , notJoined: "You had not joined this request."
+      , notInOffer: "Something here is not in the offer."
+      , noQuantity: "A quantity must be greater than zero."
+      , noOffer: "This purchase has no list to choose from: pledge an amount."
+      , noOrder: "You have no order here."
+      , ordersStopped: "The buyer takes no more changes to the orders. Ask them."
+      , ordersOpen: "Orders are open already."
+      , notAnOffer: "This cannot be read as an offer."
       }
   }
   where

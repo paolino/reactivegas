@@ -28,6 +28,20 @@ module Reactivegas.Model
   , Reason
   , Stopped
   , Lacking
+  , Good
+  , Terms
+  , Offering
+  , Offered
+  , Line
+  , Producer
+  , Request
+  , Buy
+  , About
+  , Statement
+  , buyOf
+  , offerOf
+  , listed
+  , ordered
   ) where
 
 import Prelude
@@ -36,7 +50,7 @@ import Data.Array as Array
 import Data.Int (floor, toNumber)
 import Data.Int as Int
 import Data.Tuple (Tuple)
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number as Number
 import Data.String as String
 import Foreign.Object (Object)
@@ -113,6 +127,82 @@ type Question =
   , target :: Maybe Target
   }
 
+-- | Something that can be bought by an offer: cents without tax for @per@ of
+-- | the measure, tax in hundredths of a percent.
+type Good =
+  { code :: String
+  , title :: String
+  , measure :: String
+  , price :: Number
+  , per :: Number
+  , tax :: Number
+  , box :: Maybe Number
+  }
+
+type Terms =
+  { minBoxes :: Maybe Number
+  , minAmount :: Maybe Number
+  , transport :: Maybe Number
+  , freeFrom :: Maybe Number
+  }
+
+-- | What a producer offers, as a member wrote it down.
+type Offering =
+  { offer :: String
+  , producer :: String
+  , author :: String
+  , note :: String
+  , from :: Maybe String
+  , until :: Maybe String
+  , terms :: Terms
+  , goods :: Array Good
+  }
+
+-- | An offer being written, which nobody has signed.
+type Offered =
+  { note :: String
+  , from :: Maybe String
+  , until :: Maybe String
+  , terms :: Terms
+  , goods :: Array Good
+  }
+
+-- | So many pieces, grams or millilitres of a good.
+type Line = { code :: String, quantity :: Number }
+
+type Producer =
+  { producer :: String
+  , about :: String
+  , listed :: Boolean
+  , vote :: Maybe { proposer :: String, yes :: Array String, no :: Array String }
+  }
+
+type Request =
+  { request :: String
+  , asker :: String
+  , producer :: String
+  , text :: String
+  , wishes :: Array { member :: String, text :: String, lines :: Array Line }
+  , offer :: Maybe String
+  , purchase :: Maybe String
+  }
+
+-- | What an open purchase is of, and who wants what of it.
+type Buy =
+  { purchase :: String
+  , buyer :: String
+  , producer :: String
+  , taking :: Boolean
+  , orders :: Array { member :: String, lines :: Array Line }
+  , costs :: Array { member :: String, cost :: Number }
+  , offer :: Maybe String
+  , request :: Maybe String
+  }
+
+type About = { t :: String, name :: Maybe String }
+
+type Statement = { author :: String, about :: About, text :: String }
+
 -- | An action that is recorded and counts for nothing, and the name of why.
 type NotCounted = { by :: String, time :: Number, why :: String }
 
@@ -151,6 +241,15 @@ type View =
   , missing :: Maybe Lost
   , movements :: Array Past.Movement
   , over :: Array Past.Over
+  , supply ::
+      { producers :: Array Producer
+      , offers :: Array Offering
+      , requests :: Array Request
+      , buys :: Array Buy
+      , statements :: Array Statement
+      }
+  -- | What each open vote on a producer lacks, by the producer
+  , producerVotes :: Object { missing :: Int, toVote :: Array String }
   , money ::
       { commonFund :: Number
       , stalled :: Boolean
@@ -247,3 +346,18 @@ type Departure =
 departure :: View -> String -> Departure
 departure v me = fromMaybe { account: 0.0, cash: 0.0, purchases: [], pledged: [] }
   (Object.lookup me v.departures)
+
+-- | What this purchase is of.
+buyOf :: View -> String -> Maybe Buy
+buyOf v p = Array.find (\b -> b.purchase == p) v.supply.buys
+
+offerOf :: View -> String -> Maybe Offering
+offerOf v o = Array.find (\x -> x.offer == o) v.supply.offers
+
+-- | The producers a purchase can be from.
+listed :: View -> Array Producer
+listed v = Array.filter _.listed v.supply.producers
+
+-- | What this member ordered in this purchase.
+ordered :: Buy -> String -> Array Line
+ordered b me = maybe [] _.lines (Array.find (\o -> o.member == me) b.orders)

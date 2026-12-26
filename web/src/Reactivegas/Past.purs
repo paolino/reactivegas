@@ -15,7 +15,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Foldable (sum)
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
@@ -47,6 +47,7 @@ type Over =
   , by :: Maybe String
   , why :: Maybe String
   , shares :: Array { member :: String, amount :: Number }
+  , of :: Maybe { producer :: String }
   }
 
 -- | How this reader reads: their language, amounts and names as the page
@@ -56,6 +57,8 @@ type Reading =
   , words :: Words
   , amount :: Number -> String
   , name :: String -> String
+  -- | whom something was bought from, said
+  , from :: String -> String
   }
 
 -- | How many show before the rest is folded away.
@@ -147,6 +150,7 @@ purchasesOver r all = card w.overTitle
     ( [ HH.strong [ cls "what" ] [ HH.text o.purchase ]
       , HH.span [ cls "what" ] [ HH.text (ended o) ]
       ]
+        <> maybe [] (\b -> [ HH.span [ cls "what note" ] [ HH.text (r.from b.producer) ] ]) o.of
         <> map (\s -> HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ]) o.shares
     )
   paidBack o = case o.why of

@@ -14,12 +14,14 @@ import Data.String as String
 import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
+import Reactivegas.Supply.Words as Supply
 
 type Words =
   { code :: String
   , own :: String
   , language :: String
   , past :: Past.Words
+  , supply :: Supply.Words
   , working :: String
   , choose :: String
   , amount :: Number -> String
@@ -504,6 +506,7 @@ type Words =
   , parts ::
       { title :: String
       , purchases :: String
+      , producers :: String
       , money :: String
       , group :: String
       , you :: String
@@ -677,6 +680,35 @@ type Refusals =
   , badLine :: String
   , copyAhead :: String
   , notMovedHere :: String
+  -- producers, offers, requests and orders
+  , noProducerNamed :: String
+  , nameMissing :: String
+  , nameUsed :: String
+  , noSuchProducer :: String
+  , producerNotListed :: String
+  , voteAlreadyOpen :: String
+  , noVoteOpen :: String
+  , notYourProposal :: String
+  , nothingSaid :: String
+  , nothingToTalkAbout :: String
+  , noGoods :: String
+  , badGood :: String
+  , codeTwice :: String
+  , noSuchOffer :: String
+  , offerOfAnother :: String
+  , noSuchRequest :: String
+  , requestTaken :: String
+  , requestOfAnother :: String
+  , notYourRequest :: String
+  , askerCannotLeave :: String
+  , notJoined :: String
+  , notInOffer :: String
+  , noQuantity :: String
+  , noOffer :: String
+  , noOrder :: String
+  , ordersStopped :: String
+  , ordersOpen :: String
+  , notAnOffer :: String
   }
 
 -- | What the page says of a refusal.

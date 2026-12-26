@@ -1,8 +1,8 @@
--- | The four parts of a group's page.
+-- | The five parts of a group's page.
 module Reactivegas.Page.Part (Part(..)) where
 
 import Prelude
 
-data Part = Purchases | Money | Group | You
+data Part = Purchases | Producers | Money | Group | You
 
 derive instance Eq Part
