@@ -147,7 +147,7 @@ theorem opened_from_the_list {auth : BackdonateAuth}
     (h : fold auth threshold signer view w (.openFrom c producer offer request) = .ok w') :
     w.supply.isListed producer = true
       ∧ ∃ b ∈ w'.supply.buys, b.purchase = c ∧ b.producer = producer ∧ b.buyer = signer
-          ∧ b.offer = offer := by
+          ∧ b.offer = offer ∧ b.request = request := by
   simp only [fold] at h
   split at h
   · next hc =>
@@ -156,7 +156,7 @@ theorem opened_from_the_list {auth : BackdonateAuth}
       refine ⟨?_, ?_⟩
       · simp only [Supply.canOpen, Bool.and_eq_true] at hc
         exact hc.1.1
-      · refine ⟨{ purchase := c, buyer := signer, producer, offer, request, orders := [], taking := true }, ?_, rfl, rfl, rfl, rfl⟩
+      · refine ⟨{ purchase := c, buyer := signer, producer, offer, request, orders := [], taking := true }, ?_, rfl, rfl, rfl, rfl, rfl⟩
         simp only [Supply.opened]
         exact List.mem_append_right _ (List.mem_singleton.mpr rfl)
     · cases h

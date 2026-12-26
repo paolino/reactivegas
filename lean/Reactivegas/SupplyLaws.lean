@@ -25,13 +25,26 @@ theorem listing_needs_more_than_half (view : GroupView) (p : Producer)
       · next hy => exact ⟨poll, hp, by simp only [needed] at hy; omega⟩
       · split at h <;> exact absurd rfl h
 
-/-- More than half of those who count saying no ends the vote and changes nothing
-else. -/
+/-- Half of those who count saying no ends the vote and changes nothing else. -/
 theorem refusal_changes_nothing (view : GroupView) (p : Producer) (poll : Poll)
     (hp : p.poll = some poll) (someone : someonePresent view = true)
-    (short : poll.yes.length < needed view poll) (no : needed view poll ≤ poll.no.length) :
+    (short : poll.yes.length < needed view poll)
+    (no : (counted view poll).length ≤ 2 * poll.no.length) :
     judge view p = { p with poll := none } := by
   unfold judge; rw [hp]; simp [someone, no, Nat.not_le.mpr short]
+
+/-- A vote ends once there are as many ballots as people who count, however they are
+split: a tie does not wait for anybody. -/
+theorem everybody_voted_ends (view : GroupView) (p : Producer) (poll : Poll)
+    (hp : p.poll = some poll) (someone : someonePresent view = true)
+    (all : (counted view poll).length ≤ poll.yes.length + poll.no.length) :
+    (judge view p).poll = none := by
+  unfold judge; rw [hp]
+  by_cases yes : needed view poll ≤ poll.yes.length
+  · simp [someone, yes]
+  · have no : (counted view poll).length ≤ 2 * poll.no.length := by
+      simp only [needed] at yes; omega
+    simp [someone, yes, no]
 
 /-- Who counts: the members present and those who voted, and nobody else. -/
 theorem counted_iff (view : GroupView) (poll : Poll) (key : Key) :
@@ -178,6 +191,445 @@ theorem request_held_by_open (stillOpen : CollId → Bool) (paid : Option CollId
     split at ht
     · next ho => rw [hc] at ht; cases ht; exact ho
     · cases ht
+
+/-! ## Whose ballots they are -/
+
+/-- Every open vote holds one ballot of each who voted, and only members' ones. -/
+def OnePerMember (members : List Key) (s : State) : Prop :=
+  ∀ p ∈ s.producers, ∀ poll, p.poll = some poll →
+    (poll.yes ++ poll.no).Nodup ∧ ∀ key ∈ poll.yes ++ poll.no, key ∈ members
+
+/-- The same, as something to run. -/
+def onePerMemberB (members : List Key) (s : State) : Bool :=
+  s.producers.all fun p => match p.poll with
+    | none => true
+    | some poll => decide (poll.yes ++ poll.no).Nodup && (poll.yes ++ poll.no).all fun key => decide (key ∈ members)
+
+theorem onePerMember_corr (members : List Key) (s : State) :
+    OnePerMember members s ↔ onePerMemberB members s = true := by
+  simp only [OnePerMember, onePerMemberB, List.all_eq_true]
+  refine forall_congr' fun p => forall_congr' fun _ => ?_
+  cases p.poll with
+  | none => simp
+  | some poll => simp [List.all_eq_true, or_imp, forall_and]
+
+theorem one_per_member_empty (members : List Key) : OnePerMember members State.empty := by
+  intro p hp; cases hp
+
+private theorem judge_poll {view : GroupView} {p : Producer} {poll : Poll}
+    (h : (judge view p).poll = some poll) : p.poll = some poll := by
+  unfold judge at h
+  split at h
+  · exact h
+  · next q hq =>
+    split at h
+    · exact h
+    · split at h
+      · cases h
+      · split at h
+        · cases h
+        · exact h
+
+private theorem cast_fair {members : List Key} {poll : Poll} {key : Key}
+    (ballot : KelGroups.Vote.Ballot) (hk : key ∈ members)
+    (h : (poll.yes ++ poll.no).Nodup ∧ ∀ k ∈ poll.yes ++ poll.no, k ∈ members) :
+    ((poll.cast key ballot).yes ++ (poll.cast key ballot).no).Nodup
+      ∧ ∀ k ∈ (poll.cast key ballot).yes ++ (poll.cast key ballot).no, k ∈ members := by
+  obtain ⟨hn, hm⟩ := h
+  rw [List.nodup_append] at hn
+  obtain ⟨hy, hno, hd⟩ := hn
+  have fy := hy.filter (· != key)
+  have fn := hno.filter (· != key)
+  cases ballot
+  · refine ⟨?_, ?_⟩
+    · simp only [Poll.cast]
+      rw [List.nodup_append]
+      refine ⟨List.nodup_cons.mpr ⟨by simp, fy⟩, fn, ?_⟩
+      intro a ha b hb
+      rcases List.mem_cons.mp ha with rfl | ha
+      · intro e; subst e; simp at hb
+      · exact hd a (List.mem_filter.mp ha).1 b (List.mem_filter.mp hb).1
+    · intro k hkm
+      simp only [Poll.cast, List.cons_append, List.mem_cons, List.mem_append, List.mem_filter] at hkm
+      rcases hkm with rfl | ⟨h, _⟩ | ⟨h, _⟩
+      · exact hk
+      · exact hm k (List.mem_append_left _ h)
+      · exact hm k (List.mem_append_right _ h)
+  · refine ⟨?_, ?_⟩
+    · simp only [Poll.cast]
+      rw [List.nodup_append]
+      refine ⟨fy, List.nodup_cons.mpr ⟨by simp, fn⟩, ?_⟩
+      intro a ha b hb
+      rcases List.mem_cons.mp hb with rfl | hb
+      · intro e; subst e; simp at ha
+      · exact hd a (List.mem_filter.mp ha).1 b (List.mem_filter.mp hb).1
+    · intro k hkm
+      simp only [Poll.cast, List.mem_cons, List.mem_append, List.mem_filter] at hkm
+      rcases hkm with ⟨h, _⟩ | rfl | ⟨h, _⟩
+      · exact hm k (List.mem_append_left _ h)
+      · exact hk
+      · exact hm k (List.mem_append_right _ h)
+
+private theorem open_fair {members : List Key} {key : Key} (hk : key ∈ members) :
+    ((openPoll key).yes ++ (openPoll key).no).Nodup
+      ∧ ∀ k ∈ (openPoll key).yes ++ (openPoll key).no, k ∈ members := by
+  simp [openPoll, hk]
+
+/-- It stays so whatever a member signs. -/
+theorem one_per_member_step {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (inv : OnePerMember view.members s) (h : step view s signer event = some s') :
+    OnePerMember view.members s' := by
+  unfold step at h
+  split at h
+  · cases h
+  · next hm =>
+    have hk : signer ∈ view.members := by simpa [GroupView.isMember] using hm
+    cases event with
+    | proposeProducer name about =>
+      simp only at h
+      split at h
+      · cases h
+      · cases h
+        intro p hp poll hpoll
+        rcases List.mem_append.mp hp with hp | hp
+        · exact inv p hp poll hpoll
+        · rw [List.mem_singleton] at hp
+          subst hp
+          have := judge_poll hpoll
+          cases this
+          exact open_fair hk
+    | proposeChange name =>
+      simp only at h
+      split at h
+      · cases h
+        intro p hp poll hpoll
+        simp only [State.onProducer, List.mem_map] at hp
+        obtain ⟨q, hq, rfl⟩ := hp
+        split at hpoll
+        · have := judge_poll hpoll
+          cases this
+          exact open_fair hk
+        · exact inv q hq poll hpoll
+      · cases h
+    | voteProducer name ballot =>
+      simp only at h
+      split at h
+      · next hfound =>
+        cases h
+        intro p hp poll hpoll
+        simp only [State.onProducer, List.mem_map] at hp
+        obtain ⟨q, hq, rfl⟩ := hp
+        split at hpoll
+        · have := judge_poll hpoll
+          cases this
+          exact cast_fair ballot hk (inv _ (List.mem_of_find?_eq_some hfound) _ rfl)
+        · exact inv q hq poll hpoll
+      · cases h
+    | withdrawProposal name =>
+      simp only at h
+      split at h
+      · split at h
+        · cases h
+          intro p hp poll hpoll
+          simp only [State.onProducer, List.mem_map] at hp
+          obtain ⟨q, hq, rfl⟩ := hp
+          split at hpoll
+          · cases hpoll
+          · exact inv q hq poll hpoll
+        · cases h
+      · cases h
+    | _ =>
+      simp only at h
+      (repeat' split at h) <;> cases h <;> exact inv
+
+/-- And when somebody goes: their ballot goes with them. -/
+theorem one_per_member_departed {before after : GroupView} {s : State} {key : Key}
+    (inv : OnePerMember before.members s)
+    (stay : ∀ k ∈ before.members, k ≠ key → k ∈ after.members)
+    (stillOpen : CollId → Bool) (paid : Option CollId) :
+    OnePerMember after.members (sweep after (settle stillOpen paid (without key s))) := by
+  intro p hp poll hpoll
+  simp only [sweep, settle, without, List.mem_map] at hp
+  obtain ⟨_, ⟨q, hq, rfl⟩, rfl⟩ := hp
+  have hpoll := judge_poll hpoll
+  simp only [Option.map_eq_some_iff] at hpoll
+  obtain ⟨old, hold, rfl⟩ := hpoll
+  obtain ⟨hn, hm⟩ := inv q hq old hold
+  rw [← List.filter_append]
+  refine ⟨hn.filter _, ?_⟩
+  intro k hk
+  obtain ⟨hk, hne⟩ := List.mem_filter.mp hk
+  exact stay k (hm k hk) (by simpa using hne)
+
+/-- And when members come, or are heard from, or fall silent. -/
+theorem one_per_member_sweep {before after : GroupView} {s : State}
+    (inv : OnePerMember before.members s)
+    (stay : ∀ k ∈ before.members, k ∈ after.members)
+    (stillOpen : CollId → Bool) (paid : Option CollId) :
+    OnePerMember after.members (sweep after (settle stillOpen paid s)) := by
+  intro p hp poll hpoll
+  simp only [sweep, settle, List.mem_map] at hp
+  obtain ⟨q, hq, rfl⟩ := hp
+  obtain ⟨hn, hm⟩ := inv q hq poll (judge_poll hpoll)
+  exact ⟨hn, fun k hk => stay k (hm k hk)⟩
+
+/-- So a producer moves on or off the list by the yes of different members who
+count, and they are more than half of those who do. -/
+theorem listing_is_the_members (view : GroupView) (s : State)
+    (inv : OnePerMember view.members s) (p : Producer) (hp : p ∈ s.producers)
+    (h : (judge view p).listed ≠ p.listed) :
+    ∃ poll, p.poll = some poll ∧ poll.yes.Nodup
+      ∧ (∀ key ∈ poll.yes, key ∈ counted view poll)
+      ∧ (counted view poll).length < 2 * poll.yes.length := by
+  obtain ⟨poll, hpoll, many⟩ := listing_needs_more_than_half view p h
+  obtain ⟨hn, hm⟩ := inv p hp poll hpoll
+  refine ⟨poll, hpoll, (List.nodup_append.mp hn).1, ?_, many⟩
+  intro key hk
+  simp only [counted, List.mem_filter, Poll.voted, Bool.or_eq_true, List.contains_iff_mem]
+  exact ⟨hm key (List.mem_append_left _ hk), Or.inr (Or.inl hk)⟩
+
+/-- Enough yes do move it, on the list or off it. -/
+theorem enough_yes_moves (view : GroupView) (p : Producer) (poll : Poll)
+    (hp : p.poll = some poll) (someone : someonePresent view = true)
+    (yes : needed view poll ≤ poll.yes.length) :
+    judge view p = { p with listed := !p.listed, poll := none } := by
+  unfold judge; rw [hp]; simp [someone, yes]
+
+/-- Any member may propose a producer nobody proposed before. -/
+theorem any_member_proposes (view : GroupView) (s : State) (signer : Key) (name about)
+    (member : GroupView.isMember signer view = true) (named : name ≠ "")
+    (unknown : s.producer? name = none) :
+    (step view s signer (.proposeProducer name about)).isSome = true := by
+  simp [step, member, named, unknown]
+
+/-- Any member may vote while a vote is open. -/
+theorem any_member_votes (view : GroupView) (s : State) (signer : Key) (name ballot)
+    (member : GroupView.isMember signer view = true) {p : Producer} {poll : Poll}
+    (known : s.producer? name = some p) (asked : p.poll = some poll) :
+    (step view s signer (.voteProducer name ballot)).isSome = true := by
+  obtain ⟨n, a, l, q⟩ := p
+  simp only at asked; subst asked
+  simp [step, member, known]
+
+/-! ## What each event leaves alone -/
+
+/-- Deciding on a producer, on the list or off it, never touches a purchase. -/
+theorem producers_keep_purchases {view : GroupView} {s s' : State} {signer : Key}
+    {event : Event} (h : step view s signer event = some s')
+    (about : (∃ name, event = .proposeChange name) ∨ (∃ name ballot, event = .voteProducer name ballot)
+      ∨ (∃ name, event = .withdrawProposal name) ∨ (∃ name text, event = .proposeProducer name text)) :
+    s'.buys = s.buys := by
+  unfold step at h
+  split at h
+  · cases h
+  · rcases about with ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ <;> simp only at h <;>
+      (repeat' split at h) <;> cases h <;> rfl
+
+/-- What a member says is kept as they said it, and does nothing else. -/
+theorem saying_only_says {view : GroupView} {s s' : State} {signer : Key} {about : About}
+    {text : String} (h : step view s signer (.say about text) = some s') :
+    s' = { s with statements := s.statements ++ [⟨signer, about, text⟩] } := by
+  simp only [step] at h
+  (repeat' split at h) <;> cases h
+  rfl
+
+/-- An offer is found by its name as it was first written, whatever is signed after. -/
+theorem offer_found_as_written {view : GroupView} {s s' : State} {signer : Key}
+    {event : Event} (h : step view s signer event = some s') {name : Name} {o : Offer}
+    (ho : s.offer? name = some o) : s'.offer? name = some o := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event <;> simp only at h <;> (repeat' split at h) <;>
+      cases h <;> first
+        | exact ho
+        | (simp only [State.offer?, List.find?_append] at ho ⊢; rw [ho]; rfl)
+
+/-- A new offer is kept as written, and changes nothing else. -/
+theorem offering_only_offers {view : GroupView} {s s' : State} {signer : Key}
+    {name producer : Name} {validFrom validUntil : Option String} {note : String}
+    {terms : Terms} {goods : List Good}
+    (h : step view s signer (.addOffer name producer validFrom validUntil note terms goods)
+      = some s') :
+    s' = { s with offers := s.offers ++
+      [{ name, producer, author := signer, validFrom, validUntil, note, terms, goods }] } := by
+  simp only [step] at h
+  (repeat' split at h) <;> cases h
+  rfl
+
+/-! ## A request, followed by its name -/
+
+/-- Once a purchase is opened for a request, no other can be. -/
+theorem picked_up_once (s : State) (buyer : Key) (c : CollId) (producer : Name)
+    (offer : Option Name) (r : Name) (producer' : Name) (offer' : Option Name) :
+    canOpen (opened s buyer c producer offer (some r)) producer' offer' (some r) = false := by
+  have key : ∀ q, (opened s buyer c producer offer (some r)).request? r = some q →
+      q.taken = some c := by
+    intro q hq
+    have hn : q.name = r := by simpa using List.find?_some hq
+    have hm := List.mem_of_find?_eq_some hq
+    simp only [opened, State.onRequest, List.mem_map] at hm
+    obtain ⟨p, _, rfl⟩ := hm
+    split at hn <;> rename_i hp
+    · simp [hp]
+    · exact absurd (by simpa using hn) (by simpa using hp)
+  cases hq : (opened s buyer c producer offer (some r)).request? r with
+  | none => simp [canOpen, hq]
+  | some q => simp [canOpen, hq, key q hq]
+
+/-- When that purchase ends without being paid, the request is there as it was, for
+anybody to pick up. -/
+theorem called_off_gives_it_back (stillOpen : CollId → Bool) (paid : Option CollId)
+    (s : State) (r : Request) (hr : r ∈ s.requests) (c : CollId) (ht : r.taken = some c)
+    (ended : stillOpen c = false) (unpaid : paid ≠ some c) :
+    { r with taken := none } ∈ (settle stillOpen paid s).requests := by
+  simp only [settle, List.mem_map, List.mem_filter]
+  refine ⟨r, ⟨hr, ?_⟩, ?_⟩
+  · simp only [ht, Option.isSome_some, Bool.true_and, Bool.not_eq_true', beq_eq_false_iff_ne]
+    exact fun e => unpaid e.symm
+  · simp [ht, ended]
+
+/-- No two requests have one name, now or ever: a used name is remembered. -/
+def RequestsNamedOnce (s : State) : Prop :=
+  (s.requests.map (·.name)).Nodup ∧ ∀ name ∈ s.requests.map (·.name), name ∈ s.usedRequests
+
+/-- The same, as something to run. -/
+def requestsNamedOnceB (s : State) : Bool :=
+  decide (s.requests.map (·.name)).Nodup &&
+    (s.requests.map (·.name)).all fun name => decide (name ∈ s.usedRequests)
+
+theorem requestsNamedOnce_corr (s : State) :
+    RequestsNamedOnce s ↔ requestsNamedOnceB s = true := by
+  simp only [RequestsNamedOnce, requestsNamedOnceB, Bool.and_eq_true, List.all_eq_true,
+    decide_eq_true_eq]
+
+theorem named_once_empty : RequestsNamedOnce State.empty := by
+  simp [RequestsNamedOnce, State.empty]
+
+private theorem named_once_sub {s s' : State} (inv : RequestsNamedOnce s)
+    (fewer : (s'.requests.map (·.name)).Sublist (s.requests.map (·.name)))
+    (used : s'.usedRequests = s.usedRequests) : RequestsNamedOnce s' :=
+  ⟨inv.1.sublist fewer, fun name h => used ▸ inv.2 name (fewer.subset h)⟩
+
+private theorem onRequest_names (s : State) (name : Name) (f : Request → Request)
+    (keeps : ∀ r, (f r).name = r.name) :
+    (s.onRequest name f).requests.map (·.name) = s.requests.map (·.name) := by
+  simp only [State.onRequest, List.map_map]
+  apply List.map_congr_left
+  intro r _
+  simp only [Function.comp]
+  split
+  · exact keeps r
+  · rfl
+
+private theorem onRequest_sub (s : State) (name : Name) (f : Request → Request)
+    (keeps : ∀ r, (f r).name = r.name) :
+    ((s.onRequest name f).requests.map (·.name)).Sublist (s.requests.map (·.name)) := by
+  rw [onRequest_names s name f keeps]; exact List.Sublist.refl _
+
+/-- It stays so whatever a member signs. -/
+theorem named_once_step {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (inv : RequestsNamedOnce s) (h : step view s signer event = some s') :
+    RequestsNamedOnce s' := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event with
+    | request name producer offer text wish =>
+      simp only at h
+      split at h
+      · cases h
+      · next fresh =>
+        cases h
+        have unused : name ∉ s.usedRequests := by
+          intro used; apply fresh; simp [used]
+        refine ⟨?_, ?_⟩
+        · simp only [List.map_append, List.map_cons, List.map_nil, List.nodup_append]
+          refine ⟨inv.1, by simp, ?_⟩
+          intro a ha b hb e
+          simp only [List.mem_singleton] at hb
+          subst hb; subst e
+          exact unused (inv.2 _ ha)
+        · intro n hn
+          simp only [List.map_append, List.map_cons, List.map_nil, List.mem_append,
+            List.mem_singleton] at hn
+          rcases hn with hn | rfl
+          · exact List.mem_cons_of_mem _ (inv.2 n hn)
+          · exact List.mem_cons_self
+    | takeBack name =>
+      simp only at h
+      (repeat' split at h) <;> cases h
+      exact named_once_sub inv (List.filter_sublist.map _) rfl
+    | join name wish =>
+      simp only at h
+      (repeat' split at h) <;> cases h
+      exact named_once_sub inv
+        (by apply onRequest_sub; intro _; rfl) rfl
+    | leave name =>
+      simp only at h
+      (repeat' split at h) <;> cases h
+      exact named_once_sub inv
+        (by apply onRequest_sub; intro _; rfl) rfl
+    | _ =>
+      simp only at h
+      (repeat' split at h) <;> cases h <;> exact inv
+
+/-- And when a purchase opens or ends, and when somebody goes. -/
+theorem named_once_opened {s : State} (inv : RequestsNamedOnce s) (buyer c producer offer request) :
+    RequestsNamedOnce (opened s buyer c producer offer request) := by
+  cases request with
+  | none => exact inv
+  | some r =>
+    exact named_once_sub inv
+      (by simp only [opened]; apply onRequest_sub; intro _; rfl) rfl
+
+theorem named_once_settle {s : State} (inv : RequestsNamedOnce s) (stillOpen paid) :
+    RequestsNamedOnce (settle stillOpen paid s) := by
+  refine named_once_sub inv ?_ rfl
+  simp only [settle, List.map_map]
+  rw [List.map_congr_left (g := (·.name))]
+  · exact List.filter_sublist.map _
+  · intro r _
+    simp only [Function.comp]
+    split
+    · split <;> rfl
+    · rfl
+
+theorem named_once_without {s : State} (inv : RequestsNamedOnce s) (key : Key) :
+    RequestsNamedOnce (without key s) := by
+  refine named_once_sub inv ?_ rfl
+  simp only [without, List.map_map]
+  exact List.filter_sublist.map _
+
+private theorem one_name {l : List Request} (unique : (l.map (·.name)).Nodup) {p r : Request}
+    (hp : p ∈ l) (hr : r ∈ l) (same : p.name = r.name) : p = r := by
+  induction l with
+  | nil => cases hp
+  | cons q l ih =>
+    simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at unique
+    rcases List.mem_cons.mp hp with rfl | hp <;> rcases List.mem_cons.mp hr with rfl | hr
+    · rfl
+    · exact absurd same.symm (unique.1 r hr)
+    · exact absurd same (unique.1 p (by assumption))
+    · exact ih unique.2 hp hr
+
+/-- When it is paid, the request is gone, and its name with it. -/
+theorem paid_request_is_gone (stillOpen : CollId → Bool) (c : CollId) (s : State)
+    (inv : RequestsNamedOnce s) (r : Request) (hr : r ∈ s.requests)
+    (ht : r.taken = some c) :
+    (settle stillOpen (some c) s).request? r.name = none := by
+  simp only [State.request?, List.find?_eq_none]
+  intro q hq hn
+  simp only [settle, List.mem_map, List.mem_filter] at hq
+  obtain ⟨p, ⟨hp, hkeep⟩, rfl⟩ := hq
+  have same : p.name = r.name := by
+    simp only [beq_iff_eq] at hn
+    revert hn; split
+    · split <;> exact id
+    · exact id
+  have both : p = r := one_name inv.1 hp hr same
+  subst both
+  simp [ht] at hkeep
 
 /-! ## Prices -/
 

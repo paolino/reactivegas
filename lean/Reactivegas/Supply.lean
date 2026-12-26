@@ -253,7 +253,8 @@ def someonePresent (view : GroupView) : Bool :=
   view.members.any (view.presentKeys.contains ·)
 
 /-- Judge the open vote about a producer. More than half saying yes changes where it
-stands; more than half saying no leaves it. Both end the vote. -/
+stands. Half saying no leaves it: the others cannot be more than half. Both end the
+vote, so that nobody waits for one who voted and then went silent. -/
 def judge (view : GroupView) (p : Producer) : Producer :=
   match p.poll with
   | none => p
@@ -261,7 +262,7 @@ def judge (view : GroupView) (p : Producer) : Producer :=
       if !someonePresent view then p
       else if needed view poll ≤ poll.yes.length then
         { p with listed := !p.listed, poll := none }
-      else if needed view poll ≤ poll.no.length then { p with poll := none }
+      else if (counted view poll).length ≤ 2 * poll.no.length then { p with poll := none }
       else p
 
 /-- Change one producer. -/
