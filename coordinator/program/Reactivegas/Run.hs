@@ -23,6 +23,7 @@ import Control.Monad (forM, guard, unless, void, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
+import Data.Bifunctor (first)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
 import Data.Foldable (foldl', for_)
@@ -252,9 +253,16 @@ pick h several@(_ : _ : _) = do
     case [m | (m, Right SaidMember) <- answers] of
         members@(m : others) -> do
             unless (null others) . T.hPutStrLn stderr $
-                "You are in this group twice, as "
+                "You are in this group "
+                    <> (if length members == 2 then "twice" else T.pack (show (length members)) <> " times")
+                    <> ", as "
                     <> T.intercalate " and as " (map (identity . held) members)
-                    <> ". An admin can propose to take one out, and what is on that account then goes to the common fund: \
+                    <> ". An admin can propose to take "
+                    <> ( if length members == 2
+                            then "one out, and what is on that account"
+                            else "all but one out, and what is on each of those accounts"
+                       )
+                    <> " then goes to the common fund: \
                        \first record it as given back, with reactivegas money withdraw, and then as received on the one that \
                        \stays, with reactivegas money deposit. Money in a pledge is not on the account: before that, \
                        \wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back. \
@@ -353,7 +361,7 @@ caughtUp h m a =
                     Nothing -> do
                         T.hPutStrLn stderr "The server had an older key of yours in this group: the newer one was sent again."
                         actor h m
-                    Just why -> do
+                    Just (_, why) -> do
                         T.hPutStrLn stderr ("The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why)
                         pure a
         _ -> pure a
@@ -652,8 +660,19 @@ changeKeys folder h0 = do
     -- interruption can lose it
     saved <- keep folder $ \k -> k{secrets = secrets k <> [secret]}
     for_ copies $ \(m, by) -> putCopy saved m by
-    left <- fmap catMaybes . forM [m | m <- mine saved, identity (held m) `notElem` spare] $ \m ->
-        fmap ((,) (group (held m))) <$> moveKeys saved m
+    let moving = [m | m <- mine saved, identity (held m) `notElem` spare]
+    left <- fmap catMaybes . forM moving $ \m ->
+        fmap ((,) m) <$> moveKeys saved m
+    -- Of those of the same group, the ones that got the new key
+    let beside m =
+            [ identity (held o)
+            | o <- moving
+            , group (held o) == group (held m)
+            , identity (held o) `notElem` map (identity . held . fst) left
+            ]
+        -- replaced elsewhere already, and the group goes on with another:
+        -- nothing to run again for
+        settled (m, (elsewhere, _)) = elsewhere && not (null (beside m))
     for_ (servers saved) (synced folder)
     -- Another device may have put another copy in its place meanwhile, or
     -- the first one
@@ -668,43 +687,66 @@ changeKeys folder h0 = do
                 pure (all (either (const False) (not . hasCopy)) states)
     case left of
         [] -> T.putStrLn "Your key was replaced in every group. The old one signs nothing any more, on any device."
-        _ -> T.putStrLn "Your key was replaced, but not in every group."
+        _
+            | not (any (null . beside . fst) left) -> T.putStrLn "Your key was replaced, but not for every identity of yours."
+            | otherwise -> T.putStrLn "Your key was replaced, but not in every group."
     T.putStrLn "A file saved before no longer works: write a new one with identity save."
     unless (null left) $
         stop . T.intercalate "\n" $
-            [ "In group " <> groupCalled saved g <> " it could not be replaced: " <> why
-            | (g, why) <- left
-            ]
-                <> ["Run new-key again when that can be done."]
+            map (\l -> notMoved saved (beside (fst l)) (settled l) l) left
+                <> ["Run new-key again when that can be done." | not (all settled left)]
     unless (and whole) $
         stop "But a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again with identity upload."
   where
     servers k = nub (map (Locked.server . held) (mine k))
     keptSecrets (Kept s _ _) = s
+    -- Where several identities are kept for the group, which one it is
+    notMoved saved others done (m, (elsewhere, why)) =
+        "In group "
+            <> groupCalled saved (group (held m))
+            <> (if several then " your identity " <> identity (held m) else " it")
+            <> " could not be replaced: "
+            <> ( if done
+                    then "it was replaced on another computer or browser, and only the old key is kept here."
+                    else why
+               )
+            <> case others of
+                [] -> ""
+                _ ->
+                    (if length others > 1 then " Your other identities there, " else " Your other identity there, ")
+                        <> T.intercalate " and " others
+                        <> (if length others > 1 then ", got their new key." else ", got its new key.")
+                        <> if elsewhere
+                            then " If it was not you who replaced the old one, whoever did holds that identity: tell an admin of the group."
+                            else ""
+      where
+        several = length [() | o <- mine saved, group (held o) == group (held m)] > 1
 
 {- | Move one identity to the keys of the newest secret; why not, if it could
-not be.
+not be, and whether that is because its key was replaced elsewhere.
 -}
-moveKeys :: Home -> Mine -> IO (Maybe Text)
+moveKeys :: Home -> Mine -> IO (Maybe (Bool, Text))
 moveKeys h m = go (3 :: Int)
   where
     go tries =
         signedIn h m >>= \case
             -- What never reached the server has no key to replace
             Left (Refused "notProven" _) | founding m || unsent m -> pure Nothing
-            Left e -> pure (Just (told e))
+            Left e -> pure (Just (failure e))
             Right a ->
                 ownHistory (session a) >>= \case
-                    Left e -> pure (Just (told e))
+                    Left e -> pure (Just (failure e))
                     Right kel -> case replacement (secrets h) (tag (held m)) kel of
-                        Nothing -> pure (Just (told (Refused "notProven" "")))
+                        Nothing -> pure (Just (failure (Refused "notProven" "")))
                         Just Nothing -> pure Nothing
                         Just (Just event)
                             | tries > 0 ->
                                 announce (at a) (identity (held m)) (keys a) event >>= \case
-                                    Left e -> pure (Just (told e))
+                                    Left e -> pure (Just (failure e))
                                     Right () -> go (tries - 1)
-                            | otherwise -> pure (Just "the server keeps showing the old key")
+                            | otherwise -> pure (Just (False, "the server keeps showing the old key"))
+
+    failure e = (e == Refused "notProven" "olderKey", told e)
 
 -- --------------------------------------------------------
 -- The identity on other computers and browsers
@@ -1367,11 +1409,14 @@ compared with what is known here, and said if it is older.
 follow :: FilePath -> Home -> Maybe Text -> Maybe FilePath -> IO ()
 follow folder h to file = do
     -- The server left may be gone: what it does not say stops nothing
-    m <- pick h (heldInUse h) >>= maybe (stop (noneInUse h)) pure . fst
+    -- Where it cannot be told which of several identities is the member, that
+    -- is said, and not what another one is refused
+    (best, unclear) <- pick h (heldInUse h)
+    m <- maybe (stop (noneInUse h)) pure best
     let gid = group (held m)
         movedMine url o = o{held = (held o){Locked.server = url}}
         -- Of several kept for the group, the one that server knows
-        mineAt url = fromMaybe (movedMine url m) . fst <$> pick h (map (movedMine url) (heldInUse h))
+        mineAt url = first (fromMaybe (movedMine url m)) <$> pick h (map (movedMine url) (heldInUse h))
     given <- forM file $ \f -> do
         body <- LB.readFile f
         clock <- now
@@ -1393,7 +1438,7 @@ follow folder h to file = do
             votedIn g
     first' <- case (to, here) of
         (Just url, _) -> pure url
-        (_, Left e) -> maybe (stop (told e)) pure (given >>= votedIn)
+        (_, Left e) -> maybe (stop (told (fromMaybe e unclear))) pure (given >>= votedIn)
         (_, Right seen)
             | Just next <- news -> pure next
             | Just next <- moved seen -> pure (urlOf next)
@@ -1401,8 +1446,10 @@ follow folder h to file = do
             | otherwise -> stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS"
     let goOn n url known''
             | n == (0 :: Int) = stop "This group moved from server to server too many times. Say where it is, with --server."
-            | otherwise =
-                (mineAt url >>= signedIn h >>= either (pure . Left) look) >>= \case
+            | otherwise = do
+                (theirs, why) <- mineAt url
+                answer <- signedIn h theirs >>= either (pure . Left) look
+                case first (`fromMaybe` why) answer of
                     Right seen
                         | Just next <- moved seen ->
                             case known'' of
@@ -1413,7 +1460,7 @@ follow folder h to file = do
                                     , Move.holds (headDigest seen) whole ->
                                         begin url body
                                 _ -> do
-                                    whole <- mineAt url >>= actor h >>= unwarned >>= wholeGroup
+                                    whole <- actor h theirs >>= unwarned >>= wholeGroup
                                     goOn (n - 1) (urlOf next) (learn known'' whole)
                         | otherwise -> pure (url, seen, known'')
                     Left e@(Unreachable _) -> stop (told e)
@@ -1439,7 +1486,7 @@ follow folder h to file = do
                     Left (Refused "notAllowed" detail) ->
                         stop (detail <> " The group: " <> gid <> " (notAllowed)")
                     Left e -> stop (told e)
-                seen <- mineAt at >>= actor h >>= unwarned >>= see
+                seen <- mineAt at >>= actor h . fst >>= unwarned >>= see
                 for_ (moved seen) (stop . hasMoved . addressText)
                 pure (at, seen, known'')
     (url, seen, known'') <- goOn 10 first' known'

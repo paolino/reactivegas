@@ -31,10 +31,11 @@ async (page, flood, people, T) => {
     const [file] = await Promise.all([w.p.waitForEvent("download"), press(w, T.identity.title, T.identity.saveFile)]);
     return file.path();
   };
-  const restore = async (name, path) => {
+  const restore = async (name, path, prepare = async () => {}) => {
     const w = await visitor(name, link);
+    await prepare(w);
     const bring = card(w, T.join.already);
-    await bring.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+    await bring.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await bring.locator("input[name=open-file]").setInputFiles(path);
     await bring.locator("input[name=open-password]").fill(password);
     await press(w, T.join.already, T.identity.openFile);
@@ -146,7 +147,8 @@ async (page, flood, people, T) => {
   // Two requests that both reached the server: a phone that did not get the
   // list asked on its own
   const ivo = await person("ivo");
-  const ivosPhone = await restore("ivo's phone", await save(ivo));
+  const early_ivo = await save(ivo);
+  const ivosPhone = await restore("ivo's phone", early_ivo);
   ivo.request = await ask(ivo, link);
   const listless = (route) => (route.request().method() === "GET" ? route.abort() : route.fallback());
   await ivosPhone.p.route("**/lists/**", listless);
@@ -175,25 +177,78 @@ async (page, flood, people, T) => {
     await card(ivo, T.members.title).waitFor({ timeout: 3000 });
     const shown = await ivo.p.locator("main").innerText();
     const [one, other] = [ivo.id, ivosPhone.id].map((id) => id.slice(0, 10));
-    check(shown.includes(T.group.twice(one)(other)) || shown.includes(T.group.twice(other)(one)), "not said");
+    check(shown.includes(T.group.twice([one, other])) || shown.includes(T.group.twice([other, one])), "not said");
     const pledged = T.code === "en" ? "Money in a pledge is not on the account" : "denaro impegnato in un acquisto non è sul conto";
     check(shown.includes(pledged), "nothing of pledges");
+  });
+
+  // A third time, from a tablet that did not get the list either
+  const unlisting = (w) => w.p.route("**/lists/**", listless);
+  const ivosTablet = await restore("ivo's tablet", early_ivo, unlisting);
+  const thirds = await ask(ivosTablet, link);
+  await ivosTablet.p.unroute("**/lists/**", listless);
+  forget("ivo's tablet: ");
+  await again(ivosTablet);
+  await add(anna, thirds, T.adding.noIntroduction);
+  // something for the first of the three to sign later
+  await anna.p.locator("select[name=cash-member]").selectOption(ivo.id);
+  await anna.p.locator("input[name=cash]").fill("5");
+  await press(anna, T.cash.title, T.cash.deposit);
+  await card(anna, T.purchase.openTitle).locator("input").fill("twine");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  // the note about being in more than once, whatever it says of how often
+  const about = T.code === "en" ? "You are in this group" : "Sei in questo gruppo";
+  const notes = async (w) => (await w.p.locator("p.note").allInnerTexts()).filter((t) => t.startsWith(about));
+  const all = [ivo.id, ivosPhone.id, ivosTablet.id].map((id) => id.slice(0, 10));
+  await must("who is in three times is not told so", async () => {
+    await follow(ivo, link);
+    await card(ivo, T.members.title).waitFor({ timeout: 3000 });
+    const [said, ...more] = await notes(ivo);
+    check(said && more.length === 0 && all.every((id) => said.includes(id)), "said: " + JSON.stringify([said, ...more]));
+  });
+  const mine = ivo.id.slice(0, 10);
+  const remove = async (gone) => {
+    const line = card(anna, T.members.title).locator("details").filter({ hasText: gone });
+    if ((await line.getAttribute("open")) === null) await line.locator("summary").click();
+    await line.getByRole("button", { name: T.members.remove, exact: true }).click();
+    await idle(anna);
+    const yes = card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true });
+    if (await yes.count()) {
+      await yes.first().click();
+      await idle(anna);
+    }
+  };
+  // one is removed, and the page is loaded: it is in twice
+  await remove(all[2]);
+  await follow(ivo, link);
+  await card(ivo, T.members.title).waitFor();
+  // then another, while the page is open: it says so no more once it has read
+  // the group again, here by signing
+  await remove(all[1]);
+  await must("the note stays in an open page after the other one was removed", async () => {
+    check((await notes(ivo)).length === 1, "it was not there to begin with");
+    await card(ivo, "twine").locator("input").first().fill("1");
+    await press(ivo, "twine", T.purchase.pledge);
+    await said(ivo, T.done.pledged);
+    check((await card(ivo, T.members.title).getByText(all[1]).count()) === 0, "the page has not read that one was removed");
+    const still = await notes(ivo);
+    check(still.length === 0, "still said: " + still.join(" | "));
   });
 
   // Asked twice and added once, and the key then replaced on the device that
   // was added: the other one holds the old key beside an identity that waits
   const lea = await person("lea");
   const leasPhone = await restore("lea's phone", await save(lea));
+  const early_lea = await save(lea);
   const lists = /\/lists($|\/)/;
   const cut = (route) => route.abort();
   await lea.p.route(lists, cut);
-  await ask(lea, link);
+  const leasOwn = await ask(lea, link);
   const leas = await ask(leasPhone, link);
   await add(anna, leas, T.adding.noIntroduction);
   await again(leasPhone);
   await leasPhone.p.route(lists, cut);
   await lea.p.unroute(lists, cut);
-  await again(lea);
   await card(leasPhone, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await press(leasPhone, T.identity.title, T.identity.replace);
   await said(leasPhone, T.done.keyReplaced);
@@ -205,16 +260,41 @@ async (page, flood, people, T) => {
     await press(lea, T.moved.untakenTitle, T.group.another);
     check((await card(lea, T.groups.title).getByText(T.groups.notMember).count()) === 0, "listed as not a member");
   });
+  // A third device asks too and is added: two will get the new key
+  const leasTablet = await restore("lea's tablet", early_lea, (w) => w.p.route(lists, cut));
+  const tablets = await ask(leasTablet, link);
+  await add(anna, tablets, T.adding.noIntroduction);
+  await leasTablet.p.unroute(lists, cut);
+  await again(leasTablet);
+  await again(lea);
   await must("a new key is said to be everywhere when the member's was not replaced", async () => {
     await again(lea);
     if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.group.another);
     await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await press(lea, T.identity.title, T.identity.replace);
-    await lea.p.getByRole("alert").getByText(T.refusals.notProven).waitFor({ timeout: 3000 });
+    await lea.p.getByRole("alert").getByText(leasPhone.id.slice(0, 10)).waitFor({ timeout: 3000 });
     check((await lea.p.getByRole("status").getByText(T.done.keyReplaced).count()) === 0, "said to be replaced everywhere");
+  });
+  // The phone's identity is taken out and the computer's added: the old key
+  // stays beside it for good
+  await remove(leasPhone.id.slice(0, 10));
+  await add(anna, leasOwn, T.adding.noIntroduction);
+  await must("a key that stays old beside one removed is not named, or is to be tried again", async () => {
+    await again(lea);
+    await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await press(lea, T.identity.title, T.identity.replace);
+    const alert = lea.p.getByRole("alert");
+    await alert.waitFor({ timeout: 3000 });
+    const shown = await alert.innerText();
+    for (const [what, id] of [["the one that keeps the old key", leasPhone.id], ["one that got the new key", lea.id],
+      ["the other that got the new key", leasTablet.id]])
+      check(shown.includes(id.slice(0, 10)), what + " is not named: " + shown);
+    check(/your other identities there|le altre tue identità/i.test(shown), "two are spoken of as one: " + shown);
+    check(!shown.includes(T.problem.pressAgain), "it is to be tried again");
   });
   forget("lea: ");
   forget("lea's phone: ");
+  forget("lea's tablet: ");
 
   await flood(anna.id);
 

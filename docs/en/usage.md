@@ -139,7 +139,9 @@ on each part how many things wait there:
 
 The page updates itself: it looks every twenty seconds while you have it in view,
 and when you come back to it. It waits while you are touching the page, so that
-nothing moves under your finger, and says so if the server does not answer. Where
+nothing moves under your finger, and says so if the server does not answer. That
+line, **working…** and what is said of a link copied or sent have their own place
+at the top, so that nothing moves as they come and go. Where
 it cannot show the group yet, such as while you wait to be added, **Read again**
 looks at once.
 
@@ -839,9 +841,11 @@ is not sent, also after both have travelled in a file or a copy.
 
 A key that was replaced elsewhere is said first: with no member among the identities
 and one of them on an old key, you are told that, and no request is offered for
-another. Replacing the key again says for which group it could not.
+another. Replacing the key again says for which group it could not. With several
+identities for the group it also says which one keeps the old key, and which other
+one got the new one. If it was not you who replaced the old one, tell an admin.
 
-If both are members, the page and the commands say so. An admin can take one out with
+If more than one is a member, the page and the commands say so. An admin can take one out with
 `group remove`. What is on an account goes to the common fund when its member is
 removed, so the admin first records it as given back, and then as received on the one
 that stays. Money in a pledge is not on the account. Before that, wait until its

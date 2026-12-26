@@ -95,6 +95,10 @@ type State =
   , signed :: Maybe Server.Actor
   -- | The server did not answer the last look for news
   , unanswered :: Boolean
+  -- | How many looks for news have begun, and the last of them that had begun
+  -- | when the server was last heard: one that gives up later says nothing
+  , looks :: Int
+  , heard :: Int
   -- | The part of the group's page in view
   , part :: Part
   -- | The server says this person does not read the group in view
@@ -127,6 +131,9 @@ type State =
   -- | What the periods chosen for a group's rules leave to approve an election
   , electionTime :: Maybe { asked :: Periods, seconds :: Number }
   , said :: Maybe (Words -> String)
+  -- | What is said of a copy, or of a link sent. It comes a moment after the
+  -- | press, so it stands where it moves nothing
+  , noted :: Maybe { refused :: Boolean, what :: Words -> String }
   , founding :: Maybe Founding
   -- | Nothing until the server says
   , copied :: Maybe Boolean
@@ -246,7 +253,7 @@ start = do
   for_ group (liftEffect <<< Browser.setAddressGroup)
   H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
   _ <- reload
-  working do
+  busily do
     synced
     refresh
     look
@@ -290,10 +297,9 @@ signAmountShown still done make key = do
 copy :: forall o m. MonadAff m => (Words -> String) -> String -> Handler o m
 copy what text = do
   done <- liftAff (Browser.copy text)
-  if done then H.modify_ _ { trouble = Nothing, uncopied = false, said = Just what }
-  else do
-    complain _.problem.cannotCopy
-    H.modify_ _ { uncopied = true }
+  H.modify_ _ { trouble = Nothing, said = Nothing, uncopied = not done }
+  if done then note what
+  else H.modify_ _ { noted = Just { refused: true, what: _.problem.cannotCopy } }
 
 type Handler o m = H.HalogenM State Action () o m Unit
 
@@ -306,12 +312,12 @@ passOn text link = do
   let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
   H.modify_ _ { shown = Nothing }
   liftAff (Invitation.share text url) >>= case _ of
-    SentByMenu -> say _.invite.sent
+    SentByMenu -> note _.invite.sent
     MenuClosed -> pure unit
-    Copied -> say _.invite.copied
+    Copied -> note _.invite.copied
     ToSelect -> do
       H.modify_ _ { shown = Just url }
-      say _.invite.select
+      note _.invite.select
 
 -- | Read the group again, then do this on it.
 fresh :: forall o m. MonadAff m => (Loaded -> Handler o m) -> Handler o m
@@ -364,9 +370,20 @@ complain why = H.modify_ _ { trouble = Just why, said = Nothing }
 say :: forall o m. (Words -> String) -> Handler o m
 say what = H.modify_ _ { said = Just what }
 
-working :: forall o m. Handler o m -> Handler o m
+note :: forall o m. (Words -> String) -> Handler o m
+note what = H.modify_ _ { noted = Just { refused: false, what } }
+
+working :: forall o m. MonadAff m => Handler o m -> Handler o m
 working go = do
-  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing }
+  busily go
+  -- The answer puts other buttons where the pressed one was: a second tap
+  -- would press one of them
+  liftEffect Browser.settle
+
+-- | The same, for what nobody pressed for: the first tap after it counts.
+busily :: forall o m. Handler o m -> Handler o m
+busily go = do
+  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing, noted = Nothing }
   go
   H.modify_ _ { busy = false }
 
@@ -480,14 +497,14 @@ refresh = do
         else pure first
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
-          H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
+          H.modify_ \s -> s { loaded = Just l, outside = false, unanswered = false, heard = s.looks }
           -- however it was opened, the group is on show
           liftEffect (told entry)
           when (entry.identity == entry.group) (H.modify_ _ { founding = Nothing })
           when (isJust (entry.pending >>= _.request)) do
             liftEffect (Home.keep entry { pending = Nothing })
             -- in the group, that the request left is no news
-            unless older (H.modify_ _ { said = Nothing })
+            unless older (H.modify_ _ { said = Nothing, noted = Nothing })
             void reload
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) ->
@@ -503,20 +520,27 @@ notice :: forall o m. MonadAff m => Boolean -> Handler o m
 notice thorough = do
   before <- H.get
   unless (before.busy || isJust before.untaken) $ inView >>= traverse_ \entry -> do
+    let this = before.looks + 1
+    H.modify_ _ { looks = this }
     let known = if map _.entry before.signed == Just entry then before.signed else Nothing
     found <- liftAff (Server.news before.home.secrets known entry before.loaded thorough)
     st <- H.get
     still <- liftEffect Browser.still
     when (not st.busy && st.group == before.group && map _.head st.loaded == map _.head before.loaded) case found of
-      Server.Unanswered -> H.modify_ _ { unanswered = true }
-      Server.Same actor -> H.modify_ _ { signed = actor, unanswered = false }
+      -- one that began before the server was last heard is old news
+      -- newer than what was last said of a copy, which leaves it the line
+      Server.Unanswered -> when (this > st.heard) $ H.modify_ \s -> s { unanswered = true, noted = if s.unanswered then s.noted else Nothing }
+      Server.Same actor -> H.modify_ \s -> s { signed = actor, unanswered = false, heard = max this s.heard }
       _ | not still -> liftEffect Browser.soon
       Server.Newer actor l -> do
         liftEffect Browser.settle
-        H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
+        H.modify_ \s -> s { loaded = Just l, signed = Just actor, unanswered = false, heard = max this s.heard }
       Server.Otherwise -> do
-        H.modify_ _ { signed = Nothing, unanswered = false }
+        H.modify_ \s -> s { signed = Nothing, unanswered = false, heard = max this s.heard }
         refresh
+        -- the whole page may be another now: a press on its way was meant for
+        -- what stood there
+        liftEffect Browser.settle
         look
 
 -- | There is no identity here for the group in view, but there may be one kept
@@ -575,7 +599,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group))
-      H.modify_ _ { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore }
+      H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
       say done
 
 -- | The identity that would found a group here: the same one until it does,

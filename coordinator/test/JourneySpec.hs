@@ -1472,6 +1472,32 @@ main = hspec $
             says w "anna" ["purchase", "change", "wine", "0", "--member", first'] "0.00"
             says w "anna" ["money", "withdraw", first', "10"] "given back"
 
+        it "says how many times, where a person is in a group more than twice" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            for_ ["phone", "tablet"] $ \there ->
+                done (typed w there "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            one <- request w "bruno" group []
+            -- the others ask without having had the list
+            others <- for ["phone", "tablet"] $ \who -> listless w $ \there -> movedTo w who there $ do
+                (code, out, _) <- command w who ["join", "--server", there, "--group", group]
+                code `shouldBe` ExitSuccess
+                pure (last (lines out))
+            all' <- for (one : others) $ \asked -> do
+                says w "anna" ["group", "add", asked, "--yes"] "is a member"
+                asker asked
+            let joining = ["join", "--server", address w, "--group", group]
+            -- each of the others tells the list what it holds
+            for_ ["phone", "tablet"] $ \there -> command w there joining
+            (code, _, err) <- command w "bruno" joining
+            code `shouldBe` ExitSuccess
+            for_ (["You are in this group 3 times", "take all but one out", "reactivegas group remove"] <> all') $ \said ->
+                err `shouldSatisfy` (said `isInfixOf`)
+            err `shouldSatisfy` (not . ("twice" `isInfixOf`))
+
         it "says the key was replaced elsewhere, where one of two identities has an old one" $ withServer $ \w -> do
             _ <- start w "anna" []
             group <- groupOf w "anna"
@@ -1505,8 +1531,74 @@ main = hspec $
             listed `shouldSatisfy` (not . ("you are not a member" `isInfixOf`))
             (code, out, err) <- command w "bruno" ["new-key"]
             code `shouldBe` ExitFailure 1
-            out `shouldSatisfy` ("but not in every group" `isInfixOf`)
-            for_ ["In group " <> take 10 group <> " it could not be replaced", elsewhere] $ \said ->
+            out `shouldSatisfy` ("but not for every identity" `isInfixOf`)
+            for_ ["In group " <> take 10 group <> " your identity ", "could not be replaced", elsewhere] $ \said ->
+                err `shouldSatisfy` (said `isInfixOf`)
+
+        it "names the identity whose old key stays, beside one removed and one that got the new key" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+                joining = ["join", "--server", address w, "--group", group]
+                unlisted who args = listless w $ \there -> movedTo w who there $ do
+                    (code, out, _) <- command w who (map (\a -> if a == address w then there else a) args)
+                    code `shouldBe` ExitSuccess
+                    pure out
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            done (typed w "phone" "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            onComputer <- last . lines <$> unlisted "bruno" joining
+            onPhone <- last . lines <$> unlisted "phone" joining
+            computer <- asker onComputer
+            phone <- asker onPhone
+            says w "anna" ["group", "add", onPhone, "--yes"] "is a member"
+            _ <- output w "phone" ["group", "list"]
+            _ <- output w "bruno" ["group", "list"]
+            _ <- unlisted "phone" ["new-key"]
+            -- the phone's identity is taken out, and the computer's added
+            says w "anna" ["group", "remove", phone] "approved"
+            says w "anna" ["group", "add", onComputer, "--yes"] "is a member"
+            (code, out, err) <- command w "bruno" ["new-key"]
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` ("but not for every identity" `isInfixOf`)
+            for_
+                [ "In group " <> take 10 group <> " your identity " <> phone <> " could not be replaced"
+                , "replaced on another computer"
+                , "Your other identity there, " <> computer <> ", got its new key"
+                , "tell an admin"
+                ]
+                $ \said -> err `shouldSatisfy` (said `isInfixOf`)
+            err `shouldSatisfy` (not . ("Run new-key again" `isInfixOf`))
+            says w "bruno" ["group", "show"] group
+
+        it "speaks of two that got the new key as two" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+                joining = ["join", "--server", address w, "--group", group]
+                unlisted who args = listless w $ \there -> movedTo w who there $ do
+                    (code, out, _) <- command w who (map (\a -> if a == address w then there else a) args)
+                    code `shouldBe` ExitSuccess
+                    pure out
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            for_ ["phone", "tablet"] $ \there ->
+                done (typed w there "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            onComputer <- last . lines <$> unlisted "bruno" joining
+            onPhone <- last . lines <$> unlisted "phone" joining
+            onTablet <- last . lines <$> unlisted "tablet" joining
+            computer <- asker onComputer
+            phone <- asker onPhone
+            tablet <- asker onTablet
+            says w "anna" ["group", "add", onPhone, "--yes"] "is a member"
+            says w "anna" ["group", "add", onTablet, "--yes"] "is a member"
+            for_ ["phone", "tablet", "bruno"] $ \who -> command w who ["group", "list"]
+            _ <- unlisted "phone" ["new-key"]
+            says w "anna" ["group", "remove", phone] "approved"
+            says w "anna" ["group", "add", onComputer, "--yes"] "is a member"
+            (code, _, err) <- command w "bruno" ["new-key"]
+            code `shouldBe` ExitFailure 1
+            for_ ["Your other identities there, ", computer, tablet, ", got their new key"] $ \said ->
                 err `shouldSatisfy` (said `isInfixOf`)
 
         it "takes the identity the server knows from a file that holds one never sent" $ withServer $ \w -> do
@@ -1569,7 +1661,8 @@ main = hspec $
             says w "bruno" ["group", "list"] "you are a member"
             says w "bruno" ["group", "use", group] "You are a member of this group."
             busyFor w second $ \there -> movedTo w "bruno" there $ do
-                for_ [["group", "show"], ["group", "use", group], ["whoami"]] $ \args -> do
+                -- following there, or on the server said, is no different
+                for_ [["group", "show"], ["group", "use", group], ["whoami"], ["group", "follow"], ["group", "follow", "--server", there]] $ \args -> do
                     (code, out, err) <- command w "bruno" args
                     code `shouldBe` ExitFailure 1
                     err `shouldSatisfy` ("The server is busy" `isInfixOf`)

@@ -414,7 +414,7 @@ type Words =
       , copyIdentifier :: String
       , readAgain :: String
       , another :: String
-      , twice :: String -> String -> String
+      , twice :: Array String -> String
       , leave :: String
       , leaveTitle :: String
       , leaving :: String -> String
@@ -559,6 +559,11 @@ type Words =
       , unanswered :: String
       -- the group, and why
       , notReplaced :: String -> String -> String
+      , notReplacedOne :: String -> String -> String -> String
+      , oldKeyStays :: String -> String -> String
+      , newBeside :: String -> String
+      , newBesides :: String -> String
+      , tellAdmin :: String
       , olderKept :: String -> String
       , keepsOld :: String -> String
       , pressAgain :: String

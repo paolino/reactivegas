@@ -11,7 +11,7 @@ async (page, there, allow, past, cli, later, people, T) => {
     people(page.context().browser(), url, T, problems);
   const moved = new URL(there).origin;
   const address = new URL(there).host;
-  const unfold = (w) => w.p.locator("details:not([open]) > summary").evaluateAll((all) => all.forEach((one) => one.click()));
+  const unfold = (w) => w.p.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   // go on whatever one place says, and tell them all at the end
   const must = async (what, look) => {
     try {

@@ -106,6 +106,8 @@ async (page, people, T) => {
   await anna.p.locator("input[name=cash]").fill("37");
   await press(anna, T.cash.title, T.cash.deposit);
   // and for a moment no press counts: it was meant for what stood there before
+  // the pause after his own press is over before what follows is recorded
+  await bruno.p.locator("body[style*='pointer-events']").waitFor({ state: "detached" });
   await bruno.p.evaluate(() => {
     window.held = [];
     new MutationObserver(() => window.held.push(document.body.style.pointerEvents))
@@ -129,6 +131,20 @@ async (page, people, T) => {
   await bruno.p.unroute("**/groups/**", silent);
   await pass(bruno, 25);
   await said.waitFor({ state: "detached" });
+
+  // one look is never answered and the later ones are: when the first gives
+  // up, nothing is said
+  let first = null, later = 0;
+  const once = (route) => first ? (later++, route.continue()) : void (first = route);
+  await bruno.p.route("**/groups/**", once);
+  for (let round = 0; round < 4 && !first; round++) await pass(bruno, 25);
+  for (let round = 0; round < 4 && !later; round++) await pass(bruno, 25);
+  if (!first || !later) throw new Error("arriving: no second look while the first waited");
+  await bruno.p.waitForTimeout(500);
+  await first.abort();
+  await bruno.p.waitForTimeout(500);
+  check((await said.count()) === 0, "a look that gave up is said over later answers");
+  await bruno.p.unroute("**/groups/**", once);
 
   // an answer that never comes is no answer after a minute, and what others do
   // arrives again
