@@ -40,7 +40,7 @@ import Reactivegas.Model (saysCalled)
 import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong, strongKeyed)
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..))
-import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, inView, keep, passOn, reload, heard, stored, working)
+import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, forgetSent, inView, keep, passOn, reload, heard, stored, working)
 
 -- | What the address said when it was read: a link, or one that is not whole.
 type Opened = { cut :: Boolean, link :: Maybe Link }
@@ -75,8 +75,8 @@ remember { link } = case link of
   _ -> pure unit
 
 -- | Once the group opens, who invited is called by the name their invitation
--- | gave, if they are a member of it and no name is kept for them. And for who
--- | is in, the request is history: out again, they have sent nothing.
+-- | gave, if they are a member of it and no name is kept for them. And who is
+-- | in has nothing on its way.
 meetInviter :: forall o m. MonadAff m => Handler o m
 meetInviter = do
   st <- H.get
@@ -92,9 +92,8 @@ meetInviter = do
     let met = joining { from = Nothing }
     keep ("joining:" <> l.group) (encodeJson met)
     H.modify_ _ { joining = Just met }
-  here \l joining -> for_ (_.identity <$> Home.entryOf st.server l.group st.home) \me ->
-    when (Array.elem me l.view.members && (isJust joining.passed || isJust joining.copied)) $
-      keptOf l.group _ { passed = Nothing, copied = Nothing }
+  here \l _ -> for_ (_.identity <$> Home.entryOf st.server l.group st.home) \me ->
+    when (Array.elem me l.view.members) $ forgetSent l.group
 
 -- | What a link asks for, once its group is in view. Opening only shows: who
 -- | a request is about is added by a press.

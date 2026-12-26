@@ -235,6 +235,38 @@ async (page, asking, allow, people, T) => {
     await outside().getByRole("button", { name: T.groups.askAgain, exact: true }).waitFor({ timeout: 4000 });
   });
 
+  // let in and put out again while the group was never opened: the list of
+  // groups has read the yes, so the request of before is history
+  await must("a request of before is shown as waiting, though the list of groups has read a yes since", async () => {
+    await carla.p.evaluate(() =>
+      Object.defineProperty(navigator, "share", { value: async () => {}, configurable: true }));
+    await press(carla, T.account.outside, T.groups.askAgain);
+    await hasGone();
+    await press(carla, T.account.outside, T.groups.askTitle);
+    await byHand(anna);
+    await anna.p.locator("input[name=add]").fill(carla.id);
+    await press(anna, T.members.title, T.members.add);
+    await press(anna, T.members.title, T.adding.add);
+    await said(anna, T.done.added);
+    const listed = (standing) =>
+      card(carla, T.groups.title).getByText(standing, { exact: true }).waitFor({ timeout: 8000 });
+    await carla.p.reload();
+    await listed(T.groups.member);
+    const theirs = card(anna, T.members.title).locator("details").filter({ hasText: carla.id.slice(0, 10) });
+    await theirs.locator("summary").click();
+    await theirs.getByRole("button", { name: T.members.remove, exact: true }).click();
+    await idle(anna);
+    // the other admin's yes is what is waited for
+    await again(bruno);
+    await press(bruno, T.proposals.title, T.proposals.approve);
+    await said(bruno, T.done.approved);
+    await carla.p.reload();
+    await listed(T.groups.notMember);
+    await press(carla, T.groups.title, T.entrance.open);
+    await shows(carla, T.account.outside, T.groups.notAdded);
+    await outside().getByRole("button", { name: T.groups.askAgain, exact: true }).waitFor({ timeout: 4000 });
+  });
+
   // Opened on another phone before any admin has added: the request can be sent
   // from there too
   const ida = await person("ida");

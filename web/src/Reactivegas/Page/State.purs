@@ -14,6 +14,7 @@ module Reactivegas.Page.State
   , complain
   , copy
   , failed
+  , forgetSent
   , fresh
   , goTo
   , heard
@@ -523,6 +524,16 @@ lookForStandings = do
   liftEffect $ for_ (Array.nub (map (\(Tuple e _) -> e.group) found)) \group -> takeFirst server group (ofGroup group)
   _ <- reload
   H.modify_ _ { standings = Object.fromFoldable (map shown found) }
+  for_ (Array.nub (map (\(Tuple e _) -> e.group) (Array.filter (\(Tuple _ standing) -> standing == Member) found))) forgetSent
+
+-- | For who is in, the request is history: out again, they have sent nothing.
+forgetSent :: forall o m. MonadAff m => String -> Handler o m
+forgetSent group = do
+  kept :: Maybe Joining <- stored ("joining:" <> group)
+  for_ kept \joining -> when (isJust joining.passed || isJust joining.copied) do
+    let after = joining { passed = Nothing, copied = Nothing }
+    keep ("joining:" <> group) (encodeJson after)
+    H.modify_ \s -> if s.group == Just group then s { joining = Just after } else s
 
 -- | Of several identities kept for a group, take the one the server says most
 -- | of. With no member among them, what kept it from telling.
