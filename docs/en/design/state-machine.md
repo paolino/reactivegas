@@ -278,20 +278,23 @@ the admin role, silent or not:
   `lean:KelGroups.BaseChange.configured`: no money moves. A returning member
   finds what the payload holds for their key.
 
-`lean:Reactivegas.windUpAdmin` cancels the key's open collections, refunds every pledge
-they held (`lean:stripCollections` and `lean:refundAll`), and sets the key's cash box to zero
-while debiting the common fund's account by the amount the box held (the common
-fund falls by a positive box and rises by a negative one; it may go further
-below zero). A removal or a leave does not touch the leaver's pledges in
-collections that stay open: they remain in escrow, and a later refund or
-correction credits the key of the absent member, not the common fund.
-After the
-wind-up no open collection has that key as referente
-(`lean:governance_enacts_windUpAdmin`, law). The ballots of a silent admin who
-loses the role or leaves are dropped (`lean:Reactivegas.quietVotes`). After every
-happening, every open question is judged against the present admins and the
-threshold that follow, so a question can close because who votes changed and no
-ballot was cast (finite witness
+`lean:Reactivegas.windUpAdmin` cancels the key's open collections, refunds every
+pledge they held (`lean:stripCollections` and `lean:refundAll`), and sets the key's
+cash box to zero while debiting the common fund's account by the amount the box held
+(the common fund falls by a positive box and rises by a negative one; it may go
+further below zero). A removal or a leave does not touch the leaver's pledges in
+collections that stay open: they remain in escrow, and a later refund or correction
+goes to the common fund while their maker is not a member
+(`lean:payee`). So no account of somebody who is not a member holds
+anything (`lean:Reactivegas.history_strangers_hold_nothing`, law over production
+histories), and, when the common fund's key is nobody's identifier, the accounts of
+the members, the common fund and the escrow add up to the cash
+(`lean:Reactivegas.history_shown_adds_up`, law). After the wind-up no open
+collection has that key as referente (`lean:governance_enacts_windUpAdmin`, law).
+The ballots of a silent admin who loses the role or leaves are dropped
+(`lean:Reactivegas.quietVotes`). After every happening, every open question is
+judged against the admins who count in it and the threshold that follow, so a
+question can close because who votes changed and no ballot was cast (finite witness
 `lean:Reactivegas.base_change_can_close_without_ballot`).
 
 ## Votes
@@ -353,7 +356,8 @@ the escrow refunds when the negative authorization that closure mints is spent b
 (`lean:Reactivegas.Composition.apply_mints_negative`), nothing but spending it, the
 collection's departure or the votes deciding another question about the same
 collection removes it (`lean:Reactivegas.Composition.apply_keeps_negative`),
-spending it refunds every pledge to the key that made it
+spending it refunds every pledge to whoever made it, or to the common fund once
+they are not a member
 (`lean:Reactivegas.Composition.spend_refunds`, `lean:Reactivegas.Composition.apply_deny_refunds`),
 and so no negative authorization for a permission is stranded before the votes
 give a later answer about the collection

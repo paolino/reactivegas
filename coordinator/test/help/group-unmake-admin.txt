@@ -1,4 +1,4 @@
-Usage: reactivegas group unmake-admin MEMBER
+Usage: reactivegas group unmake-admin MEMBER [--yes]
 
 Propose to end an admin's role (admins vote)
 
@@ -8,6 +8,10 @@ Available settings:
 
   A name you gave or one they said, or the first letters of an identifier
   argument: MEMBER
+
+  Do not ask when ending the role is yours to decide and something is lost
+  switch: --yes
+  default: False
 
 Examples:
   reactivegas group unmake-admin bruno

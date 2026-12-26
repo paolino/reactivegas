@@ -73,10 +73,28 @@ def franchiseSize (view : GroupView) : Nat := (franchise view).length
 /-- A key is a responsabile iff it is a present admin. -/
 def isResponsabile (key : Key) (view : GroupView) : Bool := GroupView.isAdmin key view
 
+/-! ## Who counts in a question
+
+A ballot cast keeps counting: an admin who has voted on a collective question
+counts in it, with that ballot, also after going silent. A silent admin who has
+not voted on it is dropped at once, and counts again once they sign. -/
+
+/-- Has `key` a ballot on the question, either way? -/
+def hasVoted (key : Key) (question : Question) : Bool :=
+  question.assents.contains key || question.dissents.contains key
+
+/-- Who counts in a collective question: the present admins, and the admins who
+went silent after voting on it. The size of this list is what the threshold is
+read at. -/
+def counted (view : GroupView) (question : Question) : List Key :=
+  view.adminKeys.filter (fun key =>
+    GroupView.isMember key view
+      && (view.presentKeys.contains key || hasVoted key question))
+
 /-! ## The single verdict site (R-46, R-49, R-50, R-64) -/
 
-/-- The ballots that count: those of admins who went silent are not heard while
-they are silent. -/
+/-- The ballots a permission question hears: those of admins who went silent are
+not heard while they are silent. -/
 def heard (view : GroupView) (ballots : List Key) : List Key :=
   ballots.filter (fun key => !(GroupView.silentAdmins view).contains key)
 
@@ -86,17 +104,18 @@ def allSilent (view : GroupView) : Bool :=
 
 /-- The only place a verdict is decided. The threshold and the canonical view
 are explicit parameters, and the threshold is consulted only for collective
-questions, at the current franchise size, on both sides (legacy `maggioranza`'s
-exact order and symmetry). A permission question's verdict never consults the
+questions, at the number of those who count in this question, on both sides
+(legacy `maggioranza`'s exact order and symmetry); every ballot of a collective
+question is read. A permission question's verdict never consults the
 threshold or any tally count: the designee's recorded assent makes it positive,
 their recorded dissent makes it negative, and absence of both leaves it open. -/
 def verdictOf (threshold : Threshold) (view : GroupView) (question : Question) : Verdict :=
   match question.kind with
   | .collective =>
-      let required := threshold (franchiseSize view)
+      let required := threshold (counted view question).length
       if allSilent view then .open
-      else if (heard view question.assents).length ≥ required then .positive
-      else if (heard view question.dissents).length ≥ required then .negative
+      else if question.assents.length ≥ required then .positive
+      else if question.dissents.length ≥ required then .negative
       else .open
   | .permission designee =>
       if (heard view question.assents).contains designee then .positive
@@ -111,14 +130,14 @@ def lookupQuestion (questionId : QuestionId) (gs : VoteState) : Option Question 
 
 /-- The observable closure cause, decided from the canonical view at closure
 time. R-55's second exit is "a franchise change carrying a stale tally past the
-threshold": a tally is stale exactly when the deciding side records a key the
-current franchise no longer counts. A closure whose deciding side is entirely
-inside the current franchise is the first exit, a plain verdict. The
+threshold": a tally is stale exactly when the deciding side records a key that
+no longer holds the admin status. A closure whose deciding side is all admins,
+present or gone silent after voting, is the first exit, a plain verdict. The
 departure/renunciation causes are written by Slice B. -/
 def closureCause (view : GroupView) (question : Question) (verdict : Verdict) : ClosureCause :=
   match verdict with
-  | .positive => if question.assents.all (isResponsabile · view) then .tally else .franchiseChange
-  | .negative => if question.dissents.all (isResponsabile · view) then .tally else .franchiseChange
+  | .positive => if question.assents.all (GroupView.hasAdmin · view) then .tally else .franchiseChange
+  | .negative => if question.dissents.all (GroupView.hasAdmin · view) then .tally else .franchiseChange
   | .open => .tally
 
 end KelGroups.Vote

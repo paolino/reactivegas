@@ -278,7 +278,7 @@ main = hspec $
             for_ ["strawberries", "amount", "deposit", "pledge"] $ \word ->
                 (word, word `T.isInfixOf` stored) `shouldBe` (word, False)
             -- Bruno is removed and hears nothing more; the others go on alike
-            says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "remove", "bruno", "--yes"] "Proposed and approved."
             says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
             refuses w "bruno" ["group", "show"] "notAMember"
             one <- output w "anna" ["group", "show", "--json"]
@@ -554,6 +554,133 @@ main = hspec $
             carlasEnd <- removing "carla"
             says w "bruno" ["group", "approve", carlasEnd] "Approved."
             refuses w "carla" ["group", "present"] ""
+
+        -- A purchase that needs all three admins, their ballots, and then no
+        -- signature for so long that all three are silent
+        describe "does not turn the ballots already cast into a yes by silence" $ do
+            it "after anna no, bruno no, elena yes" $
+                staysOpen [("anna", "no"), ("bruno", "no"), ("elena", "yes")]
+            it "after elena no, anna yes, bruno yes" $
+                staysOpen [("elena", "no"), ("anna", "yes"), ("bruno", "yes")]
+            it "after anna yes, bruno no, elena no" $
+                staysOpen [("anna", "yes"), ("bruno", "no"), ("elena", "no")]
+            it "after anna yes, bruno yes, elena no" $
+                staysOpen [("anna", "yes"), ("bruno", "yes"), ("elena", "no")]
+
+        it "says who a vote passed without: never who had voted in it" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let after hence = servingLater hence [] port folder
+                after "" allOfThemOnOil
+                after "+1h" $ \w -> says w "elena" ["purchase", "vote", "oil", "yes"] "still open"
+                after "+2h" $ \w -> says w "bruno" ["group", "present"] "You signed that you are taking part."
+                after "+3h" $ \w -> says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
+                after "+20d" $ \w -> do
+                    says w "anna" ["group", "present"] "You signed that you are taking part."
+                    says w "anna" ["group", "show"] "The vote passed without bruno, silent for too long to count."
+
+        it "warns the only admin before a removal that loses money, and asks" $ withServer $ \w -> do
+            _ <- start w "anna" ["carla"]
+            says w "anna" ["money", "deposit", "carla", "20"] "deposited"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
+            says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
+            (code, warned, refused) <- command w "anna" ["group", "remove", "carla"]
+            code `shouldBe` ExitFailure 1
+            refused `shouldSatisfy` ("Not removed. There is nothing to read your yes from" `isInfixOf`)
+            for_ ["15.00 from their account go to the common fund", "oil 5.00"] $ \part ->
+                warned `shouldSatisfy` (part `isInfixOf`)
+            -- nothing was signed
+            shown <- output w "anna" ["group", "show"]
+            shown `shouldSatisfy` (not . ("remove carla" `isInfixOf`))
+            says w "carla" ["group", "present"] "You signed that you are taking part."
+            says w "anna" ["group", "remove", "carla", "--yes"] "Proposed and approved."
+            refuses w "carla" ["group", "show"] "notAMember"
+
+        it "warns the admin whose approval decides, and nobody before" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla", "dora"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "make-admin", "carla"] "Proposed."
+            third <- proposalOf w "make carla"
+            says w "bruno" ["group", "approve", third] "Approved."
+            says w "anna" ["money", "deposit", "dora", "20"] "deposited"
+            (_, proposed, _) <- command w "anna" ["group", "remove", "dora"]
+            proposed `shouldSatisfy` ("Proposed." `isInfixOf`)
+            removal <- proposalOf w "remove dora"
+            first <- output w "bruno" ["group", "approve", removal]
+            first `shouldSatisfy` (not . ("go to the common fund" `isInfixOf`))
+            (code, warned, refused) <- command w "carla" ["group", "approve", removal]
+            code `shouldBe` ExitFailure 1
+            refused `shouldSatisfy` ("Not approved." `isInfixOf`)
+            warned `shouldSatisfy` ("20.00 from their account go to the common fund" `isInfixOf`)
+            says w "carla" ["group", "approve", removal, "--yes"] "Approved."
+            refuses w "dora" ["group", "show"] "notAMember"
+
+        it "warns before an admin role ends with the group's cash in their hands" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "bruno" ["money", "deposit", "carla", "10"] "deposited"
+            says w "anna" ["group", "unmake-admin", "bruno"] "Proposed."
+            ending <- proposalOf w "end the admin role of bruno"
+            (code, warned, refused) <- command w "bruno" ["group", "approve", ending]
+            code `shouldBe` ExitFailure 1
+            refused `shouldSatisfy` ("Not approved." `isInfixOf`)
+            warned `shouldSatisfy` ("You hold 10.00 of the group's cash" `isInfixOf`)
+            says w "bruno" ["group", "approve", ending, "--yes"] "Approved."
+
+        it "gives a pledge back to the common fund once its owner has left" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["money", "deposit", "carla", "20"] "deposited"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
+            says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
+            says w "carla" ["purchase", "pledge", "flour", "8"] "pledged"
+            -- before leaving: what stays behind, and where it would go
+            (code, warned, refused) <- command w "carla" ["group", "leave"]
+            code `shouldBe` ExitFailure 1
+            refused `shouldSatisfy` ("Not left." `isInfixOf`)
+            for_ ["oil 5.00", "flour 8.00", "it goes to the common fund"] $ \part ->
+                warned `shouldSatisfy` (part `isInfixOf`)
+            says w "carla" ["group", "leave", "--yes"] "You left the group."
+            says w "anna" ["purchase", "cancel", "oil"] "common fund"
+            -- a waiting pledge can go back with its purchase after a no
+            says w "anna" ["purchase", "ask", "flour"] "can vote now"
+            says w "anna" ["purchase", "vote", "flour", "no"] "said no"
+            says w "anna" ["purchase", "cancel", "flour"] "common fund"
+            fund <- output w "bruno" ["money", "history", "--fund"]
+            take 1 (lines fund) `shouldBe` ["The common fund: 20.00"]
+            rows fund
+                `shouldBe` [ "+8.00 20.00 pledge of carla back: flour was cancelled, the vote said no; carla was not a member then"
+                           , "+5.00 12.00 pledge of carla back: oil was cancelled by anna; carla was not a member then"
+                           , "+7.00 7.00 the account of carla, who left the group"
+                           ]
+            over <- output w "bruno" ["purchase", "history"]
+            for_ ["carla 5.00, to the common fund", "carla 8.00, to the common fund"] $ \part ->
+                over `shouldSatisfy` (part `isInfixOf`)
+
+        it "says where the pledges of whoever is removed go, and takes them there" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "carla", "20"] "deposited"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
+            says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
+            says w "carla" ["purchase", "pledge", "flour", "8"] "pledged"
+            says w "anna" ["group", "remove", "carla"] "Proposed."
+            shown <- output w "bruno" ["group", "show"]
+            shown `shouldSatisfy` ("If one comes back while carla is not a member, it goes to the common fund." `isInfixOf`)
+            proposal <- proposalOf w "remove carla"
+            says w "bruno" ["group", "approve", proposal, "--yes"] "Approved."
+            says w "anna" ["purchase", "change", "oil", "3", "--member", "carla"] "3.00"
+            says w "anna" ["purchase", "refuse", "flour", "carla"] "common fund"
+            fund <- output w "bruno" ["money", "history", "--fund"]
+            rows fund
+                `shouldBe` [ "+8.00 17.00 pledge of carla back: refused for flour by anna; carla was not a member then"
+                           , "+2.00 9.00 pledge of carla to oil changed by anna; carla was not a member then"
+                           , "+7.00 7.00 the account of carla, who was removed from the group"
+                           ]
 
         it "says what is wrong and what can be done when it refuses" $ withServer $ \w -> do
             [_, _, (_, carla)] <- start w "anna" ["bruno", "carla"]
@@ -1049,7 +1176,7 @@ main = hspec $
             says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
             says w "anna" ["money", "withdraw", "bruno", "1"] "given back"
             says w "anna" ["money", "donate", "7"] "common fund"
-            says w "anna" ["group", "remove", "carla"] "Proposed and approved."
+            says w "anna" ["group", "remove", "carla", "--yes"] "Proposed and approved."
 
             -- latest first, without the day, and they add up to the account
             own <- output w "bruno" ["money", "history"]
@@ -1437,7 +1564,7 @@ main = hspec $
             -- Asked with other rules, which are not the group's
             shown <- output w "anna" ["group", "create", "--majority", "more-than-2/3", "--silence", "20d", "--wait", "5d"]
             shown `shouldSatisfy` ("This group exists already" `isInfixOf`)
-            shown `shouldSatisfy` ("a purchase needs more than 1/2 of the active admins" `isInfixOf`)
+            shown `shouldSatisfy` ("a purchase needs more than 1/2 of the admins who are active or have already voted" `isInfixOf`)
             shown `shouldSatisfy` ("silent after 14 days" `isInfixOf`)
             shown `shouldSatisfy` (not . ("2/3" `isInfixOf`))
             shown `shouldSatisfy` (not . ("20 days" `isInfixOf`))
@@ -2887,6 +3014,44 @@ refuses w who args want = do
     (code, _, err) <- command w who args
     code `shouldBe` ExitFailure 1
     err `shouldSatisfy` (want `isInfixOf`)
+
+{- | Three admins and a purchase that needs all of them. These vote, in this
+order and an hour apart, and then nobody signs for so long that all three are
+silent. They go silent one at a time, so somewhere between only the last one
+is heard. The vote is open all the same, and nothing is paid.
+-}
+staysOpen :: [(String, String)] -> Expectation
+staysOpen ballots =
+    withSystemTempDirectory "reactivegas" $ \folder -> do
+        port <- freePort
+        let after hence = servingLater hence [] port folder
+        after "" allOfThemOnOil
+        for_ (zip ["+1h", "+2h", "+3h"] ballots) $ \(hence, (who, answer)) ->
+            after hence $ \w -> says w who ["purchase", "vote", "oil", answer] "still open"
+        after "+20d" $ \w -> do
+            says w "anna" ["group", "present"] "You signed that you are taking part."
+            shown <- output w "anna" ["group", "show"]
+            shown `shouldSatisfy` ("oil, opened by you: voting" `isInfixOf`)
+            shown `shouldSatisfy` ("Silent, counted because they voted: " `isInfixOf`)
+            shown `shouldSatisfy` (not . ("the vote said" `isInfixOf`))
+            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+
+{- | Three admins, anna, bruno and elena, a purchase of oil that needs all of
+them, and its question just asked.
+-}
+allOfThemOnOil :: World -> IO ()
+allOfThemOnOil w = do
+    _ <- start w "anna" ["bruno", "elena"]
+    says w "anna" ["group", "change-rules", "--majority", "at-least-1/1", "--silence", "14d", "--wait", "3d"] "Proposed and approved."
+    says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+    says w "anna" ["group", "make-admin", "elena"] "Proposed."
+    third <- proposalOf w "make elena"
+    says w "bruno" ["group", "approve", third] "Approved."
+    says w "anna" ["money", "deposit", "elena", "30"] "deposited"
+    says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+    says w "elena" ["purchase", "pledge", "oil", "20"] "pledged"
+    says w "anna" ["purchase", "accept", "oil", "elena"] "accepted"
+    says w "anna" ["purchase", "ask", "oil"] "can vote now"
 
 -- | Set up on the server of this world.
 member :: World -> String -> IO ()

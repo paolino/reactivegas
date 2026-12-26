@@ -1,10 +1,14 @@
-Usage: reactivegas group leave 
+Usage: reactivegas group leave [--yes]
 
 Leave the group: your account goes to the common fund
 
 Available settings:
   Show this help text
   switch: -h|--help
+
+  Leave without asking again when pledges stay in others' purchases
+  switch: --yes
+  default: False
 
 Examples:
   reactivegas group leave

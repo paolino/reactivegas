@@ -113,7 +113,7 @@ import Reactivegas.Options (
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
@@ -930,6 +930,12 @@ wrongPassword = stop "This does not open: the password is another one, or the co
 {- | A line typed, or given on standard input. With nothing to read it from,
 say what was not done.
 -}
+sureOf :: Bool -> Text -> Text -> IO ()
+sureOf yes refusal question = unless yes $ do
+    hFlush stdout
+    answer <- askLine (refusal <> " There is nothing to read your yes from: run it again with --yes.") (question <> " Type yes: ")
+    unless (T.strip answer == "yes") $ stop refusal
+
 askLine :: Text -> Text -> IO Text
 askLine nothing prompt = do
     typed <- hIsTerminalDevice stdin
@@ -1157,7 +1163,7 @@ send a tried time seen payload = do
                 other -> Map.singleton who <$> believed (pure other)
     arriving _ _ = pure Map.empty
     unsigned = \case
-        Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.Unreadable stopped)))
+        Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.stoppedBy stopped)))
         Reading.Unwritten (Reading.Refused AppRefusal{refusalClass, refusalDetail}) -> told (Refused refusalClass refusalDetail)
         Reading.Unwritten (NoCopyFor who) -> "There is no key to give to " <> T.intercalate ", " who <> "."
         Reading.OutOfPlace -> "This group is there already."
@@ -1322,17 +1328,22 @@ inGroup folder h = \case
     Options.Add who yes -> do
         (_, a) <- current h
         add folder h a who yes
-    Options.Remove who -> propose who Group.Remove
-    MakeAdmin who -> propose who Group.Grant
-    UnmakeAdmin who -> propose who Group.Revoke
-    ChooseAdmin who -> propose who Group.Elect
+    Options.Remove who yes -> propose yes who Group.Remove
+    MakeAdmin who -> propose False who Group.Grant
+    UnmakeAdmin who yes -> propose yes who Group.Revoke
+    ChooseAdmin who -> propose False who Group.Elect
     ChangeRules rules -> do
         let wanted seen = settings (Group.rulesVersion (Group.config (latest seen))) rules
-        after <- proposal (pure . Group.Configure . wanted)
+        after <- proposal False (pure . Group.Configure . wanted)
         -- Alone, they are in force at once; otherwise they wait
         for_ after $ \seen -> sayElectionTime (Group.config (latest seen) == wanted seen) rules
-    Options.Approve which -> do
+    Options.Approve which yes -> do
         (_, a) <- current h
+        before <- see a
+        chosen' <- pick before which
+        let g = standing before
+        when (Group.mayApprove (my a) g chosen' && brings a before g chosen') $
+            forewarn yes a before (Group.mutation chosen') ("Not approved.", "Approve it?")
         seen <- sign a $ \seen -> do
             p <- pick seen which
             when (othersDecide (identity (held (me a))) (latest seen) p) $
@@ -1345,8 +1356,18 @@ inGroup folder h = \case
         seen <- sign a (const (pure Group.Present))
         T.putStrLn "You signed that you are taking part."
         mapM_ (waiting a) seen
-    LeaveGroup -> do
+    LeaveGroup yes -> do
         (_, a) <- current h
+        unless yes $ do
+            seen <- see a
+            let Departure _ _ _ staying = departure (viewOf (latest seen)) (identity (held (me a))) (money seen)
+            unless (null staying) $ do
+                T.putStrLn
+                    ( "You have pledges in others' purchases, which stay in them: "
+                        <> listed staying
+                        <> ". If one comes back while you are not a member, it goes to the common fund."
+                    )
+                sureOf yes "Not left." "Leave the group?"
         (_, on, _) <- signedOn a (const (pure Leave))
         _ <- keep folder $ \k -> k{inUse = Nothing}
         Memory.forgotten folder (gid on)
@@ -1360,8 +1381,8 @@ inGroup folder h = \case
             )
         unless (null pledges) . T.putStrLn $
             "Your pledges in others' purchases stay in them: "
-                <> T.intercalate ", " [c <> " " <> euros v | (c, v) <- pledges]
-                <> "."
+                <> listed pledges
+                <> ". If one comes back while you are not a member, it goes to the common fund."
         when (cash > 0) . T.putStrLn $
             "The " <> euros cash <> " of the group's cash you held is taken out of the common fund."
         when (cash < 0) . T.putStrLn $
@@ -1381,15 +1402,26 @@ inGroup folder h = \case
         T.putStrLn ("The whole group is in " <> T.pack to <> ". Whoever has this file sees who the members are and when they signed, and can start the group again on a server. Only a member reads the rest, and nobody can sign with it.")
     Move there -> do
         voted <- either stop pure (placeOf there)
-        void (proposal (const (pure (Group.MoveTo voted))))
+        void (proposal False (const (pure (Group.MoveTo voted))))
     Follow to file -> follow folder h to file
   where
-    propose who make = void (proposal (\seen -> make <$> somebody h seen who))
+    propose yes who make = void (proposal yes (\seen -> make <$> somebody h seen who))
     -- the group as it is once proposed, where it could be read
-    proposal make = do
+    proposal yes make = do
         (_, a) <- current h
         seen0 <- see a
         wanted <- make seen0
+        -- Alone, this command brings it about: say first what that does
+        let g = standing seen0
+            asked =
+                fromMaybe
+                    (Group.Proposal "" (my a) wanted [] Nothing)
+                    (find ((== wanted) . Group.mutation) (Group.proposals g))
+            offered = g{Group.proposals = filter (/= asked) (Group.proposals g) <> [asked]}
+        when (aloneIn a offered asked && brings a seen0 offered asked) $
+            forewarn yes a seen0 wanted $ case wanted of
+                Group.Remove _ -> ("Not removed.", "Remove them?")
+                _ -> ("Not ended.", "End the admin role?")
         -- The same proposal, still open: one is enough, also after a command
         -- that was stopped
         (digest, after) <- case find ((== wanted) . Group.mutation) (Group.proposals (latest seen0)) of
@@ -1412,10 +1444,31 @@ inGroup folder h = \case
                         pure approved
                 _ -> after <$ (T.putStrLn "Proposed." >> waiting a seen)
     -- whoever signs can approve, and nobody else who is there can
-    alone a seen p =
-        let my = identity (held (me a))
-         in Group.mayApprove my (latest seen) p
-                && all (== my) (Group.awaited (latest seen) p)
+    alone a seen = aloneIn a (latest seen)
+    aloneIn a g p =
+        Group.mayApprove (my a) g p && all (== my a) (Group.awaited g p)
+    my a = identity (held (me a))
+    -- the group as it stands now, the time that has passed counted in
+    standing seen = fst (Group.advance (time seen) (latest seen))
+    -- whether an approval of mine, signed now, is what brings a removal or the
+    -- end of a role about: at once, or with time if nothing stops it. The
+    -- group's own step says, on a copy nobody else sees
+    brings a seen g p =
+        let approved =
+                Group.stepGroup $
+                    Group.step Group.clockSkew g (Group.Move "" (my a) (time seen) (Group.Approve (Group.proposalId p)))
+            held' x = case Group.mutation p of
+                Group.Remove who -> who `elem` Group.members (groupRoster x)
+                Group.Revoke who -> who `elem` Group.admins (groupRoster x)
+                _ -> False
+            timed x = any (\q -> Group.proposalId q == Group.proposalId p && isJust (Group.due q)) (Group.proposals x)
+         in held' g && (not (held' approved) || (timed approved && not (timed g)))
+    -- what the removal or the end of the role does to the money, said before
+    -- signing, and the yes asked for when something is lost or stays behind
+    forewarn yes a seen wanted (refusal, question) = do
+        let (said, lost) = afterwards (my a) (called h) (latest seen) (money seen) wanted
+        mapM_ T.putStrLn said
+        when lost $ sureOf yes refusal question
     pick seen which =
         case filter ((which `T.isPrefixOf`) . Group.proposalId) (Group.proposals (latest seen)) of
             [p] -> pure p
@@ -1649,7 +1702,7 @@ sayElectionTime inForce rules
         when inForce . T.putStrLn $
             "If every admin goes silent, members have " <> time <> " to approve an election."
   where
-    chosenRules = settings 1 rules
+    chosenRules = settings Reading.moneyVersion rules
     -- the periods are longer than what the clocks may differ by, so this
     -- can be under a minute only when a time is given in seconds
     time = case spans (electionTime (Group.silence chosenRules) (Group.wait chosenRules)) of
@@ -1733,7 +1786,7 @@ create folder h0 rules = do
             toldOf m
         Left (Refused "notAMember" _) -> do
             moment <- now
-            (digest, answer) <- send a [] moment Nothing (Genesis (settings 1 rules))
+            (digest, answer) <- send a [] moment Nothing (Genesis (settings Reading.moneyVersion rules))
             confirmed a digest answer >>= \case
                 Right _ -> pure ()
                 Left (Refused "notAllowed" detail) ->
@@ -1807,10 +1860,7 @@ add folder h a who yes = do
                 _ <- sign a (const (pure (Group.Add i)))
                 T.putStrLn (aboutMember (i == identity (held (me a))) (called h i) TellsMember)
   where
-    sure =
-        unless yes $ do
-            answer <- askLine "Not added. There is nothing to read your yes from: run it again with --yes." "Add them to the group? Type yes: "
-            unless (T.strip answer == "yes") $ stop "Not added."
+    sure = sureOf yes "Not added." "Add them to the group?"
     -- The name of who asks, when the introduction shows it
     introducedBy asked = case introduction asked of
         Nothing -> do
@@ -1840,6 +1890,25 @@ add folder h a who yes = do
 -- --------------------------------------------------------
 -- Money
 -- --------------------------------------------------------
+
+-- | Who is a member of the group as seen.
+roster :: Seen -> [Text]
+roster = Group.members . groupRoster . latest
+
+-- | What each one has in an open purchase, accepted or waiting.
+pledgedTo :: Seen -> Text -> [(Text, Integer)]
+pledgedTo seen p =
+    [ (pledgeMember x, pledgeAmount x)
+    | c <- purchases (money seen)
+    , purchaseId c == p
+    , x <- accepted c <> pending c
+    ]
+
+{- | A member, or somebody who left a pledge in this purchase: their pledge can
+still be accepted, refused or lowered.
+-}
+pledger :: Home -> Seen -> Text -> Text -> IO Text
+pledger h seen p = resolve h (nub (roster seen <> map fst (pledgedTo seen p)))
 
 {- | An accepted pledge is changed by the buyer only: say that, rather than
 let the rules answer that one is no admin.
@@ -1892,6 +1961,10 @@ event' a choose = sign a (fmap (App . encodeEvent) . choose)
 
 euros :: Integer -> Text
 euros = T.pack . showAmount
+
+-- | Amounts in purchases, one after the other.
+listed :: [(Text, Integer)] -> Text
+listed pledges = T.intercalate ", " [c <> " " <> euros v | (c, v) <- pledges]
 
 inMoney :: Home -> Actor -> MoneyCommand -> IO ()
 inMoney h a = \case
@@ -1995,28 +2068,35 @@ inPurchase h a = \case
         onOpen p (MakePledge own p v)
         T.putStrLn (euros v <> " pledged to " <> p <> ".")
     Change p v who -> do
-        _ <- event' a $ \seen -> do
-            u <- maybe (pure own) (somebody h seen) who
+        (_, on, _) <- signedOn a $ \seen -> do
+            u <- maybe (pure own) (pledger h seen p) who
             stillOpen a h seen p
             buyerOnly a h seen p u
-            pure (CorrectPledge u p v)
+            pure (App (encodeEvent (CorrectPledge u p v)))
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
+        u <- maybe (pure own) (pledger h on p) who
+        let taken = sum [old - v | (x, old) <- pledgedTo on p, x == u, old > v]
+        when (taken > 0 && u `notElem` roster on) . T.putStrLn $
+            called h u <> " is not a member: the " <> euros taken <> " taken off went to the common fund."
     Accept p who -> do
         -- the amount is read on the group the acceptance is signed on
         (_, on, _) <- signedOn a $ \seen -> do
-            u <- somebody h seen who
+            u <- pledger h seen p who
             _ <- waitingPledge a h seen p u who
             pure (App (encodeEvent (AcceptPledge u p)))
-        u <- somebody h on who
+        u <- pledger h on p who
         amount <- waitingPledge a h on p u who
         T.putStrLn (aboutMember (u == own) who (TellsAccepted amount))
     Refuse p who -> do
         (_, on, _) <- signedOn a $ \seen -> do
-            u <- somebody h seen who
+            u <- pledger h seen p who
             _ <- waitingPledge a h seen p u who
             pure (App (encodeEvent (RefusePledge u p)))
-        u <- somebody h on who
-        T.putStrLn (aboutMember (u == own) who TellsRefused)
+        u <- pledger h on p who
+        T.putStrLn $
+            if u `elem` roster on
+                then aboutMember (u == own) who TellsRefused
+                else "The pledge of " <> who <> " is refused. " <> called h u <> " is not a member: it went to the common fund."
     Ask p -> do
         opened p
         asking a ("purchase-" <> p) (ClosePermission p)
@@ -2037,13 +2117,18 @@ inPurchase h a = \case
             pure (ClosePurchase p)
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
-        _ <- event' a $ \seen -> do
+        (_, on, _) <- signedOn a $ \seen -> do
             stillOpen a h seen p
-            pure $
+            pure . App . encodeEvent $
                 if holds (ClosePermission p) Negative seen
                     then DenyPermission p
                     else FailPurchase p
         T.putStrLn (p <> " is cancelled and every pledge returned.")
+        let gone = nub [u | (u, _) <- pledgedTo on p, u `notElem` roster on]
+        unless (null gone) . T.putStrLn $
+            T.intercalate " and " (map (called h) gone)
+                <> (if length gone == 1 then " is not a member" else " are not members")
+                <> ": what they had pledged went to the common fund."
     PurchaseHistory -> do
         seen <- see a
         let past = Movements.history (within seen)

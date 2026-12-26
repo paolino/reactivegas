@@ -214,7 +214,7 @@ theorem step_deny_inv {s s' : State} {a : KelGroups.Key} {c : CollId}
       pullCollection c s.collections = some (col, rest) ∧
       isResponsabile view a = true ∧
       s' = { s with
-        conti := refundAll s.conti (col.accepted ++ col.pending),
+        conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending)),
         collections := rest } := by
   obtain ⟨w1, hw1, hw2⟩ := option_bind_inv hstep
   obtain ⟨col, rest⟩ := w1
@@ -273,7 +273,7 @@ theorem step_refuse_inv {s s' : State} {a u : KelGroups.Key} {c : CollId}
       splitUser u col.pending = some (v, pend') ∧
       (isResponsabile view a && col.referente == a) = true ∧
       s' = { s with
-        conti := bump s.conti u v,
+        conti := bump s.conti (payee view u) v,
         collections := { col with pending := pend' } :: rest } := by
   obtain ⟨w1, hw1, hw2⟩ := option_bind_inv hstep
   obtain ⟨col, rest⟩ := w1
@@ -298,7 +298,7 @@ theorem step_correct_cases {s s' : State} {a u : KelGroups.Key} {c : CollId} {v'
           decide (0 ≤ v') && decide (bal s.conti u + (v - v') ≥ 0)) =
         true ∧
       s' = { s with
-        conti := bump s.conti u (v - v'),
+        conti := bump s.conti (payee view u) (v - v'),
         collections := { col with accepted := ⟨u, v'⟩ :: acc' } :: rest }) ∨
     (∃ col rest v pend',
       pullCollection c s.collections = some (col, rest) ∧
@@ -306,7 +306,7 @@ theorem step_correct_cases {s s' : State} {a u : KelGroups.Key} {c : CollId} {v'
       splitUser u col.pending = some (v, pend') ∧
       (a == u && decide (0 ≤ v') && decide (bal s.conti u + (v - v') ≥ 0)) = true ∧
       s' = { s with
-        conti := bump s.conti u (v - v'),
+        conti := bump s.conti (payee view u) (v - v'),
         collections :=
           { col with pending := if v' = 0 then pend' else ⟨u, v'⟩ :: pend' } :: rest }) := by
   obtain ⟨w1, hw1, hw2⟩ := option_bind_inv hstep
@@ -346,7 +346,7 @@ theorem step_correct_inv {s s' : State} {a u : KelGroups.Key} {c : CollId} {v' :
           decide (0 ≤ v') && decide (bal s.conti u + (v - v') ≥ 0)) =
         true ∧
       s' = { s with
-        conti := bump s.conti u (v - v'),
+        conti := bump s.conti (payee view u) (v - v'),
         collections := { col with accepted := ⟨u, v'⟩ :: acc' } :: rest } := by
   obtain ⟨w1, hw1, hw2⟩ := option_bind_inv hstep
   obtain ⟨col, rest⟩ := w1
@@ -372,7 +372,7 @@ theorem pending_correction_effect {s s' : State} {a u : KelGroups.Key} {c : Coll
       splitUser u col.pending = some (v, pend') ∧
       (a == u && decide (0 ≤ v') && decide (bal s.conti u + (v - v') ≥ 0)) = true ∧
       s' = { s with
-        conti := bump s.conti u (v - v'),
+        conti := bump s.conti (payee view u) (v - v'),
         collections :=
           { col with pending := if v' = 0 then pend' else ⟨u, v'⟩ :: pend' } :: rest } := by
   rcases step_correct_cases hstep with ⟨col, rest, v, acc', hpull, hsp, _⟩ | ⟨col, rest, v, pend', hpull, _, hsp, hg, hs'⟩
@@ -405,7 +405,7 @@ theorem step_fail_inv {s s' : State} {a : KelGroups.Key} {c : CollId}
       pullCollection c s.collections = some (col, rest) ∧
       (isResponsabile view a && col.referente == a && col.pending.isEmpty) = true ∧
       s' = { s with
-        conti := refundAll s.conti (col.accepted ++ col.pending),
+        conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending)),
         collections := rest } := by
   obtain ⟨w1, hw1, hw2⟩ := option_bind_inv hstep
   obtain ⟨col, rest⟩ := w1
@@ -532,7 +532,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
     obtain ⟨col, rest, hpull, _, hs'⟩ := step_deny_inv hstep
     subst hs'
     simp only [conservation] at hcon ⊢
-    rw [refundAll_sum, sumPledges_append]
+    rw [refundAll_sum, sumPledges_toPayees, sumPledges_append]
     have hps := pullCollection_sum hpull
     simp only [escrowOf] at hps
     omega
@@ -622,7 +622,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
     obtain ⟨col, rest, hpull, _, hs'⟩ := step_fail_inv hstep
     subst hs'
     simp only [conservation] at hcon ⊢
-    rw [refundAll_sum, sumPledges_append]
+    rw [refundAll_sum, sumPledges_toPayees, sumPledges_append]
     have hps := pullCollection_sum hpull
     simp only [escrowOf] at hps
     omega
@@ -727,8 +727,9 @@ transition rather than a separately signed event.
 
 This is the general fact; `Reactivegas.ContractTests` executes it through
 the production step. -/
-theorem governance_enacts_windUpAdmin (s : State) (u : KelGroups.Key) :
-    governanceEnacts u (Reactivegas.windUpAdmin s u) := by
+theorem governance_enacts_windUpAdmin (view : KelGroups.GroupView) (s : State)
+    (u : KelGroups.Key) :
+    governanceEnacts u (Reactivegas.windUpAdmin view s u) := by
   intro c hc
   simp only [Reactivegas.windUpAdmin] at hc
   exact stripCollections_referente u s.collections c hc
@@ -890,6 +891,23 @@ theorem splitUser_amount {u : KelGroups.Key} {l : List Pledge} {v : Int} {r : Li
     (h : splitUser u l = some (v, r)) : ∃ p ∈ l, p.user = u ∧ p.amount = v :=
   splitUser_amount_lemma l v r h
 
+/-- A movement to the payee of `u` leaves every account but the fund's
+non-negative when `u`'s own stays so: the fund is the only other payee. -/
+private theorem bal_bump_payee_ge (view : KelGroups.GroupView)
+    {m : List (KelGroups.Key × Int)} {u w : KelGroups.Key} {d : Int}
+    (hw : w ≠ comuneId) (h0 : bal m w ≥ 0) (hu : w = u → bal m u + d ≥ 0) :
+    bal (bump m (payee view u) d) w ≥ 0 := by
+  unfold payee
+  split
+  · by_cases hc : w = u
+    · subst hc
+      rw [bal_bump]
+      exact hu rfl
+    · rw [bal_bump_ne hc]
+      exact h0
+  · rw [bal_bump_ne hw]
+    exact h0
+
 /-- Refunding only non-negative amounts never lowers a balance. -/
 private theorem refundAll_bal_ge_lemma {l : List Pledge} :
     ∀ (m : List (KelGroups.Key × Int)) (w : KelGroups.Key),
@@ -1014,10 +1032,12 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
     subst hs'
     refine ⟨?_, ?_⟩
     · intro w hwne
-      show bal (refundAll s.conti (col.accepted ++ col.pending)) w ≥ 0
-      have h1 : bal (refundAll s.conti (col.accepted ++ col.pending)) w
+      show bal (refundAll s.conti (toPayees view (col.accepted ++ col.pending))) w ≥ 0
+      have h1 : bal (refundAll s.conti (toPayees view (col.accepted ++ col.pending))) w
           ≥ bal s.conti w :=
-        refundAll_bal_ge (fun p hp => hamt col (pullCollection_mem hpull) p hp)
+        refundAll_bal_ge (fun p hp => by
+          obtain ⟨q, hq, e⟩ := amount_of_mem_toPayees hp
+          rw [e]; exact hamt col (pullCollection_mem hpull) q hq)
       have h2 := hcred w hwne
       omega
     · intro c0 hc0 p hp
@@ -1124,15 +1144,9 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
       omega
     subst hs'
     refine ⟨fun w hwne => ?_, ?_⟩
-    · by_cases hc : w = u
-      · rw [hc]
-        show bal (bump s.conti u v) u ≥ 0
-        have hb := bal_bump s.conti u v
-        have h0 := hcred u (hc ▸ hwne)
-        omega
-      · show bal (bump s.conti u v) w ≥ 0
-        rw [bal_bump_ne hc]
-        exact hcred w hwne
+    · refine bal_bump_payee_ge view hwne (hcred w hwne) (fun e => ?_)
+      have h0 := hcred u (e ▸ hwne)
+      omega
     · intro c0 hc0 p hp
       rcases List.mem_cons.mp hc0 with hc0 | hc0
       · subst hc0
@@ -1152,14 +1166,7 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
         decide_eq_true_iff.mp (bool_and_right hg)
       subst hs'
       refine ⟨fun w hwne => ?_, ?_⟩
-      · by_cases hc : w = u
-        · rw [hc]
-          show bal (bump s.conti u (v - v')) u ≥ 0
-          have hb := bal_bump s.conti u (v - v')
-          omega
-        · show bal (bump s.conti u (v - v')) w ≥ 0
-          rw [bal_bump_ne hc]
-          exact hcred w hwne
+      · exact bal_bump_payee_ge view hwne (hcred w hwne) (fun _ => hfunds)
       · intro c0 hc0 p hp
         rcases List.mem_cons.mp hc0 with hc0 | hc0
         · subst hc0
@@ -1180,14 +1187,7 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
         decide_eq_true_iff.mp (bool_and_right hg)
       subst hs'
       refine ⟨fun w hwne => ?_, ?_⟩
-      · by_cases hc : w = u
-        · rw [hc]
-          show bal (bump s.conti u (v - v')) u ≥ 0
-          have hb := bal_bump s.conti u (v - v')
-          omega
-        · show bal (bump s.conti u (v - v')) w ≥ 0
-          rw [bal_bump_ne hc]
-          exact hcred w hwne
+      · exact bal_bump_payee_ge view hwne (hcred w hwne) (fun _ => hfunds)
       · intro c0 hc0 p hp
         rcases List.mem_cons.mp hc0 with hc0 | hc0
         · subst hc0
@@ -1216,10 +1216,12 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
     subst hs'
     refine ⟨?_, ?_⟩
     · intro w hwne
-      show bal (refundAll s.conti (col.accepted ++ col.pending)) w ≥ 0
-      have h1 : bal (refundAll s.conti (col.accepted ++ col.pending)) w
+      show bal (refundAll s.conti (toPayees view (col.accepted ++ col.pending))) w ≥ 0
+      have h1 : bal (refundAll s.conti (toPayees view (col.accepted ++ col.pending))) w
           ≥ bal s.conti w :=
-        refundAll_bal_ge (fun p hp => hamt col (pullCollection_mem hpull) p hp)
+        refundAll_bal_ge (fun p hp => by
+          obtain ⟨q, hq, e⟩ := amount_of_mem_toPayees hp
+          rw [e]; exact hamt col (pullCollection_mem hpull) q hq)
       have h2 := hcred w hwne
       omega
     · intro c0 hc0 p hp
@@ -1496,7 +1498,7 @@ theorem accepted_correction_by_referente {s s' : State} {a u : KelGroups.Key} {c
       splitUser u col.accepted = some (v, acc') ∧
       isResponsabile view a = true ∧ col.referente = a ∧
       s' = { s with
-        conti := bump s.conti u (v - v'),
+        conti := bump s.conti (payee view u) (v - v'),
         collections := { col with accepted := ⟨u, v'⟩ :: acc' } :: rest } := by
   obtain ⟨col, rest, v, acc', hpull, hspl, hg, hs'⟩ := step_correct_inv hacc h
   obtain ⟨hresp, href⟩ := auth_referente_guard_inv (bool_and_left (bool_and_left hg))
@@ -1512,7 +1514,7 @@ theorem pending_withdrawal_removes_row {s s' : State} {a u : KelGroups.Key} {c :
       pullCollection c s.collections = some (col, rest) ∧
       splitUser u col.pending = some (v, col'.pending) ∧
       col'.accepted = col.accepted ∧ s'.collections = col' :: rest ∧
-      bal s'.conti u = bal s.conti u + v := by
+      bal s'.conti (payee view u) = bal s.conti (payee view u) + v := by
   obtain ⟨w1, hpull, hw2⟩ := option_bind_inv h
   obtain ⟨col, rest⟩ := w1
   have hsp := hno col rest hpull
@@ -1525,8 +1527,9 @@ theorem pending_withdrawal_removes_row {s s' : State} {a u : KelGroups.Key} {c :
   refine ⟨col, rest, v, { col with pending := if (0 : Int) = 0 then pend' else ⟨u, 0⟩ :: pend' },
     hpull, ?_, rfl, rfl, ?_⟩
   · simpa using hspl
-  · show bal (bump s.conti u (v - 0)) u = bal s.conti u + v
-    have hb := bal_bump s.conti u (v - 0)
+  · show bal (bump s.conti (payee view u) (v - 0)) (payee view u)
+      = bal s.conti (payee view u) + v
+    have hb := bal_bump s.conti (payee view u) (v - 0)
     omega
 
 /-- The row a zero correction removes is the only row of its owner when the
@@ -1712,8 +1715,9 @@ private theorem moneySound_spendThen {target : EconomicTarget}
       exact heffect _ _ (hlive _) heq
     · cases h
 
-theorem moneySound_denyByClosure {s s' : State} {c : CollId} (hs : MoneySound s)
-    (h : denyByClosure s c = some s') : MoneySound s' := by
+theorem moneySound_denyByClosure {view : KelGroups.GroupView} {s s' : State}
+    {c : CollId} (hs : MoneySound s) (h : denyByClosure view s c = some s') :
+    MoneySound s' := by
   unfold denyByClosure at h
   split at h
   · cases h
@@ -1726,11 +1730,14 @@ theorem moneySound_denyByClosure {s s' : State} {c : CollId} (hs : MoneySound s)
         have hps := pullCollection_sum hpull
         simp only [conservation] at hc ⊢
         simp only [escrowOf] at hps
-        rw [refundAll_sum, sumPledges_append]
+        rw [refundAll_sum, sumPledges_toPayees, sumPledges_append]
         omega
       · intro u hu
         have h1 := refundAll_bal_ge (m := s.conti) (w := u)
-          (fun p hp => hs.pledges col (pullCollection_mem hpull) p hp)
+          (l := toPayees view (col.accepted ++ col.pending))
+          (fun p hp => by
+            obtain ⟨q, hq, e⟩ := amount_of_mem_toPayees hp
+            rw [e]; exact hs.pledges col (pullCollection_mem hpull) q hq)
         have h2 := hs.accounts u hu
         dsimp only
         omega
@@ -1801,8 +1808,9 @@ theorem moneySound_absorbConto {s : State} (key : KelGroups.Key) (hs : MoneySoun
     · rw [bal_bump_ne h]
       exact hs.accounts u hu
 
-theorem moneySound_windUpAdmin {s : State} (key : KelGroups.Key) (hs : MoneySound s) :
-    MoneySound (windUpAdmin s key) := by
+theorem moneySound_windUpAdmin (view : KelGroups.GroupView) {s : State}
+    (key : KelGroups.Key) (hs : MoneySound s) :
+    MoneySound (windUpAdmin view s key) := by
   have hsum := stripCollections_sum key s.collections
   have hamounts : ∀ p ∈ (stripCollections key s.collections).2, 0 ≤ p.amount := by
     intro p hp
@@ -1818,12 +1826,16 @@ theorem moneySound_windUpAdmin {s : State} (key : KelGroups.Key) (hs : MoneySoun
     refine ⟨?_, ?_, ?_⟩
     · have hc := hs.conserved
       simp only [conservation] at hc ⊢
-      rw [bump_sum, bump_sum, refundAll_sum]
+      rw [bump_sum, bump_sum, refundAll_sum, sumPledges_toPayees]
       omega
     · intro u hu
-      show bal (bump (refundAll s.conti ps) comuneId (-(bal s.casse key))) u ≥ 0
+      show bal (bump (refundAll s.conti (toPayees view ps)) comuneId
+        (-(bal s.casse key))) u ≥ 0
       rw [bal_bump_ne hu]
-      have h1 := refundAll_bal_ge (m := s.conti) (w := u) hamounts
+      have h1 := refundAll_bal_ge (m := s.conti) (w := u) (l := toPayees view ps)
+        (fun p hp => by
+          obtain ⟨q, hq, e⟩ := amount_of_mem_toPayees hp
+          rw [e]; exact hamounts q hq)
       have h2 := hs.accounts u hu
       omega
     · intro col hc p hp
@@ -1840,13 +1852,13 @@ theorem moneySound_economicCleanup {s : State} (change : KelGroups.BaseChange)
   | memberRemoved key =>
     refine moneySound_absorbConto key ?_
     split
-    · exact moneySound_windUpAdmin key hs
+    · exact moneySound_windUpAdmin pre key hs
     · exact hs
   | adminGranted _ => exact hs
   | adminRevoked key =>
     simp only [economicCleanup]
     split
-    · exact moneySound_windUpAdmin key hs
+    · exact moneySound_windUpAdmin pre key hs
     · exact hs
 
 theorem moneySound_baseHook {s : State} (change : KelGroups.BaseChange)

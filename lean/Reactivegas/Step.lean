@@ -35,6 +35,30 @@ def isResponsabile (view : KelGroups.GroupView) (u : KelGroups.Key) : Bool :=
 def memberKeys (view : KelGroups.GroupView) : List KelGroups.Key :=
   view.members
 
+/-- Whose account takes what is given back to `u`: their own while they are a
+member, the common fund's once they have left or been removed. -/
+def payee (view : KelGroups.GroupView) (u : KelGroups.Key) : KelGroups.Key :=
+  if KelGroups.GroupView.isMember u view then u else comuneId
+
+/-- Pledges as they are given back: each to its payee. -/
+def toPayees (view : KelGroups.GroupView) (pledges : List Pledge) : List Pledge :=
+  pledges.map fun p => { p with user := payee view p.user }
+
+/-- Redirecting a pledge changes whose it is, never how much it is. -/
+theorem sumPledges_toPayees (view : KelGroups.GroupView) (pledges : List Pledge) :
+    sumPledges (toPayees view pledges) = sumPledges pledges := by
+  induction pledges with
+  | nil => rfl
+  | cons p t ih =>
+    show p.amount + sumPledges (toPayees view t) = p.amount + sumPledges t
+    rw [ih]
+
+theorem amount_of_mem_toPayees {view : KelGroups.GroupView} {pledges : List Pledge}
+    {p : Pledge} (h : p ∈ toPayees view pledges) :
+    ∃ q ∈ pledges, p.amount = q.amount := by
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp h
+  exact ⟨q, hq, rfl⟩
+
 /-- Caller-supplied backdonation veto: a guard of the economic core's
 `backdonate`, alongside the signer, share and funds guards. It authorizes
 nothing. In the production root a backdonation is authorized only by spending a
@@ -59,7 +83,7 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
     let (col, rest) ← pullCollection c s.collections
     demand (isResponsabile view signer)
     pure { s with
-      conti := refundAll s.conti (col.accepted ++ col.pending),
+      conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending)),
       collections := rest }
   | .deposit u v =>
     if isResponsabile view signer && KelGroups.GroupView.isMember u view
@@ -116,7 +140,7 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
     let (v, pend') ← splitUser u col.pending
     demand (isResponsabile view signer && col.referente == signer)
     pure { s with
-      conti := bump s.conti u v,
+      conti := bump s.conti (payee view u) v,
       collections := { col with pending := pend' } :: rest }
   | .correctPledge u c v' => do
     let (col, rest) ← pullCollection c s.collections
@@ -125,13 +149,13 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
       demand (isResponsabile view signer && col.referente == signer
         && decide (0 ≤ v') && decide (bal s.conti u + (v - v') ≥ 0))
       pure { s with
-        conti := bump s.conti u (v - v'),
+        conti := bump s.conti (payee view u) (v - v'),
         collections := { col with accepted := ⟨u, v'⟩ :: acc' } :: rest }
     | none => do
       let (v, pend') ← splitUser u col.pending
       demand (signer == u && decide (0 ≤ v') && decide (bal s.conti u + (v - v') ≥ 0))
       pure { s with
-        conti := bump s.conti u (v - v'),
+        conti := bump s.conti (payee view u) (v - v'),
         collections :=
           { col with pending := if v' = 0 then pend' else ⟨u, v'⟩ :: pend' } :: rest }
   | .closePurchase c => do
@@ -146,7 +170,7 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
     demand (isResponsabile view signer && col.referente == signer
       && col.pending.isEmpty)
     pure { s with
-      conti := refundAll s.conti (col.accepted ++ col.pending),
+      conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending)),
       collections := rest }
   | .openQuestion _ _ => none
   | .cast _ _ => none
@@ -209,12 +233,13 @@ def spendThen (target : EconomicTarget) (verdict : KelGroups.Vote.Verdict)
 
 /-- **Negative permission continuation.** Spend a negative authorization for
 collection `c` and dissolve `c`, refunding every accepted and pending pledge to
-its owner. Every negative closure of a question bound to `c` mints that
+its payee. Every negative closure of a question bound to `c` mints that
 authorization, whatever its cause — tally, franchise change, renounce, or the
 proposer's departure — so this is the one interface for all of them. It reads
 no signer: the production root adds the responsabile guard, and a signer-free
 caller can use it as it is. -/
-def denyByClosure (s : State) (c : CollId) : Option State :=
+def denyByClosure (view : KelGroups.GroupView) (s : State) (c : CollId) :
+    Option State :=
   match pullLive (.permission c) .negative s.live with
   | none => none
   | some (_, rest) =>
@@ -223,7 +248,7 @@ def denyByClosure (s : State) (c : CollId) : Option State :=
       | some (col, cs) =>
           some { s with
             live := rest
-            conti := refundAll s.conti (col.accepted ++ col.pending)
+            conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending))
             collections := cs }
 
 /-- Can `qid` be opened bound to `target`? A fresh id — neither open nor ever
@@ -322,7 +347,7 @@ def appFoldCore (auth : BackdonateAuth) :
         spendThen (.permission c) .positive s
           (fun s₁ => step view s₁ signer (.grantPermission c) auth)
     | .denyPermission c =>
-        if isResponsabile view signer then ofOption (denyByClosure s c)
+        if isResponsabile view signer then ofOption (denyByClosure view s c)
         else .error StepError.rejected
     | .backdonate w =>
         spendThen (.backdonation w) .positive s
@@ -350,12 +375,13 @@ def absorbConto (s : State) (key : KelGroups.Key) : State :=
     conti := bump (bump s.conti key (-(bal s.conti key))) comuneId (bal s.conti key) }
 
 /-- Wind up a key that has just lost admin status: their open collections are
-cancelled, every pledge those collections held is refunded to its pledger, and
+cancelled, every pledge those collections held is refunded to its payee, and
 their cash box is charged to the common fund. -/
-def windUpAdmin (s : State) (key : KelGroups.Key) : State :=
+def windUpAdmin (view : KelGroups.GroupView) (s : State) (key : KelGroups.Key) :
+    State :=
   let (rest, ps) := stripCollections key s.collections
   { s with
-    conti := bump (refundAll s.conti ps) comuneId (-(bal s.casse key)),
+    conti := bump (refundAll s.conti (toPayees view ps)) comuneId (-(bal s.casse key)),
     casse := bump s.casse key (-(bal s.casse key)),
     collections := rest }
 
@@ -372,10 +398,10 @@ def economicCleanup (change : KelGroups.BaseChange)
   match change with
   | .memberRemoved key =>
       absorbConto
-        (if KelGroups.GroupView.hasAdmin key pre then windUpAdmin s key else s) key
+        (if KelGroups.GroupView.hasAdmin key pre then windUpAdmin pre s key else s) key
   | .adminRevoked key =>
       if KelGroups.GroupView.hasAdmin key pre
-          && !(KelGroups.GroupView.hasAdmin key post) then windUpAdmin s key
+          && !(KelGroups.GroupView.hasAdmin key post) then windUpAdmin pre s key
       else s
   | .memberAdded _ | .adminGranted _ | .wentSilent _ | .cameBack _
   | .configured => s
@@ -389,8 +415,9 @@ def withoutBallots (key : KelGroups.Key) (votes : KelGroups.Vote.VoteState) :
         assents := entry.2.assents.filter (· != key),
         dissents := entry.2.dissents.filter (· != key) }) }
 
-/-- A ballot that stopped counting because its admin went silent does not come
-back when they lose the role: only their own signature could do that. -/
+/-- An admin who is silent when they lose the role loses the ballots they had
+cast. Those ballots counted until then; this is what was done before a ballot
+cast kept counting, and it is left as it was. -/
 def quietVotes (key : KelGroups.Key) (pre : KelGroups.GroupView)
     (votes : KelGroups.Vote.VoteState) : KelGroups.Vote.VoteState :=
   if (KelGroups.GroupView.silentAdmins pre).contains key then

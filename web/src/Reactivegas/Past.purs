@@ -17,6 +17,7 @@ import Prelude
 import Data.Array as Array
 import Data.Foldable (sum)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
+import Data.String (joinWith)
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
@@ -40,6 +41,8 @@ type Movement =
   , purchase :: Maybe String
   , why :: Maybe String
   , who :: Maybe String
+  -- | Whose pledges went to the common fund, being members no more
+  , strangers :: Array String
   , lines :: Array Line
   }
 
@@ -50,7 +53,7 @@ type Over =
   , time :: Number
   , by :: Maybe String
   , why :: Maybe String
-  , shares :: Array { member :: String, amount :: Number }
+  , shares :: Array { member :: String, amount :: Number, toFund :: Boolean }
   -- whose order the producer was asked for
   , covered :: Array String
   , of ::
@@ -108,11 +111,18 @@ rowsOf :: forall w i. Reading -> String -> Array Movement -> Array (HH.HTML w i)
 rowsOf r account all = Array.reverse all >>= \m ->
   Array.filter (\l -> l.account == account) m.lines <#> \l ->
     HH.li_
-      [ HH.span [ cls "what" ] [ HH.text (happened r m) ]
+      [ HH.span [ cls "what" ] [ HH.text (happened r m <> ofStrangers m l.account) ]
       , HH.span [ cls "note" ] [ HH.text (dayImpl r.code m.time) ]
       , HH.span [ cls "amount" ] [ HH.text ((if l.amount > 0.0 then "+" else "") <> r.amount l.amount) ]
       , HH.span [ cls "note after" ] [ HH.text (r.words.after (r.amount l.after)) ]
       ]
+  where
+  -- the line of the common fund says whose pledges it took
+  ofStrangers m line
+    | line == "comune" && m.strangers == [ r.reader ] = r.words.strangerYou
+    | line == "comune" && not (Array.null m.strangers) =
+        r.words.strangers (Array.length m.strangers > 1) (joinWith ", " (map r.them m.strangers))
+    | otherwise = ""
 
 happened :: Reading -> Movement -> String
 happened r m = case m.what of
@@ -171,17 +181,17 @@ purchasesOver r more all = card w.overTitle
       , HH.span [ cls "what" ] [ HH.text (ended o) ]
       ]
         <> maybe [] (\b -> [ HH.span [ cls "what note" ] [ HH.text (r.from b.producer) ] ]) o.of
-        <> (o.shares >>= \s -> [ HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ] ] <> taken o s.member)
+        <> (o.shares >>= \s -> [ HH.span [ cls "what note" ] [ HH.text (paidBack o s.toFund (r.name s.member) (r.amount s.amount)) ] ] <> taken o s.member)
         <> more o
     )
   -- nobody took anything from one that was cancelled
   taken o who
     | isNothing o.why = map (\t -> HH.span [ cls "what note took" ] [ HH.text t ]) (r.took o who)
     | otherwise = []
-  paidBack o = case o.why of
+  paidBack o toFund = case o.why of
     -- a name and an amount: the same in every language
     Nothing -> \name amount -> name <> ": " <> amount
-    Just _ -> w.returned
+    Just _ -> if toFund then w.toFund else w.returned
   ended o =
     let
       day = dayImpl r.code o.time

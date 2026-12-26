@@ -387,14 +387,12 @@ theorem emptyVoteState_wellFormed (θ : Threshold) : VoteWellFormed θ view empt
 /-! ## INV-54-POLICYFREE (R-46) -/
 
 theorem verdictOf_threshold_congr (θ θ' : Threshold) (gs : VoteState) (q : Question)
-    (h : θ (franchiseSize view) = θ' (franchiseSize view)) :
+    (h : θ (counted view q).length = θ' (counted view q).length) :
     verdictOf θ view q = verdictOf θ' view q := by
   cases q with
   | mk kind proposer assents dissents =>
     cases kind with
-    | collective =>
-        simp only [franchiseSize, franchise, List.length_map] at h
-        simp [verdictOf, franchiseSize, franchise, h]
+    | collective => simp only [verdictOf, h]
     | permission _ => rfl
 
 /-! ## The sweep -/

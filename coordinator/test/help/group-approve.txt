@@ -1,4 +1,4 @@
-Usage: reactivegas group approve PROPOSAL
+Usage: reactivegas group approve PROPOSAL [--yes]
 
 Approve another admin's proposal (your own if alone)
 
@@ -8,6 +8,10 @@ Available settings:
 
   The proposal's identifier, or its first letters
   argument: PROPOSAL
+
+  Do not ask when your approval decides and something is lost
+  switch: --yes
+  default: False
 
 Examples:
   reactivegas group approve FHwg0645wu

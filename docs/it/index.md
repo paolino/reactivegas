@@ -11,7 +11,7 @@ quanto a chi, e non sposta denaro.
 | Sei | Vuoi | Quando è rifiutato |
 | --- | --- | --- |
 | Un membro | vedere il tuo denaro e impegnarne una parte in un acquisto | il tuo conto non basta |
-| Un membro | proporre un produttore da cui comprare, e votare su uno | metà dei membri dice no, e la lista resta com'era |
+| Un membro | proporre un produttore da cui comprare, e votare su uno | metà dei membri attivi o che hanno già votato dice no, e la lista resta com'era |
 | Un membro | scrivere l'offerta di un produttore dal suo listino | non si riesce a leggerla come un'offerta |
 | Un membro | chiedere qualcosa, o unirti a una richiesta | non si apre un acquisto finché il produttore non è nella lista |
 | Un membro | ordinare da un'offerta e impegnare quanto fa | il tuo conto non basta: puoi comunque ordinare |
