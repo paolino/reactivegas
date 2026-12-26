@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# Every command line the guides show is given to the program, so that a command,
+# an option or an argument it does not have fails here.
+#
+#   check-usage-commands DOCS_DIR
+#   check-usage-commands --self-test
+#
+# Each line runs in an empty folder with no identity, so nothing can be signed,
+# and a server it names is replaced by an address nothing answers on. Only how
+# the program reads the line counts: whether it could then do it does not.
+set -euo pipefail
+
+check_tool=check-usage-commands
+check_identifier=EXampleIdentifierXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+
+check_work=$(mktemp -d)
+trap 'rm -rf "$check_work"' EXIT
+
+# Run one command line, as written after the program's name. Says what is wrong
+# and fails when the program does not understand it.
+check_line() {
+    local check_rest=$1 check_here check_out check_status
+    case $check_rest in
+    *'$('* | *'`'* | *';'* | *'&'* | *'<'* | *'>'*)
+        printf 'more than one command, write it so that it can be read'
+        return 1
+        ;;
+    esac
+    check_here=$(mktemp -d "$check_work/XXXXXX")
+    check_status=0
+    check_out=$(
+        cd "$check_here"
+        # what the guide holds in a shell variable is an identifier or a request
+        for check_name in $(grep -o '\$[A-Za-z_][A-Za-z_0-9]*' <<<"$check_rest" | tr -d '$'); do
+            printf -v "$check_name" '%s' "$check_identifier"
+        done
+        eval "set -- $check_rest"
+        check_args=()
+        check_after=
+        for check_word; do
+            case $check_after in
+            --server) check_word=http://127.0.0.1:9 ;;
+            --port) check_word=0 ;;
+            esac
+            check_args+=("$check_word")
+            check_after=$check_word
+        done
+        unset REACTIVEGAS_SERVER REACTIVEGAS_PORT REACTIVEGAS_DATA
+        HOME=$check_here XDG_DATA_HOME=$check_here/data REACTIVEGAS_HOME=$check_here/none \
+            timeout 3 reactivegas "${check_args[@]}" </dev/null 2>&1
+    ) || check_status=$?
+    case "$check_status:$check_out" in
+    *:Unrecognised* | *:Missing* | *:'Failed to read'* | 2:*) ;;
+    # done, refused, or a server that kept running
+    0:* | 1:* | 124:*) return 0 ;;
+    esac
+    printf '%s (status %s)' "${check_out%%$'\n'*}" "$check_status"
+    return 1
+}
+
+# Every command line of the guides under a folder.
+check_docs() {
+    local check_docs=$1 check_count=0 check_wrong=0 check_file check_number check_text check_rest check_why
+    while IFS= read -r check_file; do
+        check_number=0
+        while IFS= read -r check_text || [ -n "$check_text" ]; do
+            check_number=$((check_number + 1))
+            [[ $check_text =~ ^[[:space:]]*\$\ ([A-Za-z_]+=\$\()?reactivegas([[:space:]].*)?$ ]] || continue
+            check_rest=${BASH_REMATCH[2]-}
+            [ -z "${BASH_REMATCH[1]-}" ] || check_rest=${check_rest%)}
+            # what is done with the output is the shell's business
+            check_rest=${check_rest%% |*}
+            check_count=$((check_count + 1))
+            if ! check_why=$(check_line "$check_rest"); then
+                printf '%s:%s: reactivegas%s\n    %s\n' "$check_file" "$check_number" "$check_rest" "$check_why" >&2
+                check_wrong=$((check_wrong + 1))
+            fi
+        done <"$check_file"
+    done < <(find -L "$check_docs" -name '*.md' | sort)
+    if [ "$check_count" -eq 0 ]; then
+        printf '%s: no command line under %s\n' "$check_tool" "$check_docs" >&2
+        return 1
+    fi
+    printf '%s: %s command lines, %s not understood\n' "$check_tool" "$check_count" "$check_wrong"
+    [ "$check_wrong" -eq 0 ]
+}
+
+# The check has to fail on what it is here to catch, and pass what is right.
+check_self_test() {
+    local check_bad check_page=$check_work/self/page.md
+    mkdir -p "$check_work/self"
+    printf '$ reactivegas --home anna group show\n$ x=$(reactivegas --home anna whoami | tail -n 1)\n' >"$check_page"
+    check_docs "$check_work/self" >/dev/null || {
+        printf '%s: it refuses lines that are right\n' "$check_tool" >&2
+        return 1
+    }
+    for check_bad in 'purchase frobnicate' 'purchase open oil --frm mill' 'purchase pledge oil twenty' 'purchase vote oil'; do
+        printf '$ reactivegas --home anna %s\n' "$check_bad" >"$check_page"
+        if check_docs "$check_work/self" >/dev/null 2>&1; then
+            printf '%s: it lets through: reactivegas %s\n' "$check_tool" "$check_bad" >&2
+            return 1
+        fi
+    done
+    printf '%s: fails on each wrong line\n' "$check_tool"
+}
+
+case ${1-} in
+--self-test) check_self_test ;;
+'' | -*)
+    printf 'usage: %s DOCS_DIR | --self-test\n' "$check_tool" >&2
+    exit 64
+    ;;
+*) check_docs "$1" ;;
+esac
