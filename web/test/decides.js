@@ -322,7 +322,7 @@ async (page, past, cli, people, T, E) => {
   return "who decides, and what waits, is said";
 
   async function unfoldFund(w) {
-    await card(w, T.fund.title).locator("details:not([open]) > summary")
-      .evaluateAll((all) => all.forEach((one) => one.click()));
+    await card(w, T.fund.title).locator("details:not([open])")
+      .evaluateAll((all) => all.forEach((d) => (d.open = true)));
   }
 }

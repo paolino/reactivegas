@@ -18,19 +18,20 @@ async (page, T) => {
     return p;
   };
   const card = (p, title) => p.locator("section").filter({ has: p.getByRole("heading", { name: title, exact: true }) });
+  const idle = (p) => p.locator(".busy").waitFor({ state: "detached" });
   const press = async (p, title, name) => {
     await card(p, title).getByRole("button", { name, exact: true }).click();
-    await p.locator(".busy").waitFor({ state: "detached" });
+    await idle(p);
   };
   const again = async (p) => {
     await p.reload();
-    await p.locator(".busy").waitFor({ state: "detached" });
+    await idle(p);
   };
   const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
   const mine = T.identity.title, first = T.join.already;
   // what is needed rarely is folded away
   const unfold = (p, title = mine) =>
-    card(p, title).locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+    card(p, title).locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   const said = (p, text) => p.getByRole("status").getByText(text).waitFor();
   const refused = (p, text) => p.getByRole("alert").getByText(text).waitFor();
   const check = (ok, what) => {

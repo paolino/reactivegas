@@ -30,7 +30,7 @@ async (page, there, allow, people, T) => {
   const given = (name, buffer) => ({ name, mimeType: "application/json", buffer });
   // what restores or restarts is closed on the first screen
   const unfold = (w, title) =>
-    card(w, title).locator("details:not([open]) > summary").evaluateAll((all) => all.forEach((one) => one.click()));
+    card(w, title).locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   const start = async (w, bytes) => {
     await unfold(w, T.moved.startTitle);
     await w.p.locator("input[name=group-file]").setInputFiles(given("group.json", bytes));
