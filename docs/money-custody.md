@@ -23,7 +23,8 @@ The complete supported event surface is:
 - `Withdraw user amount`: requires an admin signer, a member user, distinct
   keys, sufficient user balance under the ordered first-match lookup, and a
   non-negative `comune` balance; it subtracts the amount from both accounts.
-  The Lean guard permits zero and negative withdrawal amounts.
+  The library puts no guard on the sign of the amount. The Lean model and the
+  released program refuse a deposit or a withdrawal that is not above zero.
 - `TransferCassa from amount`: requires distinct admin source and signer keys
   and a positive amount. It does not impose a source-affordability guard and
   preserves `conti`.
