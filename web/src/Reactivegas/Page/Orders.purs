@@ -131,7 +131,9 @@ beforeAccepting c p member pledged = case buyOf c.view p.purchase of
   Just b | isJust b.offer, costOf b member /= pledged -> [ note (apart c { member, cost: costOf b member, pledged }) ]
   _ -> []
 
--- | Whose order the producer is not asked for, beside the button that pays.
+-- | Whose order the producer is not asked for, and whose own pledge is less than
+-- | their order, beside the button that pays. What another pledged beyond their
+-- | order does not cover it.
 beforePaying :: forall m. Card -> Purchase -> Array (Html m)
 beforePaying c p = case buyOf c.view p.purchase of
   Just b | isJust b.offer ->
