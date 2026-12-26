@@ -78,6 +78,14 @@ server's file.
 The server answers only members, but whoever runs it has the file, which is why
 the table speaks of the file.
 
+What is not claimed:
+
+- Who may write is not covered by the two locks. Signatures are Ed25519, which a
+  large quantum computer would forge: who has one can sign as any member from
+  then on.
+- Whoever keeps the file now and later breaks both X25519 and ML-KEM-768 reads
+  everything in it.
+
 One thing is told to whoever asks. A refused sign-in says why, so that a person
 is not left to guess: that the server has no history of the identifier that
 asked (`notHere`), or that the key used is one of the last sixteen the
@@ -91,6 +99,13 @@ shown to. That a key was had before is told only to whoever holds it.
 A new group has a key. It is kept in the history itself, locked once for each
 member, and each member's page or command opens its own copy with the member's
 key. There is no other password, and nothing more to back up.
+
+Each copy is behind two locks: X25519, which a large quantum computer would
+break, and ML-KEM-768, the [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)
+standard made to withstand one. It opens only with both, so breaking one of them
+alone reads nothing. Both secrets come from the member's one secret, and the
+public half of the second is written in the member's identity, and again each
+time its key is replaced.
 
 ```mermaid
 sequenceDiagram
@@ -131,7 +146,7 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/06e41fafc39d16c7826594a8622bd9242649d73a/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/9f5c78c67d63492b97144d01a66508458c5fb975/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
