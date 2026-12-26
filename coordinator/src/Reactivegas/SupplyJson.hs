@@ -22,6 +22,7 @@ module Reactivegas.SupplyJson (
     goodsOf,
     linesOf,
     parseOffered,
+    readOffered,
     Offered (..),
     supplyRefusalName,
     largestName,
@@ -31,7 +32,7 @@ module Reactivegas.SupplyJson (
 ) where
 
 import Control.Monad (unless, when)
-import Data.Aeson (Object, ToJSON (toJSON), Value (Object, String), encode, object, withObject, (.:), (.:?), (.=))
+import Data.Aeson (Object, ToJSON (toJSON), Value (Object, String), eitherDecodeStrict, encode, object, withObject, (.:), (.:?), (.=))
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (Pair, Parser, parseEither)
@@ -41,6 +42,7 @@ import Data.Functor (($>))
 import Data.Int (Int64)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding (encodeUtf8)
 import Reactivegas.Buying (Event (..))
 import Reactivegas.Json
 import Reactivegas.Supply hiding (Event (..))
@@ -375,6 +377,15 @@ parseOffered = parseEither . withObject "offer" $ \o -> do
         <$> text o "note"
         <*> (o .: "terms" >>= parseTerms)
         <*> goodsOf o
+
+{- | An offer as somebody or a program wrote it: what lies from the first @{@
+to the last @}@, whatever stands before and after.
+-}
+readOffered :: Text -> Either String Offered
+readOffered written = do
+    let inside = T.dropWhileEnd (/= '}') (T.dropWhile (/= '{') written)
+    when (T.null inside) $ Left "there is no { and }"
+    eitherDecodeStrict (encodeUtf8 inside) >>= parseOffered
 
 -- --------------------------------------------------------
 -- The state

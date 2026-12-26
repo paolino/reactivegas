@@ -75,9 +75,9 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showAmount
     wrong NotCounted{by, at, why} =
-        (if by == reader then "You" else name by) <> ", " <> ago (max 0 (now - at)) <> " ago: " <> said
+        (if by == reader then "You" else name by) <> ", " <> ago (max 0 (now - at)) <> " ago: " <> because
       where
-        said
+        because
             | by == reader, why == Reading.SawOther = "you saw other accounts"
             | otherwise = reason why
     negative

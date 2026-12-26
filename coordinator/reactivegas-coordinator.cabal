@@ -74,6 +74,7 @@ test-suite money
     MoneySpec
     MovementsSpec
     Reactivegas.Amount
+    Reactivegas.Listing
     Reactivegas.Report
     ReaderSpec
     ReadingSpec
@@ -175,6 +176,7 @@ executable reactivegas
     Paths_reactivegas_coordinator
     Reactivegas.Amount
     Reactivegas.Backup
+    Reactivegas.Called
     Reactivegas.Client
     Reactivegas.Copies
     Reactivegas.Founders

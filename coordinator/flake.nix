@@ -120,6 +120,15 @@
           journey
           ;
         page-units = page.units;
+        # every command line the guides show is one the program reads
+        usage-commands =
+          pkgs.runCommand "reactivegas-usage-commands"
+            { nativeBuildInputs = [ project.program ]; }
+            ''
+              bash ${../scripts/check-usage-commands} --self-test
+              bash ${../scripts/check-usage-commands} ${../docs}
+              touch $out
+            '';
         same-rules = import ./nix/same-rules.nix {
           inherit pkgs rules;
           native = project.rules;

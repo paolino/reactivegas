@@ -414,6 +414,23 @@ Anna nomina Bruno responsabile. Finché è l'unica responsabile, è fatto subito
 $ reactivegas --home anna group make-admin bruno
 ```
 
+### Come si chiamano
+
+Un membro dice una volta come si chiama, a tutto il gruppo, e un responsabile
+dice come si chiama il gruppo:
+
+```console
+$ reactivegas --home bruno name me Bruno
+$ reactivegas --home anna name group "Il coro"
+```
+
+Ogni elenco mostra un membro con il nome che gli hai dato tu con `name`;
+altrimenti con quello che ha detto; altrimenti con le prime lettere del suo
+identificativo. Due membri che dicono lo stesso nome, e uno che dice «io» o
+«tu», compaiono con quelle lettere subito dopo. Dove un comando chiede un membro
+va bene anche il nome che ha detto, se lo ha detto uno solo: se sono in due, il
+comando li elenca e scrivi uno dei due nomi che mostra.
+
 ### Il denaro entra
 
 Un responsabile registra i contanti che un membro gli dà. Vanno sul conto del
@@ -437,7 +454,8 @@ $ reactivegas --home bruno money deposit anna 30
 
 Un acquisto è da un solo produttore, e quel produttore deve essere
 nell'elenco del gruppo. L'elenco lo decidono tutti i membri, responsabili o no,
-con un voto a testa: più della metà dei membri attivi. Anna propone il mulino, e
+con un voto a testa: più della metà dei membri attivi; la votazione finisce
+senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
 questo vale come il suo sì; con quello di Bruno sono due su tre:
 
 ```console
@@ -616,6 +634,11 @@ centesimi di punto percentuale, quindi 400 è il 4%. Una `measure` è `piece`
 (pezzi), `gram` (grammi) o `millilitre` (millilitri), e `box` è quanto il
 produttore mette in una confezione. Tra i `terms` si possono dare
 `minBoxes`, `minAmount`, `transport` e `freeFrom`, somme in centesimi.
+
+Il file può essere quello che ha risposto un'intelligenza artificiale: quello che
+sta prima della prima `{` e dopo l'ultima `}` non conta, e parole attorno o
+righe di apici inversi non danno fastidio. Un'offerta con l'ultimo giorno passato
+si prende lo stesso, e viene detto che è passata.
 
 Ogni membro può controllare un file, senza firmare niente, e dare l'offerta al
 gruppo. Dopo non cambia più: prezzi nuovi sono un'offerta nuova, con un altro

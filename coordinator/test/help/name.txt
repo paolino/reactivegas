@@ -1,16 +1,18 @@
 Usage: reactivegas name MEMBER NAME
 
-Give a member a name that only you see
+Say what you are called, or name somebody for yourself
 
 Available settings:
   Show this help text
   switch: -h|--help
 
-  The member's identifier, or its first letters
+  me or group, said to everybody; else a member's identifier or its first letters, named for you alone
   argument: MEMBER
 
-  The name to use from now on
+  The name to use from now on; only an admin names the group
   argument: NAME
 
 Examples:
+  reactivegas name me Bruno
+  reactivegas name group "The choir"
   reactivegas name FIQoTLVdsj bruno

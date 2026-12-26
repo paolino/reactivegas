@@ -211,10 +211,10 @@ optionsParser =
                 , command "request" "Ask for a purchase, and join what others ask" $
                     InRequest <$> requestParser
                 , command "say" "Tell the group what you think" sayParser
-                , command "name" "Give a member a name that only you see" $
+                , command "name" "Say what you are called, or name somebody for yourself" $
                     Name
-                        <$> text "MEMBER" "The member's identifier, or its first letters"
-                        <*> text "NAME" "The name to use from now on"
+                        <$> text "MEMBER" "me or group, said to everybody; else a member's identifier or its first letters, named for you alone"
+                        <*> text "NAME" "The name to use from now on; only an admin names the group"
                 , command "whoami" "Show your identifier in the group you work in" $
                     pure WhoAmI
                 , command "new-key" "Replace your keys in every group, say after losing a device" $
@@ -647,7 +647,7 @@ named name meta description =
     setting [help description, reader written, option, long name, metavar meta]
 
 member, purchase :: Parser Text
-member = text "MEMBER" "A name you gave, or the first letters of an identifier"
+member = text "MEMBER" "A name you gave or one they said, or the first letters of an identifier"
 purchase = text "PURCHASE" "The purchase's name"
 
 amount :: Parser Integer

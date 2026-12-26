@@ -157,6 +157,8 @@ examples =
     , (["share", "ask"], ["2"])
     , (["share", "vote"], ["2", "yes"])
     , (["share", "pay"], ["2"])
+    , (["name"], ["me", "Bruno"])
+    , (["name"], ["group", "\"The choir\""])
     , (["name"], ["FIQoTLVdsj", "bruno"])
     , (["whoami"], [])
     , (["new-key"], [])

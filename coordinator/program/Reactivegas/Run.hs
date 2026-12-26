@@ -21,9 +21,11 @@ import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
 import Control.Monad (forM, guard, unless, void, when, (>=>))
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (decode, eitherDecodeFileStrict, encode, object, (.=))
+import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
+import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
+import Data.Char (isControl)
 import Data.Either (rights)
 import Data.Foldable (foldl', for_)
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
@@ -33,12 +35,13 @@ import Data.Map.Strict qualified as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding (decodeUtf8')
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
 import Data.Time.Calendar (showGregorian)
 import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
-import Data.Time.LocalTime (ZonedTime (zonedTimeToLocalTime), localDay, utcToLocalZonedTime)
+import Data.Time.LocalTime (ZonedTime (zonedTimeToLocalTime), getZonedTime, localDay, utcToLocalZonedTime)
 import KelGroups.Address (Address, addressText)
 import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (copyGroup))
@@ -62,6 +65,7 @@ import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Backup (backup)
 import Reactivegas.Buying qualified as Buying
+import Reactivegas.Called (alike, learned)
 import Reactivegas.Changes (changesOf)
 import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
@@ -114,7 +118,7 @@ import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
 import Reactivegas.Supply qualified as Supply
-import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, parseOffered, supplyRefusalName)
+import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, largestName, readOffered, supplyRefusalName)
 import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
@@ -147,6 +151,10 @@ run (Options folder' command) = do
         Joining at (Just gid) introduce -> askToJoin folder at gid introduce
         WhoAmI -> known folder >>= chosen >>= T.putStrLn . identity . held
         NewKey -> known folder >>= changeKeys folder
+        -- what one is called, and the group, are said to everybody; a name for
+        -- somebody else is one's own
+        Name "me" name -> known folder >>= current >>= \(_, a) -> sayName a Supply.CallMe name (\n -> "You are now called " <> n <> " in this group, by everybody who did not give you a name of their own.")
+        Name "group" name -> known folder >>= current >>= \(_, a) -> sayName a Supply.CallGroup name (\n -> "The group is now called " <> n <> ", for everybody who did not give it a name of their own.")
         Name who name -> nameSomebody folder who name
         InIdentity c -> inIdentity folder c
         InGroup c -> known folder >>= \h -> inGroup folder h c
@@ -1143,7 +1151,60 @@ notAnIdentifier name =
         stop (name <> " looks like an identifier: give a name that is something else.")
 
 somebody :: Home -> Seen -> Text -> IO Text
-somebody h seen = resolve h (Group.members (groupRoster (latest seen)))
+somebody h seen = meant h seen (Group.members (groupRoster (latest seen)))
+
+-- | These names, with those the group says of its members and of itself.
+learnedIn :: Seen -> Map Text Text -> Map Text Text
+learnedIn seen =
+    learned
+        (gid seen)
+        (Supply.memberNames said)
+        (Supply.groupName said)
+        (Group.members (groupRoster (latest seen)))
+  where
+    said = Reading.supply (within seen)
+
+-- | What is shown of a group, and typed about it, goes by these names.
+heard :: Seen -> Home -> Home
+heard seen h = h{names = learnedIn seen (names h)}
+
+{- | Who is meant, among these: by a name this person reads, by one a single
+member said, or by the first letters of an identifier.
+-}
+meant :: Home -> Seen -> [Text] -> Text -> IO Text
+meant h seen candidates who
+    | isIdentifier who || read' = resolve with candidates who
+    | [i] <- sayers = pure i
+    | _ : _ : _ <- sayers =
+        stop $
+            (if length sayers == 2 then "Two" else T.pack (show (length sayers)))
+                <> " members here are called "
+                <> who
+                <> ": "
+                <> T.intercalate ", " [Listing.quoted (called with i) <> " (" <> T.take 10 i <> ")" | i <- sayers]
+                <> ". Write one of these names, or the first letters of an identifier."
+    | otherwise = resolve with candidates who
+  where
+    with = heard seen h
+    read' = any (\i -> Map.lookup i (names with) == Just who) candidates
+    sayers =
+        [ i
+        | (i, name) <- Supply.memberNames (Reading.supply (within seen))
+        , alike name == alike who
+        , i `elem` candidates
+        ]
+
+{- | Say what one is called, or what the group is, to the whole group. A name
+is one short line.
+-}
+sayName :: Actor -> (Text -> Supply.Event) -> Text -> (Text -> Text) -> IO ()
+sayName a event written done = do
+    let name = T.strip written
+    when (T.length name > largestName || T.any isControl name) $
+        stop ("A name is one line of at most " <> T.pack (show largestName) <> " letters.")
+    unless (T.null name) $ notAnIdentifier name
+    _ <- supplied a (const (pure (event name)))
+    T.putStrLn (done name)
 
 nameSomebody :: FilePath -> Text -> Text -> IO ()
 nameSomebody folder who name = do
@@ -1169,17 +1230,22 @@ inGroup folder h = \case
     Show' asJson -> do
         (_, a) <- current h
         seen <- see a
+        -- kept, as the page keeps them, for what is listed without reading
+        unless (learnedIn seen (names h) == names h) . void $
+            keep folder $
+                \k -> k{names = learnedIn seen (names k)}
+        let with = heard seen h
         if asJson
             then TL.putStrLn (encodeToLazyText (asValue seen))
             else do
-                T.putStrLn ("Group " <> gid seen <> "\n")
+                T.putStrLn ("Group " <> gid seen <> maybe "" (\n -> " (" <> n <> ")") (Map.lookup (groupKey (gid seen)) (names with)) <> "\n")
                 for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
                 for_ (Reading.comesFrom (within seen)) $ \who ->
-                    T.putStrLn ("What you see here comes from " <> called h who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
+                    T.putStrLn ("What you see here comes from " <> called with who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
                 let self = identity (held (me a))
                     mine = changesOf self (latest seen) (walk (within seen))
                 mapM_ T.putStrLn $
-                    report self (called h) mine (isJust (moved seen)) (within seen)
+                    report self (called with) mine (isJust (moved seen)) (within seen)
     List' -> listGroups folder h
     GoOn -> do
         (_, a) <- current h
@@ -1319,9 +1385,9 @@ inGroup folder h = \case
             [] -> pure ()
             some -> do
                 T.putStrLn "Open proposals:"
-                mapM_ (T.putStrLn . ("  " <>) . line a) some
-    line a p =
-        T.take 10 (Group.proposalId p) <> "  " <> describe (identity (held (me a))) (called h) (Group.mutation p)
+                mapM_ (T.putStrLn . ("  " <>) . line a (heard seen h)) some
+    line a with p =
+        T.take 10 (Group.proposalId p) <> "  " <> describe (identity (held (me a))) (called with) (Group.mutation p)
     asValue seen =
         object
             [ "group" .= gid seen
@@ -1683,7 +1749,7 @@ add folder h a who yes = do
             | otherwise -> do
                 -- Somebody not in the group yet: only their whole identifier
                 -- names them
-                let people = Map.filterWithKey (\k _ -> not ("group " `T.isPrefixOf` k)) (names h)
+                let people = Map.filterWithKey (\k _ -> isIdentifier k) (names h)
                     i = case Map.keys (Map.filter (== who) people) of
                         [one] | not (isIdentifier who) -> one
                         _ -> who
@@ -1740,7 +1806,7 @@ buyerOnly a h seen p u =
                 stop
                     ( (if u == identity (held (me a)) then "Your pledge" else "This pledge")
                         <> " is accepted: only "
-                        <> called h (referente c)
+                        <> called (heard seen h) (referente c)
                         <> " can change it."
                     )
         _ -> pure ()
@@ -1755,7 +1821,7 @@ stillOpen a h seen p =
             stop $
                 notOpen
                     (identity (held (me a)))
-                    (called h)
+                    (called (heard seen h))
                     p
                     (Movements.outcome o == Movements.Paid)
                     (Movements.overBy o)
@@ -1812,17 +1878,18 @@ moneyHistory h a whose = do
                     <> [Movements.account l | m <- Movements.movements past, l <- Movements.entries m, Movements.account l /= commonFundKey]
     k <- case whose of
         Own -> pure own
-        Of who -> resolve h ever who
+        Of who -> meant h seen ever who
         Fund -> pure commonFundKey
     days <- daysOf (map Movements.movedAt (Movements.movements past))
     let total = euros (balance k (Money.accounts (money seen)))
+        with = heard seen h
         (heading, nothing) = case whose of
             Fund -> ("The common fund: " <> total, "Nothing has moved the common fund yet.")
             _
                 | k == own -> ("Your account: " <> total, "Nothing has moved your account yet.")
-                | otherwise -> ("The account of " <> called h k <> ": " <> total, "Nothing has moved the account of " <> called h k <> " yet.")
+                | otherwise -> ("The account of " <> called with k <> ": " <> total, "Nothing has moved the account of " <> called with k <> " yet.")
     T.putStrLn (heading <> "\n")
-    case accountHistory own (called h) days k past of
+    case accountHistory own (called with) days k past of
         [] -> T.putStrLn nothing
         rows -> mapM_ T.putStrLn rows
 
@@ -1864,8 +1931,8 @@ inPurchase h a = \case
                 T.putStrLn ("Your order for " <> p <> ": " <> Listing.lineWords taken ls <> ", " <> euros cost <> ".")
                 T.putStrLn $
                     if null pledged
-                        then "Pledge it with: reactivegas purchase pledge " <> p <> " " <> euros cost
-                        else "Your pledge is not changed by it: reactivegas purchase change " <> p <> " " <> euros cost
+                        then "Pledge it with: reactivegas purchase pledge " <> Listing.quoted p <> " " <> euros cost
+                        else "Your pledge is not changed by it: reactivegas purchase change " <> Listing.quoted p <> " " <> euros cost
             _ -> pure ()
     Orders p -> do
         seen <- see a
@@ -1929,7 +1996,7 @@ inPurchase h a = \case
         seen <- see a
         let past = Movements.history (within seen)
         days <- daysOf (map Movements.overAt (Movements.over past))
-        case purchaseHistory own (called h) days past of
+        case purchaseHistory own (called (heard seen h)) days past of
             [] -> T.putStrLn "No purchase is over yet."
             rows -> mapM_ T.putStrLn rows
   where
@@ -1958,7 +2025,7 @@ listing :: Home -> Actor -> Seen -> Listing.Reading
 listing h a seen =
     Listing.Reading
         (identity (held (me a)))
-        (called h)
+        (called (heard seen h))
         (viewOf (latest seen))
         (Reading.supply (within seen))
 
@@ -2037,7 +2104,7 @@ inRequest h a = \case
         _ <- supplied a $ \seen -> do
             ls <- linesFor offer (Reading.supply (within seen)) quantities
             pure (Supply.AskFor n producer offer words' (Supply.Wish "" ls))
-        T.putStrLn ("Your request " <> n <> " is made. Others join it with: reactivegas request join " <> n <> " TEXT")
+        T.putStrLn ("Your request " <> n <> " is made. Others join it with: reactivegas request join " <> Listing.quoted n <> " TEXT")
     JoinRequest n words' quantities -> do
         _ <- supplied a $ \seen -> do
             let supply = Reading.supply (within seen)
@@ -2058,11 +2125,15 @@ inOffer h a = \case
         seen <- see a
         case Supply.offerNamed n (Reading.supply (within seen)) of
             Nothing -> stop (refusedBy Supply.NoSuchOffer (Just "reactivegas offer list"))
-            Just o -> mapM_ T.putStrLn (Listing.offerShown (listing h a seen) o)
+            Just o -> do
+                day <- today
+                mapM_ T.putStrLn (Listing.offerShown (listing h a seen) day o)
     Options.AddOffer n producer path -> do
         Offered from until' note terms goods <- offeredIn path
         _ <- supplied a (const (pure (Supply.AddOffer n producer from until' note terms goods)))
-        T.putStrLn ("The offer " <> n <> " is added. Open a purchase by it with: reactivegas purchase open PURCHASE --from " <> producer <> " --by " <> n)
+        day <- today
+        mapM_ T.putStrLn (Listing.daysOver day until')
+        T.putStrLn ("The offer " <> n <> " is added. Open a purchase by it with: reactivegas purchase open PURCHASE --from " <> Listing.quoted producer <> " --by " <> Listing.quoted n)
     CheckOffer path -> checkOffer path
 
 -- | The offer written in a file, which the rules would take.
@@ -2070,13 +2141,13 @@ offeredIn :: FilePath -> IO Offered
 offeredIn path = do
     there <- doesFileExist path
     unless there $ stop ("There is no file " <> T.pack path <> ".")
-    offered <-
-        eitherDecodeFileStrict path
-            >>= either (stop . unread) pure . (>>= parseOffered)
+    written <- B.readFile path
+    offered <- either (stop . unread) pure (either (Left . show) readOffered (decodeUtf8' written))
     case Listing.offeredWrong offered of
         [] -> pure offered
         wrong -> do
-            mapM_ T.putStrLn (Listing.offeredShown offered)
+            day <- today
+            mapM_ T.putStrLn (Listing.offeredShown day offered)
             stop (T.intercalate "\n" ("It cannot be added:" : map ("  " <>) wrong))
   where
     unread e = "This is not an offer as this program reads it: " <> T.pack e
@@ -2084,8 +2155,13 @@ offeredIn path = do
 checkOffer :: FilePath -> IO ()
 checkOffer path = do
     offered <- offeredIn path
-    mapM_ T.putStrLn (Listing.offeredShown offered)
-    T.putStrLn ("Nothing was signed. Add it with: reactivegas offer add NAME --from PRODUCER " <> T.pack path)
+    day <- today
+    mapM_ T.putStrLn (Listing.offeredShown day offered)
+    T.putStrLn ("Nothing was signed. Add it with: reactivegas offer add NAME --from PRODUCER " <> Listing.quoted (T.pack path))
+
+-- | The day it is where the person is, as an offer writes its days.
+today :: IO Text
+today = T.pack . showGregorian . localDay . zonedTimeToLocalTime <$> getZonedTime
 
 saying :: Actor -> Supply.About -> Text -> IO ()
 saying a about words' = do
