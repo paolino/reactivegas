@@ -713,9 +713,9 @@ changeKeys folder h0 = do
             <> case others of
                 [] -> ""
                 _ ->
-                    " Your other identity there, "
+                    (if length others > 1 then " Your other identities there, " else " Your other identity there, ")
                         <> T.intercalate " and " others
-                        <> ", got its new key."
+                        <> (if length others > 1 then ", got their new key." else ", got its new key.")
                         <> if elsewhere
                             then " If it was not you who replaced the old one, whoever did holds that identity: tell an admin of the group."
                             else ""

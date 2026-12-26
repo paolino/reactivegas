@@ -519,6 +519,7 @@ it =
       , notReplacedOne: \group identity why -> "Nel gruppo " <> group <> " non è stato possibile sostituire la chiave della tua identità " <> identity <> ": " <> why
       , oldKeyStays: \group identity -> "Nel gruppo " <> group <> " non è stato possibile sostituire la chiave della tua identità " <> identity <> ": è stata sostituita su un altro computer o browser, e qui c'è solo quella vecchia."
       , newBeside: \others -> "L'altra tua identità in quel gruppo, " <> others <> ", ha la chiave nuova."
+      , newBesides: \others -> "Le altre tue identità in quel gruppo, " <> others <> ", hanno la chiave nuova."
       , tellAdmin: "Se la vecchia non l'hai sostituita tu, quell'identità è in mano a chi l'ha fatto: avvisa un responsabile del gruppo."
       , keepsOld: \server -> "La tua identità su " <> server <> " ha ancora la chiave vecchia: sostituiscila anche lì."
       , pressAgain: "Premi di nuovo quando sarà possibile."

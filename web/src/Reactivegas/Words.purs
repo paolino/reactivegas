@@ -543,6 +543,7 @@ type Words =
       , notReplacedOne :: String -> String -> String -> String
       , oldKeyStays :: String -> String -> String
       , newBeside :: String -> String
+      , newBesides :: String -> String
       , tellAdmin :: String
       , olderKept :: String -> String
       , keepsOld :: String -> String

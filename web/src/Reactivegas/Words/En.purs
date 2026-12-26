@@ -519,6 +519,7 @@ en =
       , notReplacedOne: \group identity why -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: " <> why
       , oldKeyStays: \group identity -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: it was replaced on another computer or browser, and only the old key is kept here."
       , newBeside: \others -> "Your other identity there, " <> others <> ", got its new key."
+      , newBesides: \others -> "Your other identities there, " <> others <> ", got their new key."
       , tellAdmin: "If it was not you who replaced the old one, whoever did holds that identity: tell an admin of the group."
       , keepsOld: \server -> "Your identity on " <> server <> " keeps the old key: replace it there too."
       , pressAgain: "Press again when that can be done."

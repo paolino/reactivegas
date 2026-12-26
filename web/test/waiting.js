@@ -239,6 +239,7 @@ async (page, flood, people, T) => {
   // was added: the other one holds the old key beside an identity that waits
   const lea = await person("lea");
   const leasPhone = await restore("lea's phone", await save(lea));
+  const early_lea = await save(lea);
   const lists = /\/lists($|\/)/;
   const cut = (route) => route.abort();
   await lea.p.route(lists, cut);
@@ -248,7 +249,6 @@ async (page, flood, people, T) => {
   await again(leasPhone);
   await leasPhone.p.route(lists, cut);
   await lea.p.unroute(lists, cut);
-  await again(lea);
   await card(leasPhone, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await press(leasPhone, T.identity.title, T.identity.replace);
   await said(leasPhone, T.done.keyReplaced);
@@ -260,6 +260,13 @@ async (page, flood, people, T) => {
     await press(lea, T.moved.untakenTitle, T.group.another);
     check((await card(lea, T.groups.title).getByText(T.groups.notMember).count()) === 0, "listed as not a member");
   });
+  // A third device asks too and is added: two will get the new key
+  const leasTablet = await restore("lea's tablet", early_lea, (w) => w.p.route(lists, cut));
+  const tablets = await ask(leasTablet, link);
+  await add(anna, tablets, T.adding.noIntroduction);
+  await leasTablet.p.unroute(lists, cut);
+  await again(leasTablet);
+  await again(lea);
   await must("a new key is said to be everywhere when the member's was not replaced", async () => {
     await again(lea);
     if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.group.another);
@@ -279,12 +286,15 @@ async (page, flood, people, T) => {
     const alert = lea.p.getByRole("alert");
     await alert.waitFor({ timeout: 3000 });
     const shown = await alert.innerText();
-    for (const [what, id] of [["the one that keeps the old key", leasPhone.id], ["the one that got the new key", lea.id]])
+    for (const [what, id] of [["the one that keeps the old key", leasPhone.id], ["one that got the new key", lea.id],
+      ["the other that got the new key", leasTablet.id]])
       check(shown.includes(id.slice(0, 10)), what + " is not named: " + shown);
+    check(/your other identities there|le altre tue identità/i.test(shown), "two are spoken of as one: " + shown);
     check(!shown.includes(T.problem.pressAgain), "it is to be tried again");
   });
   forget("lea: ");
   forget("lea's phone: ");
+  forget("lea's tablet: ");
 
   await flood(anna.id);
 

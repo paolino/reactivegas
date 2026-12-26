@@ -275,7 +275,7 @@ replaceKeys spare copy = do
           group = groupCalled names e.group
           identity = String.take 10 e.identity
           others = beside e
-          also = if Array.null others then "" else " " <> w.problem.newBeside (String.joinWith w.and others)
+          also = if Array.null others then "" else " " <> (if Array.length others > 1 then w.problem.newBesides else w.problem.newBeside) (String.joinWith w.and others)
         in
           if settled (Tuple e r) then w.problem.oldKeyStays group identity <> also <> " " <> w.problem.tellAdmin
           else if several e then w.problem.notReplacedOne group identity (refused w t) <> also

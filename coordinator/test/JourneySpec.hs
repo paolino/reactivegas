@@ -1571,6 +1571,36 @@ main = hspec $
             err `shouldSatisfy` (not . ("Run new-key again" `isInfixOf`))
             says w "bruno" ["group", "show"] group
 
+        it "speaks of two that got the new key as two" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            member w "bruno"
+            let file = folderOf w </> "bruno.file"
+                joining = ["join", "--server", address w, "--group", group]
+                unlisted who args = listless w $ \there -> movedTo w who there $ do
+                    (code, out, _) <- command w who (map (\a -> if a == address w then there else a) args)
+                    code `shouldBe` ExitSuccess
+                    pure out
+            done (typed w "bruno" "a b c" ["identity", "save", file]) "Your identity is in"
+            for_ ["phone", "tablet"] $ \there ->
+                done (typed w there "a b c" (["identity", "load", file] <> serverOf w)) "Your identity is here."
+            onComputer <- last . lines <$> unlisted "bruno" joining
+            onPhone <- last . lines <$> unlisted "phone" joining
+            onTablet <- last . lines <$> unlisted "tablet" joining
+            computer <- asker onComputer
+            phone <- asker onPhone
+            tablet <- asker onTablet
+            says w "anna" ["group", "add", onPhone, "--yes"] "is a member"
+            says w "anna" ["group", "add", onTablet, "--yes"] "is a member"
+            for_ ["phone", "tablet", "bruno"] $ \who -> command w who ["group", "list"]
+            _ <- unlisted "phone" ["new-key"]
+            says w "anna" ["group", "remove", phone] "approved"
+            says w "anna" ["group", "add", onComputer, "--yes"] "is a member"
+            (code, _, err) <- command w "bruno" ["new-key"]
+            code `shouldBe` ExitFailure 1
+            for_ ["Your other identities there, ", computer, tablet, ", got their new key"] $ \said ->
+                err `shouldSatisfy` (said `isInfixOf`)
+
         it "takes the identity the server knows from a file that holds one never sent" $ withServer $ \w -> do
             _ <- start w "anna" []
             group <- groupOf w "anna"
