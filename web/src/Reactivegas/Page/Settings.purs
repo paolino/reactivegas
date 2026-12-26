@@ -321,7 +321,7 @@ questions st form =
 
 -- | The questions for a group about to be started.
 startFields :: forall m. State -> Array (Html m)
-startFields st = questions st start
+startFields st = questions st start <> [ note st.words.settings.advice ]
 
 -- | What stands below the button that starts it.
 startTime :: forall m. State -> Html m

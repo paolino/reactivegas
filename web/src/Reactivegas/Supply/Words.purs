@@ -66,7 +66,18 @@ type Words =
   , forAi :: String
   , paste :: String
   , readPaste :: String
-  , notRead :: String -> String
+  , notRead :: String
+  , cut :: String
+  , goodTaxIn :: String
+  , withTax :: String
+  , withoutTax :: String
+  , byHandTerms :: String
+  , offerFrom :: String
+  , offerUntil :: String
+  , offerTransport :: String
+  , offerFree :: String
+  , offerLeast :: String
+  , offerBoxes :: String
   , byHand :: String
   , goodTitle :: String
   , goodPrice :: String
@@ -131,6 +142,16 @@ type Words =
   , orderOnly :: String
   , otherAmount :: String
   , wanted :: String
+  , beingVoted :: String
+  , waitsVote :: String
+  , voteGone :: String
+  , ended ::
+      { listed :: String -> String -> String -> String
+      , refused :: String -> String -> String -> String
+      , removed :: String -> String -> String -> String
+      , kept :: String -> String -> String -> String
+      }
+  , writeAll :: String
   , oldOffer :: String
   , ofBox :: String -> String
   , against ::
@@ -221,7 +242,7 @@ en =
   , askToList: "Propose to put it on the list"
   , voteToList: "The members vote: shall we buy from them?"
   , voteToRemove: "The members vote: shall we stop buying from them?"
-  , missing: \n -> if n == 1 then "One more yes decides it." else show n <> " more yes decide it."
+  , missing: \n -> if n == 1 then "One more yes decides it." else show n <> " more yes votes are needed."
   , toVote: \names -> "Still to vote: " <> names <> "."
   , yes: "Yes"
   , no: "No"
@@ -258,10 +279,21 @@ en =
   , forAi: "Give these instructions to an AI together with the producer's price list. Then paste its answer here."
   , paste: "The answer of the AI"
   , readPaste: "Read it"
-  , notRead: \why -> "This cannot be read as an offer: " <> why <> ". Tell the AI, and paste its new answer."
+  , notRead: "This cannot be read as an offer. Ask the AI to answer again as the instructions say, and paste its new answer."
+  , cut: "The answer is cut: copy all of it, down to the last }."
+  , goodTaxIn: "The price you wrote"
+  , withTax: "has the tax in it"
+  , withoutTax: "is without tax: add it"
+  , byHandTerms: "Days, delivery and least order"
+  , offerFrom: "Holds from"
+  , offerUntil: "Holds until"
+  , offerTransport: "Delivery, without tax"
+  , offerFree: "Free delivery from, without tax"
+  , offerLeast: "Least order, without tax"
+  , offerBoxes: "Least number of boxes"
   , byHand: "Write it by hand"
   , goodTitle: "What it is"
-  , goodPrice: "Price without tax"
+  , goodPrice: "Price"
   , goodPer: "The price is for"
   , piece: "one piece"
   , kilo: "a kilo"
@@ -321,6 +353,16 @@ en =
   , orderOnly: "Order without pledging"
   , otherAmount: "Pledge another amount"
   , wanted: "What was asked for"
+  , beingVoted: "being voted"
+  , waitsVote: "The members are voting on the producer: a purchase can be opened once it is on the list."
+  , voteGone: "That vote is over: nothing was signed."
+  , ended:
+      { listed: \p yes no -> p <> " is on the list. Yes: " <> yes <> ", no: " <> no <> "."
+      , refused: \p yes no -> p <> " is not on the list: the group said no. Yes: " <> yes <> ", no: " <> no <> "."
+      , removed: \p yes no -> p <> " is off the list. Yes: " <> yes <> ", no: " <> no <> "."
+      , kept: \p yes no -> p <> " stays on the list. Yes: " <> yes <> ", no: " <> no <> "."
+      }
+  , writeAll: "Write to everybody"
   , oldOffer: "its days are over"
   , ofBox: \part -> part <> " of a box"
   , against:
@@ -446,10 +488,21 @@ it =
   , forAi: "Dai queste istruzioni a un'intelligenza artificiale insieme al listino del produttore. Poi incolla qui la risposta."
   , paste: "La risposta dell'intelligenza artificiale"
   , readPaste: "Leggila"
-  , notRead: \why -> "Non si riesce a leggerla come un'offerta: " <> why <> ". Dillo all'intelligenza artificiale e incolla la nuova risposta."
+  , notRead: "Non si riesce a leggerla come un'offerta. Chiedi all'intelligenza artificiale di rispondere di nuovo come dicono le istruzioni, e incolla la nuova risposta."
+  , cut: "La risposta è tagliata a metà: copiala tutta, fino all'ultima }."
+  , goodTaxIn: "Il prezzo che hai scritto"
+  , withTax: "ha già l'IVA dentro"
+  , withoutTax: "è senza IVA: va aggiunta"
+  , byHandTerms: "Giorni, trasporto e ordine minimo"
+  , offerFrom: "Vale dal"
+  , offerUntil: "Vale fino al"
+  , offerTransport: "Trasporto, senza IVA"
+  , offerFree: "Trasporto gratis da, senza IVA"
+  , offerLeast: "Ordine minimo, senza IVA"
+  , offerBoxes: "Numero minimo di cartoni"
   , byHand: "Scrivila a mano"
   , goodTitle: "Che cos'è"
-  , goodPrice: "Prezzo senza IVA"
+  , goodPrice: "Prezzo"
   , goodPer: "Il prezzo è per"
   , piece: "un pezzo"
   , kilo: "un chilo"
@@ -509,6 +562,16 @@ it =
   , orderOnly: "Ordina senza impegnare"
   , otherAmount: "Impegna un'altra cifra"
   , wanted: "Cosa era stato chiesto"
+  , beingVoted: "si sta votando"
+  , waitsVote: "I membri stanno votando sul produttore: un acquisto si può aprire quando è nella lista."
+  , voteGone: "Quella votazione è finita: non hai firmato niente."
+  , ended:
+      { listed: \p yes no -> p <> " è nella lista. Sì: " <> yes <> ", no: " <> no <> "."
+      , refused: \p yes no -> p <> " non è nella lista: il gruppo ha detto no. Sì: " <> yes <> ", no: " <> no <> "."
+      , removed: \p yes no -> p <> " è uscito dalla lista. Sì: " <> yes <> ", no: " <> no <> "."
+      , kept: \p yes no -> p <> " resta nella lista. Sì: " <> yes <> ", no: " <> no <> "."
+      }
+  , writeAll: "Scrivi a tutti"
   , oldOffer: "i suoi giorni sono passati"
   , ofBox: \part -> part <> " di un cartone"
   , against:

@@ -219,7 +219,8 @@ type Words =
       , subject :: String -> String
       }
   , settings ::
-      { needs :: String
+      { advice :: String
+      , needs :: String
       , moreThanHalf :: String
       , twoThirds :: String
       , everyone :: String
@@ -502,19 +503,23 @@ type Words =
       , identityOld :: String
       , canVote :: String
       , paid :: String -> String
-      , pledgeAccepted :: String
-      , pledgeRefused :: String
-      , pledged :: String
-      , pledgeChanged :: String
+      -- what was pledged, and whose: one's own is said apart
+      , pledgeAccepted :: String -> String -> String
+      , yoursAccepted :: String -> String
+      , pledgeRefused :: String -> String -> String
+      , yoursRefused :: String -> String
+      , pledged :: String -> String
+      , pledgeChanged :: String -> String -> String
+      , yoursChanged :: String -> String
       , cancelled :: String
       , opened :: String
       , votedYes :: String
       , votedNo :: String
       , added :: String
       , proposed :: String
-      , deposited :: String
-      , withdrawn :: String
-      , collected :: String
+      , deposited :: String -> String -> String
+      , withdrawn :: String -> String -> String
+      , collected :: String -> String -> String
       , donated :: String
       , shared :: String
       , approved :: String

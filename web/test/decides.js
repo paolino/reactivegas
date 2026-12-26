@@ -23,7 +23,9 @@ async (page, past, cli, people, T, E) => {
     if (!ok) throw new Error(what);
   };
   const none = async (locator, what) => check((await locator.count()) === 0, what + " is there");
-  const has = (text, want) => check(text.includes(want), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
+  // the page writes the sign of the money after a sum, the program does not
+  const bare = (text) => text.replaceAll(" €", "");
+  const has = (text, want) => check(bare(text).includes(bare(want)), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
   // what a sentence says around the part that varies
   const around = (sentence) => sentence("§").split("§");
   const id = (w) => (typeof w === "string" ? w : w.id).slice(0, 10);

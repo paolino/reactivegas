@@ -63,12 +63,14 @@ data Step = Step
     , after :: Money
     , known :: Supply
     -- ^ What was known of producers and purchases before the step
+    , knownAfter :: Supply
+    -- ^ And after it
     , what :: What
     }
 
 between :: Integer -> Maybe Text -> Group -> Buying -> Buying -> What -> Step
 between at by group old new what =
-    Step{at, by, group, before = money old, after = money new, known = supply old, what}
+    Step{at, by, group, before = money old, after = money new, known = supply old, knownAfter = supply new, what}
 
 -- | The opening of a purchase is one for the money, whoever it is from.
 did' :: Text -> Buying.Event -> What

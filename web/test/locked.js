@@ -6,7 +6,7 @@
 async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const problems = [];
-  const { card, again, idle, press, said, person, create, join, close } = people(page.context().browser(), url, T, problems);
+  const { card, again, idle, press, said, person, create, join, close, somebody } = people(page.context().browser(), url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -41,11 +41,11 @@ async (page, people, T) => {
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("5");
   await press(anna, T.cash.title, T.cash.deposit);
-  await said(anna, T.done.deposited);
+  await said(anna, somebody((name) => T.done.deposited(T.amount(500))(name)));
   await again(bruno);
   await bruno.p.locator("input[name=pledge-strawberries]").fill("1");
   await press(bruno, "strawberries", T.purchase.pledge);
-  await said(bruno, T.done.pledged);
+  await said(bruno, T.done.pledged(T.amount(100)));
   await again(carla);
   check(!(await alone(carla)), "a newcomer is still told the accounts come from one person");
 

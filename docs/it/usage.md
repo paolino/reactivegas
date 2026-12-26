@@ -120,6 +120,8 @@ posti](#la-tua-identita-in-piu-posti).
    - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
      oppure **Altro** e un numero di giorni.
 
+   Se non sai: più della metà, 14 giorni e 3 giorni. Si può cambiare dopo.
+
    La pagina dice, sotto il pulsante, quanto tempo hanno poi i membri per approvare un'elezione (vedi
    [Quando qualcuno sparisce](#quando-qualcuno-sparisce)). Premi
    **Crea il gruppo**.
@@ -192,7 +194,10 @@ produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il s
 più della metà di quelli che contano; quando metà dice no, il voto è finito e la
 lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
 di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
-lista ha **Proponi di metterlo nella lista**.
+lista ha **Proponi di metterlo nella lista**. Mentre i membri votano, la riga del
+produttore dice che si sta votando. A chi dà l'ultimo voto la pagina dice che cosa è
+stato deciso, e sotto il produttore resta una frase su come è finita l'ultima
+votazione, con il numero dei sì e dei no.
 
 A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
 
@@ -218,7 +223,14 @@ un'offerta**:
   premi **Leggila**. Le stesse istruzioni sono una
   [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
   per gli assistenti che le accettano.
-- **Scrivila a mano**: un articolo alla volta, poi **Aggiungi**.
+- **Scrivila a mano**: un articolo alla volta, poi **Aggiungi**. Devi dire se il
+  prezzo scritto ha già l'IVA dentro o è senza; "4%" e "14,50 €" vanno bene. Il
+  modulo resta aperto per l'articolo dopo.
+
+I giorni in cui l'offerta vale, il trasporto e l'ordine minimo si possono scrivere
+sotto **Giorni, trasporto e ordine minimo**, comunque siano arrivati gli articoli.
+Di una risposta dell'intelligenza artificiale tagliata a metà la pagina dice che è
+tagliata: copiala tutta e incollala di nuovo.
 
 In tutti e due i casi la pagina mostra poi che cosa ha capito, con l'IVA già nei
 prezzi: confrontalo con il listino, perché l'offerta è firmata con il tuo nome.
@@ -259,8 +271,9 @@ sotto **Tocca a te**, con due pulsanti: uno porta l'impegno a quanto fa l'ordine
 restituisce quando non è ordinato niente; **Lascia** tiene la cifra com'è, per esempio
 perché dividi il trasporto, e allora si chiede anche l'ordine.
 
-Sotto un produttore, un'offerta o una richiesta, e nella **Bacheca** in **Gruppo**,
-chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide nulla.
+Sotto un produttore, un'offerta o una richiesta chiunque può premere **Di' qualcosa
+in proposito**, e nella **Bacheca** in **Gruppo** trova **Scrivi a
+tutti**. Ciò che è scritto resta lì con il suo nome, e non decide nulla.
 
 ### Far entrare le persone
 
@@ -307,6 +320,10 @@ Nessuno registra i propri contanti: quelli di un responsabile li registra un alt
 responsabile. Se sei l'unico, prima nomina responsabile un membro: in **Gruppo**,
 apri la sua riga sotto **Membri**, premi **Proponi come responsabile**, poi **Approva** sotto
 **Proposte**. Poi dai a quella persona i tuoi contanti.
+
+Il messaggio dopo un pulsante che riguarda il denaro dice quanto e di chi, perché non
+sia preso per la risposta a un altro. Un messaggio che dice che una cosa è fatta
+sparisce al pulsante dopo, o da solo dopo un po'.
 
 ### Chi legge il gruppo
 

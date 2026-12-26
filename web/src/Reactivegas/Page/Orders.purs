@@ -181,7 +181,7 @@ changedSince c p = uneven c.view p <#> \x ->
             else
               [ row
                   ( ( if not enough then []
-                      else [ strong st (settle x.cost _.done.pledgeChanged) (if x.cost == 0.0 then w.supply.giveBack (w.amount x.pledged) else w.supply.pledgeNow (w.amount x.cost)) ]
+                      else [ strong st (settle x.cost \w' -> if x.member == reader then w'.done.yoursChanged (w'.amount x.cost) else w'.done.pledgeChanged (w'.amount x.cost) (name x.member)) (if x.cost == 0.0 then w.supply.giveBack (w.amount x.pledged) else w.supply.pledgeNow (w.amount x.cost)) ]
                     )
                       -- some share the delivery out, or make up what is missing
                       <> [ button st (settle x.pledged _.supply.leftAsIs) (w.supply.leaveAt (w.amount x.pledged)) ]

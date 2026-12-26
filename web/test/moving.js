@@ -7,7 +7,7 @@
 // group there, and the words of the page.
 async (page, there, allow, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, join, close } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, join, close, somebody } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -53,7 +53,7 @@ async (page, there, allow, people, T) => {
     await admin.p.locator("select[name=cash-member]").selectOption(member.id);
     await admin.p.locator("input[name=cash]").fill(amount);
     await press(admin, T.cash.title, T.cash.deposit);
-    await said(admin, T.done.deposited);
+    await said(admin, somebody((name) => T.done.deposited(T.amount(Math.round(parseFloat(amount.replace(",", ".")) * 100)))(name)));
   };
   const owns = async (w, member, cents) => {
     const row = card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: member.id }) });

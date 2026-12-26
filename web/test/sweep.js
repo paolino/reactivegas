@@ -124,6 +124,7 @@ async (page, url, loader, T) => {
         if ((await choice.count()) && (await choice.locator("option").count()) > 1) await choice.selectOption({ index: 1 });
       }
       for (const per of await w.p.locator('select[name^="good-per "]:visible').all()) await per.selectOption({ index: 1 });
+      for (const in_ of await w.p.locator('select[name^="good-taxin "]:visible').all()) await in_.selectOption({ index: 1 });
       for (const text of await w.p.locator("main textarea:visible").all()) await text.fill("something");
       // how much of each thing; what a search would hide stays
       const filling = (name, held) =>

@@ -51,7 +51,7 @@ requestCard c r = card r.request
       ]
   , slot
       if not admin then []
-      else if not onList then [ note w.supply.needsListed ]
+      else if not onList then [ note if voted then w.supply.waitsVote else w.supply.needsListed ]
       else
         -- a request that names no offer leaves the choice to who opens it
         (if isNothing r.offer then offersOf c offerKey r.producer else [])
@@ -67,6 +67,7 @@ requestCard c r = card r.request
   lines = maybe [] _.lines mine
   stem = "wish " <> r.request
   onList = Array.any (\p -> p.producer == r.producer && p.listed) v.supply.producers
+  voted = Array.any (\p -> p.producer == r.producer && isJust p.vote) v.supply.producers
   event t = money (encodeJson { t, request: r.request })
   joining = case wishLines c stem offer lines of
     Left why -> Unwritten why
@@ -112,7 +113,14 @@ askCard c = card w.supply.askFor
     , field st "request" w.supply.askWhat
     , pick st "request-producer" w.supply.fromWhom w.supply.choose
         ( map
-            (\p -> { value: p.producer, label: p.producer <> if p.listed then "" else " (" <> w.supply.notListed <> ")" })
+            ( \p ->
+                { value: p.producer
+                , label: p.producer <>
+                    if isJust p.vote then " (" <> w.supply.beingVoted <> ")"
+                    else if p.listed then ""
+                    else " (" <> w.supply.notListed <> ")"
+                }
+            )
             (parted.yes <> parted.no)
         )
     , slot (if producer == "" then [] else offersOf c "request-offer" producer)

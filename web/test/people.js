@@ -34,6 +34,9 @@
   };
   const said = (w, text) => w.p.getByRole("status").getByText(text).waitFor();
 
+  // A message about money names somebody: these words, whoever it is
+  const somebody = (words) => new RegExp(words("|").split("|").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+"));
+
   // A browser that has only opened an address: it knows nobody
   const visitor = async (name, at = url) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, arriving });
@@ -160,5 +163,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, close };
+  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, close, somebody };
 }

@@ -113,6 +113,9 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
    - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
      **Other** and a number of days.
 
+   If you are not sure: more than half, 14 days and 3 days. You can change them
+   later.
+
    The page says, under the button, how long the members then have to approve an election (see
    [When somebody disappears](#when-somebody-disappears)). Press
    **Create the group**.
@@ -185,7 +188,10 @@ a producer** and says who they are, and all the members vote **Yes** or **No**. 
 needs the yes of more than half of those who count; once half of them say no, the vote
 is over and the list stays as it was. Taking one off the list goes the same way, from
 its line, with **Propose to take it off the list**: purchases already open from it go
-on. One that is not on the list has **Propose to put it on the list**.
+on. One that is not on the list has **Propose to put it on the list**. While the
+members vote, the producer's line says it is being voted. Who casts the last vote is
+told what was decided, and the producer keeps a sentence saying how the latest vote
+on it ended, with the number of yes and no.
 
 There are three ways to a purchase, and a group can use them all:
 
@@ -207,7 +213,13 @@ you like. To add one, open the producer's line and **Add an offer**:
   answer in **The answer of the AI** and press **Read it**. The same instructions are a
   [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
   for the assistants that take them.
-- **Write it by hand**: one thing at a time, then **Add this**.
+- **Write it by hand**: one thing at a time, then **Add this**. Say whether the price
+  you wrote has the tax in it or is without it; "4%" and "14,50 €" are taken. The
+  form stays open for the next thing.
+
+The days the offer holds, the delivery and the least order can be written under
+**Days, delivery and least order**, whichever way the things came in. An answer of
+the AI that is cut short is said to be cut: copy all of it and paste it again.
 
 Either way the page then shows what it understood, with the tax in the prices: check
 it against the price list, because the offer is signed with your name. **Take away**
@@ -245,9 +257,9 @@ turn**, with two buttons: one makes the pledge what the order comes to, or gives
 back when nothing is ordered; **Leave it at** keeps the amount as it is, for instance
 because you share the delivery out, and the order is then asked for too.
 
-Under a producer, an offer or a request, and on the **Notice board** in **Group**, any
-member can say something to the others. It stays there with their name, and decides
-nothing.
+Under a producer, an offer or a request any member can **Say something about it**, and
+on the **Notice board** in **Group** can **Write to everybody**. What is said stays
+there with their name, and decides nothing.
 
 ### Bring people in
 
@@ -292,6 +304,10 @@ Nobody records their own cash: an admin's is recorded by another admin. If you a
 the only admin, make a member an admin first: in **Group**, open their line under
 **Members**, press **Propose as admin**, then **Approve** under **Proposals**. Then
 give them your cash.
+
+The message after a press about money says how much and whose, so that it is not
+taken for the answer to another press. A message that says something was done goes
+away at the next press, or by itself after a while.
 
 ### Who reads the group
 

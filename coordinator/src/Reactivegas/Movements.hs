@@ -11,6 +11,7 @@ member reads, while it is replayed. The page and the command line both use
 it, so they cannot tell two stories.
 -}
 module Reactivegas.Movements (
+    Ended (..),
     History (..),
     Movement (..),
     Line (..),
@@ -27,6 +28,7 @@ import Data.List (find, foldl')
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import KelGroups.App (Change (..), Happening (change))
+import KelGroups.Vote.Types (Ballot (..))
 import Reactivegas.Money (
     Event (..),
     Money (accounts, purchases),
@@ -39,7 +41,7 @@ import Reactivegas.Money (
  )
 import Reactivegas.Money qualified as Money
 import Reactivegas.Reading (Seen)
-import Reactivegas.Supply (Buy (buyOrders), buyOf)
+import Reactivegas.Supply (Buy (buyOrders), Poll (..), Producer (..), Supply (producers), buyOf, producerNamed)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.Walk
 
@@ -109,6 +111,21 @@ data Over = Over
     }
     deriving stock (Eq, Show)
 
+{- | How the latest vote on a producer ended: the members who voted are told,
+and it stays said until another vote on it is asked for.
+-}
+data Ended = Ended
+    { endedOn :: Text
+    -- ^ The producer
+    , endedListed :: Bool
+    -- ^ Whether it is on the list since
+    , endedCarried :: Bool
+    -- ^ Whether what was asked was done
+    , endedYes :: Int
+    , endedNo :: Int
+    }
+    deriving stock (Eq, Show)
+
 -- | Both oldest first.
 data History = History
     { movements :: [Movement]
@@ -119,6 +136,8 @@ data History = History
     -}
     , replayed :: Money
     -- ^ The money the replay ends with: the same as the group as seen
+    , endings :: [Ended]
+    -- ^ The latest ended vote of each producer, with none open since
     }
     deriving stock (Eq, Show)
 
@@ -129,7 +148,7 @@ history = historyFrom . walk
 -- | The same, from steps already walked.
 historyFrom :: [Step] -> History
 historyFrom steps =
-    let final = foldl' record (History [] [] [] noMoney) steps
+    let final = foldl' record (History [] [] [] noMoney []) steps
      in final
             { movements = reverse (movements final)
             , over = reverse (over final)
@@ -137,8 +156,8 @@ historyFrom steps =
             }
   where
     -- what ends now takes with it what was known of it
-    record sofar step@Step{known} =
-        let next = follow sofar step
+    record sofar step@Step{known, knownAfter, what} =
+        let next = (follow sofar step){endings = judged what known knownAfter (endings sofar)}
             (new, old) = splitAt (length (over next) - length (over sofar)) (over next)
          in next
                 { over =
@@ -169,6 +188,52 @@ historyFrom steps =
         -- only the buyer changes an accepted one
         CorrectPledge u c _ | any (holds c u) (purchases before) -> (loose c u h){fixed = (c, u) : fixed (loose c u h)}
         _ -> h
+
+{- | The ended votes after a step. A vote that closed by being decided is
+kept, a lone proposal that decided at once too; another vote asked for on the
+same producer forgets the one before, and a withdrawn one says nothing.
+-}
+judged :: What -> Supply -> Supply -> [Ended] -> [Ended]
+judged what was now endings' = foldl' judge endings' (producers now)
+  where
+    judge sofar p =
+        let name = producerName p
+            old = producerNamed name was
+            others = filter ((/= name) . endedOn) sofar
+            listedBefore = maybe False producerListed old
+            said yes no =
+                Ended
+                    { endedOn = name
+                    , endedListed = producerListed p
+                    , endedCarried = producerListed p /= listedBefore
+                    , endedYes = yes
+                    , endedNo = no
+                    }
+                    : others
+         in case (old >>= producerPoll, producerPoll p) of
+                (_, Just _) -> others
+                (Just _, Nothing) | withdrew name -> others
+                (Just poll, Nothing) ->
+                    let (yes, no) = lastBallot name poll
+                     in said (length yes) (length no)
+                (Nothing, Nothing) | proposed name -> said 1 0
+                _ -> sofar
+    -- the ballot that closed it is not in the vote as it was
+    lastBallot name Poll{pollYes, pollNo} = case what of
+        Arranged who (Supply.VoteProducer n ballot)
+            | n == name ->
+                let other = filter (/= who)
+                 in case ballot of
+                        Assent -> (who : other pollYes, other pollNo)
+                        Dissent -> (other pollYes, who : other pollNo)
+        _ -> (pollYes, pollNo)
+    withdrew name = case what of
+        Arranged _ (Supply.WithdrawProposal n) -> n == name
+        _ -> False
+    proposed name = case what of
+        Arranged _ (Supply.ProposeProducer n _) -> n == name
+        Arranged _ (Supply.ProposeChange n) -> n == name
+        _ -> False
 
 {- | What one change to the members did to the money. The first argument says
 how a member who is gone went.

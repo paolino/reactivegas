@@ -6,7 +6,7 @@ async (page, past, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { fromProducer, card, again, idle, person, create, ask, join, close } = people(browser, url, T, problems);
+  const { fromProducer, card, again, idle, person, create, ask, join, close, somebody } = people(browser, url, T, problems);
   const press = async (w, where, name) => {
     await where.getByRole("button", { name, exact: true }).first().click();
     await idle(w);
@@ -185,7 +185,7 @@ async (page, past, loader, sweeping, people, T) => {
   await card(gina, "rice").locator("summary").click();
   await card(gina, "rice").getByRole("textbox", { name: T.purchase.newAmount }).fill("15");
   await press(gina, card(gina, "rice"), T.purchase.changeThis);
-  await said(gina, T.done.pledgeChanged);
+  await said(gina, somebody((who) => T.done.pledgeChanged(T.amount(1500))(who)));
   await again(hugo);
   same(await balance(hugo), T.amount(3500), "hugo after the pledge was changed");
   same(await card(hugo, "rice").getByRole("button", { name: T.purchase.changeThis }).count(), 0, "a member changes an accepted pledge");

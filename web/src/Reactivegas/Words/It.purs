@@ -17,7 +17,7 @@ it =
   , choose: "scegli…"
   , past: Past.it
   , supply: Supply.it
-  , amount: String.replace (String.Pattern ".") (String.Replacement ",") <<< showAmount
+  , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> " €"
   , nobody: "nessuno"
   , you: { them: "te", listed: "tu" }
   , day: \n -> counted n "giorno" "giorni"
@@ -204,7 +204,8 @@ it =
       , subject: \name -> "Un nuovo gruppo Reactivegas: " <> name
       }
   , settings:
-      { needs: "Chi deve dire sì prima che un acquisto sia pagato?"
+      { advice: "Se non sai: più della metà, 14 giorni e 3 giorni. Si può cambiare dopo."
+      , needs: "Chi deve dire sì prima che un acquisto sia pagato?"
       , moreThanHalf: "Più della metà"
       , twoThirds: "Due terzi"
       , everyone: "Tutti"
@@ -469,19 +470,22 @@ it =
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
       , canVote: "Ora i responsabili possono votare."
       , paid: \total -> "Pagati " <> total <> " con i contanti che tieni."
-      , pledgeAccepted: "Impegno accettato."
-      , pledgeRefused: "Impegno rifiutato e restituito."
-      , pledged: "Impegno registrato."
-      , pledgeChanged: "Impegno cambiato."
+      , pledgeAccepted: \a who -> "Accettati " <> a <> " di " <> who <> "."
+      , yoursAccepted: \a -> "Accettati i tuoi " <> a <> "."
+      , pledgeRefused: \a who -> "Rifiutati e restituiti " <> a <> " di " <> who <> "."
+      , yoursRefused: \a -> "Rifiutati e restituiti i tuoi " <> a <> "."
+      , pledged: \a -> "Impegnati " <> a <> "."
+      , pledgeChanged: \a who -> "L'impegno di " <> who <> " ora è di " <> a <> "."
+      , yoursChanged: \a -> "Il tuo impegno ora è di " <> a <> "."
       , cancelled: "Annullato, ogni impegno restituito."
       , opened: "Aperto agli impegni."
       , votedYes: "Hai votato sì."
       , votedNo: "Hai votato no."
       , added: "Aggiunto."
       , proposed: "Proposta fatta: ora va approvata."
-      , deposited: "Contanti registrati."
-      , withdrawn: "Restituzione registrata."
-      , collected: "Contanti presi in consegna."
+      , deposited: \a who -> "Registrati " <> a <> " di " <> who <> "."
+      , withdrawn: \a who -> "Registrati " <> a <> " ridati a " <> who <> "."
+      , collected: \a who -> "Presi in consegna " <> a <> " da " <> who <> "."
       , donated: "Aggiunti alla cassa comune."
       , shared: "Restituiti a ogni membro."
       , approved: "Approvato."
@@ -550,7 +554,7 @@ it =
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , purchaseName: "Scrivi un nome per l'acquisto."
       , chooseFile: "Scegli prima il file."
-      , threeRules: "Compila le tre regole con numeri interi."
+      , threeRules: "Scegli una risposta per ognuna delle tre domande."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."
       , differentPasswords: "Le due password sono diverse."
       , groupNotYours: "Questo gruppo esiste già e non ne sei un membro. Premi di nuovo Crea il gruppo per avviarne un altro."

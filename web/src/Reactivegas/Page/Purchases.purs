@@ -54,6 +54,8 @@ purchaseCard c p =
     buy = buyOf v p.purchase
     offer = buy >>= _.offer >>= offerOf v
     questions = questionsOn v target
+    -- what is said once a pledge is answered: how much, and whose
+    theirs own other u x w' = if u == reader then own (w'.amount x) else other (w'.amount x) (name u)
     event t = money (encodeJson { t, purchase: p.purchase })
     regarding t u = money (encodeJson { t, member: u, purchase: p.purchase })
     corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
@@ -92,7 +94,9 @@ purchaseCard c p =
                   [ row
                       [ field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
                   , button st
-                      ( SignAmountShown (Still.accepted who p.purchase u a (maybe 0.0 (\b -> costOf b u) buy)) _.done.pledgeChanged (corrected u)
+                      ( SignAmountShown (Still.accepted who p.purchase u a (maybe 0.0 (\b -> costOf b u) buy))
+                          (\x w' -> theirs w'.done.yoursChanged w'.done.pledgeChanged u x w')
+                          (corrected u)
                           ("accepted-" <> p.purchase <> "-" <> u)
                       )
                       w.purchase.changeThis
@@ -106,9 +110,9 @@ purchaseCard c p =
           ( \(Tuple u a) -> row $
               [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
                 <> beforeAccepting c p u a
-                <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a) _.done.pledgeAccepted (regarding "acceptPledge" u)) w.purchase.accept ]
+                <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a) (\w' -> theirs w'.done.yoursAccepted w'.done.pledgeAccepted u a w') (regarding "acceptPledge" u)) w.purchase.accept ]
                 <>
-                  if isOwner then [ button st (SignShown (Still.waiting who p.purchase u a) _.done.pledgeRefused (regarding "refusePledge" u)) w.purchase.refuse ]
+                  if isOwner then [ button st (SignShown (Still.waiting who p.purchase u a) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
                   else []
           )
           (pairs p.pending)
@@ -116,11 +120,11 @@ purchaseCard c p =
       -- with a list to choose from, writing an amount is the exception
       , slot $ offered pledging
           let
-            byAmount = shownAmountButton st (Still.open who p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge _.done.pledged \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a })
+            byAmount = shownAmountButton st (Still.open who p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge (\x w' -> w'.done.pledged (w'.amount x)) \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a })
           in
             if isJust offer then [ folded w.supply.otherAmount [ byAmount ] ] else [ byAmount ]
       , slot $ maybe []
-          ( \own -> [ shownAmountButton st (Still.mine who p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged (corrected me) ]
+          ( \own -> [ shownAmountButton st (Still.mine who p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine (\x w' -> w'.done.yoursChanged (w'.amount x)) (corrected me) ]
           )
           (Object.lookup me p.pending)
       , slot (changedSince c p)

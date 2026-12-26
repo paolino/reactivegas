@@ -118,6 +118,9 @@ type State =
   , joining :: Maybe Joining
   -- | Asked to join once with no name, and told: the next press goes on
   , nameless :: Boolean
+  -- | How many buttons were pressed: a message goes by itself only if no
+  -- | other came after it
+  , turn :: Int
   -- | Where one was told of being an admin, by group and identity
   , knownAdmin :: Array String
   -- | The request link last opened, to add who it is about
@@ -216,7 +219,7 @@ data Action
   | LeaveNow Departure
   | FileChosen
   | Sign (Words -> String) Json
-  | SignAmount (Words -> String) (Number -> Json) String
+  | SignAmount (Number -> Words -> String) (Number -> Json) String
   | AskVote Still String Target
   -- | Sign this, and when it is done empty these fields
   | SignWritten (Array String) (Words -> String) Json
@@ -234,7 +237,9 @@ data Action
   | Pay Purchase
   -- | Sign only if the group still says what the button showed
   | SignShown Still (Words -> String) Json
-  | SignAmountShown Still (Words -> String) (Number -> Json) String
+  | SignAmountShown Still (Number -> Words -> String) (Number -> Json) String
+  -- | Do this, and say how the vote on this producer ended, if it has
+  | ThenTell String Action
   | Collect String Number
   | CollectAnyway Overdrawn
   | NotCollect
@@ -303,23 +308,23 @@ readAgain = working do
   look
 
 -- | Sign what takes the amount written in this field.
-signAmount :: forall o m. MonadAff m => (Words -> String) -> (Number -> Json) -> String -> Handler o m
+signAmount :: forall o m. MonadAff m => (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmount done make key = do
   text <- input key
   case readAmount text of
     Nothing -> complain _.problem.amount
     Just v -> do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
-      sign done (make v)
+      sign (done v) (make v)
 
-signAmountShown :: forall o m. MonadAff m => Still -> (Words -> String) -> (Number -> Json) -> String -> Handler o m
+signAmountShown :: forall o m. MonadAff m => Still -> (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmountShown still done make key = do
   text <- input key
   case readAmount text of
     Nothing -> complain _.problem.amount
     Just v -> do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
-      signShown still done (make v)
+      signShown still (done v) (make v)
 
 -- | Say to the group the name in this field: one's own, or the group's.
 signName :: forall o m. MonadAff m => String -> (Words -> String) -> String -> Handler o m

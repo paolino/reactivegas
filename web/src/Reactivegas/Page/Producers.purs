@@ -1,7 +1,8 @@
 -- | The producers the group buys from: the votes on them, what they offer, and
 -- | proposing one.
 module Reactivegas.Page.Producers
-  ( listCard
+  ( endingSaid
+  , listCard
   , proposeCard
   , voteCard
   ) where
@@ -10,7 +11,7 @@ import Prelude
 
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Maybe (Maybe(..), isNothing, maybe)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
@@ -22,6 +23,17 @@ import Reactivegas.Page.Offers (offerRow, writeOffer)
 import Reactivegas.Page.Parts (undecided)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
+import Reactivegas.Still as Still
+import Reactivegas.Words (Words)
+
+-- | How the latest vote on a producer ended, in a sentence.
+endingSaid :: { producer :: String, listed :: Boolean, carried :: Boolean, yes :: Int, no :: Int } -> Words -> String
+endingSaid e w =
+  ( if e.listed then
+      if e.carried then w.supply.ended.listed else w.supply.ended.kept
+    else if e.carried then w.supply.ended.removed
+    else w.supply.ended.refused
+  ) e.producer (show e.yes) (show e.no)
 
 -- | An open vote: all the members decide, not only the admins.
 voteCard :: forall m. Card -> Producer -> Html m
@@ -55,7 +67,11 @@ voteCard c p = card p.producer $ maybe []
   { st, me } = c
   w = c.words
   event t = money (encodeJson { t, producer: p.producer })
-  ballot b = Sign _.supply.voted (money (encodeJson { t: "voteProducer", producer: p.producer, ballot: b }))
+  -- who votes last is told what was decided
+  ballot b = ThenTell p.producer
+    ( SignShown (Still.ballot p.producer p.listed (maybe "" _.proposer p.vote)) _.supply.voted
+        (money (encodeJson { t: "voteProducer", producer: p.producer, ballot: b }))
+    )
 
 -- | All the producers known, those on the list first, each opened by its name.
 listCard :: forall m. Card -> Html m
@@ -73,8 +89,10 @@ listCard c = card w.supply.producers
   one p = HH.details_
     [ HH.summary_
         [ HH.span [ cls "who" ] [ HH.text p.producer ]
-        , HH.span [ cls "note" ] [ HH.text (if p.listed then w.supply.listed else w.supply.notListed) ]
+        , HH.span [ cls "note" ]
+            [ HH.text if isJust p.vote then w.supply.beingVoted else if p.listed then w.supply.listed else w.supply.notListed ]
         ]
+    , slot (map (\e -> note (endingSaid e w)) (Array.filter (\e -> e.producer == p.producer) v.endings))
     , slot (if p.about == "" then [] else [ HH.p_ [ HH.text p.about ] ])
     , slot
         let
@@ -88,7 +106,7 @@ listCard c = card w.supply.producers
         if me == "" || not (isNothing p.vote) then []
         else
           [ row
-              [ button st (Sign _.supply.proposed (money (encodeJson { t: "proposeChange", producer: p.producer })))
+              [ button st (ThenTell p.producer (Sign _.supply.proposed (money (encodeJson { t: "proposeChange", producer: p.producer }))))
                   (if p.listed then w.supply.askToRemove else w.supply.askToList)
               ]
           ]
@@ -101,8 +119,10 @@ proposeCard c = card w.supply.propose
   , row
       [ strong st
           ( if named == "" then Unwritten _.supply.problem.name
-            else SignWritten [ "producer", "producer-about" ] _.supply.proposed
-              (money (encodeJson { t: "proposeProducer", producer: named, about: String.trim (typed st "producer-about") }))
+            else ThenTell named
+              ( SignWritten [ "producer", "producer-about" ] _.supply.proposed
+                  (money (encodeJson { t: "proposeProducer", producer: named, about: String.trim (typed st "producer-about") }))
+              )
           )
           w.supply.proposeIt
       ]

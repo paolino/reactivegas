@@ -4,7 +4,7 @@
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, ask, answer, close, byHand, propose } =
+  const { card, again, idle, press, said, person, ask, answer, close, byHand, propose, somebody } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("parts: " + what);
@@ -56,7 +56,7 @@ async (page, people, T) => {
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("50");
   await press(anna, T.cash.title, T.cash.deposit);
-  await said(anna, T.done.deposited);
+  await said(anna, somebody((name) => T.done.deposited(T.amount(5000))(name)));
   await go(anna, purchases);
   await anna.p.locator("input[name=purchase]").fill("flour");
   await press(anna, T.purchase.openTitle, T.purchase.open);
@@ -71,7 +71,7 @@ async (page, people, T) => {
   await go(bruno, purchases);
   await bruno.p.locator("input[name=pledge-flour]").fill("20");
   await press(bruno, "flour", T.purchase.pledge);
-  await said(bruno, T.done.pledged);
+  await said(bruno, T.done.pledged(T.amount(2000)));
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
   await cards(bruno, T.called.title, T.identity.title, T.groups.title, T.group.leaveTitle, T.language);
@@ -83,7 +83,7 @@ async (page, people, T) => {
   await go(anna, purchases, 1);
   await anna.p.getByRole("heading", { name: T.parts.needsYou, exact: true }).waitFor();
   await press(anna, "flour", T.purchase.accept);
-  await said(anna, T.done.pledgeAccepted);
+  await said(anna, somebody((name) => T.done.pledgeAccepted(T.amount(2000))(name)));
 
   // She asks for the vote, which waits for her too
   await press(anna, "flour", T.purchase.ask);

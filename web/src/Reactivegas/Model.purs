@@ -268,6 +268,8 @@ type View =
       , called :: Array { member :: String, name :: String }
       , groupName :: Maybe String
       }
+  -- | How the latest vote on a producer ended, with none open since
+  , endings :: Array { producer :: String, listed :: Boolean, carried :: Boolean, yes :: Int, no :: Int }
   -- | What each open vote on a producer lacks, by the producer
   , producerVotes :: Object { missing :: Int, toVote :: Array String }
   -- | By the purchase: what the reader wrote in its request and has not ordered
@@ -307,12 +309,13 @@ showAmount cents = sign <> show whole <> "." <> pad rest
 
 -- | "12", "12.5" or "12,50" as cents; anything else is nothing.
 readAmount :: String -> Maybe Number
-readAmount text = case String.split (String.Pattern ".") (dotted (String.trim text)) of
+readAmount text = case String.split (String.Pattern ".") (dotted (String.trim (unsigned text))) of
   [ whole ] -> cents whole "0"
   [ whole, part ] | String.length part <= 2 -> cents whole part
   _ -> Nothing
   where
   dotted = String.replace (String.Pattern ",") (String.Replacement ".")
+  unsigned = String.replace (String.Pattern "€") (String.Replacement "")
   digits s = s /= "" && Array.all (_ `Array.elem` chars "0123456789") (chars s)
   chars = String.split (String.Pattern "")
   cents whole part

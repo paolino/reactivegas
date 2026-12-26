@@ -17,7 +17,7 @@ import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
-import Effect.Aff (attempt)
+import Effect.Aff (Milliseconds(..), attempt, delay)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Effect.Exception (message)
@@ -43,7 +43,7 @@ import Reactivegas.Page.Joining (arrive, askerCard, copyRequest, groupOf, invite
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, tookIt)
-import Reactivegas.Page.Producers (listCard, proposeCard, voteCard)
+import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
 import Reactivegas.Page.Statements (statements)
@@ -82,6 +82,7 @@ blank =
   , adding: Nothing
   , joining: Nothing
   , nameless: false
+  , turn: 0
   , knownAdmin: []
   , asked: Nothing
   , shown: Nothing
@@ -117,8 +118,13 @@ app = H.mkComponent
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
 handleAction action = do
   -- the answer to the last button goes when the next one is pressed
-  when (pressed action) $ H.modify_ _ { trouble = Nothing, said = Nothing, shown = Nothing }
+  when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, shown = Nothing, turn = s.turn + 1 }
   act action *> matchCaption *> meetInviter
+  -- and a message that says it was done goes by itself after a while
+  after <- H.get
+  when (pressed action && isJust after.said) $ void $ H.fork do
+    liftAff (delay (Milliseconds 60000.0))
+    H.modify_ \now -> if now.turn == after.turn then now { said = Nothing } else now
   where
   pressed = case _ of
     Start -> false
@@ -182,6 +188,11 @@ act = case _ of
     H.modify_ \s -> s { knownAdmin = Array.snoc s.knownAdmin here }
     H.gets _.knownAdmin >>= keep "admin-told" <<< encodeJson
   CopyRequest asked -> copyRequest asked
+  ThenTell producer first -> do
+    act first
+    st <- H.get
+    when (isNothing st.trouble && isJust st.said) $
+      for_ (st.loaded >>= \l -> Array.find (\e -> e.producer == producer) l.view.endings) \e -> say (endingSaid e)
   NewKey -> working newKey
   SuggestPassword -> suggestPassword
   SaveFile -> saveFile

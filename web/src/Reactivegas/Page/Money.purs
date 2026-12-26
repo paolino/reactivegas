@@ -76,10 +76,10 @@ cashCard c = card w.cash.title $
       , field st "cash" w.purchase.amount
       , row
           [ if May.deposit v me == Offered then
-              button st (SignAmount _.done.deposited (cash c "deposit") "cash") w.cash.deposit
+              button st (SignAmount (moved _.done.deposited c) (cash c "deposit") "cash") w.cash.deposit
             else HH.text ""
           , if May.giveBack v me == Offered then
-              button st (SignAmount _.done.withdrawn (cash c "withdraw") "cash") w.cash.withdraw
+              button st (SignAmount (moved _.done.withdrawn c) (cash c "withdraw") "cash") w.cash.withdraw
             else HH.text ""
           , if isAdmin v (typed st "cash-member") then
               button st (Collect (typed st "cash-member") (at (typed st "cash-member") v.money.cashBoxes)) w.cash.collect
@@ -106,6 +106,10 @@ cashCard c = card w.cash.title $
 cash :: Card -> String -> Number -> Json
 cash c t a = money (encodeJson { t, member: typed c.st "cash-member", amount: a })
 
+-- | What is said once cash is recorded: how much, and whose.
+moved :: (Words -> String -> String -> String) -> Card -> Number -> Words -> String
+moved said c amount w = said w (w.amount amount) (c.name (typed c.st "cash-member"))
+
 -- | The common fund, and its shares among the members.
 fundCard :: forall m. Card -> Html m
 fundCard c = card w.fund.title $
@@ -114,7 +118,7 @@ fundCard c = card w.fund.title $
   ]
     <>
       ( if admin then
-          [ amountButton st "donate" w.fund.donate _.done.donated \a -> money (encodeJson { t: "donate", amount: a })
+          [ amountButton st "donate" w.fund.donate (\_ -> _.done.donated) \a -> money (encodeJson { t: "donate", amount: a })
           , row [ field st "share" w.fund.each, shareButton c ]
           ] <> tooMuch c
         else []
@@ -185,14 +189,14 @@ collect from shown = do
         Nothing -> H.modify_ _ { overdrawn = Just { from, amount: v, held: shown } }
       else do
         H.modify_ \s -> s { inputs = Object.delete "cash" s.inputs }
-        signShown still _.done.collected (handedOver from v)
+        signShown still (\w -> w.done.collected (w.amount v) (called (seenBy reader st.names) from)) (handedOver from v)
 
 collectAnyway :: forall o m. MonadAff m => Overdrawn -> Handler o m
 collectAnyway over = do
   reader <- inView <#> maybe "" _.identity
   names <- H.gets (seenBy reader <<< _.names)
   H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "cash" s.inputs }
-  signShown (Still.holds (called names) over.from over.held) _.done.collected (handedOver over.from over.amount)
+  signShown (Still.holds (called names) over.from over.held) (\w -> w.done.collected (w.amount over.amount) (called names over.from)) (handedOver over.from over.amount)
 
 -- | The cash that would have been recorded past what is held is not.
 notCollect :: forall o m. MonadAff m => Handler o m

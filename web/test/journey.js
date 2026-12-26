@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close } = people(browser, url, T, problems);
+  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -88,7 +88,7 @@ async (page, people, T) => {
     await anna.p.locator("select[name=cash-member]").selectOption(id);
     await anna.p.locator("input[name=cash]").fill(amount);
     await press(anna, T.cash.title, T.cash.deposit);
-    await said(anna, T.done.deposited);
+    await said(anna, somebody((name) => T.done.deposited(T.amount(Math.round(parseFloat(amount.replace(",", ".")) * 100)))(name)));
   }
 
   // pledge
@@ -301,7 +301,7 @@ async (page, people, T) => {
   await again(anna);
   await anna.p.unroute(readingGroup, keeping);
   await record();
-  await said(anna, T.done.deposited);
+  await said(anna, somebody((name) => T.done.deposited(T.amount(100))(name)));
   // one old reading is not yet lost actions: the group is read again first.
   // The answers are old until each history has been given so once.
   const histories = [...older.keys()].filter((url) => url.includes("/kel/"));

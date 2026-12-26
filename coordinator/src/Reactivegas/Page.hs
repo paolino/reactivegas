@@ -627,6 +627,16 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
                , "comesFrom" .= comesFrom
                , "movements" .= map movement (movements past)
+               , "endings"
+                    .= [ object
+                            [ "producer" .= Movements.endedOn e
+                            , "listed" .= Movements.endedListed e
+                            , "carried" .= Movements.endedCarried e
+                            , "yes" .= Movements.endedYes e
+                            , "no" .= Movements.endedNo e
+                            ]
+                       | e <- Movements.endings past
+                       ]
                , "over" .= map ended (over past)
                , "uneven"
                     .= [ object ["purchase" .= purchaseId p, "member" .= unevenMember, "cost" .= unevenCost, "pledged" .= unevenPledged]
