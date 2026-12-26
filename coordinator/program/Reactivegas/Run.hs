@@ -103,7 +103,7 @@ import Reactivegas.Options (
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (accountHistory, ago, describe, purchaseHistory, report, spans)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
@@ -232,7 +232,7 @@ noneInUse Home{mine}
 
 -- | What a server says of one identity among several.
 data Standing
-    = IsMember
+    = SaidMember
     | -- | Its key was replaced somewhere else
       IsReplaced
     | -- | The server has its history, and it is in no group
@@ -250,7 +250,7 @@ kept it from going on: the server not telling, or a key replaced elsewhere.
 pick :: Home -> [Mine] -> IO (Maybe Mine, Maybe Problem)
 pick h several@(_ : _ : _) = do
     answers <- forM several $ \m -> (,) m <$> standingOf m
-    case [m | (m, Right IsMember) <- answers] of
+    case [m | (m, Right SaidMember) <- answers] of
         members@(m : others) -> do
             unless (null others) . T.hPutStrLn stderr $
                 "You are in this group "
@@ -289,7 +289,7 @@ pick h several@(_ : _ : _) = do
             Left e -> pure (Left e)
             Right a ->
                 look a >>= \case
-                    Right _ -> pure (Right IsMember)
+                    Right _ -> pure (Right SaidMember)
                     Left (Refused "notAMember" _) -> pure (Right IsKnown)
                     Left e -> pure (Left e)
 pick _ one = pure (listToMaybe one, Nothing)
@@ -1259,12 +1259,12 @@ inGroup folder h = \case
                 stop "This is about you: the others decide."
             pure (Group.Approve (Group.proposalId p))
         T.putStrLn "Approved."
-        mapM_ waiting seen
+        mapM_ (waiting a) seen
     Options.Present -> do
         (_, a) <- current h
         seen <- sign a (const (pure Group.Present))
         T.putStrLn "You signed that you are taking part."
-        mapM_ waiting seen
+        mapM_ (waiting a) seen
     LeaveGroup -> do
         (_, a) <- current h
         (_, on, _) <- signedOn a (const (pure Leave))
@@ -1328,9 +1328,9 @@ inGroup folder h = \case
                     | alone a seen p -> do
                         approved <- sign a (const (pure (Group.Approve (Group.proposalId p))))
                         T.putStrLn "Proposed and approved."
-                        mapM_ waiting approved
+                        mapM_ (waiting a) approved
                         pure approved
-                _ -> after <$ (T.putStrLn "Proposed." >> waiting seen)
+                _ -> after <$ (T.putStrLn "Proposed." >> waiting a seen)
     -- whoever signs can approve, and nobody else who is there can
     alone a seen p =
         let my = identity (held (me a))
@@ -1341,15 +1341,15 @@ inGroup folder h = \case
             [p] -> pure p
             [] -> stop ("There is no open proposal " <> which <> ".")
             _ -> stop (which <> " fits more than one proposal; write more letters.")
-    waiting seen = do
+    waiting a seen = do
         for_ (moved seen) (T.putStrLn . hasMoved . addressText)
         case Group.proposals (latest seen) of
             [] -> pure ()
             some -> do
                 T.putStrLn "Open proposals:"
-                mapM_ (T.putStrLn . ("  " <>) . line) some
-    line p =
-        T.take 10 (Group.proposalId p) <> "  " <> describe (called h) (Group.mutation p)
+                mapM_ (T.putStrLn . ("  " <>) . line a) some
+    line a p =
+        T.take 10 (Group.proposalId p) <> "  " <> describe (identity (held (me a))) (called h) (Group.mutation p)
     asValue seen =
         object
             [ "group" .= gid seen
@@ -1709,7 +1709,7 @@ add folder h a who yes = do
             _ <- sign a (const (pure (Group.Add i)))
             for_ known' $ \name ->
                 keep folder $ \k -> k{names = Map.insertWith (\_ old -> old) i name (names k)}
-            T.putStrLn (maybe (called h i) id known' <> " is a member.")
+            T.putStrLn (aboutMember (i == identity (held (me a))) (maybe (called h i) id known') TellsMember)
         Left why
             | "reactivegas-request:" `T.isPrefixOf` T.strip who -> stop why
             | otherwise -> do
@@ -1724,7 +1724,7 @@ add folder h a who yes = do
                 T.putStrLn ("Identifier: " <> i)
                 sure
                 _ <- sign a (const (pure (Group.Add i)))
-                T.putStrLn (called h i <> " is a member.")
+                T.putStrLn (aboutMember (i == identity (held (me a))) (called h i) TellsMember)
   where
     sure =
         unless yes $ do
@@ -1750,7 +1750,7 @@ add folder h a who yes = do
                                     Just kel -> case checkIntroduction kel (Group.members (groupRoster (latest there))) asked of
                                         Left reason -> unchecked (uncheckedReason reason)
                                         Right () -> do
-                                            T.putStrLn ("This is " <> called h (introducer i) <> ", as you know them in the group " <> groupCalled h (fromGroup i) <> " (checked).")
+                                            T.putStrLn (vouched (introducer i == identity (held theirs)) (called h (introducer i)) (groupCalled h (fromGroup i)))
                                             pure (Map.lookup (introducer i) (names h))
     unchecked why = do
         T.putStrLn ("The request carries a signature from another group saying who this is, and it could not be checked: " <> why <> ". Ask them to read you the first characters of their identifier (reactivegas whoami), and add them only if they match.")
@@ -1780,25 +1780,30 @@ buyerOnly a h seen p u =
 {- | A purchase that is not open any more: say what became of it and by
 whom, rather than let the rules answer that there is none.
 -}
-stillOpen :: Home -> Seen -> Text -> IO ()
-stillOpen h seen p =
+stillOpen :: Actor -> Home -> Seen -> Text -> IO ()
+stillOpen a h seen p =
     unless (p `elem` map purchaseId (purchases (money seen))) $
         for_ (lastOf (Movements.over (Movements.history (within seen)))) $ \o ->
-            stop . (p <>) $ case (Movements.outcome o, Movements.overBy o) of
-                (Movements.Paid, by) -> " has already been paid" <> maybe "" ((" by " <>) . called h) by <> "."
-                (_, by) -> " has already been closed" <> maybe "" ((" by " <>) . called h) by <> "."
+            stop $
+                notOpen
+                    (identity (held (me a)))
+                    (called h)
+                    p
+                    (Movements.outcome o == Movements.Paid)
+                    (Movements.overBy o)
   where
     lastOf = listToMaybe . reverse . filter ((== p) . Movements.overPurchase)
 
 -- | The pledge waiting to be accepted or refused, and what it comes to.
-waitingPledge :: Home -> Seen -> Text -> Text -> Text -> IO Integer
-waitingPledge h seen p u who = do
-    stillOpen h seen p
+waitingPledge :: Actor -> Home -> Seen -> Text -> Text -> Text -> IO Integer
+waitingPledge a h seen p u who = do
+    stillOpen a h seen p
     let of' part = [pledgeAmount x | c <- purchases (money seen), purchaseId c == p, x <- part c, pledgeMember x == u]
+        about = aboutMember (u == identity (held (me a))) who
     case (of' pending, of' accepted) of
         (v : _, _) -> pure v
-        (_, v : _) -> stop ("The pledge of " <> who <> " is already accepted, at " <> euros v <> ".")
-        _ -> stop ("No pledge of " <> who <> " is waiting.")
+        (_, v : _) -> stop (about (TellsAcceptedBefore v))
+        _ -> stop (about TellsNoneWaits)
 
 -- | Sign one money event.
 event' :: Actor -> (Seen -> IO Event) -> IO (Maybe Seen)
@@ -1849,7 +1854,7 @@ moneyHistory h a whose = do
                 | k == own -> ("Your account: " <> total, "Nothing has moved your account yet.")
                 | otherwise -> ("The account of " <> called h k <> ": " <> total, "Nothing has moved the account of " <> called h k <> " yet.")
     T.putStrLn (heading <> "\n")
-    case accountHistory (called h) days k past of
+    case accountHistory own (called h) days k past of
         [] -> T.putStrLn nothing
         rows -> mapM_ T.putStrLn rows
 
@@ -1872,7 +1877,7 @@ inPurchase h a = \case
     Change p v who -> do
         _ <- event' a $ \seen -> do
             u <- maybe (pure own) (somebody h seen) who
-            stillOpen h seen p
+            stillOpen a h seen p
             buyerOnly a h seen p u
             pure (CorrectPledge u p v)
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
@@ -1880,17 +1885,18 @@ inPurchase h a = \case
         -- the amount is read on the group the acceptance is signed on
         (_, on, _) <- signedOn a $ \seen -> do
             u <- somebody h seen who
-            _ <- waitingPledge h seen p u who
+            _ <- waitingPledge a h seen p u who
             pure (App (encodeEvent (AcceptPledge u p)))
         u <- somebody h on who
-        amount <- waitingPledge h on p u who
-        T.putStrLn ("The pledge of " <> who <> ", " <> euros amount <> ", is accepted.")
+        amount <- waitingPledge a h on p u who
+        T.putStrLn (aboutMember (u == own) who (TellsAccepted amount))
     Refuse p who -> do
-        _ <- event' a $ \seen -> do
+        (_, on, _) <- signedOn a $ \seen -> do
             u <- somebody h seen who
-            _ <- waitingPledge h seen p u who
-            pure (RefusePledge u p)
-        T.putStrLn ("The pledge of " <> who <> " is refused and returned.")
+            _ <- waitingPledge a h seen p u who
+            pure (App (encodeEvent (RefusePledge u p)))
+        u <- somebody h on who
+        T.putStrLn (aboutMember (u == own) who TellsRefused)
     Ask p -> do
         opened p
         asking a ("purchase-" <> p) (ClosePermission p)
@@ -1907,7 +1913,7 @@ inPurchase h a = \case
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
         _ <- event' a $ \seen -> do
-            stillOpen h seen p
+            stillOpen a h seen p
             pure $
                 if holds (ClosePermission p) Negative seen
                     then DenyPermission p
@@ -1917,14 +1923,14 @@ inPurchase h a = \case
         seen <- see a
         let past = Movements.history (within seen)
         days <- daysOf (map Movements.overAt (Movements.over past))
-        case purchaseHistory (called h) days past of
+        case purchaseHistory own (called h) days past of
             [] -> T.putStrLn "No purchase is over yet."
             rows -> mapM_ T.putStrLn rows
   where
     own = identity (held (me a))
     did e = () <$ event' a (const (pure e))
-    opened p = see a >>= \seen -> stillOpen h seen p
-    onOpen p e = () <$ event' a (\seen -> e <$ stillOpen h seen p)
+    opened p = see a >>= \seen -> stillOpen a h seen p
+    onOpen p e = () <$ event' a (\seen -> e <$ stillOpen a h seen p)
     step choose = do
         seen <- see a
         traverse did (choose seen)

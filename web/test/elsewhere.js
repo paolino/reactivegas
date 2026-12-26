@@ -83,7 +83,7 @@ async (page, people, T) => {
   await follow(bruno, link);
   await card(bruno, T.moved.title).waitFor();
   await must("who proposed is not told they are no admin any more", () =>
-    shows(bruno, T.proposals.title, T.proposals.stopped(T.proposals.remove(id(carla)))("me")(T.proposals.notAdminYou)));
+    shows(bruno, T.proposals.title, T.proposals.stopped(T.proposals.remove(id(carla)))(T.you.them)(T.proposals.notAdminYou)));
   await must("who was chosen is not told they were", () => shows(bruno, T.proposals.title, T.proposals.chosenYou));
   await must("who is no admin is not told that they are not", () =>
     shows(bruno, T.proposals.title, T.proposals.mootNotAdminYou));
