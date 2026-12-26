@@ -11,6 +11,10 @@ Reactivegas records who gave what to whom, and moves no money itself.
 | You are | You want to | You see when it is refused |
 | --- | --- | --- |
 | A member | see your money and pledge part of it to a purchase | your account does not hold enough |
+| A member | propose a producer to buy from, and vote on one | half of the members say no, and the list stays as it was |
+| A member | write down a producer's offer from their price list | it cannot be read as an offer |
+| A member | ask for something, or join what somebody asked | no purchase can be opened while its producer is not on the list |
+| A member | order from an offer and pledge what it comes to | your account does not hold enough: you can still order |
 | An admin | record the cash a member gives you, or give back | you cannot do it on your own account: another admin records yours |
 | The admin who opened a purchase (the *buyer*) | accept the pledges, ask for a vote, pay the supplier | the admins have not said yes, or a pledge is still waiting for your answer |
 | An admin | bring in a member, or with the others remove one or make one an admin | the proposal waits for the other admins |
@@ -49,6 +53,10 @@ refused, not shown.
 | member | membro | somebody with an account in the group |
 | admin | responsabile | a member who can also hold the group's cash, open purchases and vote |
 | buyer | referente | the admin who opened a purchase |
+| producer | produttore | whom the group buys from, on a list all the members vote |
+| offer | offerta | what a producer sells, and at what price |
+| request | richiesta | something a member asks the group to buy |
+| order | ordine | how much of each thing in an offer you want |
 | account | conto | what the group owes you |
 | pledge | impegno | part of your account set aside for a purchase |
 | collecting pledges | raccolta | the time when a purchase takes pledges |

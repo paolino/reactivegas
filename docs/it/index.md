@@ -11,6 +11,10 @@ quanto a chi, e non sposta denaro.
 | Sei | Vuoi | Quando è rifiutato |
 | --- | --- | --- |
 | Un membro | vedere il tuo denaro e impegnarne una parte in un acquisto | il tuo conto non basta |
+| Un membro | proporre un produttore da cui comprare, e votare su uno | metà dei membri dice no, e la lista resta com'era |
+| Un membro | scrivere l'offerta di un produttore dal suo listino | non si riesce a leggerla come un'offerta |
+| Un membro | chiedere qualcosa, o unirti a una richiesta | non si apre un acquisto finché il produttore non è nella lista |
+| Un membro | ordinare da un'offerta e impegnare quanto fa | il tuo conto non basta: puoi comunque ordinare |
 | Un responsabile | registrare i contanti che un membro ti dà, o restituirglieli | non puoi farlo sul tuo conto: il tuo lo registra un altro responsabile |
 | Il responsabile che ha aperto un acquisto (il *referente*) | accettare gli impegni, chiedere il voto, pagare il fornitore | i responsabili non hanno detto sì, o un impegno aspetta ancora la tua risposta |
 | Un responsabile | aggiungere un membro, o insieme agli altri toglierne uno o nominare un responsabile | la proposta aspetta gli altri responsabili |
@@ -49,6 +53,10 @@ mostrata.
 | membro | member | chi ha un conto nel gruppo |
 | responsabile | admin | un membro che può anche tenere i contanti del gruppo, aprire acquisti e votare |
 | referente | buyer | il responsabile che ha aperto un acquisto |
+| produttore | producer | da chi compra il gruppo, in una lista che votano tutti i membri |
+| offerta | offer | che cosa vende un produttore, e a che prezzo |
+| richiesta | request | qualcosa che un membro chiede al gruppo di comprare |
+| ordine | order | quanto vuoi di ogni articolo di un'offerta |
 | conto | account | quanto il gruppo ti deve |
 | impegno | pledge | la parte del tuo conto messa da parte per un acquisto |
 | raccolta | collecting pledges | il tempo in cui un acquisto raccoglie gli impegni |
