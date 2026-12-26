@@ -168,11 +168,11 @@ export const keepCursor = () => {
 
 // The keyboard's key presses the button, in the card of the field the key is
 // pressed in, that says it answers that field. Where no button says so, nothing
-// happens
+// happens, nor while the hand holds something down
 export const enterPresses = () => {
   document.addEventListener("keydown", (e) => {
     const field = e.target;
-    if (e.key !== "Enter" || e.repeat || e.isComposing || !(field instanceof HTMLInputElement)) return;
+    if (e.key !== "Enter" || e.repeat || holding || e.isComposing || !(field instanceof HTMLInputElement)) return;
     const button = [...(field.closest("section")?.querySelectorAll("button[data-enter]") ?? [])]
       .find((b) => b.getClientRects().length && b.dataset.enter.split("\n").includes(field.name));
     if (!button) return;
