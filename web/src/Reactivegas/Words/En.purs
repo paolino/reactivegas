@@ -577,6 +577,7 @@ en =
       { title: "Actions are missing"
       , missing: \count day -> "The server no longer has actions you have seen: " <> (if count == 1 then "1 action, signed on " <> day else show count <> " actions, the first signed on " <> day) <> "."
       , withheld: "The server signed that it recorded this, and shows the group without it. Its signature is the proof."
+      , withheldByAnother: "The server that recorded this no longer answers here: another one does, and it shows the group without it."
       , who: "Whoever runs the server, or another member, may have them. If the group has moved, open it at its new address."
       , nothing: "Nothing can be signed until you go on with what the server has now."
       , goOn: "Go on without them"

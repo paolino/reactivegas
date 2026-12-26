@@ -33,7 +33,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Foldable (traverse_)
 import Data.Traversable (traverse)
-import Data.Tuple (Tuple(..))
+import Data.Tuple (Tuple(..), fst)
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Foreign.Object (Object)
@@ -63,6 +63,9 @@ type Loaded =
   , read :: Number
   -- | Whether this browser has a copy of it
   , copied :: Boolean
+  -- | Whether the copy has the last action this browser has seen, also where the
+  -- | server no longer shows it
+  , whole :: Boolean
   -- | Whether it is that copy, because the server does not answer
   , own :: Boolean
   }
@@ -259,11 +262,11 @@ read before saidBefore actor signed =
                 seen <- Memory.remembered group
                 when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
               copied <- Kept.keep group copy
-              pure (Right found { loaded = found.loaded { copied = copied } })
+              pure (Right found { loaded = found.loaded { copied = copied, whole = copied } })
             -- what is missing now may still be in the copy, which stays as it is
             Right found -> do
-              copied <- isJust <$> Kept.kept group
-              pure (Right found { loaded = found.loaded { copied = copied } })
+              there <- Kept.kept group
+              pure (Right found { loaded = found.loaded { copied = isJust there, whole = isJust there && map _.head there == map fst (Array.last before) } })
             _ -> pure answer
 
 -- | What the rules make of the signed histories of a group.
@@ -294,7 +297,7 @@ rebuilt secrets entry now { read: given, head, movedTo, histories } { signed, be
     json <- answer
     view <- decoded json
     { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
-    pure { loaded: { group: entry.group, head, histories, view, read: given, copied: false, own: false }, recorded }
+    pure { loaded: { group: entry.group, head, histories, view, read: given, copied: false, whole: false, own: false }, recorded }
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
 fromCopy :: Array String -> Entry -> Aff (Maybe Loaded)
@@ -304,7 +307,7 @@ fromCopy secrets entry = Kept.kept entry.group >>= case _ of
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
     answer <- rebuilt secrets entry now copy { signed: "", before: [], said, saidBefore: Nothing }
-    pure (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
+    pure (hush answer <#> \{ loaded } -> loaded { copied = true, whole = true, own = true })
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
@@ -365,11 +368,11 @@ send secrets entry loaded against payload = go 5 [] loaded
       before <- liftEffect (Memory.remembered entry.group)
       let withIt = Array.snoc before (Tuple head now)
       signIn secrets entry >>>= (\a -> read withIt (Just said) a "") >>= case _ of
-        Right { loaded: l } | Just { signed: Just _ } <- l.view.missing -> do
+        Right { loaded: l } | Just { signed: Just { byAnother } } <- l.view.missing -> do
           liftEffect do
             Memory.keep entry.group [ Tuple head now ]
             Memory.keepSaid entry.group said
-          pure (Right (Found _.lost.withheld l))
+          pure (Right (Found (if byAnother then _.lost.withheldByAnother else _.lost.withheld) l))
         Right _ -> pure (Left notThere)
         Left t -> pure (Left t)
   -- Nothing is signed on a group that lost actions until the person goes on

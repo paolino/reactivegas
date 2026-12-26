@@ -16,10 +16,14 @@ async (page, server, people, T) => {
   // the files of the page are kept a moment after it was opened first
   const settled = (w) => w.p.evaluate(async () => {
     await navigator.serviceWorker.ready;
-    const kept = await caches.open("page");
-    for (let tries = 0; tries < 100 && (await kept.keys()).length < 9; tries++) await new Promise((done) => setTimeout(done, 100));
-    return (await kept.keys()).length;
+    const files = async () => {
+      const shelves = await caches.keys();
+      return shelves.length === 1 ? (await (await caches.open(shelves[0])).keys()).length : -shelves.length;
+    };
+    for (let tries = 0; tries < 100 && (await files()) !== 9; tries++) await new Promise((done) => setTimeout(done, 100));
+    return files();
   });
+  const release = (w) => w.p.evaluate(() => document.querySelector("meta[name=release]").content);
   const saves = async (w, title, name) => {
     const [file] = await Promise.all([w.p.waitForEvent("download"), press(w, title, name)]);
     const parts = [];
@@ -34,7 +38,7 @@ async (page, server, people, T) => {
     await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
     await anna.p.locator("input[name=cash]").fill(amount);
     await press(anna, T.cash.title, T.cash.deposit);
-    await said(anna, T.done.deposited);
+    await said(anna, new RegExp(T.done.deposited(T.amount(100 * amount))("\n").split("\n")[0]));
   };
   await create(anna);
   await join(anna, bruno);
@@ -63,6 +67,33 @@ async (page, server, people, T) => {
   await own.getByText(T.kept.goesOn).waitFor();
   await card(bruno, T.account.title).getByText(T.amount(3000)).first().waitFor();
   await there();
+
+  // Another release is taken when all of it is there, and not in part; the
+  // group is shown from its copy with either
+  const first = await release(bruno);
+  const opened = async (what, leave, wanted) => {
+    await again(bruno);
+    await card(bruno, T.account.title).getByText(T.amount(3000)).first().waitFor();
+    check((await release(bruno)) === wanted, what + ": the page is of release " + (await release(bruno)));
+    check((await settled(bruno)) === 9, what + ": the page is not kept whole");
+    await leave();
+  };
+  await opened("a release that lacks a file", await server.released("second", "rules.wasm"), first);
+  await opened("a whole release", await server.released("third"), "third");
+  const engine = bruno.p.context().browser().browserType().name();
+  if (engine === "chromium") {
+    const devtools = await bruno.p.context().newCDPSession(bruno.p);
+    const origin = new URL(server.url).origin;
+    const room = (quotaSize) => devtools.send("Storage.overrideQuotaForOrigin", { origin, quotaSize });
+    // there is no room for it: the server's own opens, and what was kept is
+    // there when the server is not
+    await room(1000000);
+    await opened("a full browser", await server.released("fourth"), "fourth");
+    await opened("a full browser without its server", async () => {}, "third");
+    await room();
+  }
+  await opened("a release after it", await server.released("fifth"), "fifth");
+
   // the last copy is not removed with one press, and can be put back from what
   // is on show
   await press(bruno, T.kept.cardTitle, T.kept.remove);

@@ -371,6 +371,7 @@ async (page, people, T) => {
   await record();
   await refused(anna, T.lost.withheld);
   await missingCard.getByRole("button", { name: T.server.saveProof, exact: true }).waitFor();
+  check((await missingCard.getByText(T.kept.hasMissing).count()) === 0, "a copy older than the action is said to have it");
   await again(anna);
   await missingCard.getByRole("button", { name: T.server.saveProof, exact: true }).waitFor();
   await anna.p.unroute(readingGroup, restored);

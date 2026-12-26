@@ -611,6 +611,7 @@ type Words =
       { title :: String
       , missing :: Int -> String -> String
       , withheld :: String
+      , withheldByAnother :: String
       , who :: String
       , nothing :: String
       , goOn :: String
@@ -849,7 +850,9 @@ refused words trouble
   | otherwise = fromMaybe unnamed (Object.lookup trouble.error said)
       where
       said = Object.fromHomogeneous words.refusals
-      -- a server that fails, however it numbers the failure
+      -- a server that fails, however it numbers the failure; and one that is not
+      -- there, where what stands before it answers
       unnamed
+        | trouble.error == "status404" = words.refusals.noAnswer
         | String.take 7 trouble.error == "status5" = words.refusals.status500
         | otherwise = words.problem.other trouble.error
