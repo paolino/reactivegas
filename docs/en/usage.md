@@ -138,7 +138,8 @@ on each part how many things wait there:
 - in **Producers**, your vote on a producer;
 - in **Money**, your vote on sharing the common fund;
 - in **Group**, a proposal to approve, or **You are not counted** with the button
-  **I am here**, when you have been silent;
+  **I am here**: for an admin who has been silent, and for a member only while no
+  admin counts;
 - in **You**, your name, until you have said it.
 
 The page updates itself: it looks every twenty seconds while you have it in view,
@@ -151,13 +152,15 @@ Say once what you are called: in **You**, under **What you are called**, write y
 name and press **Tell the group**. If you gave a name when you asked to join, it is
 already written there, and stays at the top of every part until you say it. Everybody
 in the group then sees you by it. Until you do, the others see the first letters of
-your identifier. You can change it when you like, in **You**. An admin says what the group is called in the same way,
-under **This group** in **Group**.
+your identifier; the admin who added you from your link sees the name you asked
+with. You can change it when you like, in **You**. An admin says what the group is
+called in the same way, under **This group** in **Group**.
 
 Everybody writes their own name and nobody checks it, so a name proves nothing about
-who somebody is. Two people who go by the same name are shown with the first letters
-of their identifiers after it, and an admin is told before adding a second one. If you would rather see somebody by a name of your
-own, press their line under **Members**, write it and press **Save**: only you see
+who somebody is. Two people who go by the same name are shown with letters of their
+identifiers in brackets, as in `Maria (FKgLcp)`, and so is somebody who calls
+themselves "me", "you", "io" or "tu". An admin is told before adding a second one.
+If you would rather see somebody by a name of your own, press their line under **Members**, write it and press **Save**: only you see
 it, and it stays whatever they call themselves later. Who is not an admin can do the
 same with the name of the group, under **This group**.
 
@@ -176,7 +179,7 @@ a producer** and says who they are, and all the members vote **Yes** or **No**. 
 needs the yes of more than half of those who count; once half of them say no, the vote
 is over and the list stays as it was. Taking one off the list goes the same way, from
 its line, with **Propose to take it off the list**: purchases already open from it go
-on.
+on. One that is not on the list has **Propose to put it on the list**.
 
 There are three ways to a purchase, and a group can use them all:
 
@@ -185,8 +188,8 @@ There are three ways to a purchase, and a group can use them all:
 - **By an offer.** Somebody writes down once what the producer sells, and at what
   price. From then on each member writes how much they want of each thing; the page
   works out what it comes to, and one button orders and pledges it.
-- **From a request.** Any member writes what they need under **Ask for something**.
-  Others press **I want it too**. An admin who takes it on presses **Open the
+- **From a request.** Any member writes what they need under **Ask for something**,
+  and can choose **By which offer** and how much of each thing. Others press **I want it too**. An admin who takes it on presses **Open the
   purchase** and becomes its buyer. If the purchase is then cancelled, the request is
   there again for anybody.
 
@@ -194,14 +197,25 @@ An offer binds nobody, cannot be changed, and can be used for as many purchases 
 you like. To add one, open the producer's line and **Add an offer**:
 
 - **From the producer's price list, with an AI**: press **Copy the instructions for
-  the AI**, paste them into the AI you use together with the price list, and bring its
-  answer back. The same instructions are a
+  the AI**, paste them into the AI you use together with the price list, paste its
+  answer in **The answer of the AI** and press **Read it**. The same instructions are a
   [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
   for the assistants that take them.
-- **Write it by hand**, one thing at a time.
+- **Write it by hand**: one thing at a time, then **Add this**.
 
-Either way the page first shows what it understood, with the tax in the prices: check
-it against the price list, because the offer is signed with your name.
+Either way the page then shows what it understood, with the tax in the prices: check
+it against the price list, because the offer is signed with your name. **Take away**
+removes a thing, **Start again** drops them all. Then write **Name of the offer** and
+press **Add the offer**: until then nothing is saved. An offer past its last day
+says so: "Its days are over: ask the producer if these prices still hold."
+
+In a purchase by an offer, an order and a pledge are two things, and **Order and
+pledge** does both (**Change the order and pledge** while your pledge waits). When
+your account holds less than the order comes to, the button is **Order without
+pledging**: the order is recorded and no money moves; once there is enough, press
+**Order and pledge**. After the buyer has accepted your pledge, **Order** changes the
+order only: the pledge stays, and only the buyer can change it. If your request said
+how much, **Fill in what I asked for** writes it into your order.
 
 As the buyer, **All the orders** adds up what everybody wants, says how many boxes it
 makes and how much is missing to the next one, and copies it for your message to the
@@ -270,39 +284,53 @@ two the sentence stays.
 
 ### What you press
 
+A row marked *admins* has buttons that only admins see.
+
 | To | Part | Press |
 | --- | --- | --- |
-| make a member an admin | **Group** | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
-| record cash a member gave you | **Money** | choose the member under **Record cash**, write the amount, **They gave me cash** |
-| give a member money back | **Money** | the same, then **I gave them cash back** |
-| take over cash another admin holds | **Money** | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
+| make a member an admin (*admins*) | **Group** | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
+| record cash a member gave you (*admins*) | **Money** | choose the member under **Record cash**, write the amount, **They gave me cash** |
+| give a member money back (*admins*) | **Money** | the same, then **I gave them cash back** |
+| take over cash another admin holds (*admins*) | **Money** | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
 | propose a producer | **Producers** | its name under **Propose a producer**, then **Propose it** |
 | vote on a producer | **Producers** | **Yes** or **No** |
 | write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
 | ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
-| start a purchase | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Open**; or **Open the purchase** in a request |
+| start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Open**; or **Open the purchase** in a request |
 | order, where there is an offer | **Purchases** | in the purchase, how much you want of each thing, then **Order and pledge** |
-| take part in a purchase | **Purchases** | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
+| take part in a purchase | **Purchases** | in the purchase, an amount and **Pledge** (where there is an offer, under **Pledge another amount**); **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
 | change an accepted pledge, as the buyer | **Purchases** | in the purchase, press the line of the pledge, write a **New amount** and **Change this pledge** |
-| put a purchase to the vote | **Purchases** | **Ask the admins to vote** |
-| vote | **Purchases** | **Vote yes** or **Vote no** |
-| ask the admins again after a no | **Purchases** | **Ask the admins to vote**, in the purchase |
+| put a purchase to the vote (*admins*) | **Purchases** | **Ask the admins to vote** |
+| vote (*admins*) | **Purchases** | **Vote yes** or **Vote no** |
+| ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
 | pay the supplier, as the buyer | **Purchases** | **Pay the supplier**, after a yes: the button says how much |
 | give up a purchase | **Purchases** | the buyer presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
-| add to the common fund | **Money** | under **Common fund**, an amount and **Record a donation** |
-| share part of the common fund among all members | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
-| propose removing a member or ending an admin role | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
+| add to the common fund (*admins*) | **Money** | under **Common fund**, an amount and **Record a donation** |
+| share part of the common fund among all members (*admins*) | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
+| propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
 | see what moved your money | **Money** | nothing: **What moved your account** lists it, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
 | see what was bought | **Purchases** | nothing: **Purchases that are over** lists each one and what each one paid |
-| count again after being silent | **Group** | **I am here**, under **You are not counted** |
+| count again after being silent (*admins*; members only while no admin counts) | **Group** | **I am here**, under **You are not counted** |
 | say what you are called | **You** | your name under **What you are called**, then **Tell the group** |
-| say what the group is called, as an admin | **Group** | its name under **This group**, then **Tell the group** |
+| say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |
 | go to another of your groups | **You** | **Open** beside it, under **Your groups** |
 | join or start one more group | **You** | **Another group**, under **You in this group** |
 | leave the group | **You** | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`.
+
+To take something back:
+
+| To | Where | Press |
+| --- | --- | --- |
+| withdraw a producer you proposed | the vote, in **Producers** | **Withdraw the proposal** |
+| change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
+| leave a request you joined | the request | **I do not want it any more** |
+| take back a request you made | the request | **Take the request back** |
+| withdraw a pledge still waiting | the purchase | 0, then **Change my pledge (0 withdraws it)** |
+| remove your order, and a pledge still waiting with it | the purchase | empty every quantity, then **Take my order away** |
+| open orders again, as the buyer | **All the orders**, in the purchase | **Take orders again** |
 
 The page says what changed without you, and `group show` says the first three of
 these too:

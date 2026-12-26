@@ -52,6 +52,7 @@ null. Add no field that is not here. A code is always in quotes, a number too.
 - note: what the members should know and no other field says: at most 2000
   characters. If there is more to say, say it to the person.
 - from, until: the first and the last day these prices hold, written as 2027-01-31.
+  The last day is never before the first.
 
 THE GOODS
 
@@ -119,6 +120,17 @@ WHERE MISTAKES HAPPEN
   note.
 - Never make up a price, a tax or a size. Leave the thing out and list it to
   the person, before the JSON.
+
+WHAT THE PERSON DOES WITH IT
+
+Tell them, before the JSON and in their language. In Reactivegas: in Producers,
+open the producer's line, then Add an offer, then From the producer's price list,
+with an AI; paste the answer in The answer of the AI and press Read it; check what
+the page shows, write Name of the offer and press Add the offer. With the page in
+Italian: Produttori, Aggiungi un'offerta, Dal listino del produttore, con
+un'intelligenza artificiale, then Leggila, Nome dell'offerta, Aggiungi l'offerta.
+With the command line, once the JSON is in a file:
+reactivegas offer add NAME --from PRODUCER FILE
 
 BEFORE YOU ANSWER
 
