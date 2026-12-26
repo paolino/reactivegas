@@ -75,6 +75,8 @@ The first page has two ways in: **Start a group**, and **I have an invitation**,
 where you can paste the link you were sent. The keyboard's key to go on presses the
 button that belongs to the field you are writing in. Where a field has two ways to
 go, such as cash given or taken back, the key does nothing: press the one you mean.
+If news arrives while a finger or a key is still down on a button, nothing is
+pressed: read what is there now and press again.
 
 ### Join by a link
 
@@ -227,8 +229,10 @@ you like. To add one, open the producer's line and **Add an offer**:
 - **Write it by hand**: one thing at a time, then **Add this**. Say whether the price
   you wrote has the tax in it or is without it; "4%" and "14,50 €" are taken. The
   form stays open for the next thing. A price with the tax in it costs what you wrote
-  however much is ordered: when the price without tax is no whole number of cents,
-  the offer keeps it for 10,000 of them.
+  however much is ordered, also when the price without tax is no whole number of
+  cents: the offer writes it exactly. €9.99 a kilo with 4% in it is kept as €9.99
+  for 1,040 g without tax, shown as €9.99 a kilo, and 1.5 kg cost €14.99. A price
+  too large to be written that way is refused: write it without the tax.
 
 The days the offer holds, the delivery and the least order can be written under
 **Days, delivery and least order**, whichever way the things came in. An answer of

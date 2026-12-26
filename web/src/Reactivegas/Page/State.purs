@@ -619,6 +619,7 @@ notice thorough = do
         H.modify_ \s -> s { loaded = Just l, signed = Just actor, unanswered = false, heard = max this s.heard }
         learnNames l
       Server.Otherwise -> do
+        liftEffect Browser.settle
         H.modify_ \s -> s { signed = Nothing, unanswered = false, heard = max this s.heard }
         refresh
         -- the whole page may be another now: a press on its way was meant for

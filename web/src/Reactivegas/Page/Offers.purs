@@ -280,10 +280,9 @@ addGood producer = do
     _, _, Just (Just 0.0) -> complain _.supply.problem.box
     _, _, Nothing -> complain _.supply.problem.box
     _, _, _ | included == "" -> complain \w -> w.supply.goodTaxIn <> ": " <> w.choose
-    Just cents, Just percent, Just some -> H.modify_ \s ->
-      let
-        { price: net, per } = netPrice (included == "in") measure cents percent
-      in
+    Just cents, Just percent, Just some -> case netPrice (included == "in") measure cents percent of
+      Nothing -> complain _.supply.problem.tooLarge
+      Just { price: net, per } -> H.modify_ \s ->
         s
           { drafts = Object.insert producer
               (so { goods = Array.snoc so.goods { code, title: String.take 200 title, measure, price: net, per, tax: percent, box: some } })

@@ -141,6 +141,31 @@ main = hspec $
             says w "bruno" ["request", "take-back", "bread"] "The request bread is taken back."
             says w "carla" ["request", "list"] "Nothing is asked for."
 
+        it "shows a price that had its tax in it as it was written, and charges it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let jars = folderOf w </> "jars.json"
+                priced code measure price per =
+                    "{\"code\": \""
+                        <> code
+                        <> "\", \"title\": \""
+                        <> code
+                        <> "\", \"measure\": \""
+                        <> measure
+                        <> "\", \"price\": "
+                        <> price
+                        <> ", \"per\": "
+                        <> per
+                        <> ", \"tax\": 400}"
+            -- 9.99 a kilo, 0.01 and 10.00 a piece, each with 4% in it
+            writeFile jars (offerOf [priced "miele" "gram" "999" "1040", priced "noci" "piece" "25" "26", priced "olio" "piece" "12500" "13"])
+            says w "bruno" ["offer", "check", jars] "miele  miele  9.99 € per kg with 4% tax"
+            says w "bruno" ["offer", "check", jars] "noci  noci  0.01 € each with 4% tax"
+            says w "bruno" ["offer", "check", jars] "olio  olio  10.00 € each with 4% tax"
+            says w "bruno" ["offer", "add", "jars", "--from", "mill", jars] "The offer jars is added."
+            says w "anna" ["money", "deposit", "bruno", "300"] "deposited"
+            says w "anna" ["purchase", "open", "jars", "--from", "mill", "--by", "jars"] "open for pledges"
+            says w "bruno" ["purchase", "order", "jars", "miele=1.5kg", "noci=15000", "olio=10"] "264.99 €"
+
         it "orders from an offer read from a file, stops the orders and pays" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             let spring = folderOf w </> "spring.json"

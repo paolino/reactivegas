@@ -78,7 +78,8 @@ La prima pagina ha due entrate: **Comincio un gruppo**, e **Ho un invito**, dove
 puoi incollare il link che ti hanno mandato. Il tasto della tastiera per andare
 avanti preme il pulsante che appartiene al campo in cui stai scrivendo. Dove un
 campo ha due strade, come i contanti dati o ripresi, il tasto non fa nulla: premi
-quella che intendi.
+quella che intendi. Se arriva una novità mentre un dito o un tasto è ancora giù su
+un pulsante, non viene premuto nulla: leggi che cosa c'è adesso e premi di nuovo.
 
 ### Entrare con un link
 
@@ -236,8 +237,11 @@ un'offerta**:
 - **Scrivila a mano**: un articolo alla volta, poi **Aggiungi**. Devi dire se il
   prezzo scritto ha già l'IVA dentro o è senza; "4%" e "14,50 €" vanno bene. Il
   modulo resta aperto per l'articolo dopo. Un prezzo con l'IVA dentro
-  costa quanto hai scritto qualunque sia la quantità: quando il prezzo senza IVA non è
-  un numero intero di centesimi, l'offerta lo tiene per 10.000 pezzi, chili o litri.
+  costa quanto hai scritto qualunque sia la quantità, anche quando il prezzo senza
+  IVA non è un numero intero di centesimi: l'offerta lo scrive esatto. 9,99 € al
+  chilo con il 4% dentro è tenuto come 9,99 € per 1.040 g senza IVA, mostrato come
+  9,99 € al chilo, e 1,5 kg costano 14,99 €. Un prezzo troppo grande per essere
+  scritto così viene rifiutato: scrivilo senza IVA.
 
 I giorni in cui l'offerta vale, il trasporto e l'ordine minimo si possono scrivere
 sotto **Giorni, trasporto e ordine minimo**, comunque siano arrivati gli articoli.

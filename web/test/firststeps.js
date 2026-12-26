@@ -129,15 +129,14 @@ async (page, people, T) => {
     await shows(bruno, T.invite.oneStep, T.invite.sendFirst("Anna"));
   });
   let request;
-  await step("14: a copy is not sent: one is told to paste it and send it, also later", async () => {
+  await step("14: a copy is not sent, also later: waiting is said once a share menu took it", async () => {
     await bruno.p.evaluate(() => (window.has.clipboard = true));
     await press(bruno, T.invite.oneStep, T.invite.send);
     request = await passed(bruno);
     await shows(bruno, T.invite.oneStep, T.invite.pasteTo("Anna"));
     await reload(bruno);
     await shows(bruno, T.invite.oneStep, T.invite.pasteTo("Anna"));
-  });
-  await step("14: waiting is said once a share menu took it", async () => {
+    await bruno.p.evaluate(() => (window.has.menu = true));
     await press(bruno, T.invite.oneStep, T.invite.send);
     await card(bruno, T.invite.waitingFor("Anna")).waitFor(short);
     request = await passed(bruno);
@@ -197,7 +196,9 @@ async (page, people, T) => {
     if (!(await fold.evaluate((d) => d.open, null, short))) await fold.locator("> summary").click();
     return fold;
   };
-  const type = (w, name, text) => w.p.locator(`[name="${name}"]`).fill(text, short);
+  // What is typed of a quantity is kept under its form and its good, two things
+  const of = (stem, code) => JSON.stringify([stem, code]);
+  const type = (w, name, text) => w.p.locator(`[name=${JSON.stringify(name)}]`).fill(text, short);
   // An offer as an AI gives it, pasted and signed
   const offered = async (name, offer) => {
     await go(anna, T.parts.producers);
@@ -255,7 +256,7 @@ async (page, people, T) => {
     await type(w, "request", what);
     await w.p.locator("select[name=request-producer]").selectOption("Iris");
     if (offer) await w.p.locator("select[name=request-offer]").selectOption(offer);
-    for (const [code, n] of wishes) await type(w, "request-wish " + code, n);
+    for (const [code, n] of wishes) await type(w, of("request-wish", code), n);
   };
 
   await step("22: an admin who opens a request without an offer can choose one", async () => {
@@ -275,7 +276,7 @@ async (page, people, T) => {
   await press(bruno, S.askFor, S.askIt);
   await reload(anna);
   await go(anna, T.parts.purchases);
-  await type(anna, "wish Pasta p", "2");
+  await type(anna, of("wish Pasta", "p"), "2");
   await press(anna, "Pasta", S.joinIt);
   await press(anna, "Pasta", S.openForIt);
 
@@ -283,8 +284,8 @@ async (page, people, T) => {
   await go(bruno, T.parts.purchases);
   await step("9: what was asked for waits for its order, counted on the bar", async () => {
     await bar(bruno).getByRole("button", { name: T.parts.purchases + ", " + T.parts.waiting(1), exact: true }).waitFor(short);
-    check((await bruno.p.locator('[name="take Pasta p"]').inputValue(short)) === "6", "the field is empty");
-    check((await bruno.p.locator('[name="take Pasta f"]').inputValue(short)) === "1", "the field is empty");
+    check((await bruno.p.locator(`[name=${JSON.stringify(of("take Pasta", "p"))}]`).inputValue(short)) === "6", "the field is empty");
+    check((await bruno.p.locator(`[name=${JSON.stringify(of("take Pasta", "f"))}]`).inputValue(short)) === "1", "the field is empty");
   });
   await step("9: one press orders and pledges it", async () => {
     await press(bruno, "Pasta", S.orderAndPledge(T.amount(780)));
@@ -294,7 +295,7 @@ async (page, people, T) => {
   await step("9: the same when the money is short", async () => {
     await reload(anna);
     await go(anna, T.parts.purchases);
-    check((await anna.p.locator('[name="take Pasta p"]').inputValue(short)) === "2", "the field is empty");
+    check((await anna.p.locator(`[name=${JSON.stringify(of("take Pasta", "p"))}]`).inputValue(short)) === "2", "the field is empty");
     await shows(anna, "Pasta", S.short(T.amount(0))(T.amount(208)));
     await card(anna, "Pasta").getByRole("button", { name: S.orderOnly, exact: true }).waitFor(short);
   });
@@ -326,29 +327,52 @@ async (page, people, T) => {
     await press(anna, "Pasta", T.purchase.ask);
     await reload(bruno);
     await go(bruno, T.parts.purchases);
-    await bruno.p.locator('[name="take Pasta p"]').press("Enter", short);
+    await bruno.p.locator(`[name=${JSON.stringify(of("take Pasta", "p"))}]`).press("Enter", short);
     await idle(bruno);
     await reload(anna);
     await go(anna, T.parts.purchases);
     await shows(anna, "Pasta", T.vote.tally(T.nobody)(T.nobody));
   });
-  await step("in a changed quantity field Enter presses the button of the order", async () => {
+  await step("Enter pledges in the purchase the field is in, not in one whose name and good read the same", async () => {
+    await reload(anna);
+    await go(anna, T.parts.producers);
+    await offered("Olii", { note: "", terms: {}, goods: [
+      { code: "Oil", title: "Oil", measure: "piece", price: 1100, per: 1, tax: 0 },
+      { code: "Olive Oil", title: "Olive Oil", measure: "piece", price: 450, per: 1, tax: 0 },
+    ] });
+    await go(anna, T.parts.purchases);
+    for (const name of ["Groceries", "Groceries Olive"]) {
+      await anna.p.locator("select[name=purchase-producer]").selectOption("Iris");
+      await anna.p.locator("select[name=purchase-offer]").selectOption("Olii");
+      await type(anna, "purchase", name);
+      await press(anna, T.purchase.openTitle, T.purchase.open);
+    }
     await reload(bruno);
     await go(bruno, T.parts.purchases);
-    await type(bruno, "take Pasta p", "7");
-    await bruno.p.locator('[name="take Pasta p"]').press("Enter", short);
+    const oil = card(bruno, "Groceries").locator("label", { hasText: /^Olive Oil/ }).locator("input");
+    const theOther = () => card(bruno, "Groceries Olive").locator("label", { hasText: /^Oil/ }).locator("input");
+    await theOther().fill("3", short);
+    await oil.fill("2", short);
+    await oil.press("Enter", short);
     await idle(bruno);
-    await reload(bruno);
-    await go(bruno, T.parts.purchases);
-    check((await bruno.p.locator('[name="take Pasta p"]').inputValue(short)) === "7", "the order is as before");
+    await said(bruno, S.orderedPledged(T.amount(900)));
+    check((await theOther().inputValue(short)) === "3", "what was typed in the other purchase is gone");
+    await reload(anna);
+    await go(anna, T.parts.purchases);
+    const own = await card(anna, "Groceries").innerText(short);
+    check(own.includes(T.amount(900)), "the purchase it was written in shows: " + own.replace(/\s+/g, " ").slice(0, 600));
+    const other = await card(anna, "Groceries Olive").innerText(short);
+    check(!other.includes(T.amount(900)), "the other purchase has it: " + other);
   });
   await step("Enter in a password field saves what was written, and suggests nothing over it", async () => {
     await go(anna, T.parts.you);
-    const field = anna.p.locator("input[name=identity-password]");
-    await field.fill("abc", short);
-    await field.press("Enter", short);
+    const one = anna.p.locator("input[name=identity-password]"), again = anna.p.locator("input[name=identity-again]");
+    await one.fill("a password long enough", short);
+    await again.fill("a password long enough", short);
+    const saved = anna.p.waitForEvent("download", short);
+    await one.press("Enter", short);
+    await saved;
     await idle(anna);
-    check((await field.inputValue(short)) === "abc", "the password became " + (await field.inputValue(short)));
   });
   await step("Enter where there are two ways to go presses neither", async () => {
     await go(anna, T.parts.money);
@@ -426,6 +450,70 @@ async (page, people, T) => {
     await alert(anna, S.voteGone);
   });
 
+  // ------------------------------------------------- a press held while news arrives
+  // The page looks for news by itself, and at once when somebody comes back to
+  // it: never within three seconds of a touch
+  const news = async (w, text) => {
+    await w.p.waitForTimeout(3500);
+    await w.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await w.p.getByText(text).first().waitFor({ state: "attached", ...short });
+  };
+  const somethingElse = async (what) => {
+    await go(bruno, T.parts.purchases);
+    await type(bruno, "request", what);
+    await bruno.p.locator("select[name=request-producer]").selectOption("Iris");
+    await press(bruno, S.askFor, S.askIt);
+    await go(bruno, T.parts.producers);
+  };
+  const yes = (w, title) => card(w, title).getByRole("button", { name: S.yes, exact: true });
+  const stillOpen = async (title) => {
+    await anna.p.waitForTimeout(1000);
+    await open(anna, T.parts.producers);
+    await yes(anna, title).waitFor(short);
+  };
+  await step("a press held over a vote that another replaced signs nothing", async () => {
+    await open(bruno, T.parts.producers);
+    await propose(bruno, "Sesto");
+    await open(anna, T.parts.producers);
+    await yes(anna, "Sesto").scrollIntoViewIfNeeded(short);
+    const box = await yes(anna, "Sesto").boundingBox(short);
+    await anna.p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await anna.p.mouse.down();
+    await press(bruno, "Sesto", S.withdraw);
+    await unfold(bruno, S.producers, "Sesto");
+    await press(bruno, S.producers, S.askToList);
+    await somethingElse("Ceci");
+    await news(anna, "Ceci");
+    await anna.p.mouse.up();
+    await stillOpen("Sesto");
+  });
+  await step("nor does a key held on any button while news arrives, and the next press counts", async () => {
+    await open(bruno, T.parts.producers);
+    await propose(bruno, "Settimo");
+    await open(anna, T.parts.producers);
+    await yes(anna, "Settimo").focus(short);
+    await anna.p.keyboard.down(" ");
+    await somethingElse("Fave");
+    await news(anna, "Fave");
+    await anna.p.keyboard.up(" ");
+    await stillOpen("Settimo");
+    await press(anna, "Settimo", S.yes);
+    await said(anna, S.ended.listed("Settimo")("2")("0"));
+  });
+  await step("a key held down presses once", async () => {
+    await open(anna, T.parts.group);
+    const copy = card(anna, T.group.title).getByRole("button", { name: T.group.copyIdentifier, exact: true });
+    await anna.p.evaluate(() => (window.shared.length = 0));
+    await copy.focus(short);
+    await anna.p.keyboard.down("Enter");
+    await anna.p.waitForTimeout(1000);
+    await anna.p.keyboard.down("Enter");
+    await anna.p.keyboard.up("Enter");
+    await anna.p.waitForTimeout(300);
+    const copies = await anna.p.evaluate(() => window.shared.length);
+    check(copies === 1, "copied " + copies + " times");
+  });
+
   // ------------------------------------------------- an offer by hand
   const comma = (text) => (T.code === "it" ? text.replace(".", ",") : text);
   const choose = (w, name, value) => w.p.locator(`select[name="${name}"]`).selectOption(value, short);
@@ -460,6 +548,14 @@ async (page, people, T) => {
     await thing("Sugo", comma("1.08"), "piece", "22");
     await shows(anna, S.producers, T.amount(108));
   });
+  await step("a price that cannot be written without its tax within what the group takes is refused, with why", async () => {
+    await thing("Oro", "2000000", "piece", "4" + comma(".") + "01");
+    await alert(anna, S.problem.tooLarge);
+  });
+  await step("a price for a kilo with the tax in it is shown as it was written", async () => {
+    await thing("Miele", comma("9.99"), "gram", "4%");
+    await shows(anna, S.producers, T.amount(999) + " / kg");
+  });
   await step("20: days, delivery and least order can be written by hand", async () => {
     await inIris(S.byHandTerms);
     await anna.p.locator('[name="offer-from Iris"]').fill("2026-01-01", short);
@@ -483,6 +579,17 @@ async (page, people, T) => {
     await inIris(S.byHand);
     for (const name of ["good-tax Iris", "good-taxin Iris"])
       check((await anna.p.locator(`[name="${name}"]`).inputValue(short)) === "", name + " is answered already");
+  });
+  await step("and costs what was written, for a part of a kilo too", async () => {
+    await open(anna, T.parts.purchases);
+    await anna.p.locator("select[name=purchase-producer]").selectOption("Iris");
+    await anna.p.locator("select[name=purchase-offer]").selectOption("Zagara");
+    await type(anna, "purchase", "Dolci");
+    await press(anna, T.purchase.openTitle, T.purchase.open);
+    await open(bruno, T.parts.purchases);
+    const honey = card(bruno, "Dolci").locator("label", { hasText: /^Miele/ }).locator("input");
+    await honey.fill("1" + comma(".") + "5", short);
+    await card(bruno, "Dolci").getByRole("button", { name: S.orderAndPledge(T.amount(1499)), exact: true }).waitFor(short);
   });
   await step("27: a cut answer is said to be cut, in the page's language", async () => {
     await writing();

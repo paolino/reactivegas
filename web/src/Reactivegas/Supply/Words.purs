@@ -222,6 +222,7 @@ type Words =
       , price :: String
       , tax :: String
       , box :: String
+      , tooLarge :: String
       , quantity :: String -> String
       , nothingChosen :: String
       , paste :: String
@@ -438,6 +439,7 @@ en =
       , price: "Write the price like 12.50."
       , tax: "Write the tax as a percentage, like 4 or 10. If there is none, write 0."
       , box: "Write how many are in a box as a whole number, or leave it empty."
+      , tooLarge: "That price is too large: without its tax it has to be written for many at once, and that passes the most the group takes in one amount. Write it without the tax."
       , quantity: \what -> "Write the quantity of " <> what <> " as a number."
       , nothingChosen: "Write how much you want of at least one thing."
       , paste: "Paste the answer of the AI first."
@@ -654,6 +656,7 @@ it =
       , price: "Scrivi il prezzo come 12,50."
       , tax: "Scrivi l'IVA in percentuale, come 4 o 10. Se non c'è, scrivi 0."
       , box: "Scrivi quanti ce ne sono in un cartone con un numero intero, o lascia vuoto."
+      , tooLarge: "Prezzo troppo grande: senza IVA va scritto per molti pezzi insieme, e si supera il massimo che il gruppo accetta in un importo. Scrivilo senza IVA."
       , quantity: \what -> "Scrivi con un numero quanto vuoi di " <> what <> "."
       , nothingChosen: "Scrivi quanto vuoi di almeno un articolo."
       , paste: "Incolla prima la risposta dell'intelligenza artificiale."

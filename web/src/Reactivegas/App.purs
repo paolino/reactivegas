@@ -907,7 +907,9 @@ groupPage kept reader l =
     Producers ->
       let
         open = Array.partition (Parts.undecided me) (Array.filter (isJust <<< _.vote) v.supply.producers)
-        one p = Tuple ("vote " <> p.producer) (boxed (Parts.undecided me p) (voteCard c p))
+        -- another vote is another card: its buttons are new ones
+        opened p = maybe "" _.opened (Object.lookup p.producer v.producerVotes)
+        one p = Tuple ("vote " <> opened p <> " " <> p.producer) (boxed (Parts.undecided me p) (voteCard c p))
       in
         needing (map one open.yes)
           <> map one open.no
