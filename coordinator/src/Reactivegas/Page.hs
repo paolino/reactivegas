@@ -589,11 +589,12 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
             , "purchases" .= cancelled
             , "pledged" .= [object ["purchase" .= c, "amount" .= v] | (c, v) <- pledges]
             ]
-    movement Movement{movedAt, movedBy, cause, entries} =
+    movement Movement{movedAt, movedBy, cause, entries, strangers} =
         object $
             [ "time" .= movedAt
             , "by" .= movedBy
             , "lines" .= [object ["account" .= account, "amount" .= amount, "after" .= balanceAfter] | Line{account, amount, balanceAfter} <- entries]
+            , "strangers" .= strangers
             ]
                 <> happened cause
     -- the names by which the page says what happened
@@ -622,7 +623,7 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
+    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -631,7 +632,7 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
             , "why" .= case outcome of
                 Paid -> Nothing
                 Cancelled why -> Just (cancelledBy why :: Text)
-            , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
+            , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount, "toFund" .= (pledgeMember `elem` toFund)] | Pledge{pledgeMember, pledgeAmount} <- shares]
             ]
     proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object

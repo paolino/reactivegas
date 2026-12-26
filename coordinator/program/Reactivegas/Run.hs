@@ -1223,8 +1223,20 @@ inGroup folder h = \case
         seen <- sign a (const (pure Group.Present))
         T.putStrLn "You signed that you are taking part."
         mapM_ waiting seen
-    LeaveGroup -> do
+    LeaveGroup yes -> do
         (_, a) <- current h
+        unless yes $ do
+            seen <- see a
+            let Departure _ _ _ staying = departure (viewOf (latest seen)) (identity (held (me a))) (money seen)
+            unless (null staying) $ do
+                T.putStrLn
+                    ( "You have pledges in others' purchases, which stay in them: "
+                        <> listed staying
+                        <> ". If one comes back after you have left, it goes to the common fund."
+                    )
+                hFlush stdout
+                answer <- askLine "Not left. There is nothing to read your yes from: run it again with --yes." "Leave the group? Type yes: "
+                unless (T.strip answer == "yes") $ stop "Not left."
         (_, on, _) <- signedOn a (const (pure Leave))
         _ <- keep folder $ \k -> k{inUse = Nothing}
         Memory.forgotten folder (gid on)
@@ -1238,8 +1250,8 @@ inGroup folder h = \case
             )
         unless (null pledges) . T.putStrLn $
             "Your pledges in others' purchases stay in them: "
-                <> T.intercalate ", " [c <> " " <> euros v | (c, v) <- pledges]
-                <> "."
+                <> listed pledges
+                <> ". If one comes back while you are not a member, it goes to the common fund."
         when (cash > 0) . T.putStrLn $
             "The " <> euros cash <> " of the group's cash you held is taken out of the common fund."
         when (cash < 0) . T.putStrLn $
@@ -1716,6 +1728,25 @@ add folder h a who yes = do
 {- | An accepted pledge is changed by the buyer only: say that, rather than
 let the rules answer that one is no admin.
 -}
+-- | Who is a member of the group as seen.
+roster :: Seen -> [Text]
+roster = Group.members . groupRoster . latest
+
+-- | What each one has in an open purchase, accepted or waiting.
+pledgedTo :: Seen -> Text -> [(Text, Integer)]
+pledgedTo seen p =
+    [ (pledgeMember x, pledgeAmount x)
+    | c <- purchases (money seen)
+    , purchaseId c == p
+    , x <- accepted c <> pending c
+    ]
+
+{- | A member, or somebody who left a pledge in this purchase: their pledge can
+still be accepted, refused or lowered.
+-}
+pledger :: Home -> Seen -> Text -> Text -> IO Text
+pledger h seen p = resolve h (nub (roster seen <> map fst (pledgedTo seen p)))
+
 buyerOnly :: Actor -> Home -> Seen -> Text -> Text -> IO ()
 buyerOnly a h seen p u =
     case find ((== p) . purchaseId) (purchases (money seen)) of
@@ -1759,6 +1790,10 @@ event' a choose = sign a (fmap (App . encodeEvent) . choose)
 
 euros :: Integer -> Text
 euros = T.pack . showAmount
+
+-- | Amounts in purchases, one after the other.
+listed :: [(Text, Integer)] -> Text
+listed pledges = T.intercalate ", " [c <> " " <> euros v | (c, v) <- pledges]
 
 inMoney :: Home -> Actor -> MoneyCommand -> IO ()
 inMoney h a = \case
@@ -1823,27 +1858,35 @@ inPurchase h a = \case
         onOpen p (MakePledge own p v)
         T.putStrLn (euros v <> " pledged to " <> p <> ".")
     Change p v who -> do
-        _ <- event' a $ \seen -> do
-            u <- maybe (pure own) (somebody h seen) who
+        (_, on, _) <- signedOn a $ \seen -> do
+            u <- maybe (pure own) (pledger h seen p) who
             stillOpen h seen p
             buyerOnly a h seen p u
-            pure (CorrectPledge u p v)
+            pure (App (encodeEvent (CorrectPledge u p v)))
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
+        u <- maybe (pure own) (pledger h on p) who
+        let taken = sum [old - v | (x, old) <- pledgedTo on p, x == u, old > v]
+        when (taken > 0 && u `notElem` roster on) . T.putStrLn $
+            called h u <> " is not a member: the " <> euros taken <> " taken off went to the common fund."
     Accept p who -> do
         -- the amount is read on the group the acceptance is signed on
         (_, on, _) <- signedOn a $ \seen -> do
-            u <- somebody h seen who
+            u <- pledger h seen p who
             _ <- waitingPledge h seen p u who
             pure (App (encodeEvent (AcceptPledge u p)))
-        u <- somebody h on who
+        u <- pledger h on p who
         amount <- waitingPledge h on p u who
         T.putStrLn ("The pledge of " <> who <> ", " <> euros amount <> ", is accepted.")
     Refuse p who -> do
-        _ <- event' a $ \seen -> do
-            u <- somebody h seen who
+        (_, on, _) <- signedOn a $ \seen -> do
+            u <- pledger h seen p who
             _ <- waitingPledge h seen p u who
-            pure (RefusePledge u p)
-        T.putStrLn ("The pledge of " <> who <> " is refused and returned.")
+            pure (App (encodeEvent (RefusePledge u p)))
+        u <- pledger h on p who
+        T.putStrLn $
+            if u `elem` roster on
+                then "The pledge of " <> who <> " is refused and returned."
+                else "The pledge of " <> who <> " is refused. " <> called h u <> " is not a member: it went to the common fund."
     Ask p -> do
         opened p
         asking a ("purchase-" <> p) (ClosePermission p)
@@ -1859,13 +1902,18 @@ inPurchase h a = \case
         onOpen p (ClosePurchase p)
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
-        _ <- event' a $ \seen -> do
+        (_, on, _) <- signedOn a $ \seen -> do
             stillOpen h seen p
-            pure $
+            pure . App . encodeEvent $
                 if holds (ClosePermission p) Negative seen
                     then DenyPermission p
                     else FailPurchase p
         T.putStrLn (p <> " is cancelled and every pledge returned.")
+        let gone = nub [u | (u, _) <- pledgedTo on p, u `notElem` roster on]
+        unless (null gone) . T.putStrLn $
+            T.intercalate " and " (map (called h) gone)
+                <> (if length gone == 1 then " is not a member" else " are not members")
+                <> ": what they had pledged went to the common fund."
     PurchaseHistory -> do
         seen <- see a
         let past = Movements.history (within seen)

@@ -26,11 +26,13 @@ module Reactivegas.Movements (
 import Data.List (find, foldl')
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
-import KelGroups.App (Change (..), Happening (change))
+import KelGroups.App (Change (..), Happening (Happening, change))
+import KelGroups.Group (Roster (members), groupRoster)
+import KelGroups.GroupView (isMember)
 import Reactivegas.Money (
     Event (..),
     Money (accounts, purchases),
-    Pledge,
+    Pledge (..),
     Purchase (..),
     PurchaseId,
     balance,
@@ -85,6 +87,10 @@ data Movement = Movement
     -- ^ Who signed; nobody when a decision that was waiting took effect
     , cause :: Cause
     , entries :: [Line]
+    , strangers :: [Text]
+    {- ^ Whose pledges came back to the common fund because they are members no
+    more
+    -}
     }
     deriving stock (Eq, Show)
 
@@ -100,6 +106,8 @@ data Over = Over
     , overAt :: Integer
     , overBy :: Maybe Text
     , outcome :: Outcome
+    , toFund :: [Text]
+    -- ^ Who got nothing back, being a member no more: it went to the common fund
     }
     deriving stock (Eq, Show)
 
@@ -125,14 +133,14 @@ historyFrom steps =
             , over = reverse (over final)
             }
   where
-    record sofar Step{at, by, before, after, what} =
+    record sofar Step{at, by, group, before = earlier, after, what} =
         case what of
             Told happening ->
-                (changed RemovedFromGroup at by happening before sofar){replayed = after}
+                (changed RemovedFromGroup at by happening earlier sofar){replayed = after}
             Quit happening ->
-                (changed LeftGroup at by happening before sofar){replayed = after}
+                (changed LeftGroup at by happening earlier sofar){replayed = after}
             Did who event ->
-                (signedEvent who at event before after sofar){replayed = after}
+                (signedEvent (members (groupRoster group)) who at event earlier after sofar){replayed = after}
             Signed _ -> sofar
 
 {- | What one change to the members did to the money. The first argument says
@@ -140,20 +148,22 @@ how a member who is gone went.
 -}
 changed ::
     Lost -> Integer -> Maybe Text -> Happening -> Money -> History -> History
-changed went at who happening before sofar =
-    fst $ foldl' one (sofar, before) $ consequences happening before
+changed went at who happening@(Happening _ view _ _) earlier sofar =
+    fst $ foldl' one (sofar, earlier) $ consequences happening earlier
   where
     one (h, money) (consequence, apply) =
         let money' = apply money
             lost = case change happening of
                 Removed _ -> went
                 _ -> NotAdminAnyMore
-            moved c = moves at who c money money' h
+            movedFor orphans c = moves at who c orphans money money' h
+            moved = movedFor []
          in case consequence of
                 Money.PurchaseDropped purchase ->
                     let why = BuyerGone lost
-                     in ( ended at who (Cancelled why) purchase $
-                            moved (PurchaseCancelled (purchaseId purchase) why)
+                        orphans = [u | u <- pledgers purchase, not (isMember u view)]
+                     in ( ended at who (Cancelled why) orphans purchase $
+                            movedFor orphans (PurchaseCancelled (purchaseId purchase) why)
                         , money'
                         )
                 Money.CashWrittenOff k -> (moved (CashTaken k lost), money')
@@ -161,46 +171,53 @@ changed went at who happening before sofar =
 
 -- | What one event a member signed, and that counted, did to it.
 signedEvent ::
-    Text -> Integer -> Event -> Money -> Money -> History -> History
-signedEvent who at event before after sofar =
-    let moved c = moves at (Just who) c before after sofar
-        gone c how =
-            maybe id (ended at (Just who) how) $
-                find ((== c) . purchaseId) (purchases before)
+    [Text] -> Text -> Integer -> Event -> Money -> Money -> History -> History
+signedEvent present who at event earlier after sofar =
+    let movedFor orphans c = moves at (Just who) c orphans earlier after sofar
+        moved = movedFor []
+        found c = find ((== c) . purchaseId) (purchases earlier)
+        gone c how orphans =
+            maybe id (ended at (Just who) how orphans) (found c)
         cancelled c why =
-            gone c (Cancelled why) (moved (PurchaseCancelled c why))
+            let orphans = stranger (maybe [] pledgers (found c))
+             in gone c (Cancelled why) orphans (movedFor orphans (PurchaseCancelled c why))
+        stranger = filter (`notElem` present)
      in case event of
             Deposit _ _ -> moved Deposited
             Withdraw _ _ -> moved Withdrawn
             Donate _ -> moved Donated
             ShareOut _ -> moved Shared
             MakePledge _ c _ -> moved (Pledged c)
-            CorrectPledge _ c _ -> moved (PledgeChanged c)
-            RefusePledge _ c -> moved (PledgeRefused c)
+            CorrectPledge u c _ -> movedFor (stranger [u]) (PledgeChanged c)
+            RefusePledge u c -> movedFor (stranger [u]) (PledgeRefused c)
             FailPurchase c -> cancelled c ByBuyer
             DenyPermission c -> cancelled c ByVote
-            ClosePurchase c -> gone c Paid sofar
+            ClosePurchase c -> gone c Paid [] sofar
             _ -> sofar
 
+-- | Who has money in a purchase.
+pledgers :: Purchase -> [Text]
+pledgers Purchase{accepted, pending} = map pledgeMember (accepted <> pending)
+
 -- | Record what differs in the accounts, newest first, if anything does.
-moves :: Integer -> Maybe Text -> Cause -> Money -> Money -> History -> History
-moves at who why before after sofar
+moves :: Integer -> Maybe Text -> Cause -> [Text] -> Money -> Money -> History -> History
+moves at who why orphans earlier after sofar
     | null lines' = sofar
     | otherwise =
-        sofar{movements = Movement at who why lines' : movements sofar}
+        sofar{movements = Movement at who why lines' orphans : movements sofar}
   where
     lines' =
         [ Line k (now - was) now
-        | k <- Map.keys (Map.union (accounts before) (accounts after))
-        , let was = balance k (accounts before)
+        | k <- Map.keys (Map.union (accounts earlier) (accounts after))
+        , let was = balance k (accounts earlier)
         , let now = balance k (accounts after)
         , now /= was
         ]
 
-ended :: Integer -> Maybe Text -> Outcome -> Purchase -> History -> History
-ended at who how Purchase{purchaseId, referente, accepted, pending} sofar =
+ended :: Integer -> Maybe Text -> Outcome -> [Text] -> Purchase -> History -> History
+ended at who how orphans Purchase{purchaseId, referente, accepted, pending} sofar =
     sofar
         { over =
-            Over purchaseId referente (reverse accepted <> reverse pending) at who how
+            Over purchaseId referente (reverse accepted <> reverse pending) at who how orphans
                 : over sofar
         }
