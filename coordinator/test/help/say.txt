@@ -1,0 +1,22 @@
+Usage: reactivegas say TEXT [--producer NAME | --offer NAME | --request NAME]
+
+Tell the group what you think
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  What you say
+  argument: TEXT
+
+  About this producer
+  option: --producer NAME
+
+  About this offer
+  option: --offer NAME
+
+  About this request
+  option: --request NAME
+
+Examples:
+  reactivegas say "The bread was good" --producer mill

@@ -1,0 +1,13 @@
+Usage: reactivegas offer check FILE
+
+Read an offer from a file, without signing anything
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The offer as a file
+  argument: FILE
+
+Examples:
+  reactivegas offer check spring.json

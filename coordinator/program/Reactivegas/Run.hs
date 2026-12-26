@@ -21,7 +21,7 @@ import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
 import Control.Monad (forM, guard, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
-import Data.Aeson (decode, encode, object, (.=))
+import Data.Aeson (decode, eitherDecodeFileStrict, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
@@ -68,6 +68,7 @@ import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recov
 import Reactivegas.Home (Home (..), Mine (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent, encodeMoney)
+import Reactivegas.Listing qualified as Listing
 import Reactivegas.Locked (GroupIdentity (..), Kept (Kept), Opener (place), lock, movedTo, open, openList, opener, seal, sealList, signChange, signListChange, together, unlock)
 import Reactivegas.Locked qualified as Locked
 import Reactivegas.Memory qualified as Memory
@@ -94,8 +95,12 @@ import Reactivegas.Options (
     IdentityCommand (..),
     Majority (..),
     MoneyCommand (MoneyHistory),
+    OfferCommand (CheckOffer, Offers, ShowOffer),
     Options (Options),
-    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Pay, PurchaseHistory, Refuse, Vote),
+    ProducerCommand (..),
+    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Order, Orders, Pay, PurchaseHistory, Refuse, Vote),
+    Quantities,
+    RequestCommand (..),
     Rules (..),
     ShareCommand (..),
     Whose (Fund, Of, Own),
@@ -108,7 +113,8 @@ import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
-import Reactivegas.SupplyJson (encodeBuyingEvent, encodeSupply)
+import Reactivegas.Supply qualified as Supply
+import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, parseOffered, supplyRefusalName)
 import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
@@ -147,6 +153,12 @@ run (Options folder' command) = do
         InMoney c -> known folder >>= current >>= \(h, a) -> inMoney h a c
         InPurchase c -> known folder >>= current >>= \(h, a) -> inPurchase h a c
         InShare c -> known folder >>= current >>= \(_, a) -> inShare a c
+        InProducer c -> known folder >>= current >>= \(h, a) -> inProducer h a c
+        InRequest c -> known folder >>= current >>= \(h, a) -> inRequest h a c
+        -- a file is read with no group and no identity
+        InOffer (CheckOffer path) -> checkOffer path
+        InOffer c -> known folder >>= current >>= \(h, a) -> inOffer h a c
+        Saying about words' -> known folder >>= current >>= \(_, a) -> saying a about words'
 
 inFounders :: FilePath -> FounderCommand -> IO ()
 inFounders db c = do
@@ -1810,8 +1822,46 @@ daysOf instants = do
 inPurchase :: Home -> Actor -> PurchaseCommand -> IO ()
 inPurchase h a = \case
     Open p producer offer request -> do
-        _ <- sign a (const (pure (App (encodeBuyingEvent (Buying.OpenFrom p producer offer request)))))
+        _ <- sign a $ \seen -> do
+            let supply = Reading.supply (within seen)
+            case Supply.canOpen producer offer request supply of
+                Left r -> stop (refusedBy r (Listing.nextToOpen supply producer r))
+                Right () -> pure (App (encodeBuyingEvent (Buying.OpenFrom p producer offer request)))
         T.putStrLn ("The purchase " <> p <> " is open for pledges.")
+    Order p quantities -> do
+        (event, after) <- supplied a $ \seen -> do
+            stillOpen h seen p
+            let supply = Reading.supply (within seen)
+            Supply.PlaceOrder p <$> linesFor (Supply.buyOf p supply >>= Supply.buyOffer) supply quantities
+        case event of
+            Supply.PlaceOrder _ [] -> T.putStrLn ("Your order for " <> p <> " is taken away. Your pledge stays as it is.")
+            Supply.PlaceOrder _ ls -> for_ after $ \seen -> do
+                let supply = Reading.supply (within seen)
+                    taken = Supply.buyOf p supply >>= Supply.buyOffer >>= (`Supply.offerNamed` supply)
+                    cost = maybe 0 (`Supply.orderCost` ls) taken
+                    pledged =
+                        [ ()
+                        | c <- purchases (money seen)
+                        , purchaseId c == p
+                        , x <- pending c <> accepted c
+                        , pledgeMember x == own
+                        ]
+                T.putStrLn ("Your order for " <> p <> ": " <> Listing.lineWords taken ls <> ", " <> euros cost <> ".")
+                T.putStrLn $
+                    if null pledged
+                        then "Pledge it with: reactivegas purchase pledge " <> p <> " " <> euros cost
+                        else "Your pledge is not changed by it: reactivegas purchase change " <> p <> " " <> euros cost
+            _ -> pure ()
+    Orders p -> do
+        seen <- see a
+        stillOpen h seen p
+        mapM_ T.putStrLn (Listing.ordersShown (listing h a seen) p)
+    Options.StopOrders p -> do
+        _ <- supplied a $ \seen -> Supply.StopOrders p <$ stillOpen h seen p
+        T.putStrLn ("No more changes are taken to the orders for " <> p <> ".")
+    Options.TakeOrders p -> do
+        _ <- supplied a $ \seen -> Supply.TakeOrders p <$ stillOpen h seen p
+        T.putStrLn ("Changes to the orders for " <> p <> " are taken again.")
     Options.Pledge p v -> do
         onOpen p (MakePledge own p v)
         T.putStrLn (euros v <> " pledged to " <> p <> ".")
@@ -1882,6 +1932,149 @@ inShare a = \case
     PayShare v -> do
         _ <- event' a (const (pure (ShareOut v)))
         T.putStrLn (euros v <> " returned to every member.")
+
+-- --------------------------------------------------------
+-- Producers, offers, requests and words
+-- --------------------------------------------------------
+
+-- | The group's listings, as this person reads them.
+listing :: Home -> Actor -> Seen -> Listing.Reading
+listing h a seen =
+    Listing.Reading
+        (identity (held (me a)))
+        (called h)
+        (viewOf (latest seen))
+        (Reading.supply (within seen))
+
+{- | Sign one event about producers, offers, requests or orders. One the
+rules would refuse on the group as it stands is not sent: what is said then
+has the command that helps. Gives what was signed, and the group after it.
+-}
+supplied :: Actor -> (Seen -> IO Supply.Event) -> IO (Supply.Event, Maybe Seen)
+supplied a choose = do
+    sent <- newIORef Nothing
+    after <- sign a $ \seen -> do
+        event <- choose seen
+        let supply = Reading.supply (within seen)
+        case Supply.step (viewOf (latest seen)) (identity (held (me a))) event supply of
+            Left r -> stop (refusedBy r (Listing.next supply event r))
+            Right _ -> do
+                writeIORef sent (Just event)
+                pure (App (encodeBuyingEvent (Buying.OfSupply event)))
+    readIORef sent >>= \case
+        Just event -> pure (event, after)
+        Nothing -> stop "Nothing was signed."
+
+refusedBy :: Supply.Refusal -> Maybe Text -> Text
+refusedBy r following =
+    "Refused: " <> sentenceFor name name <> " (" <> name <> ")" <> maybe "" ("\nNext: " <>) following
+  where
+    name = supplyRefusalName r
+
+{- | The lines of an order or a wish. A good counted otherwise than it was
+written is said here, where the offer is known.
+-}
+linesFor :: Maybe Supply.Name -> Supply.Supply -> Quantities -> IO [Supply.Line]
+linesFor offerName supply = traverse one
+  where
+    offer = offerName >>= (`Supply.offerNamed` supply)
+    one (code, (n, measure)) = do
+        let good = offer >>= find ((== code) . Supply.goodCode) . Supply.offerGoods
+        for_ good $ \g ->
+            unless (Supply.goodMeasure g == measure) . stop $
+                code <> " is counted in " <> counted (Supply.goodMeasure g)
+        pure (Supply.Line code n)
+    counted = \case
+        Supply.Piece -> "pieces: write it like " <> "6."
+        Supply.Gram -> "weight: write it like 500g or 1.5kg."
+        Supply.Millilitre -> "volume: write it like 250ml or 2l."
+
+inProducer :: Home -> Actor -> ProducerCommand -> IO ()
+inProducer h a = \case
+    Producers -> see a >>= mapM_ T.putStrLn . Listing.producerList . listing h a
+    ProposeProducer n about -> signedAbout n (Supply.ProposeProducer n about) $ \p ->
+        if Supply.producerListed p then n <> " is on the group's list." else n <> " is proposed."
+    ChangeProducer n -> signedAbout n (Supply.ProposeChange n) $ \p ->
+        case Supply.producerPoll p of
+            Just _ -> "The members can vote on " <> n <> " now."
+            Nothing -> n <> " is " <> standing p <> "."
+    VoteProducer n yes -> signedAbout n (Supply.VoteProducer n (if yes then Assent else Dissent)) $ \p ->
+        case Supply.producerPoll p of
+            Just _ -> "You voted. The vote is still open."
+            Nothing -> "You voted. " <> n <> " is " <> standing p <> "."
+    WithdrawProducer n -> signedAbout n (Supply.WithdrawProposal n) $ \_ ->
+        "Your proposal about " <> n <> " is withdrawn."
+  where
+    standing p = if Supply.producerListed p then "on the group's list" else "not on the group's list"
+    -- what is said of the producer as the group has it after the signature
+    signedAbout n event sentence = do
+        (_, after) <- supplied a (const (pure event))
+        for_ after $ \seen ->
+            for_ (Supply.producerNamed n (Reading.supply (within seen))) $ \p -> do
+                T.putStrLn (sentence p)
+                for_ (Supply.producerPoll p) $ T.putStrLn . Listing.voteState (listing h a seen) p
+
+inRequest :: Home -> Actor -> RequestCommand -> IO ()
+inRequest h a = \case
+    Requests -> see a >>= mapM_ T.putStrLn . Listing.requestList . listing h a
+    MakeRequest n producer offer words' quantities -> do
+        _ <- supplied a $ \seen -> do
+            ls <- linesFor offer (Reading.supply (within seen)) quantities
+            pure (Supply.AskFor n producer offer words' (Supply.Wish "" ls))
+        T.putStrLn ("Your request " <> n <> " is made. Others join it with: reactivegas request join " <> n <> " TEXT")
+    JoinRequest n words' quantities -> do
+        _ <- supplied a $ \seen -> do
+            let supply = Reading.supply (within seen)
+            ls <- linesFor (Supply.requestNamed n supply >>= Supply.requestOffer) supply quantities
+            pure (Supply.JoinRequest n (Supply.Wish words' ls))
+        T.putStrLn ("You joined the request " <> n <> ".")
+    LeaveRequest n -> do
+        _ <- supplied a (const (pure (Supply.LeaveRequest n)))
+        T.putStrLn ("You left the request " <> n <> ".")
+    TakeBackRequest n -> do
+        _ <- supplied a (const (pure (Supply.TakeBackRequest n)))
+        T.putStrLn ("The request " <> n <> " is taken back.")
+
+inOffer :: Home -> Actor -> OfferCommand -> IO ()
+inOffer h a = \case
+    Offers -> see a >>= mapM_ T.putStrLn . Listing.offerList . listing h a
+    ShowOffer n -> do
+        seen <- see a
+        case Supply.offerNamed n (Reading.supply (within seen)) of
+            Nothing -> stop (refusedBy Supply.NoSuchOffer (Just "reactivegas offer list"))
+            Just o -> mapM_ T.putStrLn (Listing.offerShown (listing h a seen) o)
+    Options.AddOffer n producer path -> do
+        Offered from until' note terms goods <- offeredIn path
+        _ <- supplied a (const (pure (Supply.AddOffer n producer from until' note terms goods)))
+        T.putStrLn ("The offer " <> n <> " is added. Open a purchase by it with: reactivegas purchase open PURCHASE --from " <> producer <> " --by " <> n)
+    CheckOffer path -> checkOffer path
+
+-- | The offer written in a file, which the rules would take.
+offeredIn :: FilePath -> IO Offered
+offeredIn path = do
+    there <- doesFileExist path
+    unless there $ stop ("There is no file " <> T.pack path <> ".")
+    offered <-
+        eitherDecodeFileStrict path
+            >>= either (stop . unread) pure . (>>= parseOffered)
+    case Listing.offeredWrong offered of
+        [] -> pure offered
+        wrong -> do
+            mapM_ T.putStrLn (Listing.offeredShown offered)
+            stop (T.intercalate "\n" ("It cannot be added:" : map ("  " <>) wrong))
+  where
+    unread e = "This is not an offer as this program reads it: " <> T.pack e
+
+checkOffer :: FilePath -> IO ()
+checkOffer path = do
+    offered <- offeredIn path
+    mapM_ T.putStrLn (Listing.offeredShown offered)
+    T.putStrLn ("Nothing was signed. Add it with: reactivegas offer add NAME --from PRODUCER " <> T.pack path)
+
+saying :: Actor -> Supply.About -> Text -> IO ()
+saying a about words' = do
+    _ <- supplied a (const (pure (Supply.Say about words')))
+    T.putStrLn "You said it. Everybody in the group reads it, and it stays."
 
 holds :: Target -> Verdict -> Seen -> Bool
 holds target verdict seen =

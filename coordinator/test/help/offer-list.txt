@@ -1,0 +1,10 @@
+Usage: reactivegas offer list 
+
+The offers the group has
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas offer list

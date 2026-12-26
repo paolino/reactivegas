@@ -359,13 +359,37 @@ $ reactivegas --home bruno name $carla carla
 $ reactivegas --home bruno money deposit anna 30
 ```
 
+### Whom you buy from
+
+A purchase is from one producer, and that producer has to be on the group's
+list. All the members decide the list, admins or not, each with one vote: more
+than half of the members who are active. Anna proposes the mill, which counts
+as her yes, and Bruno's makes two of three:
+
+```console
+$ reactivegas --home anna producer propose mill "Flour from the mill by the river"
+$ reactivegas --home bruno producer vote mill yes
+$ reactivegas --home carla producer list
+```
+
+`producer change mill` asks to take it off the list, or to put it on again, and
+the members vote in the same way. A purchase already open goes on, and
+`group show` says that its producer is not on the list any more.
+
+Any member can say what they think, of a producer, of an offer, of a request or
+of anything else. What is said is signed and stays:
+
+```console
+$ reactivegas --home carla say "The flour was good" --producer mill
+```
+
 ### A purchase
 
 Anna opens it and is its buyer. Members pledge from their accounts, and Anna
 accepts each pledge:
 
 ```console
-$ reactivegas --home anna purchase open oil
+$ reactivegas --home anna purchase open oil --from mill
 $ reactivegas --home bruno purchase pledge oil 20
 $ reactivegas --home carla purchase pledge oil 30
 $ reactivegas --home anna purchase accept oil bruno
@@ -394,7 +418,7 @@ The buyer can cancel, and every pledge goes back to its account. After a no
 vote, any admin can.
 
 ```console
-$ reactivegas --home anna purchase open wine
+$ reactivegas --home anna purchase open wine --from mill
 $ reactivegas --home carla purchase pledge wine 10
 $ reactivegas --home anna purchase accept wine carla
 $ reactivegas --home anna purchase cancel wine
@@ -407,7 +431,9 @@ $ reactivegas --home anna group show
 ```
 
 It lists the members with their accounts and the cash each admin holds, the
-common fund, the open purchases and proposals, and the group's rules. After the
+common fund, the open purchases and proposals, the open votes about producers,
+what is asked for, the offers, what was said to the group, and the group's
+rules. After the
 commands above, Bruno has 30.00 on his account, Carla 70.50, Anna 30.00, and
 Anna holds 130.50 in cash, which is the sum of the three. Anna's own line says
 `me`, because she is the one looking.
@@ -468,6 +494,76 @@ $ reactivegas --home bruno group approve LETTERS
 The rest of this page writes the commands as each person runs them on their own
 computer, without `--home`. If you followed the three on one computer, add
 `--home` to each, with the folder of whoever acts.
+
+### Asking for a purchase
+
+A member who needs something asks for it, and others say what they would take.
+No money moves and nobody is bound:
+
+```console
+$ reactivegas request make bread --from mill "Flour for the winter"
+$ reactivegas request join bread "Two kilos for me"
+$ reactivegas request list
+```
+
+An admin who picks it up opens a purchase that answers it:
+
+```console
+$ reactivegas purchase open flour --from mill --for bread
+```
+
+Once it is paid the request is gone; if the purchase is cancelled, the request
+is free again. Who made it can `request take-back` it, and who joined can
+`request leave`, as long as no purchase answers it.
+
+### Ordering from an offer
+
+An offer is a producer's list of goods and prices. It is written in a file, for
+example `spring.json`:
+
+```json
+{
+  "note": "Spring prices",
+  "from": "2026-03-01",
+  "terms": { "minAmount": 5000 },
+  "goods": [
+    { "code": "flour", "title": "Flour type 0", "measure": "gram",
+      "price": 120, "per": 1000, "tax": 400, "box": 10000 },
+    { "code": "eggs", "title": "Eggs", "measure": "piece",
+      "price": 30, "per": 1, "tax": 1000 }
+  ]
+}
+```
+
+Prices are in cents without tax, for the quantity in `per`; `tax` is in
+hundredths of a percent, so 400 is 4%. A `measure` is `piece`, `gram` or
+`millilitre`, and `box` is how much the producer packs together. The `terms`
+can give `minBoxes`, `minAmount`, `transport` and `freeFrom`, sums in cents.
+
+Any member can check a file, which signs nothing, and give the group the offer.
+It never changes afterwards: new prices are a new offer, with a new name.
+
+```console
+$ reactivegas offer check spring.json
+$ reactivegas offer add spring --from mill spring.json
+$ reactivegas offer show spring
+```
+
+An admin opens a purchase by it, and each member says how much of each good they
+want, by its code:
+
+```console
+$ reactivegas purchase open spring-order --from mill --by spring
+$ reactivegas purchase order spring-order flour=2kg eggs=6
+$ reactivegas purchase orders spring-order
+```
+
+The program works out the sum and prints the command that pledges it: an order
+moves no money, the pledge does. Ordering again replaces your order, and
+`--none` takes it away; a pledge already made is changed with
+`purchase change`. The buyer takes no more changes with
+`purchase stop-orders spring-order`, and takes them again with
+`purchase take-orders spring-order`.
 
 ## One person, many groups
 

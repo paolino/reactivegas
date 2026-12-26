@@ -1,0 +1,16 @@
+Usage: reactivegas producer vote NAME yes|no
+
+Vote on a producer (every member)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The producer's name
+  argument: NAME
+
+  yes or no
+  argument: yes|no
+
+Examples:
+  reactivegas producer vote mill yes

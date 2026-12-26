@@ -1,0 +1,13 @@
+Usage: reactivegas producer withdraw NAME
+
+Withdraw your own proposal about a producer
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The producer's name
+  argument: NAME
+
+Examples:
+  reactivegas producer withdraw mill

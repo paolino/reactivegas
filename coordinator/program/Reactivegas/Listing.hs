@@ -1,0 +1,411 @@
+{- |
+Module      : Reactivegas.Listing
+Description : Producers, offers, requests and orders as a person reads them
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+What the command line prints of what a group decides about whom it buys
+from, and what to do after a command that is refused. Who reads is named in
+the lists and spoken to in the sentences.
+-}
+module Reactivegas.Listing (
+    Reading (..),
+    producerList,
+    offerList,
+    offerShown,
+    offeredShown,
+    offeredWrong,
+    requestList,
+    ordersShown,
+    purchaseSource,
+    news,
+    voteState,
+    lineWords,
+    next,
+    nextToOpen,
+) where
+
+import Data.List (find, nub)
+import Data.Maybe (isNothing)
+import Data.Text (Text)
+import Data.Text qualified as T
+import KelGroups.GroupView (GroupView)
+import Reactivegas.Amount (showAmount, showQuantity)
+import Reactivegas.Money (PurchaseId)
+import Reactivegas.Supply
+import Reactivegas.SupplyJson (Offered (..))
+
+-- | Who reads, how they call the members, and what there is to read.
+data Reading = Reading
+    { self :: Text
+    , called :: Text -> Text
+    , view :: GroupView
+    , supply :: Supply
+    }
+
+-- | Somebody inside a sentence.
+them :: Reading -> Text -> Text
+them r k = if k == self r then "you" else called r k
+
+voters :: Reading -> [Text] -> Text
+voters _ [] = "nobody"
+voters r ks = T.intercalate ", " (map (them r) ks)
+
+counted' :: Int -> Text -> Text -> Text
+counted' n one many = T.pack (show n) <> " " <> (if n == 1 then one else many)
+
+indented :: [Text] -> [Text]
+indented = map ("  " <>) . concatMap T.lines
+
+money :: Integer -> Text
+money = T.pack . showAmount
+
+quantity :: Measure -> Integer -> Text
+quantity m = T.pack . showQuantity m
+
+-- | What members have said of one thing, each after their name.
+said :: Reading -> About -> [Text]
+said r about = case [s | s <- statements (supply r), statementAbout s == about] of
+    [] -> []
+    some ->
+        "Said:"
+            : indented [called r (statementAuthor s) <> ": " <> statementText s | s <- some]
+
+-- --------------------------------------------------------
+-- Producers
+-- --------------------------------------------------------
+
+producerList :: Reading -> [Text]
+producerList r
+    | null (producers (supply r)) =
+        ["The group knows no producer yet. Propose one with: reactivegas producer propose NAME TEXT"]
+    | otherwise = concatMap shown (producers (supply r))
+  where
+    shown p =
+        (producerName p <> ": " <> (if producerListed p then "on the list" else "not on the list"))
+            : indented
+                ( [producerAbout p]
+                    <> maybe [] (pure . voteState r p) (producerPoll p)
+                    <> said r (AboutProducer (producerName p))
+                )
+
+-- | An open vote about a producer, in a sentence.
+voteState :: Reading -> Producer -> Poll -> Text
+voteState r p poll =
+    "Vote to "
+        <> (if producerListed p then "take it off the list" else "put it on the list")
+        <> ", proposed by "
+        <> them r (pollProposer poll)
+        <> ": yes: "
+        <> voters r (pollYes poll)
+        <> ", no: "
+        <> voters r (pollNo poll)
+        <> ". "
+        <> counted' (needed (view r) poll - length (pollYes poll)) "more yes is" "more yes are"
+        <> " needed."
+
+-- --------------------------------------------------------
+-- Offers
+-- --------------------------------------------------------
+
+offerList :: Reading -> [Text]
+offerList r
+    | null (offers (supply r)) =
+        ["The group has no offer yet. Add one with: reactivegas offer add NAME --from PRODUCER FILE"]
+    | otherwise =
+        [ header r o <> ": " <> counted' (length (offerGoods o)) "good" "goods" <> days (validFrom o) (validUntil o)
+        | o <- offers (supply r)
+        ]
+
+header :: Reading -> Offer -> Text
+header r o = offerName o <> ", of " <> offerProducer o <> ", by " <> them r (offerAuthor o)
+
+days :: Maybe Text -> Maybe Text -> Text
+days from until' =
+    maybe "" (", from " <>) from <> maybe "" (", until " <>) until'
+
+offerShown :: Reading -> Offer -> [Text]
+offerShown r o =
+    (header r o <> days (validFrom o) (validUntil o))
+        : indented
+            ( contents (offerNote o) (offerTerms o) (offerGoods o)
+                <> said r (AboutOffer (offerName o))
+            )
+
+-- | An offer read from a file, as it was understood.
+offeredShown :: Offered -> [Text]
+offeredShown o =
+    [ "An offer" <> days (offeredFrom o) (offeredUntil o)
+    ]
+        <> indented (contents (offeredNote o) (offeredTerms o) (offeredGoods o))
+
+-- | What the group would not take of it, if anything.
+offeredWrong :: Offered -> [Text]
+offeredWrong o =
+    ["An offer needs at least one thing to buy." | null (offeredGoods o)]
+        <> ["A good has no code." | any (T.null . goodCode) (offeredGoods o)]
+        <> [ "The code " <> c <> " is there twice."
+           | c <- nub codes
+           , length (filter (== c) codes) > 1
+           ]
+        <> [ "The price of " <> goodCode g <> " is for a quantity of nothing."
+           | g <- offeredGoods o
+           , goodPer g <= 0
+           ]
+        <> [ "A box of " <> goodCode g <> " holds nothing."
+           | g <- offeredGoods o
+           , maybe False (<= 0) (goodBox g)
+           ]
+  where
+    codes = map goodCode (offeredGoods o)
+
+contents :: Text -> Terms -> [Good] -> [Text]
+contents note Terms{minBoxes, minAmount, transport, freeFrom} goods =
+    [note | not (T.null note)]
+        <> ["The producer takes orders of at least " <> counted' (fromIntegral n) "box." "boxes." | Just n <- [minBoxes]]
+        <> ["The producer takes orders of at least " <> money v <> " without tax." | Just v <- [minAmount]]
+        <> [ "Transport: " <> money v <> " without tax" <> maybe "." (\f -> ", free from " <> money f <> ".") freeFrom
+           | Just v <- [transport]
+           ]
+        <> map good goods
+  where
+    good g =
+        goodCode g
+            <> "  "
+            <> goodTitle g
+            <> "  "
+            <> money (goodPrice g)
+            <> " "
+            <> per g
+            <> (if goodTax g == 0 then "" else " plus " <> percent (goodTax g) <> " tax")
+            <> maybe "" (\b -> ", boxes of " <> quantity (goodMeasure g) b) (goodBox g)
+    per g = case (goodMeasure g, goodPer g) of
+        (Piece, 1) -> "each"
+        (Gram, 1000) -> "per kg"
+        (Millilitre, 1000) -> "per l"
+        (m, n) -> "per " <> quantity m n
+    percent hundredths =
+        let (w, f) = hundredths `divMod` 100
+            digits = T.dropWhileEnd (== '0') (T.drop 1 (T.pack (show (100 + f))))
+         in T.pack (show w) <> (if T.null digits then "" else "." <> digits) <> "%"
+
+-- --------------------------------------------------------
+-- Requests
+-- --------------------------------------------------------
+
+requestList :: Reading -> [Text]
+requestList r
+    | null (requests (supply r)) =
+        ["Nothing is asked for. Ask with: reactivegas request make NAME --from PRODUCER TEXT"]
+    | otherwise = concatMap shown (requests (supply r))
+  where
+    shown q =
+        ( requestName q
+            <> ", from "
+            <> requestProducer q
+            <> maybe "" (", by the offer " <>) (requestOffer q)
+            <> maybe ": open" (": answered by the purchase " <>) (requestTaken q)
+        )
+            : indented
+                ( ("Asked by " <> them r (requestAsker q) <> ": " <> requestText q)
+                    : [ wish (offerOf q) k w
+                      | (k, w) <- requestWishes q
+                      ]
+                        <> said r (AboutRequest (requestName q))
+                )
+    offerOf q = requestOffer q >>= (`offerNamed` supply r)
+    wish offer k w =
+        called r k
+            <> detail
+                [ t
+                | t <- [wishText w, lineWords offer (wishLines w)]
+                , not (T.null t)
+                ]
+    detail [] = ""
+    detail parts = ": " <> T.intercalate "; " parts
+
+-- | How much of each good, in the words of the offer's measures.
+lineWords :: Maybe Offer -> [Line] -> Text
+lineWords offer ls = T.intercalate ", " (map one ls)
+  where
+    one (Line code n) = code <> " " <> quantity (measure code) n
+    measure code =
+        maybe Piece goodMeasure (offer >>= find ((== code) . goodCode) . offerGoods)
+
+-- --------------------------------------------------------
+-- Purchases
+-- --------------------------------------------------------
+
+-- | What an open purchase is of, under its line in the group.
+purchaseSource :: Reading -> PurchaseId -> [Text]
+purchaseSource r c = case buyOf c (supply r) of
+    Nothing -> []
+    Just b ->
+        ( "from "
+            <> buyProducer b
+            <> maybe "" (", by the offer " <>) (buyOffer b)
+            <> maybe "" (", for the request " <>) (buyRequest b)
+        )
+            : [ buyProducer b <> " is not on the group's list any more."
+              | not (isListed (buyProducer b) (supply r))
+              ]
+                <> [ counted' (length (buyOrders b)) "member has" "members have"
+                        <> " ordered"
+                        <> (if buyTaking b then "." else ", and no more changes are taken.")
+                   | Just _ <- [buyOffer b]
+                   ]
+
+ordersShown :: Reading -> PurchaseId -> [Text]
+ordersShown r c = case buyOf c (supply r) of
+    Nothing -> ["There is no open purchase " <> c <> "."]
+    Just b -> case buyOffer b >>= (`offerNamed` supply r) of
+        Nothing -> [c <> " is not by an offer: members pledge a sum of money to it."]
+        Just offer ->
+            [ "Orders for " <> c <> ", from " <> buyProducer b <> ", by the offer " <> offerName offer <> "."
+            , if buyTaking b
+                then "The buyer takes changes."
+                else "The buyer takes no more changes."
+            ]
+                <> case buyOrders b of
+                    [] -> ["Nobody has ordered yet."]
+                    orders ->
+                        concat
+                            [ [ called r k <> "  " <> money (orderCost offer ls)
+                              , "  " <> lineWords (Just offer) ls
+                              ]
+                            | (k, ls) <- orders
+                            ]
+                            <> [ "In all: " <> lineWords (Just offer) (together (concatMap snd orders))
+                               , "Total: " <> money (sum (map (orderCost offer . snd) orders))
+                               ]
+  where
+    together ls =
+        [ Line code (sum [n | Line c' n <- ls, c' == code])
+        | code <- nub (map lineCode ls)
+        ]
+
+-- --------------------------------------------------------
+-- What the group's page says
+-- --------------------------------------------------------
+
+-- | Sections of the group as a page of text, each with its title and lines.
+news :: Reading -> [(Text, [Text])]
+news r =
+    [ ("Producers", [open p poll | p <- producers s, Just poll <- [producerPoll p]])
+    , ("Requests", [request q | q <- requests s, isNothing (requestTaken q)])
+    , ("Offers", [offerName o <> ", of " <> offerProducer o | o <- offers s])
+    ,
+        ( "Said to the group"
+        , [ called r (statementAuthor x) <> ": " <> T.unwords (T.lines (statementText x))
+          | x <- statements s
+          , statementAbout x == AboutGroup
+          ]
+        )
+    ]
+  where
+    s = supply r
+    open p poll =
+        producerName p
+            <> ": "
+            <> voteState r p poll
+            <> if self r `elem` pollYes poll <> pollNo poll
+                then ""
+                else " Vote with: reactivegas producer vote " <> producerName p <> " yes|no"
+    request q =
+        requestName q
+            <> ", from "
+            <> requestProducer q
+            <> ", asked by "
+            <> them r (requestAsker q)
+            <> ": "
+            <> counted' (length (requestWishes q)) "member takes" "members take"
+            <> " part."
+
+-- --------------------------------------------------------
+-- What to do after a refusal
+-- --------------------------------------------------------
+
+-- | The command that helps, after one about producers, offers, requests or orders is refused.
+next :: Supply -> Event -> Refusal -> Maybe Text
+next s event refusal = case refusal of
+    SignerNotMember -> Just "reactivegas group list"
+    NameMissing -> Nothing
+    NameUsed -> Just (listOf event)
+    NoSuchProducer -> Just "reactivegas producer list, or reactivegas producer propose NAME TEXT"
+    ProducerNotListed -> Just "reactivegas producer list"
+    VoteAlreadyOpen -> onProducer (\n -> "reactivegas producer vote " <> n <> " yes|no")
+    NoVoteOpen -> onProducer ("reactivegas producer change " <>)
+    NotYourProposal -> onProducer (\n -> "reactivegas producer vote " <> n <> " no")
+    NothingSaid -> Nothing
+    NothingToTalkAbout -> Just (listOf event)
+    NoGoods -> Just "reactivegas offer check FILE"
+    BadGood -> Just "reactivegas offer check FILE"
+    CodeTwice -> case event of
+        AddOffer{} -> Just "reactivegas offer check FILE"
+        _ -> Nothing
+    NoSuchOffer -> Just "reactivegas offer list"
+    OfferOfAnother -> Just "reactivegas offer list"
+    NoSuchRequest -> Just "reactivegas request list"
+    RequestTaken -> case taken of
+        Just c -> Just ("reactivegas purchase orders " <> c <> ", or reactivegas purchase pledge " <> c <> " AMOUNT")
+        Nothing -> Just "reactivegas request list"
+    RequestOfAnother -> Just "reactivegas request list"
+    NotYourRequest -> onRequest ("reactivegas request leave " <>)
+    AskerCannotLeave -> onRequest ("reactivegas request take-back " <>)
+    NotJoined -> onRequest (\n -> "reactivegas request join " <> n <> " TEXT")
+    NotInOffer -> (\o -> "reactivegas offer show " <> o) <$> offerUsed
+    NoQuantity -> Nothing
+    NoOffer -> case event of
+        PlaceOrder c _ -> Just ("reactivegas purchase pledge " <> c <> " AMOUNT")
+        _ -> Nothing
+    NoOrder -> onPurchase ("reactivegas purchase orders " <>)
+    NoSuchBuy -> Just "reactivegas group show"
+    OrdersStopped -> onPurchase ("reactivegas purchase orders " <>)
+    OrdersOpen -> Nothing
+    SignerNotBuyer -> onPurchase ("reactivegas purchase orders " <>)
+  where
+    listOf = \case
+        AddOffer{} -> "reactivegas offer list"
+        AskFor{} -> "reactivegas request list"
+        Say (AboutOffer _) _ -> "reactivegas offer list"
+        Say (AboutRequest _) _ -> "reactivegas request list"
+        _ -> "reactivegas producer list"
+    onProducer f =
+        f <$> case event of
+            ProposeChange n -> Just n
+            VoteProducer n _ -> Just n
+            WithdrawProposal n -> Just n
+            _ -> Nothing
+    requested = case event of
+        JoinRequest n _ -> Just n
+        LeaveRequest n -> Just n
+        TakeBackRequest n -> Just n
+        _ -> Nothing
+    onRequest f = f <$> requested
+    taken = requested >>= (`requestNamed` s) >>= requestTaken
+    onPurchase f =
+        f <$> case event of
+            PlaceOrder c _ -> Just c
+            StopOrders c -> Just c
+            TakeOrders c -> Just c
+            _ -> Nothing
+    offerUsed = case event of
+        PlaceOrder c _ -> buyOf c s >>= buyOffer
+        JoinRequest n _ -> requestNamed n s >>= requestOffer
+        AskFor _ _ o _ _ -> o
+        _ -> Nothing
+
+-- | The command that helps, after a purchase cannot be opened as asked.
+nextToOpen :: Supply -> Name -> Refusal -> Maybe Text
+nextToOpen s producer = \case
+    NoSuchProducer -> Just "reactivegas producer list, or reactivegas producer propose NAME TEXT"
+    ProducerNotListed
+        | Just Producer{producerPoll = Just _} <- producerNamed producer s ->
+            Just ("reactivegas producer vote " <> producer <> " yes|no")
+        | otherwise -> Just ("reactivegas producer change " <> producer)
+    NoSuchOffer -> Just "reactivegas offer list"
+    OfferOfAnother -> Just "reactivegas offer list"
+    NoSuchRequest -> Just "reactivegas request list"
+    RequestOfAnother -> Just "reactivegas request list"
+    RequestTaken -> Just "reactivegas request list"
+    _ -> Nothing

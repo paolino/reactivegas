@@ -1,0 +1,21 @@
+Usage: reactivegas producer COMMAND
+
+Choose together whom the group buys from
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  list       The producers the group knows, and the open votes         
+  propose    Make a producer known and ask for it to be on the list    
+  change     Ask to take a producer off the list, or to put it on again
+  vote       Vote on a producer (every member)                         
+  withdraw   Withdraw your own proposal about a producer               
+
+Examples:
+  reactivegas producer list
+  reactivegas producer propose mill "Flour from the mill by the river"
+  reactivegas producer change mill
+  reactivegas producer vote mill yes
+  reactivegas producer withdraw mill
