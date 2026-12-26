@@ -551,6 +551,17 @@ def approved : List (Nat × Move) :=
     ++ answered "q" (.permission 0) .assent
     ++ answered "s" (.backdonation 2) .assent
 
+/-- Two of the three admins give the same answer, which does not decide where all
+of them are needed. The third signs after them and so is the last to go silent.
+Then nobody signs until all are silent, and the first who voted comes back: the
+two who voted are all who count, and their ballots decide. -/
+def returnDecides (qid : String) (target : EconomicTarget) (ballot : Ballot) :
+    List (Nat × Move) :=
+  [ (1, .group "bruno" .present), (1, .group "carla" .present) ]
+    ++ answered qid target ballot
+    ++ [ (1, .group "carla" .present)
+       , (1100, .group "anna" .present) ]
+
 /-- The purchase is under way when the move is proposed. -/
 def moveAgreed : List (Nat × Move) :=
   [ (1, .group "anna" (.propose (.move 7)))
@@ -719,6 +730,15 @@ def directed : List Directed :=
         , (1, .group "dora" .present)
         , (196, .group "dora" .present)
         , (1, .money "anna" (.denyPermission 0)) ] }
+  , { shows := "after every admin was silent, the return of one who had voted decides"
+    , rule := .atLeast 1 1
+    , moves :=
+        (.zip [1, 1] [.money "anna" (.openPurchase 0), .money "anna" (.openPurchase 1)])
+          ++ returnDecides "q" (.permission 0) .assent
+          ++ returnDecides "r" (.permission 1) .dissent
+          ++ returnDecides "s" (.backdonation 1) .assent
+          ++ returnDecides "t" (.backdonation 2) .dissent
+          ++ returnDecides "u" (.backdonation 3) .assent }
   , { shows := "a changed wait times the next decision"
     , moves :=
         [ (1, .group "anna" (.propose (.configure ⟨1000, 500, .atLeast 1 2, 1⟩)))
