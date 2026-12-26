@@ -1,5 +1,99 @@
 # Changelog
 
+## [2.0.0-alpha.3](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.2...v2.0.0-alpha.3) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* groups are made with version 2 of the money rules
+* in the program too, a pledge of somebody who left goes to the common fund
+* the program counts the ballots a silent admin has cast
+* **lean:** a pledge given back after its owner has left goes to the common fund
+* **lean:** a ballot cast keeps counting, statements without proofs
+
+### Features
+
+* a member can prove what the server lost, and the group accepts the server's key ([781146f](https://github.com/paolino/reactivegas/commit/781146f16467725157b163b504d30124d64a12e8))
+* a newcomer is told where they are and what comes next ([8b0ebea](https://github.com/paolino/reactivegas/commit/8b0ebeab63344499cab0a620271dc9a118d602b6))
+* a vote on a producer ends once half of those who count say no ([a380bc0](https://github.com/paolino/reactivegas/commit/a380bc0b14a00c9d4ba4b0164ebefeda8038d29f))
+* **cli:** sums are printed with the sign of the money ([d589d26](https://github.com/paolino/reactivegas/commit/d589d2696045b48fd18b5801697b248b857d00ef))
+* groups are made with version 2 of the money rules ([c4174ab](https://github.com/paolino/reactivegas/commit/c4174aba0338ec82ef907c6a56dc4a61a0920801))
+* in the program too, a pledge of somebody who left goes to the common fund ([527c13a](https://github.com/paolino/reactivegas/commit/527c13aab2df6d523dbe36a4ca8948440e84a685)), closes [#156](https://github.com/paolino/reactivegas/issues/156)
+* **lean:** a ballot cast keeps counting, statements without proofs ([ff1b70a](https://github.com/paolino/reactivegas/commit/ff1b70a5ed09a4264978ec5f383897b7d64a6435))
+* **lean:** a pledge given back after its owner has left goes to the common fund ([03a5c45](https://github.com/paolino/reactivegas/commit/03a5c4527abfde70921938ede16a63d361ac8067))
+* **lean:** another purchase opened leaves a held request held, and every offer as good as it was ([68a8e98](https://github.com/paolino/reactivegas/commit/68a8e9843466ee17d75d741e3203c9ae61006b67))
+* **lean:** members say what they are called, and an admin what the group is ([81ca082](https://github.com/paolino/reactivegas/commit/81ca082a2dc9b7e5655b1fc277cadbcaa3828e05))
+* **lean:** prove that a ballot cast keeps counting ([95f5510](https://github.com/paolino/reactivegas/commit/95f55102e92847ea512bafc9f0f656a324b2e641))
+* **lean:** the list moves only by a majority, a held request waits, and every member can offer, ask, join and say ([8f14c3e](https://github.com/paolino/reactivegas/commit/8f14c3ec100058039dc9afc23d6758a56b0a7d96))
+* **lean:** the members' list of producers, offers, requests and orders ([53a52bf](https://github.com/paolino/reactivegas/commit/53a52bf9b25e1e9361d1ebe56f2229f89e0aef79))
+* **lean:** votes on producers that always end, and what offers, requests and statements can do ([1122be2](https://github.com/paolino/reactivegas/commit/1122be2e925c8bc086b41ec35af487cf23e4e109))
+* members' and the group's names from the command line, quoted suggestions, and offers as they are answered ([45ea119](https://github.com/paolino/reactivegas/commit/45ea119434d628cb8451a7958c6f382f3e565df6))
+* producers, offers, requests and names, chosen and said by the members ([55ad8bd](https://github.com/paolino/reactivegas/commit/55ad8bd9d22c52deb8204ef53aaac2c1e18c082f))
+* producers, offers, requests and orders in the rules, the wire form and the page's questions ([7bd9fab](https://github.com/paolino/reactivegas/commit/7bd9fabd545ce3b475c1d83df990992cc8b637b0))
+* the command line for producers, statements, requests, offers and orders ([14272aa](https://github.com/paolino/reactivegas/commit/14272aa3bdaaa8e2777e011f889d43d1b2a9cf4f))
+* the command line says where the pledges of somebody who left go, and who still counts in a vote ([9741e7e](https://github.com/paolino/reactivegas/commit/9741e7e9c710bce320d2441ee2ef3193ede1fc29))
+* the page and the guides say where the pledges of somebody who left go, and who still counts in a vote ([7de19bb](https://github.com/paolino/reactivegas/commit/7de19bb4e00dfa310ec5526b5195033176e68529))
+* the program counts the ballots a silent admin has cast ([eb291a9](https://github.com/paolino/reactivegas/commit/eb291a94039887281d3a6643f1607789b86170b4))
+* the program takes the names members and admins say ([4b715b3](https://github.com/paolino/reactivegas/commit/4b715b38dde847ecf0b4e9ae2804bbed51b6e501))
+* **web:** a group is named as it is created, and an offer whose days are over says so ([b2a18e5](https://github.com/paolino/reactivegas/commit/b2a18e53116e3ef32fc8ac6bf3bd2c9f36172ebf))
+* **web:** a long price list is checked by searching it, not by scrolling ([17db4c1](https://github.com/paolino/reactivegas/commit/17db4c1dfd47157736a4670a99a1771fea97069d))
+* **web:** a newcomer is told where they are and what comes next ([9fa1f0f](https://github.com/paolino/reactivegas/commit/9fa1f0f1a9bb5358ae588e76005052792b036ee8))
+* **web:** everybody in the group sees a member by the name they said ([733ee68](https://github.com/paolino/reactivegas/commit/733ee68dcfcaa1ab3bdd9efed706cb6ad035cfdf))
+* **web:** money is said with whose it is, votes on producers with how they end, and an offer can be written by hand ([2c590f3](https://github.com/paolino/reactivegas/commit/2c590f3cfac00b511f92d55ed91ed833445ad34c))
+* **web:** producers, offers, requests and orders on the page, in both languages ([9138bd7](https://github.com/paolino/reactivegas/commit/9138bd73b7ff536d1cd61a72fcf522001b046d3a))
+* **web:** the browser keeps the page and the whole group, for when the server does not answer ([dad42c1](https://github.com/paolino/reactivegas/commit/dad42c195d810a22d7349da593044dc0afb83453))
+* **web:** what was asked for waits for its order, and an offer says what it asks ([b7a0bf2](https://github.com/paolino/reactivegas/commit/b7a0bf21562bc82b8e9ce5cafaeeb481d9e4522d))
+
+
+### Bug Fixes
+
+* a busy server, a removed double and a late look say what is so ([fe8ae03](https://github.com/paolino/reactivegas/commit/fe8ae0381f00e54d9fa066de059c987eb77fd29c)), closes [#180](https://github.com/paolino/reactivegas/issues/180)
+* a command's help shows its own examples, whatever else is on the line ([6b6d22e](https://github.com/paolino/reactivegas/commit/6b6d22ee447d919cdcdf674fa76175c1c57fd026))
+* a new server is not accused of what the old one lost, and the browser's copy stays until its owner removes it ([2cb1cf9](https://github.com/paolino/reactivegas/commit/2cb1cf9b86bbf8675178e95df40c3274039edfa5))
+* a page just opened takes the first tap ([bf153d0](https://github.com/paolino/reactivegas/commit/bf153d041e0cca86b380b7c013c88ca339bf3001)), closes [#183](https://github.com/paolino/reactivegas/issues/183)
+* a press of the hand is not taken for a press of the key ([53d69fc](https://github.com/paolino/reactivegas/commit/53d69fc179d6228f5b6d0db7e3586cbbd74b4c49))
+* a price list the page takes is never too large for the server ([06c8786](https://github.com/paolino/reactivegas/commit/06c87865f742a36fcc51daaa995029fad78e6fb5))
+* a request the reader made is said to be theirs ([f10646b](https://github.com/paolino/reactivegas/commit/f10646b5e7155abc7645c2f53c07227dcdb91140))
+* a second identity of the reader is told apart, and the last sentences speak to them ([c25b94d](https://github.com/paolino/reactivegas/commit/c25b94d6ceebee0bc190d33ee8e2e09ddd4321be))
+* a second tap after an answer presses nothing ([1f4af7a](https://github.com/paolino/reactivegas/commit/1f4af7afe37d039f3b84ceb732041aa3fb275a18)), closes [#183](https://github.com/paolino/reactivegas/issues/183)
+* a sentence about the reader speaks to them, and does not say "me" ([965701e](https://github.com/paolino/reactivegas/commit/965701e546cd0f30c8f0f3ffb4578bfe58ca916d))
+* a sentence about the reader speaks to them, and does not say "me" ([c9e5c22](https://github.com/paolino/reactivegas/commit/c9e5c223c3ddefee7cdeac4ddd4762d9d5afd01c))
+* an offer's days are days of the calendar, the first before the last ([01979c3](https://github.com/paolino/reactivegas/commit/01979c3a4c975b28c7605841b4baf5bb8a576149))
+* eight traps on the way to a first purchase ([42fb45c](https://github.com/paolino/reactivegas/commit/42fb45c8af80e9acca570688793987a63e50a439))
+* Enter in a field presses nothing while the hand holds a button ([6997fe9](https://github.com/paolino/reactivegas/commit/6997fe97c370e838bfba1aa1e9c98524eecac7ba))
+* four things the program says wrongly or not at all ([0b7b1b4](https://github.com/paolino/reactivegas/commit/0b7b1b44fe4ae40bf81acb91f70a4d469ff9b129))
+* group show says whose approval a proposal waits for ([5717ac3](https://github.com/paolino/reactivegas/commit/5717ac342a7c1facab64439fa8f065b72eb701ab))
+* in a group that moved, the page still speaks to who reads it ([1658cf7](https://github.com/paolino/reactivegas/commit/1658cf7c4a3b846956108ceaaccf8b3bcfe7a115))
+* name who was left out of the vote that decided, question by question ([333bf78](https://github.com/paolino/reactivegas/commit/333bf78932bf5d126d4ea8b362110a00c3510995))
+* nobody can recover the password, also beside the six suggested words ([209e301](https://github.com/paolino/reactivegas/commit/209e301dc12a3a93b4878cc538c6289064105b4e)), closes [#183](https://github.com/paolino/reactivegas/issues/183)
+* **page:** the uncovered part of the orders is said of who ordered, not of the whole order ([f9335f0](https://github.com/paolino/reactivegas/commit/f9335f00984f649205cf509a00a87bd09f5cf9b9))
+* **page:** what is paid is what was read, pledge by pledge, and what the pledges do not cover is said ([ab5faa1](https://github.com/paolino/reactivegas/commit/ab5faa12ec9fc38014db12c25f1f7a8b2a0ac274))
+* say that a purchase counts the admins who are active or have already voted ([9e0db5b](https://github.com/paolino/reactivegas/commit/9e0db5baea33703ee44e79a5cfd2ded4b3e722df))
+* say the time for an election only for a group made or rules changed ([9210e0c](https://github.com/paolino/reactivegas/commit/9210e0c5f6a40460acf8f925e08ac4d8a2c66b56))
+* say what a removal does to the one it is about, in a group that moved too ([2403ded](https://github.com/paolino/reactivegas/commit/2403deda5a60fe63737076c7c8a2c84ec67ba9b6))
+* the command says how many times a person is in a group ([e955f01](https://github.com/paolino/reactivegas/commit/e955f018702fe58adb41f48d159f49a0958a4c87)), closes [#180](https://github.com/paolino/reactivegas/issues/180)
+* the identity that keeps an old key is named beside the one that got the new one ([8a15d73](https://github.com/paolino/reactivegas/commit/8a15d73e82e21ad8c64b45b96bb3dcc885018c2c)), closes [#181](https://github.com/paolino/reactivegas/issues/181)
+* three traps left on the way to a first purchase ([8f448f4](https://github.com/paolino/reactivegas/commit/8f448f41312b7806b238f1019237739820e7c275))
+* two identities that got the new key are spoken of as two ([840b380](https://github.com/paolino/reactivegas/commit/840b380f01ddd4a424ec79184c907b2dd7911569)), closes [#181](https://github.com/paolino/reactivegas/issues/181)
+* warn an admin before a removal or the end of a role that loses something ([04de90a](https://github.com/paolino/reactivegas/commit/04de90a1ad587ec7bd44cb27446b4b3edd0fa321))
+* **web:** a full browser opens the page, and what its copy holds is said as it is ([b2fdfd1](https://github.com/paolino/reactivegas/commit/b2fdfd1ac04c3a7a3160cf7d4d84419aa852fcd9))
+* **web:** a name just said is seen at once by who said it ([14449f5](https://github.com/paolino/reactivegas/commit/14449f5d751f78b98a185acbd85bc7f402dbfa83))
+* **web:** a newcomer reads how what they order is paid ([c5a2726](https://github.com/paolino/reactivegas/commit/c5a2726f878b2ecaf7eb01db64b6a0945dc8d322))
+* **web:** a page asks for the files of its own release, and a copy with a part of what is missing is offered ([18fffde](https://github.com/paolino/reactivegas/commit/18fffdedff14eadbb3066265be4900161610ad6f))
+* **web:** a pledge given back is said to be, and whom to ask ([6a8a613](https://github.com/paolino/reactivegas/commit/6a8a6135fcd17a7ca1081b8a32d45f3c22c551d2))
+* **web:** a pledge that is not what its order comes to is told, and names are told apart as they are shown ([9a6d5d3](https://github.com/paolino/reactivegas/commit/9a6d5d3c44635641e495071c2eea2aae934e69f5))
+* **web:** a server that does not answer is not asked for the group ([5abc2c0](https://github.com/paolino/reactivegas/commit/5abc2c01a50c6498ea433bf01e466ede6fce645a))
+* **web:** nobody is shown by a name the reader gave to another ([d3fc50a](https://github.com/paolino/reactivegas/commit/d3fc50ac62d129211e2c937707ee6687ab256c1b))
+* **web:** nothing is paid while a pledge is unsettled, or when an order changed since it was read ([6d04a87](https://github.com/paolino/reactivegas/commit/6d04a87e20f73f73b8a5c6355307826910207dab))
+* **web:** one box is said of one box ([963904d](https://github.com/paolino/reactivegas/commit/963904dc3275b33ee5ffd435c750841e30eada71))
+* **web:** the files of the page are kept as one set, and a server that hangs is waited for once ([d576d29](https://github.com/paolino/reactivegas/commit/d576d2907baabc6fa55d81dc430ce4c2f12bb056))
+* **web:** the history sentence about pledges of former members takes their joined names ([a7f5f2a](https://github.com/paolino/reactivegas/commit/a7f5f2af06f8546dc9b4c3132b782d50de1553fe))
+* **web:** the rules answer only a page of their own release ([935f902](https://github.com/paolino/reactivegas/commit/935f902e440f79fd78ab04ad29de0a37ec433d72))
+* **web:** what is asked of the producer is what is paid for ([e161180](https://github.com/paolino/reactivegas/commit/e161180004c799af58b00697a3cc68b8d02a77e2))
+* what comes late moves nothing about to be pressed, and messages say what is so ([de0288b](https://github.com/paolino/reactivegas/commit/de0288b26e4f1650fdf25e1350a0baa1c7351206))
+* what comes late no longer moves what is about to be pressed ([68d9fb3](https://github.com/paolino/reactivegas/commit/68d9fb368aee0ac179b4f7905b61e57a951653af)), closes [#183](https://github.com/paolino/reactivegas/issues/183)
+* write and read text in UTF-8 where the terminal names no locale ([fc2149d](https://github.com/paolino/reactivegas/commit/fc2149d5a46f000231c9928bf5b7393de7f9281c))
+
 ## [2.0.0-alpha.2](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.1...v2.0.0-alpha.2) (2026-12-26)
 
 
