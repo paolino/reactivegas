@@ -19,6 +19,7 @@ module Reactivegas.Walk (
 import Data.List (mapAccumL, nub, sort)
 import Data.Text (Text)
 import KelGroups.App (Change (Removed), Happening (Happening, change))
+import KelGroups.App qualified as Happening (Happening (..))
 import KelGroups.Group (
     Action (signer),
     Group (lastTime, proposals),
@@ -32,6 +33,7 @@ import KelGroups.Group (
     moveOf,
     step,
  )
+import KelGroups.GroupView (GroupView)
 import KelGroups.Reading (Reading (..), Shown (..))
 import Reactivegas.Buying (Buying (..), applyChange, applyEvent, nothingYet)
 import Reactivegas.Buying qualified as Buying
@@ -58,7 +60,9 @@ data Step = Step
     , by :: Maybe Text
     -- ^ Who signed; nobody when a decision that was waiting took effect
     , group :: Group
-    -- ^ The group then, which says who counted
+    -- ^ The group once the action or instant it belongs to is over
+    , counted :: GroupView
+    -- ^ Who was a member, an admin and active when this step was judged
     , before :: Money
     , after :: Money
     , known :: Supply
@@ -66,9 +70,19 @@ data Step = Step
     , what :: What
     }
 
-between :: Integer -> Maybe Text -> Group -> Buying -> Buying -> What -> Step
-between at by group old new what =
-    Step{at, by, group, before = money old, after = money new, known = supply old, what}
+between ::
+    Integer -> Maybe Text -> Group -> GroupView -> Buying -> Buying -> What -> Step
+between at by group counted old new what =
+    Step
+        { at
+        , by
+        , group
+        , counted
+        , before = money old
+        , after = money new
+        , known = supply old
+        , what
+        }
 
 -- | The opening of a purchase is one for the money, whoever it is from.
 did' :: Text -> Buying.Event -> What
@@ -99,18 +113,20 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
                 (Counted, Just (Right event))
                     | Right judged <-
                         applyEvent (stepThreshold stepped) (stepView stepped) who event money2 ->
-                        (judged, [took money2 judged (did' who event)])
+                        ( judged
+                        , [took (stepView stepped) money2 judged (did' who event)]
+                        )
                 _ -> (money2, [])
             (money4, caused') = told now (Just who) (stepGroup stepped) money3 (caused stepped)
             -- the signer who leaves is gone by their own action
             own s@Step{what = Told h@Happening{change = Removed k}}
                 | moved move == Leave, k == who = s{what = Quit h}
             own s = s
-            took old new = between now (Just who) (stepGroup stepped) old new
+            took view = between now (Just who) (stepGroup stepped) view
          in ( (stepGroup stepped, money4)
             , waitedFirst
                 <> passedBy
-                <> [took money2 money2 (Signed who)]
+                <> [took (stepView stepped) money2 money2 (Signed who)]
                 <> did
                 <> map own caused'
             )
@@ -136,4 +152,5 @@ told now who group = mapAccumL one
   where
     one money happening =
         let money' = applyChange happening money
-         in (money', between now who group money money' (Told happening))
+            view = Happening.after happening
+         in (money', between now who group view money money' (Told happening))

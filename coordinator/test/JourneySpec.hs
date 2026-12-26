@@ -11,7 +11,7 @@ module Main (main) where
 
 import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, bracketOnError, finally, try)
-import Control.Monad (replicateM, replicateM_, when)
+import Control.Monad (replicateM, replicateM_, void, when)
 import Data.Aeson (Value, decode, decodeFileStrict, withObject, (.:))
 import Data.Aeson.Types (parseEither)
 import Data.ByteString.Char8 qualified as B
@@ -278,7 +278,7 @@ main = hspec $
             for_ ["strawberries", "amount", "deposit", "pledge"] $ \word ->
                 (word, word `T.isInfixOf` stored) `shouldBe` (word, False)
             -- Bruno is removed and hears nothing more; the others go on alike
-            says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "remove", "bruno", "--yes"] "Proposed and approved."
             says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
             refuses w "bruno" ["group", "show"] "notAMember"
             one <- output w "anna" ["group", "show", "--json"]
@@ -579,6 +579,55 @@ main = hspec $
                     says w "anna" ["group", "present"] "You signed that you are taking part."
                     says w "anna" ["group", "show"] "The vote passed without bruno, silent for too long to count."
 
+        it "warns the only admin before a removal that loses money, and asks" $ withServer $ \w -> do
+            _ <- start w "anna" ["carla"]
+            says w "anna" ["money", "deposit", "carla", "20"] "deposited"
+            says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
+            says w "carla" ["purchase", "pledge", "oil", "5"] "pledged"
+            says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
+            (code, warned, refused) <- command w "anna" ["group", "remove", "carla"]
+            code `shouldBe` ExitFailure 1
+            refused `shouldSatisfy` ("Not removed. There is nothing to read your yes from" `isInfixOf`)
+            for_ ["15.00 from their account go to the common fund", "oil 5.00"] $ \part ->
+                warned `shouldSatisfy` (part `isInfixOf`)
+            -- nothing was signed
+            shown <- output w "anna" ["group", "show"]
+            shown `shouldSatisfy` (not . ("remove carla" `isInfixOf`))
+            says w "carla" ["group", "present"] "You signed that you are taking part."
+            says w "anna" ["group", "remove", "carla", "--yes"] "Proposed and approved."
+            refuses w "carla" ["group", "show"] "notAMember"
+
+        it "warns the admin whose approval decides, and nobody before" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla", "dora"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["group", "make-admin", "carla"] "Proposed."
+            third <- proposalOf w "make carla"
+            says w "bruno" ["group", "approve", third] "Approved."
+            says w "anna" ["money", "deposit", "dora", "20"] "deposited"
+            (_, proposed, _) <- command w "anna" ["group", "remove", "dora"]
+            proposed `shouldSatisfy` ("Proposed." `isInfixOf`)
+            removal <- proposalOf w "remove dora"
+            first <- output w "bruno" ["group", "approve", removal]
+            first `shouldSatisfy` (not . ("go to the common fund" `isInfixOf`))
+            (code, warned, refused) <- command w "carla" ["group", "approve", removal]
+            code `shouldBe` ExitFailure 1
+            refused `shouldSatisfy` ("Not approved." `isInfixOf`)
+            warned `shouldSatisfy` ("20.00 from their account go to the common fund" `isInfixOf`)
+            says w "carla" ["group", "approve", removal, "--yes"] "Approved."
+            refuses w "dora" ["group", "show"] "notAMember"
+
+        it "warns before an admin role ends with the group's cash in their hands" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "bruno" ["money", "deposit", "carla", "10"] "deposited"
+            says w "anna" ["group", "unmake-admin", "bruno"] "Proposed."
+            ending <- proposalOf w "end the admin role of bruno"
+            (code, warned, refused) <- command w "bruno" ["group", "approve", ending]
+            code `shouldBe` ExitFailure 1
+            refused `shouldSatisfy` ("Not approved." `isInfixOf`)
+            warned `shouldSatisfy` ("You hold 10.00 of the group's cash" `isInfixOf`)
+            says w "bruno" ["group", "approve", ending, "--yes"] "Approved."
+
         it "gives a pledge back to the common fund once its owner has left" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["money", "deposit", "carla", "20"] "deposited"
@@ -623,7 +672,7 @@ main = hspec $
             shown <- output w "bruno" ["group", "show"]
             shown `shouldSatisfy` ("If one comes back while carla is not a member, it goes to the common fund." `isInfixOf`)
             proposal <- proposalOf w "remove carla"
-            says w "bruno" ["group", "approve", proposal] "Approved."
+            says w "bruno" ["group", "approve", proposal, "--yes"] "Approved."
             says w "anna" ["purchase", "change", "oil", "3", "--member", "carla"] "3.00"
             says w "anna" ["purchase", "refuse", "flour", "carla"] "common fund"
             fund <- output w "bruno" ["money", "history", "--fund"]
@@ -1052,6 +1101,36 @@ main = hspec $
                     says w "bruno" ["group", "show"] "14.00"
                     readMVar stale >>= (`shouldBe` Map.empty)
 
+        it "keeps the word of a server that signs an action and does not show it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            shown <- newMVar Map.empty
+            hiding <- newMVar False
+            manager <- Http.newManager Http.defaultManagerSettings
+            -- shows the group as it was before the first action it took
+            let app req respond = do
+                    sent <- strictRequestBody req
+                    let path = rawPathInfo req
+                        read' = requestMethod req == "GET" && "/groups/" `B.isPrefixOf` path
+                    to <- Http.parseRequest (address w <> B.unpack path)
+                    r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
+                    when (path == "/actions") . void $ swapMVar hiding True
+                    hidden <- readMVar hiding
+                    when (read' && not hidden) . modifyMVar_ shown $ pure . Map.insert path (Http.responseBody r)
+                    old <- if hidden && read' then Map.lookup path <$> readMVar shown else pure Nothing
+                    respond (responseLBS (Http.responseStatus r) [] (fromMaybe (Http.responseBody r) old))
+            standing (spare w) app $ \there ->
+                movedTo w "anna" there $ do
+                    () <$ output w "anna" ["group", "show"]
+                    (code, _, err) <- command w "anna" ["money", "deposit", "bruno", "12"]
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` ("The server signed that it recorded this, and shows the group without it." `isInfixOf`)
+                    written <- readFile (T.unpack (T.takeWhile (/= '\n') (snd (T.breakOnEnd "is in " (T.pack err)))))
+                    written `shouldSatisfy` ("kelgroups last" `isInfixOf`)
+                    -- it is still missing for the next command
+                    refuses w "anna" ["money", "deposit", "bruno", "1"] "The server no longer has actions you have seen"
+            -- and is there again once the server shows it
+            says w "anna" ["group", "show"] "12.00"
+
         it "forgets what was seen of a group one leaves" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             group <- groupOf w "anna"
@@ -1132,7 +1211,7 @@ main = hspec $
             says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
             says w "anna" ["money", "withdraw", "bruno", "1"] "given back"
             says w "anna" ["money", "donate", "7"] "common fund"
-            says w "anna" ["group", "remove", "carla"] "Proposed and approved."
+            says w "anna" ["group", "remove", "carla", "--yes"] "Proposed and approved."
 
             -- latest first, without the day, and they add up to the account
             own <- output w "bruno" ["money", "history"]
@@ -1520,7 +1599,7 @@ main = hspec $
             -- Asked with other rules, which are not the group's
             shown <- output w "anna" ["group", "create", "--majority", "more-than-2/3", "--silence", "20d", "--wait", "5d"]
             shown `shouldSatisfy` ("This group exists already" `isInfixOf`)
-            shown `shouldSatisfy` ("a purchase needs more than 1/2 of the active admins" `isInfixOf`)
+            shown `shouldSatisfy` ("a purchase needs more than 1/2 of the admins who are active or have already voted" `isInfixOf`)
             shown `shouldSatisfy` ("silent after 14 days" `isInfixOf`)
             shown `shouldSatisfy` (not . ("2/3" `isInfixOf`))
             shown `shouldSatisfy` (not . ("20 days" `isInfixOf`))

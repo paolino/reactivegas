@@ -6,7 +6,7 @@ Available settings:
   Show this help text
   switch: -h|--help
 
-  Part of the active admins a purchase needs: more-than-1/2, at-least-2/3, at-least-1/1 (all)
+  Part of the admins, active or already voted, that a purchase needs: more-than-1/2, at-least-2/3, at-least-1/1 (all)
   option: --majority PART
 
   After this long without signing, an admin is no longer waited for: 14d, 12h, 30m

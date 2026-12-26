@@ -108,7 +108,8 @@ posti](#la-tua-identita-in-piu-posti).
    vedranno tutti quelli che ne fanno parte. Poi rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
    - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
-     **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi.
+     **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi o che
+     hanno già votato. Chi smette di farsi sentire dopo aver votato resta contato.
    - **Quando si smette di aspettare un responsabile che tace?** **7 giorni**,
      **14 giorni**, **30 giorni**, oppure **Altro** e un numero di giorni.
    - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
@@ -185,7 +186,7 @@ avvia un altro.
 Un acquisto è sempre da un produttore della lista del gruppo. La lista è dei membri,
 non dei responsabili: in **Produttori**, chiunque scrive un nome sotto **Proponi un
 produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il sì di
-più della metà di quelli che contano; quando metà dice no, il voto è finito e la
+più della metà dei membri attivi o che hanno già votato; quando metà dice no, il voto è finito e la
 lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
 di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
 lista ha **Proponi di metterlo nella lista**.
@@ -503,8 +504,8 @@ $ reactivegas --home bruno money deposit anna 30
 
 Un acquisto è da un solo produttore, e quel produttore deve essere
 nell'elenco del gruppo. L'elenco lo decidono tutti i membri, responsabili o no,
-con un voto a testa: più della metà dei membri attivi; la votazione finisce
-senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
+con un voto a testa: più della metà dei membri attivi o che hanno già votato; la
+votazione finisce senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
 questo vale come il suo sì; con quello di Bruno sono due su tre:
 
 ```console
@@ -1005,7 +1006,8 @@ su un altro server cambia le regole là.
 
 Dalla riga di comando, `group change-rules` propone la stessa cosa: `--majority`
 prende `more-than-1/2` (più della metà), `at-least-2/3` (almeno due terzi) o
-`at-least-1/1` (tutti), e `--silence` e `--wait` prendono un tempo, per esempio
+`at-least-1/1` (tutti), dei responsabili attivi o che hanno già votato
+sull'acquisto, e `--silence` e `--wait` prendono un tempo, per esempio
 `14d`. La riga di comando ha prima bisogno della tua identità: vedi
 [La tua identità in più posti](#la-tua-identita-in-piu-posti).
 
@@ -1022,6 +1024,11 @@ pagina te le mostra di nuovo e chiede un'altra conferma. Prima che qualcuno
 approvi di togliere un membro, la proposta dice le stesse cose di chi verrebbe
 tolto. Prima che qualcuno approvi di revocare il ruolo di un responsabile, dice
 quali contanti escono dalla cassa comune e quali acquisti vengono annullati.
+
+Dalla riga di comando, `group remove`, `group unmake-admin` e il `group approve`
+che decide una rimozione o la fine di un ruolo dicono le stesse cose prima di
+firmare. Quando qualcosa andrebbe perso o resterebbe indietro, chiedono di
+scrivere yes, a meno di dare `--yes`.
 
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.

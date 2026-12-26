@@ -40,8 +40,9 @@ module Reactivegas.Client (
 
 import Control.Exception (try)
 import Control.Monad (unless)
-import Data.Aeson (FromJSON (..), Value, eitherDecode, encode, object, withObject, (.:), (.:?), (.=))
+import Data.Aeson (FromJSON (..), Value, decode, eitherDecode, encode, object, withObject, (.:), (.:?), (.=))
 import Data.Aeson.Encoding (encodingToLazyByteString)
+import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
 import Data.Char (isHexDigit)
@@ -328,10 +329,12 @@ offer :: Server -> SignedEvent -> IO ()
 offer at event = () <$ post at "/kel" event
 
 {- | Send a signed action. What the server answers matters only when the
-action is not in the histories afterwards.
+action is not in the histories afterwards: then what it signed of it does.
 -}
-submit :: Server -> SignedEvent -> IO (Either Problem ())
-submit at = post at "/actions"
+submit :: Server -> SignedEvent -> IO (Either Problem (Maybe Said))
+submit at event = fmap receipt <$> answered at "/actions" event
+  where
+    receipt body = decode body >>= parseMaybe (withObject "recorded" (.: "said")) >>= \(Signed said) -> Just said
 
 newtype Copy = Copy Text
 
@@ -391,6 +394,7 @@ startHere :: Server -> Text -> ByteString -> IO (Either Problem ())
 startHere at gid body = fmap (const ()) <$> request at Nothing ("/groups?group=" <> gid) (Just body)
 
 post :: Server -> Text -> SignedEvent -> IO (Either Problem ())
-post at path event =
-    fmap (const ())
-        <$> request at Nothing path (Just (encodingToLazyByteString (encodeSignedEvent event)))
+post at path event = fmap (const ()) <$> answered at path event
+
+answered :: Server -> Text -> SignedEvent -> IO (Either Problem ByteString)
+answered at path event = request at Nothing path (Just (encodingToLazyByteString (encodeSignedEvent event)))
