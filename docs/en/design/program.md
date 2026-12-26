@@ -52,8 +52,8 @@ founders, and only one that gives groups on request obeys it. Losing either lose
 no group.
 
 The page outlives its server. The browser keeps the files the page is made of and,
-for each group, every signed action as it last read them, what is written about
-money still locked. The server is asked first, always: what is kept is used only
+for each group, every signed action as it last read them, what is written for the
+buying still locked. The server is asked first, always: what is kept is used only
 when it gives nothing, for the page's files, and does not answer, for the group. A
 group shown from the browser's copy is judged by the same rules, and nothing can be
 signed on it. A server that shows less than the browser has does not replace the
@@ -62,14 +62,16 @@ says someone is not a member does not take their copy away.
 
 ## Who reads what
 
-What the members write about money is locked with a key of the group that only
+What the members write for the buying is locked with a key of the group that only
 the members have: amounts, purchases, pledges, the votes on purchases and on the
-common fund, and who asked for them. The rest is open to whoever holds the
-server's file.
+common fund and who asked for them, and also the producers and the votes on them,
+their offers, what is asked for, what is ordered and what the members write to
+each other. The rest is open to whoever holds the server's file.
 
 | | The members | The server, and whoever has its file |
 | --- | --- | --- |
 | Amounts, purchases, pledges, votes on them | yes | no |
+| Producers, offers, requests, orders, statements | yes | no |
 | Who the members and admins are | yes | yes |
 | Proposals about members and rules, and the rules | yes | yes |
 | Who signed, when, and in which order | yes | yes |
@@ -115,7 +117,7 @@ sequenceDiagram
     A->>S: add Carla, with a new key locked once for each member
     Note over S: one copy for each member, and for nobody else?
     C->>S: the history, please
-    S-->>C: every action, money still locked
+    S-->>C: every action, what is about buying still locked
     Note over C: open her copy, then each earlier key, back to the first action
 ```
 
@@ -202,7 +204,7 @@ sequenceDiagram
     S-->>R: signed histories
     Note over R: replay, open what is locked, check
     Note over R: allowed by the money rules?
-    R->>S: a signed action, the money part locked
+    R->>S: a signed action, what it says about buying locked
     Note over S: signer, time, order, members' rules, key
     S-->>R: recorded, or refused
     R->>S: read again
@@ -211,7 +213,7 @@ sequenceDiagram
 An action the rules of the money do not allow is not signed, and you are told
 why. The server checks the signature, the time, the order, the rules about
 members and admins, and that a new key comes with a copy for each member. It takes
-nothing about money that is not locked, and it cannot judge what is.
+nothing about buying that is not locked, and it cannot judge what is.
 
 So a program that was changed, or is faulty, can get an action recorded that
 breaks the rules of the money. Every reader finds this by itself: the action
@@ -290,6 +292,13 @@ stateDiagram-v2
     paid --> [*]
     cancelled --> [*]
 ```
+
+A purchase is from a producer on the group's list. Any member proposes a producer,
+and the members vote it onto the list and off it. A member writes down what a
+producer sells and at what price, as an offer. Any member asks for what they need,
+others join, and an admin answers the request with a purchase. In a purchase by an
+offer each member orders what they want; the order says what it comes to, and the
+pledge is what moves the money.
 
 An admin opens a purchase and is its buyer. Any admin asks for the vote; the
 buyer pays, and can cancel at any point before that, a running vote included;
@@ -385,7 +394,7 @@ approves it themselves, since that approval is their last action.
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
-from kelgroups at revision `06e41fa`, the one the program is built with; a check
+from kelgroups at revision `790bfec`, the one the program is built with; a check
 fails when the two differ. The program's tests replay histories judged by the
 money model and require the same answer at every step. The model also writes one
 history of actions signed although the money rules refuse them, which it records

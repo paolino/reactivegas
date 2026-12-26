@@ -56,14 +56,23 @@ action passes the group rules (`lean:KelGroups.Sovereign.membershipOk`,
 | `lean:KelGroups.Sovereign.Payload.leave` | the member who leaves | they are not the last admin of a group with other members | leaves both lists |
 | `lean:KelGroups.Sovereign.Payload.present` | a member | nothing further | a sign of presence |
 | `lean:KelGroups.Sovereign.Payload.app` | a member | the application's rules accept it | the application's own data |
+| `lean:KelGroups.Sovereign.Payload.come` | an admin, once for each address and server key | the group is not there already | one admin more says that the group comes there; once more than half of all admins have, it is there |
 
 **Changes that are approved.** Removing a member, granting and revoking the
 admin role, changing the settings and electing an admin are proposals
 (`lean:KelGroups.Sovereign.Mutation`: `lean:KelGroups.Sovereign.Mutation.remove`,
 `lean:KelGroups.Sovereign.Mutation.grant`, `lean:KelGroups.Sovereign.Mutation.revoke`,
 `lean:KelGroups.Sovereign.Mutation.configure`,
-`lean:KelGroups.Sovereign.Mutation.elect`), and so is moving the group to
-another server (`lean:KelGroups.Sovereign.Mutation.move`). Approving is separate from proposing.
+`lean:KelGroups.Sovereign.Mutation.elect`), and so are moving the group to
+another server (`lean:KelGroups.Sovereign.Mutation.move`) and accepting a new key
+of its server (`lean:KelGroups.Sovereign.Mutation.accept`). Approving is separate
+from proposing.
+
+**Coming without a vote.** Where the old server is gone, no proposal can be made
+there. The admins then say it at the new address
+(`lean:KelGroups.Sovereign.Payload.come`): this is no proposal, and the group is
+there only once more than half of all the admins, silent ones counted, have said
+it. Until then nothing else happens to it.
 A proposal other than an election takes effect at once when present admins
 approving it make a majority of all admins
 (`lean:KelGroups.Sovereign.passesFull`). When it has only a majority of the
