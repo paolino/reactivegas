@@ -146,9 +146,26 @@ type Words =
   , whoOrdered :: String -> String -> String
   , pledgedInstead :: String -> String
   , boxes :: String -> String
-  , toFill :: String -> String -> String
+  , firstBox :: String -> String
+  , andMore :: String -> String -> String -> String
+  , leftOut :: String -> String
   , copyList :: String
   , listCopied :: String
+  , copyShares :: String
+  , sharesCopied :: String
+  -- an order changed after its pledge was accepted
+  , orderGone :: String -> String -> String
+  , orderGoneYours :: String -> String
+  , orderChanged :: String -> String -> String -> String
+  , orderChangedYours :: String -> String -> String
+  , giveBack :: String -> String
+  , pledgeNow :: String -> String
+  , accountShort :: String
+  , noOrderPledged :: String -> String -> String
+  , noOrderPledgedOwn :: String -> String
+  , orderedPledgeStays :: String -> String -> String
+  , orderedPledgeStaysOwn :: String -> String
+  , notAsked :: String -> String
   , stop :: String
   , stopped :: String
   , take :: String
@@ -303,9 +320,25 @@ en =
   , whoOrdered: \name amount -> name <> ": " <> amount
   , pledgedInstead: \amount -> "pledged " <> amount
   , boxes: \n -> if n == "1" then "1 box" else n <> " boxes"
-  , toFill: \rest lack -> rest <> " more, " <> lack <> " short of the next box"
+  , firstBox: \lack -> lack <> " short of a box"
+  , andMore: \boxes rest lack -> boxes <> " and " <> rest <> ", " <> lack <> " short of the next box"
+  , leftOut: \names -> "Not in the order for the producer, because no accepted pledge covers it: " <> names <> "."
   , copyList: "Copy the order for the producer"
   , listCopied: "Copied. Paste it into your message to the producer."
+  , copyShares: "Copy who takes what"
+  , sharesCopied: "Copied: who takes what."
+  , orderGone: \name pledged -> name <> " orders nothing any more, and has " <> pledged <> " pledged."
+  , orderGoneYours: \pledged -> "You order nothing any more, and have " <> pledged <> " pledged."
+  , orderChanged: \name cost pledged -> name <> " changed the order: it comes to " <> cost <> ", and " <> pledged <> " are pledged."
+  , orderChangedYours: \cost pledged -> "You changed your order: it comes to " <> cost <> ", and " <> pledged <> " are pledged."
+  , giveBack: \pledged -> "Give back " <> pledged
+  , pledgeNow: \cost -> "Make the pledge " <> cost
+  , accountShort: "The account does not hold the rest."
+  , noOrderPledged: \buyer pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: " <> buyer <> " has to give them back."
+  , noOrderPledgedOwn: \pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: give them back to yourself in this purchase."
+  , orderedPledgeStays: \buyer pledged -> "Your order is recorded. Your pledge is still " <> pledged <> ": " <> buyer <> " has to change it."
+  , orderedPledgeStaysOwn: \pledged -> "Your order is recorded. Your pledge is still " <> pledged <> ": change it in this purchase."
+  , notAsked: \buyer -> "The producer is asked for it once your pledge covers it and " <> buyer <> " accepts it."
   , stop: "Take no more orders"
   , stopped: "Orders are closed."
   , take: "Take orders again"
@@ -459,9 +492,25 @@ it =
   , whoOrdered: \name amount -> name <> ": " <> amount
   , pledgedInstead: \amount -> "impegnati " <> amount
   , boxes: \n -> if n == "1" then "1 cartone" else n <> " cartoni"
-  , toFill: \rest lack -> "più " <> rest <> ", per il prossimo cartone mancano " <> lack
+  , firstBox: \lack -> "per un cartone manca ancora " <> lack
+  , andMore: \boxes rest lack -> boxes <> " e " <> rest <> ", per il prossimo cartone manca ancora " <> lack
+  , leftOut: \names -> "Fuori dall'ordine per il produttore, perché nessun impegno accettato lo copre: " <> names <> "."
   , copyList: "Copia l'ordine per il produttore"
   , listCopied: "Copiato. Incollalo nel messaggio al produttore."
+  , copyShares: "Copia chi prende cosa"
+  , sharesCopied: "Copiato: chi prende cosa."
+  , orderGone: \name pledged -> name <> " non ordina più niente, e ha " <> pledged <> " impegnati."
+  , orderGoneYours: \pledged -> "Non ordini più niente, e hai " <> pledged <> " impegnati."
+  , orderChanged: \name cost pledged -> name <> " ha cambiato l'ordine: fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
+  , orderChangedYours: \cost pledged -> "Hai cambiato il tuo ordine: fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
+  , giveBack: \pledged -> "Restituisci " <> pledged
+  , pledgeNow: \cost -> "Porta l'impegno a " <> cost
+  , accountShort: "Il conto non basta per il resto."
+  , noOrderPledged: \buyer pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: " <> buyer <> " deve restituirteli."
+  , noOrderPledgedOwn: \pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: restituisciteli in questo acquisto."
+  , orderedPledgeStays: \buyer pledged -> "Il tuo ordine è registrato. Il tuo impegno è ancora " <> pledged <> ": " <> buyer <> " deve cambiarlo."
+  , orderedPledgeStaysOwn: \pledged -> "Il tuo ordine è registrato. Il tuo impegno è ancora " <> pledged <> ": cambialo in questo acquisto."
+  , notAsked: \buyer -> "Al produttore si chiede solo quando il tuo impegno lo copre e " <> buyer <> " lo accetta."
   , stop: "Chiudi gli ordini"
   , stopped: "Ordini chiusi."
   , take: "Riapri gli ordini"

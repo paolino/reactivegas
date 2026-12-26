@@ -159,6 +159,7 @@ past =
             | x <- either'
             , outcome' <- Paid : map Cancelled (ByBuyer : ByVote : map BuyerGone lost)
             ]
+        , reordered = []
         , replayed = noMoney
         }
 

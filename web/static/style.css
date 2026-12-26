@@ -76,6 +76,9 @@ code.request { max-height: 6rem; overflow-y: auto; }
 .past .what { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .past .amount { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .past .after { grid-column: 2; text-align: right; }
+.past .row { grid-column: 1 / -1; }
+.took { padding-left: 1rem; }
+p.took { margin: .1rem 0; }
 /* one answer among a few, all in view */
 .choices { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
 .choices button { border-color: var(--line); color: var(--ink); font-weight: 450; }

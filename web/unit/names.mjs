@@ -14,7 +14,8 @@ const { Nothing } = await from("Data.Maybe");
 let seed = 7;
 const upTo = (n) => (seed = (seed * 48271) % 2147483647) % n;
 const one = (xs) => xs[upTo(xs.length)];
-const plain = (s) => s.trim().toLowerCase();
+// as one sees it: without the spaces and what is not drawn
+const plain = (s) => [...s].filter((c) => !" \u200b\u3164\ufe0f\u2800".includes(c)).join("").toLowerCase();
 
 const letters = () => {
   // few beginnings, some shared for more than ten letters
@@ -24,7 +25,7 @@ const letters = () => {
 let told = 0;
 for (let round = 0; round < 20000; round++) {
   const members = [...new Set(Array.from({ length: 2 + upTo(4) }, letters))];
-  const names = ["Sam", "sam ", "Sam (EABCDE)", "Sam (EBCDEF)", "sam (eabcdef)", "me", "tu", "EABCDE", "EABCDEFGHI", "EBCDEFAAAA", members[0].slice(0, 10)];
+  const names = ["Sam", "sam ", "Sam\u200b", "\u3164Sam", "Sa\u2800m\ufe0f", "Sam (EABCDE)", "Sam(EABCDE\u200b)", "Sam (EBCDEF)", "sam (eabcdef)", "me", "tu", "EABCDE", "EABCDEFGHI", "EBCDEFAAAA", members[0].slice(0, 10)];
   const says = members.filter(() => upTo(3) > 0).map((member) => ({ member, name: one(names) }));
   const mine = Object.fromEntries(members.filter(() => upTo(4) === 0).map((member) => [member, one(names)]));
   const view = { members, supply: { called: says, groupName: Nothing.value } };

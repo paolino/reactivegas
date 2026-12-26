@@ -20,7 +20,7 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Producer, Purchase, Question, View, closing, isAdmin, questionsOn, saysCalled)
+import Reactivegas.Model (Producer, Purchase, Question, View, closing, isAdmin, questionsOn, saysCalled, uneven)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Words (Words)
 
@@ -32,11 +32,13 @@ heading w = case _ of
   Group -> w.parts.group
   You -> w.parts.you
 
--- | A purchase needs its reader to vote on it, to answer a pledge, or to pay.
+-- | A purchase needs its reader to vote on it, to answer a pledge, to put right
+-- | one whose order changed since, or to pay.
 needsMe :: View -> String -> Purchase -> Boolean
 needsMe v me p =
   Array.any (unvoted v me) (questionsOn v (closing p.purchase))
     || May.accept v me p == Offered
+    || (May.owner v me p && not (Array.null (uneven v p)))
     || May.pay v me p == Offered
 
 -- | A producer the members vote on, and this one has not.

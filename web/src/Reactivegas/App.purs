@@ -41,7 +41,7 @@ import Reactivegas.Page.Members (askAdd, confirmAdd, invite, membersCard, nameMe
 import Reactivegas.Page.Joining (arrive, askerCard, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
-import Reactivegas.Page.Orders (order)
+import Reactivegas.Page.Orders (order, tookIt)
 import Reactivegas.Page.Producers (listCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
@@ -843,7 +843,7 @@ groupPage kept reader l =
           <> requests
           <> (if me == "" then [] else [ Tuple "ask" (askCard c) ])
           <> (if admin then [ Tuple "open" (newPurchase c) ] else [])
-          <> [ Tuple "over" (Past.purchasesOver (reading c) v.over) ]
+          <> [ Tuple "over" (Past.purchasesOver (reading c) (tookIt c) v.over) ]
     Producers ->
       let
         open = Array.partition (Parts.undecided me) (Array.filter (isJust <<< _.vote) v.supply.producers)

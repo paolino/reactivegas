@@ -22,7 +22,7 @@ import Reactivegas.Page.Offers (offerRow, picker, wishLines)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
-import Reactivegas.Supply (bare, quantity)
+import Reactivegas.Supply (bare, portion)
 
 -- | One request nobody has opened a purchase for.
 requestCard :: forall m. Card -> Request -> Html m
@@ -53,7 +53,7 @@ requestCard c r = card r.request
   , slot (statements c { t: "request", name: Just r.request })
   ]
   where
-  { st, me, admin, name } = c
+  { st, me, admin } = c
   v = c.view
   w = c.words
   offer = r.offer >>= offerOf v
@@ -80,14 +80,11 @@ requestCard c r = card r.request
 wishesOf :: forall m. Card -> Request -> Array (Html m)
 wishesOf c r = r.wishes <#> \x ->
   let
-    said = Array.filter (_ /= "") (Array.cons x.text (map line x.lines))
+    said = Array.filter (_ /= "") (Array.cons x.text (map (portion c.words goods) x.lines))
   in
     HH.p_ [ HH.strong_ [ HH.text (c.name x.member) ], HH.text (if Array.null said then "" else ": " <> String.joinWith ", " said) ]
   where
   goods = maybe [] _.goods (r.offer >>= offerOf c.view)
-  line l = case Array.find (\g -> g.code == l.code) goods of
-    Just g -> g.title <> " " <> quantity c.words g.measure l.quantity
-    Nothing -> l.code
 
 wishFields :: forall m. Card -> String -> Maybe Offering -> Array Line -> Array (Html m)
 wishFields c stem offer lines = case offer of

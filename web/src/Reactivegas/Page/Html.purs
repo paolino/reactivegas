@@ -43,10 +43,11 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (View)
+import Reactivegas.Model (View, offerOf)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
 import Reactivegas.Still (Still)
+import Reactivegas.Supply (portion)
 import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words)
 
@@ -207,7 +208,14 @@ them { words: w, name, reader } = Tell.them w name reader
 
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
-reading c@{ words: w, name, reader } = { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from }
+reading c@{ words: w, name, reader } =
+  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from, took }
+  where
+  took o who = fromMaybe [] do
+    b <- o.of
+    offer <- b.offer >>= offerOf c.view
+    theirs <- Array.find (\x -> x.member == who) b.orders
+    pure (map (portion w offer.goods) theirs.lines)
 
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m

@@ -27,7 +27,7 @@ import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Target, buyOf, called, closing, decided, offerOf, onTheList, questionsOn, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters)
-import Reactivegas.Page.Orders (about, orders, yourOrder)
+import Reactivegas.Page.Orders (about, changedSince, orders, yourOrder)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Requests (offersOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
@@ -121,6 +121,7 @@ purchaseCard c p =
           ( \own -> [ shownAmountButton st (Still.mine who p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine _.done.pledgeChanged (corrected me) ]
           )
           (Object.lookup me p.pending)
+      , slot (changedSince c p)
       , slot $
           (if Object.member me p.accepted && not isOwner then [ note (w.purchase.onlyBuyer (them c p.referente)) ] else [])
             <> Array.concatMap

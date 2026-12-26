@@ -6,6 +6,7 @@ module Reactivegas.Supply
   , boxesOf
   , linesOf
   , matching
+  , portion
   , price
   , quantity
   , quantityKey
@@ -46,6 +47,14 @@ quantity :: Words -> String -> Number -> String
 quantity w measure n = w.supply.decimal (Format.toString (n / u.of)) <> u.sign
   where
   u = spoken measure
+
+-- | Some of a good, as one line: "2 × Olive oil, 0.75 l", "Flour 2.5 kg".
+portion :: Words -> Array Good -> Line -> String
+portion w goods l = case Array.find (\g -> g.code == l.code) goods of
+  Nothing -> l.code
+  Just g
+    | (spoken g.measure).of > 1.0 -> g.title <> " " <> quantity w g.measure l.quantity
+    | otherwise -> quantity w g.measure l.quantity <> " × " <> g.title
 
 -- | What was written for a quantity, in the measure of the rules: kilos and
 -- | litres may have up to three decimals, pieces have none.
@@ -117,15 +126,18 @@ totals goods orders = Array.filter (\(Tuple _ n) -> n > 0.0) $ map
   (\g -> Tuple g (sum (map _.quantity (Array.filter (\l -> l.code == g.code) (Array.concat orders)))))
   goods
 
--- | A total in boxes, for what comes in boxes.
+-- | A total in boxes, for what comes in boxes, and what the next one lacks.
 boxesOf :: Words -> Good -> Number -> Maybe String
 boxesOf w g n = g.box <#> \box ->
   let
     full = Number.floor (n / box)
     rest = n - full * box
-    whole = if full > 0.0 then [ w.supply.boxes (Format.toString full) ] else []
+    lack = quantity w g.measure (box - rest)
+    whole = w.supply.boxes (Format.toString full)
   in
-    String.joinWith ", " (whole <> (if rest > 0.0 then [ w.supply.toFill (quantity w g.measure rest) (quantity w g.measure (box - rest)) ] else []))
+    if rest == 0.0 then whole
+    else if full == 0.0 then w.supply.firstBox lack
+    else w.supply.andMore whole (quantity w g.measure rest) lack
 
 -- | What is signed to add this offer.
 signedOffer :: String -> String -> String -> Offered -> Json

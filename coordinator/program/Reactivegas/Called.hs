@@ -16,6 +16,7 @@ module Reactivegas.Called (
     alike,
 ) where
 
+import Data.Char (GeneralCategory (..), generalCategory, isSpace)
 import Data.List (find, foldl')
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
@@ -81,4 +82,30 @@ learned gid called groupName members names =
 
 -- | A name as two are compared.
 alike :: Text -> Text
-alike = T.toLower . T.strip
+alike = T.toLower . T.filter (not . unseen)
+
+-- | A space, or a character that is not drawn.
+unseen :: Char -> Bool
+unseen c = isSpace c || generalCategory c `elem` [Control, LineSeparator, ParagraphSeparator] || any (\(a, b) -> a <= c && c <= b) ignorable
+  where
+    -- Unicode's Default_Ignorable_Code_Point, and the blank Braille pattern
+    ignorable =
+        [ ('\x00AD', '\x00AD')
+        , ('\x034F', '\x034F')
+        , ('\x061C', '\x061C')
+        , ('\x115F', '\x1160')
+        , ('\x17B4', '\x17B5')
+        , ('\x180B', '\x180F')
+        , ('\x200B', '\x200F')
+        , ('\x202A', '\x202E')
+        , ('\x2060', '\x206F')
+        , ('\x2800', '\x2800')
+        , ('\x3164', '\x3164')
+        , ('\xFE00', '\xFE0F')
+        , ('\xFEFF', '\xFEFF')
+        , ('\xFFA0', '\xFFA0')
+        , ('\xFFF0', '\xFFF8')
+        , ('\x1BCA0', '\x1BCA3')
+        , ('\x1D173', '\x1D17A')
+        , ('\xE0000', '\xE0FFF')
+        ]

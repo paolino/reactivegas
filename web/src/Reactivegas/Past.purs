@@ -16,7 +16,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Foldable (sum)
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
@@ -51,7 +51,12 @@ type Over =
   , by :: Maybe String
   , why :: Maybe String
   , shares :: Array { member :: String, amount :: Number }
-  , of :: Maybe { producer :: String }
+  , of ::
+      Maybe
+        { producer :: String
+        , offer :: Maybe String
+        , orders :: Array { member :: String, lines :: Array { code :: String, quantity :: Number } }
+        }
   }
 
 -- | How this reader reads: their language, amounts and names as the page
@@ -66,6 +71,8 @@ type Reading =
   , reader :: String
   -- | whom something was bought from, said
   , from :: String -> String
+  -- | what somebody took in a purchase, one line for each thing
+  , took :: Over -> String -> Array String
   }
 
 -- | How many show before the rest is folded away.
@@ -149,9 +156,10 @@ fundMovements r fund all = HH.details_
       rows -> long r rows
   )
 
--- | The card of the purchases that are over, latest first.
-purchasesOver :: forall w i. Reading -> Array Over -> HH.HTML w i
-purchasesOver r all = card w.overTitle
+-- | The card of the purchases that are over, latest first, with what more
+-- | there is to do with one.
+purchasesOver :: forall w i. Reading -> (Over -> Array (HH.HTML w i)) -> Array Over -> HH.HTML w i
+purchasesOver r more all = card w.overTitle
   if Array.null all then [ note w.noneOver ]
   else long r (map purchase (Array.reverse all))
   where
@@ -161,8 +169,13 @@ purchasesOver r all = card w.overTitle
       , HH.span [ cls "what" ] [ HH.text (ended o) ]
       ]
         <> maybe [] (\b -> [ HH.span [ cls "what note" ] [ HH.text (r.from b.producer) ] ]) o.of
-        <> map (\s -> HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ]) o.shares
+        <> (o.shares >>= \s -> [ HH.span [ cls "what note" ] [ HH.text (paidBack o (r.name s.member) (r.amount s.amount)) ] ] <> taken o s.member)
+        <> more o
     )
+  -- nobody took anything from one that was cancelled
+  taken o who
+    | isNothing o.why = map (\t -> HH.span [ cls "what note took" ] [ HH.text t ]) (r.took o who)
+    | otherwise = []
   paidBack o = case o.why of
     -- a name and an amount: the same in every language
     Nothing -> \name amount -> name <> ": " <> amount

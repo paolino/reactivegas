@@ -30,7 +30,7 @@ import KelGroups.App (Change (..), Happening (change))
 import Reactivegas.Money (
     Event (..),
     Money (accounts, purchases),
-    Pledge,
+    Pledge (..),
     Purchase (..),
     PurchaseId,
     balance,
@@ -40,6 +40,7 @@ import Reactivegas.Money (
 import Reactivegas.Money qualified as Money
 import Reactivegas.Reading (Seen)
 import Reactivegas.Supply (Buy, buyOf)
+import Reactivegas.Supply qualified as Supply
 import Reactivegas.Walk
 
 -- | How somebody stopped being what they were.
@@ -110,6 +111,10 @@ data Over = Over
 data History = History
     { movements :: [Movement]
     , over :: [Over]
+    , reordered :: [(PurchaseId, Text)]
+    {- ^ Who changed their order after their pledge was accepted, and the buyer
+    has not touched the pledge since
+    -}
     , replayed :: Money
     -- ^ The money the replay ends with: the same as the group as seen
     }
@@ -122,10 +127,12 @@ history = historyFrom . walk
 -- | The same, from steps already walked.
 historyFrom :: [Step] -> History
 historyFrom steps =
-    let final = foldl' record (History [] [] noMoney) steps
+    let final = foldl' record (History [] [] [] noMoney) steps
+        open = map purchaseId (purchases (replayed final))
      in final
             { movements = reverse (movements final)
             , over = reverse (over final)
+            , reordered = reverse (filter ((`elem` open) . fst) (reordered final))
             }
   where
     -- what ends now takes with it what was known of it
@@ -140,9 +147,18 @@ historyFrom steps =
             Quit happening ->
                 (changed LeftGroup at by happening before sofar){replayed = after}
             Did who event ->
-                (signedEvent who at event before after sofar){replayed = after}
+                settled event (signedEvent who at event before after sofar){replayed = after}
+            Arranged who (Supply.PlaceOrder c _)
+                | any (holds c who) (purchases before) ->
+                    sofar{reordered = (c, who) : filter (/= (c, who)) (reordered sofar)}
             Arranged _ _ -> sofar
             Signed _ -> sofar
+
+    holds c who p = purchaseId p == c && any ((== who) . pledgeMember) (accepted p)
+    settled event h = case event of
+        AcceptPledge u c -> h{reordered = filter (/= (c, u)) (reordered h)}
+        CorrectPledge u c _ -> h{reordered = filter (/= (c, u)) (reordered h)}
+        _ -> h
 
 {- | What one change to the members did to the money. The first argument says
 how a member who is gone went.

@@ -15,6 +15,7 @@ module Reactivegas.Model
   , at
   , called
   , seenBy
+  , uneven
   , groupCalled
   , learned
   , cameAs
@@ -44,6 +45,8 @@ module Reactivegas.Model
   , About
   , Statement
   , buyOf
+  , costOf
+  , covered
   , offerOf
   , onTheList
   , ordered
@@ -58,6 +61,10 @@ import Data.Tuple (Tuple(..))
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Number as Number
 import Data.String as String
+import Data.String.Regex (Regex)
+import Data.String.Regex as Regex
+import Data.String.Regex.Flags as Flags
+import Data.String.Regex.Unsafe (unsafeRegex)
 import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Past as Past
@@ -246,6 +253,9 @@ type View =
   , missing :: Maybe Lost
   , movements :: Array Past.Movement
   , over :: Array Past.Over
+  -- | Who changed their order after their pledge was accepted, and the buyer
+  -- | has not touched the pledge since
+  , reordered :: Array { purchase :: String, member :: String }
   , supply ::
       { producers :: Array Producer
       , offers :: Array Offering
@@ -378,8 +388,13 @@ namesakes v names name = Array.filter
   (\i -> Array.elem (Just (plain name)) (map (map plain) [ saysCalled v i, Object.lookup (heardKey i) names, Object.lookup i names ]))
   v.members
 
+-- | A name as one sees it: capitals, spaces and what is not drawn at all tell
+-- | nobody apart. The command line has the same (`Reactivegas.Called`).
 plain :: String -> String
-plain = String.toLower <<< String.trim
+plain = String.toLower <<< Regex.replace unseen ""
+
+unseen :: Regex
+unseen = unsafeRegex """[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800]""" (Flags.global <> Flags.unicode)
 
 -- | A name heard from others: it gives way to the next they say.
 said :: String -> String -> Names -> Names
@@ -447,5 +462,27 @@ onTheList :: View -> Array Producer
 onTheList v = Array.filter _.listed v.supply.producers
 
 -- | What this member ordered in this purchase.
+-- | The accepted pledges that no longer are what their order comes to, because
+-- | the order was changed since. A buyer who raised a pledge on purpose, for
+-- | the delivery, is not told so.
+uneven :: View -> Purchase -> Array { member :: String, cost :: Number, pledged :: Number }
+uneven v p = case buyOf v p.purchase of
+  Just b | isJust b.offer -> v.reordered # Array.mapMaybe \r ->
+    if r.purchase /= p.purchase then Nothing
+    else Object.lookup r.member p.accepted >>= \pledged ->
+      let
+        cost = costOf b r.member
+      in
+        if cost == pledged then Nothing else Just { member: r.member, cost, pledged }
+  _ -> []
+
+-- | What somebody's order comes to; nothing without one.
+costOf :: Buy -> String -> Number
+costOf b who = maybe 0.0 _.cost (Array.find (\x -> x.member == who) b.costs)
+
+-- | An order the producer is asked for: its pledge is accepted and covers it.
+covered :: Purchase -> Buy -> String -> Boolean
+covered p b who = maybe false (_ >= costOf b who) (Object.lookup who p.accepted)
+
 ordered :: Buy -> String -> Array Line
 ordered b me = maybe [] _.lines (Array.find (\o -> o.member == me) b.orders)

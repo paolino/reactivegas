@@ -584,6 +584,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "comesFrom" .= comesFrom
                , "movements" .= map movement (movements past)
                , "over" .= map ended (over past)
+               , "reordered" .= [object ["purchase" .= c, "member" .= k] | (c, k) <- reordered past]
                ]
   where
     past = Movements.historyFrom steps

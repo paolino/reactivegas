@@ -2028,6 +2028,7 @@ listing h a seen =
         (called (heard seen h))
         (viewOf (latest seen))
         (Reading.supply (within seen))
+        (Reading.money (within seen))
 
 {- | Sign one event about producers, offers, requests or orders. One the
 rules would refuse on the group as it stands is not sent: what is said then

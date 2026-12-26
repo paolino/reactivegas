@@ -65,7 +65,7 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
-    listed = Listing.Reading reader name (viewOf g) supply
+    listed = Listing.Reading reader name (viewOf g) supply m
     them = spoken reader name
     elected x
         | x == reader = "You have been chosen as an admin."

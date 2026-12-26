@@ -28,13 +28,13 @@ module Reactivegas.Listing (
 ) where
 
 import Data.Char (isAlphaNum)
-import Data.List (find, nub)
+import Data.List (find, nub, partition)
 import Data.Maybe (isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.GroupView (GroupView)
 import Reactivegas.Amount (showAmount, showQuantity)
-import Reactivegas.Money (PurchaseId)
+import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), PurchaseId)
 import Reactivegas.Supply
 import Reactivegas.SupplyJson (Offered (..))
 
@@ -44,7 +44,14 @@ data Reading = Reading
     , called :: Text -> Text
     , view :: GroupView
     , supply :: Supply
+    , buying :: Money
+    -- ^ The purchases that are open, with what is pledged to them
     }
+
+-- | What somebody has pledged to a purchase, once its buyer accepted it.
+pledgedTo :: Reading -> PurchaseId -> Text -> Integer
+pledgedTo r c k =
+    sum [pledgeAmount q | p <- purchases (buying r), purchaseId p == c, q <- accepted p, pledgeMember q == k]
 
 -- | Somebody inside a sentence.
 them :: Reading -> Text -> Text
@@ -284,15 +291,27 @@ ordersShown r c = case buyOf c (supply r) of
                     [] -> ["Nobody has ordered yet."]
                     orders ->
                         concat
-                            [ [ called r k <> "  " <> money (orderCost offer ls)
+                            [ [ called r k <> "  " <> money (orderCost offer ls) <> instead (orderCost offer ls) (pledgedTo r c k)
                               , "  " <> lineWords (Just offer) ls
                               ]
                             | (k, ls) <- orders
                             ]
-                            <> [ "In all: " <> lineWords (Just offer) (together (concatMap snd orders))
-                               , "Total: " <> money (sum (map (orderCost offer . snd) orders))
-                               ]
+                            <> asking offer orders
   where
+    instead cost pledged
+        | pledged == cost = ""
+        | otherwise = "  (accepted pledge " <> money pledged <> ")"
+    -- the producer is asked only for what an accepted pledge covers
+    asking offer orders =
+        let (paidFor, left) = partition (\(k, ls) -> pledgedTo r c k >= orderCost offer ls) orders
+         in ( if null paidFor
+                then ["Nothing to ask the producer for yet."]
+                else
+                    [ "To ask the producer for: " <> lineWords (Just offer) (together (concatMap snd paidFor))
+                    , "Total: " <> money (sum (map (orderCost offer . snd) paidFor))
+                    ]
+            )
+                <> ["Left out, because no accepted pledge covers it: " <> T.intercalate ", " (map (called r . fst) left) | not (null left)]
     together ls =
         [ Line code (sum [n | Line c' n <- ls, c' == code])
         | code <- nub (map lineCode ls)

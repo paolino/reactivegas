@@ -11,9 +11,13 @@ import KelGroups.Group (Group (..), Mutation (..), Payload (..), Proposal (..), 
 import KelGroups.Reading (Program (..))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (..))
+import Reactivegas.Buying (Event (OpenFrom))
 import Reactivegas.Money
 import Reactivegas.Movements
 import Reactivegas.Reading
+import Reactivegas.Supply (Buy (buyOrders))
+import Reactivegas.Supply qualified as Supply
+import Reactivegas.SupplyJson (encodeBuyingEvent)
 import ReadingSpec hiding (spec)
 import Test.Hspec hiding (pending)
 import Test.QuickCheck hiding (Positive)
@@ -75,6 +79,28 @@ spec = describe "what moved the money" $ do
         gone past `shouldBe` map (,Nothing) due'
         -- and the same once somebody has signed after it
         gone (signs anna (Donate 1) past) `shouldBe` gone past
+
+    it "knows whose order changed after their pledge was accepted" $ do
+        let bread = [Supply.Line "bread" 2]
+            orders ls = arranges bruno (Supply.PlaceOrder "oil" ls)
+            changed' = reordered . historyOf anna
+            pledged = signs bruno (MakePledge (idOf bruno) "oil" 200) (orders bread offered)
+            taken = signs anna (AcceptPledge (idOf bruno) "oil") pledged
+            fewer = orders [Supply.Line "bread" 1] taken
+            nothing = orders [] fewer
+            mine = [("oil", idOf bruno)]
+        changed' (orders [Supply.Line "bread" 3] pledged) `shouldBe` []
+        changed' taken `shouldBe` []
+        changed' fewer `shouldBe` mine
+        changed' nothing `shouldBe` mine
+        -- the buyer puts it right, whatever the amount
+        changed' (signs anna (CorrectPledge (idOf bruno) "oil" 0) nothing) `shouldBe` []
+        changed' (signs anna (CorrectPledge (idOf bruno) "oil" 150) fewer) `shouldBe` []
+        -- and once the purchase is over there is nothing to put right
+        changed' (signs anna (FailPurchase "oil") fewer) `shouldBe` []
+        -- what each one took stays readable
+        [(buyOrders b, outcome o) | o <- over (historyOf bruno (signs anna (FailPurchase "oil") fewer)), Just b <- [wasOf o]]
+            `shouldBe` [([(idOf bruno, [Supply.Line "bread" 1])], Cancelled ByBuyer)]
 
     it "has nothing for what did not count" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
@@ -159,6 +185,16 @@ season =
         . signs anna (OpenPurchase "oil")
         . signs anna (Deposit (idOf carla) 1000)
         $ signs anna (Deposit (idOf bruno) 3000) four
+
+-- | A purchase by an offer, with Bruno able to pay for it.
+offered :: World
+offered =
+    signs anna (Deposit (idOf bruno) 3000)
+        . put anna (App (encodeBuyingEvent (OpenFrom "oil" "mill" (Just "loaves") Nothing)))
+        $ arranges
+            anna
+            (Supply.AddOffer "loaves" "mill" Nothing Nothing "" Supply.noTerms [Supply.Good "bread" "Bread" Supply.Piece 100 1 0 Nothing])
+            four
 
 {- | Bruno, an admin who holds cash and has a purchase open, leaves; what was
 on their own account goes to the common fund.
