@@ -221,6 +221,60 @@ async (page, people, T) => {
     check((await carla.p.evaluate(() => window.shared.length)) === 0, "it copied");
   });
 
+  // -- A second tap after the answer -----------------------------------------
+  await anna.p.reload();
+  await idle(anna);
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("50");
+  await press(anna, T.cash.title, T.cash.deposit);
+  for (const what of ["rice", "beans"]) {
+    await anna.p.locator("input[name=purchase]").fill(what);
+    await press(anna, T.purchase.openTitle, T.purchase.open);
+  }
+  await bruno.p.reload();
+  await idle(bruno);
+  for (const what of ["rice", "beans"]) {
+    await bruno.p.locator(`input[name=pledge-${what}]`).fill("5");
+    await press(bruno, what, T.purchase.pledge);
+  }
+  await anna.p.reload();
+  await idle(anna);
+  // A finger where this button is now, the answer awaited, and 400 ms later or
+  // as soon as the answer is in, the same finger in the same place
+  const tap = async (w, button, times) => {
+    // part way down a scrolled page, as when one reads: what appears above
+    // leaves what is on the screen where it is
+    await button.evaluate((e) => scrollBy(0, e.getBoundingClientRect().y - 200), null, short);
+    const box = await button.boundingBox(short);
+    const at = [box.x + box.width / 2, box.y + 6];
+    for (let n = 0; n < times; n++) {
+      if (n) {
+        await w.p.waitForTimeout(400);
+        await w.p.locator(".busy").waitFor({ state: "detached" });
+      }
+      await w.p.mouse.click(...at);
+    }
+    await w.p.waitForTimeout(800);
+    await idle(w);
+  };
+  const accept = anna.p.getByRole("button", { name: T.purchase.accept, exact: true });
+  await must("a second tap on Accept accepts another pledge", async () => {
+    check((await accept.count()) === 2, "there are not two pledges waiting");
+    await tap(anna, accept.first(), 2);
+    check((await accept.count()) === 1, 2 - (await accept.count()) + " pledges were accepted");
+  });
+  await must("a press by somebody who has read the answer is lost", async () => {
+    await tap(anna, accept.first(), 1);
+    check((await accept.count()) === 0, "the pledge still waits");
+  });
+  await must("a second tap on Vote yes presses what has come under it", async () => {
+    await press(anna, "rice", T.purchase.ask);
+    await tap(anna, card(anna, "rice").getByRole("button", { name: T.vote.yes, exact: true }), 2);
+    check((await anna.p.getByRole("status").getByText(T.done.votedYes).count()) === 1,
+      "what is said is " + JSON.stringify(await anna.p.getByRole("status").allInnerTexts()));
+    check((await card(anna, "rice").getByRole("button", { name: T.purchase.cancel, exact: true }).count()) === 1, "the purchase was cancelled");
+  });
+
   // -- The page being opened: where one stands in each group ------------------
   await must("where one stands in each group moves the questions of a new group", async () => {
     // a long name, as a group may have: its line is full on a narrow phone

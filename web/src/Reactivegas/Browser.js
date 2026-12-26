@@ -183,14 +183,15 @@ let touched = LONG_AGO, looked = LONG_AGO;
 export const still = () => performance.now() - touched >= HANDS_OFF;
 // A finger already on its way down would press what has just arrived, and Enter
 // too: for a moment nothing can be pressed. What is typed goes on.
-let settling = LONG_AGO;
+let settling;
 export const settle = () => {
-  settling = performance.now() + 700;
   document.body.style.pointerEvents = "none";
-  setTimeout(() => { document.body.style.pointerEvents = ""; }, 700);
+  // of two pauses that run into each other, the later one ends both
+  clearTimeout(settling);
+  settling = setTimeout(() => { document.body.style.pointerEvents = ""; settling = undefined; }, 700);
 };
 addEventListener("click", (e) => {
-  if (performance.now() >= settling) return;
+  if (settling === undefined) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);

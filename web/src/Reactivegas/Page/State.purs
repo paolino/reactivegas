@@ -373,11 +373,14 @@ say what = H.modify_ _ { said = Just what }
 note :: forall o m. (Words -> String) -> Handler o m
 note what = H.modify_ _ { noted = Just { refused: false, what } }
 
-working :: forall o m. Handler o m -> Handler o m
+working :: forall o m. MonadAff m => Handler o m -> Handler o m
 working go = do
   H.modify_ _ { busy = true, trouble = Nothing, said = Nothing, noted = Nothing }
   go
   H.modify_ _ { busy = false }
+  -- The answer puts other buttons where the pressed one was: a second tap
+  -- would press one of them
+  liftEffect Browser.settle
 
 -- | What is kept now: another tab may have added to it.
 reload :: forall o m. MonadAff m => H.HalogenM State Action () o m Home

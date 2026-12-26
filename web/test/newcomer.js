@@ -219,7 +219,7 @@ async (page, asking, allow, people, T) => {
   })();
   const tablet = await visitor("tablet", link);
   const bring = card(tablet, T.join.already);
-  await bring.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+  await bring.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await bring.locator("input[name=open-file]").setInputFiles(await saved.path());
   await bring.locator("input[name=open-password]").fill("parola della nonna");
   await press(tablet, T.join.already, T.identity.openFile);
@@ -337,7 +337,7 @@ async (page, asking, allow, people, T) => {
   const [taken] = await Promise.all([ugo.p.waitForEvent("download"), press(ugo, T.identity.title, T.identity.saveFile)]);
   const phone = await visitor("phone");
   const fold = card(phone, T.join.already);
-  await fold.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+  await fold.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await fold.locator("input[name=open-file]").setInputFiles(await taken.path());
   await fold.locator("input[name=open-password]").fill("parola dello zio");
   await press(phone, T.join.already, T.identity.openFile);
@@ -430,7 +430,7 @@ async (page, asking, allow, people, T) => {
   const [ninos] = await Promise.all([nino.p.waitForEvent("download"), press(nino, T.identity.title, T.identity.saveFile)]);
   const other = await visitor("nino's phone", root);
   const ninoFile = card(other, T.join.already);
-  await ninoFile.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+  await ninoFile.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await ninoFile.locator("input[name=open-file]").setInputFiles(await ninos.path());
   await ninoFile.locator("input[name=open-password]").fill("parola del nonno");
   await press(other, T.join.already, T.identity.openFile);

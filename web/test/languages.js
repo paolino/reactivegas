@@ -185,7 +185,7 @@ async (page, words, sweeping, loader) => {
     await p.goto(url);
     await p.getByRole("button", { name: T.join.button }).click();
     await p.locator(".busy").waitFor({ state: "detached" });
-    await p.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+    await p.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await p.locator("input[name=open-name]").fill("Anna");
     await p.locator("input[name=open-password]").fill("parola della nonna");
     await p.getByRole("button", { name: T.identity.openCopy }).click();

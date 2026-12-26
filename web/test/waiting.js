@@ -35,7 +35,7 @@ async (page, flood, people, T) => {
     const w = await visitor(name, link);
     await prepare(w);
     const bring = card(w, T.join.already);
-    await bring.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
+    await bring.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await bring.locator("input[name=open-file]").setInputFiles(path);
     await bring.locator("input[name=open-password]").fill(password);
     await press(w, T.join.already, T.identity.openFile);
