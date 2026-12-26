@@ -163,6 +163,7 @@ past =
             ]
         , fixed = []
         , replayed = noMoney
+        , endings = []
         }
 
 spec :: Spec

@@ -18,7 +18,7 @@ it =
   , choose: "scegli…"
   , past: Past.it
   , supply: Supply.it
-  , amount: String.replace (String.Pattern ".") (String.Replacement ",") <<< showAmount
+  , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> " €"
   , nobody: "nessuno"
   , you: { them: "te", listed: "tu" }
   , day: \n -> counted n "giorno" "giorni"
@@ -29,8 +29,14 @@ it =
   , join:
       { title: "Partecipa"
       , explain: "Crea la tua identità su questo server. Il suo segreto resta in questo browser: chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo, e puoi usarli tutti anche in altri browser."
-      , button: "Crea la mia identità"
+      , button: "Comincio un gruppo"
       , already: "Ho già un'identità"
+      , what: "Si compra insieme ad altri: da chi, cosa volete, e chi ha pagato."
+      , invited: "Ho un invito"
+      , secret: "Andando avanti si crea la tua identità: un segreto che resta in questo browser. La trovi in Tu."
+      , openIt: "Apri in questo browser il link che ti hanno mandato. Se si è aperto altrove, incollalo qui."
+      , link: "Il link che ti hanno mandato"
+      , openLink: "Apri il link"
       }
   , invite:
       { somebody: "Invita qualcuno"
@@ -63,9 +69,29 @@ it =
       , byHandAdd: "Aggiungi qualcuno con la sua richiesta o il suo identificativo"
       , byHandSend: "Manda la richiesta a mano"
       , recognised: "Fatti riconoscere dalle persone di un altro gruppo"
+      , noName: "Scrivi il tuo nome, perché si sappia chi chiede. Per andare avanti senza, premi di nuovo."
+      , oneStep: "Manca un passo"
+      , sendFirst: \by -> "Manda a " <> by <> " il messaggio con la tua richiesta: finché non arriva a un responsabile, non succede niente."
+      , sendFirstAny: "Manda la richiesta a un responsabile: finché non arriva, non succede niente."
+      , pasteTo: \by -> "Il link è copiato: incollalo in un messaggio per " <> by <> " e mandalo."
+      , pasteToAny: "Il link è copiato: incollalo in un messaggio per un responsabile e mandalo."
+      , alone: "Invita gli altri"
+      , aloneWhy: "Nel gruppo ci sei solo tu."
+      }
+  , welcome:
+      { title: "Sei dentro"
+      , youAreIn: \group -> "Sei nel gruppo " <> group <> "."
+      , giveCash: \admins -> "Per impegnare dei soldi, dai dei contanti a " <> admins <> ": finiscono sul tuo conto."
+      , lookAround: "In Acquisti ordini da quello che è aperto, o chiedi qualcosa."
+      }
+  , newAdmin:
+      { became: "Ora sei responsabile"
+      , can: "Puoi registrare i contanti che i membri ti danno, aprire acquisti, votarli e aggiungere membri."
+      , understood: "Ho capito"
       }
   , identity:
       { title: "La tua identità"
+      , secret: "La tua identità è un segreto che resta in questo browser: chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo."
       , whereIt: "Sta in questo browser, per questo indirizzo. Cancellando i dati del browser la perdi, e un responsabile di ogni gruppo deve poi aggiungere quella nuova. Per evitarlo, e per usarla in altri browser, salvala in un file, lasciane una copia sul server, fai entrambe le cose o nessuna."
       , copyThere: "C'è una copia sul server."
       , copyNotThere: "Non c'è nessuna copia sul server."
@@ -181,7 +207,8 @@ it =
       , subject: \name -> "Un nuovo gruppo Reactivegas: " <> name
       }
   , settings:
-      { needs: "Chi deve dire sì prima che un acquisto sia pagato?"
+      { advice: "Se non sai: più della metà, 14 giorni e 3 giorni. Si può cambiare dopo."
+      , needs: "Chi deve dire sì prima che un acquisto sia pagato?"
       , moreThanHalf: "Più della metà"
       , twoThirds: "Due terzi"
       , everyone: "Tutti"
@@ -233,6 +260,8 @@ it =
       , changeMine: "Cambia il mio impegno (0 lo ritira)"
       , changeThis: "Cambia questo impegno"
       , onlyBuyer: \buyer -> "Il tuo impegno è accettato: solo " <> buyer <> " può cambiarlo."
+      , gaveBack: \buyer -> buyer <> " ti ha restituito l'impegno. Solo " <> buyer <> " può prenderne uno nuovo: chiedi a " <> buyer <> "."
+      , gaveBackOwn: "Hai restituito a te l'impegno: per rimettere dei soldi, apri il tuo nome nell'acquisto e cambia la cifra."
       , accept: "Accetta"
       , refuse: "Rifiuta"
       , ask: "Chiedi il voto ai responsabili"
@@ -386,7 +415,8 @@ it =
       , propose: "Proponi il cambiamento"
       }
   , unproven:
-      { comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
+      { fromOne: \name -> "Finora quello che vedi lo ha firmato solo " <> name
+      , comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
       , title: "Registrato, ma non conta"
       , explain: "Sono state firmate, e non cambiano niente per nessuno. Chiedi a chi le ha firmate: il suo programma non è come dovrebbe."
       , signed: \name time why -> name <> ", " <> time <> " fa: " <> why
@@ -449,20 +479,23 @@ it =
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
       , canVote: "Ora i responsabili possono votare."
       , paid: \total -> "Pagati " <> total <> " con i contanti che tieni."
-      , pledgeAccepted: "Impegno accettato."
-      , pledgeRefused: "Impegno rifiutato."
-      , pledged: "Impegno registrato."
-      , pledgeChanged: "Impegno cambiato."
+      , pledgeAccepted: \a who -> "Accettati " <> a <> " di " <> who <> "."
+      , yoursAccepted: \a -> "Accettati i tuoi " <> a <> "."
+      , pledgeRefused: \a who -> "Rifiutati " <> a <> " di " <> who <> "."
+      , yoursRefused: \a -> "Rifiutati e restituiti i tuoi " <> a <> "."
+      , pledged: \a -> "Impegnati " <> a <> "."
+      , pledgeChanged: \a who -> "L'impegno di " <> who <> " ora è di " <> a <> "."
+      , yoursChanged: \a -> "Il tuo impegno ora è di " <> a <> "."
       , cancelled: "Annullato. Ogni impegno è tornato indietro: alla cassa comune per chi non è più tra i membri."
       , opened: "Aperto agli impegni."
       , votedYes: "Hai votato sì."
       , votedNo: "Hai votato no."
       , added: "Aggiunto."
       , proposed: "Proposta fatta: ora va approvata."
-      , deposited: "Contanti registrati."
-      , withdrawn: "Restituzione registrata."
-      , collected: "Contanti presi in consegna."
-      , donated: "Aggiunti alla cassa comune."
+      , deposited: \a who -> "Registrati " <> a <> " di " <> who <> "."
+      , withdrawn: \a who -> "Registrati " <> a <> " ridati a " <> who <> "."
+      , collected: \a who -> "Presi in consegna " <> a <> " da " <> who <> "."
+      , donated: \a -> "Aggiunti alla cassa comune: " <> a <> "."
       , shared: "Restituiti a ogni membro."
       , approved: "Approvato."
       , present: "Conti di nuovo."
@@ -530,7 +563,7 @@ it =
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , purchaseName: "Scrivi un nome per l'acquisto."
       , chooseFile: "Scegli prima il file."
-      , threeRules: "Compila le tre regole con numeri interi."
+      , threeRules: "Scegli una risposta per ognuna delle tre domande."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."
       , differentPasswords: "Le due password sono diverse."
       , groupNotYours: "Questo gruppo esiste già e non ne sei un membro. Premi di nuovo Crea il gruppo per avviarne un altro."

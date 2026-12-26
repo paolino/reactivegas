@@ -2,10 +2,14 @@
 -- | the page's fields read as an order. What something costs is worked out by
 -- | the rules, not here.
 module Reactivegas.Supply
-  ( bare
+  ( asked
+  , asks
+  , bare
   , boxesOf
   , linesOf
   , matching
+  , netPrice
+  , partOfBox
   , portion
   , price
   , quantity
@@ -17,14 +21,14 @@ module Reactivegas.Supply
 
 import Prelude
 
-import Data.Argonaut.Core (Json, caseJson, fromArray, fromBoolean, fromNumber, fromObject, fromString, isNull, jsonNull)
+import Data.Argonaut.Core (Json, caseJson, fromArray, fromBoolean, fromNumber, fromObject, fromString, isNull, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (Either(..))
 import Data.Foldable (sum)
 import Data.Int (toNumber)
 import Data.Int as Int
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number as Number
 import Data.Number.Format as Format
 import Data.String as String
@@ -32,7 +36,7 @@ import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..))
 import Foreign.Object (Object)
 import Foreign.Object as Object
-import Reactivegas.Model (Good, Line, Offered)
+import Reactivegas.Model (Good, Line, Offered, Terms)
 import Reactivegas.Words (Words)
 
 -- | How many of the measure make one of what people say, and its sign.
@@ -77,14 +81,78 @@ price w g = w.amount shown.cents <> shown.for <> fromMaybe "" (map (\b -> ", " <
   where
   u = spoken g.measure
   taxed = g.price * (10000.0 + g.tax) / 10000.0
+  whole within = Number.abs (taxed / g.per - Number.round (taxed / g.per)) < within
   shown
     | u.of > 1.0 = { cents: Number.round (taxed * u.of / g.per), for: " /" <> u.sign }
     | g.per == 1.0 = { cents: Number.round taxed, for: "" }
+    -- a price that had its tax in it is one a piece, as it was written; so is
+    -- one kept for a hundred pieces
+    | whole 0.000001 || g.per >= 100.0 && whole 0.01 = { cents: Number.round (taxed / g.per), for: "" }
     | otherwise = { cents: Number.round taxed, for: " / " <> Format.toString g.per }
 
--- | The field for how much of a good is wanted.
+-- | The price of a good as it is signed, without its tax, from what was written
+-- | for one piece, one kilo or one litre; nothing where the group would take no
+-- | such amount. A price is an amount for a quantity: where the tax was in it
+-- | and the price of one without it is no whole number of cents, it is written
+-- | exactly all the same, P for q with r% in it being 100·P for (100+r)·q
+-- | without, in the smallest numbers that say so.
+netPrice :: Boolean -> String -> Number -> Number -> Maybe { price :: Number, per :: Number }
+netPrice included measure cents tax = if kept.price > largest then Nothing else Just kept
+  where
+  one = if measure == "piece" then 1.0 else 1000.0
+  -- the tax is in hundredths of a percent: 400 is 4%
+  taxed = 10000.0 + tax
+  net = Number.round (cents * 10000.0 / taxed)
+  kept
+    | not included = { price: cents, per: one }
+    | net * taxed == cents * 10000.0 = { price: net, per: one }
+    | otherwise =
+        let
+          first = gcd 10000.0 (one * taxed)
+          second = gcd cents (one * taxed / first)
+        in
+          { price: cents / second * (10000.0 / first), per: one * taxed / first / second }
+  gcd a b = if b == 0.0 then a else gcd b (Number.remainder a b)
+  -- the largest amount the rules read
+  largest = 1000000000000.0
+
+-- | What a producer asks of a whole order, as their offer says it.
+asked :: Words -> (Number -> String) -> Terms -> Array String
+asked w amount t = Array.catMaybes
+  [ map (w.supply.terms.minBoxes <<< show <<< Int.round) t.minBoxes
+  , map (w.supply.terms.minAmount <<< amount) t.minAmount
+  , map (w.supply.terms.transport <<< amount) t.transport
+  , map (w.supply.terms.freeFrom <<< amount) t.freeFrom
+  ]
+
+-- | What is said of those terms against what would go to the producer now,
+-- | and with nothing to go only what they ask. Delivery is spoken of once the
+-- | least they take is there, and its charge only where it would be paid.
+asks :: Words -> (Number -> String) -> Terms -> Maybe { net :: Number, full :: Number } -> Array String
+asks w amount t = case _ of
+  Nothing -> asked w amount t
+  Just going ->
+    let
+      whether reached = if reached then w.supply.against.reached else w.supply.against.notReached
+      least = t.minAmount <#> \a -> w.supply.against.least (amount a) <> " " <>
+        if going.net >= a then w.supply.against.reached else w.supply.against.short (amount (a - going.net))
+      boxes = t.minBoxes <#> \n ->
+        w.supply.against.boxes (show (Int.round n)) (show (Int.round going.full)) <> " " <> whether (going.full >= n)
+      enough = maybe true (going.net >= _) t.minAmount && maybe true (going.full >= _) t.minBoxes
+      delivery = case t.transport of
+        Just cost | enough -> case t.freeFrom of
+          Just from | going.net >= from -> [ w.supply.against.free ]
+          free ->
+            maybe [] (\from -> [ w.supply.against.freeFrom (amount from) <> " " <> w.supply.against.short (amount (from - going.net)) ]) free
+              <> [ w.supply.against.delivery (amount cost), w.supply.against.share ]
+        _ -> []
+    in
+      Array.catMaybes [ least, boxes ] <> delivery
+
+-- | The field for how much of a good is wanted: the form it is in and the
+-- | good, kept as two things whatever the names are.
 quantityKey :: String -> String -> String
-quantityKey stem code = stem <> " " <> code
+quantityKey stem code = stringify (encodeJson [ stem, code ])
 
 -- | The order the fields say, starting from this one; or the good whose
 -- | quantity is no number. None of something is not a line.
@@ -138,6 +206,25 @@ boxesOf w g n = g.box <#> \box ->
     if rest == 0.0 then whole
     else if full == 0.0 then w.supply.firstBox lack
     else w.supply.andMore whole (quantity w g.measure rest) lack
+
+-- | How much of a box this many kilos or litres are: what is written in them is
+-- | easily taken for a number of boxes.
+partOfBox :: Words -> Good -> Number -> Maybe String
+partOfBox w g n = do
+  box <- g.box
+  if (spoken g.measure).of <= 1.0 || n <= 0.0 then Nothing
+  else do
+    let
+      full = Number.floor (n / box)
+      rest = n - full * box
+      by = common (Int.round rest) (Int.round box)
+      part = show (Int.round rest / by) <> "/" <> show (Int.round box / by)
+      whole = w.supply.boxes (Format.toString full)
+    pure
+      if rest == 0.0 then whole
+      else (if full == 0.0 then "" else whole <> " + ") <> w.supply.ofBox part
+  where
+  common a b = if b == 0 then a else common b (a `mod` b)
 
 -- | What is signed to add this offer.
 signedOffer :: String -> String -> String -> Offered -> Json

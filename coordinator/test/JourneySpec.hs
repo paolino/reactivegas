@@ -63,14 +63,14 @@ main = hspec $
             says w "anna" ["group", "approve", proposal] "Approved."
 
             -- collection
-            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
-            says w "anna" ["money", "deposit", "carla", "100.50"] "100.50 deposited"
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 € deposited"
+            says w "anna" ["money", "deposit", "carla", "100.50"] "100.50 € deposited"
 
             -- pledge
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             refuses w "bruno" ["purchase", "pledge", "oil", "900"] "balanceTooLow"
-            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
-            says w "carla" ["purchase", "pledge", "oil", "30"] "30.00 pledged"
+            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 € pledged"
+            says w "carla" ["purchase", "pledge", "oil", "30"] "30.00 € pledged"
             refuses w "bruno" ["purchase", "accept", "oil", "carla"] "signerNotReferente"
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
             says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
@@ -87,7 +87,7 @@ main = hspec $
 
             -- refund
             says w "bruno" ["purchase", "open", "wine", "--from", "mill"] "open for pledges"
-            says w "carla" ["purchase", "pledge", "wine", "10"] "10.00 pledged"
+            says w "carla" ["purchase", "pledge", "wine", "10"] "10.00 € pledged"
             says w "bruno" ["purchase", "accept", "wine", "carla"] "accepted"
             says w "bruno" ["purchase", "ask", "wine"] "can vote now"
             says w "anna" ["purchase", "vote", "wine", "no"] "still open"
@@ -141,13 +141,51 @@ main = hspec $
             says w "bruno" ["request", "take-back", "bread"] "The request bread is taken back."
             says w "carla" ["request", "list"] "Nothing is asked for."
 
+        it "writes and reads its text in UTF-8 where the terminal names no locale" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            around <- getEnvironment
+            let bare = ("LC_ALL", "C") : [(k, v) | (k, v) <- around, k /= "LANG", not ("LC_" `isPrefixOf` k)]
+                said args = do
+                    let asked = (proc "reactivegas" (["--home", folderOf w </> "anna"] <> args)){env = Just bare}
+                    (code, out, err) <- readCreateProcessWithExitCode asked ""
+                    (code, err) `shouldBe` (ExitSuccess, "")
+                    pure out
+            said ["money", "deposit", "bruno", "12.50"] >>= (`shouldSatisfy` isInfixOf "12.50 € deposited")
+            said ["producer", "propose", "Caffè Nò", "Coffee"] >>= (`shouldSatisfy` isInfixOf "Caffè Nò")
+            said ["producer", "list"] >>= (`shouldSatisfy` isInfixOf "Caffè Nò")
+
+        it "shows a price that had its tax in it as it was written, and charges it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let jars = folderOf w </> "jars.json"
+                priced code measure price per =
+                    "{\"code\": \""
+                        <> code
+                        <> "\", \"title\": \""
+                        <> code
+                        <> "\", \"measure\": \""
+                        <> measure
+                        <> "\", \"price\": "
+                        <> price
+                        <> ", \"per\": "
+                        <> per
+                        <> ", \"tax\": 400}"
+            -- 9.99 a kilo, 0.01 and 10.00 a piece, each with 4% in it
+            writeFile jars (offerOf [priced "miele" "gram" "999" "1040", priced "noci" "piece" "25" "26", priced "olio" "piece" "12500" "13"])
+            says w "bruno" ["offer", "check", jars] "miele  miele  9.99 € per kg with 4% tax"
+            says w "bruno" ["offer", "check", jars] "noci  noci  0.01 € each with 4% tax"
+            says w "bruno" ["offer", "check", jars] "olio  olio  10.00 € each with 4% tax"
+            says w "bruno" ["offer", "add", "jars", "--from", "mill", jars] "The offer jars is added."
+            says w "anna" ["money", "deposit", "bruno", "300"] "deposited"
+            says w "anna" ["purchase", "open", "jars", "--from", "mill", "--by", "jars"] "open for pledges"
+            says w "bruno" ["purchase", "order", "jars", "miele=1.5kg", "noci=15000", "olio=10"] "264.99 €"
+
         it "orders from an offer read from a file, stops the orders and pays" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             let spring = folderOf w </> "spring.json"
                 twice = folderOf w </> "twice.json"
             writeFile spring (offerOf [flour, eggs])
             writeFile twice (offerOf [eggs, eggs])
-            says w "bruno" ["offer", "check", spring] "farina  Flour type 0  1.20 per kg plus 4% tax, boxes of 10kg"
+            says w "bruno" ["offer", "check", spring] "farina  Flour type 0  1.20 € per kg plus 4% tax, boxes of 10kg"
             says w "bruno" ["offer", "check", spring] "Nothing was signed."
             refuses w "bruno" ["offer", "check", twice] "The code eggs is there twice."
             refuses w "bruno" ["offer", "add", "spring", "--from", "mill", twice] "The code eggs is there twice."
@@ -161,12 +199,12 @@ main = hspec $
             says w "anna" ["money", "deposit", "bruno", "10"] "deposited"
             says w "anna" ["money", "deposit", "carla", "10"] "deposited"
             says w "anna" ["purchase", "open", "flour", "--from", "mill", "--by", "spring"] "open for pledges"
-            says w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "farina 1.5kg, eggs 6, 3.85."
+            says w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "farina 1.5kg, eggs 6, 3.85 €."
             refuses w "bruno" ["purchase", "order", "flour", "eggs=1kg"] "eggs is counted in pieces"
             refuses w "bruno" ["purchase", "order", "flour", "milk=1l"] "Next: reactivegas offer show spring"
             says w "carla" ["purchase", "order", "flour", "farina=500g"] "reactivegas purchase pledge flour 0.62"
             says w "anna" ["purchase", "orders", "flour"] "Nothing to ask the producer for yet."
-            says w "anna" ["purchase", "orders", "flour"] "bruno  3.85  (accepted pledge 0.00)"
+            says w "anna" ["purchase", "orders", "flour"] "bruno  3.85 €  (accepted pledge 0.00 €)"
             refuses w "bruno" ["purchase", "stop-orders", "flour"] "signerNotReferente"
             says w "anna" ["purchase", "stop-orders", "flour"] "No more changes"
             refuses w "bruno" ["purchase", "order", "flour", "eggs=1"] "ordersStopped"
@@ -179,21 +217,21 @@ main = hspec $
             says w "anna" ["purchase", "take-orders", "flour"] "are taken again"
             says w "carla" ["purchase", "order", "flour", "farina=500g"] "reactivegas purchase pledge flour 0.62"
             says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 1.5kg, eggs 6"
-            says w "anna" ["purchase", "orders", "flour"] "Total: 3.85"
+            says w "anna" ["purchase", "orders", "flour"] "Total: 3.85 €"
             says w "anna" ["purchase", "orders", "flour"] "Left out, because no accepted pledge covers it: carla"
             -- a pledge that is not what the order comes to is told, and nothing
             -- is paid before its buyer says what it should be
             says w "carla" ["purchase", "pledge", "flour", "0.50"] "pledged"
             says w "anna" ["purchase", "accept", "flour", "carla"] "accepted"
-            says w "anna" ["group", "show"] "carla: the order comes to 0.62, and 0.50 are pledged."
-            says w "carla" ["purchase", "orders", "flour"] "Your order comes to 0.62, and 0.50 are pledged."
+            says w "anna" ["group", "show"] "carla: the order comes to 0.62 €, and 0.50 € are pledged."
+            says w "carla" ["purchase", "orders", "flour"] "Your order comes to 0.62 €, and 0.50 € are pledged."
             says w "anna" ["purchase", "ask", "flour"] "can vote now"
             says w "anna" ["purchase", "vote", "flour", "yes"] "said yes"
             refuses w "anna" ["purchase", "pay", "flour"] "leave it so with: reactivegas purchase change flour 0.50 --member carla"
             says w "bruno" ["purchase", "order", "flour", "--none"] "is taken away"
-            refuses w "anna" ["purchase", "pay", "flour"] "bruno orders nothing, and has 3.85 pledged."
-            says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00"
-            says w "anna" ["purchase", "change", "flour", "0.50", "--member", "carla"] "is now 0.50"
+            refuses w "anna" ["purchase", "pay", "flour"] "bruno orders nothing, and has 3.85 € pledged."
+            says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00 €"
+            says w "anna" ["purchase", "change", "flour", "0.50", "--member", "carla"] "is now 0.50 €"
             says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 500g"
             says w "anna" ["purchase", "pay", "flour"] "paid"
 
@@ -268,9 +306,9 @@ main = hspec $
 
         it "keeps from the server what members write" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
-            says w "anna" ["money", "deposit", "bruno", "73.19"] "73.19 deposited"
+            says w "anna" ["money", "deposit", "bruno", "73.19"] "73.19 € deposited"
             says w "anna" ["purchase", "open", "strawberries", "--from", "mill"] "open for pledges"
-            says w "bruno" ["purchase", "pledge", "strawberries", "41.07"] "41.07 pledged"
+            says w "bruno" ["purchase", "pledge", "strawberries", "41.07"] "41.07 € pledged"
             stored <- readable (folderOf w)
             -- The file is the right one: it says who the members are
             carla <- identifier w "carla"
@@ -279,7 +317,7 @@ main = hspec $
                 (word, word `T.isInfixOf` stored) `shouldBe` (word, False)
             -- Bruno is removed and hears nothing more; the others go on alike
             says w "anna" ["group", "remove", "bruno", "--yes"] "Proposed and approved."
-            says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
+            says w "anna" ["money", "deposit", "carla", "5"] "5.00 € deposited"
             refuses w "bruno" ["group", "show"] "notAMember"
             one <- output w "anna" ["group", "show", "--json"]
             two <- output w "carla" ["group", "show", "--json"]
@@ -588,7 +626,7 @@ main = hspec $
             (code, warned, refused) <- command w "anna" ["group", "remove", "carla"]
             code `shouldBe` ExitFailure 1
             refused `shouldSatisfy` ("Not removed. There is nothing to read your yes from" `isInfixOf`)
-            for_ ["15.00 from their account go to the common fund", "oil 5.00"] $ \part ->
+            for_ ["15.00 € from their account go to the common fund", "oil 5.00 €"] $ \part ->
                 warned `shouldSatisfy` (part `isInfixOf`)
             -- nothing was signed
             shown <- output w "anna" ["group", "show"]
@@ -612,7 +650,7 @@ main = hspec $
             (code, warned, refused) <- command w "carla" ["group", "approve", removal]
             code `shouldBe` ExitFailure 1
             refused `shouldSatisfy` ("Not approved." `isInfixOf`)
-            warned `shouldSatisfy` ("20.00 from their account go to the common fund" `isInfixOf`)
+            warned `shouldSatisfy` ("20.00 € from their account go to the common fund" `isInfixOf`)
             says w "carla" ["group", "approve", removal, "--yes"] "Approved."
             refuses w "dora" ["group", "show"] "notAMember"
 
@@ -625,7 +663,7 @@ main = hspec $
             (code, warned, refused) <- command w "bruno" ["group", "approve", ending]
             code `shouldBe` ExitFailure 1
             refused `shouldSatisfy` ("Not approved." `isInfixOf`)
-            warned `shouldSatisfy` ("You hold 10.00 of the group's cash" `isInfixOf`)
+            warned `shouldSatisfy` ("You hold 10.00 € of the group's cash" `isInfixOf`)
             says w "bruno" ["group", "approve", ending, "--yes"] "Approved."
 
         it "gives a pledge back to the common fund once its owner has left" $ withServer $ \w -> do
@@ -640,7 +678,7 @@ main = hspec $
             (code, warned, refused) <- command w "carla" ["group", "leave"]
             code `shouldBe` ExitFailure 1
             refused `shouldSatisfy` ("Not left." `isInfixOf`)
-            for_ ["oil 5.00", "flour 8.00", "it goes to the common fund"] $ \part ->
+            for_ ["oil 5.00 €", "flour 8.00 €", "it goes to the common fund"] $ \part ->
                 warned `shouldSatisfy` (part `isInfixOf`)
             says w "carla" ["group", "leave", "--yes"] "You left the group."
             says w "anna" ["purchase", "cancel", "oil"] "common fund"
@@ -649,14 +687,14 @@ main = hspec $
             says w "anna" ["purchase", "vote", "flour", "no"] "said no"
             says w "anna" ["purchase", "cancel", "flour"] "common fund"
             fund <- output w "bruno" ["money", "history", "--fund"]
-            take 1 (lines fund) `shouldBe` ["The common fund: 20.00"]
+            take 1 (lines fund) `shouldBe` ["The common fund: 20.00 €"]
             rows fund
-                `shouldBe` [ "+8.00 20.00 pledge of carla back: flour was cancelled, the vote said no; carla was not a member then"
-                           , "+5.00 12.00 pledge of carla back: oil was cancelled by anna; carla was not a member then"
-                           , "+7.00 7.00 the account of carla, who left the group"
+                `shouldBe` [ "+8.00 € 20.00 € pledge of carla back: flour was cancelled, the vote said no; carla was not a member then"
+                           , "+5.00 € 12.00 € pledge of carla back: oil was cancelled by anna; carla was not a member then"
+                           , "+7.00 € 7.00 € the account of carla, who left the group"
                            ]
             over <- output w "bruno" ["purchase", "history"]
-            for_ ["carla 5.00, to the common fund", "carla 8.00, to the common fund"] $ \part ->
+            for_ ["carla 5.00 €, to the common fund", "carla 8.00 €, to the common fund"] $ \part ->
                 over `shouldSatisfy` (part `isInfixOf`)
 
         it "says where the pledges of whoever is removed go, and takes them there" $ withServer $ \w -> do
@@ -677,9 +715,9 @@ main = hspec $
             says w "anna" ["purchase", "refuse", "flour", "carla"] "common fund"
             fund <- output w "bruno" ["money", "history", "--fund"]
             rows fund
-                `shouldBe` [ "+8.00 17.00 pledge of carla back: refused for flour by anna; carla was not a member then"
-                           , "+2.00 9.00 pledge of carla to oil changed by anna; carla was not a member then"
-                           , "+7.00 7.00 the account of carla, who was removed from the group"
+                `shouldBe` [ "+8.00 € 17.00 € pledge of carla back: refused for flour by anna; carla was not a member then"
+                           , "+2.00 € 9.00 € pledge of carla to oil changed by anna; carla was not a member then"
+                           , "+7.00 € 7.00 € the account of carla, who was removed from the group"
                            ]
 
         it "says what is wrong and what can be done when it refuses" $ withServer $ \w -> do
@@ -687,20 +725,20 @@ main = hspec $
             -- by the group rules and by the money rules
             refuses w "bruno" ["group", "add", carla, "--yes"] "Only an admin can do this. Ask one. (notAnAdmin)"
             refuses w "bruno" ["money", "donate", "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
-            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 € deposited"
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
-            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 pledged"
+            says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 € pledged"
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
             refuses w "bruno" ["purchase", "change", "oil", "10"] "Your pledge is accepted: only anna can change it."
 
         it "says what it accepted, and answers from what the group says now" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
-            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 deposited"
+            says w "anna" ["money", "deposit", "bruno", "50"] "50.00 € deposited"
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
-            says w "bruno" ["purchase", "pledge", "oil", "7.05"] "7.05 pledged"
-            says w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno, 7.05, is accepted."
-            refuses w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno is already accepted, at 7.05."
+            says w "bruno" ["purchase", "pledge", "oil", "7.05"] "7.05 € pledged"
+            says w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno, 7.05 €, is accepted."
+            refuses w "anna" ["purchase", "accept", "oil", "bruno"] "The pledge of bruno is already accepted, at 7.05 €."
             refuses w "anna" ["purchase", "refuse", "oil", "carla"] "No pledge of carla is waiting."
             says w "anna" ["purchase", "cancel", "oil"] "cancelled"
             for_
@@ -715,16 +753,16 @@ main = hspec $
         it "says why a vote cannot pass, and a share past the fund before it is asked" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
-            says w "anna" ["money", "deposit", "bruno", "10"] "10.00 deposited"
-            says w "bruno" ["money", "deposit", "anna", "5"] "5.00 deposited"
+            says w "anna" ["money", "deposit", "bruno", "10"] "10.00 € deposited"
+            says w "bruno" ["money", "deposit", "anna", "5"] "5.00 € deposited"
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "bruno" ["purchase", "vote", "oil", "no"] "still open"
             says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: you."
             says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
             says w "anna" ["group", "show"] "You can cancel the purchase."
-            says w "anna" ["money", "donate", "1"] "1.00 added"
-            says w "anna" ["share", "ask", "3"] "That is 9.00 in all, and the common fund holds 1.00."
+            says w "anna" ["money", "donate", "1"] "1.00 € added"
+            says w "anna" ["share", "ask", "3"] "That is 9.00 € in all, and the common fund holds 1.00 €."
             -- how a former admin's notes come back, before anybody approves
             says w "anna" ["group", "make-admin", "carla"] "Proposed."
             proposal <- proposalOf w "make carla an admin"
@@ -1180,38 +1218,38 @@ main = hspec $
 
             -- latest first, without the day, and they add up to the account
             own <- output w "bruno" ["money", "history"]
-            take 1 (lines own) `shouldBe` ["Your account: 4.00"]
+            take 1 (lines own) `shouldBe` ["Your account: 4.00 €"]
             rows own
-                `shouldBe` [ "-1.00 4.00 cash given back, recorded by anna"
-                           , "+3.00 5.00 pledge back: flour was cancelled by anna"
-                           , "-1.00 2.00 pledge to flour changed by anna"
-                           , "-2.00 3.00 pledge to flour"
-                           , "-25.00 5.00 pledge to oil"
-                           , "+30.00 30.00 deposit, recorded by anna"
+                `shouldBe` [ "-1.00 € 4.00 € cash given back, recorded by anna"
+                           , "+3.00 € 5.00 € pledge back: flour was cancelled by anna"
+                           , "-1.00 € 2.00 € pledge to flour changed by anna"
+                           , "-2.00 € 3.00 € pledge to flour"
+                           , "-25.00 € 5.00 € pledge to oil"
+                           , "+30.00 € 30.00 € deposit, recorded by anna"
                            ]
             other <- output w "anna" ["money", "history", "bruno"]
-            take 1 (lines other) `shouldBe` ["The account of bruno: 4.00"]
+            take 1 (lines other) `shouldBe` ["The account of bruno: 4.00 €"]
             -- the same, with who asks spoken to
             rows other `shouldBe` map (unwords . map (\x -> if x == "anna" then "you" else x) . words) (rows own)
             fund <- output w "bruno" ["money", "history", "--fund"]
-            take 1 (lines fund) `shouldBe` ["The common fund: 17.00"]
+            take 1 (lines fund) `shouldBe` ["The common fund: 17.00 €"]
             rows fund
-                `shouldBe` [ "+10.00 17.00 the account of carla, who was removed from the group"
-                           , "+7.00 7.00 donation, recorded by anna"
+                `shouldBe` [ "+10.00 € 17.00 € the account of carla, who was removed from the group"
+                           , "+7.00 € 7.00 € donation, recorded by anna"
                            ]
             over <- output w "bruno" ["purchase", "history"]
             map (unwords . words . withoutDay) (lines over)
                 `shouldBe` [ "flour, opened by anna: cancelled by anna on"
-                           , "me 3.00, returned"
-                           , "oil, bought by anna: paid 25.00 on"
-                           , "me 25.00"
+                           , "me 3.00 €, returned"
+                           , "oil, bought by anna: paid 25.00 € on"
+                           , "me 25.00 €"
                            ]
             -- who is gone can still be asked about, by the others
             gone <- output w "anna" ["money", "history", "carla"]
-            take 1 (lines gone) `shouldBe` ["The account of carla: 0.00"]
+            take 1 (lines gone) `shouldBe` ["The account of carla: 0.00 €"]
             rows gone
-                `shouldBe` [ "-10.00 0.00 to the common fund, on being removed from the group"
-                           , "+10.00 10.00 deposit, recorded by you"
+                `shouldBe` [ "-10.00 € 0.00 € to the common fund, on being removed from the group"
+                           , "+10.00 € 10.00 € deposit, recorded by you"
                            ]
 
         it "shows what was voted beside what would be paid, and who changed a pledge" $ withServer $ \w -> do
@@ -1225,10 +1263,10 @@ main = hspec $
             before <- output w "bruno" ["group", "show"]
             before `shouldNotSatisfy` ("The admins voted on" `isInfixOf`)
             says w "anna" ["purchase", "change", "oil", "23", "--member", "bruno"] "23.00"
-            says w "bruno" ["group", "show"] "The admins voted on 20.00. The total is now 23.00."
-            says w "bruno" ["group", "show"] "anna changed your pledge from 20.00 to 23.00."
+            says w "bruno" ["group", "show"] "The admins voted on 20.00 €. The total is now 23.00 €."
+            says w "bruno" ["group", "show"] "anna changed your pledge from 20.00 € to 23.00 €."
             other <- output w "anna" ["group", "show"]
-            other `shouldSatisfy` ("The admins voted on 20.00. The total is now 23.00." `isInfixOf`)
+            other `shouldSatisfy` ("The admins voted on 20.00 €. The total is now 23.00 €." `isInfixOf`)
             other `shouldNotSatisfy` ("changed your pledge" `isInfixOf`)
 
         it "sends nobody to another admin for an account they record cash for" $ withServer $ \w -> do
@@ -1237,7 +1275,7 @@ main = hspec $
             says w "anna" ["money", "deposit", bruno, "5"] "5.00"
             refuses w "anna" ["money", "withdraw", bruno, "50"] "record more of their cash"
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
-            says w "bruno" ["purchase", "pledge", "oil", "2"] "2.00 pledged"
+            says w "bruno" ["purchase", "pledge", "oil", "2"] "2.00 € pledged"
             says w "anna" ["purchase", "accept", "oil", bruno] "accepted"
             refuses w "anna" ["purchase", "change", "oil", "50", "--member", bruno] "record more of their cash"
 
@@ -1253,21 +1291,21 @@ main = hspec $
         it "says where the money goes when somebody leaves" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
-            says w "anna" ["money", "deposit", "bruno", "30"] "30.00 deposited"
-            says w "anna" ["money", "deposit", "carla", "5"] "5.00 deposited"
-            says w "bruno" ["money", "deposit", "carla", "20"] "20.00 deposited"
-            says w "carla" ["group", "leave"] "25.00 from your account went to the common fund."
+            says w "anna" ["money", "deposit", "bruno", "30"] "30.00 € deposited"
+            says w "anna" ["money", "deposit", "carla", "5"] "5.00 € deposited"
+            says w "bruno" ["money", "deposit", "carla", "20"] "20.00 € deposited"
+            says w "carla" ["group", "leave"] "25.00 € from your account went to the common fund."
             left <- output w "bruno" ["group", "leave"]
-            left `shouldSatisfy` ("30.00 from your account went to the common fund." `isInfixOf`)
-            left `shouldSatisfy` ("The 20.00 of the group's cash you held" `isInfixOf`)
+            left `shouldSatisfy` ("30.00 € from your account went to the common fund." `isInfixOf`)
+            left `shouldSatisfy` ("The 20.00 € of the group's cash you held" `isInfixOf`)
 
         it "says what else leaving does to an admin" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
-            says w "anna" ["money", "deposit", "carla", "10"] "10.00 deposited"
+            says w "anna" ["money", "deposit", "carla", "10"] "10.00 € deposited"
             -- Bruno pays for a purchase with no cash of the group in hand
             says w "bruno" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
-            says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 pledged"
+            says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 € pledged"
             says w "bruno" ["purchase", "accept", "oil", "carla"] "accepted"
             says w "bruno" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
@@ -1276,27 +1314,35 @@ main = hspec $
             says w "bruno" ["purchase", "open", "wine", "--from", "mill"] "open for pledges"
             left <- output w "bruno" ["group", "leave"]
             left
-                `shouldSatisfy` ("The group owed you 10.00, which you had paid from your own pocket: it stays in the common fund." `isInfixOf`)
+                `shouldSatisfy` ("The group owed you 10.00 €, which you had paid from your own pocket: it stays in the common fund." `isInfixOf`)
             left
                 `shouldSatisfy` ("The purchases you opened are cancelled and their pledges returned: wine." `isInfixOf`)
 
         it "reports what its own leaving did, not what else happened meanwhile" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
-            says w "anna" ["money", "deposit", "bruno", "12.50"] "12.50 deposited"
-            says w "anna" ["money", "deposit", "carla", "3"] "3.00 deposited"
+            says w "anna" ["money", "deposit", "bruno", "12.50"] "12.50 € deposited"
+            says w "anna" ["money", "deposit", "carla", "3"] "3.00 € deposited"
             -- A donation is recorded just before the leaving is received, and
             -- just after
             for_ [(True, "bruno", "12.50"), (False, "carla", "3.00")] $ \(early, who, own) ->
-                beside w "/actions" early (says w "anna" ["money", "donate", "7.25"] "7.25 added") $ \there ->
+                beside w "/actions" early (says w "anna" ["money", "donate", "7.25"] "7.25 € added") $ \there ->
                     movedTo w who there $
-                        says w who ["group", "leave"] (own <> " from your account went to the common fund.")
+                        says w who ["group", "leave"] (own <> " € from your account went to the common fund.")
+
+        it "takes a euro sign before or after a sum, and nowhere inside it" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            says w "anna" ["money", "deposit", "bruno", "12,50 €"] "12.50 € deposited"
+            says w "anna" ["money", "deposit", "bruno", "€3"] "3.00 € deposited"
+            (code, _, err) <- command w "anna" ["money", "deposit", "bruno", "12€50"]
+            code `shouldBe` ExitFailure 2
+            err `shouldSatisfy` ("not an amount: \"12€50\"" `isInfixOf`)
 
         it "keeps signing after a key is replaced" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["new-key"] "replaced"
-            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "anna" ["new-key"] "replaced"
-            says w "anna" ["money", "donate", "2"] "2.00 added"
+            says w "anna" ["money", "donate", "2"] "2.00 € added"
 
         it "follows its owner to another computer, and back after a new key" $ withServer $ \w -> do
             [anna, _] <- start w "anna" ["bruno"]
@@ -1307,15 +1353,15 @@ main = hspec $
             -- The group and the names are in the copy
             group <- groupOf w "anna"
             says w "phone" ["group", "use", group] ""
-            says w "phone" ["money", "deposit", "bruno", "1"] "1.00 deposited by bruno"
-            says w "anna" ["money", "deposit", "bruno", "2"] "2.00 deposited by bruno"
+            says w "phone" ["money", "deposit", "bruno", "1"] "1.00 € deposited by bruno"
+            says w "anna" ["money", "deposit", "bruno", "2"] "2.00 € deposited by bruno"
             -- A key replaced on one is brought to the other
             stopped (typed w "phone" "a b c" ["new-key"]) "your key was not replaced"
-            says w "phone" ["money", "deposit", "bruno", "3"] "3.00 deposited by bruno"
+            says w "phone" ["money", "deposit", "bruno", "3"] "3.00 € deposited by bruno"
             done (commandWith "anna\na b c\n" w "phone" ["new-key"]) "replaced"
             refuses w "anna" ["money", "donate", "2"] "replaced on another computer"
             done (typed w "anna" "a b c" (["identity", "download", "anna"] <> serverOf w)) here
-            says w "anna" ["money", "donate", "2"] "2.00 added"
+            says w "anna" ["money", "donate", "2"] "2.00 € added"
             -- Another password: the old one opens nothing, and is not put back
             done (typed w "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
             stopped (typed w "tablet" "a b c" (["identity", "download", "anna"] <> serverOf w)) "no copy"
@@ -1415,11 +1461,11 @@ main = hspec $
             _ <- start w "anna" ["bruno"]
             createDirectory (folderOf w </> "lost")
             copyFile (folderOf w </> "anna" </> "identity.json") (folderOf w </> "lost" </> "identity.json")
-            says w "lost" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "lost" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "anna" ["new-key"] "replaced"
             refuses w "lost" ["money", "deposit", "bruno", "1"] "replaced on another computer"
             refuses w "lost" ["new-key"] "replaced on another computer"
-            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
 
         it "believes the signed history, not the server's answer" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -1430,19 +1476,19 @@ main = hspec $
                 conflict = (status409, "{\"error\":\"prevNotHead\",\"detail\":\"no\"}")
                 fine = (status200, "{}")
             -- Recorded, though the server says it was not: once is enough
-            lying w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            lying w True conflict $ \liar -> says liar "anna" deposit "7.00 € deposited"
             balance "7.00"
             -- Not recorded, though the server says it was
             lying w False fine $ \liar -> refuses liar "anna" deposit "not in the group's history"
             balance "7.00"
             -- Recorded, with an answer nobody can read
-            lying w True (status200, "what?") $ \liar -> says liar "anna" deposit "7.00 deposited"
+            lying w True (status200, "what?") $ \liar -> says liar "anna" deposit "7.00 € deposited"
             balance "14.00"
             -- Recorded, called a conflict, and then the group cannot be read once
-            lyingThen Fails w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            lyingThen Fails w True conflict $ \liar -> says liar "anna" deposit "7.00 € deposited"
             balance "21.00"
             -- The same, and then everything is shown once as it was before
-            lyingThen Stale w True conflict $ \liar -> says liar "anna" deposit "7.00 deposited"
+            lyingThen Stale w True conflict $ \liar -> says liar "anna" deposit "7.00 € deposited"
             balance "28.00"
 
         it "approves its own proposal and no other" $ withServer $ \w -> do
@@ -1527,7 +1573,7 @@ main = hspec $
             results <- mapM (const (takeMVar finished)) atOnce
             [err | (code, _, err) <- results, code /= ExitSuccess] `shouldBe` []
             says w "anna" ["new-key"] "replaced"
-            says w "anna" ["money", "donate", "1"] "1.00 added"
+            says w "anna" ["money", "donate", "1"] "1.00 € added"
 
         it "finishes a join that did not reach the server" $ withServer $ \w -> do
             _ <- start w "anna" []
@@ -2157,9 +2203,9 @@ main = hspec $
         it "moves to another server by the admins' vote, whole" $ withServer $ \w -> withServer $ \other -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
-            says w "anna" ["money", "deposit", "carla", "30"] "30.00 deposited"
+            says w "anna" ["money", "deposit", "carla", "30"] "30.00 € deposited"
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
-            says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 pledged"
+            says w "carla" ["purchase", "pledge", "oil", "10"] "10.00 € pledged"
             was <- output w "carla" ["group", "show", "--json"]
             refuses w "carla" ["group", "follow"] "have not moved this group"
             -- one admin alone does not move it, and before the vote it starts nowhere
@@ -2206,13 +2252,13 @@ main = hspec $
                     says w "anna" ["group", "present"] "has moved to"
                     for_ ["carla", "anna"] $ \who ->
                         says w who ["group", "follow"] ("You go on with this group on " <> address other)
-                    says w "anna" ["money", "deposit", "carla", "1"] "1.00 deposited"
+                    says w "anna" ["money", "deposit", "carla", "1"] "1.00 € deposited"
         it "starts again from a copy when its server is gone" $ withServer $ \w -> do
             let copy = folderOf w </> "choir"
                 on db args = readProcessWithExitCode "reactivegas" (["recover"] <> args <> ["--data", folderOf db </> "group.db"] <> serverOf db) ""
             withServer $ \gone -> do
                 _ <- start gone{folderOf = folderOf w} "anna" ["bruno"]
-                says w "anna" ["money", "deposit", "bruno", "7"] "7.00 deposited"
+                says w "anna" ["money", "deposit", "bruno", "7"] "7.00 € deposited"
                 says w "bruno" ["group", "download", copy] "The whole group is in"
                 refuses w "bruno" ["group", "download", copy] "already there"
             refuses w "bruno" ["group", "follow"] "nobody listens there"
@@ -2231,7 +2277,7 @@ main = hspec $
             twice `shouldSatisfy` ("already" `isInfixOf`)
             for_ ["bruno", "anna"] $ \who ->
                 says w who (["group", "follow"] <> serverOf w) "You go on with this group"
-            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "bruno" ["group", "show"] "8.00"
 
         it "goes back to a server it had left, and on from server to server" $
@@ -2387,14 +2433,14 @@ main = hspec $
                     _ <- readProcess "reactivegas" ["founder", "allow", group, "--data", folder </> "group.db"] ""
                     says w "bruno" ["group", "follow"] "You go on with this group"
                     says w "anna" ["group", "follow"] "You go on with this group"
-                    says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+                    says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
 
         it "keeps the group when the server starts again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
                 shown <- serving port folder $ \w -> do
                     _ <- start w "anna" ["bruno"]
-                    says w "anna" ["money", "deposit", "bruno", "7"] "7.00 deposited"
+                    says w "anna" ["money", "deposit", "bruno", "7"] "7.00 € deposited"
                     output w "anna" ["group", "show", "--json"]
                 again <- serving port folder $ \w -> output w "anna" ["group", "show", "--json"]
                 money again `shouldBe` money shown
@@ -2580,7 +2626,7 @@ filled = describe "with a limit that a stranger has filled" $ do
         (taken', refused) <- filling (leaveList at (Just bruno))
         refused `shouldBe` (409, "tooManyOwnLists")
         taken' `shouldSatisfy` (<= 50)
-        says w "anna" ["money", "donate", "1"] "1.00 added"
+        says w "anna" ["money", "donate", "1"] "1.00 € added"
 
     it "the history of who was removed takes a hundred changes more, until added again" $
         withServer $ \w -> do
@@ -2597,7 +2643,7 @@ filled = describe "with a limit that a stranger has filled" $ do
             says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
             later <- again bruno 100
             (fst <$> replaceKey at later) `shouldReturn` (409, "tooManyAfterRemoval")
-            says w "anna" ["money", "donate", "1"] "1.00 added"
+            says w "anna" ["money", "donate", "1"] "1.00 € added"
             says w "anna" ["group", "add", theirs, "--yes"] "is a member"
             _ <- again later 101
             pure ()
@@ -2643,7 +2689,7 @@ filled = describe "with a limit that a stranger has filled" $ do
         signIn at (kelPrefix (history who)) (keys who) >>= maybe (fail "not signed in") pure
     readsAndSigns w = do
         says w "bruno" ["group", "show"] "me"
-        says w "anna" ["money", "deposit", "bruno", "1"] "1.00 deposited"
+        says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
     -- A member reads and signs, and somebody new is added and reads
     goesOn w newcomer = do
         readsAndSigns w

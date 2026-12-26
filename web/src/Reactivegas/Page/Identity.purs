@@ -43,7 +43,7 @@ import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Model (groupCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, strong)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, strong, keyed, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, keep, look, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
@@ -135,8 +135,14 @@ openFile = working do
 
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
-  [ note w.join.explain
+  [ HH.p_ [ HH.text w.join.what ]
   , row [ strong st CreateIdentity w.join.button ]
+  , note w.join.secret
+  , folded w.join.invited
+      [ note w.join.openIt
+      , field st "invitation-link" w.join.link
+      , row [ keyed [ "invitation-link" ] st OpenLink w.join.openLink ]
+      ]
   ]
   where
   w = st.words
@@ -151,6 +157,7 @@ yourIdentity st = card w.identity.title
           Just false -> w.identity.copyNotThere
           Nothing -> w.identity.copyUnknown
       ]
+  , note w.identity.secret
   , if kept then HH.text "" else note w.identity.onlyHere
   , folded w.identity.about
       ( [ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ] )
@@ -166,10 +173,10 @@ yourIdentity st = card w.identity.title
       ]
   , password st "identity-password" w.identity.password
   , password st "identity-again" w.identity.again
-  , row [ button st SuggestPassword w.identity.suggest, strong st SaveFile w.identity.saveFile ]
+  , row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-password", "identity-again" ] st SaveFile w.identity.saveFile ]
   , field st "identity-name" w.identity.copyName
   , row $
-      [ button st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
+      [ keyed [ "identity-name" ] st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
         <> if there then [ danger st DeleteCopy w.identity.deleteCopy ] else []
   , folded w.identity.lost
       [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
@@ -195,7 +202,7 @@ bring st =
   [ note w.identity.bring
   , password st "open-password" w.identity.itsPassword
   , field st "open-name" w.identity.nameOfCopy
-  , row [ button st OpenCopy w.identity.openCopy ]
+  , row [ keyed [ "open-password", "open-name" ] st OpenCopy w.identity.openCopy ]
   -- the browser's own file control speaks the browser's language: it is kept
   -- for the keyboard and the file chooser, out of sight
   , HH.div [ cls "row" ]

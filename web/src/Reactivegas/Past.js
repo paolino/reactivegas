@@ -1,4 +1,11 @@
 // The day of an instant, as it is written in this language.
+// "2027-01-31" as the page's language writes a day
+export const dayWritten = (code) => (day) => {
+  const date = new Date(day + "T12:00:00Z");
+  if (Number.isNaN(date.getTime())) return day;
+  return date.toLocaleDateString(code === "en" ? "en-GB" : code, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+};
+
 export const dayImpl = (code) => (seconds) =>
   new Date(seconds * 1000).toLocaleDateString(code, { day: "numeric", month: "short", year: "numeric" });
 

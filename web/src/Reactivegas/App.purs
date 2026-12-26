@@ -17,7 +17,7 @@ import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
-import Effect.Aff (attempt)
+import Effect.Aff (Milliseconds(..), attempt, delay)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Effect.Exception (message)
@@ -34,20 +34,21 @@ import Reactivegas.Groups (Standing(..))
 import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
+import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
-import Reactivegas.Page.Members (askAdd, confirmAdd, invite, membersCard, nameMember, notAdd)
-import Reactivegas.Page.Joining (arrive, askerCard, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
+import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCard, nameMember, notAdd)
+import Reactivegas.Page.Joining (arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, tookIt)
-import Reactivegas.Page.Producers (listCard, proposeCard, voteCard)
+import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, longField, note, offered, reading, row, shownLink, slot, strong, thereLink)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
@@ -82,6 +83,9 @@ blank =
   , standings: Object.empty
   , adding: Nothing
   , joining: Nothing
+  , nameless: false
+  , turn: 0
+  , knownAdmin: []
   , asked: Nothing
   , shown: Nothing
   , overdrawn: Nothing
@@ -117,8 +121,16 @@ app = H.mkComponent
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
 handleAction action = do
   -- the answer to the last button goes when the next one is pressed
-  when (pressed action) $ H.modify_ _ { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing }
+  when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing, turn = s.turn + 1 }
   act action *> matchCaption *> meetInviter
+  -- and a message that says it was done goes by itself after a while
+  turn <- H.gets _.turn
+  when (pressed action) $ void $ H.fork do
+    liftAff (delay (Milliseconds 60000.0))
+    H.modify_ \now ->
+      if now.turn /= turn then now
+      -- what says that something could not be done stays
+      else now { said = Nothing, noted = if map _.refused now.noted == Just false then Nothing else now.noted }
   where
   pressed = case _ of
     Start -> false
@@ -173,6 +185,20 @@ act = case _ of
       liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
   CreateIdentity -> createIdentity
   AskToJoin -> working askToJoin
+  OpenLink -> do
+    written <- String.trim <$> input "invitation-link"
+    let part = maybe "" (\at -> String.drop at written) (String.indexOf (String.Pattern "#") written)
+    if isNothing (Invitation.read part) || Browser.webOrigin written == "" then complain _.invite.notWhole
+    else liftEffect (Browser.follow written)
+  KnowAdmin here -> do
+    H.modify_ \s -> s { knownAdmin = Array.snoc s.knownAdmin here }
+    H.gets _.knownAdmin >>= keep "admin-told" <<< encodeJson
+  CopyRequest asked -> copyRequest asked
+  ThenTell producer first -> do
+    act first
+    st <- H.get
+    when (isNothing st.trouble && isJust st.said) $
+      for_ (st.loaded >>= \l -> Array.find (\e -> e.producer == producer) l.view.endings) \e -> say (endingSaid e)
   NewKey -> working newKey
   SuggestPassword -> suggestPassword
   SaveFile -> saveFile
@@ -431,13 +457,17 @@ askByLink = do
   written <- String.trim <$> input "your-name"
   st <- H.get
   let who = if written == "" then Nothing else Just written
-  working do
+  -- a name is asked for once: who presses again goes without
+  if isNothing who && not st.nameless then do
+    H.modify_ _ { nameless = true }
+    complain _.invite.noName
+  else working do
     when (Array.null st.home.secrets) do
       secret <- liftEffect randomHex
       liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
       void reload
     for_ st.group \g ->
-      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who })
+      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who, passed: st.joining >>= _.passed, copied: st.joining >>= _.copied })
     before <- inView
     askToJoin
     -- one that came here without a request has been passed on already
@@ -667,26 +697,25 @@ outsideCard st entry =
 
 entrance :: forall m. State -> Array (Html m)
 entrance st =
-  [ groupsCard st
-  , card w.groups.askTitle
-      ( [ note w.groups.askExplain
-        , field st "join-group" w.entrance.groupIdentifier
-        ]
-          <> introduceField st ""
-          <> [ row [ strong st AskToJoin w.groups.ask ] ]
-      )
-  , slot founding
-  , startCard st
-  ]
+  -- who is in no group came to start one, or has an invitation to open
+  (if Array.null (Home.here st.server st.home) then [ slot founding, groupsCard st, asking ] else [ groupsCard st, asking, slot founding ])
+    <> [ startCard st ]
   where
   w = st.words
+  asking = card w.groups.askTitle
+    ( [ note w.groups.askExplain
+      , field st "join-group" w.entrance.groupIdentifier
+      ]
+        <> introduceField st ""
+        <> [ row [ strongKeyed [ "join-group" ] st AskToJoin w.groups.ask ] ]
+    )
   founding = case st.founding of
     Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
     Just _ ->
       [ card w.entrance.startTitle
           ( [ note w.entrance.firstAdmin, field st "new-group" w.entrance.name ]
               <> Settings.startFields st
-              <> [ row [ strong st CreateGroup w.entrance.create ] ]
+              <> [ row [ strongKeyed [ "new-group", "silence", "wait" ] st CreateGroup w.entrance.create ] ]
               <> [ Settings.startTime st ]
           )
       ]
@@ -840,7 +869,9 @@ groupPage kept reader l =
   [ HK.div_ $
       maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
-        <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
+        -- who has just come in is told first where they are
+        <> (if st.part == Purchases && May.greeted v me then [ Tuple "welcome" welcomeCard ] else [])
+        <> (if admin && me /= l.group && not (Array.elem adminHere st.knownAdmin) then [ Tuple "newAdmin" newAdminCard ] else [])
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
         <> map (\p -> Tuple (Parts.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Parts.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
@@ -863,7 +894,9 @@ groupPage kept reader l =
         one p = Tuple ("purchase " <> p.purchase)
           (boxed (Parts.needsMe v me p) (purchaseCard c p))
       in
-        needing (map one shared.yes)
+        -- alone, there is nobody to buy with yet
+        (if admin && v.members == [ me ] then [ Tuple "alone" (card w.invite.alone ([ note w.invite.aloneWhy ] <> inviting c)) ] else [])
+          <> needing (map one shared.yes)
           <> [ Tuple "empty" (slot (instead w (Array.take 1 (Array.filter May.empty (map (May.pledge v me) v.money.purchases))))) ]
           <> map one shared.no
           <> (if Array.null v.money.purchases then [ Tuple "nothing" (note w.parts.nothingOpen) ] else [])
@@ -874,7 +907,9 @@ groupPage kept reader l =
     Producers ->
       let
         open = Array.partition (Parts.undecided me) (Array.filter (isJust <<< _.vote) v.supply.producers)
-        one p = Tuple ("vote " <> p.producer) (boxed (Parts.undecided me p) (voteCard c p))
+        -- another vote is another card: its buttons are new ones
+        opened p = maybe "" _.opened (Object.lookup p.producer v.producerVotes)
+        one p = Tuple ("vote " <> opened p <> " " <> p.producer) (boxed (Parts.undecided me p) (voteCard c p))
       in
         needing (map one open.yes)
           <> map one open.no
@@ -946,6 +981,20 @@ groupPage kept reader l =
     , row [ button st DownloadGroup w.moved.download ]
     ]
 
+  welcomeCard = card w.welcome.title
+    [ HH.p_ [ HH.text (w.welcome.youAreIn (groupCalled st.names l.group)) ]
+    , HH.p_
+        [ HH.text
+            if not admin && not (Array.null v.admins) then w.welcome.giveCash (listed c v.admins)
+            else w.welcome.lookAround
+        ]
+    ]
+  adminHere = l.group <> " " <> me
+  newAdminCard = card w.newAdmin.became
+    [ HH.p_ [ HH.text w.newAdmin.can ]
+    , row [ button st (KnowAdmin adminHere) w.newAdmin.understood ]
+    ]
+
   absentCard = card w.account.presentTitle
     [ note w.account.silent
     , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
@@ -955,11 +1004,11 @@ groupPage kept reader l =
   groupName =
     if admin then row
       [ field st "group-name" w.groups.nameForAll
-      , button st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
+      , keyed [ "group-name" ] st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
       ]
     else row
       [ field st ("name-" <> groupKey l.group) w.groups.name
-      , button st (NameMember (groupKey l.group)) w.members.save
+      , keyed [ "name-" <> groupKey l.group ] st (NameMember (groupKey l.group)) w.members.save
       ]
 
   calledCard = card w.called.title
@@ -968,7 +1017,7 @@ groupPage kept reader l =
         Nothing -> note (w.called.letters (String.take 10 me))
     , row
         [ field st "own-name" w.called.name
-        , (if waits You then strong else button) st (SignName "own-name" _.done.called "callMe") w.called.save
+        , (if waits You then strongKeyed else keyed) [ "own-name" ] st (SignName "own-name" _.done.called "callMe") w.called.save
         ]
     , note w.called.proves
     ]
@@ -1028,7 +1077,7 @@ groupPage kept reader l =
   move = folded w.moved.moveTitle case st.moving of
     Nothing ->
       [ field st "move" w.moved.address
-      , row [ button st AskMove w.moved.propose ]
+      , row [ keyed [ "move" ] st AskMove w.moved.propose ]
       ]
     Just there ->
       [ note (w.moved.before there.url)

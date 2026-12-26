@@ -120,6 +120,13 @@ type State =
   , adding :: Maybe Adding
   -- | What is known of how the person comes into the group in view
   , joining :: Maybe Joining
+  -- | Asked to join once with no name, and told: the next press goes on
+  , nameless :: Boolean
+  -- | How many buttons were pressed: a message goes by itself only if no
+  -- | other came after it
+  , turn :: Int
+  -- | Where one was told of being an admin, by group and identity
+  , knownAdmin :: Array String
   -- | The request link last opened, to add who it is about
   , asked :: Maybe Invitation.Request
   -- | A link that could not be passed on: it is shown, to be selected
@@ -172,7 +179,9 @@ type Adding =
 -- | The group's name and who invites, as the invitation said them, their
 -- | identifier until the group has been opened, and the name the person wrote
 -- | when they asked to be added.
-type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String }
+-- | `passed` is whether a share menu took the request; `copied`, whether it was
+-- | copied, which sends nothing.
+type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String, passed :: Maybe Boolean, copied :: Maybe Boolean }
 
 -- | Cash about to be recorded past what the admin who hands it over holds.
 type Overdrawn = { from :: String, amount :: Number, held :: Number }
@@ -192,6 +201,10 @@ data Action
   | Linked
   | LookAgain
   | OpenGroup String
+  -- | Open the link pasted on the first page
+  | OpenLink
+  | KnowAdmin String
+  | CopyRequest String
   | CloseGroup
   | Refresh
   -- | Look for news; true when time alone may have changed what is shown
@@ -214,7 +227,7 @@ data Action
   | LeaveNow Departure
   | FileChosen
   | Sign (Words -> String) Json
-  | SignAmount (Words -> String) (Number -> Json) String
+  | SignAmount (Number -> Words -> String) (Number -> Json) String
   | AskVote Still String Target
   -- | Sign this, and when it is done empty these fields
   | SignWritten (Array String) (Words -> String) Json
@@ -232,7 +245,9 @@ data Action
   | Pay Purchase Settled
   -- | Sign only if the group still says what the button showed
   | SignShown Still (Words -> String) Json
-  | SignAmountShown Still (Words -> String) (Number -> Json) String
+  | SignAmountShown Still (Number -> Words -> String) (Number -> Json) String
+  -- | Do this, and say how the vote on this producer ended, if it has
+  | ThenTell String Action
   | Collect String Number
   | CollectAnyway Overdrawn
   | NotCollect
@@ -263,18 +278,20 @@ start = do
   speak (speaking (fromMaybe browsers chosen))
   liftEffect Browser.letAnswersGo
   liftEffect Browser.keepCursor
+  liftEffect Browser.enterPresses
   { emitter, listener } <- liftEffect HS.create
   _ <- H.subscribe emitter
   liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
   liftEffect (Browser.onAddress (HS.notify listener Linked))
   server <- liftEffect Browser.origin
   names <- stored "names"
+  knownAdmin <- stored "admin-told"
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
   let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
   for_ group (liftEffect <<< Browser.setAddressGroup)
-  H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
+  H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group, knownAdmin = fromMaybe [] knownAdmin }
   _ <- reload
   busily do
     synced
@@ -299,23 +316,23 @@ readAgain = working do
   look
 
 -- | Sign what takes the amount written in this field.
-signAmount :: forall o m. MonadAff m => (Words -> String) -> (Number -> Json) -> String -> Handler o m
+signAmount :: forall o m. MonadAff m => (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmount done make key = do
   text <- input key
   case readAmount text of
     Nothing -> complain _.problem.amount
     Just v -> do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
-      sign done (make v)
+      sign (done v) (make v)
 
-signAmountShown :: forall o m. MonadAff m => Still -> (Words -> String) -> (Number -> Json) -> String -> Handler o m
+signAmountShown :: forall o m. MonadAff m => Still -> (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmountShown still done make key = do
   text <- input key
   case readAmount text of
     Nothing -> complain _.problem.amount
     Just v -> do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
-      signShown still done (make v)
+      signShown still (done v) (make v)
 
 -- | Say to the group the name in this field: one's own, or the group's.
 signName :: forall o m. MonadAff m => String -> (Words -> String) -> String -> Handler o m
@@ -345,20 +362,22 @@ copy what text = do
 type Handler o m = H.HalogenM State Action () o m Unit
 
 -- | Pass on a link of this page, with these words before it, and say how it
--- | left. To be done straight from a press: browsers give their share menu and
--- | their clipboard only then.
-passOn :: forall o m. MonadAff m => String -> (String -> String) -> Handler o m
+-- | left, if it did. To be done straight from a press: browsers give
+-- | their share menu and their clipboard only then.
+passOn :: forall o m. MonadAff m => String -> (String -> String) -> H.HalogenM State Action () o m Invitation.Shared
 passOn text link = do
   address <- liftEffect Browser.pageAddress
   let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
   H.modify_ _ { shown = Nothing }
-  liftAff (Invitation.share text url) >>= case _ of
+  how <- liftAff (Invitation.share text url)
+  case how of
     SentByMenu -> note _.invite.sent
     MenuClosed -> pure unit
     Copied -> note _.invite.copied
     ToSelect -> do
       H.modify_ _ { shown = Just url }
       note _.invite.select
+  pure how
 
 -- | Read the group again, then do this on it.
 fresh :: forall o m. MonadAff m => (Loaded -> Handler o m) -> Handler o m
@@ -600,6 +619,7 @@ notice thorough = do
         H.modify_ \s -> s { loaded = Just l, signed = Just actor, unanswered = false, heard = max this s.heard }
         learnNames l
       Server.Otherwise -> do
+        liftEffect Browser.settle
         H.modify_ \s -> s { signed = Nothing, unanswered = false, heard = max this s.heard }
         refresh
         -- the whole page may be another now: a press on its way was meant for

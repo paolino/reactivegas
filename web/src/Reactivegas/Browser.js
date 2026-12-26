@@ -164,6 +164,24 @@ export const keepCursor = () => {
   }).observe(document.body, { childList: true, subtree: true });
 };
 
+// The keyboard's key presses the button, in the card of the field the key is
+// pressed in, that says it answers that field. Where no button says so, nothing
+// happens, nor while the hand holds something down
+export const enterPresses = () => {
+  document.addEventListener("keydown", (e) => {
+    const field = e.target;
+    if (e.key !== "Enter" || e.repeat || holding || e.isComposing || !(field instanceof HTMLInputElement)) return;
+    const button = [...(field.closest("section")?.querySelectorAll("button[data-enter]") ?? [])]
+      .find((b) => b.getClientRects().length && b.dataset.enter.split("\n").includes(field.name));
+    if (!button) return;
+    e.preventDefault();
+    button.click();
+  });
+};
+
+// Go where this link says: in a page already open there, only the address changes
+export const follow = (url) => () => location.assign(url);
+
 // Safari deletes what a page stored when it is not visited for a while. The
 // browser is asked to keep it; what that gives is not known, so nothing is
 // said. Firefox would put the question to the person, so it is not asked.
@@ -182,16 +200,45 @@ const LONG_AGO = -Infinity;
 let touched = LONG_AGO, looked = LONG_AGO;
 export const still = () => performance.now() - touched >= HANDS_OFF;
 // A finger already on its way down would press what has just arrived, and Enter
-// too: for a moment nothing can be pressed. What is typed goes on.
-let settling;
+// too: for a moment nothing can be pressed. What is typed goes on. And a press
+// counts only for what was there when it began, however long it is held: how
+// many times the page has been drawn anew, and how many it had been when the
+// press of the hand began, and when that of the key did. Each is kept by
+// itself: one says nothing of the other. And a key pressed while the hand holds
+// something down is a second press over the first: it presses nothing
+let settling, drawn = 0, byHand, byKey, holding = false;
+const NEVER = -1;
 export const settle = () => {
+  drawn += 1;
   document.body.style.pointerEvents = "none";
   // of two pauses that run into each other, the later one ends both
   clearTimeout(settling);
   settling = setTimeout(() => { document.body.style.pointerEvents = ""; settling = undefined; }, 700);
 };
+// the mouse, or the first finger: another finger changes nothing
+addEventListener("pointerdown", (e) => {
+  if (!e.isPrimary) return;
+  byHand = drawn;
+  holding = e.button === 0;
+}, true);
+addEventListener("pointerup", (e) => { if (e.isPrimary) holding = false; }, true);
+addEventListener("pointercancel", (e) => { if (e.isPrimary) [byHand, holding] = [undefined, false]; }, true);
+// a hand lifted over another window is not told here
+addEventListener("blur", () => { holding = false; });
+addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (!(e.target instanceof Element && e.target.closest("button, a, summary, input[type=checkbox], input[type=radio]"))) return;
+  // a key held down is one press: it would press again what has been drawn since
+  if (e.repeat) e.preventDefault();
+  else byKey = holding ? NEVER : drawn;
+}, true);
 addEventListener("click", (e) => {
-  if (settling === undefined) return;
+  // a click the page makes itself has no press to compare; one that counts no
+  // presses is the key's, any other the hand's
+  let began;
+  if (e.isTrusted && e.detail === 0) [began, byKey] = [byKey, undefined];
+  else if (e.isTrusted) [began, byHand] = [byHand, undefined];
+  if (settling === undefined && (began === undefined || began === drawn)) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);

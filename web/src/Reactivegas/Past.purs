@@ -1,7 +1,8 @@
 -- | What moved the money and the purchases that are over, as the rules work
 -- | them out from the history, and how the page shows them.
 module Reactivegas.Past
-  ( Movement
+  ( dayWritten
+  , Movement
   , Over
   , Line
   , Reading
@@ -21,6 +22,8 @@ import Data.String (joinWith)
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
+
+foreign import dayWritten :: String -> String -> String
 
 foreign import dayImpl :: String -> Number -> String
 

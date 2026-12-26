@@ -6,14 +6,17 @@
 async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const problems = [];
-  const { card, again, idle, press, said, person, create, join, close } = people(page.context().browser(), url, T, problems);
+  const { card, again, idle, press, said, person, create, join, close, somebody } = people(page.context().browser(), url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
     // who it is, is written as the page writes it
   const [before, after] = T.unproven.comesFrom("|").split("|");
-  const alone = async (w) =>
-    (await w.p.locator("main").innerText()).split("\n").some((line) => line.includes(before) && line.includes(after));
+  // it is folded under Money: there for who looks, not the first thing read
+  const alone = async (w) => {
+    const text = await w.p.locator("main").evaluate((main) => main.textContent);
+    return text.includes(before) && text.includes(after);
+  };
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
   await create(anna);
@@ -38,11 +41,11 @@ async (page, people, T) => {
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("5");
   await press(anna, T.cash.title, T.cash.deposit);
-  await said(anna, T.done.deposited);
+  await said(anna, somebody((name) => T.done.deposited(T.amount(500))(name)));
   await again(bruno);
   await bruno.p.locator("input[name=pledge-strawberries]").fill("1");
   await press(bruno, "strawberries", T.purchase.pledge);
-  await said(bruno, T.done.pledged);
+  await said(bruno, T.done.pledged(T.amount(100)));
   await again(carla);
   check(!(await alone(carla)), "a newcomer is still told the accounts come from one person");
 

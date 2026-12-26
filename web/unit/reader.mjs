@@ -26,9 +26,9 @@ const nothing = Nothing.value;
 const just = (x) => Just.create(x);
 const rows = [
   new RegExp(`^${me}$`), // a member's line
-  new RegExp(`^${me}: [-0-9.,]+( returned| restituiti)?$`), // a pledge, or a share
-  new RegExp(`^${me}: [-0-9.,]+ \\((pledged|impegnati) [-0-9.,]+\\)$`), // what somebody ordered
-  new RegExp(`^${me}: [-0-9.,]+, (waiting to be accepted|in attesa di essere accettato)$`),
+  new RegExp(`^${me}: [-0-9.,]+ €( returned| restituiti)?$`), // a pledge, or a share
+  new RegExp(`^${me}: [-0-9.,]+ € \\((pledged|impegnati) [-0-9.,]+ €\\)$`), // what somebody ordered
+  new RegExp(`^${me}: [-0-9.,]+ €, (waiting to be accepted|in attesa di essere accettato)$`),
 ];
 
 const config = { silence: 2592000, wait: 172800, threshold: { t: "moreThan", num: 1, den: 2 }, rules: nothing };
@@ -75,6 +75,8 @@ const view = {
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
   votedTotals: { wine: 500 },
   votedWithout: { wine: [reader, bruno], bread: [reader] },
+  wished: { wine: { lines: [{ code: "flour", quantity: 2 }], cost: 200 } },
+  endings: [{ producer: "mill", listed: true, carried: true, yes: 2, no: 1 }, { producer: "dairy", listed: false, carried: false, yes: 0, no: 2 }],
   uneven: either.flatMap((member) => [[0, 100], [300, 100], [50, 100]].map(([cost, pledged]) => ({ purchase: "wine", member, cost, pledged }))),
   covered: { wine: [bruno] },
   pledgesChanged: [{ purchase: "wine", by: reader, from: 100, to: 200 }, { purchase: "wine", by: bruno, from: 100, to: 200 }],
@@ -93,7 +95,7 @@ const view = {
   missing: nothing,
   movements,
   over,
-  producerVotes: { mill: { missing: 1, toVote: [reader, bruno] }, dairy: { missing: 1, toVote: [bruno, reader] } },
+  producerVotes: { mill: { opened: "a", missing: 1, toVote: [reader, bruno] }, dairy: { opened: "b", missing: 1, toVote: [bruno, reader] } },
   supply: {
     producers: [
       { producer: "farm", about: "", listed: true, vote: nothing },
@@ -147,6 +149,8 @@ const later = [
   now({ purchases: each((p) => ({ pending: raised(p.pending), accepted: raised(p.accepted) })) }),
   now({ purchases: each((p) => ({ pending: {}, accepted: p.pending })) }),
   now({ purchases: each(() => ({ pending: {}, accepted: {} })) }),
+  // every pledge given back: accepted at nothing
+  now({ purchases: each((p) => ({ pending: {}, accepted: Object.fromEntries(Object.keys({ ...p.pending, ...p.accepted }).map((m) => [m, 0])) })) }),
   now({ questions: [] }),
   now({ questions: [], decisions: ["wine-1", "bread-1", "oil-1", "share-1"].map((question) => ({ question, result: "yes", reason: "" })) }),
 ];
@@ -169,12 +173,18 @@ const read = (html, texts, stills, answers) => {
   for (const prop of html.value2) {
     if (prop.constructor.name === "Handler") {
       if (prop.value0 !== "click") continue;
-      const action = prop.value1({}).value0.value0;
+      let action = prop.value1({}).value0.value0;
+      // a vote on a producer is signed, and its end is told after
+      if (action.constructor.name === "ThenTell") action = action.value1;
       const name = action.constructor.name;
       if (["SignShown", "SignAmountShown", "AskVote"].includes(name)) stills.push(action.value0);
-      // what the press will answer with, where the button holds it
-      if (["Sign", "SignAmount", "Copy"].includes(name)) answers.push(action.value0);
-      if (["SignShown", "SignAmountShown"].includes(name)) answers.push(action.value1);
+      // what the press will answer with, where the button holds it: of money,
+      // it answers for the figure written
+      const figured = (done) => (words) => done(100)(words);
+      if (["Sign", "Copy"].includes(name)) answers.push(action.value0);
+      if (name === "SignAmount") answers.push(figured(action.value0));
+      if (name === "SignShown") answers.push(action.value1);
+      if (name === "SignAmountShown") answers.push(figured(action.value1));
     } else {
       const value = prop.constructor.name === "Attribute" ? prop.value2 : prop.value1;
       if (typeof value === "string") texts.push(value);

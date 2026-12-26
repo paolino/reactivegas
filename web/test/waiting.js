@@ -8,7 +8,7 @@
 // page of a browser that has opened the server's address.
 async (page, flood, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, close } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -85,7 +85,7 @@ async (page, flood, people, T) => {
   await hana.p.route("**/kel", cutting);
   await hana.p.goto(link);
   await again(hana);
-  await press(hana, T.invite.invited, T.invite.ask);
+  await askToJoin(hana);
   await card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true }).waitFor();
   await hana.p.unroute("**/kel", cutting);
   forget("hana: ");
@@ -229,7 +229,7 @@ async (page, flood, people, T) => {
     check((await notes(ivo)).length === 1, "it was not there to begin with");
     await card(ivo, "twine").locator("input").first().fill("1");
     await press(ivo, "twine", T.purchase.pledge);
-    await said(ivo, T.done.pledged);
+    await said(ivo, T.done.pledged(T.amount(100)));
     check((await card(ivo, T.members.title).getByText(all[1]).count()) === 0, "the page has not read that one was removed");
     const still = await notes(ivo);
     check(still.length === 0, "still said: " + still.join(" | "));

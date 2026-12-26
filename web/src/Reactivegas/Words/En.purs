@@ -18,7 +18,7 @@ en =
   , choose: "choose…"
   , past: Past.en
   , supply: Supply.en
-  , amount: showAmount
+  , amount: \n -> showAmount n <> " €"
   , you: { them: "you", listed: "you" }
   , nobody: "nobody"
   , day: \n -> counted n "day" "days"
@@ -29,8 +29,14 @@ en =
   , join:
       { title: "Take part"
       , explain: "Create your identity on this server. Its secret stays in this browser: whoever holds it signs as you. You get a separate identifier in each group, and you can use them all in other browsers too."
-      , button: "Create my identity"
+      , button: "Start a group"
       , already: "I already have an identity"
+      , what: "Buy together with others: from whom, what you want, and who has paid."
+      , invited: "I have an invitation"
+      , secret: "Going on makes your identity: a secret kept in this browser. You find it under You."
+      , openIt: "Open the link you were sent, in this browser. If it opened somewhere else, paste it here."
+      , link: "The link you were sent"
+      , openLink: "Open the link"
       }
   , invite:
       { somebody: "Invite somebody"
@@ -63,9 +69,29 @@ en =
       , byHandAdd: "Add somebody by their request or identifier"
       , byHandSend: "Send the request by hand"
       , recognised: "Be recognised by the people of another group"
+      , noName: "Write your name, so that they know who asks. To go without one, press again."
+      , oneStep: "One step left"
+      , sendFirst: \by -> "Send " <> by <> " the message with your request: until an admin gets it, nothing happens."
+      , sendFirstAny: "Send the request to an admin: until one gets it, nothing happens."
+      , pasteTo: \by -> "The link is copied: paste it into a message to " <> by <> " and send it."
+      , pasteToAny: "The link is copied: paste it into a message to an admin and send it."
+      , alone: "Invite the others"
+      , aloneWhy: "You are the only one in the group."
+      }
+  , welcome:
+      { title: "You are in"
+      , youAreIn: \group -> "You are in the group " <> group <> "."
+      , giveCash: \admins -> "To pledge, give cash to " <> admins <> ": it goes on your account."
+      , lookAround: "In Purchases you order from what is open, or ask for something."
+      }
+  , newAdmin:
+      { became: "You are an admin now"
+      , can: "You can record the cash members give you, open purchases, vote on them, and add members."
+      , understood: "Understood"
       }
   , identity:
       { title: "Your identity"
+      , secret: "Your identity is a secret kept in this browser: whoever holds it signs as you. You have a separate identifier in each group."
       , whereIt: "It is in this browser, for this address. Clearing the browser's data loses it, and an admin of each group must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
       , copyThere: "There is a copy on the server."
       , copyNotThere: "There is no copy on the server."
@@ -181,7 +207,8 @@ en =
       , subject: \name -> "A new Reactivegas group: " <> name
       }
   , settings:
-      { needs: "Who must agree before a purchase is paid?"
+      { advice: "If you are not sure: more than half, 14 days and 3 days. You can change them later."
+      , needs: "Who must agree before a purchase is paid?"
       , moreThanHalf: "More than half"
       , twoThirds: "Two thirds"
       , everyone: "Everyone"
@@ -233,6 +260,8 @@ en =
       , changeMine: "Change my pledge (0 withdraws it)"
       , changeThis: "Change this pledge"
       , onlyBuyer: \buyer -> "Your pledge is accepted: only " <> buyer <> " can change it."
+      , gaveBack: \buyer -> buyer <> " gave your pledge back. Only " <> buyer <> " can take a new one: ask " <> buyer <> "."
+      , gaveBackOwn: "You gave your own pledge back: to put money in again, open your name in the purchase and change the amount."
       , accept: "Accept"
       , refuse: "Refuse"
       , ask: "Ask the admins to vote"
@@ -249,7 +278,7 @@ en =
       { tally: \yes no -> "Yes: " <> yes <> ". No: " <> no <> "."
       , yes: "Vote yes"
       , no: "Vote no"
-      , missing: \n -> if n == 1 then "1 more yes is needed." else show n <> " more yes are needed."
+      , missing: \n -> if n == 1 then "1 more yes is needed." else show n <> " more yes votes are needed."
       , stillToVote: \names -> "Can still vote: " <> names <> "."
       , notCounted: \names -> "Silent, not counted: " <> names <> "."
       , countedSilent: \names -> "Silent, counted because they voted: " <> names <> "."
@@ -386,7 +415,8 @@ en =
       , propose: "Propose the change"
       }
   , unproven:
-      { comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
+      { fromOne: \name -> "So far only " <> name <> " has signed what you see"
+      , comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
       , title: "Recorded and not counted"
       , explain: "These were signed, and change nothing for anybody. Ask who signed them: their program is not as it should be."
       , signed: \name time why -> name <> ", " <> time <> " ago: " <> why
@@ -449,20 +479,23 @@ en =
       , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
       , canVote: "The admins can vote now."
       , paid: \total -> "Paid " <> total <> " from your cash."
-      , pledgeAccepted: "Pledge accepted."
-      , pledgeRefused: "Pledge refused."
-      , pledged: "Pledged."
-      , pledgeChanged: "Pledge changed."
+      , pledgeAccepted: \a who -> "Accepted " <> a <> " from " <> who <> "."
+      , yoursAccepted: \a -> "Accepted your " <> a <> "."
+      , pledgeRefused: \a who -> "Refused " <> a <> " from " <> who <> "."
+      , yoursRefused: \a -> "Refused your " <> a <> ", and returned."
+      , pledged: \a -> "Pledged " <> a <> "."
+      , pledgeChanged: \a who -> "The pledge of " <> who <> " is now " <> a <> "."
+      , yoursChanged: \a -> "Your pledge is now " <> a <> "."
       , cancelled: "Cancelled. Every pledge has gone back: to the common fund for whoever is no longer a member."
       , opened: "Open for pledges."
       , votedYes: "You voted yes."
       , votedNo: "You voted no."
       , added: "Added."
       , proposed: "Proposed. Now it needs approving."
-      , deposited: "Deposit recorded."
-      , withdrawn: "Withdrawal recorded."
-      , collected: "Cash collected."
-      , donated: "Added to the common fund."
+      , deposited: \a who -> "Recorded " <> a <> " from " <> who <> "."
+      , withdrawn: \a who -> "Recorded " <> a <> " given back to " <> who <> "."
+      , collected: \a who -> "Collected " <> a <> " from " <> who <> "."
+      , donated: \a -> a <> " added to the common fund."
       , shared: "Returned to every member."
       , approved: "Approved."
       , present: "You are counted again."
@@ -530,7 +563,7 @@ en =
       { copyName: "Write a name for the copy: you open it with that name and the password."
       , purchaseName: "Write a name for the purchase."
       , chooseFile: "Choose the file first."
-      , threeRules: "Fill in the three rules with whole numbers."
+      , threeRules: "Choose an answer for each of the three questions."
       , writePassword: "Write a password, or let the page suggest one."
       , differentPasswords: "The two passwords are different."
       , groupNotYours: "This group exists already and you are not a member of it. Press Create the group again to start another."

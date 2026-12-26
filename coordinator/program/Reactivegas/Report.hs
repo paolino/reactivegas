@@ -39,7 +39,7 @@ import KelGroups.Group (
  )
 import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
-import Reactivegas.Amount (showAmount)
+import Reactivegas.Amount (showSum)
 import Reactivegas.Changes (Changes (..), Gone (..), PledgeChange (..), Why (..))
 import Reactivegas.Listing qualified as Listing
 import Reactivegas.Money
@@ -75,7 +75,7 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
     rulesAreNew = "The rules have changed since you last signed anything."
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
-    money = T.pack . showAmount
+    money = T.pack . showSum
     wrong NotCounted{by, at, why} =
         (if by == reader then "You" else name by) <> ", " <> ago (max 0 (now - at)) <> " ago: " <> because
       where
@@ -88,7 +88,7 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
     member x =
         T.unwords . filter (not . T.null) $
             [ T.justifyLeft 14 ' ' (name x)
-            , T.justifyRight 10 ' ' (money (balance x (accounts m)))
+            , T.justifyRight 12 ' ' (money (balance x (accounts m)))
             , if x `elem` admins (groupRoster g) then "admin" else ""
             , if x `elem` admins (groupRoster g) || balance x (cashBoxes m) /= 0
                 then "holds cash " <> money (balance x (cashBoxes m))
@@ -292,7 +292,7 @@ aboutMember yours who = \case
     TellsMember -> if yours then "You are a member." else who <> " is a member."
   where
     pledge = if yours then "Your pledge" else "The pledge of " <> who
-    money = T.pack . showAmount
+    money = T.pack . showSum
 
 {- | What is said of a request whose introduction was checked: who made it, as
 the reader knows them in a group, or that it is the reader.
@@ -337,7 +337,7 @@ afterwards reader name g m = \case
              in (revocation x, cash /= 0 || not (null cancelled))
     _ -> ([], False)
   where
-    money = T.pack . showAmount
+    money = T.pack . showSum
     -- what becomes of the money of whoever is removed
     removal x =
         accountOf x
@@ -451,8 +451,8 @@ accountHistory reader name day k h = case rows of
         , Line{account, amount, balanceAfter} <- entries
         , account == k
         ]
-    line a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 9 ' ' b <> " " <> T.justifyRight 9 ' ' c <> "  " <> d
-    money = T.pack . showAmount
+    line a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 11 ' ' b <> " " <> T.justifyRight 11 ' ' c <> "  " <> d
+    money = T.pack . showSum
     signed v = (if v > 0 then "+" else "") <> money v
     happened who Movement{cause, movedBy, strangers} = case cause of
         PledgeChanged p
@@ -529,4 +529,4 @@ purchaseHistory reader name day h = concatMap purchase (reverse (over h))
             | u `elem` toFund = ", to the common fund"
             | otherwise = ", returned"
     them = spoken reader name
-    money = T.pack . showAmount
+    money = T.pack . showSum

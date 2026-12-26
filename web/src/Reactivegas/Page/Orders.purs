@@ -2,6 +2,7 @@
 -- | pledges what it comes to; the buyer reads them all together.
 module Reactivegas.Page.Orders
   ( about
+  , against
   , beforeAccepting
   , beforePaying
   , changedSince
@@ -17,6 +18,7 @@ import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (Either(..))
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
+import Data.Number as Number
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Effect.Aff.Class (class MonadAff, liftAff)
@@ -25,14 +27,15 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Reactivegas.Model (Buy, Offering, Purchase, at, buyOf, called, costOf, covered, offerOf, ordered, seenBy, uneven)
-import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them)
+import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them, keyed, strongKeyed)
 import Reactivegas.Page.Offers (chosen, picker)
 import Reactivegas.Page.Requests (wishesOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign)
+import Reactivegas.Past (dayOver)
 import Reactivegas.Past as Past
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
-import Reactivegas.Supply (bare, boxesOf, linesOf, portion, quantity, totals)
+import Reactivegas.Supply (asks, bare, boxesOf, linesOf, portion, quantity, quantityKey, totals)
 import Reactivegas.Talk (decoded)
 
 -- | Whom it is from, by which offer, and the request it answers.
@@ -43,11 +46,36 @@ about c b =
           <> maybe "" (\r -> if r == b.purchase then "" else " " <> w.supply.answers r) b.request
       )
   ]
+    <> (if maybe false dayOver (b.offer >>= offerOf c.view >>= _.until) then [ note w.supply.daysOver ] else [])
     <> case b.request >>= \r -> Array.find (\x -> x.request == r) c.view.supply.requests of
       Just r -> [ folded w.supply.wanted ((if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ]) <> wishesOf c r) ]
       Nothing -> []
   where
   w = c.words
+
+-- | What the offer asks of a whole order, against what is ordered now: said, it
+-- | refuses nothing and adds nothing to what each one pays.
+against :: forall m. Card -> Purchase -> Buy -> Offering -> Array (Html m)
+against c p b offer =
+  if Array.null said then []
+  else
+    ( if Array.null going then []
+      else
+        [ note (w.supply.against.ordered (w.amount with) (w.amount (netOf b.orders))) ]
+          <>
+            if Array.length going == Array.length b.orders then []
+            else [ note (w.supply.against.notCovered (w.amount (netOf going))) ]
+    ) <> map note said
+  where
+  w = c.words
+  with = sum (map _.cost b.costs)
+  -- only what an accepted pledge covers goes to the producer
+  going = Array.filter (covered c.view p <<< _.member) b.orders
+  sums some = totals offer.goods (map _.lines some)
+  netOf some = sum (sums some <#> \(Tuple g n) -> Number.round (g.price * n / g.per))
+  fullOf some = sum (sums some <#> \(Tuple g n) -> maybe 0.0 (\box -> Number.floor (n / box)) g.box)
+  said = asks w w.amount offer.terms
+    (if Array.null going then Nothing else Just { net: netOf going, full: fullOf going })
 
 stemOf :: Purchase -> String
 stemOf p = "take " <> p.purchase
@@ -58,7 +86,7 @@ yourOrder c p b offer =
   if me == "" then []
   else
     [ HH.p_ [ HH.strong_ [ HH.text w.supply.yourOrder ] ] ]
-      <> (if b.taking then asAsked <> [ choosing ] else [ note w.supply.ordersClosed ] <> map read standing)
+      <> (if b.taking then [ choosing ] else [ note w.supply.ordersClosed ] <> map read standing)
       <> maybe [] (\cents -> if cents > 0.0 then [ note (w.supply.total (w.amount cents)) ] else []) cost
       <> what
       <> asked
@@ -68,52 +96,51 @@ yourOrder c p b offer =
   w = c.words
   stem = stemOf p
   standing = ordered b me
-  want = chosen c stem offer.goods standing
+  -- the order starts from what was written in the request, if anything was
+  wished = Object.lookup p.purchase v.wished
+  base = maybe standing _.lines wished
+  want = chosen c stem offer.goods base
   changed = want /= Right standing
   pending = Object.lookup me p.pending
   has = at me v.money.accounts + fromMaybe 0.0 pending
   cost = case Object.lookup stem st.costs of
     Just cents -> Just cents
     Nothing
+      | Just asking <- wished, want == Right base -> Just asking.cost
       | changed -> Nothing
       | otherwise -> map _.cost (Array.find (\x -> x.member == me) b.costs)
-  choosing = slot (picker c stem offer.goods standing)
+  choosing = slot (picker c stem offer.goods base)
   read l = HH.p_ [ HH.text (portion w offer.goods l) ]
   -- an order without its money is not asked for: its owner is told so
   asked =
     if Array.null standing || changed || covered v p me then []
-    else [ note (w.supply.notAsked (them c b.buyer)) ]
-  -- somebody who joined the request said already what they want
-  wished = maybe [] _.lines do
-    request <- b.request
-    r <- Array.find (\x -> x.request == request) v.supply.requests
-    Array.find (\x -> x.member == me) r.wishes
-  asAsked =
-    if Array.null wished || not (Array.null standing) || changed then []
-    else [ row [ button st (Quantity stem offer.goods standing (filled wished)) w.supply.asAsked ] ]
-  filled lines = Object.fromFoldable $ Array.mapMaybe
-    (\l -> Array.find (\g -> g.code == l.code) offer.goods <#> \g -> Tuple (stem <> " " <> l.code) (String.takeWhile (_ /= String.codePointFromChar ' ') (quantity w g.measure l.quantity)))
-    lines
+    else [ note (if b.buyer == me then w.supply.notAskedOwn else w.supply.notAsked (them c b.buyer)) ]
   taken = Object.lookup me p.accepted
-  already amount = note (if b.buyer == me then w.supply.acceptedYourOwn (w.amount amount) else w.supply.acceptedAlready (name b.buyer) (w.amount amount))
+  -- a pledge given back is said so beside the order it leaves uncovered; with
+  -- no order, below in the purchase
+  already amount
+    | amount /= 0.0 = note (if b.buyer == me then w.supply.acceptedYourOwn (w.amount amount) else w.supply.acceptedAlready (name b.buyer) (w.amount amount))
+    | Array.null standing = HH.text ""
+    | otherwise = note (if b.buyer == me then w.purchase.gaveBackOwn else w.purchase.gaveBack (name b.buyer))
   what = case want of
-    Left g -> [ row [ button st (Unwritten \x -> x.supply.problem.quantity g.title) w.supply.order ] ]
+    Left g -> [ row [ keyed keys st (Unwritten \x -> x.supply.problem.quantity g.title) w.supply.order ] ]
     Right [] | Array.null standing ->
       maybe [] (\amount -> if amount > 0.0 then [ already amount ] else []) taken
-        <> (if b.taking then [ row [ button st (Unwritten _.supply.problem.nothingChosen) w.supply.order ] ] else [])
-    Right [] -> [ row [ button st (Order p true) w.supply.removeOrder ] ]
+        <> (if b.taking then [ row [ keyed keys st (Unwritten _.supply.problem.nothingChosen) w.supply.order ] ] else [])
+    Right [] -> [ row [ keyed keys st (Order p true) w.supply.removeOrder ] ]
     Right _ -> case cost, taken of
-      Nothing, _ -> [ row [ strong st (Order p true) w.supply.order ] ]
+      Nothing, _ -> [ row [ strongKeyed keys st (Order p true) w.supply.order ] ]
       Just cents, Just amount ->
         (if amount == cents then [] else [ already amount ])
-          <> (if changed then [ row [ strong st (Order p false) w.supply.order ] ] else [])
+          <> (if changed then [ row [ strongKeyed keys st (Order p false) w.supply.order ] ] else [])
       Just cents, Nothing
-        | v.money.stalled || cents == 0.0 -> if changed then [ row [ strong st (Order p false) w.supply.order ] ] else []
+        | v.money.stalled || cents == 0.0 -> if changed then [ row [ strongKeyed keys st (Order p false) w.supply.order ] ] else []
         | cents > has -> [ note (w.supply.short (w.amount has) (w.amount cents)) ]
-            <> (if changed then [ row [ strong st (Order p false) w.supply.orderOnly ] ] else [])
+            <> (if changed then [ row [ strongKeyed keys st (Order p false) w.supply.orderOnly ] ] else [])
         | changed || pending /= Just cents ->
-            [ row [ strong st (Order p true) ((if isJust pending then w.supply.orderAndChange else w.supply.orderAndPledge) (w.amount cents)) ] ]
+            [ row [ strongKeyed keys st (Order p true) ((if isJust pending then w.supply.orderAndChange else w.supply.orderAndPledge) (w.amount cents)) ] ]
         | otherwise -> []
+  keys = map (quantityKey stem <<< _.code) offer.goods
 
 -- | A pledge that is not what its member's order comes to.
 apart :: Card -> { member :: String, cost :: Number, pledged :: Number } -> String
@@ -169,7 +196,7 @@ changedSince c p = uneven c.view p <#> \x ->
             else
               [ row
                   ( ( if not enough then []
-                      else [ strong st (settle x.cost _.done.pledgeChanged) (if x.cost == 0.0 then w.supply.giveBack (w.amount x.pledged) else w.supply.pledgeNow (w.amount x.cost)) ]
+                      else [ strong st (settle x.cost \w' -> if x.member == reader then w'.done.yoursChanged (w'.amount x.cost) else w'.done.pledgeChanged (w'.amount x.cost) (name x.member)) (if x.cost == 0.0 then w.supply.giveBack (w.amount x.pledged) else w.supply.pledgeNow (w.amount x.cost)) ]
                     )
                       <> [ asItIs ]
                   )
@@ -243,7 +270,8 @@ order p pledging = fresh \l -> do
       let
         me = entry.identity
         standing = ordered b me
-      case linesOf st.inputs stem offer.goods standing of
+        base = maybe standing _.lines (Object.lookup p.purchase l.view.wished)
+      case linesOf st.inputs stem offer.goods base of
         Left g -> complain \w -> w.supply.problem.quantity g.title
         Right lines
           | lines /= standing && not b.taking -> complain _.refusals.ordersStopped
@@ -257,7 +285,7 @@ order p pledging = fresh \l -> do
                       (money (encodeJson { t: "order", purchase: p.purchase, lines }))
                   after <- H.get
                   when (isNothing after.trouble) do
-                    H.modify_ \s -> s { costs = Object.delete stem s.costs, inputs = Object.filterKeys (isNothing <<< String.stripPrefix (String.Pattern (stem <> " "))) s.inputs }
+                    H.modify_ \s -> s { costs = Object.delete stem s.costs, inputs = Array.foldr (Object.delete <<< quantityKey stem <<< _.code) s.inputs offer.goods }
                     when pledging (pledge me cents (lines /= standing))
     _ -> complain _.changed.gone
   where

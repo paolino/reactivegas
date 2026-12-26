@@ -21,7 +21,7 @@ statements c about =
     <>
       if me == "" then []
       else
-        [ folded w.supply.say
+        [ folded (if about.t == "group" then w.supply.writeAll else w.supply.say)
             [ longField st key w.supply.sayWhat
             , note w.supply.sayNote
             , row

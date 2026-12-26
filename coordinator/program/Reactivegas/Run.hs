@@ -63,7 +63,7 @@ import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Numeric.Natural (Natural)
-import Reactivegas.Amount (showAmount)
+import Reactivegas.Amount (showAmount, showSum)
 import Reactivegas.Backup (backup)
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Called (alike, learned)
@@ -1960,7 +1960,11 @@ event' :: Actor -> (Seen -> IO Event) -> IO (Maybe Seen)
 event' a choose = sign a (fmap (App . encodeEvent) . choose)
 
 euros :: Integer -> Text
-euros = T.pack . showAmount
+euros = T.pack . showSum
+
+-- | An amount as a command takes it.
+asTyped :: Integer -> Text
+asTyped = T.pack . showAmount
 
 -- | Amounts in purchases, one after the other.
 listed :: [(Text, Integer)] -> Text
@@ -2051,8 +2055,8 @@ inPurchase h a = \case
                 T.putStrLn ("Your order for " <> p <> ": " <> Listing.lineWords taken ls <> ", " <> euros cost <> ".")
                 T.putStrLn $
                     if null pledged
-                        then "Pledge it with: reactivegas purchase pledge " <> Listing.quoted p <> " " <> euros cost
-                        else "Your pledge is not changed by it: reactivegas purchase change " <> Listing.quoted p <> " " <> euros cost
+                        then "Pledge it with: reactivegas purchase pledge " <> Listing.quoted p <> " " <> asTyped cost
+                        else "Your pledge is not changed by it: reactivegas purchase change " <> Listing.quoted p <> " " <> asTyped cost
             _ -> pure ()
     Orders p -> do
         seen <- see a
@@ -2152,7 +2156,7 @@ inPurchase h a = \case
 
 inShare :: Actor -> ShareCommand -> IO ()
 inShare a = \case
-    AskShare v -> asking a ("share-" <> euros v) (EqualShare v)
+    AskShare v -> asking a ("share-" <> asTyped v) (EqualShare v)
     VoteShare v yes -> voting a (EqualShare v) yes
     PayShare v -> do
         _ <- event' a (const (pure (ShareOut v)))

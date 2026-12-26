@@ -4,6 +4,7 @@ module Reactivegas.Page.Members
   ( askAdd
   , confirmAdd
   , invite
+  , inviting
   , membersCard
   , nameMember
   , notAdd
@@ -30,7 +31,7 @@ import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong, keyed, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
@@ -42,24 +43,18 @@ import Reactivegas.Words (Words, refused)
 membersCard :: forall m. Card -> Html m
 membersCard c = card w.members.title
   [ HK.div_ (map (\i -> Tuple i (memberRow c i)) v.members)
-  , slot if me == "" then [] else inviting
+  , slot if me == "" then [] else inviting c
   , slot if admin then [ byHand ] else []
   ]
   where
-  { st, me, admin, name } = c
+  { st, me, admin } = c
   v = c.view
   w = c.words
-  -- An invitation says who sends it: the name is asked until there is one
-  inviting =
-    [ slot if isNothing (saysCalled v me) && (name me == "me" || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
-    , row [ strong st Invite w.invite.somebody ]
-    , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
-    ]
   -- A request or an identifier can still be pasted
   byHand = folded w.invite.byHandAdd $
     [ row
         [ field st "add" w.members.newMember
-        , button st AskAdd w.members.add
+        , keyed [ "add" ] st AskAdd w.members.add
         ]
     ] <> maybe []
       ( \a ->
@@ -72,6 +67,15 @@ membersCard c = card w.members.title
           ]
       )
       (if isNothing st.asked then st.adding else Nothing)
+
+-- | The button that invites, with the name it goes out under: an invitation
+-- | says who sends it, and the name is asked until there is one
+inviting :: forall m. Card -> Array (Html m)
+inviting { st, view: v, me, name, words: w } =
+  [ slot if isNothing (saysCalled v me) && (name me == "me" || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
+  , row [ strongKeyed [ "inviter-name" ] st Invite w.invite.somebody ]
+  , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
+  ]
 
 -- | Send an invitation: it says the group's name and who invites, as they are
 -- | called here.
@@ -87,7 +91,7 @@ invite = do
         else (st.loaded >>= \l -> saysCalled l.view mine)
           <|> (Object.lookup mine st.names >>= \kept -> if kept == "me" then Nothing else Just kept)
       name = Object.lookup (groupKey entry.group) st.names
-    passOn st.words.invite.invitationText \page -> Invitation.invitation page { group: entry.group, name, by, from: Just mine }
+    void $ passOn st.words.invite.invitationText \page -> Invitation.invitation page { group: entry.group, name, by, from: Just mine }
     when (typedName /= "") do
       rename mine typedName
       H.modify_ \s -> s { inputs = Object.delete "inviter-name" s.inputs }
@@ -109,7 +113,7 @@ memberRow c i = HH.details_
           ]
       ]
   , HH.code_ [ HH.text i ]
-  , row [ field st ("name-" <> i) w.members.name, button st (NameMember i) w.members.save ]
+  , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
   , if admin && i /= me then HH.div_
       [ row
           [ danger st (propose "remove" i) w.members.remove
