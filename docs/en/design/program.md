@@ -138,7 +138,7 @@ says how this is built, and what is proved about it.
 
 A server has a signing key of its own. It makes one the first time it starts and
 keeps it beside the group's file, and it says the public half to whoever asks, at
-`/server`. The history of a group names the key the group accepts: the first
+/server. The history of a group names the key the group accepts: the first
 action holds the key of the server the group was founded on, and a vote of the
 admins changes it, either with a move, which names an address and a key, or alone.
 
