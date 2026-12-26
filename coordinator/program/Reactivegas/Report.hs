@@ -14,6 +14,10 @@ module Reactivegas.Report (
     spans,
     accountHistory,
     purchaseHistory,
+    AboutMember (..),
+    aboutMember,
+    notOpen,
+    vouched,
 ) where
 
 import Data.Map.Strict qualified as Map
@@ -40,6 +44,7 @@ import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
+import Reactivegas.Reading qualified as Reading
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
@@ -58,6 +63,7 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
+    them = spoken reader name
     elected x
         | x == reader = "You have been chosen as an admin."
         | otherwise = name x <> " has been chosen as an admin."
@@ -65,7 +71,12 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showAmount
-    wrong NotCounted{by, at, why} = name by <> ", " <> ago (max 0 (now - at)) <> " ago: " <> reason why
+    wrong NotCounted{by, at, why} =
+        (if by == reader then "You" else name by) <> ", " <> ago (max 0 (now - at)) <> " ago: " <> said
+      where
+        said
+            | by == reader, why == Reading.SawOther = "you saw other accounts"
+            | otherwise = reason why
     negative
         | stalled m = "  (negative: no money goes out until a donation)"
         | otherwise = ""
@@ -81,7 +92,7 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
             ]
     purchase c =
         T.intercalate "\n    " $
-            (purchaseId c <> ", opened by " <> name (referente c) <> ": " <> status c)
+            (purchaseId c <> ", opened by " <> them (referente c) <> ": " <> status c)
                 : stillWanted c
                     <> moved c
                     <> [name u <> " " <> money v | Pledge u v <- accepted c]
@@ -132,7 +143,8 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
             <> [ "The vote passed without " <> voters silent <> ", silent for too long to count."
                | Just silent <- [Map.lookup (purchaseId c) (votedWithout changes)]
                ]
-            <> [ name by <> " changed your pledge from " <> money from <> " to " <> money to <> "."
+            <> [ (if by == reader then "You changed your pledge" else name by <> " changed your pledge")
+                    <> (" from " <> money from <> " to " <> money to <> ".")
                | PledgeChange p by from to <- pledgesChanged changes
                , p == purchaseId c
                ]
@@ -172,7 +184,7 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
             <> ", no: "
             <> voters (questionDissents q)
     voters [] = "nobody"
-    voters xs = T.intercalate ", " (map name xs)
+    voters xs = T.intercalate ", " (map them xs)
     proposal p@Proposal{mutation} =
         T.intercalate "\n    " (heading p : said p mutation)
     said p mutation =
@@ -250,7 +262,7 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
     ended Gone{goneMutation, goneProposer, goneWhy} = case goneWhy of
         Pointless m' ->
             let (about, x) = pointless m'
-             in "Nothing changed: " <> describe name goneMutation <> ". " <> about x <> "."
+             in "Nothing changed: " <> describe reader name goneMutation <> ". " <> about x <> "."
         ProposerGone x -> halted (notHere x)
         ProposerNotAdmin x -> halted (notAdmin x)
         AdminCounts x
@@ -258,12 +270,14 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
             | otherwise -> halted (name x <> ", an admin, counts again")
         NotDone -> halted "It could not be done"
       where
-        halted because = "Stopped: " <> describe name goneMutation <> ", proposed by " <> name goneProposer <> ". " <> because <> "."
+        halted because = "Stopped: " <> describe reader name goneMutation <> ", proposed by " <> them goneProposer <> ". " <> because <> "."
     pointless = \case
         NotAMemberAnyMore x -> (notHere, x)
         NotAnAdminAnyMore x -> (notAdmin, x)
         AnAdminAlready x -> (isAdmin', x)
-    notHere x = name x <> " is not in the group any more"
+    notHere x
+        | x == reader = "You are not in the group any more"
+        | otherwise = name x <> " is not in the group any more"
     notAdmin x
         | x == reader = "You are no admin any more"
         | otherwise = name x <> " is no admin any more"
@@ -273,9 +287,9 @@ report reader name changes gone Seen{latest = g, money = m, time = now, notCount
     heading Proposal{proposalId, proposer, mutation, approvals, due} =
         T.take 10 proposalId
             <> "  "
-            <> describe name mutation
+            <> describe reader name mutation
             <> ", proposed by "
-            <> name proposer
+            <> them proposer
             <> ", approved by "
             <> voters approvals
             <> case due of
@@ -297,13 +311,70 @@ rules Config{silence, wait, threshold} =
         AtLeast a b -> "at least " <> fraction a b
     fraction a b = T.pack (show a <> "/" <> show b)
 
--- | A proposed change as a phrase.
-describe :: (Text -> Text) -> Mutation -> Text
-describe name = \case
-    Remove x -> "remove " <> name x
-    Grant x -> "make " <> name x <> " an admin"
-    Revoke x -> "end the admin role of " <> name x
-    Elect x -> "choose " <> name x <> " as the new admin"
+{- | What a command says once it has done, or will not do, something about a
+member.
+-}
+data AboutMember
+    = -- | Their pledge is accepted, at this much
+      TellsAccepted Integer
+    | -- | Their pledge is refused and returned
+      TellsRefused
+    | -- | Their pledge was accepted before, at this much
+      TellsAcceptedBefore Integer
+    | -- | No pledge of theirs waits
+      TellsNoneWaits
+    | -- | They are a member
+      TellsMember
+
+{- | What is said about a member: whether they are the reader, and how they
+are written otherwise.
+-}
+aboutMember :: Bool -> Text -> AboutMember -> Text
+aboutMember yours who = \case
+    TellsAccepted v -> pledge <> ", " <> money v <> ", is accepted."
+    TellsRefused -> pledge <> " is refused and returned."
+    TellsAcceptedBefore v -> pledge <> " is already accepted, at " <> money v <> "."
+    TellsNoneWaits -> "No pledge of " <> (if yours then "yours" else who) <> " is waiting."
+    TellsMember -> if yours then "You are a member." else who <> " is a member."
+  where
+    pledge = if yours then "Your pledge" else "The pledge of " <> who
+    money = T.pack . showAmount
+
+{- | What is said of a request whose introduction was checked: who made it, as
+the reader knows them in a group, or that it is the reader.
+-}
+vouched :: Bool -> Text -> Text -> Text
+vouched yours who group = "This is " <> named <> " (checked)."
+  where
+    named
+        | yours = "you, from the group " <> group
+        | otherwise = who <> ", as you know them in the group " <> group
+
+{- | Why a purchase that is not open any more takes nothing: it was paid or
+closed, and by whom when somebody did it.
+-}
+notOpen :: Text -> (Text -> Text) -> Text -> Bool -> Maybe Text -> Text
+notOpen reader name p paid by =
+    p
+        <> (if paid then " has already been paid" else " has already been closed")
+        <> maybe "" ((" by " <>) . spoken reader name) by
+        <> "."
+
+{- | Somebody after a word such as "by", or in a list: the reader is spoken
+to, and not named.
+-}
+spoken :: Text -> (Text -> Text) -> Text -> Text
+spoken reader name x = if x == reader then "you" else name x
+
+-- | A proposed change as a phrase, to the reader.
+describe :: Text -> (Text -> Text) -> Mutation -> Text
+describe reader name = \case
+    Remove x -> "remove " <> spoken reader name x
+    Grant x -> "make " <> spoken reader name x <> " an admin"
+    Revoke x
+        | x == reader -> "end your admin role"
+        | otherwise -> "end the admin role of " <> name x
+    Elect x -> "choose " <> spoken reader name x <> " as the new admin"
     Configure c -> "change the rules (" <> T.intercalate "; " (rules c) <> ")"
     MoveTo there -> "move the group to " <> addressText there
 
@@ -339,13 +410,15 @@ plural n u = T.pack (show n) <> " " <> u <> if n == 1 then "" else "s"
 amount, the account after it, and what happened.
 -}
 accountHistory ::
+    -- | Who reads
+    Text ->
     (Text -> Text) ->
     -- | The day of an instant
     (Integer -> Text) ->
     Text ->
     History ->
     [Text]
-accountHistory name day k h = case rows of
+accountHistory reader name day k h = case rows of
     [] -> []
     _ -> line "day" "amount" "after" "what happened" : rows
   where
@@ -373,19 +446,28 @@ accountHistory name day k h = case rows of
         PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
         PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
         PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
-        CashTaken x lost -> "the group's cash held by " <> name x <> ", who " <> gone lost
+        CashTaken x lost
+            | x == reader -> "the group's cash you held, as you " <> goneYou lost
+            | otherwise -> "the group's cash held by " <> name x <> ", who " <> gone lost
         AccountToFund x lost
+            | x /= who, x == reader -> "your account, as you " <> goneYou lost
             | x /= who -> "the account of " <> name x <> ", who " <> gone lost
             | lost == RemovedFromGroup -> "to the common fund, on being removed from the group"
             | otherwise -> "to the common fund, on leaving the group"
       where
         -- what came to the common fund of those who are members no more
         theirs = who == commonFundKey && not (null strangers)
-        those = T.intercalate " and " (map name strangers)
-        pledgesGone = (if length strangers == 1 then "pledge of " else "pledges of ") <> those
-        notHere = "; " <> those <> (if length strangers == 1 then " is not a member" else " are not members")
+        those = T.intercalate " and " (map (spoken reader name) strangers)
+        pledgesGone
+            | strangers == [reader] = "your pledge"
+            | otherwise = (if length strangers == 1 then "pledge of " else "pledges of ") <> those
+        notHere = "; " <> those <> wasNot
+        wasNot
+            | strangers == [reader] = " were not a member then"
+            | length strangers == 1 = " was not a member then"
+            | otherwise = " were not members then"
         recorded = by' ", recorded by "
-        by' words' = maybe "" ((words' <>) . name) movedBy
+        by' words' = maybe "" ((words' <>) . spoken reader name) movedBy
         cancelled = \case
             ByBuyer -> by' " by "
             ByVote -> ", the vote said no"
@@ -394,10 +476,14 @@ accountHistory name day k h = case rows of
         LeftGroup -> "left the group"
         RemovedFromGroup -> "was removed from the group"
         NotAdminAnyMore -> "is no admin any more"
+    goneYou = \case
+        LeftGroup -> "left the group"
+        RemovedFromGroup -> "were removed from the group"
+        NotAdminAnyMore -> "are no admin any more"
 
 -- | The purchases that are over, latest first, with what each one paid.
-purchaseHistory :: (Text -> Text) -> (Integer -> Text) -> History -> [Text]
-purchaseHistory name day h = concatMap purchase (reverse (over h))
+purchaseHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> History -> [Text]
+purchaseHistory reader name day h = concatMap purchase (reverse (over h))
   where
     purchase Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund} =
         (overPurchase <> ", " <> ended <> " on " <> day overAt)
@@ -406,16 +492,18 @@ purchaseHistory name day h = concatMap purchase (reverse (over h))
               ]
       where
         ended = case outcome of
-            Movements.Paid -> "bought by " <> name boughtBy <> ": paid " <> money (sum (map pledgeAmount shares))
-            Cancelled why -> "opened by " <> name boughtBy <> ": " <> cancelled why
+            Movements.Paid -> "bought by " <> them boughtBy <> ": paid " <> money (sum (map pledgeAmount shares))
+            Cancelled why -> "opened by " <> them boughtBy <> ": " <> cancelled why
         cancelled = \case
-            ByBuyer -> "cancelled" <> maybe "" ((" by " <>) . name) overBy
+            ByBuyer -> "cancelled" <> maybe "" ((" by " <>) . them) overBy
             ByVote -> "cancelled after the vote said no"
-            BuyerGone LeftGroup -> "cancelled when " <> name boughtBy <> " left the group,"
-            BuyerGone RemovedFromGroup -> "cancelled when " <> name boughtBy <> " was removed from the group,"
-            BuyerGone NotAdminAnyMore -> "cancelled when " <> name boughtBy <> " stopped being an admin,"
+            BuyerGone LeftGroup -> "cancelled when " <> them boughtBy <> " left the group,"
+            BuyerGone RemovedFromGroup -> "cancelled when " <> them boughtBy <> was <> " removed from the group,"
+            BuyerGone NotAdminAnyMore -> "cancelled when " <> them boughtBy <> " stopped being an admin,"
+        was = if boughtBy == reader then " were" else " was"
         returned u
             | outcome == Movements.Paid = ""
             | u `elem` toFund = ", to the common fund"
             | otherwise = ", returned"
+    them = spoken reader name
     money = T.pack . showAmount

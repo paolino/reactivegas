@@ -1,5 +1,6 @@
 module ReadingSpec (
     spec,
+    aGroupAsSeen,
 
     -- * A world to sign in
     World,
@@ -210,6 +211,10 @@ lastAction = end
 sees :: Person -> World -> Either Text Seen
 sees p World{kels, end, count} =
     first unreadable (seeGroup (readerOf (idOf p) (seedsOf p)) (1000 + count) kels (idOf anna) end)
+
+-- | Anna's group as she reads it, to be rewritten by who needs another.
+aGroupAsSeen :: Seen
+aGroupAsSeen = either (error . T.unpack) id (sees anna together)
 
 fresh :: World -> Fresh
 fresh World{count} = fromJust (freshFrom (B.replicate 56 (fromIntegral count)))

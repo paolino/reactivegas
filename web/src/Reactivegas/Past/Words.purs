@@ -35,6 +35,15 @@ type Words =
   , cashOfGone :: String -> String
   , cashOfNotAdmin :: String -> String
   , accountOfGone :: String -> String
+  -- the same, to the one they are about
+  , cashOfRemovedYou :: String
+  , accountOfRemovedYou :: String
+  , whenRemovedYou :: String
+  , cashOfGoneYou :: String
+  , cashOfNotAdminYou :: String
+  , accountOfGoneYou :: String
+  , whenLeftYou :: String
+  , whenNotAdminYou :: String
   , overTitle :: String
   , noneOver :: String
   , paid :: String -> String -> String -> String
@@ -46,6 +55,7 @@ type Words =
   , returned :: String -> String -> String
   , toFund :: String -> String -> String
   , strangers :: Boolean -> String -> String
+  , strangerYou :: String
   }
 
 en :: Words
@@ -74,6 +84,14 @@ en =
   , cashOfGone: \who -> "The group's cash held by " <> who <> ", who left the group"
   , cashOfNotAdmin: \who -> "The group's cash held by " <> who <> ", who is no admin any more"
   , accountOfGone: \who -> "The account of " <> who <> ", who left the group"
+  , cashOfRemovedYou: "The group's cash you held, as you were removed from the group"
+  , accountOfRemovedYou: "Your account, as you were removed from the group"
+  , whenRemovedYou: "cancelled when you were removed from the group"
+  , cashOfGoneYou: "The group's cash you held, as you left the group"
+  , cashOfNotAdminYou: "The group's cash you held, as you are no admin any more"
+  , accountOfGoneYou: "Your account, as you left the group"
+  , whenLeftYou: "cancelled when you left the group"
+  , whenNotAdminYou: "cancelled when you stopped being an admin"
   , overTitle: "Purchases that are over"
   , noneOver: "No purchase is over yet."
   , paid: \buyer total day -> "Bought by " <> buyer <> ", paid " <> total <> " on " <> day
@@ -84,7 +102,8 @@ en =
   , whenNotAdmin: \buyer -> "cancelled when " <> buyer <> " stopped being an admin"
   , returned: \name amount -> name <> ": " <> amount <> " returned"
   , toFund: \name amount -> name <> ": " <> amount <> " to the common fund"
-  , strangers: \many names -> "; pledged by " <> names <> (if many then ", who are not members" else ", who is not a member")
+  , strangers: \many names -> "; pledged by " <> names <> (if many then ", who were not members then" else ", who was not a member then")
+  , strangerYou: "; your pledge: you were not a member then"
   }
 
 it :: Words
@@ -113,6 +132,14 @@ it =
   , cashOfGone: \who -> "I contanti del gruppo tenuti da " <> who <> ", che ha lasciato il gruppo"
   , cashOfNotAdmin: \who -> "I contanti del gruppo tenuti da " <> who <> ", che non è più responsabile"
   , accountOfGone: \who -> "Il conto di " <> who <> ", che ha lasciato il gruppo"
+  , cashOfRemovedYou: "I contanti del gruppo che tenevi, perché ti hanno tolto dal gruppo"
+  , accountOfRemovedYou: "Il tuo conto, perché ti hanno tolto dal gruppo"
+  , whenRemovedYou: "annullato quando ti hanno tolto dal gruppo"
+  , cashOfGoneYou: "I contanti del gruppo che tenevi, perché hai lasciato il gruppo"
+  , cashOfNotAdminYou: "I contanti del gruppo che tenevi, perché non sei più responsabile"
+  , accountOfGoneYou: "Il tuo conto, perché hai lasciato il gruppo"
+  , whenLeftYou: "annullato quando hai lasciato il gruppo"
+  , whenNotAdminYou: "annullato quando hai smesso di essere responsabile"
   , overTitle: "Acquisti conclusi"
   , noneOver: "Nessun acquisto è ancora concluso."
   , paid: \buyer total day -> "Comprato da " <> buyer <> ", pagato " <> total <> " il " <> day
@@ -123,5 +150,6 @@ it =
   , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
   , returned: \name amount -> name <> ": " <> amount <> " restituiti"
   , toFund: \name amount -> name <> ": " <> amount <> " alla cassa comune"
-  , strangers: \many names -> if many then "; gli impegni erano di " <> names <> ", che non sono tra i membri" else "; l'impegno era di " <> names <> ", che non è tra i membri"
+  , strangers: \many names -> if many then "; gli impegni erano di " <> names <> ", che allora non erano tra i membri" else "; l'impegno era di " <> names <> ", che allora non era tra i membri"
+  , strangerYou: "; era il tuo impegno: allora non eri tra i membri"
   }

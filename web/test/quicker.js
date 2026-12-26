@@ -288,7 +288,7 @@ async (page, past, people, T, E) => {
     check((await card(fay, "rice").getByText(T.vote.onlyIfChanged(id(gus))).count()) === 0, "it is said"));
   await must("the command line does not say a silent admin can still say yes", async () => {
     const shown = past(r, "group", "show");
-    check(shown.includes(E.vote.silentCanReturn("me")), "it says: " + shown.replace(/\n/g, " | "));
+    check(shown.includes(E.vote.silentCanReturn(E.you.listed)), "it says: " + shown.replace(/\n/g, " | "));
   });
 
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));

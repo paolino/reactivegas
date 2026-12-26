@@ -17,6 +17,7 @@ it =
   , past: Past.it
   , amount: String.replace (String.Pattern ".") (String.Replacement ",") <<< showAmount
   , nobody: "nessuno"
+  , you: { them: "te", listed: "tu" }
   , day: \n -> counted n "giorno" "giorni"
   , hour: \n -> counted n "ora" "ore"
   , minute: \n -> counted n "minuto" "minuti"
@@ -128,6 +129,7 @@ it =
       { who: "Chi chiede di essere aggiunto:"
       , noIntroduction: "La richiesta non dice chi è la persona. Chiedile di leggerti i primi caratteri del suo identificativo in questo gruppo, che vede sul suo schermo, e aggiungila solo se sono questi."
       , checked: \name group -> "È " <> name <> ", che conosci nel gruppo " <> group <> " (verificato)."
+      , checkedYou: \group -> "Sei tu, dal gruppo " <> group <> " (verificato)."
       , unchecked: \why -> "La richiesta porta una firma di un altro gruppo per dire chi è la persona, ma non si è potuto verificarla: " <> why <> ". Chiedile di leggerti i primi caratteri del suo identificativo, e aggiungila solo se sono questi."
       , notInThatGroup: "non sei nel gruppo da cui viene"
       , notOfThisRequest: "non è stata fatta per questa richiesta"
@@ -224,7 +226,9 @@ it =
       , cancel: "Annulla l'acquisto"
       , votedOn: \voted now -> "I responsabili hanno votato su " <> voted <> ". Il totale adesso è " <> now <> "."
       , changedYours: \by from to -> by <> " ha cambiato il tuo impegno da " <> from <> " a " <> to <> "."
+      , changedOwn: \from to -> "Hai cambiato il tuo impegno da " <> from <> " a " <> to <> "."
       , votedWithout: \names -> "Il voto è passato senza " <> names <> ", in silenzio da troppo tempo per contare."
+      , votedWithoutYou: \others -> "Il voto è passato senza di te" <> (if others == "" then "" else " e senza " <> others) <> ", in silenzio da troppo tempo per contare."
       }
   , vote:
       { tally: \yes no -> "Sì: " <> yes <> ". No: " <> no <> "."
@@ -279,6 +283,8 @@ it =
       , notWaiting: \member -> "L'impegno di " <> member <> " non è più in attesa. Non è stato firmato nulla."
       , yours: \shown now -> "Il tuo impegno ora è di " <> now <> ", non di " <> shown <> ". Non è stato firmato nulla."
       , acceptedYours: \buyer amount -> buyer <> " ha già accettato il tuo impegno di " <> amount <> ": ora solo " <> buyer <> " può cambiarlo."
+      , acceptedOwn: \amount -> "Hai già accettato il tuo impegno di " <> amount <> "."
+      , yoursAccepted: \amount -> "Il tuo impegno di " <> amount <> " è già stato accettato."
       , yoursGone: "Il tuo impegno non è più in attesa. Non è stato firmato nulla."
       , total: \now shown -> "Gli impegni accettati ora sono " <> now <> " in tutto, non " <> shown <> ". Non è stato firmato nulla."
       , holds: \admin shown now -> admin <> " ora tiene " <> now <> " di contanti del gruppo, non " <> shown <> ". Non è stato firmato nulla."
@@ -302,6 +308,10 @@ it =
       , grant: \name -> "Nominare " <> name <> " responsabile"
       , revoke: \name -> "Revocare il ruolo di responsabile a " <> name
       , elect: \name -> "Scegliere " <> name <> " come nuovo responsabile"
+      , removeYou: "Toglierti dal gruppo"
+      , grantYou: "Nominarti responsabile"
+      , revokeYou: "Revocare il tuo ruolo di responsabile"
+      , electYou: "Sceglierti come nuovo responsabile"
       , configure: \rules -> "Cambiare le regole: " <> rules
       , unknown: "Un cambiamento sconosciuto"
       , move: \address -> "Spostare il gruppo su " <> address
@@ -331,6 +341,7 @@ it =
           }
       , aboutYou: "Riguarda te: decidono gli altri."
       , mootGone: \name -> name <> " non è più nel gruppo: approvare non cambia niente."
+      , mootGoneYou: "Non sei più nel gruppo: approvare non cambia niente."
       , mootNotAdmin: \name -> name <> " non è più responsabile: approvare non cambia niente."
       , mootAdmin: \name -> name <> " è già responsabile: approvare non cambia niente."
       , mootNotAdminYou: "Non sei più responsabile: approvare non cambia niente."
@@ -338,6 +349,7 @@ it =
       , stopped: \what by why -> "Fermata: " <> what <> ", proposta da " <> by <> ". " <> why
       , nothingChanged: \what why -> "Non è cambiato niente: " <> what <> ". " <> why
       , notMember: \name -> name <> " non è più nel gruppo."
+      , notMemberYou: "Non sei più nel gruppo."
       , notAdmin: \name -> name <> " non è più responsabile."
       , notAdminYou: "Non sei più responsabile."
       , adminCounts: \name -> name <> ", responsabile, conta di nuovo."
@@ -361,8 +373,11 @@ it =
       , title: "Registrato, ma non conta"
       , explain: "Sono state firmate, e non cambiano niente per nessuno. Chiedi a chi le ha firmate: il suo programma non è come dovrebbe."
       , signed: \name time why -> name <> ", " <> time <> " fa: " <> why
+      , signedYou: \time why -> "Tu, " <> time <> " fa: " <> why
       , notReadable: "non si apre con la chiave del gruppo."
       , sawOther: "chi l'ha firmata vedeva altri conti."
+      , sawOtherYou: "vedevi altri conti."
+      , explainYou: "Le hai firmate tu, e non cambiano niente per nessuno: il programma con cui le hai firmate non è come dovrebbe."
       , againstTheRules: "non rispetta le regole del denaro."
       }
   , group:

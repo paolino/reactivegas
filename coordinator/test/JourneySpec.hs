@@ -449,8 +449,8 @@ main = hspec $
             fund <- output w "bruno" ["money", "history", "--fund"]
             take 1 (lines fund) `shouldBe` ["The common fund: 20.00"]
             rows fund
-                `shouldBe` [ "+8.00 20.00 pledge of carla back: flour was cancelled, the vote said no; carla is not a member"
-                           , "+5.00 12.00 pledge of carla back: oil was cancelled by anna; carla is not a member"
+                `shouldBe` [ "+8.00 20.00 pledge of carla back: flour was cancelled, the vote said no; carla was not a member then"
+                           , "+5.00 12.00 pledge of carla back: oil was cancelled by anna; carla was not a member then"
                            , "+7.00 7.00 the account of carla, who left the group"
                            ]
             over <- output w "bruno" ["purchase", "history"]
@@ -475,8 +475,8 @@ main = hspec $
             says w "anna" ["purchase", "refuse", "flour", "carla"] "common fund"
             fund <- output w "bruno" ["money", "history", "--fund"]
             rows fund
-                `shouldBe` [ "+8.00 17.00 pledge of carla back: refused for flour by anna; carla is not a member"
-                           , "+2.00 9.00 pledge of carla to oil changed by anna; carla is not a member"
+                `shouldBe` [ "+8.00 17.00 pledge of carla back: refused for flour by anna; carla was not a member then"
+                           , "+2.00 9.00 pledge of carla to oil changed by anna; carla was not a member then"
                            , "+7.00 7.00 the account of carla, who was removed from the group"
                            ]
 
@@ -507,7 +507,7 @@ main = hspec $
                 , ["purchase", "vote", "oil", "yes"]
                 , ["purchase", "accept", "oil", "bruno"]
                 ]
-                $ \args -> refuses w "anna" args "oil has already been closed by me."
+                $ \args -> refuses w "anna" args "oil has already been closed by you."
             refuses w "bruno" ["purchase", "pledge", "oil", "1"] "oil has already been closed by "
 
         it "says why a vote cannot pass, and a share past the fund before it is asked" $ withServer $ \w -> do
@@ -518,7 +518,7 @@ main = hspec $
             says w "anna" ["purchase", "open", "oil"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "bruno" ["purchase", "vote", "oil", "no"] "still open"
-            says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: me."
+            says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: you."
             says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
             says w "anna" ["group", "show"] "You can cancel the purchase."
             says w "anna" ["money", "donate", "1"] "1.00 added"
@@ -569,11 +569,11 @@ main = hspec $
             says w "anna" ["purchase", "open", "oil"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "no"] "said no"
-            says w "anna" ["group", "show"] "oil, opened by me: the vote said no"
+            says w "anna" ["group", "show"] "oil, opened by you: the vote said no"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
-            says w "anna" ["group", "show"] "oil, opened by me: voting"
+            says w "anna" ["group", "show"] "oil, opened by you: voting"
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
-            says w "anna" ["group", "show"] "oil, opened by me: the vote said yes"
+            says w "anna" ["group", "show"] "oil, opened by you: the vote said yes"
 
         it "keeps only the answer of the last closed vote" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -584,9 +584,9 @@ main = hspec $
             says w "bruno" ["purchase", "vote", "oil", "yes"] "said yes"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "no"] "You voted. The vote is still open."
-            says w "anna" ["group", "show"] "oil, opened by me: the vote said yes, asked again: voting"
+            says w "anna" ["group", "show"] "oil, opened by you: the vote said yes, asked again: voting"
             says w "bruno" ["purchase", "vote", "oil", "no"] "You voted, and the vote said no."
-            says w "anna" ["group", "show"] "oil, opened by me: the vote said no"
+            says w "anna" ["group", "show"] "oil, opened by you: the vote said no"
             refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
 
         it "waits for whoever reads the file, so that it can be copied while members sign" $ withServer $ \w -> do
@@ -989,8 +989,8 @@ main = hspec $
                            ]
             other <- output w "anna" ["money", "history", "bruno"]
             take 1 (lines other) `shouldBe` ["The account of bruno: 4.00"]
-            -- the same, in the names the one who asks has given
-            rows other `shouldBe` map (unwords . map (\x -> if x == "anna" then "me" else x) . words) (rows own)
+            -- the same, with who asks spoken to
+            rows other `shouldBe` map (unwords . map (\x -> if x == "anna" then "you" else x) . words) (rows own)
             fund <- output w "bruno" ["money", "history", "--fund"]
             take 1 (lines fund) `shouldBe` ["The common fund: 17.00"]
             rows fund
@@ -1009,7 +1009,7 @@ main = hspec $
             take 1 (lines gone) `shouldBe` ["The account of carla: 0.00"]
             rows gone
                 `shouldBe` [ "-10.00 0.00 to the common fund, on being removed from the group"
-                           , "+10.00 10.00 deposit, recorded by me"
+                           , "+10.00 10.00 deposit, recorded by you"
                            ]
 
         it "shows what was voted beside what would be paid, and who changed a pledge" $ withServer $ \w -> do
@@ -1380,7 +1380,7 @@ main = hspec $
             promotion <- proposalOf w ("make " <> take 10 carla)
             says w "bruno" ["group", "approve", promotion] "Approved."
             says w "bruno" ["group", "remove", anna] "Proposed."
-            removal <- proposalOf w "remove me"
+            removal <- proposalOf w "remove you"
             says w "carla" ["group", "approve", removal] "Approved."
             says w "anna" ["group", "use", group] "no admin has added you yet, or you are no longer in it"
             let joining = ["join", "--server", address w, "--group", group]
@@ -2727,7 +2727,7 @@ staysOpen ballots =
         after "+20d" $ \w -> do
             says w "anna" ["group", "present"] "You signed that you are taking part."
             shown <- output w "anna" ["group", "show"]
-            shown `shouldSatisfy` ("oil, opened by me: voting" `isInfixOf`)
+            shown `shouldSatisfy` ("oil, opened by you: voting" `isInfixOf`)
             shown `shouldSatisfy` ("Silent, counted because they voted: " `isInfixOf`)
             shown `shouldSatisfy` (not . ("the vote said" `isInfixOf`))
             refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
