@@ -4,7 +4,9 @@
 //
 // The files of two releases do not go together: the rules of one and the page of
 // the other would call a group false that is not. So each release is kept by
-// itself, on a shelf of its own, and an opening is given the files of one shelf.
+// itself, on a shelf of its own, and the page names its release in what it asks
+// for. The last shelf is the one in use; the one before it stays for the pages
+// that are still open.
 const PAGE = self.registration.scope;
 const FILES = ["style.css", "start.js", "index.js", "rules.js", "rules.wasm", "words/en.txt", "words/it.txt", "offer-for-ai.txt"]
   .map((name) => new URL(name, PAGE).href);
@@ -40,7 +42,7 @@ const shelfOf = async (page) => {
 };
 
 // The page is put on its shelf last: a shelf that has it is whole. The oldest
-// comes first, and it is the one in use until a page is opened from another.
+// comes first.
 const whole = async () => {
   const shelves = (await caches.keys()).filter((name) => name.startsWith(SHELF));
   const pages = await Promise.all(shelves.map((name) => caches.match(PAGE, { cacheName: name })));
@@ -87,40 +89,40 @@ self.addEventListener("fetch", (e) => {
   const at = new URL(e.request.url), name = at.origin + at.pathname;
   if (e.request.method !== "GET") return;
   if (name === PAGE) e.respondWith(open(e).catch(() => undefined).then((page) => page ?? fetch(e.request)));
-  else if (FILES.includes(name)) e.respondWith(inUse(name).catch(() => undefined).then((file) => file ?? fetch(e.request)));
+  else if (FILES.includes(name))
+    e.respondWith(file(name, at.searchParams.get("release")).catch(() => undefined).then((kept) => kept ?? fetch(e.request)));
 });
 
-// Whether the page last opened is the server's own, as there was no room for it:
-// then its files are the server's too, and what is kept waits for when the server
-// does not answer
-let passing = false;
-
-const inUse = async (name) => {
-  const [shelf] = passing ? [] : await whole();
+// A file of the release that is asked for; what is not kept is the server's
+const file = async (name, release) => {
+  const shelf = release ? SHELF + release : last(await whole());
   return shelf && caches.match(name, { cacheName: shelf });
 };
+const last = (shelves) => shelves[shelves.length - 1];
+const pageOf = (shelf) => caches.match(PAGE, { cacheName: shelf });
 
-// The page from this shelf, and from now on its files: the others go
-const use = async (shelf) => {
-  passing = false;
-  const others = (await caches.keys()).filter((name) => name.startsWith(SHELF) && name !== shelf && !running.has(name));
+// Only these shelves stay, and one that is being filled
+const leave = async (shelves) => {
+  const others = (await caches.keys()).filter((name) => name.startsWith(SHELF) && !shelves.includes(name) && !running.has(name));
   await Promise.all(others.map((name) => caches.delete(name)));
-  return caches.match(PAGE, { cacheName: shelf });
 };
 
 // The page: what is kept, unless the server has another release and all of it
 // arrives. One that takes long arrives behind the page and shows the next time.
+// Where there is no room for it the page is the server's own, and so are its
+// files; what is kept waits for when the server does not answer.
 const open = async (e) => {
   const given = await ask(PAGE, PATIENCE), shelf = await shelfOf(given), kept = await whole();
   if (!kept.length) return given;
-  if (kept.includes(shelf)) return use(shelf);
-  const newest = kept[kept.length - 1];
-  if (!shelf) return use(newest);
+  if (!shelf) return pageOf(last(kept));
+  if (kept.includes(shelf)) {
+    await leave(kept.slice(0, kept.indexOf(shelf) + 1));
+    return pageOf(shelf);
+  }
+  await leave([last(kept)]);
   const renewed = renew(shelf, given);
   e.waitUntil(renewed);
   const late = new Promise((done) => setTimeout(() => done("late"), PATIENCE));
   const became = await Promise.race([renewed, late]);
-  if (became === "kept") return use(shelf);
-  passing = became === "noRoom";
-  return passing ? given : caches.match(PAGE, { cacheName: kept[0] });
+  return became === "kept" ? pageOf(shelf) : became === "noRoom" ? given : pageOf(last(kept));
 };

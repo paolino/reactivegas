@@ -18,7 +18,7 @@ async (page, server, people, T) => {
     await navigator.serviceWorker.ready;
     const files = async () => {
       const shelves = await caches.keys();
-      return shelves.length === 1 ? (await (await caches.open(shelves[0])).keys()).length : -shelves.length;
+      return shelves.length ? (await (await caches.open(shelves[shelves.length - 1])).keys()).length : 0;
     };
     for (let tries = 0; tries < 100 && (await files()) !== 9; tries++) await new Promise((done) => setTimeout(done, 100));
     return files();
@@ -140,6 +140,26 @@ async (page, server, people, T) => {
   check(inOrder(await saves(bruno, T.lost.title, T.kept.save)) === inOrder(whole), "the copy lost what the server has not");
   await press(bruno, T.kept.cardTitle, T.kept.remove);
   await press(bruno, T.kept.cardTitle, T.kept.leaveIt);
+  // the same when the last reading could not be stored: the copy has a part of
+  // what is missing, and that is said of it
+  await server.stop();
+  server.back("whole");
+  await server.start();
+  await again(bruno);
+  await deposit("3");
+  await bruno.p.addInitScript(() => {
+    if (sessionStorage.getItem("full")) IDBObjectStore.prototype.put = function () { this.transaction.abort(); };
+  });
+  await bruno.p.evaluate(() => sessionStorage.setItem("full", "yes"));
+  await again(bruno);
+  await card(bruno, T.account.title).getByText(T.amount(4000)).first().waitFor();
+  await bruno.p.evaluate(() => sessionStorage.removeItem("full"));
+  await server.stop();
+  await server.another(given);
+  await again(bruno);
+  await missing.getByText(T.kept.hasSome).waitFor();
+  check((await missing.getByText(T.kept.hasMissing).count()) === 0, "a copy that has a part is said to have all");
+  check(inOrder(await saves(bruno, T.lost.title, T.kept.save)) === inOrder(whole), "the part that is here cannot be saved");
   await press(bruno, T.lost.title, T.lost.goOn);
   await said(bruno, T.lost.wentOn);
 
@@ -173,6 +193,8 @@ async (page, server, people, T) => {
 
   // Whom the server lets in no more has the group they had read
   await again(anna);
+  // the server has not what they had recorded last
+  await press(anna, T.lost.title, T.lost.goOn);
   const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
   await row.locator("summary").click();
   await row.getByRole("button", { name: T.members.remove, exact: true }).click();

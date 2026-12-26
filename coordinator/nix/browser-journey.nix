@@ -129,7 +129,7 @@ let
             const text = fs.readFileSync(web + "/" + file);
             const type = { js: "text/javascript", css: "text/css", html: "text/html", wasm: "application/wasm" }[file.split(".").pop()] ?? "text/plain";
             answer.writeHead(200, { "content-type": type, "cache-control": "no-cache" })
-              .end(file === "index.html" ? text.toString().replace(/(name="release" content=")[^"]*/, "$1" + release) : text);
+              .end(file === "index.html" ? text.toString().replaceAll(/name="release" content="([^"]*)/.exec(text)[1], release) : text);
           }).listen(port, "127.0.0.1", () => done(() => new Promise((gone) => {
             other.close(gone);
             other.closeAllConnections();

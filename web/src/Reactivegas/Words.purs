@@ -603,6 +603,7 @@ type Words =
       , held :: String -> String
       , notYet :: String
       , hasMissing :: String
+      , hasSome :: String
       , lastOne :: String
       , removeAnyway :: String
       , leaveIt :: String

@@ -46,7 +46,8 @@ const next = () => {
 };
 
 const start = () => {
-  const mine = new Worker("rules.js");
+  // the rules of this page's release: see static/sw.js
+  const mine = new Worker("rules.js?release=" + document.querySelector("meta[name=release]").content);
   // what one thrown away still says is not listened to
   mine.onmessage = ({ data }) => {
     if (mine !== worker) return;

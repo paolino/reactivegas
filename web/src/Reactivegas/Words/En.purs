@@ -569,6 +569,7 @@ en =
       , held: \day -> "This browser still has the whole group, as it read it on " <> day <> ". The admins can start it again from there."
       , notYet: "The server has not answered yet"
       , hasMissing: "This browser still has the group with the actions that are missing: save it to a file before you go on, because its copy then follows the server."
+      , hasSome: "This browser has the group with some of the actions that are missing, not the latest: save it to a file before you go on, because its copy then follows the server."
       , lastOne: "This may be the last copy there is. Save it to a file first."
       , removeAnyway: "Remove it anyway"
       , leaveIt: "Leave it here"
