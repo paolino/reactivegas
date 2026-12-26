@@ -752,8 +752,9 @@ Qualunque cosa un responsabile faccia nel gruppo nel frattempo la annulla.
 Scegli un tempo di silenzio molto più lungo di quello di attesa, perché la persona
 proposta deve contare ancora quando l'attesa finisce. Con 30 giorni di silenzio e
 3 di attesa, i membri hanno 26 giorni e 23 ore per approvare un'elezione. La pagina
-e `group create` o `group change-rules` dicono questo tempo per i periodi che
-scegli, e avvertono quando non ne resta niente.
+dice questo tempo per i periodi che scegli. `group create` lo dice a gruppo
+creato, e `group change-rules` quando le nuove regole sono in vigore, come subito
+succede a un responsabile unico. Tutti avvertono quando non ne resta niente.
 
 ## Le tue chiavi
 

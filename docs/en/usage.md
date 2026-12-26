@@ -738,8 +738,9 @@ group.
 Choose a silence time well longer than the waiting time, because whoever is
 proposed must still be counting when the wait ends. With 30 days of silence and 3
 of waiting, the members have 26 days and 23 hours to approve an election. The page
-and `group create` or `group change-rules` say that time for the periods you
-choose, and warn when nothing is left of it.
+says that time for the periods you choose. `group create` says it once the group
+is made, and `group change-rules` once the new rules are in force, as they are at
+once for an only admin. All of them warn when nothing is left of it.
 
 ## Your keys
 
