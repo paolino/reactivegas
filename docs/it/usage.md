@@ -421,7 +421,8 @@ $ reactivegas --home bruno money deposit anna 30
 
 Un acquisto è da un solo produttore, e quel produttore deve essere
 nell'elenco del gruppo. L'elenco lo decidono tutti i membri, responsabili o no,
-con un voto a testa: più della metà dei membri attivi. Anna propone il mulino, e
+con un voto a testa: più della metà dei membri attivi; la votazione finisce
+senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
 questo vale come il suo sì; con quello di Bruno sono due su tre:
 
 ```console

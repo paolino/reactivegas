@@ -413,7 +413,8 @@ $ reactivegas --home bruno money deposit anna 30
 
 A purchase is from one producer, and that producer has to be on the group's
 list. All the members decide the list, admins or not, each with one vote: more
-than half of the members who are active. Anna proposes the mill, which counts
+than half of the members who are active; the vote ends without change once half
+of them say no. Anna proposes the mill, which counts
 as her yes, and Bruno's makes two of three:
 
 ```console
