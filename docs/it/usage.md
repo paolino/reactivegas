@@ -136,7 +136,9 @@ barra mostra su ogni parte quante cose aspettano lì:
 
 La pagina si aggiorna da sola: guarda ogni venti secondi finché la tieni in vista, e
 quando ci torni. Aspetta mentre la stai toccando, così nulla si sposta sotto il
-dito, e avvisa se il server non risponde. Dove non può ancora mostrare il gruppo,
+dito, e avvisa se il server non risponde. Quell'avviso, **un momento…** e quello che
+viene detto di un link copiato o mandato hanno un posto loro in cima, così nulla si
+sposta quando compaiono o spariscono. Dove non può ancora mostrare il gruppo,
 per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
 
 I membri compaiono con le prime lettere del loro identificativo. Premi la riga di un

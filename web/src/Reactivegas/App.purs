@@ -77,6 +77,7 @@ app = H.mkComponent
       , leaving: Nothing
       , electionTime: Nothing
       , said: Nothing
+      , noted: Nothing
       , founding: Nothing
       , copied: Nothing
       , busy: false
@@ -96,7 +97,7 @@ app = H.mkComponent
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
 handleAction action = do
   -- the answer to the last button goes when the next one is pressed
-  when (pressed action) $ H.modify_ _ { trouble = Nothing, said = Nothing, shown = Nothing }
+  when (pressed action) $ H.modify_ _ { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing }
   act action *> matchCaption *> meetInviter
   where
   pressed = case _ of
@@ -472,9 +473,9 @@ createGroup = do
 
 render :: forall m. State -> Html m
 render st = HH.main (if paged then [ cls "barred" ] else []) $
-  [ HH.header_
+  [ news st
+  , HH.header_
       [ if paged then HH.h1 [ cls "group-name" ] [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] else HH.h1_ [ HH.text "Reactivegas" ]
-      , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ] else HH.text ""
       , if paged then balance else language st
       ]
   , HH.div [ cls "answers" ]
@@ -493,8 +494,7 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
             ]
         ]
       else
-        [ slot (if st.unanswered && isJust st.group then [ note w.problem.unanswered ] else [])
-        , slot (twiceNote st)
+        [ slot (twiceNote st)
         , slot case st.group of
             Nothing -> entrance st
             Just g -> groupView st g
@@ -514,6 +514,23 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   -- and who opened the request of somebody else is not invited by it
   asker = askerCard st { members: [], admin: false }
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
+
+-- | What comes by itself, or a moment after a press: it has a place of its own,
+-- | which is there also when empty, so that nothing moves as it comes and goes.
+news :: forall m. State -> Html m
+news st = HH.div [ cls (if stays then "news stays" else "news") ]
+  [ if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ]
+    else case st.noted of
+      Just n -> said (if n.refused then "alert" else "status") (if n.refused then "trouble" else "said") (n.what w)
+      Nothing
+        | st.unanswered && isJust st.group -> said "status" "note" w.problem.unanswered
+        | otherwise -> HH.text ""
+  ]
+  where
+  w = st.words
+  -- what answers a press stays in view where the person has scrolled to
+  stays = isJust st.noted && not st.busy
+  said role kind text = HH.p [ cls kind, HP.attr (HH.AttrName "role") role ] [ HH.text text ]
 
 -- | Who is a member of the group in view under two identifiers is told, with
 -- | what a removal does.
@@ -669,9 +686,10 @@ groupsCard st = card w.groups.title
   else (map elsewhereRow elsewhere <> _) $ map
     ( \e -> row
         [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
-        , HH.span [ cls "note" ] [ HH.text (maybe "" standing (Object.lookup e.identity st.standings)) ]
         , if isJust st.loaded && st.group == Just e.group then HH.span [ cls "note" ] [ HH.text w.groups.here ]
           else button st (OpenGroup e.group) w.entrance.open
+        -- told by the server a moment later: it has its line already
+        , HH.span [ cls "note standing" ] [ HH.text (maybe "" standing (Object.lookup e.identity st.standings)) ]
         ]
     )
     mine
@@ -695,7 +713,9 @@ groupsCard st = card w.groups.title
 -- | Whom to be introduced by: one of the other groups one is in.
 introduceField :: forall m. State -> String -> Array (Html m)
 introduceField st asked =
-  if Array.null others then []
+  -- there as soon as there is another group here, though which of them one is a
+  -- member of is told a moment later: coming then, it moved what stands below
+  if Array.null kept then []
   else
     [ HH.label_
         [ HH.span_ [ HH.text w.groups.introduceBy ]
@@ -714,9 +734,10 @@ introduceField st asked =
     ]
   where
   w = st.words
+  kept = Array.filter (\e -> e.group /= asked) (Home.here st.server st.home)
   others = Array.nubBy (comparing _.group) $ Array.filter
-    (\e -> e.group /= asked && Object.lookup e.identity st.standings == Just Member)
-    (Home.here st.server st.home)
+    (\e -> Object.lookup e.identity st.standings == Just Member)
+    kept
 
 -- | The email that asks for a new group. It goes from the person's own mail
 -- | program: the server never sees it.

@@ -20,7 +20,7 @@ import Control.Alt ((<|>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_)
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..), fst, snd)
@@ -154,13 +154,18 @@ yourIdentity st = card w.identity.title
   , if kept then HH.text "" else note w.identity.onlyHere
   , folded w.identity.about
       ( [ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ] )
-  , note w.identity.choose
+  -- the words the page suggests take the place of this, which is as large as
+  -- they need: above the buttons that lock with them, which do not move
+  , HH.div [ cls "either" ]
+      [ HH.div [ cls (if isJust suggested then "away" else "") ] [ note w.identity.choose ]
+      , HH.div [ cls (if isJust suggested then "" else "away") ]
+          [ note w.identity.writeDown
+          -- the place of the words, which are on the page only when there are any
+          , HH.div [ cls "words" ] (maybe [] (\six -> [ HH.code_ [ HH.text six ] ]) suggested)
+          ]
+      ]
   , password st "identity-password" w.identity.password
   , password st "identity-again" w.identity.again
-  , case Object.lookup "suggested" st.inputs of
-      Just six | Just six == Object.lookup "identity-password" st.inputs ->
-        HH.div_ [ note w.identity.writeDown, HH.code_ [ HH.text six ] ]
-      _ -> HH.text ""
   , row [ button st SuggestPassword w.identity.suggest, strong st SaveFile w.identity.saveFile ]
   , field st "identity-name" w.identity.copyName
   , row $
@@ -175,6 +180,9 @@ yourIdentity st = card w.identity.title
   where
   w = st.words
   there = st.copied == Just true
+  suggested = case Object.lookup "suggested" st.inputs of
+    Just six | Just six == Object.lookup "identity-password" st.inputs -> Just six
+    _ -> Nothing
   kept = Array.all elsewhere st.home.secrets
   -- a copy since deleted, here or in another browser, holds nothing
   elsewhere secret =

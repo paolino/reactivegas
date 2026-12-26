@@ -131,20 +131,21 @@ export const setLanguage = (code) => () => {
 
 
 export const letAnswersGo = () => {
-  let from = scrollY;
-  const pin = () => {
-    for (const answers of document.querySelectorAll(".answers")) answers.classList.remove("passed");
-    // read now: a scroll made just before the answer is reported after it
-    from = scrollY;
-  };
+  // each where it was last written in: what changes in one brings back no other
+  const from = new WeakMap();
+  const boxes = () => document.querySelectorAll(".answers, .news");
   new MutationObserver((changes) => {
-    const answered = changes.some(({ target }) =>
-      (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest(".answers"));
-    if (answered) pin();
+    for (const { target } of changes) {
+      const box = (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest(".answers, .news");
+      if (!box) continue;
+      box.classList.remove("passed");
+      // read now: a scroll made just before the answer is reported after it
+      from.set(box, scrollY);
+    }
   }).observe(document.body, { childList: true, characterData: true, subtree: true });
   addEventListener("scroll", () => {
-    if (Math.abs(scrollY - from) > 80)
-      for (const answers of document.querySelectorAll(".answers")) answers.classList.add("passed");
+    for (const box of boxes())
+      if (Math.abs(scrollY - (from.get(box) ?? 0)) > 80) box.classList.add("passed");
   }, { passive: true });
 };
 

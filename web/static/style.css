@@ -14,14 +14,14 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+main { max-width: 34rem; margin: 0 auto; padding: 0 1rem 1rem; }
 /* the bar stands over the end of the page: what is under it can be reached */
 main.barred { padding-bottom: calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom)); }
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .6rem; }
 header select { width: auto; margin-left: auto; }
 header .balance { display: grid; justify-items: end; gap: 0; margin-left: auto; padding: .25rem .8rem; font-weight: 650; line-height: 1.25; }
 header .balance small { font-weight: 400; color: var(--soft); }
-h1 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.01em; margin: .5rem 0; overflow-wrap: anywhere; }
+h1 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 .5rem; overflow-wrap: anywhere; }
 h2 { font-size: 1.15rem; line-height: 1.3; margin: 0 0 .5rem; overflow-wrap: anywhere; }
 p { margin: .35rem 0; overflow-wrap: anywhere; }
 section { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem; margin: 0 0 .85rem; }
@@ -68,6 +68,19 @@ summary .who { font-weight: 600; overflow-wrap: anywhere; }
 summary .note { grid-column: 1 / -1; }
 .proposal { border-top: 1px solid var(--line); padding: .5rem 0; }
 .group-name { font-size: 1.3rem; margin: 0 0 .6rem; }
+/* two small lines that are always there, for what comes by itself */
+.news { display: flex; align-items: center; justify-content: flex-end; height: 2rem; }
+.news > * { margin: 0; font-size: .8rem; line-height: 1rem; }
+.news > p { flex: 1; }
+.news > .said, .news > .trouble { padding: 0 .5rem; }
+.news.stays { position: sticky; top: 0; z-index: 3; background: var(--ground); }
+.news.stays.passed { position: static; }
+/* one of two things in one place, as large as the larger */
+.either { display: grid; }
+.either > div { grid-area: 1 / 1; }
+.either > .away { visibility: hidden; }
+.either .words { min-height: calc(2.55rem + 1rem); }
+.row > .standing { flex-basis: 100%; min-height: 1.5em; margin: -.3rem 0 0; }
 /* a request is long and nobody reads it: it is copied with the button under it */
 code.request { max-height: 6rem; overflow-y: auto; }
 /* what moved the money, and the purchases that are over: one block a line */

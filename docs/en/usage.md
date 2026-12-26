@@ -130,7 +130,9 @@ on each part how many things wait there:
 
 The page updates itself: it looks every twenty seconds while you have it in view,
 and when you come back to it. It waits while you are touching the page, so that
-nothing moves under your finger, and says so if the server does not answer. Where
+nothing moves under your finger, and says so if the server does not answer. That
+line, **working…** and what is said of a link copied or sent have their own place
+at the top, so that nothing moves as they come and go. Where
 it cannot show the group yet, such as while you wait to be added, **Read again**
 looks at once.
 
