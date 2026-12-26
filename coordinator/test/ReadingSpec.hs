@@ -48,14 +48,18 @@ import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8)
 import KelGroups.App (AppRules (..))
 import KelGroups.Group (Action (locking), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor, chainActions)
-import KelGroups.Kel (MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
 import KelGroups.Kel.Codec (encodeSignedEvent)
 import KelGroups.Reading (Fresh, Program (..), Reading (..), checkTag, write)
 import KelGroups.Replay (lineOf)
 import KelGroups.Said (Answer (Last), Said (saidText), say)
 import KelGroups.ServerKey (ServerSigner, signerFrom, signerKey)
 import KelGroups.Vote.Types (Ballot (..))
-import Keri.Kel (SignedEvent)
+import Keri.Event qualified as Keri
+import Keri.Event (InceptionData (InceptionData, anchors))
+import Keri.Event.Inception (InceptionConfig (..), mkInception)
+import Keri.Event.Serialize (serializeEvent)
+import Keri.Kel (SignedEvent (..))
 import Reactivegas.Buying (Buying)
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Changes
@@ -65,6 +69,7 @@ import Reactivegas.Money
 import Reactivegas.Move qualified as Move
 import Reactivegas.Page (answer)
 import Reactivegas.Reading
+import Reactivegas.Request (Request (..), newcomer, writeRequest)
 import Reactivegas.ServerWord
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuyingEvent)
@@ -169,6 +174,52 @@ spec = describe "a group read by its members" $ do
             file <- LB.readFile "test/older/group.json"
             let sentence = "This group was made by an older version, which this one does not read."
             told file `shouldBe` (sentence, "groupOfBefore", sentence)
+
+    -- A newer program made it: it may be right, and is never told as false
+    describe "a kind of key this program does not know" $ do
+        let sentence = "This history holds a kind of key this program does not know, so it cannot say whether it is right; a newer version may."
+            asks question = case decode (answer (encode (object question))) of
+                Just (Object o) -> (KeyMap.lookup "error" o, KeyMap.lookup "detail" o)
+                other -> error (show other)
+            told file =
+                ( either id (const "taken") (Move.checked 100000 file)
+                , asks ["ask" .= ("copy" :: Text), "copy" .= decodeUtf8 (LB.toStrict file), "holds" .= ("" :: Text), "now" .= (100000 :: Integer)]
+                )
+            newer = (Just (String "newerKind"), Just (String sentence))
+            wireOf = fromJust . decode . encodingToLazyByteString . encodeSignedEvent :: SignedEvent -> Value
+
+        it "is made by a newer program, as kelgroups says of it" $
+            either Just (const Nothing) (replayKel ofANewerKind []) `shouldBe` Just NewerKind
+
+        -- The journeys give the page and the terminal these, as a newer
+        -- program's
+        it "is written where the journeys take it from" $ do
+            LB.readFile "test/newer/history.json" `shouldReturn` encode [wireOf ofANewerKind]
+            readFile "test/newer/request.txt" `shouldReturn` T.unpack (writeRequest (Request (idOf anna) ofANewerKind Nothing))
+
+        it "is told as that in the history of somebody in a file" $ do
+            let file = encode (object ["copy" .= ("kelgroups 1" :: Text), "group" .= idOf anna, "kels" .= [[wireOf ofANewerKind]]])
+            told file `shouldBe` (sentence, newer)
+
+        it "is told as that where an action names a server key written a newer way" $ do
+            let three = with [carla] together
+                honest = right (anchorOf' anna (Add (idOf carla)) three)
+                old = kels three Map.! idOf anna
+                later = fromJust (interaction (seedsOf anna) (byANewerKind honest) old)
+                events = map wireOf (kelEvents old <> [later])
+                file = encode (object ["copy" .= ("kelgroups 1" :: Text), "group" .= idOf anna, "kels" .= [events]])
+            told file `shouldBe` (sentence, newer)
+            asks ["ask" .= ("written" :: Text), "group" .= idOf anna, "history" .= events] `shouldBe` newer
+
+        it "is told as that in a history that is shown" $
+            asks ["ask" .= ("written" :: Text), "group" .= idOf anna, "history" .= [wireOf ofANewerKind]]
+                `shouldBe` newer
+
+        it "is told as that in a request to join, not as a damaged one" $ do
+            let asked = Request (idOf anna) ofANewerKind Nothing
+            newcomer (idOf anna) asked `shouldBe` Left sentence
+            asks ["ask" .= ("asked" :: Text), "group" .= idOf anna, "request" .= writeRequest asked]
+                `shouldBe` newer
 
     it "makes no copies again for a change of key whose check it kept" $ do
         let three = with [carla] together
@@ -464,6 +515,37 @@ spoiltFor who = inside "key" (inside "copies" each)
     spoil = \case
         Object o | KeyMap.lookup "for" o == Just (String who) -> Object (KeyMap.insert "copy" (String (T.replicate 1558 "A")) o)
         v -> v
+
+{- | The first event of somebody whose next key is promised in a way of a
+newer program: all that this program can check of it holds.
+-}
+ofANewerKind :: SignedEvent
+ofANewerKind =
+    SignedEvent{event = first', signatures = [(0, signWith current (serializeEvent first'))]}
+  where
+    secrets = [fromJust (secretFromBytes (B.replicate 32 9))]
+    current = fromJust (listToMaybe (keysFor secrets "aa"))
+    anchored = case event <$> identityFor Found Nothing secrets "aa" of
+        Just (Keri.Inception InceptionData{anchors}) -> anchors
+        _ -> error "no first event"
+    first' =
+        mkInception
+            InceptionConfig
+                { icKeys = [publicKeyText current]
+                , icSigningThreshold = 1
+                , icNextKeys = ["E" <> T.replicate 43 "A"]
+                , icNextThreshold = 1
+                , icConfig = []
+                , icAnchors = anchored
+                }
+
+-- | An action that names a server's key as a newer program writes one.
+byANewerKind :: Value -> Value
+byANewerKind = \case
+    Object o
+        | Just (Object payload) <- KeyMap.lookup "payload" o ->
+            Object (KeyMap.insert "payload" (Object (KeyMap.insert "server" (String ("1AAB" <> T.replicate 44 "A")) payload)) o)
+    v -> error ("no payload in " <> show v)
 
 -- | The same change of key, said to be made by the recipe after this one.
 byANewerRecipe :: Value -> Value

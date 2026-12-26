@@ -39,6 +39,7 @@ whyNot = \case
     CopyRefused why
         | Whole.older why -> sentenceFor (ownName GroupOfBefore) ""
         | Whole.newer why -> sentenceFor (ownName NewerRecipe) ""
+        | Whole.newerKind why -> sentenceFor "newerKind" ""
     CopyRefused why -> case why of
         StillServed -> "This group is on this server already."
         BadHistory _ -> broken "the history of a member was changed"

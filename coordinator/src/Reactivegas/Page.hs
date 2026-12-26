@@ -136,7 +136,7 @@ import KelGroups.Group (
     viewOf,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (TooOld), Unwritten (..))
@@ -319,7 +319,7 @@ parse = withObject "question" $ \o -> do
                 kel <- history events
                 first' <- maybe (Left (Trouble (ownName HistoryNotBelievable) "an empty history")) Right (listToMaybe (kelEvents kel))
                 let asked = Request group first' Nothing
-                _ <- named DamagedRequest (newcomer group asked)
+                _ <- newcomerOf group asked
                 pure $
                     object
                         [ "request" .= writeRequest asked
@@ -335,7 +335,7 @@ parse = withObject "question" $ \o -> do
                     Trouble "madeForAnotherGroup" "This request is to join another group."
                 unless (fits asked) . Left $
                     Trouble "requestTooLarge" "This request has more keys than a server takes."
-                who <- named DamagedRequest (newcomer group asked)
+                who <- newcomerOf group asked
                 pure $
                     object
                         [ "identity" .= who
@@ -515,6 +515,11 @@ parse = withObject "question" $ \o -> do
     wrongPassword =
         Left (Trouble (ownName WrongPassword) "This does not open: the password is another one, or the content is damaged.")
     named own = first (Trouble (ownName own))
+    -- Who has a newer kind of key sent a request that is not damaged
+    newcomerOf group asked = first refusedAs (newcomer group asked)
+    refusedAs said
+        | said == sentenceFor "newerKind" "" = newerKindTrouble
+        | otherwise = Trouble (ownName DamagedRequest) said
     refused own = Trouble (ownName own) (sentenceFor (ownName own) "")
     moved = Trouble (ownName GroupNotBelievable) "the server says that the group has moved where its admins did not vote"
     -- The names the group server gives the same refusals
@@ -524,6 +529,7 @@ parse = withObject "question" $ \o -> do
         Whole.Broken why
             | Whole.older why -> refused GroupOfBefore
             | Whole.newer why -> refused Sentences.NewerRecipe
+            | Whole.newerKind why -> because "newerKind"
         Whole.Broken why -> because $ case why of
             StillServed -> "stillServed"
             BadHistory _ -> "badHistory"
@@ -580,11 +586,20 @@ bytes :: Text -> Parser B.ByteString
 bytes = either (const (fail "not random")) pure . convertFromBase Base16 . encodeUtf8
 
 history :: [Value] -> Either Trouble MemberKel
-history values = first (Trouble (ownName HistoryNotBelievable) . T.pack) $ do
-    events <- traverse decodeSignedEvent values
+history values = do
+    events <- first notBelieved (traverse decodeSignedEvent values)
     case events of
-        [] -> Left "an empty history"
-        e : es -> first show (replayKel e es)
+        [] -> Left (notBelieved "an empty history")
+        e : es -> first refusedAs (replayKel e es)
+  where
+    notBelieved = Trouble (ownName HistoryNotBelievable) . T.pack
+    -- What a newer program wrote is not said to be wrong
+    refusedAs = \case
+        NewerKind -> newerKindTrouble
+        other -> notBelieved (show other)
+
+newerKindTrouble :: Trouble
+newerKindTrouble = Trouble "newerKind" (sentenceFor "newerKind" "")
 
 -- | The history of one member: somebody else's is refused.
 historyOf :: Text -> [Value] -> Either Trouble MemberKel

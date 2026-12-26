@@ -55,7 +55,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import KelGroups.Address (Address, addressText)
 import KelGroups.Group (Group (place))
-import KelGroups.Kel (MemberKel, kelEvents, kelPrefix, replayKel)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Reader)
@@ -80,6 +80,7 @@ import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Reading (Seen (latest), seeGroup, unreadable)
 import Reactivegas.Reading qualified as Reading
+import Reactivegas.Sentences (sentenceFor)
 import Reactivegas.ServerWord (Signed (..))
 
 data Server = Server
@@ -233,7 +234,10 @@ historyAt Session{server, token} path prefix = do
         events <- believe (eitherDecode body >>= traverse decodeSignedEvent)
         kel <- case events of
             [] -> believe (Left "an empty history")
-            e : es -> believe (first show (replayKel e es))
+            e : es -> case replayKel e es of
+                -- What a newer program wrote is not said to be wrong
+                Left NewerKind -> Left (CannotRead (sentenceFor "newerKind" ""))
+                replayed -> believe (first show replayed)
         if kelPrefix kel == prefix
             then Right kel
             else believe (Left "the history of somebody else")

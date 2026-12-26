@@ -40,7 +40,7 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
-import KelGroups.Kel (MemberKel, currentKeys, kelHome, kelIntroduction, kelPrefix, replayKel)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, currentKeys, kelHome, kelIntroduction, kelPrefix, replayKel)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import Keri.Cesr.Decode qualified as Cesr
 import Keri.Cesr.DerivationCode (DerivationCode (Blake2bDigest))
@@ -50,6 +50,7 @@ import Keri.Crypto.Digest (computeSaid)
 import Keri.Event (Event (..), InceptionData (..))
 import Keri.Kel (SignedEvent (..))
 import Reactivegas.Identity (Purpose (Join), Secret, Seed, identityFor, signText, signedText)
+import Reactivegas.Sentences (sentenceFor)
 
 -- | What one identity says to show that another is the same person's.
 data Introduction = Introduction
@@ -206,10 +207,14 @@ hosted :: Text -> Request -> Either Text MemberKel
 hosted group asked@Request{requestGroup, requestEvent} = do
     unless (fits asked) $
         Left "This request has more keys than a server takes. Ask the person to ask again with one key."
-    kel <- first (const "The request is damaged.") (replayKel requestEvent [])
+    kel <- first damaged (replayKel requestEvent [])
     unless (requestGroup == group && kelHome kel == group) $
         Left "This request is to join another group."
     pure kel
+  where
+    damaged = \case
+        NewerKind -> sentenceFor "newerKind" ""
+        _ -> "The request is damaged."
 
 {- | Whether the request's introduction shows that who asks is the one with
 this history, given the members of the group the introduction comes from.

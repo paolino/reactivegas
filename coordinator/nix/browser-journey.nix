@@ -35,6 +35,7 @@
   elsewhere,
   gone,
   older,
+  newer,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -73,6 +74,9 @@ let
     const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
     const gone = eval(fs.readFileSync("${gone}", "utf8"));
     const older = eval(fs.readFileSync("${older}", "utf8"));
+    const newer = eval(fs.readFileSync("${newer}", "utf8"));
+    const newerHistory = fs.readFileSync("${../test/newer/history.json}", "utf8");
+    const newerRequest = fs.readFileSync("${../test/newer/request.txt}", "utf8");
     const olderMade = JSON.parse(fs.readFileSync("${../test/older/identities.json}", "utf8"));
     const olderFile = fs.readFileSync("${../test/older/group.json}");
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
@@ -258,13 +262,14 @@ let
             elsewhere: async () => elsewhere(await at(open), people, words),
             gone: async () => gone(await at(open), await serving("gone-" + code), people, words),
             older: async () => older(await at(open), people, words, olderMade, olderFile),
+            newer: async () => newer(await at(open), people, words, newerHistory, newerRequest),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "locked", "asking", "older",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

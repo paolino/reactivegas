@@ -1536,6 +1536,33 @@ main = hspec $
             err `shouldSatisfy` ("The server does not take the key kept here" `isInfixOf`)
             err `shouldSatisfy` (not . ("it was replaced" `isInfixOf`))
 
+        it "says of a history with a newer kind of key that it cannot be judged, not that it is false" $
+            withServer $ \w -> do
+                member w "anna"
+                _ <- create w "anna"
+                newer <- LB.readFile "test/newer/history.json"
+                let shown req
+                        | "/kel/" `isInfixOf` B.unpack (rawPathInfo req) = Just (status200, newer)
+                        | otherwise = Nothing
+                meddling w shown $ \there -> movedTo w "anna" (address there) $ do
+                    (code, _, err) <- command there "anna" ["group", "show"]
+                    code `shouldBe` ExitFailure 1
+                    err `shouldSatisfy` (newerKindSentence `isInfixOf`)
+
+        it "keeps an identity a server refuses for a kind of key it does not know" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            group <- groupOf w "anna"
+            let refusing req
+                    | requestMethod req == "POST" && rawPathInfo req == "/kel" =
+                        Just (mkStatus 422 "Unprocessable Entity", "{\"error\":\"newerKind\",\"detail\":\"\"}")
+                    | otherwise = Nothing
+            meddling w refusing $ \there -> do
+                (code, _, err) <- command there "bruno" ["join", "--server", address there, "--group", group]
+                code `shouldBe` ExitFailure 1
+                err `shouldSatisfy` (newerKindSentence `isInfixOf`)
+                listed <- output there "bruno" ["group", "list"]
+                listed `shouldSatisfy` (take 10 group `isInfixOf`)
+
         it "stops a lost device when its key is replaced" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             createDirectory (folderOf w </> "lost")
@@ -2886,6 +2913,22 @@ olderHome w who first group identity asked founding unsent = do
             , "group" .= (Nothing :: Maybe String)
             , "names" .= object []
             ]
+
+newerKindSentence :: String
+newerKindSentence = "This history holds a kind of key this program does not know, so it cannot say whether it is right; a newer version may."
+
+-- | The same server, through somebody who answers some requests in its place.
+meddling :: World -> (Request -> Maybe (Status, ByteString)) -> (World -> IO a) -> IO a
+meddling w instead use = do
+    manager <- Http.newManager Http.defaultManagerSettings
+    let app req respond = case instead req of
+            Just (status, body) -> respond (responseLBS status [] body)
+            Nothing -> do
+                sent <- strictRequestBody req
+                r <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+                answered <- Http.httpLbs r{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
+                respond (responseLBS (Http.responseStatus answered) [] (Http.responseBody answered))
+    standing (spare w) app $ \there -> use w{address = there}
 
 -- | What is said of an identity the server has no history of.
 noTrace :: String

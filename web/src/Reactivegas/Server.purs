@@ -317,14 +317,17 @@ rebuilt secrets entry now { read: given, head, movedTo, histories, checked } { s
     pure { loaded: { group: entry.group, head, histories, checked: found.checked, view, read: given, copied: false, holding: Nought, own: false }, recorded }
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
-fromCopy :: Array String -> Entry -> Aff (Maybe Loaded)
+-- | A copy that only a newer program can judge is told as that.
+fromCopy :: Array String -> Entry -> Aff (Either Trouble (Maybe Loaded))
 fromCopy secrets entry = Kept.kept entry.group >>= case _ of
-  Nothing -> pure Nothing
+  Nothing -> pure (Right Nothing)
   Just copy -> do
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
     answer <- rebuilt secrets entry now copy { signed: "", before: [], said, saidBefore: Nothing }
-    pure (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
+    pure case answer of
+      Left t | t.error == "newerKind" -> Left t
+      _ -> Right (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
