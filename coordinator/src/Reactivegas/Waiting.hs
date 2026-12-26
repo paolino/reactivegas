@@ -42,7 +42,9 @@ data Lacking = Lacking
     , toVote :: [Text]
     -- ^ The admins who count and have not voted
     , uncounted :: [Text]
-    -- ^ The admins who are silent: their ballots are not read
+    -- ^ The silent admins who have not voted: the number needed leaves them out
+    , silentCounted :: [Text]
+    -- ^ The silent admins who have voted, and go on counting
     , shortfall :: Maybe Shortfall
     -- ^ Why the admins who count and have not voted are not enough
     }
@@ -52,40 +54,44 @@ data Lacking = Lacking
 data Shortfall
     = -- | It cannot pass unless one of these changes their no
       NoHolds [Text]
-    | -- | These are silent, and can still come back and say yes
+    | -- | These are silent and have not voted, and can still come back and say yes
       SilentCanReturn [Text]
     deriving stock (Eq, Show)
 
 lacking :: Group -> Question -> Lacking
 lacking g = lackingIn (thresholdOf (threshold (config g))) (viewOf g)
 
-{- | The same, of a question under this rule, among these members. A yes is
-counted as the verdict counts it: unless whoever gave it is a silent admin.
+{- | The same, of a question under this rule, among these members. Ballots are
+counted as the verdict counts them: every one that was cast, and the number
+needed is that of the admins who are not silent or have voted.
 -}
 lackingIn :: Threshold -> GroupView -> Question -> Lacking
 lackingIn rule view Question{questionAssents, questionDissents} =
     Lacking
         { missing
         , toVote
-        , uncounted = silent
+        , uncounted
+        , silentCounted
         , shortfall =
             if maybe False (> size toVote) missing
-                then Just (if best < needed (counting <> mayReturn) then NoHolds noes else SilentCanReturn mayReturn)
+                then Just (if best < needed (counted <> uncounted) then NoHolds noes else SilentCanReturn uncounted)
                 else Nothing
         }
   where
-    counting = admins view
+    present = admins view
     silent = silentAdmins view
-    toVote = filter (`notElem` (questionAssents <> questionDissents)) counting
-    yes = size (filter (`notElem` silent) questionAssents)
-    missing = if null counting then Nothing else Just (max 0 (needed counting - yes))
-    -- The most that can be had while nobody changes a no: every silent admin
-    -- who has not said one comes back and says yes, and so does whoever has not
-    -- voted. One who said no may as well stay away: coming back they would only
-    -- raise what is needed
-    mayReturn = filter (`notElem` questionDissents) silent
-    best = yes + size toVote + size mayReturn
-    noes = filter (`elem` (counting <> silent)) questionDissents
+    voted = (`elem` (questionAssents <> questionDissents))
+    silentCounted = filter voted silent
+    uncounted = filter (not . voted) silent
+    counted = present <> silentCounted
+    toVote = filter (not . voted) present
+    yes = size questionAssents
+    -- while every admin is silent nothing is decided, whatever was cast
+    missing = if null present then Nothing else Just (max 0 (needed counted - yes))
+    -- the most that can be had while nobody changes a no: whoever has not
+    -- voted says yes, the silent ones too
+    best = yes + size toVote + size uncounted
+    noes = filter (`elem` (present <> silent)) questionDissents
     needed franchise = fromIntegral (rule (fromIntegral (length franchise)))
     size = fromIntegral . length
 

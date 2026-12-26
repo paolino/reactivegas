@@ -35,6 +35,7 @@ import Data.Aeson (Value (Object))
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
+import Data.Either (fromLeft)
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
@@ -77,6 +78,11 @@ spec = describe "a group read by its members" $ do
         fmap (balance (idOf bruno) . accounts) (moneyOf anna w) `shouldBe` Right 400
         fmap commonFund (moneyOf anna w) `shouldBe` Right 100
 
+    it "meets a group made with an earlier trial version with one sentence" $ do
+        let old = Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
+        fromLeft "read" (sees anna (put anna (Genesis old) nobody))
+            `shouldBe` "This group was made with an earlier trial version, and has to be started again."
+
     it "does not sign what the rules of the money refuse" $
         anchorOf anna (Withdraw (idOf bruno) 1) together `shouldSatisfy` either (T.isInfixOf "Refused") (const False)
 
@@ -109,7 +115,7 @@ spec = describe "a group read by its members" $ do
 
     it "leaves the members the silence less the wait and five minutes to approve an election" $
         for_ [(659, 360), (660, 360), (661, 360), (720, 360), (360, 360), (1209600, 259200)] $ \(silence, wait) -> do
-            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = 1}
+            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = moneyVersion}
                 three = put anna (Add (idOf carla)) (with [carla] (togetherWith settings))
                 proposed = put bruno (Propose (Elect (idOf bruno))) (later (silence + 1) three)
                 -- Carla approves this long after Bruno, who is proposed, last signed
@@ -197,7 +203,7 @@ right :: (Show e) => Either e a -> a
 right = either (error . show) id
 
 together :: World
-together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
+together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = moneyVersion}
 
 togetherWith :: Config -> World
 togetherWith settings =
@@ -283,7 +289,7 @@ forces :: Person -> Value -> World -> World
 forces p = offers p buyingProgram{version = const (Just anything)}
 
 anything :: AppRules Buying
-anything = (fromJust (version buyingProgram 1)){appJudge = \_ _ _ _ s -> Right s}
+anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ s -> Right s}
 
 -- | What is signed for the money with this program, whatever an honest one says.
 offers :: Person -> Program Buying -> Value -> World -> World

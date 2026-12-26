@@ -132,7 +132,10 @@ def integratedCorpusCoversRequired (steps : List IntegratedTraceStep) : Bool :=
         && !(rosterKeys retired.state).contains "dora"
         && retired.state.appFold.collections.isEmpty
         && bal retired.state.appFold.casse "dora" == 0
-        && comuneBal retired.state.appFold == -20
+        -- bob's pledge, given back after bob was removed, is the common fund's:
+        -- it makes up for the box charged for dora
+        && comuneBal retired.state.appFold == 0
+        && bal retired.state.appFold.conti "bob" == 0
   | _ => false
 
 def corpusAllError (steps : List IntegratedTraceStep) : List IntegratedTraceStep :=

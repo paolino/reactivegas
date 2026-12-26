@@ -122,7 +122,7 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/1170d8d51da5486172a0287cef7996b7db41ba23/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/5031e684aece6bfa9637e06f528827443cb0e8b6/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## One action
@@ -198,7 +198,9 @@ signed until the person goes on (see
 reading, or one from a new browser or computer, has nothing to compare with.
 
 A group made by a version from before the money was locked is not read: its
-server file is not opened, and the group has to start again.
+server file is not opened, and the group has to start again. A group made with
+the first version of the money rules, the one tried out before any release, is
+not read either: the program says so, and the group is started again.
 
 ## A purchase
 
@@ -231,7 +233,8 @@ stateDiagram-v2
 
 An admin opens a purchase and is its buyer. Any admin asks for the vote; the
 buyer pays, and can cancel at any point before that, a running vote included;
-after a no, any admin can close it. A cancelled purchase returns its pledges.
+after a no, any admin can close it. A cancelled purchase returns its pledges,
+each to whoever made it, or to the common fund once they are not a member.
 
 A vote moves no money. When it ends it leaves one permission, for that purchase
 and that answer, and a later action spends it. After a no, that action closes the
@@ -253,11 +256,12 @@ after a yes; the page offers it only after a no. A question withdrawn, or asked
 by an admin who then leaves or is removed, is not an answer: an unused earlier
 one stays.
 
-Only admins who are present can vote, and the number of answers needed is the
-group's threshold of the admins present now, never less than one. A vote already
-cast keeps counting when the one who cast it stops being an admin or leaves. The
-votes of a silent admin are not counted until they return, and while every admin
-is silent the question stays open.
+Only admins who are present can vote. A vote already cast keeps counting when
+the one who cast it goes silent, stops being an admin or leaves. The number of
+answers needed is the group's threshold of the admins who count in that vote,
+never less than one: those present, and the silent ones who have voted. A silent
+admin who has not voted is not counted, and while every admin is silent the
+question stays open.
 
 ## When the members or admins change
 
@@ -282,9 +286,15 @@ flowchart TB
 
 A cancelled purchase returns its pledges. After any change the open votes are
 counted again, so one can end without a new vote being cast: with fewer admins
-present, the votes already there can be enough. With none cast it stays open. An
-admin who is silent when they lose the role loses the votes they had cast.
+to count, the votes already there can be enough. With none cast it stays open.
+An admin who is silent when they lose the role loses the votes they had cast.
 Somebody who leaves also has the questions they asked closed as refused.
+
+A pledge of somebody who leaves, in a purchase of somebody else, stays in that
+purchase. If it comes back while they are not a member, the purchase cancelled or
+the pledge refused or lowered, it goes to the common fund, and the money history
+says whose it was. So the accounts of the members, the common fund and what is in
+open purchases always add up to the cash the admins hold.
 
 The common fund can go below zero this way. While it is below zero no pledge is
 made or accepted, no purchase is paid and no money is given back to a member; a
@@ -295,7 +305,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/1170d8d51da5486172a0287cef7996b7db41ba23/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/5031e684aece6bfa9637e06f528827443cb0e8b6/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the
@@ -315,7 +325,7 @@ approves it themselves, since that approval is their last action.
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
-from kelgroups at revision `94ebf4f`, the one the program is built with; a check
+from kelgroups at revision `5031e68`, the one the program is built with; a check
 fails when the two differ. The program's tests replay histories judged by the
 money model and require the same answer at every step. The model also writes one
 history of actions signed although the money rules refuse them, which it records

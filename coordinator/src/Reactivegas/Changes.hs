@@ -30,6 +30,7 @@ import KelGroups.Group (
     presentAdmins,
     silentMembers,
  )
+import KelGroups.Vote.State (Question (..), VoteState (openQuestions))
 import KelGroups.Vote.Types (Verdict (Positive))
 import Reactivegas.Money
 import Reactivegas.Waiting (Moot, moot)
@@ -189,9 +190,17 @@ changesOf reader now steps = since end Nothing now noted
       where
         mark without p
             | p `elem` passedIn before = without
-            | otherwise = case filter (`elem` silentMembers g) (admins (groupRoster g)) of
+            | otherwise = case filter (leftOut p) (admins (groupRoster g)) of
                 [] -> without
                 silent -> Map.insert p silent without
+        -- silent, and with no ballot in the vote that has just passed
+        leftOut p a = a `elem` silentMembers g && a `notElem` votersOn p before
+        votersOn p money =
+            concat
+                [ questionAssents q <> questionDissents q
+                | (i, q) <- openQuestions (votes money)
+                , lookup i (bindings money) == Just (ClosePermission p)
+                ]
         passedIn money =
             [ p
             | Authorization{authorizationTarget = ClosePermission p, authorizationVerdict = Positive} <-

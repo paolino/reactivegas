@@ -133,7 +133,7 @@ spec = describe "what moved the money" $ do
 
     it "has nothing for what did not count" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
-            anything = (fromJust (version buyingProgram 1)){appJudge = \_ _ _ _ money' -> Right money'}
+            anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ money' -> Right money'}
             altered = cheats bruno buyingProgram{version = const (Just anything)} honest
         length (notCounted (right (sees anna altered))) `shouldBe` 1
         movements (historyOf anna altered) `shouldBe` movements (historyOf anna honest)

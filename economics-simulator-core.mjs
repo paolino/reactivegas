@@ -127,6 +127,10 @@ const COMUNE_KEY = 'comune';
 const comuneBal = s => bal(s.conti, COMUNE_KEY);
 /* State.lean: stalled s := comuneBal s < 0 */
 const stalled = s => comuneBal(s) < 0;
+/* Step.lean payee: what is given back to u goes to their own account while
+   they are a member, to the common fund once they have left or been removed */
+const payee = (view, u) => isMemberView(u, view) ? u : COMUNE_KEY;
+const toPayees = (view, l) => l.map(p => ({ ...p, user: payee(view, p.user) }));
 
 /* --- The consequences of a membership change (Reactivegas.baseHook) ------
    Derived from the exact views before and after the action. There is no
@@ -141,10 +145,10 @@ function absorbConto(s, key) {
 
 // windUpAdmin: open collections cancelled, every pledge refunded to its
 // pledger, the cash box charged to the comune
-function windUpAdmin(s, key) {
+function windUpAdmin(view, s, key) {
   const [rest, ps] = stripCollections(key, s.collections);
   return { ...s,
-    conti: bump(refundAll(s.conti, ps), COMUNE_KEY, -bal(s.casse, key)),
+    conti: bump(refundAll(s.conti, toPayees(view, ps)), COMUNE_KEY, -bal(s.casse, key)),
     casse: bump(s.casse, key, -bal(s.casse, key)),
     collections: rest };
 }
@@ -158,11 +162,11 @@ function economicCleanup(change, pre, post, s) {
   if ('memberAdded' in change || 'adminGranted' in change) return s;
   if ('memberRemoved' in change) {
     const key = change.memberRemoved;
-    return absorbConto(isAdminView(key, pre) ? windUpAdmin(s, key) : s, key);
+    return absorbConto(isAdminView(key, pre) ? windUpAdmin(pre, s, key) : s, key);
   }
   if ('adminRevoked' in change) {
     const key = change.adminRevoked;
-    return isAdminView(key, pre) && !isAdminView(key, post) ? windUpAdmin(s, key) : s;
+    return isAdminView(key, pre) && !isAdminView(key, post) ? windUpAdmin(pre, s, key) : s;
   }
   throw new Error('BaseChange sconosciuto: ' + JSON.stringify(change));
 }
@@ -243,7 +247,7 @@ function attempt(view, s, e, auth = TOY_AUTH) {
       need(isResponsabile(view, e.author), AUTH(e.author));
       if (fails.length) return rej();
       const [col, rest] = pulled;
-      const ps = [...col.accepted, ...col.pending];
+      const ps = toPayees(view, [...col.accepted, ...col.pending]);
       return { ok: true,
         flow: `acquisto «${lbl(e.c)}» negato e chiuso · rimborsi: ` +
           (ps.length ? ps.map(p => `conto ${nm(p.user)} +${p.amount}`).join(', ') : 'nessuno'),
@@ -364,8 +368,8 @@ function attempt(view, s, e, auth = TOY_AUTH) {
       const [col, rest] = pulled;
       const [v, pend2] = split;
       return { ok: true,
-        flow: `rimborso: impegni di «${lbl(e.c)}» −${v} → conto ${nm(e.user)} +${v}`,
-        state: { ...s, conti: bump(s.conti, e.user, v),
+        flow: `rimborso: impegni di «${lbl(e.c)}» −${v} → conto ${nm(payee(view, e.user))} +${v}`,
+        state: { ...s, conti: bump(s.conti, payee(view, e.user), v),
           collections: [{ ...col, pending: pend2 }, ...rest] } };
     }
 
@@ -408,16 +412,17 @@ function attempt(view, s, e, auth = TOY_AUTH) {
       const [col, rest] = pulled;
       const [v, others] = split;
       const d = v - e.v;
+      const to = payee(view, e.user);
       const flow = (accepted ? `impegno di ${nm(e.user)}: ` : `impegno pendente di ${nm(e.user)}: `) +
-        `${v} → ${e.v} · conto ${nm(e.user)} ` + (d >= 0 ? `+${d}` : `${d}`);
+        `${v} → ${e.v} · conto ${nm(to)} ` + (d >= 0 ? `+${d}` : `${d}`);
       if (accepted)
         return { ok: true, flow,
-          state: { ...s, conti: bump(s.conti, e.user, d),
+          state: { ...s, conti: bump(s.conti, to, d),
             collections: [{ ...col, accepted: [{ user: e.user, amount: e.v }, ...others] },
                           ...rest] } };
       return { ok: true,
-        flow: e.v === 0 ? `impegno pendente di ${nm(e.user)} ritirato: ${v} → conto ${nm(e.user)} +${v}` : flow,
-        state: { ...s, conti: bump(s.conti, e.user, d),
+        flow: e.v === 0 ? `impegno pendente di ${nm(e.user)} ritirato: ${v} → conto ${nm(to)} +${v}` : flow,
+        state: { ...s, conti: bump(s.conti, to, d),
           collections: [{ ...col,
             pending: e.v === 0 ? others : [{ user: e.user, amount: e.v }, ...others] },
                         ...rest] } };
@@ -463,7 +468,7 @@ function attempt(view, s, e, auth = TOY_AUTH) {
       }
       if (fails.length) return rej();
       const [col, rest] = pulled;
-      const ps = [...col.accepted, ...col.pending];
+      const ps = toPayees(view, [...col.accepted, ...col.pending]);
       return { ok: true,
         flow: `acquisto «${lbl(e.c)}» fallito · rimborsi: ` +
           (ps.length ? ps.map(p => `conto ${nm(p.user)} +${p.amount}`).join(', ') : 'nessuno'),
@@ -591,13 +596,13 @@ function spendThen(target, verdict, s, effect) {
 /* denyByClosure — the negative permission continuation: spend a negative
    authorization for c and dissolve c, refunding every accepted and pending
    pledge to its owner (any negative closure cause mints it) */
-function denyByClosure(s, c) {
+function denyByClosure(view, s, c) {
   const pulled = pullLive(permT(c), 'negative', s.live);
   if (pulled === null) return null;
   const taken = pullCollection(c, s.collections);
   if (taken === null) return null;
   const [col, rest] = taken;
-  const ps = [...col.accepted, ...col.pending];
+  const ps = toPayees(view, [...col.accepted, ...col.pending]);
   return { ok: true, state: { ...s, live: pulled[1], conti: refundAll(s.conti, ps), collections: rest },
     flow: `acquisto «${lbl(c)}» negato dalla chiusura spesa · rimborsi: ` +
       (ps.length ? ps.map(p => `conto ${nm(p.user)} +${p.amount}`).join(', ') : 'nessuno') };
@@ -631,7 +636,7 @@ function appFoldCore(view, s, signer, ae, theta) {
     return spendThen(permT(args.c), 'positive', s, s1 => attempt(view, s1, { tag, author: signer, ...args }));
   if (tag === 'denyPermission') {
     if (!isResponsabile(view, signer)) return { ok: false, failed: [AUTH(signer)] };
-    return denyByClosure(s, args.c) || { ok: false, failed: [NOLIVE(permT(args.c), 'negative')] };
+    return denyByClosure(view, s, args.c) || { ok: false, failed: [NOLIVE(permT(args.c), 'negative')] };
   }
   if (tag === 'backdonate')
     return spendThen(backT(args.w), 'positive', s, s1 => attempt(view, s1, { tag, author: signer, ...args }));
@@ -682,47 +687,47 @@ const EV = {
 const CLAIMS = {
   'auth':              { c: 'Ogni evento accolto è dichiarato da un responsabile, salvo l\'impegno e la correzione di un impegno pendente, dichiarati dal titolare dell\'impegno (AUTH)', k: 'teorema', d: 'step_authorized', f: 'lean/Reactivegas/Invariants.lean', l: 652 },
   'referente':         { c: 'Passare la guardia del referente significa essere responsabile ed essere il referente dell\'acquisto', k: 'teorema', d: 'auth_referente_guard_inv', f: 'lean/Reactivegas/Invariants.lean', l: 172 },
-  'permitted':         { c: 'La chiusura positiva richiede il permesso del gruppo (L2)', k: 'teorema', d: 'close_permission_to_close', f: 'lean/Reactivegas/Invariants.lean', l: 740 },
-  'nopending':         { c: 'La chiusura richiede zero impegni pendenti', k: 'teorema', d: 'close_permission_to_close', f: 'lean/Reactivegas/Invariants.lean', l: 740 },
+  'permitted':         { c: 'La chiusura positiva richiede il permesso del gruppo (L2)', k: 'teorema', d: 'close_permission_to_close', f: 'lean/Reactivegas/Invariants.lean', l: 741 },
+  'nopending':         { c: 'La chiusura richiede zero impegni pendenti', k: 'teorema', d: 'close_permission_to_close', f: 'lean/Reactivegas/Invariants.lean', l: 741 },
   'nopending-fail':    { c: 'Anche il fallimento richiede zero impegni pendenti', k: 'teorema', d: 'step_fail_inv', f: 'lean/Reactivegas/Invariants.lean', l: 402 },
-  'covered':           { c: 'Da uno stato raggiungibile a gruppo invariato, nessun evento accolto manda sotto zero il conto di un membro (COVERED, L7)', k: 'teorema', d: 'solvent_preserved', f: 'lean/Reactivegas/Invariants.lean', l: 1290 },
+  'covered':           { c: 'Da uno stato raggiungibile a gruppo invariato, nessun evento accolto manda sotto zero il conto di un membro (COVERED, L7)', k: 'teorema', d: 'solvent_preserved', f: 'lean/Reactivegas/Invariants.lean', l: 1292 },
   'covered-guards':    { c: 'Passare la guardia dell\'impegno significa autorità, unicità, importo positivo e copertura, come in Lean', k: 'teorema', d: 'pledge_guard_inv', f: 'lean/Reactivegas/Invariants.lean', l: 154 },
-  'l8':                { c: 'Un impegno duplicato nello stesso acquisto è rifiutato (L8)', k: 'teorema', d: 'pledge_rejected_when_member', f: 'lean/Reactivegas/Invariants.lean', l: 1367 },
-  'l8-preserved':      { c: 'Un impegno accolto conserva l\'unicità degli impegni', k: 'teorema', d: 'pledge_preserves_allUnique', f: 'lean/Reactivegas/Invariants.lean', l: 1395 },
+  'l8':                { c: 'Un impegno duplicato nello stesso acquisto è rifiutato (L8)', k: 'teorema', d: 'pledge_rejected_when_member', f: 'lean/Reactivegas/Invariants.lean', l: 1369 },
+  'l8-preserved':      { c: 'Un impegno accolto conserva l\'unicità degli impegni', k: 'teorema', d: 'pledge_preserves_allUnique', f: 'lean/Reactivegas/Invariants.lean', l: 1397 },
   'exists-coll':       { c: 'Un evento su un acquisto inesistente è rifiutato', k: 'definizione', d: 'pullCollection', f: 'lean/Reactivegas/State.lean', l: 107 },
   'exists-impegno':    { c: "Accettare/rifiutare/correggere richiede che l'impegno esista", k: 'definizione', d: 'splitUser', f: 'lean/Reactivegas/State.lean', l: 89 },
-  'atomic':            { c: 'Un tentativo è un passo atomico: rifiutato = stato invariato', k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 46 },
+  'atomic':            { c: 'Un tentativo è un passo atomico: rifiutato = stato invariato', k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
   'conservation':      { c: 'Ogni evento accolto conserva Σ casse − Σ conti − Σ impegni = 0, se valeva prima (L6)', k: 'teorema', d: 'conservation_preserved', f: 'lean/Reactivegas/Invariants.lean', l: 510 },
-  'solvency':          { c: 'Nessun conto di un membro va sotto zero in nessuno stato raggiungibile a gruppo invariato (L7)', k: 'teorema', d: 'not_insolvent_of_reach', f: 'lean/Reactivegas/Invariants.lean', l: 1310 },
-  'solvency-reach':    { c: 'La solvibilità vale dallo stato iniziale lungo ogni esecuzione a gruppo invariato', k: 'teorema', d: 'reach_solvent', f: 'lean/Reactivegas/Invariants.lean', l: 1303 },
-  'nonneg-impegni':    { c: 'Da uno stato raggiungibile a gruppo invariato, ogni impegno resta non negativo dopo un evento accolto (L7)', k: 'teorema', d: 'solvent_preserved', f: 'lean/Reactivegas/Invariants.lean', l: 1290 },
+  'solvency':          { c: 'Nessun conto di un membro va sotto zero in nessuno stato raggiungibile a gruppo invariato (L7)', k: 'teorema', d: 'not_insolvent_of_reach', f: 'lean/Reactivegas/Invariants.lean', l: 1312 },
+  'solvency-reach':    { c: 'La solvibilità vale dallo stato iniziale lungo ogni esecuzione a gruppo invariato', k: 'teorema', d: 'reach_solvent', f: 'lean/Reactivegas/Invariants.lean', l: 1305 },
+  'nonneg-impegni':    { c: 'Da uno stato raggiungibile a gruppo invariato, ogni impegno resta non negativo dopo un evento accolto (L7)', k: 'teorema', d: 'solvent_preserved', f: 'lean/Reactivegas/Invariants.lean', l: 1292 },
   'unique':            { c: 'In ogni acquisto, al più un impegno per persona (L8)', k: 'definizione', d: 'uniquePledges', f: 'lean/Reactivegas/Predicates.lean', l: 40 },
-  'accredito':         { c: "L'accredito muove insieme conto della persona e cassa del cassiere (+v, +v)", k: 'teorema', d: 'deposit_double_entry', f: 'lean/Reactivegas/Invariants.lean', l: 790 },
-  'prelievo':          { c: 'Il prelievo è speculare: conto −v e cassa −v insieme', k: 'teorema', d: 'withdraw_double_entry', f: 'lean/Reactivegas/Invariants.lean', l: 800 },
-  'giro':              { c: "Il giro sposta v dalla cassa del mittente a quella dell'autore", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 46 },
-  'impegno-escrow':    { c: "All'impegno il denaro lascia subito il conto ed entra negli impegni dell'acquisto; il totale del gruppo non cambia (L3)", k: 'teorema', d: 'pledge_escrow_debit', f: 'lean/Reactivegas/Invariants.lean', l: 752 },
+  'accredito':         { c: "L'accredito muove insieme conto della persona e cassa del cassiere (+v, +v)", k: 'teorema', d: 'deposit_double_entry', f: 'lean/Reactivegas/Invariants.lean', l: 791 },
+  'prelievo':          { c: 'Il prelievo è speculare: conto −v e cassa −v insieme', k: 'teorema', d: 'withdraw_double_entry', f: 'lean/Reactivegas/Invariants.lean', l: 801 },
+  'giro':              { c: "Il giro sposta v dalla cassa del mittente a quella dell'autore", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
+  'impegno-escrow':    { c: "All'impegno il denaro lascia subito il conto ed entra negli impegni dell'acquisto; il totale del gruppo non cambia (L3)", k: 'teorema', d: 'pledge_escrow_debit', f: 'lean/Reactivegas/Invariants.lean', l: 753 },
   'accept-effect':     { c: 'Un\'accettazione accolta sposta l\'impegno da pendente ad accettato', k: 'teorema', d: 'step_accept_inv', f: 'lean/Reactivegas/Invariants.lean', l: 249 },
-  'refuse-refund':     { c: "Il rifiuto rimborsa l'impegno pendente sul conto della persona", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 46 },
+  'refuse-refund':     { c: "Il rifiuto restituisce l'impegno pendente: sul conto della persona finché è un membro, al fondo comune se nel frattempo è uscita o è stata tolta", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
   'correct-conguaglio':{ c: 'La correzione di un impegno accettato conguaglia la differenza sul conto e non può mandarlo sotto zero', k: 'teorema', d: 'step_correct_inv', f: 'lean/Reactivegas/Invariants.lean', l: 338 },
-  'close-payout':      { c: 'La chiusura addebita l\'intero raccolto sulla cassa del referente (L4)', k: 'teorema', d: 'close_spends_referente', f: 'lean/Reactivegas/Invariants.lean', l: 772 },
-  'close-gone':        { c: "L'acquisto chiuso, negato o fallito sparisce dallo stato: la storia vive solo nel log", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 46 },
+  'close-payout':      { c: 'La chiusura addebita l\'intero raccolto sulla cassa del referente (L4)', k: 'teorema', d: 'close_spends_referente', f: 'lean/Reactivegas/Invariants.lean', l: 773 },
+  'close-gone':        { c: "L'acquisto chiuso, negato o fallito sparisce dallo stato: la storia vive solo nel log", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
   'cassa-negativa':    { c: 'La cassa può andare sotto zero (ha pagato il fornitore): la solvibilità copre i conti, non le casse', k: 'definizione', d: 'solvent', f: 'lean/Reactivegas/Predicates.lean', l: 30 },
   'remove-refund-sum': { c: "Alla revoca il totale rimborsato è esattamente l'escrow degli acquisti chiusi", k: 'teorema', d: 'stripCollections_sum', f: 'lean/Reactivegas/State.lean', l: 365 },
-  'open-referente':    { c: "Chi apre l'acquisto ne è il referente", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 46 },
+  'open-referente':    { c: "Chi apre l'acquisto ne è il referente", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
   'inv-pledge':        { c: 'Un impegno passa solo se le sue guardie Lean valgono (inversione): il rifiuto indica quella che manca', k: 'teorema', d: 'step_pledge_inv', f: 'lean/Reactivegas/Invariants.lean', l: 227 },
   'inv-accept':        { c: 'Un\'accettazione passa solo se le sue guardie Lean valgono (inversione): il rifiuto indica quella che manca', k: 'teorema', d: 'step_accept_inv', f: 'lean/Reactivegas/Invariants.lean', l: 249 },
   'inv-refuse':        { c: 'Il rifiuto di un impegno passa solo se le sue guardie Lean valgono (inversione): l\'esito negato indica quella che manca', k: 'teorema', d: 'step_refuse_inv', f: 'lean/Reactivegas/Invariants.lean', l: 269 },
   'inv-grant':         { c: 'Un assenso passa solo se le sue guardie Lean valgono (inversione): il rifiuto indica quella che manca', k: 'teorema', d: 'step_grant_inv', f: 'lean/Reactivegas/Invariants.lean', l: 197 },
   'inv-deny':          { c: 'Un dissenso passa solo se le sue guardie Lean valgono (inversione): il rifiuto indica quella che manca', k: 'teorema', d: 'step_deny_inv', f: 'lean/Reactivegas/Invariants.lean', l: 211 },
   'refusal-unproved':  { c: 'Per questo rifiuto il toy non lega un lemma di inversione: la spiegazione del rifiuto è NON PROVATA', k: 'NON PROVATO', d: null, f: null, l: null },
-  'vote-wellformed':   { c: 'A gruppo invariato, ogni stato raggiunto dal fold di voto è ben formato', k: 'teorema', d: 'KelGroups.Vote.foldVote_wellFormed', f: 'lean/GroupContract/Vote/Invariants.lean', l: 817 },
-  'vote-clean':        { c: 'A gruppo invariato, una posizione per persona: sì e no mai insieme, mai duplicati', k: 'teorema', d: 'KelGroups.Vote.ballots_nodup_disjoint', f: 'lean/GroupContract/Vote/Invariants.lean', l: 948 },
-  'vote-nostale':      { c: 'A gruppo invariato, nessuna domanda aperta ha già un verdetto: lo sweep chiude tutto ciò che è deciso, nello stesso passo', k: 'teorema', d: 'KelGroups.Vote.open_questions_are_open', f: 'lean/GroupContract/Vote/Invariants.lean', l: 956 },
-  'vote-partition':    { c: 'A gruppo invariato, aperte e chiuse partizionano le domande: nessuna sparisce in silenzio e ogni record chiuso ha un verdetto deciso', k: 'teorema', d: 'KelGroups.Vote.questions_partition', f: 'lean/GroupContract/Vote/Invariants.lean', l: 964 },
-  'vote-noexpiry':     { c: 'A elettorato invariato, un evento che lascia una domanda com’è la lascia aperta: non c’è una scadenza che la chiuda. Un cambio di elettorato può chiuderla senza nuove schede', k: 'teorema', d: 'KelGroups.Vote.no_expiry', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1023 },
-  'vote-franchise':    { c: 'A gruppo invariato, ogni voto registrato fu espresso da un responsabile', k: 'teorema', d: 'KelGroups.Vote.franchise_of_tallies', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1284 },
-  'vote-policyfree':   { c: 'Il verdetto dipende dalla soglia solo attraverso il suo valore alla dimensione attuale dell’elettorato', k: 'teorema', d: 'KelGroups.Vote.verdictOf_threshold_congr', f: 'lean/GroupContract/Vote/Invariants.lean', l: 389 },
-  'vote-verdict':      { c: 'Lo sweep decide una domanda collettiva sulle schede registrate, escluse quelle dei responsabili che tacciono: sì contro soglia, poi no contro la stessa soglia, altrimenti aperta, e aperta se tacciono tutti. Una domanda di permesso la decide la sola persona designata, con il suo sì o il suo no. La rinuncia e l’uscita di chi l’ha proposta chiudono senza passare di qui', k: 'definizione', d: 'KelGroups.Vote.verdictOf', f: 'lean/GroupContract/Vote/State.lean', l: 93 },
+  'vote-wellformed':   { c: 'A gruppo invariato, ogni stato raggiunto dal fold di voto è ben formato', k: 'teorema', d: 'KelGroups.Vote.foldVote_wellFormed', f: 'lean/GroupContract/Vote/Invariants.lean', l: 815 },
+  'vote-clean':        { c: 'A gruppo invariato, una posizione per persona: sì e no mai insieme, mai duplicati', k: 'teorema', d: 'KelGroups.Vote.ballots_nodup_disjoint', f: 'lean/GroupContract/Vote/Invariants.lean', l: 946 },
+  'vote-nostale':      { c: 'A gruppo invariato, nessuna domanda aperta ha già un verdetto: lo sweep chiude tutto ciò che è deciso, nello stesso passo', k: 'teorema', d: 'KelGroups.Vote.open_questions_are_open', f: 'lean/GroupContract/Vote/Invariants.lean', l: 954 },
+  'vote-partition':    { c: 'A gruppo invariato, aperte e chiuse partizionano le domande: nessuna sparisce in silenzio e ogni record chiuso ha un verdetto deciso', k: 'teorema', d: 'KelGroups.Vote.questions_partition', f: 'lean/GroupContract/Vote/Invariants.lean', l: 962 },
+  'vote-noexpiry':     { c: 'A elettorato invariato, un evento che lascia una domanda com’è la lascia aperta: non c’è una scadenza che la chiuda. Un cambio di elettorato può chiuderla senza nuove schede', k: 'teorema', d: 'KelGroups.Vote.no_expiry', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1021 },
+  'vote-franchise':    { c: 'A gruppo invariato, ogni voto registrato fu espresso da un responsabile', k: 'teorema', d: 'KelGroups.Vote.franchise_of_tallies', f: 'lean/GroupContract/Vote/Invariants.lean', l: 1282 },
+  'vote-policyfree':   { c: 'Il verdetto dipende dalla soglia solo attraverso il suo valore al numero di chi conta in quella domanda', k: 'teorema', d: 'KelGroups.Vote.verdictOf_threshold_congr', f: 'lean/GroupContract/Vote/Invariants.lean', l: 389 },
+  'vote-verdict':      { c: 'Lo sweep decide una domanda collettiva su tutte le schede registrate, anche di chi tace dopo aver votato, con la soglia letta su chi conta, cioè i responsabili presenti e quelli che tacciono avendo votato: sì contro soglia, poi no contro la stessa soglia, altrimenti aperta, e aperta se tacciono tutti. Una domanda di permesso la decide la sola persona designata, con il suo sì o il suo no. La rinuncia e l’uscita di chi l’ha proposta chiudono senza passare di qui', k: 'definizione', d: 'KelGroups.Vote.verdictOf', f: 'lean/GroupContract/Vote/State.lean', l: 112 },
   'vote-threshold-exhibit': { c: 'La soglia scelta dal toy è l’esibizione legacy (n+1)/2 — parametro esplicito, mai un default, consultata solo per le domande collettive: con quattro votanti bastano due sì (o due no: il primo lato a soglia chiude). Una domanda di permesso la decide la sola persona designata', k: 'definizione', d: 'KelGroups.Vote.legacyThreshold', f: 'lean/GroupContract/Vote/Types.lean', l: 43 },
   'vote-place':        { c: 'Cambiare voto sposta la posizione; ripetere lo stesso voto non conta mai doppio', k: 'definizione', d: 'KelGroups.Vote.placeBallot', f: 'lean/GroupContract/Vote/Fold.lean', l: 50 },
   'vote-sweep':        { c: 'Dopo ogni evento di voto accettato lo sweep rivaluta ogni domanda aperta contro l’elettorato attuale e chiude ciò che è deciso; un evento rifiutato non lo esegue', k: 'definizione', d: 'KelGroups.Vote.sweepClosures', f: 'lean/GroupContract/Vote/Fold.lean', l: 73 },
@@ -733,7 +738,7 @@ const CLAIMS = {
   'vote-open-empty':   { c: 'Una domanda si apre con conteggi VUOTI: chi propone non è contato come sì (divergenza deliberata dal legacy)', k: 'definizione', d: 'KelGroups.Vote.applyVoteEvent', f: 'lean/GroupContract/Vote/Fold.lean', l: 138 },
   'vote-admit-plain':  { c: 'Ammettere un membro è un evento semplice, mai una domanda e mai un voto (R-66)', k: 'definizione', d: 'KelGroups.Vote.VoteEvent', f: 'lean/GroupContract/Vote/Event.lean', l: 23 },
   'vote-permission-kind': { c: 'Una domanda-permesso ha esattamente un designato e solo il SUO voto la decide', k: 'definizione', d: 'KelGroups.Vote.QuestionKind', f: 'lean/GroupContract/Vote/Types.lean', l: 62 },
-  'vote-closure-cause':{ c: 'Quando è lo sweep a chiudere, la causa registrata è «cambio di elettorato» se sul lato che decide c’è la scheda di chi non conta più, altrimenti «soglia», anche quando è stata la soglia a scendere. La rinuncia e l’uscita di chi ha proposto chiudono con una causa propria, fuori da questa definizione', k: 'definizione', d: 'KelGroups.Vote.closureCause', f: 'lean/GroupContract/Vote/State.lean', l: 118 },
+  'vote-closure-cause':{ c: 'Quando è lo sweep a chiudere, la causa registrata è «cambio di elettorato» se sul lato che decide c’è la scheda di chi non conta più, altrimenti «soglia», anche quando è stata la soglia a scendere. La rinuncia e l’uscita di chi ha proposto chiudono con una causa propria, fuori da questa definizione', k: 'definizione', d: 'KelGroups.Vote.closureCause', f: 'lean/GroupContract/Vote/State.lean', l: 137 },
   'comp-routing':      { c: 'Instradamento TOTALE e senza wildcard dei 14 costruttori accettati: voteDerived e = true ↔ route e ≠ direct — provato al pin accettato della composizione', k: 'teorema', d: 'Reactivegas.Composition.voteDerived_iff_not_direct', f: 'lean/Reactivegas/Composition.lean', l: 73, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
   'comp-app-verdict':  { c: 'Canale app: l’eliminazione del verdetto è ESAUSTIVA — un ClosureRecord permette un evento esattamente quando chiuse positive o negative; open non permette nulla', k: 'teorema', d: 'Reactivegas.Composition.appDecided_verdict_exhaustive', f: 'lean/Reactivegas/Composition.lean', l: 93, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
   'comp-witness':      { c: 'Testimone di raggiungibilità (anti-vacuità) del canale app: usa zeroThreshold, quindi NON è MAI evidenza della forza reale della soglia', k: 'definizione', d: 'Reactivegas.Composition.productionVerdictWitness', f: 'lean/Reactivegas/Composition.lean', l: 106, g: 'adea43d922abf1b1eaeecc0c92e1d557d18abb15' },
@@ -742,20 +747,20 @@ const CLAIMS = {
   'kg-listed-once':    { c: 'Ogni membro compare una volta sola nel gruppo che l’applicazione legge, se i nomi distinguono le identità', k: 'teorema', d: 'KelGroups.history_view_listed_once', f: 'lean/GroupContract/Invariants.lean', l: 182 },
   'kg-same-step':      { c: 'Le conseguenze di un cambio di appartenenza avvengono nello stesso passo e non possono rifiutarlo', k: 'teorema', d: 'KelGroups.action_runs_hooks', f: 'lean/GroupContract/Invariants.lean', l: 69 },
   'kg-refused-event':  { c: 'Un evento che le regole dell’applicazione rifiutano, o non sanno leggere, sta nella catena del gruppo ma non conta: lo stato dell’applicazione è quello che danno i soli fatti del gruppo. Chi scrive con il programma non lo spedisce: il registro di sessione di questo toy conserva solo i passi applicati', k: 'teorema', d: 'KelGroups.refused_event_counts_nothing', f: 'lean/GroupContract/Invariants.lean', l: 135 },
-  'kg-comune':         { c: 'Se nessuna identità è nominata come il fondo comune, il fondo non è mai un membro', k: 'teorema', d: 'Reactivegas.history_comune_not_a_member', f: 'lean/Reactivegas/Invariants.lean', l: 1922 },
-  'kg-solvency':       { c: 'Se nessuna identità è nominata come il fondo comune, lungo ogni storia del gruppo, ingressi e uscite compresi, il conto di un membro non va mai sotto zero', k: 'teorema', d: 'Reactivegas.member_accounts_never_negative', f: 'lean/Reactivegas/Invariants.lean', l: 1931 },
+  'kg-comune':         { c: 'Se nessuna identità è nominata come il fondo comune, il fondo non è mai un membro', k: 'teorema', d: 'Reactivegas.history_comune_not_a_member', f: 'lean/Reactivegas/Invariants.lean', l: 1934 },
+  'kg-solvency':       { c: 'Se nessuna identità è nominata come il fondo comune, lungo ogni storia del gruppo, ingressi e uscite compresi, il conto di un membro non va mai sotto zero', k: 'teorema', d: 'Reactivegas.member_accounts_never_negative', f: 'lean/Reactivegas/Invariants.lean', l: 1943 },
   'ev-donate':         { c: 'donate è direct: passa solo se l\'autore è responsabile e v è positivo, e alza insieme la sua cassa e il conto comune riservato di +v (inversione)', k: 'teorema', d: 'Reactivegas.step_donate_inv', f: 'lean/Reactivegas/Invariants.lean', l: 477 },
   'ev-backdonate':     { c: 'backdonate passa solo se l\'autore è responsabile, w è positivo, il comune copre la quota di ogni membro elencato e il veto consente: ogni membro riceve w e il comune la paga (inversione). Alla radice spende una chiusura legata a w (riga auth-backdonate); il cammino di governo del toy rifiuta comunque un backdonate importato — limite del toy', k: 'teorema', d: 'Reactivegas.step_backdonate_inv', f: 'lean/Reactivegas/Invariants.lean', l: 490 },
   'kg-setinsert':      { c: 'L’inserimento di posizione è idempotente per costruzione (substrato condiviso)', k: 'definizione', d: 'KelGroups.setInsert', f: 'lean/GroupContract/Types.lean', l: 14 },
-  'kg-majority':       { c: 'Soglia legacy (n+1)/2 dei responsabili: 0,1,1,2,2,3 per 0–5', k: 'teorema', d: 'Reactivegas.legacyThreshold_table', f: 'lean/Reactivegas/Invariants.lean', l: 2063 },
-  'kg-tie':            { c: 'Con un numero pari di responsabili la soglia (n+1)/2 non è una maggioranza stretta: 2·soglia ≤ n', k: 'teorema', d: 'Reactivegas.legacyThreshold_not_strict_on_even', f: 'lean/Reactivegas/Invariants.lean', l: 2067 },
+  'kg-majority':       { c: 'Soglia legacy (n+1)/2 dei responsabili: 0,1,1,2,2,3 per 0–5', k: 'teorema', d: 'Reactivegas.legacyThreshold_table', f: 'lean/Reactivegas/Invariants.lean', l: 2075 },
+  'kg-tie':            { c: 'Con un numero pari di responsabili la soglia (n+1)/2 non è una maggioranza stretta: 2·soglia ≤ n', k: 'teorema', d: 'Reactivegas.legacyThreshold_not_strict_on_even', f: 'lean/Reactivegas/Invariants.lean', l: 2079 },
   'join-vote-econ':    { c: 'PONTE voto → economia alla radice (#76): se la radice di produzione applica grantPermission c, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva positiva legata all’acquisto c, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza quell’autorizzazione non lo applica. Il browser ne esegue la trascrizione (riga js-transcription)', k: 'teorema', d: 'Reactivegas.Composition.apply_grant_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 316 },
   'auth-deny':         { c: 'Se la radice applica denyPermission c, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva negativa legata all’acquisto c, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza, non lo applica (#76)', k: 'teorema', d: 'Reactivegas.Composition.apply_deny_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 377 },
   'auth-backdonate':   { c: 'Se la radice applica backdonate w, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva positiva legata alla quota w stessa, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza, non lo applica (#76)', k: 'teorema', d: 'Reactivegas.Composition.apply_backdonate_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 336 },
   'auth-provenance':   { c: 'In ogni storia di produzione (dalla catena vuota, per azioni ammesse), ogni autorizzazione viva ha fra le chiusure registrate (votes.closed) un record con lo stesso id di domanda e lo stesso verdetto (#76)', k: 'teorema', d: 'Reactivegas.Composition.liveBacked_of_history', f: 'lean/Reactivegas/CompositionRoot.lean', l: 696 },
   'auth-latest':       { c: 'Dopo un passo di voto, per ogni acquisto e per ogni quota l’autorizzazione viva è quella dell’ultima domanda su quella cosa che i voti del passo hanno deciso. Se i voti non ne hanno decisa nessuna resta quella che c’era: una domanda ritirata, o di chi è uscito, non toglie nulla, e lascia il proprio no soltanto se non c’era niente (#136). Il browser ne esegue la trascrizione (riga js-transcription)', k: 'teorema', d: 'Reactivegas.Composition.syncAuth_about', f: 'lean/Reactivegas/CompositionRoot.lean', l: 155 },
   'auth-one':          { c: 'In ogni storia di produzione c’è al più un’autorizzazione viva per ciascun acquisto e per ciascuna quota (#136)', k: 'teorema', d: 'Reactivegas.Composition.oneAnswerPerThing_of_history', f: 'lean/Reactivegas/CompositionRoot.lean', l: 809 },
-  'vote-model-status': { c: 'Lungo il fold, a elettorato invariato e con i soli eventi di voto (apertura, scheda, rinuncia: l’uscita di chi propone non è fra questi), gli stati del modello di voto richiesto (#54) sono ben formati: prova senza sorry', k: 'teorema', d: 'KelGroups.Vote.foldVote_wellFormed', f: 'lean/GroupContract/Vote/Invariants.lean', l: 817 },
+  'vote-model-status': { c: 'Lungo il fold, a elettorato invariato e con i soli eventi di voto (apertura, scheda, rinuncia: l’uscita di chi propone non è fra questi), gli stati del modello di voto richiesto (#54) sono ben formati: prova senza sorry', k: 'teorema', d: 'KelGroups.Vote.foldVote_wellFormed', f: 'lean/GroupContract/Vote/Invariants.lean', l: 815 },
   'done-list':         { c: "L'elenco «acquisti completati» è ricostruzione del toy: la macchina non conserva gli acquisti chiusi", k: 'NON PROVATO', d: null, f: null, l: null },
   'toy-cap':           { c: 'Il limite 500 su accrediti e giri è del toy: la macchina Lean non ha limite superiore', k: 'NON PROVATO', d: null, f: null, l: null },
   'names':             { c: 'Nomi ed etichette sono decorazione del toy, fuori dallo stato macchina', k: 'NON PROVATO', d: null, f: null, l: null },
@@ -897,24 +902,25 @@ const CHECK_RECEIPT = {
   sources: {
     'lean/Reactivegas/Types.lean': '0a2a7e59426abba44dfd66578cb8c34fa728fdce60650fec8c555fb585b94184',
     'lean/Reactivegas/State.lean': '3701418a7cb91543309f708ab187c49ea6655411bc83c4fa4aa1c28f86b430b6',
-    'lean/Reactivegas/Step.lean': '04578c152da394f24ef4e83ba7e6d0870f414e6aafa476f37c26f38a1a68ba04',
+    'lean/Reactivegas/Step.lean': '13a3159d58015de42c78a5013fd60e89d380c4f670418720a073edc1528cd4fd',
     'lean/Reactivegas/Predicates.lean': '53d47386a5bff0d1a48bd63e08a5b7c7a99ae32fb0279d1d63fc5e53403491f1',
-    'lean/Reactivegas/Invariants.lean': '72884f619491f18c687855ae2e0548c9303a8633c219e3fb72973112159ac6fb',
+    'lean/Reactivegas/Invariants.lean': '097c0936a55f249c36224c0fb50770b459138b3f43dc1be36d8dadfa3dbc91b7',
     'lean/Reactivegas/Composition.lean': 'f0adb7ffedce293b46797b626bde1dcb077fa7fd4a30d4a3077b9ffd54a0b754',
-    'lean/Reactivegas/Mirrors.lean': '55cc6e389b927c53ff3e519eb34275d76b6af6f8a73d7b832d9b4d8b3e2c6538',
-    'lean/Reactivegas/CompositionRoot.lean': 'dac5747d82397df0615fb77b1407d5e855b19ef34ab8b154d3b905d2a1131a05',
-    'lean/GroupContract.lean': 'ae77a9247c7b2ed1f28bce77dbc498d93fb0811bc4c6ef93dbcd2f7f290b86b6',
+    'lean/Reactivegas/Mirrors.lean': '821184ec98a84b5c04891ebdb0a78f10fd00a8d8710683f8285a3c5b08d15679',
+    'lean/Reactivegas/CompositionRoot.lean': '0a23678a264830d544d50d78c87f3a67e60879b3d53ad8a5a5a9031f4f165a95',
+    'lean/GroupContract.lean': 'ec4d9af5512ee46cc52a4fd9a1f480bc7005ba382f229d9ac1c1116e387a635f',
     'lean/GroupContract/Integration.lean': '9d9b8a268c40a83a1a1dae6dbf883a6ce001b85f1d308ccdb5888124434d8e3e',
     'lean/GroupContract/Invariants.lean': '7c62f811826316d9d385cb78f9f37c21b23c3e9a314d3beefd5028e135419321',
-    'lean/GroupContract/Mirrors.lean': 'b52c5c1e9ccb0e418a0cc70a07e3a6d245c4232d736ec78e3ed8b1942d7649e5',
+    'lean/GroupContract/Mirrors.lean': 'd53a2bf222b5cca98bdddc61dc13d28539bf5cbfcfaef27424dc95888c221ee2',
     'lean/GroupContract/Reading.lean': '8cb71c600ce29343d1564971233630f6ee34b915128baf3252a862d6f144318b',
     'lean/GroupContract/Types.lean': 'd3ec71bc17b94e6706fc4f5e8657e2f837ffba57e161b6d3293087dd798dc011',
     'lean/GroupContract/View.lean': '9712cfd5f894c1ace862b1d000f7a975268963e4c1f2da0338eec369c65d05da',
+    'lean/GroupContract/Vote/BallotCast.lean': '0ea08ba5c70ac1d951e0e3875f3d8bad54eadb77f6413f2f302a9c259a661bbf',
     'lean/GroupContract/Vote/Event.lean': 'dc6d949a06839b034df2cbe1b48a81760efd63ae2893a58c708a2f81f0ad9d65',
     'lean/GroupContract/Vote/Fold.lean': '99a68a229dda71f46bdebe8e9f8b30ab9837520644d2f5b7131dcbd936091a2e',
-    'lean/GroupContract/Vote/Invariants.lean': 'b990cf1de648986a6117bef0f90026cd5f463676ed3fe6c044d881d65589049e',
-    'lean/GroupContract/Vote/State.lean': 'c8fc1d58e21e7b96cf053a7ea18367e32df498cecc945fc7049c4e001c1f7fa3',
-    'lean/GroupContract/Vote/Tests.lean': '79d7d5b443565c97cd96b091e4ce05ae5f4fdbffc46ac506c18cea73eddc4cce',
+    'lean/GroupContract/Vote/Invariants.lean': '4332b68384aad09af699a4b1d80f544f8f61acab52befbe75a35709b1cff56a5',
+    'lean/GroupContract/Vote/State.lean': 'd84778df0d83582e70608aa99724141cffd424ae8e11753e58f9a35d1c191b4d',
+    'lean/GroupContract/Vote/Tests.lean': 'f337bd09c8f277fe29b229deb8459a11488ae4e0ece906c7caa9e5e401299470',
     'lean/GroupContract/Vote/Types.lean': 'fc5c8501d4ffbf2a05f8f66229904b11997dcdd5d72793d3af469ba0180de98f',
     'lean/GroupContract/Vote/Validate.lean': '804838f65b090ff94ca63d979efa6fb17a4c115c2940f7152311005f4e473374',
   },
@@ -925,24 +931,25 @@ const CHECK_RECEIPT = {
   sourcePins: {
     'lean/Reactivegas/Types.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
     'lean/Reactivegas/State.lean': 'c45f58072dddcdfd6e64d043aba4d58b1fbbef85',
-    'lean/Reactivegas/Step.lean': 'd588b1e9507b484cb247f1d718e4de286bbc6d88',
+    'lean/Reactivegas/Step.lean': '03a5c4527abfde70921938ede16a63d361ac8067',
     'lean/Reactivegas/Predicates.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
-    'lean/Reactivegas/Invariants.lean': 'ed2d06dab2f2a05e2e814e60c7b6e5517a296d0d',
+    'lean/Reactivegas/Invariants.lean': '03a5c4527abfde70921938ede16a63d361ac8067',
     'lean/Reactivegas/Composition.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
-    'lean/Reactivegas/Mirrors.lean': '7c08ea45334b472a977585c878f20e6716dafbce',
-    'lean/Reactivegas/CompositionRoot.lean': '36a0c3b943e931ee7487b3e68e00fcc7134eff11',
-    'lean/GroupContract.lean': 'd588b1e9507b484cb247f1d718e4de286bbc6d88',
+    'lean/Reactivegas/Mirrors.lean': '03a5c4527abfde70921938ede16a63d361ac8067',
+    'lean/Reactivegas/CompositionRoot.lean': '03a5c4527abfde70921938ede16a63d361ac8067',
+    'lean/GroupContract.lean': 'ab25752bd5c39cc1f662e350f7c800f567b7f52d',
     'lean/GroupContract/Integration.lean': 'd588b1e9507b484cb247f1d718e4de286bbc6d88',
     'lean/GroupContract/Invariants.lean': 'd588b1e9507b484cb247f1d718e4de286bbc6d88',
-    'lean/GroupContract/Mirrors.lean': 'c45f58072dddcdfd6e64d043aba4d58b1fbbef85',
+    'lean/GroupContract/Mirrors.lean': '95f55102e92847ea512bafc9f0f656a324b2e641',
     'lean/GroupContract/Reading.lean': 'b0feb6b1736f43bb60ce85a7b99f9039eb7cab4e',
     'lean/GroupContract/Types.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
     'lean/GroupContract/View.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
+    'lean/GroupContract/Vote/BallotCast.lean': '95f55102e92847ea512bafc9f0f656a324b2e641',
     'lean/GroupContract/Vote/Event.lean': '2fb994b3816996df26cf347ad81bce1e101d66fe',
     'lean/GroupContract/Vote/Fold.lean': '2fb994b3816996df26cf347ad81bce1e101d66fe',
-    'lean/GroupContract/Vote/Invariants.lean': '2fb994b3816996df26cf347ad81bce1e101d66fe',
-    'lean/GroupContract/Vote/State.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
-    'lean/GroupContract/Vote/Tests.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
+    'lean/GroupContract/Vote/Invariants.lean': '95f55102e92847ea512bafc9f0f656a324b2e641',
+    'lean/GroupContract/Vote/State.lean': 'ff1b70a5ed09a4264978ec5f383897b7d64a6435',
+    'lean/GroupContract/Vote/Tests.lean': 'ff1b70a5ed09a4264978ec5f383897b7d64a6435',
     'lean/GroupContract/Vote/Types.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
     'lean/GroupContract/Vote/Validate.lean': 'dfefd4b6aea8bf7aca83b0ccaf6e1de8a5e601c5',
   },

@@ -117,7 +117,8 @@ data GroupCommand
     | ChangeRules Rules
     | Approve Text
     | Present
-    | LeaveGroup
+    | -- | Without asking again, when pledges stay behind
+      LeaveGroup Bool
     | DownloadGroup FilePath
     | Move Text
     | Follow (Maybe Text) (Maybe FilePath)
@@ -391,7 +392,14 @@ groupParser =
         , command "approve" "Approve another admin's proposal (your own if alone)" $
             Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
-        , command "leave" "Leave the group: your account goes to the common fund" $ pure LeaveGroup
+        , command "leave" "Leave the group: your account goes to the common fund" $
+            LeaveGroup
+                <$> setting
+                    [ help "Leave without asking again when pledges stay in others' purchases"
+                    , switch True
+                    , long "yes"
+                    , value False
+                    ]
         , command "go-on" "Sign again after the server lost actions you had seen" $ pure GoOn
         , command "download" "Write the whole group to a file, to start it again on any server" $
             DownloadGroup <$> file "The file to write; it must not exist"
@@ -431,7 +439,7 @@ rulesParser =
             ]
         <*> duration
             "silence"
-            "After this long without signing, an admin stops counting in votes: 14d, 12h, 30m"
+            "After this long without signing, an admin is no longer waited for: 14d, 12h, 30m"
         <*> duration
             "wait"
             "How long a decision waits when it passes only because someone is silent: 3d, 12h, 30m"

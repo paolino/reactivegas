@@ -49,13 +49,15 @@ const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "notDon
   [false, true].flatMap((pointless) =>
     either.map((who) => ({ change: change("remove", who), proposer: who, pointless, why, who: just(who) }))));
 
-const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }] });
+const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }], strangers: [] });
 const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "share", "pledge", "pledgeChanged", "pledgeRefused"].map((w) => moved(w, undefined, who))
   .concat([undefined, "vote", "left", "removed", "notAdmin"].map((why) => moved("cancelled", why, who)))
   .concat(["left", "removed", "notAdmin"].map((why) => moved("cashTaken", why, who)))
-  .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))));
+  .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))))
+  // what the common fund took of those who were members no more
+  .concat([[reader], [bruno], [bruno, carla], [reader, bruno]].map((strangers) => ({ ...moved("pledgeRefused", undefined, bruno), strangers })));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
-  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100 }], covered: either, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
+  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });
@@ -80,9 +82,9 @@ const view = {
   chosen: [reader, bruno],
   rulesChanged: true,
   lacking: {
-    "wine-1": { missing: just(1), toVote: [reader], uncounted: [reader], noHolds: [reader], silentCanReturn: [reader] },
-    "bread-1": { missing: just(2), toVote: [reader, carla], uncounted: [carla, reader], noHolds: [reader, carla], silentCanReturn: [carla, reader] },
-    "oil-1": { missing: nothing, toVote: [], uncounted: [], noHolds: [bruno], silentCanReturn: [] },
+    "wine-1": { missing: just(1), toVote: [reader], uncounted: [reader], silentCounted: [reader], noHolds: [reader], silentCanReturn: [reader] },
+    "bread-1": { missing: just(2), toVote: [reader, carla], uncounted: [carla, reader], silentCounted: [carla, reader], noHolds: [reader, carla], silentCanReturn: [carla, reader] },
+    "oil-1": { missing: nothing, toVote: [], uncounted: [], silentCounted: [bruno], noHolds: [bruno], silentCanReturn: [] },
   },
   departures: {},
   comesFrom: just(bruno),

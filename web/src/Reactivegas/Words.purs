@@ -270,6 +270,8 @@ type Words =
       , missing :: Int -> String
       , stillToVote :: String -> String
       , notCounted :: String -> String
+      , countedSilent :: String -> String
+      , removeSilent :: String -> String
       -- who said no, when the yes it needs cannot be had without them
       , onlyIfChanged :: String -> String
       -- the silent admins who can still make it pass
@@ -676,6 +678,7 @@ type Refusals =
   , notAQuestion :: String
   , groupNotBelievable :: String
   , groupOfBefore :: String
+  , trialRules :: String
   , newerRules :: String
   , noKeyYet :: String
   , noKeyFor :: String

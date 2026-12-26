@@ -81,11 +81,19 @@ spec = describe "what an open vote lacks" $ do
         short everyOne (quiet three ["carla"]) (ballots ["anna"] ["bruno"])
             `shouldBe` Just (NoHolds ["bruno"])
 
-    it "does not count on a silent admin who said no coming back" $
-        -- with all four back three yes are needed and only two can be had; but
-        -- carla may stay away, and then two are enough
+    it "counts a silent admin who voted, in the number needed and in the ballots" $
+        lackingIn everyOne (quiet three ["carla"]) (ballots ["anna", "bruno"] ["carla"])
+            `shouldBe` Lacking (Just 1) [] [] ["carla"] (Just (NoHolds ["carla"]))
+
+    it "leaves out of the number needed a silent admin who has not voted" $
+        lackingIn everyOne (quiet three ["carla"]) (ballots ["anna"] [])
+            `shouldBe` Lacking (Just 1) ["bruno"] ["carla"] [] Nothing
+
+    it "is held by the no of a silent admin, whoever else comes back" $
+        -- carla's no keeps her among the three needed of four, and only anna
+        -- and dora can say yes
         short twoThirds (quiet four ["carla", "dora"]) (ballots ["anna"] ["bruno", "carla"])
-            `shouldBe` Just (SilentCanReturn ["dora"])
+            `shouldBe` Just (NoHolds ["bruno", "carla"])
 
     it "counts the yes of who is no admin any more, as the verdict does" $
         missing (lackingIn moreThanHalf (quiet three []) (ballots ["zeno"] []))

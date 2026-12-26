@@ -229,6 +229,19 @@ bump = Map.insertWith (+)
 refundAll :: [Pledge] -> Map Text Integer -> Map Text Integer
 refundAll pls m = foldr (\(Pledge u v) -> bump u v) m pls
 
+{- | Who a pledge goes back to: whoever made it, and the common fund once they
+are a member no more (Lean @payee@). The pledge stays in its purchase until
+then.
+-}
+payee :: GroupView -> Text -> Text
+payee view u
+    | isMember u view = u
+    | otherwise = commonFundKey
+
+-- | The pledges as they are given back (Lean @toPayees@).
+toPayees :: GroupView -> [Pledge] -> [Pledge]
+toPayees view = map (\(Pledge u v) -> Pledge (payee view u) v)
+
 -- | An open purchase and the others.
 pull :: PurchaseId -> [Purchase] -> Either Refusal (Purchase, [Purchase])
 pull c cs = case partition ((== c) . purchaseId) cs of
@@ -351,7 +364,7 @@ step view signer event s = case event of
         ownPurchase col
         pure
             s
-                { accounts = bump u v (accounts s)
+                { accounts = bump (payee view u) v (accounts s)
                 , purchases = col{pending = others} : rest
                 }
     CorrectPledge u c v' -> do
@@ -362,7 +375,7 @@ step view signer event s = case event of
                 corrected u v v'
                 pure
                     s
-                        { accounts = bump u (v - v') (accounts s)
+                        { accounts = bump (payee view u) (v - v') (accounts s)
                         , purchases =
                             col{accepted = Pledge u v' : others} : rest
                         }
@@ -411,7 +424,7 @@ step view signer event s = case event of
         demand BalanceTooLow (balance u (accounts s) + v - v' >= 0)
     refund col rest =
         s
-            { accounts = refundAll (accepted col <> pending col) (accounts s)
+            { accounts = refundAll (toPayees view (accepted col <> pending col)) (accounts s)
             , purchases = rest
             }
 
@@ -499,8 +512,8 @@ cancelled, the pledges refunded and their cash box charged to the common
 fund. Someone leaving the group leaves their account to the common fund,
 and the questions they proposed are closed as refused.
 
-A vote that stopped counting because its admin went silent does not come
-back when they lose the role: only their own signature could do that.
+A silent admin's ballot goes on counting while they hold the role; losing
+it, they take their ballots with them.
 
 Every change can alter who votes, so the open questions are judged again:
 one can close although nobody voted.
@@ -535,10 +548,10 @@ in the order 'applyChange' does them.
 consequences :: Happening -> Money -> [(Consequence, Money -> Money)]
 consequences Happening{change, before, after} s = case change of
     Removed k ->
-        (if hasAdmin k before then windUp k s else [])
+        (if hasAdmin k before then windUp before k s else [])
             <> [(AccountClosed k, absorb k)]
     Revoked k
-        | hasAdmin k before && not (hasAdmin k after) -> windUp k s
+        | hasAdmin k before && not (hasAdmin k after) -> windUp before k s
     _ -> []
 
 withoutBallots :: Text -> VoteState -> VoteState
@@ -570,7 +583,7 @@ departure :: GroupView -> Text -> Money -> Departure
 departure view k s
     | hasAdmin k view =
         Departure
-            (balance k (accounts (foldl' (\money (_, apply) -> apply money) s (windUp k s))))
+            (balance k (accounts (foldl' (\money (_, apply) -> apply money) s (windUp view k s))))
             (balance k (cashBoxes s))
             [purchaseId c | c <- purchases s, referente c == k]
             (staying [c | c <- purchases s, referente c /= k])
@@ -594,18 +607,18 @@ absorb k s =
     own = balance k (accounts s)
 
 -- | What ends the admin status of somebody, one thing at a time.
-windUp :: Text -> Money -> [(Consequence, Money -> Money)]
-windUp k s =
-    [ (PurchaseDropped c, cancel (purchaseId c))
+windUp :: GroupView -> Text -> Money -> [(Consequence, Money -> Money)]
+windUp view k s =
+    [ (PurchaseDropped c, cancel view (purchaseId c))
     | c <- purchases s
     , referente c == k
     ]
         <> [(CashWrittenOff k, takeCash k)]
 
-cancel :: PurchaseId -> Money -> Money
-cancel c s =
+cancel :: GroupView -> PurchaseId -> Money -> Money
+cancel view c s =
     s
-        { accounts = refundAll refunds (accounts s)
+        { accounts = refundAll (toPayees view refunds) (accounts s)
         , purchases = kept
         }
   where

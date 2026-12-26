@@ -50,7 +50,9 @@ stateDiagram-v2
 Members can pledge until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor
 cancelling is possible. The exception is a purchase the admins have voted down: any
-admin can then close it, and every pledge is returned, waiting ones too.
+admin can then close it, and every pledge is returned, waiting ones too. A pledge
+of somebody who has left goes to the common fund instead: see
+[Leaving or being removed](#leaving-or-being-removed).
 
 When the admins are asked again, the earlier answer stands until the new vote
 ends. Then the new answer replaces it. If the new question is dropped before
@@ -103,7 +105,7 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
    you, and the line under each question opens what it means.
    - **Who must agree before a purchase is paid?** **More than half**, **Two
      thirds** (at least two thirds) or **Everyone**, of the admins who are active.
-   - **When does a quiet admin stop counting?** **7 days**, **14 days**,
+   - **When is a quiet admin no longer waited for?** **7 days**, **14 days**,
      **30 days**, or **Other** and a number of days.
    - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
      **Other** and a number of days.
@@ -137,7 +139,7 @@ on each part how many things wait there:
   your payment;
 - in **Producers**, your vote on a producer;
 - in **Money**, your vote on sharing the common fund;
-- in **Group**, a proposal to approve, or **You are not counted** with the button
+- in **Group**, a proposal to approve, or **You are silent** with the button
   **I am here**: for an admin who has been silent, and for a member only while no
   admin counts;
 - in **You**, your name, until you have said it.
@@ -324,7 +326,7 @@ A row marked *admins* has buttons that only admins see.
 | propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
 | see what moved your money | **Money** | nothing: **What moved your account** lists it, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
 | see what was bought | **Purchases** | nothing: **Purchases that are over** lists each one and what each one paid |
-| count again after being silent (*admins*; members only while no admin counts) | **Group** | **I am here**, under **You are not counted** |
+| be waited for again after being silent (*admins*; members only while no admin counts) | **Group** | **I am here**, under **You are silent** |
 | say what you are called | **You** | your name under **What you are called**, then **Tell the group** |
 | say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |
 | go to another of your groups | **You** | **Open** beside it, under **Your groups** |
@@ -397,7 +399,7 @@ and run the rest in another, in an empty folder.
 
 Anna sets up, creates the group and chooses its three rules: how many of the
 admins have to say yes to a purchase, after how long without doing anything an
-admin stops counting, and how long a decision waits when it passes only because
+admin is silent, and how long a decision waits when it passes only because
 somebody is silent. Times are in minutes, hours or days (`30m`, `12h`, `14d`),
 and both must be more than five minutes.
 
@@ -538,7 +540,8 @@ $ reactivegas --home anna money collect bruno 30
 ### A purchase that is given up
 
 The buyer can cancel, and every pledge goes back to its account. After a no
-vote, any admin can.
+vote, any admin can. The pledge of somebody who is no longer a member goes to
+the common fund.
 
 ```console
 $ reactivegas --home anna purchase open wine --from mill
@@ -883,11 +886,12 @@ action again if it was meant.
 The page and `group show` say what a decision still lacks, and what became of one
 that did not take effect.
 
-- A vote on a purchase says how many more yes it needs, who can still vote, and
-  which admins are silent and not counted. When those who have not voted are not
-  enough, it says either that a silent admin can still come back and say yes, or,
-  if it cannot pass unless a no is changed, who said no and that the buyer can
-  cancel.
+- A vote on a purchase says how many more yes it needs, who can still vote, which
+  silent admins are counted because they voted, and which are not counted. When
+  those who have not voted are not enough, it says either that a silent admin can
+  still come back and say yes, or, if it cannot pass unless a no is changed, who
+  said no, that the buyer can cancel, and that a silent admin who said no can be
+  removed: their no goes with them.
 - A proposal that will take effect with time says when. It waits for nobody.
 - A proposal about somebody who is not in the group any more says that approving
   it changes nothing.
@@ -922,7 +926,8 @@ was written before, they could read, and may have kept.
 
 Settle the money first. The page, before it asks you to confirm, and `group leave`
 say how much goes to the common fund, which purchases are cancelled, and which
-pledges stay in other people's purchases. If the figures change meanwhile, the
+pledges stay in other people's purchases. Where pledges would stay behind,
+`group leave` asks you to type yes first, unless you give `--yes`. If the figures change meanwhile, the
 page shows them again and asks you to confirm again. Before anybody approves a
 removal, the proposal says the same of whoever would be removed. Before anybody
 approves the end of an admin's role, it says which cash is taken out of the
@@ -930,6 +935,12 @@ common fund and which purchases are cancelled.
 
 - Whatever is left on a member's account when they leave or are removed goes to
   the common fund. Give it back with `money withdraw` before that.
+- A pledge in somebody else's purchase stays in that purchase. If it comes back
+  while its maker is not a member, because the purchase is cancelled or the pledge
+  refused or lowered, it goes to the common fund, and the money history says whose
+  it was. Somebody who has become a member again by then gets it on their account.
+  So the accounts, the common fund and the open purchases always add up to the
+  cash the admins hold.
 - When somebody stops being an admin, the purchases they opened are cancelled,
   with every pledge returned, and the cash they still hold is taken out of the
   common fund. Another admin should take it over with `money collect` before
@@ -945,13 +956,21 @@ common fund and which purchases are cancelled.
 
 ## When somebody disappears
 
-An admin who does nothing in the group for the time given with `--silence` stops
-counting in votes. They stay an admin and keep the cash they hold, and count
-again as soon as they do anything in the group, if only this:
+An admin who does nothing in the group for the time given with `--silence` is
+silent. They stay an admin and keep the cash they hold, and are waited for again
+as soon as they do anything in the group, if only this:
 
 ```console
 $ reactivegas group present
 ```
+
+In a vote on a purchase or on sharing the common fund, a silent admin who has not
+voted is not counted: the number of answers needed is reckoned without them. A
+vote they had already cast keeps counting, yes or no, and they stay in that
+number. So silence never turns noes into a yes. While every admin is silent, the
+vote stays open. A vote held by the no of somebody who does not come back can be
+changed only by them: the buyer can cancel the purchase, or the admins can remove
+that admin, or end their role, which takes the no away.
 
 A decision about members, admins or rules that passes *only* because somebody is
 silent waits for the time given with `--wait` and five minutes more, so that they
@@ -966,7 +985,7 @@ who is active, themselves included, and the others approve. In the page, open th
 person's line under **Members** in **Group**, press **Propose as the new admin**,
 and the others press **Approve** under **Proposals**. A member who has been silent
 can only be proposed by themselves: for the others to propose them, they first
-press **I am here**, under **You are not counted**. With commands (`me` is
+press **I am here**, under **You are silent**. With commands (`me` is
 yourself):
 
 ```console
@@ -1017,8 +1036,9 @@ common fund when its member is removed, so the admin first records it as given b
 and then as received on the new account.
 
 An admin's identity is harder to remove. With three admins or more, the others can.
-With two, the other one can do it only after the stolen identity has been silent long
-enough to stop counting. A group's only admin cannot be removed while it keeps acting.
+With two, the other one can do it only after the stolen identity has been silent for
+the time the group has set. A group's only admin cannot be removed while it keeps
+acting.
 
 ### Your identity in more than one place
 

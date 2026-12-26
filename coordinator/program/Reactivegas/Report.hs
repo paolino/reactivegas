@@ -115,7 +115,7 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
         ]
     -- what a vote still waits for; whoever opened the purchase it is about
     wanted buyer q =
-        let Lacking{missing, toVote, uncounted, shortfall} = lacking g q
+        let Lacking{missing, toVote, uncounted, silentCounted, shortfall} = lacking g q
             cancels = case buyer of
                 Just who
                     | who == reader -> ["You can cancel the purchase."]
@@ -127,9 +127,16 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
             | Just n <- [missing]
             ]
                 <> ["Can still vote: " <> voters toVote <> "." | not (null toVote)]
+                <> ["Silent, counted because they voted: " <> voters silentCounted <> "." | not (null silentCounted)]
                 <> ["Silent, not counted: " <> voters uncounted <> "." | not (null uncounted)]
                 <> case shortfall of
-                    Just (NoHolds who) -> ("It can pass only if a no is changed. Said no: " <> voters who <> ".") : cancels
+                    Just (NoHolds who) ->
+                        ("It can pass only if a no is changed. Said no: " <> voters who <> ".")
+                            : [ "An admin who is silent can be removed, and their no goes with them: " <> voters quietNoes <> "."
+                              | let quietNoes = filter (`elem` silentCounted) who
+                              , not (null quietNoes)
+                              ]
+                                <> cancels
                     Just (SilentCanReturn who) -> ["It can still pass if a silent admin comes back and says yes: " <> voters who <> "."]
                     Nothing -> []
     -- what the group as it is now does not say of this purchase
@@ -253,7 +260,9 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
         let pledges = departingPledges (going x)
          in [ (if x == reader then "Your pledges in others' purchases stay in them: " else name x <> " has pledges in others' purchases, which stay in them: ")
                 <> T.intercalate ", " [c <> " " <> money v | (c, v) <- pledges]
-                <> "."
+                <> ". If one comes back while "
+                <> (if x == reader then "you are" else name x <> " is")
+                <> " not a member, it goes to the common fund."
             | not (null pledges)
             ]
     ended Gone{goneMutation, goneProposer, goneWhy} = case goneWhy of
@@ -428,7 +437,13 @@ accountHistory reader name day k h = case rows of
     line a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 9 ' ' b <> " " <> T.justifyRight 9 ' ' c <> "  " <> d
     money = T.pack . showAmount
     signed v = (if v > 0 then "+" else "") <> money v
-    happened who Movement{cause, movedBy} = case cause of
+    happened who Movement{cause, movedBy, strangers} = case cause of
+        PledgeChanged p
+            | theirs -> pledgesGone <> " to " <> p <> " changed" <> by' " by " <> notHere
+        PledgeRefused p
+            | theirs -> pledgesGone <> " back: refused for " <> p <> by' " by " <> notHere
+        PurchaseCancelled p why
+            | theirs -> pledgesGone <> " back: " <> p <> " was cancelled" <> cancelled why <> notHere
         Deposited -> "deposit" <> recorded
         Withdrawn -> "cash given back" <> recorded
         Donated -> "donation" <> recorded
@@ -446,6 +461,17 @@ accountHistory reader name day k h = case rows of
             | lost == RemovedFromGroup -> "to the common fund, on being removed from the group"
             | otherwise -> "to the common fund, on leaving the group"
       where
+        -- what came to the common fund of those who are members no more
+        theirs = who == commonFundKey && not (null strangers)
+        those = T.intercalate " and " (map (spoken reader name) strangers)
+        pledgesGone
+            | strangers == [reader] = "your pledge"
+            | otherwise = (if length strangers == 1 then "pledge of " else "pledges of ") <> those
+        notHere = "; " <> those <> wasNot
+        wasNot
+            | strangers == [reader] = " were not a member then"
+            | length strangers == 1 = " was not a member then"
+            | otherwise = " were not members then"
         recorded = by' ", recorded by "
         by' words' = maybe "" ((words' <>) . spoken reader name) movedBy
         cancelled = \case
@@ -465,9 +491,9 @@ accountHistory reader name day k h = case rows of
 purchaseHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> History -> [Text]
 purchaseHistory reader name day h = concatMap purchase (reverse (over h))
   where
-    purchase Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
+    purchase Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund} =
         (overPurchase <> ", " <> ended <> " on " <> day overAt)
-            : [ "  " <> name u <> " " <> money v <> returned
+            : [ "  " <> name u <> " " <> money v <> returned u
               | Pledge u v <- shares
               ]
       where
@@ -481,8 +507,9 @@ purchaseHistory reader name day h = concatMap purchase (reverse (over h))
             BuyerGone RemovedFromGroup -> "cancelled when " <> them boughtBy <> was <> " removed from the group,"
             BuyerGone NotAdminAnyMore -> "cancelled when " <> them boughtBy <> " stopped being an admin,"
         was = if boughtBy == reader then " were" else " was"
-        returned
+        returned u
             | outcome == Movements.Paid = ""
+            | u `elem` toFund = ", to the common fund"
             | otherwise = ", returned"
     them = spoken reader name
     money = T.pack . showAmount
