@@ -7,7 +7,9 @@ a name the reader wrote stays; else a member goes by the name they said, and
 the group by the one an admin said. Two members by one name, one called by a
 word that says who reads or is read to, and one whose name is written to look
 like either of these, have the first letters of their identifiers after it, as
-many as it takes to tell them apart.
+many as it takes to tell them apart, also from a name the reader gave. Whoever
+has no name goes by the first ten letters, and by more when somebody shares
+them.
 -}
 module Reactivegas.Called (
     learned,
@@ -36,7 +38,7 @@ learned ::
     Map Text Text ->
     Map Text Text
 learned gid called groupName members names =
-    foldl' learn names (map theirs called <> [("group " <> gid, n) | Just n <- [groupName]])
+    foldl' learn names (map theirs called <> unnamed <> [("group " <> gid, n) | Just n <- [groupName]])
   where
     learn known (key, name)
         | mine known key = known
@@ -54,14 +56,27 @@ learned gid called groupName members names =
             [ other == member || alike theirName /= alike name || T.take n other /= T.take n member
             | (other, theirName) <- called
             ]
+            && all
+                (\other -> other == member || written other /= Just (alike (name <> " (" <> T.take n member <> ")")))
+                members
+    unnamed =
+        [ (member, T.take (fromMaybe (T.length member) (find (not . shared member) [11 .. T.length member])) member)
+        | member <- members
+        , not (mine names member)
+        , member `notElem` map fst called
+        , shared member 10
+        ]
+    shared member n =
+        any
+            (\other -> other /= member && (T.take n other == T.take n member || written other == Just (alike (T.take n member))))
+            members
+    written other = if mine names other then alike <$> Map.lookup other names else Nothing
     taken member name =
         T.any (== '(') name
             || alike name `elem` ["me", "io", "you", "tu"]
             || any (\other -> other /= member && alike (T.take 10 other) == alike name) members
             || any (\(other, theirName) -> other /= member && alike theirName == alike name) called
-            || any
-                (\other -> other /= member && mine names other && (alike <$> Map.lookup other names) == Just (alike name))
-                members
+            || any (\other -> other /= member && written other == Just (alike name)) members
     saidKey = ("said " <>)
 
 -- | A name as two are compared.

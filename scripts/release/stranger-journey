@@ -68,7 +68,7 @@ anna money deposit bruno 50
 anna money deposit carla 100.50
 
 echo '--- producers'
-refused producerNotListed anna purchase open oil --from mill
+refused noSuchProducer anna purchase open oil --from mill
 anna producer propose mill 'Oil and flour from the mill by the river'
 bruno producer vote mill yes
 

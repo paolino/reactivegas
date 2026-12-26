@@ -55,7 +55,7 @@ import Data.Array as Array
 import Data.Int (floor, toNumber)
 import Data.Int as Int
 import Data.Tuple (Tuple(..))
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.Number as Number
 import Data.String as String
 import Foreign.Object (Object)
@@ -328,11 +328,12 @@ groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) n
 -- | themselves, or what they were called when they came, and what an admin calls the
 -- | group. One written by this reader stays; one learned follows the group. Two
 -- | people by one name are told apart by the first characters of their identifiers,
--- | as many as it takes. A name written to look like that gets them too, so nobody
--- | passes for another.
+-- | as many as it takes, also when the other is one this reader named so. A name
+-- | written to look like that gets them too, so nobody passes for another. Whoever has
+-- | no name goes by the first ten characters, and by more when somebody shares them.
 learned :: String -> View -> Names -> Names
 learned group v names = Array.foldl learn names
-  (map (\c -> Tuple c.member (label c)) told <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
+  (map (\c -> Tuple c.member (label c)) told <> unnamed <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
   where
   everybody = Array.nub (v.members <> map _.member v.supply.called)
   told = Array.mapMaybe (\i -> { member: i, name: _ } <$> tells i) everybody
@@ -349,9 +350,22 @@ learned group v names = Array.foldl learn names
     now -> now /= Object.lookup (saidKey key) known
   label c = if taken c then c.name <> " (" <> String.take (enough c) c.member <> ")" else c.name
   enough c = fromMaybe (String.length c.member) (Array.find (apart c) (Array.range 6 (String.length c.member)))
-  apart c n = Array.all
-    (\o -> o.member == c.member || plain o.name /= plain c.name || String.take n o.member /= String.take n c.member)
-    told
+  apart c n =
+    Array.all
+      (\o -> o.member == c.member || plain o.name /= plain c.name || String.take n o.member /= String.take n c.member)
+      told
+      && Array.all
+        (\i -> i == c.member || written i /= Just (plain (c.name <> " (" <> String.take n c.member <> ")")))
+        everybody
+  unnamed = Array.mapMaybe
+    ( \i ->
+        if mine names i || isJust (tells i) || not (shared i 10) then Nothing
+        else Just (Tuple i (String.take (fromMaybe (String.length i) (Array.find (not <<< shared i) (Array.range 11 (String.length i)))) i))
+    )
+    everybody
+  shared i n = Array.any
+    (\o -> o /= i && (String.take n o == String.take n i || written o == Just (plain (String.take n i))))
+    everybody
   taken c = String.contains (String.Pattern "(") c.name
     || Array.elem (plain c.name) [ "me", "io", "you", "tu" ]
     || Array.any (\o -> o.member /= c.member && plain o.name == plain c.name) told
@@ -379,7 +393,6 @@ heardKey :: String -> String
 heardKey = ("heard " <> _)
 
 saidKey :: String -> String
--- | The names this reader has, with those the group says: what each member says of
 saidKey = ("said " <> _)
 
 -- | What this member says they are called.
