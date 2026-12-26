@@ -100,7 +100,7 @@ data Whose = Own | Of Text | Fund
     deriving stock (Show)
 
 data PurchaseCommand
-    = Open Text
+    = Open Text Text (Maybe Text) (Maybe Text)
     | Pledge Text Integer
     | Change Text Integer (Maybe Text)
     | Accept Text Text
@@ -419,7 +419,11 @@ purchaseParser :: Parser PurchaseCommand
 purchaseParser =
     commands
         [ command "open" "Open a purchase you will take care of (admins)" $
-            Open <$> purchase
+            Open
+                <$> purchase
+                <*> named "from" "PRODUCER" "The producer it is from, on the group's list"
+                <*> optional (named "by" "OFFER" "The offer members order from")
+                <*> optional (named "for" "REQUEST" "The request it answers")
         , command "pledge" "Commit money from your account to a purchase" $
             Pledge <$> purchase <*> amount
         , command "change" "Change a pledge; 0 withdraws one still waiting" $
@@ -476,6 +480,10 @@ written = eitherReader $ \s ->
     if all isSpace s
         then Left "this is blank: write what the line above says"
         else Right (T.pack s)
+
+named :: String -> String -> String -> Parser Text
+named name meta description =
+    setting [help description, reader written, option, long name, metavar meta]
 
 member, purchase :: Parser Text
 member = text "MEMBER" "A name you gave, or the first letters of an identifier"

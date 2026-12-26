@@ -20,6 +20,14 @@ module Reactivegas.Json (
     encodeMoney,
     largestAmount,
     refusalName,
+
+    -- * For the rest of the wire form
+    tagged,
+    bounded,
+    exactly,
+    exactlyWith,
+    ballotName,
+    parseBallot,
 ) where
 
 import Control.Monad (unless)
@@ -98,6 +106,12 @@ ballotName = \case
     Assent -> "yes"
     Dissent -> "no"
 
+parseBallot :: Text -> Parser Ballot
+parseBallot = \case
+    "yes" -> pure Assent
+    "no" -> pure Dissent
+    other -> fail ("unknown ballot " <> show other)
+
 decodeEvent :: Value -> Either String Event
 decodeEvent = parseEither parseEvent
 
@@ -147,11 +161,7 @@ parseEvent = withObject "event" $ \o -> do
                 only ["question"] *> (AskQuestion <$> question <*> pure Collective)
         "vote" -> do
             only ["question", "ballot"]
-            b <- o .: "ballot"
-            CastBallot <$> question <*> case b :: Text of
-                "yes" -> pure Assent
-                "no" -> pure Dissent
-                other -> fail ("unknown ballot " <> show other)
+            CastBallot <$> question <*> (o .: "ballot" >>= parseBallot)
         "renounce" -> only ["question"] *> (RenounceQuestion <$> question)
         "askMoney" ->
             only ["question", "target"]
@@ -180,11 +190,15 @@ bounded v
 
 -- | The object has the tag, these fields and nothing else.
 exactly :: Object -> [Text] -> Parser ()
-exactly o fields =
-    unless (sort ("t" : fields) == present) $
-        fail ("expected exactly the fields t, " <> T.unpack (T.intercalate ", " fields))
+exactly o fields = exactlyWith o fields []
+
+-- | The same, with fields that may be left out.
+exactlyWith :: Object -> [Text] -> [Text] -> Parser ()
+exactlyWith o fields optional =
+    unless (sort ("t" : fields) == required) $
+        fail ("expected exactly the fields t, " <> T.unpack (T.intercalate ", " (fields <> map (<> " (if any)") optional)))
   where
-    present = sort (map Key.toText (KeyMap.keys o))
+    required = sort (filter (`notElem` optional) (map Key.toText (KeyMap.keys o)))
 
 -- | The whole state, for reading by people and pages.
 encodeMoney :: Money -> Value

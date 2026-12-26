@@ -1,3 +1,5 @@
+{-# LANGUAGE NamedFieldPuns #-}
+
 {- |
 Module      : Reactivegas.Walk
 Description : The history of a group's money, one step at a time
@@ -31,9 +33,13 @@ import KelGroups.Group (
     step,
  )
 import KelGroups.Reading (Reading (..), Shown (..))
-import Reactivegas.Json (decodeEvent)
-import Reactivegas.Money (Event, Money, applyChange, applyEvent, noMoney)
-import Reactivegas.Reading (Seen (..))
+import Reactivegas.Buying (Buying (..), applyChange, applyEvent, nothingYet)
+import Reactivegas.Buying qualified as Buying
+import Reactivegas.Money (Event (OpenPurchase), Money)
+import Reactivegas.Reading (Seen (Seen, reading, time))
+import Reactivegas.Supply (Supply)
+import Reactivegas.Supply qualified as Supply
+import Reactivegas.SupplyJson (decodeBuyingEvent)
 
 data What
     = -- | The members changed
@@ -44,6 +50,8 @@ data What
       Signed Text
     | -- | An event about money that counted
       Did Text Event
+    | -- | An event about producers, offers, requests or orders that counted
+      Arranged Text Supply.Event
 
 data Step = Step
     { at :: Integer
@@ -53,14 +61,27 @@ data Step = Step
     -- ^ The group then, which says who counted
     , before :: Money
     , after :: Money
+    , known :: Supply
+    -- ^ What was known of producers and purchases before the step
     , what :: What
     }
+
+between :: Integer -> Maybe Text -> Group -> Buying -> Buying -> What -> Step
+between at by group old new what =
+    Step{at, by, group, before = money old, after = money new, known = supply old, what}
+
+-- | The opening of a purchase is one for the money, whoever it is from.
+did' :: Text -> Buying.Event -> What
+did' who = \case
+    Buying.OfMoney e -> Did who e
+    Buying.OpenFrom c _ _ _ -> Did who (OpenPurchase c)
+    Buying.OfSupply e -> Arranged who e
 
 -- | Oldest first, up to the time the group is read.
 walk :: Seen -> [Step]
 walk Seen{reading, time} = concat acted <> waited <> lapsed
   where
-    (end, acted) = mapAccumL action (emptyGroup, noMoney) (readShown reading)
+    (end, acted) = mapAccumL action (emptyGroup, nothingYet) (readShown reading)
     ((later, money), waited) = waiting time end
     (due, happened) = advance time later
     (_, lapsed) = told time Nothing due money happened
@@ -74,18 +95,18 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
             -- who counts once that time has passed, before the signer is back
             instant = fst (advance now group1)
             (money2, passedBy) = told now (Just who) instant money1 (passed stepped)
-            (money3, did) = case (shown, decodeEvent <$> given) of
+            (money3, did) = case (shown, decodeBuyingEvent <$> given) of
                 (Counted, Just (Right event))
                     | Right judged <-
                         applyEvent (stepThreshold stepped) (stepView stepped) who event money2 ->
-                        (judged, [took money2 judged (Did who event)])
+                        (judged, [took money2 judged (did' who event)])
                 _ -> (money2, [])
             (money4, caused') = told now (Just who) (stepGroup stepped) money3 (caused stepped)
             -- the signer who leaves is gone by their own action
             own s@Step{what = Told h@Happening{change = Removed k}}
                 | moved move == Leave, k == who = s{what = Quit h}
             own s = s
-            took old new = Step now (Just who) (stepGroup stepped) old new
+            took old new = between now (Just who) (stepGroup stepped) old new
          in ( (stepGroup stepped, money4)
             , waitedFirst
                 <> passedBy
@@ -97,7 +118,7 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
 {- | Let the decisions that waited take effect, each at its own instant, up
 to this time.
 -}
-waiting :: Integer -> (Group, Money) -> ((Group, Money), [Step])
+waiting :: Integer -> (Group, Buying) -> ((Group, Buying), [Step])
 waiting t start@(initial, _) = concat <$> mapAccumL one start instants
   where
     instants =
@@ -110,9 +131,9 @@ waiting t start@(initial, _) = concat <$> mapAccumL one start instants
 
 -- | Tell the money of what happened to the members, one change at a time.
 told ::
-    Integer -> Maybe Text -> Group -> Money -> [Happening] -> (Money, [Step])
+    Integer -> Maybe Text -> Group -> Buying -> [Happening] -> (Buying, [Step])
 told now who group = mapAccumL one
   where
     one money happening =
         let money' = applyChange happening money
-         in (money', Step now who group money money' (Told happening))
+         in (money', between now who group money money' (Told happening))

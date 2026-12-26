@@ -11,7 +11,7 @@ who may sign and who has the key; the money is judged here, where a member
 is, and by every member alike.
 -}
 module Reactivegas.Reading (
-    moneyProgram,
+    buyingProgram,
     fingerprint,
 
     -- * Reading
@@ -22,6 +22,7 @@ module Reactivegas.Reading (
     reason,
     reasonName,
     seeGroup,
+    seeGroupBy,
     Unreadable (..),
     unreadable,
 
@@ -87,29 +88,33 @@ import KelGroups.Reading (
  )
 import KelGroups.Replay (ReplayError, lineOf)
 import Keri.Crypto.Digest (computeSaid)
+import Reactivegas.Buying (Buying (Buying), nothingYet)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), noMoney)
-import Reactivegas.Rules (moneyRules)
+import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..))
+import Reactivegas.Rules (buyingRules)
+import Reactivegas.Supply (Offer (offerName), Supply (offers, statements))
+import Reactivegas.SupplyJson (encodeSupply)
 import Prelude hiding (head)
 
--- | The versions of the money's rules this program has.
-moneyProgram :: Program Money
-moneyProgram =
+-- | The versions of the rules this program has.
+buyingProgram :: Program Buying
+buyingProgram =
     Program
-        { start = noMoney
+        { start = nothingYet
         , version = \case
-            1 -> Just moneyRules
+            1 -> Just buyingRules
             _ -> Nothing
         , print' = fingerprint
         }
 
-{- | What tells one state of the money from another. Every signer locks the
-one they saw into what they sign, so it is the same on every machine: keys in
-order, numbers without a fraction.
+{- | What tells one state from another. Every signer locks the one they saw
+into what they sign, so it is the same on every machine: keys in order,
+numbers without a fraction. Offers and statements never change, so they are
+there by name and number and signing stays quick.
 -}
-fingerprint :: Money -> Text
-fingerprint money = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
+fingerprint :: Buying -> Text
+fingerprint (Buying money supply) = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
   where
     value =
         object
@@ -118,6 +123,9 @@ fingerprint money = computeSaid (LB.toStrict (encodingToLazyByteString (canonica
                 .= [ (purchaseId p, map one (accepted p), map one (pending p))
                    | p <- purchases money
                    ]
+            , "supply" .= encodeSupply supply{offers = [], statements = []}
+            , "offers" .= map offerName (offers supply)
+            , "statements" .= length (statements supply)
             ]
     one Pledge{pledgeMember, pledgeAmount} = (pledgeMember, pledgeAmount)
 
@@ -138,11 +146,12 @@ readerOf who seeds =
 -- | A group as it is now for one of its members.
 data Seen = Seen
     { chain :: Chain
-    , reading :: Reading Money
+    , reading :: Reading Buying
     -- ^ After the last action
     , latest :: Group
     -- ^ Now, with who is silent by now
     , money :: Money
+    , supply :: Supply
     , time :: Integer
     , notCounted :: [NotCounted]
     -- ^ Oldest first
@@ -206,21 +215,26 @@ unreadable = \case
 
 -- | The group with this identifier and last action, at this time or later.
 seeGroup :: Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Unreadable Seen
-seeGroup me now kels group digest = do
+seeGroup = seeGroupBy buyingProgram
+
+-- | The same, by a program that is not the one everybody has.
+seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Text -> Text -> Either Unreadable Seen
+seeGroupBy program me now kels group digest = do
     chain <- first NotBelievable (lineOf kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
-    reading <- first Unreadable (readChain moneyProgram me chain)
+    reading <- first Unreadable (readChain program me chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
-    (latest, money) <-
+    (latest, Buying money supply) <-
         maybe (Left (Unreadable (TooOld newest digest))) Right $
-            readAt moneyProgram time reading
+            readAt program time reading
     pure
         Seen
             { chain
             , reading
             , latest
             , money
+            , supply
             , time
             , notCounted =
                 [ NotCounted (signer a) (moveTime (moveOf a)) w
@@ -302,7 +316,7 @@ signedAnchor me kels here fresh now payload = case (here, payload) of
                 _ -> (payload, Nothing)
             move = Move "" (readerId me) now shown
         actionAnchor now (Just (group, head chain)) shown
-            <$> first Unwritten (write moneyProgram me kels chain reading fresh move given)
+            <$> first Unwritten (write buyingProgram me kels chain reading fresh move given)
     _ -> Left OutOfPlace
   where
     missing = Left (Unwritten (NoCopyFor [readerId me]))

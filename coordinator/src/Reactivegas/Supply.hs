@@ -1,0 +1,548 @@
+{-# LANGUAGE NamedFieldPuns #-}
+
+{- |
+Module      : Reactivegas.Supply
+Description : Producers, offers, requests and orders
+Copyright   : (c) 2026 Paolo Veronelli
+License     : BSD-3-Clause
+
+Haskell form of the Lean module @Reactivegas.Supply@: what a group decides
+about whom it buys from, and what its members would like to buy. None of it
+moves money.
+
+The producers a group buys from are decided by all its members, admins or
+not. An offer never changes and its name is never used again. An order is how
+much of each good a member wants from one purchase.
+
+As in "Reactivegas.Money", the Lean step answers a refusal without a reason
+and each guard here has its own.
+-}
+module Reactivegas.Supply (
+    -- * Vocabulary
+    Name,
+    Poll (..),
+    Producer (..),
+    Measure (..),
+    Good (..),
+    Terms (..),
+    noTerms,
+    Offer (..),
+    Line (..),
+    Wish (..),
+    Request (..),
+    Buy (..),
+    About (..),
+    Statement (..),
+    Event (..),
+    Refusal (..),
+
+    -- * State
+    Supply (..),
+    noSupply,
+    producerNamed,
+    offerNamed,
+    requestNamed,
+    buyOf,
+    isListed,
+    counted,
+    needed,
+    cost,
+    orderCost,
+
+    -- * Steps
+    step,
+    canOpen,
+    opened,
+    settle,
+    without,
+    sweep,
+) where
+
+import Control.Monad (unless, when)
+import Data.List (find, nub)
+import Data.Maybe (fromMaybe, isJust, isNothing)
+import Data.Text (Text)
+import Data.Text qualified as T
+import KelGroups.GroupView (GroupView, isMember, members, present)
+import KelGroups.Vote.Types (Ballot (..))
+import Reactivegas.Money (PurchaseId)
+
+-- | What people call a producer, an offer or a request.
+type Name = Text
+
+{- | An open vote about a producer: to put it on the list when it is not
+there, to take it off when it is. Each voter is in one of the two, once.
+-}
+data Poll = Poll
+    { pollProposer :: Text
+    , pollYes :: [Text]
+    , pollNo :: [Text]
+    }
+    deriving stock (Eq, Ord, Show)
+
+data Producer = Producer
+    { producerName :: Name
+    , producerAbout :: Text
+    , producerListed :: Bool
+    , producerPoll :: Maybe Poll
+    }
+    deriving stock (Eq, Ord, Show)
+
+-- | Quantities are whole numbers of these.
+data Measure = Piece | Gram | Millilitre
+    deriving stock (Eq, Ord, Show, Enum, Bounded)
+
+data Good = Good
+    { goodCode :: Text
+    , goodTitle :: Text
+    , goodMeasure :: Measure
+    , goodPrice :: Integer
+    -- ^ Cents without tax, for 'goodPer'
+    , goodPer :: Integer
+    , goodTax :: Integer
+    -- ^ Hundredths of a percent: 400 is 4%
+    , goodBox :: Maybe Integer
+    -- ^ How much the producer packs together, when it sells whole boxes
+    }
+    deriving stock (Eq, Ord, Show)
+
+{- | What the producer asks of a whole order, sums in cents without tax. It is
+said to people and refuses nothing.
+-}
+data Terms = Terms
+    { minBoxes :: Maybe Integer
+    , minAmount :: Maybe Integer
+    , transport :: Maybe Integer
+    , freeFrom :: Maybe Integer
+    }
+    deriving stock (Eq, Ord, Show)
+
+noTerms :: Terms
+noTerms = Terms Nothing Nothing Nothing Nothing
+
+data Offer = Offer
+    { offerName :: Name
+    , offerProducer :: Name
+    , offerAuthor :: Text
+    , validFrom :: Maybe Text
+    , validUntil :: Maybe Text
+    , offerNote :: Text
+    , offerTerms :: Terms
+    , offerGoods :: [Good]
+    }
+    deriving stock (Eq, Ord, Show)
+
+data Line = Line
+    { lineCode :: Text
+    , lineQuantity :: Integer
+    }
+    deriving stock (Eq, Ord, Show)
+
+-- | What one member would take: words, and goods when there is an offer.
+data Wish = Wish
+    { wishText :: Text
+    , wishLines :: [Line]
+    }
+    deriving stock (Eq, Ord, Show)
+
+data Request = Request
+    { requestName :: Name
+    , requestAsker :: Text
+    , requestProducer :: Name
+    , requestOffer :: Maybe Name
+    , requestText :: Text
+    , requestWishes :: [(Text, Wish)]
+    , requestTaken :: Maybe PurchaseId
+    -- ^ The purchase that answers it
+    }
+    deriving stock (Eq, Ord, Show)
+
+-- | What an open purchase is of.
+data Buy = Buy
+    { buyPurchase :: PurchaseId
+    , buyBuyer :: Text
+    , buyProducer :: Name
+    , buyOffer :: Maybe Name
+    , buyRequest :: Maybe Name
+    , buyOrders :: [(Text, [Line])]
+    , buyTaking :: Bool
+    -- ^ The buyer takes orders
+    }
+    deriving stock (Eq, Ord, Show)
+
+data About
+    = AboutGroup
+    | AboutProducer Name
+    | AboutOffer Name
+    | AboutRequest Name
+    deriving stock (Eq, Ord, Show)
+
+data Statement = Statement
+    { statementAuthor :: Text
+    , statementAbout :: About
+    , statementText :: Text
+    }
+    deriving stock (Eq, Ord, Show)
+
+data Supply = Supply
+    { producers :: [Producer]
+    , offers :: [Offer]
+    , requests :: [Request]
+    , buys :: [Buy]
+    , statements :: [Statement]
+    , usedRequests :: [Name]
+    }
+    deriving stock (Eq, Show)
+
+noSupply :: Supply
+noSupply = Supply [] [] [] [] [] []
+
+data Event
+    = -- | Make a producer known and ask for it to be listed: the signer says yes
+      ProposeProducer Name Text
+    | -- | Ask to change where a known producer stands: the signer says yes
+      ProposeChange Name
+    | VoteProducer Name Ballot
+    | WithdrawProposal Name
+    | Say About Text
+    | AddOffer Name Name (Maybe Text) (Maybe Text) Text Terms [Good]
+    | AskFor Name Name (Maybe Name) Text Wish
+    | JoinRequest Name Wish
+    | LeaveRequest Name
+    | TakeBackRequest Name
+    | -- | The signer's whole order; no lines takes it away
+      PlaceOrder PurchaseId [Line]
+    | StopOrders PurchaseId
+    | TakeOrders PurchaseId
+    deriving stock (Eq, Ord, Show)
+
+data Refusal
+    = SignerNotMember
+    | NameMissing
+    | NameUsed
+    | NoSuchProducer
+    | ProducerNotListed
+    | VoteAlreadyOpen
+    | NoVoteOpen
+    | NotYourProposal
+    | NothingSaid
+    | NothingToTalkAbout
+    | NoGoods
+    | BadGood
+    | CodeTwice
+    | NoSuchOffer
+    | OfferOfAnother
+    | NoSuchRequest
+    | RequestTaken
+    | RequestOfAnother
+    | NotYourRequest
+    | AskerCannotLeave
+    | NotJoined
+    | NotInOffer
+    | NoQuantity
+    | NoOffer
+    | NoOrder
+    | NoSuchBuy
+    | OrdersStopped
+    | OrdersOpen
+    | SignerNotBuyer
+    deriving stock (Eq, Ord, Show, Enum, Bounded)
+
+-- --------------------------------------------------------
+-- Reading
+-- --------------------------------------------------------
+
+producerNamed :: Name -> Supply -> Maybe Producer
+producerNamed n = find ((== n) . producerName) . producers
+
+offerNamed :: Name -> Supply -> Maybe Offer
+offerNamed n = find ((== n) . offerName) . offers
+
+requestNamed :: Name -> Supply -> Maybe Request
+requestNamed n = find ((== n) . requestName) . requests
+
+buyOf :: PurchaseId -> Supply -> Maybe Buy
+buyOf c = find ((== c) . buyPurchase) . buys
+
+isListed :: Name -> Supply -> Bool
+isListed n = maybe False producerListed . producerNamed n
+
+{- | What a quantity costs in cents with tax, to the nearest cent, a half up
+(Lean @cost@).
+-}
+cost :: Good -> Integer -> Integer
+cost Good{goodPrice, goodPer, goodTax} quantity =
+    (2 * over + under) `div` (2 * under)
+  where
+    over = quantity * goodPrice * (10_000 + goodTax)
+    under = goodPer * 10_000
+
+orderCost :: Offer -> [Line] -> Integer
+orderCost offer ls =
+    sum
+        [ cost good lineQuantity
+        | Line{lineCode, lineQuantity} <- ls
+        , Just good <- [find ((== lineCode) . goodCode) (offerGoods offer)]
+        ]
+
+-- | Who counts: the members present, and those who voted before going silent.
+counted :: GroupView -> Poll -> [Text]
+counted view poll = filter counts (members view)
+  where
+    counts k = k `elem` present view || k `elem` pollYes poll || k `elem` pollNo poll
+
+-- | More than half of those who count.
+needed :: GroupView -> Poll -> Int
+needed view poll = length (counted view poll) `div` 2 + 1
+
+-- --------------------------------------------------------
+-- The step
+-- --------------------------------------------------------
+
+demand :: Refusal -> Bool -> Either Refusal ()
+demand r ok = unless ok (Left r)
+
+-- | Judge the open vote about a producer (Lean @judge@).
+judge :: GroupView -> Producer -> Producer
+judge view p = case producerPoll p of
+    Just poll
+        | null (present view) -> p
+        | length (pollYes poll) >= needed view poll ->
+            p{producerListed = not (producerListed p), producerPoll = Nothing}
+        | length (pollNo poll) >= needed view poll -> p{producerPoll = Nothing}
+    _ -> p
+
+cast :: Text -> Ballot -> Poll -> Poll
+cast k ballot poll = case ballot of
+    Assent -> poll{pollYes = k : yes, pollNo = no}
+    Dissent -> poll{pollYes = yes, pollNo = k : no}
+  where
+    yes = filter (/= k) (pollYes poll)
+    no = filter (/= k) (pollNo poll)
+
+onProducer :: Name -> (Producer -> Producer) -> Supply -> Supply
+onProducer n f s =
+    s{producers = [if producerName p == n then f p else p | p <- producers s]}
+
+onRequest :: Name -> (Request -> Request) -> Supply -> Supply
+onRequest n f s =
+    s{requests = [if requestName r == n then f r else r | r <- requests s]}
+
+onBuy :: PurchaseId -> (Buy -> Buy) -> Supply -> Supply
+onBuy c f s = s{buys = [if buyPurchase b == c then f b else b | b <- buys s]}
+
+-- | Each good once, some of it, and all of them in the offer.
+linesFit :: Supply -> Maybe Name -> [Line] -> Either Refusal ()
+linesFit s offer ls = do
+    demand CodeTwice (distinct (map lineCode ls))
+    demand NoQuantity (all ((> 0) . lineQuantity) ls)
+    case offer >>= (`offerNamed` s) of
+        Just o ->
+            demand NotInOffer $
+                all ((`elem` map goodCode (offerGoods o)) . lineCode) ls
+        Nothing -> demand NoOffer (null ls)
+
+distinct :: (Eq a) => [a] -> Bool
+distinct xs = length (nub xs) == length xs
+
+-- | What one member's event does, or why it is refused (Lean @step@).
+step :: GroupView -> Text -> Event -> Supply -> Either Refusal Supply
+step view signer event s = do
+    demand SignerNotMember (isMember signer view)
+    case event of
+        ProposeProducer n about -> do
+            named n
+            demand NameUsed (isNothing (producerNamed n s))
+            pure
+                s
+                    { producers =
+                        producers s
+                            <> [judge view (Producer n about False (Just newPoll))]
+                    }
+        ProposeChange n -> do
+            p <- known n
+            when (isJust (producerPoll p)) (Left VoteAlreadyOpen)
+            pure (onProducer n (\q -> judge view q{producerPoll = Just newPoll}) s)
+        VoteProducer n ballot -> do
+            poll <- openPoll n
+            pure $
+                onProducer
+                    n
+                    (\q -> judge view q{producerPoll = Just (cast signer ballot poll)})
+                    s
+        WithdrawProposal n -> do
+            poll <- openPoll n
+            demand NotYourProposal (pollProposer poll == signer)
+            pure (onProducer n (\q -> q{producerPoll = Nothing}) s)
+        Say about words' -> do
+            when (T.null words') (Left NothingSaid)
+            demand NothingToTalkAbout $ case about of
+                AboutGroup -> True
+                AboutProducer n -> isJust (producerNamed n s)
+                AboutOffer n -> isJust (offerNamed n s)
+                AboutRequest n -> isJust (requestNamed n s)
+            pure s{statements = statements s <> [Statement signer about words']}
+        AddOffer n producer from until' note terms goods -> do
+            named n
+            demand NameUsed (isNothing (offerNamed n s))
+            _ <- known producer
+            demand NoGoods (not (null goods))
+            demand BadGood (all wellFormed goods)
+            demand CodeTwice (distinct (map goodCode goods))
+            pure
+                s
+                    { offers =
+                        offers s <> [Offer n producer signer from until' note terms goods]
+                    }
+        AskFor n producer offer words' wish -> do
+            named n
+            demand NameUsed (n `notElem` usedRequests s)
+            _ <- known producer
+            mapM_ (`offeredBy` producer) offer
+            linesFit s offer (wishLines wish)
+            pure
+                s
+                    { usedRequests = n : usedRequests s
+                    , requests =
+                        requests s
+                            <> [Request n signer producer offer words' [(signer, wish)] Nothing]
+                    }
+        JoinRequest n wish -> do
+            r <- free n
+            linesFit s (requestOffer r) (wishLines wish)
+            pure $
+                onRequest
+                    n
+                    ( \q ->
+                        q
+                            { requestWishes =
+                                filter ((/= signer) . fst) (requestWishes q) <> [(signer, wish)]
+                            }
+                    )
+                    s
+        LeaveRequest n -> do
+            r <- free n
+            demand AskerCannotLeave (requestAsker r /= signer)
+            demand NotJoined (any ((== signer) . fst) (requestWishes r))
+            pure (onRequest n (dropWish signer) s)
+        TakeBackRequest n -> do
+            r <- free n
+            demand NotYourRequest (requestAsker r == signer)
+            pure s{requests = filter ((/= n) . requestName) (requests s)}
+        PlaceOrder c ls -> do
+            b <- bought c
+            demand OrdersStopped (buyTaking b)
+            linesFit s (buyOffer b) ls
+            when (null ls) $
+                demand NoOrder (any ((== signer) . fst) (buyOrders b))
+            let others = filter ((/= signer) . fst)
+            pure $
+                onBuy
+                    c
+                    (\q -> q{buyOrders = others (buyOrders q) <> [(signer, ls) | not (null ls)]})
+                    s
+        StopOrders c -> do
+            b <- own c
+            demand OrdersStopped (buyTaking b)
+            pure (onBuy c (\q -> q{buyTaking = False}) s)
+        TakeOrders c -> do
+            b <- own c
+            demand OrdersOpen (not (buyTaking b))
+            pure (onBuy c (\q -> q{buyTaking = True}) s)
+  where
+    newPoll = Poll signer [signer] []
+    named n = when (T.null n) (Left NameMissing)
+    known n = maybe (Left NoSuchProducer) Right (producerNamed n s)
+    openPoll n = known n >>= maybe (Left NoVoteOpen) Right . producerPoll
+    offeredBy o producer = offerFrom o producer s
+    free n = do
+        r <- maybe (Left NoSuchRequest) Right (requestNamed n s)
+        when (isJust (requestTaken r)) (Left RequestTaken)
+        pure r
+    bought c = maybe (Left NoSuchBuy) Right (buyOf c s)
+    own c = do
+        b <- bought c
+        demand SignerNotBuyer (buyBuyer b == signer)
+        pure b
+    wellFormed g =
+        not (T.null (goodCode g))
+            && goodPer g > 0
+            && goodPrice g >= 0
+            && goodTax g >= 0
+            && maybe True (> 0) (goodBox g)
+
+dropWish :: Text -> Request -> Request
+dropWish k r = r{requestWishes = filter ((/= k) . fst) (requestWishes r)}
+
+offerFrom :: Name -> Name -> Supply -> Either Refusal ()
+offerFrom o producer s = case offerNamed o s of
+    Nothing -> Left NoSuchOffer
+    Just found -> demand OfferOfAnother (offerProducer found == producer)
+
+-- --------------------------------------------------------
+-- Purchases, as the money rules open and end them
+-- --------------------------------------------------------
+
+{- | Whether a purchase can be opened from this producer, by this offer, in
+answer to this request (Lean @canOpen@).
+-}
+canOpen :: Name -> Maybe Name -> Maybe Name -> Supply -> Either Refusal ()
+canOpen producer offer request s = do
+    demand NoSuchProducer (isJust (producerNamed producer s))
+    demand ProducerNotListed (isListed producer s)
+    mapM_ (\o -> offerFrom o producer s) offer
+    mapM_ answers request
+  where
+    answers n = do
+        r <- maybe (Left NoSuchRequest) Right (requestNamed n s)
+        demand RequestOfAnother (requestProducer r == producer)
+        when (isJust (requestTaken r)) (Left RequestTaken)
+
+-- | Record what a purchase just opened is of (Lean @opened@).
+opened :: Text -> PurchaseId -> Name -> Maybe Name -> Maybe Name -> Supply -> Supply
+opened buyer c producer offer request s =
+    taken{buys = buys s <> [Buy c buyer producer offer request [] True]}
+  where
+    taken = fromMaybe s $ do
+        r <- request
+        pure (onRequest r (\q -> q{requestTaken = Just c}) s)
+
+{- | Follow the purchases still open. One that was paid takes its request with
+it; one that ended otherwise leaves it to be picked up again (Lean @settle@).
+-}
+settle :: (PurchaseId -> Bool) -> Maybe PurchaseId -> Supply -> Supply
+settle stillOpen paid s =
+    s
+        { buys = filter (stillOpen . buyPurchase) (buys s)
+        , requests = map free (filter unanswered (requests s))
+        }
+  where
+    unanswered r = isNothing (requestTaken r) || requestTaken r /= paid
+    free r
+        | maybe False (not . stillOpen) (requestTaken r) = r{requestTaken = Nothing}
+        | otherwise = r
+
+{- | Somebody left or was removed: their ballots and wishes go, and so do their
+requests nobody has picked up. Their orders stay with their pledges
+(Lean @without@).
+-}
+without :: Text -> Supply -> Supply
+without k s =
+    s
+        { producers = [p{producerPoll = unvoted <$> producerPoll p} | p <- producers s]
+        , requests =
+            [ dropWish k r
+            | r <- requests s
+            , isJust (requestTaken r) || requestAsker r /= k
+            ]
+        }
+  where
+    unvoted poll =
+        poll
+            { pollYes = filter (/= k) (pollYes poll)
+            , pollNo = filter (/= k) (pollNo poll)
+            }
+
+-- | Judge every open vote again: who counts may have changed (Lean @sweep@).
+sweep :: GroupView -> Supply -> Supply
+sweep view s = s{producers = map (judge view) (producers s)}

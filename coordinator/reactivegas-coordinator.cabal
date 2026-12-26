@@ -30,6 +30,7 @@ library
   import:          shared
   hs-source-dirs:  src
   exposed-modules:
+    Reactivegas.Buying
     Reactivegas.Changes
     Reactivegas.Identity
     Reactivegas.Json
@@ -41,6 +42,8 @@ library
     Reactivegas.Request
     Reactivegas.Rules
     Reactivegas.Sentences
+    Reactivegas.Supply
+    Reactivegas.SupplyJson
     Reactivegas.Waiting
     Reactivegas.Walk
     Reactivegas.Whole
@@ -72,6 +75,7 @@ test-suite money
     MovementsSpec
     ReadingSpec
     SentenceSpec
+    SupplySpec
     WaitingSpec
 
   build-depends:

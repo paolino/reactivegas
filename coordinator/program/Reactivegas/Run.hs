@@ -61,6 +61,7 @@ import Keri.Kel qualified as Keri
 import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount)
 import Reactivegas.Backup (backup)
+import Reactivegas.Buying qualified as Buying
 import Reactivegas.Changes (changesOf)
 import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
@@ -73,7 +74,7 @@ import Reactivegas.Memory qualified as Memory
 import Reactivegas.Money (
     Authorization (..),
     Departure (..),
-    Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, OpenPurchase, RefusePledge, ShareOut, TransferCash),
+    Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, RefusePledge, ShareOut, TransferCash),
     Money (..),
     Pledge (..),
     Purchase (..),
@@ -107,6 +108,7 @@ import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
+import Reactivegas.SupplyJson (encodeBuyingEvent, encodeSupply)
 import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (doesFileExist, doesPathExist, removeFile)
@@ -1311,6 +1313,7 @@ inGroup folder h = \case
             , "admins" .= Group.admins (groupRoster (latest seen))
             , "silent" .= silentMembers (latest seen)
             , "money" .= encodeMoney (money seen)
+            , "supply" .= encodeSupply (Reading.supply (within seen))
             , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.reasonName (Reading.why n)] | n <- Reading.notCounted (within seen)]
             , "comesFrom" .= Reading.comesFrom (within seen)
             ]
@@ -1806,8 +1809,8 @@ daysOf instants = do
 
 inPurchase :: Home -> Actor -> PurchaseCommand -> IO ()
 inPurchase h a = \case
-    Open p -> do
-        did (OpenPurchase p)
+    Open p producer offer request -> do
+        _ <- sign a (const (pure (App (encodeBuyingEvent (Buying.OpenFrom p producer offer request)))))
         T.putStrLn ("The purchase " <> p <> " is open for pledges.")
     Options.Pledge p v -> do
         onOpen p (MakePledge own p v)

@@ -39,6 +39,7 @@ import Reactivegas.Money (
  )
 import Reactivegas.Money qualified as Money
 import Reactivegas.Reading (Seen)
+import Reactivegas.Supply (Buy, buyOf)
 import Reactivegas.Walk
 
 -- | How somebody stopped being what they were.
@@ -100,6 +101,8 @@ data Over = Over
     , overAt :: Integer
     , overBy :: Maybe Text
     , outcome :: Outcome
+    , wasOf :: Maybe Buy
+    -- ^ The producer, the offer and the orders, as they were
     }
     deriving stock (Eq, Show)
 
@@ -125,7 +128,12 @@ historyFrom steps =
             , over = reverse (over final)
             }
   where
-    record sofar Step{at, by, before, after, what} =
+    -- what ends now takes with it what was known of it
+    record sofar step@Step{known} =
+        let next = follow sofar step
+            (new, old) = splitAt (length (over next) - length (over sofar)) (over next)
+         in next{over = [o{wasOf = buyOf (overPurchase o) known} | o <- new] <> old}
+    follow sofar Step{at, by, before, after, what} =
         case what of
             Told happening ->
                 (changed RemovedFromGroup at by happening before sofar){replayed = after}
@@ -133,6 +141,7 @@ historyFrom steps =
                 (changed LeftGroup at by happening before sofar){replayed = after}
             Did who event ->
                 (signedEvent who at event before after sofar){replayed = after}
+            Arranged _ _ -> sofar
             Signed _ -> sofar
 
 {- | What one change to the members did to the money. The first argument says
@@ -201,6 +210,6 @@ ended :: Integer -> Maybe Text -> Outcome -> Purchase -> History -> History
 ended at who how Purchase{purchaseId, referente, accepted, pending} sofar =
     sofar
         { over =
-            Over purchaseId referente (reverse accepted <> reverse pending) at who how
+            Over purchaseId referente (reverse accepted <> reverse pending) at who how Nothing
                 : over sofar
         }

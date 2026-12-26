@@ -11,7 +11,6 @@ import KelGroups.Group (Group (..), Mutation (..), Payload (..), Proposal (..), 
 import KelGroups.Reading (Program (..))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (..))
-import Reactivegas.Json (encodeEvent)
 import Reactivegas.Money
 import Reactivegas.Movements
 import Reactivegas.Reading
@@ -79,8 +78,8 @@ spec = describe "what moved the money" $ do
 
     it "has nothing for what did not count" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
-            anything = (fromJust (version moneyProgram 1)){appJudge = \_ _ _ _ money' -> Right money'}
-            altered = cheats bruno moneyProgram{version = const (Just anything)} honest
+            anything = (fromJust (version buyingProgram 1)){appJudge = \_ _ _ _ money' -> Right money'}
+            altered = cheats bruno buyingProgram{version = const (Just anything)} honest
         length (notCounted (right (sees anna altered))) `shouldBe` 1
         movements (historyOf anna altered) `shouldBe` movements (historyOf anna honest)
 
@@ -221,7 +220,7 @@ step w =
             [] -> w
       where
         q = "pay-" <> T.pack (show (length (movements (history seen))))
-    signed = App . encodeEvent
+    signed = App . written
 
 -- | The world after this is signed, unless it is refused.
 tried :: (Person, Payload) -> World -> World
@@ -233,7 +232,7 @@ tried (who, payload) w = case anchorOf' who payload w of
 
 plausible :: Seen -> [(Person, Payload)]
 plausible Seen{money = m, latest = g} =
-    [ (p, App (encodeEvent e))
+    [ (p, App (written e))
     | p <- everybody
     , idOf p `elem` members (groupRoster g)
     , e <- events p

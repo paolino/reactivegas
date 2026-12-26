@@ -31,7 +31,7 @@ import KelGroups.Group (
     thresholdOf,
     viewOf,
  )
-import KelGroups.GroupView (GroupView, adminCount, admins, hasAdmin, isMember, silentAdmins)
+import KelGroups.GroupView (GroupView, admins, hasAdmin, isMember, silentAdmins)
 import KelGroups.Vote.State (Question (..))
 import KelGroups.Vote.Types (Threshold)
 

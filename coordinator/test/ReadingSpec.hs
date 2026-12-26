@@ -17,16 +17,21 @@ module ReadingSpec (
     record,
     put,
     signs,
+    arranges,
+    written,
     cheats,
     forces,
     nobody,
+    withTheMill,
+    fromTheMill,
     signingAt,
     lastAction,
     right,
 ) where
 
 import Control.Monad (forM_)
-import Data.Aeson (Value)
+import Data.Aeson (Value (Object))
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
 import Data.Foldable (for_)
@@ -39,11 +44,15 @@ import KelGroups.Group (Config (..), Move (..), Mutation (..), Payload (..), Thr
 import KelGroups.Kel (MemberKel, appendInteraction, kelPrefix, replayKel, tip)
 import KelGroups.Reading (Fresh, Program (..), write)
 import KelGroups.Vote.Types (Ballot (..))
+import Reactivegas.Buying (Buying)
+import Reactivegas.Buying qualified as Buying
 import Reactivegas.Changes
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent)
 import Reactivegas.Money
 import Reactivegas.Reading
+import Reactivegas.Supply qualified as Supply
+import Reactivegas.SupplyJson (encodeBuyingEvent)
 import Reactivegas.Waiting (electionsStall)
 import Reactivegas.Walk (walk)
 import Test.Hspec hiding (pending)
@@ -53,6 +62,8 @@ data World = World
     { kels :: Map.Map Text MemberKel
     , end :: Text
     , count :: Integer
+    , program :: Program Buying
+    -- ^ What its members read it with
     }
 
 data Person = Person {secret :: Secret, tag :: Text, inception' :: MemberKel}
@@ -70,8 +81,8 @@ spec = describe "a group read by its members" $ do
 
     it "counts for nothing, alike for everybody, what an altered program signs" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
-            greedy = cheats bruno moneyProgram{version = const (Just anything)} honest
-            mistaken = cheats bruno moneyProgram{version = const (Just anything), print' = const "other accounts"} honest
+            greedy = cheats bruno buyingProgram{version = const (Just anything)} honest
+            mistaken = cheats bruno buyingProgram{version = const (Just anything), print' = const "other accounts"} honest
         forM_ [(greedy, "it breaks the rules of the money"), (mistaken, "whoever signed it saw other accounts")] $ \(w, said) -> do
             forM_ [anna, bruno] $ \who -> do
                 moneyOf who w `shouldBe` moneyOf anna honest
@@ -81,7 +92,7 @@ spec = describe "a group read by its members" $ do
                 `shouldBe` Right 701
 
     it "has the same fingerprint on every machine" $
-        fmap fingerprint (moneyOf bruno busy) `shouldBe` Right "FNvgu0wAROl7Xz1JRx_5qzMN_GQE1_vw0YCPTt-FQdB3"
+        fmap (\s -> fingerprint (Buying.Buying (money s) (supply s))) (sees bruno busy) `shouldBe` Right "FKcIFaY_xTxHdxdt7Qa1t_P3eU1iCLcLObPHnHRsKfMh"
 
     it "keeps what the admins began voting on, when a pledge changes after" $ do
         let voted = signs anna (CastBallot "q" Assent) (signs anna (AskBound "q" (ClosePermission "oil")) pledged)
@@ -188,11 +199,22 @@ together :: World
 together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
 
 togetherWith :: Config -> World
-togetherWith settings = put anna (Add (idOf bruno)) (put anna (Genesis settings) nobody)
+togetherWith settings =
+    put anna (Add (idOf bruno))
+        . arranges anna (Supply.ProposeProducer "mill" "")
+        $ put anna (Genesis settings) nobody
 
 -- | No group yet, and the histories of Anna and Bruno.
 nobody :: World
-nobody = World (Map.fromList [(idOf p, inception' p) | p <- [anna, bruno]]) "" 1
+nobody = World (Map.fromList [(idOf p, inception' p) | p <- [anna, bruno]]) "" 1 buyingProgram
+
+{- | No group yet, and a program that starts with the mill on the list: for a
+history of the money alone, which says nothing of producers.
+-}
+withTheMill :: World
+withTheMill = nobody{program = buyingProgram{start = Buying.nothingYet{Buying.supply = listed}}}
+  where
+    listed = Supply.noSupply{Supply.producers = [Supply.Producer "mill" "" True Nothing]}
 
 -- | The same world, about to be signed at this second.
 signingAt :: Integer -> World -> World
@@ -203,8 +225,8 @@ lastAction :: World -> Text
 lastAction = end
 
 sees :: Person -> World -> Either Text Seen
-sees p World{kels, end, count} =
-    first unreadable (seeGroup (readerOf (idOf p) (seedsOf p)) (1000 + count) kels (idOf anna) end)
+sees p World{kels, end, count, program} =
+    first unreadable (seeGroupBy program (readerOf (idOf p) (seedsOf p)) (1000 + count) kels (idOf anna) end)
 
 fresh :: World -> Fresh
 fresh World{count} = fromJust (freshFrom (B.replicate 56 (fromIntegral count)))
@@ -217,12 +239,12 @@ anchorOf' p payload w@World{kels, end, count} = do
         signedAnchor (readerOf (idOf p) (seedsOf p)) kels here (fresh w) (1000 + count) payload
 
 anchorOf :: Person -> Event -> World -> Either Text Value
-anchorOf p = anchorOf' p . App . encodeEvent
+anchorOf p = anchorOf' p . App . written
 
 -- | Nothing here refuses it: the histories are taken as a server gives them.
 record :: Person -> Value -> World -> World
-record p anchor World{kels, count} =
-    World{kels = Map.insert (idOf p) kel kels, end = tip kel, count = count + 1}
+record p anchor w@World{kels, count} =
+    w{kels = Map.insert (idOf p) kel kels, end = tip kel, count = count + 1}
   where
     old = kels Map.! idOf p
     kel = right (appendInteraction old (fromJust (interaction (seedsOf p) anchor old)))
@@ -231,29 +253,43 @@ put :: Person -> Payload -> World -> World
 put p payload w = record p (right (anchorOf' p payload w)) w
 
 signs :: Person -> Event -> World -> World
-signs p = put p . App . encodeEvent
+signs p = put p . App . written
+
+-- | An event about producers, offers, requests or orders.
+arranges :: Person -> Supply.Event -> World -> World
+arranges p = put p . App . encodeBuyingEvent . Buying.OfSupply
+
+-- | An event as it is signed: every purchase here is from the mill.
+written :: Event -> Value
+written = fromTheMill . encodeEvent
+
+-- | The opening of a purchase, which the money rules alone know no producer of.
+fromTheMill :: Value -> Value
+fromTheMill = \case
+    Object o | KeyMap.lookup "t" o == Just "openPurchase" -> Object (KeyMap.insert "producer" "mill" o)
+    v -> v
 
 -- | Bruno's program takes 90 from the group.
-cheats :: Person -> Program Money -> World -> World
-cheats p program = offers p program (encodeEvent (Withdraw (idOf p) 9000))
+cheats :: Person -> Program Buying -> World -> World
+cheats p altered = offers p altered (written (Withdraw (idOf p) 9000))
 
 -- | Signed by a program that refuses nothing of the money.
 forces :: Person -> Value -> World -> World
-forces p = offers p moneyProgram{version = const (Just anything)}
+forces p = offers p buyingProgram{version = const (Just anything)}
 
-anything :: AppRules Money
-anything = (fromJust (version moneyProgram 1)){appJudge = \_ _ _ _ s -> Right s}
+anything :: AppRules Buying
+anything = (fromJust (version buyingProgram 1)){appJudge = \_ _ _ _ s -> Right s}
 
 -- | What is signed for the money with this program, whatever an honest one says.
-offers :: Person -> Program Money -> Value -> World -> World
-offers p program given w@World{kels, end, count} = record p (actionAnchor time (Just (idOf anna, end)) Present locking) w
+offers :: Person -> Program Buying -> Value -> World -> World
+offers p altered given w@World{kels, end, count} = record p (actionAnchor time (Just (idOf anna, end)) Present locking) w
   where
     time = 1000 + count
     Seen{chain, reading} = right (sees p w)
     locking =
         right $
             write
-                program
+                altered
                 (readerOf (idOf p) (seedsOf p))
                 kels
                 chain

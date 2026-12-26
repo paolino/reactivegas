@@ -5,6 +5,7 @@ import MoneySpec qualified
 import MovementsSpec qualified
 import ReadingSpec qualified
 import SentenceSpec qualified
+import SupplySpec qualified
 import Test.Hspec (hspec)
 import WaitingSpec qualified
 
@@ -15,4 +16,5 @@ main = hspec $ do
     ReadingSpec.spec
     LeanSpec.spec
     SentenceSpec.spec
+    SupplySpec.spec
     WaitingSpec.spec

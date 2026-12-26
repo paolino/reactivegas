@@ -27,6 +27,8 @@ import KelGroups.Vote.Validate (VoteError (..))
 import Reactivegas.Json qualified as Json
 import Reactivegas.Money (Refusal (..))
 import Reactivegas.Sentences (sentences)
+import Reactivegas.Supply qualified as Supply
+import Reactivegas.SupplyJson qualified as SupplyJson
 import Test.Hspec
 
 deriving stock instance Generic Copy.StartRefusal
@@ -85,6 +87,9 @@ spec = describe "what is said of a refusal" $ do
         covers (Proxy :: Proxy Refusal) samples
         covers (Proxy :: Proxy VoteError) votes
         said (map Json.refusalName samples)
+
+    it "has a sentence for every refusal about producers, offers, requests and orders" $
+        said ("noProducerNamed" : map SupplyJson.supplyRefusalName [minBound .. maxBound :: Supply.Refusal])
 
 byName :: String -> T.Text
 byName c = T.toLower (T.pack (take 1 c)) <> T.pack (drop 1 c)

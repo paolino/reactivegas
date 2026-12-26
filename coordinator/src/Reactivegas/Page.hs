@@ -14,6 +14,8 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
 >  "identity": .., "secrets": [..], "tag": .., "movedTo": <address> | null}
 > {"ask": "place", "written": ..}
+> {"ask": "offered", "text": ..}
+> {"ask": "cost", "goods": [..], "lines": [{"code": .., "quantity": n}]}
 > {"ask": "copy", "copy": <text>, "holds": <digest>, "now": n}
 > {"ask": "identity", "secrets": [..], "tag": .., "group": <id> | null}
 > {"ask": "request", "secrets": [..], "tag": .., "group": .., "nonce": ..,
@@ -35,6 +37,9 @@ opened now, if the server says that it moved and its admins voted that
 address; a server that says anything else is not believed. @place@ reads the
 address of a server as people write it, and @copy@ replays a whole group from
 its copy, says where its admins put it, and whether it has an action.
+@offered@ reads an offer as somebody or a program wrote it, with words around it or
+not, and gives it back whole, or says what is wrong in it. @cost@ is what an order
+costs by these goods, with tax.
 @written@ writes the request again from the history a server keeps of who
 asks, without an introduction, for a browser that was not the one to write it.
 @identity@, @request@, @replace@ and
@@ -154,6 +159,8 @@ import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
+import Reactivegas.Supply (Offer (Offer), noTerms, orderCost)
+import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, parseOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Whole qualified as Whole
@@ -226,6 +233,16 @@ parse = withObject "question" $ \o -> do
                 Left _ -> Left (refused NotAnAddress)
                 Right there ->
                     Right $ object ["address" .= addressText there, "url" .= Whole.urlOf there]
+        "offered" -> do
+            written <- o .: "text"
+            pure . first (Trouble (ownName NotAnOffer) . T.pack) $ do
+                let inside = T.dropWhileEnd (/= '}') (T.dropWhile (/= '{') written)
+                when (T.null inside) $ Left "there is no { and }"
+                eitherDecode (LB.fromStrict (encodeUtf8 inside)) >>= fmap encodeOffered . parseOffered
+        "cost" -> do
+            goods <- goodsOf o
+            wanted <- linesOf o
+            pure $ pure (toJSON (orderCost (Offer "" "" "" Nothing Nothing "" noTerms goods) wanted))
         "copy" -> do
             body <- o .: "copy"
             asked <- o .: "now"
@@ -550,7 +567,7 @@ reasonFor name who = ["why" .= name, "who" .= who]
 
 -- | A group and its money at a time, as one identity reads them.
 encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
-encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} steps more =
+encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFrom} steps more =
     object $
         more
             <> [ "time" .= time
@@ -561,6 +578,7 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
                , "rules" .= encodePayload (Genesis (config g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
+               , "supply" .= encodeSupply supply
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
@@ -622,7 +640,7 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome} =
+    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, wasOf} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -632,6 +650,7 @@ encodeGroup reader Seen{time, latest = g, money = m, notCounted, comesFrom} step
                 Paid -> Nothing
                 Cancelled why -> Just (cancelledBy why :: Text)
             , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
+            , "of" .= fmap encodeBuy wasOf
             ]
     proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object
