@@ -139,16 +139,17 @@ async (page, words, sweeping, loader) => {
     await p.getByRole("button", { name: en.join.button }).click();
     await p.locator(".busy").waitFor({ state: "detached" });
     // from here on, the next question crashes
-    await p.evaluate(([times, error]) => {
+    const program = p.workers()[0];
+    await program.evaluate(([times, error]) => {
       const instantiate = WebAssembly.instantiate;
       let left = times;
-      window.crashed = 0;
+      self.crashed = 0;
       WebAssembly.instantiate = async (...args) => {
         const instance = await instantiate(...args);
         if (left === 0) return instance;
         left--;
         const _start = () => {
-          window.crashed++;
+          self.crashed++;
           throw new (error === "crash" ? WebAssembly.RuntimeError : Error)("made to crash");
         };
         return { exports: { memory: instance.exports.memory, _start } };
@@ -160,7 +161,7 @@ async (page, words, sweeping, loader) => {
     await p.getByRole("button", { name: en.identity.saveFile }).click();
     await p.locator(".busy").waitFor({ state: "detached" });
     const alerts = await p.getByRole("alert").allInnerTexts();
-    const answer = { saved: alerts.length === 0 && (await saved), alerts, crashed: await p.evaluate(() => window.crashed), warnings };
+    const answer = { saved: alerts.length === 0 && (await saved), alerts, crashed: await program.evaluate(() => self.crashed), warnings };
     await context.close();
     return answer;
   };
