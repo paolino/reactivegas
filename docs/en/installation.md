@@ -146,6 +146,9 @@ server {
 
 Nothing but nginx's ports, 80 and 443, needs to be open to the outside.
 
+Then open `https://gas.example.org` in a browser: you have the web page, and can
+[start a group](usage.md#start-a-group). The address is what members need.
+
 The limit says how fast one address may ask: 300 requests at once, then 10 a
 second. Keep it that large or larger. Reading the page of a group asks for every
 member's history, and a group of forty members stays well inside it; a small
