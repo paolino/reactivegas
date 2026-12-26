@@ -1,3 +1,4 @@
+import Reactivegas.Departed
 import Reactivegas.CompositionRoot
 
 /-!
@@ -571,7 +572,7 @@ theorem baseHook_present {change : KelGroups.BaseChange}
     targetPresent s (.permission c) = true := by
   have hsub : ∀ col ∈ (economicCleanup change pre post s).collections,
       col ∈ s.collections := by
-    have hwind : ∀ key, ∀ col ∈ (windUpAdmin s key).collections,
+    have hwind : ∀ key, ∀ col ∈ (windUpAdmin pre s key).collections,
         col ∈ s.collections :=
       fun key col hc => stripCollections_subset key s.collections col hc
     intro col hc
@@ -997,22 +998,76 @@ theorem bal_refundAll (l : List Pledge) :
     · rw [bal_bump_ne (Ne.symm hu)]
       simp [hu]
 
-/-- **Spending refunds.** The negative continuation hands each pledger of `c`
-exactly the sum of their pledges, and conserves money: what leaves escrow
+/-- What the account of `u` takes when `col` is dissolved: a member their own
+pledges, the common fund those of everybody who has left. -/
+def givenBack (view : KelGroups.GroupView) (col : Collection) (u : KelGroups.Key) : Int :=
+  sumPledges ((toPayees view (col.accepted ++ col.pending)).filter (fun p => p.user == u))
+
+/-- A member is given back exactly what they pledged. -/
+theorem givenBack_member {view : KelGroups.GroupView} {col : Collection}
+    {u : KelGroups.Key} (hu : u ≠ comuneId)
+    (hm : KelGroups.GroupView.isMember u view = true) :
+    givenBack view col u = pledgedBy col u := by
+  have same : ∀ l : List Pledge,
+      sumPledges ((toPayees view l).filter (fun p => p.user == u))
+        = sumPledges (l.filter (fun p => p.user == u)) := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons p t ih =>
+      show sumPledges ((({ p with user := payee view p.user } : Pledge)
+          :: toPayees view t).filter (fun q => q.user == u)) = _
+      have who : (payee view p.user == u) = (p.user == u) := by
+        unfold payee
+        split
+        · rfl
+        · next h =>
+          have : p.user ≠ u := fun e => h (e ▸ hm)
+          rw [beq_eq_false_iff_ne.mpr (Ne.symm hu), beq_eq_false_iff_ne.mpr this]
+      rw [List.filter_cons, List.filter_cons]
+      dsimp only
+      rw [who]
+      split
+      · simp only [sumPledges, ih]
+      · exact ih
+  exact same _
+
+/-- Somebody who is not a member is given back nothing. -/
+theorem givenBack_stranger {view : KelGroups.GroupView} {col : Collection}
+    {u : KelGroups.Key} (hu : u ≠ comuneId)
+    (hm : KelGroups.GroupView.isMember u view = false) : givenBack view col u = 0 := by
+  have none : (toPayees view (col.accepted ++ col.pending)).filter
+      (fun p => p.user == u) = [] := by
+    refine List.filter_eq_nil_iff.mpr (fun p hp => ?_)
+    obtain ⟨q, _, rfl⟩ := List.mem_map.mp hp
+    show ¬(payee view q.user == u) = true
+    rw [beq_iff_eq]
+    intro e
+    rcases payee_member_or_fund view q.user with h | h
+    · exact hu (e ▸ h)
+    · rw [e, hm] at h
+      cases h
+  rw [givenBack, none]
+  rfl
+
+/-- **Spending refunds.** The negative continuation hands each member who
+pledged on `c` exactly the sum of their pledges, and the common fund the
+pledges of those who have left, and conserves money: what leaves escrow
 arrives in the accounts. -/
-theorem denyByClosure_refunds {s s' : State} {c : CollId}
-    (h : denyByClosure s c = some s') :
+theorem denyByClosure_refunds {view : KelGroups.GroupView} {s s' : State}
+    {c : CollId} (h : denyByClosure view s c = some s') :
     ∃ col, pullCollection c s.collections = some (col, s'.collections)
-      ∧ (∀ u, bal s'.conti u = bal s.conti u + pledgedBy col u)
+      ∧ (∀ u, bal s'.conti u = bal s.conti u + givenBack view col u)
       ∧ sumBal s'.conti + escrowSum s'.collections
         = sumBal s.conti + escrowSum s.collections := by
   obtain ⟨a, rest, col, cs, _, hcol, hs⟩ := denyByClosure_spec h
   subst hs
-  refine ⟨col, hcol, fun u => bal_refundAll (col.accepted ++ col.pending) s.conti u, ?_⟩
+  refine ⟨col, hcol,
+    fun u => bal_refundAll (toPayees view (col.accepted ++ col.pending)) s.conti u, ?_⟩
   have hsum := pullCollection_sum hcol
-  show sumBal (refundAll s.conti (col.accepted ++ col.pending)) + escrowSum cs
-    = sumBal s.conti + escrowSum s.collections
-  rw [refundAll_sum, sumPledges_append, hsum]
+  show sumBal (refundAll s.conti (toPayees view (col.accepted ++ col.pending)))
+      + escrowSum cs = sumBal s.conti + escrowSum s.collections
+  rw [refundAll_sum, sumPledges_toPayees, sumPledges_append, hsum]
   simp only [escrowOf]
   omega
 
@@ -1030,7 +1085,9 @@ theorem apply_deny_refunds {name : Ident → KelGroups.Key}
         = some (col, applied.collections)
       ∧ next.appFold = afterCaused name auth C skew gs action applied
       ∧ ∀ u, bal applied.conti u
-          = bal (met name auth C skew gs action).conti u + pledgedBy col u := by
+          = bal (met name auth C skew gs action).conti u
+            + givenBack (KelGroups.keyedView name
+                (brought name auth C skew gs action).view) col u := by
   obtain ⟨e, s', hdec, hcore, hr⟩ := apply_app_ok h hdata
   obtain rfl : e = .denyPermission c := Option.some.inj (hdec.symm.trans hevent)
   simp only [appFoldCore] at hcore
@@ -1075,19 +1132,20 @@ theorem pullCollection_of_present {c : CollId} :
       exact ⟨col, x :: rest, rfl⟩
 
 /-- **Spending an unspent negative authorization for a present collection
-succeeds and refunds every pledger exactly.** -/
-theorem spend_refunds {s : State} {c : CollId} {a : LiveAuth}
+succeeds and refunds every pledge to its payee exactly.** -/
+theorem spend_refunds {view : KelGroups.GroupView} {s : State} {c : CollId} {a : LiveAuth}
     (ha : a ∈ s.live) (hv : a.verdict = .negative) (ht : a.target = .permission c)
     (hp : targetPresent s (.permission c) = true) :
-    ∃ s' col, denyByClosure s c = some s'
+    ∃ s' col, denyByClosure view s c = some s'
       ∧ pullCollection c s.collections = some (col, s'.collections)
-      ∧ (∀ u, bal s'.conti u = bal s.conti u + pledgedBy col u)
+      ∧ (∀ u, bal s'.conti u = bal s.conti u + givenBack view col u)
       ∧ sumBal s'.conti + escrowSum s'.collections
         = sumBal s.conti + escrowSum s.collections := by
   obtain ⟨hit, rest, hpull⟩ := pullLive_of_mem ha ht hv
   obtain ⟨col, cs, hcol⟩ := pullCollection_of_present hp
-  have hden : denyByClosure s c = some { s with
-      live := rest, conti := refundAll s.conti (col.accepted ++ col.pending),
+  have hden : denyByClosure view s c = some { s with
+      live := rest,
+      conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending)),
       collections := cs } := by
     simp [denyByClosure, hpull, hcol]
   obtain ⟨col', hcol', hbal, hsum⟩ := denyByClosure_refunds hden
@@ -1100,6 +1158,8 @@ theorem spend_refunds {s : State} {c : CollId} {a : LiveAuth}
 #print axioms noStranding_of_history
 #print axioms holdsNegativeAuth_iff
 #print axioms spend_refunds
+#print axioms givenBack_member
+#print axioms givenBack_stranger
 #print axioms apply_deny_refunds
 
 end Reactivegas.Composition

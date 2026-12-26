@@ -146,8 +146,9 @@ past :: History
 past =
     History
         { movements =
-            [ Movement 0 (Just x) cause' [Line k 100 100 | k <- [reader, bruno, "comune"]]
+            [ Movement 0 (Just x) cause' [Line k 100 100 | k <- [reader, bruno, "comune"]] who
             | x <- either'
+            , who <- [[], [x], [reader, bruno]]
             , cause' <-
                 [Deposited, Withdrawn, Donated, Shared, Pledged "wine", PledgeChanged "wine", PledgeRefused "wine"]
                     <> map (PurchaseCancelled "wine") (ByBuyer : ByVote : map BuyerGone lost)
@@ -155,8 +156,9 @@ past =
                     <> map (AccountToFund x) lost
             ]
         , over =
-            [ Over "oil" x [Pledge x 100] 0 (Just x) outcome' Nothing []
+            [ Over "oil" x [Pledge x 100] 0 (Just x) outcome' toTheFund Nothing []
             | x <- either'
+            , toTheFund <- [[], [x]]
             , outcome' <- Paid : map Cancelled (ByBuyer : ByVote : map BuyerGone lost)
             ]
         , fixed = []

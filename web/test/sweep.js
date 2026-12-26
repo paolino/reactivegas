@@ -51,7 +51,7 @@ async (page, url, loader, T) => {
     [1, 2].map(() => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join(""));
   // Not a rule that says no: the test itself is wrong
   const broken = [
-    "notAQuestion", "historyNotBelievable", "groupNotBelievable", "groupOfBefore", "newerRules",
+    "notAQuestion", "historyNotBelievable", "groupNotBelievable", "groupOfBefore", "trialRules", "newerRules",
     "noKeyYet", "noKeyFor", "wrongKeys", "noSecret",
   ];
 

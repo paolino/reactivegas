@@ -110,14 +110,15 @@ data GroupCommand
     | Add Text Bool
     | List'
     | GoOn
-    | Remove Text
+    | Remove Text Bool
     | MakeAdmin Text
-    | UnmakeAdmin Text
+    | UnmakeAdmin Text Bool
     | ChooseAdmin Text
     | ChangeRules Rules
-    | Approve Text
+    | Approve Text Bool
     | Present
-    | LeaveGroup
+    | -- | Without asking again, when pledges stay behind
+      LeaveGroup Bool
     | DownloadGroup FilePath
     | Move Text
     | Follow (Maybe Text) (Maybe FilePath)
@@ -379,19 +380,28 @@ groupParser =
                     , value False
                     ]
         , command "remove" "Propose to remove a member (admins vote)" $
-            Remove <$> member
+            Remove <$> member <*> unasked "Do not ask when this removal is yours to decide and something is lost"
         , command "make-admin" "Propose to make a member an admin (admins vote)" $
             MakeAdmin <$> member
         , command "unmake-admin" "Propose to end an admin's role (admins vote)" $
-            UnmakeAdmin <$> member
+            UnmakeAdmin <$> member <*> unasked "Do not ask when ending the role is yours to decide and something is lost"
         , command "choose-admin" "Propose a new admin when every admin is silent (members vote)" $
             ChooseAdmin <$> member
         , command "change-rules" "Propose new majority, silence and waiting times (admins vote)" $
             ChangeRules <$> rulesParser
         , command "approve" "Approve another admin's proposal (your own if alone)" $
-            Approve <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
+            Approve
+                <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
+                <*> unasked "Do not ask when your approval decides and something is lost"
         , command "present" "Sign that you are still taking part" $ pure Present
-        , command "leave" "Leave the group: your account goes to the common fund" $ pure LeaveGroup
+        , command "leave" "Leave the group: your account goes to the common fund" $
+            LeaveGroup
+                <$> setting
+                    [ help "Leave without asking again when pledges stay in others' purchases"
+                    , switch True
+                    , long "yes"
+                    , value False
+                    ]
         , command "go-on" "Sign again after the server lost actions you had seen" $ pure GoOn
         , command "download" "Write the whole group to a file, to start it again on any server" $
             DownloadGroup <$> file "The file to write; it must not exist"
@@ -423,7 +433,7 @@ rulesParser :: Parser Rules
 rulesParser =
     Rules
         <$> setting
-            [ help "Part of the active admins a purchase needs: more-than-1/2, at-least-2/3, at-least-1/1 (all)"
+            [ help "Part of the admins, active or already voted, that a purchase needs: more-than-1/2, at-least-2/3, at-least-1/1 (all)"
             , reader (eitherReader readMajority)
             , option
             , long "majority"
@@ -431,7 +441,7 @@ rulesParser =
             ]
         <*> duration
             "silence"
-            "After this long without signing, an admin stops counting in votes: 14d, 12h, 30m"
+            "After this long without signing, an admin is no longer waited for: 14d, 12h, 30m"
         <*> duration
             "wait"
             "How long a decision waits when it passes only because someone is silent: 3d, 12h, 30m"
@@ -649,6 +659,11 @@ named name meta description =
 member, purchase :: Parser Text
 member = text "MEMBER" "A name you gave or one they said, or the first letters of an identifier"
 purchase = text "PURCHASE" "The purchase's name"
+
+-- | @--yes@: the word that would be asked for is given already
+unasked :: String -> Parser Bool
+unasked description =
+    setting [help description, switch True, long "yes", value False]
 
 amount :: Parser Integer
 amount =

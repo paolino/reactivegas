@@ -11,7 +11,7 @@ Reactivegas records who gave what to whom, and moves no money itself.
 | You are | You want to | You see when it is refused |
 | --- | --- | --- |
 | A member | see your money and pledge part of it to a purchase | your account does not hold enough |
-| A member | propose a producer to buy from, and vote on one | half of the members say no, and the list stays as it was |
+| A member | propose a producer to buy from, and vote on one | half of the members who are active or have already voted say no, and the list stays as it was |
 | A member | write down a producer's offer from their price list | it cannot be read as an offer |
 | A member | ask for something, or join what somebody asked | no purchase can be opened while its producer is not on the list |
 | A member | order from an offer and pledge what it comes to | your account does not hold enough: you can still order |

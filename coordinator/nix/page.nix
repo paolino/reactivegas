@@ -42,6 +42,7 @@ let
         node ${web}/unit/reader.mjs output
         node ${web}/unit/rules.mjs output
         node ${web}/unit/silence.mjs output
+        node ${web}/unit/words.mjs output
         touch $out
       '';
 in

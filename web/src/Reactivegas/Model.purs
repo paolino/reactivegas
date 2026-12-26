@@ -120,6 +120,8 @@ type Lacking =
   { missing :: Maybe Int
   , toVote :: Array String
   , uncounted :: Array String
+  -- | The silent admins who voted, and go on counting
+  , silentCounted :: Array String
   -- | Whose no holds it, or who is silent and could still make it pass, when
   -- | those who have not voted are not enough
   , noHolds :: Array String

@@ -193,7 +193,7 @@ async (page, past, cli, people, T) => {
   });
   await must("the command line reads other rules", async () => {
     const shown = cli(home, "group", "show");
-    for (const want of ["at least 2/3 of the active admins", "silent after 30 days", "waits 3 days"])
+    for (const want of ["at least 2/3 of the admins who are active or have already voted", "silent after 30 days", "waits 3 days"])
       check(shown.includes(want), "it does not say «" + want + "»: " + shown.replace(/\n/g, " | "));
   });
 

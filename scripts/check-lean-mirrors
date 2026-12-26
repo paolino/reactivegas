@@ -169,8 +169,12 @@ example : canCloseGroupB { members := [], adminKeys := [], presentKeys := [] } S
 example : Reactivegas.moneySoundB State.empty = true := by decide
 example : Reactivegas.Supply.onePerMemberB [] Reactivegas.Supply.State.empty = true := by decide
 example : Reactivegas.Supply.requestsNamedOnceB Reactivegas.Supply.State.empty = true := by decide
+example : Reactivegas.booksB { members := [], adminKeys := [], presentKeys := [] } State.empty = true := by decide
+example : Reactivegas.booksB { members := [], adminKeys := [], presentKeys := [] } { State.empty with conti := [("gone", 1)] } = false := by decide
 example : KelGroups.Vote.questionCleanB { kind := .collective, proposer := "a", assents := [], dissents := [] } = true := by decide
 example : KelGroups.Vote.sweepReadyB { members := [], adminKeys := [], presentKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
+example : KelGroups.Vote.quieterB { members := ["a"], adminKeys := ["a"], presentKeys := ["a"] } { members := ["a"], adminKeys := ["a"], presentKeys := [] } = true := by decide
+example : KelGroups.Vote.quieterB { members := ["a"], adminKeys := ["a"], presentKeys := [] } { members := ["a"], adminKeys := ["a"], presentKeys := ["a"] } = false := by decide
 example : KelGroups.Vote.voteWellFormedB (fun _ => 0) { members := [], adminKeys := [], presentKeys := [] } KelGroups.Vote.emptyVoteState = true := by decide
 
 /-- The claimed correspondence rows: discovered Prop, optional existing or
@@ -190,9 +194,11 @@ def s4bCorrTable : Array (String × Option String × String) := #[
   ("Reactivegas.MoneySound", some "Reactivegas.moneySoundB", "Reactivegas.moneySound_corr"),
   ("Reactivegas.Supply.OnePerMember", some "Reactivegas.Supply.onePerMemberB", "Reactivegas.Supply.onePerMember_corr"),
   ("Reactivegas.Supply.RequestsNamedOnce", some "Reactivegas.Supply.requestsNamedOnceB", "Reactivegas.Supply.requestsNamedOnce_corr"),
+  ("Reactivegas.Books", some "Reactivegas.booksB", "Reactivegas.books_corr"),
   ("KelGroups.Vote.QuestionClean", some "KelGroups.Vote.questionCleanB", "KelGroups.Vote.questionClean_corr"),
   ("KelGroups.Vote.SweepReady", some "KelGroups.Vote.sweepReadyB", "KelGroups.Vote.sweepReady_corr"),
-  ("KelGroups.Vote.VoteWellFormed", some "KelGroups.Vote.voteWellFormedB", "KelGroups.Vote.voteWellFormed_corr")]
+  ("KelGroups.Vote.VoteWellFormed", some "KelGroups.Vote.voteWellFormedB", "KelGroups.Vote.voteWellFormed_corr"),
+  ("KelGroups.Vote.Quieter", some "KelGroups.Vote.quieterB", "KelGroups.Vote.quieter_corr")]
 
 /-- Separately named legitimate exceptions (V4, P11, R0 definitional or
 executable evidence above; P13 bounded per ruling RG-S4-REACH-20260906, which

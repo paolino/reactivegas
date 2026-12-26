@@ -35,6 +35,7 @@ import Data.Aeson (Value (Object))
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
+import Data.Either (fromLeft)
 import Data.Foldable (for_)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust)
@@ -77,6 +78,11 @@ spec = describe "a group read by its members" $ do
         fmap (balance (idOf bruno) . accounts) (moneyOf anna w) `shouldBe` Right 400
         fmap commonFund (moneyOf anna w) `shouldBe` Right 100
 
+    it "meets a group made with an earlier trial version with one sentence" $ do
+        let old = Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
+        fromLeft "read" (sees anna (put anna (Genesis old) nobody))
+            `shouldBe` "This group was made with an earlier trial version, and has to be started again."
+
     it "does not sign what the rules of the money refuse" $
         anchorOf anna (Withdraw (idOf bruno) 1) together `shouldSatisfy` either (T.isInfixOf "Refused") (const False)
 
@@ -109,7 +115,7 @@ spec = describe "a group read by its members" $ do
 
     it "leaves the members the silence less the wait and five minutes to approve an election" $
         for_ [(659, 360), (660, 360), (661, 360), (720, 360), (360, 360), (1209600, 259200)] $ \(silence, wait) -> do
-            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = 1}
+            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = moneyVersion}
                 three = put anna (Add (idOf carla)) (with [carla] (togetherWith settings))
                 proposed = put bruno (Propose (Elect (idOf bruno))) (later (silence + 1) three)
                 -- Carla approves this long after Bruno, who is proposed, last signed
@@ -149,7 +155,67 @@ spec = describe "a group read by its members" $ do
             after = signs anna (Donate 1) meanwhile{count = count meanwhile + 40000}
         fmap (Map.lookup "oil" . votedWithout) (changed anna meanwhile) `shouldBe` Right Nothing
         fmap (Map.lookup "oil" . votedWithout) (changed anna after) `shouldBe` Right (Just [idOf bruno])
+
+    it "names who was left out of the vote that decided, whatever goes silent or signs later" $ do
+        let without = fmap (Map.lookup "oil" . votedWithout) . changed anna
+        for_
+            [ later 85000 twoYes
+            , later 90000 twoYes
+            , put anna Present (later 90000 twoYes)
+            ]
+            $ \w -> without w `shouldBe` Right (Just [idOf carla])
+
+    it "puts the notice of a second vote on a purchase in place of the first" $ do
+        let without = fmap (Map.lookup "oil" . votedWithout) . changed anna
+            threeYes = signs dora (CastBallot "q" Assent) twoYes
+            again = signs anna (AskBound "q2" (ClosePermission "oil")) threeYes
+            yesAgain = signs bruno (CastBallot "q2" Assent) . signs anna (CastBallot "q2" Assent) $ again
+        without threeYes `shouldBe` Right Nothing
+        without (later 85000 yesAgain) `shouldBe` Right (Just [idOf carla])
+        -- the first answer stands until the second one does
+        let passed = later 85000 twoYes
+            asked2 = signs anna (AskBound "q2" (ClosePermission "oil")) passed
+            -- Carla is back, and is among those who say yes the second time
+            all3 =
+                signs carla (CastBallot "q2" Assent)
+                    . signs bruno (CastBallot "q2" Assent)
+                    . signs anna (CastBallot "q2" Assent)
+                    . signs anna (AskBound "q2" (ClosePermission "oil"))
+                    $ put carla Present passed
+        without asked2 `shouldBe` Right (Just [idOf carla])
+        without all3 `shouldBe` Right Nothing
+
+    it "counts for a question only the ballots cast on it" $ do
+        let two =
+                signs anna (CastBallot "other" Assent)
+                    . signs bruno (CastBallot "other" Assent)
+                    . put dora Present
+                    . later 2000
+                    . signs carla (CastBallot "q" Dissent)
+                    $ signs anna (AskBound "other" (ClosePermission "oil")) askedFour
+        fmap (Map.lookup "oil" . votedWithout) (changed anna (later 85000 two))
+            `shouldBe` Right (Just [idOf carla])
   where
+    -- four admins, a purchase they are asked about, and two who said yes
+    fourAdmins =
+        grant [bruno, carla] dora
+            . grant [bruno] carla
+            . grant [anna] bruno
+            . put anna (Add (idOf dora))
+            . put anna (Add (idOf carla))
+            $ with [carla, dora] together
+    grant yes x w =
+        let proposed = put anna (Propose (Grant (idOf x))) w
+         in foldl (\w' p -> put p (Approve (end proposed)) w') proposed yes
+    askedFour =
+        signs anna (AskBound "q" (ClosePermission "oil")) $
+            signs anna (OpenPurchase "oil") fourAdmins
+    twoYes =
+        signs bruno (CastBallot "q" Assent)
+            . signs anna (CastBallot "q" Assent)
+            . put dora Present
+            . later 2000
+            $ put carla Present askedFour
     busy =
         signs bruno (MakePledge (idOf bruno) "oil" 300)
             . signs anna (OpenPurchase "oil")
@@ -163,10 +229,11 @@ spec = describe "a group read by its members" $ do
             . signs anna (OpenPurchase "oil")
             $ signs anna (Deposit (idOf bruno) 700) together
 
-anna, bruno, carla :: Person
+anna, bruno, carla, dora :: Person
 anna = person 1 "aa" Found
 bruno = person 2 "bb" (Join (idOf anna))
 carla = person 3 "cc" (Join (idOf anna))
+dora = person 4 "dd" (Join (idOf anna))
 
 person :: Int -> Text -> Purpose -> Person
 person n t purpose =
@@ -197,7 +264,7 @@ right :: (Show e) => Either e a -> a
 right = either (error . show) id
 
 together :: World
-together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 1}
+together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = moneyVersion}
 
 togetherWith :: Config -> World
 togetherWith settings =
@@ -283,7 +350,7 @@ forces :: Person -> Value -> World -> World
 forces p = offers p buyingProgram{version = const (Just anything)}
 
 anything :: AppRules Buying
-anything = (fromJust (version buyingProgram 1)){appJudge = \_ _ _ _ s -> Right s}
+anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ s -> Right s}
 
 -- | What is signed for the money with this program, whatever an honest one says.
 offers :: Person -> Program Buying -> Value -> World -> World

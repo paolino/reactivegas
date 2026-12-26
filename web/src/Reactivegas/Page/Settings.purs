@@ -169,9 +169,14 @@ answers st form = do
 -- What the buttons sign
 -- ----------------------------------------------------------
 
+-- | The version of the money rules a new group is made with: the program's
+-- | `moneyVersion`.
+moneyVersion :: Int
+moneyVersion = 2
+
 -- | The rules of a new group, once all three are answered.
 startSettings :: State -> Maybe Json
-startSettings st = written <$> answers st start
+startSettings st = written <<< (_ { rules = Just moneyVersion }) <$> answers st start
 
 -- | The rules as they are signed: the version of the money rules is left out
 -- | when it is the first, and kept when it is not.

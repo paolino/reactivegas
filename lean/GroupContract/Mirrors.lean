@@ -1,5 +1,6 @@
 import GroupContract.Invariants
 import GroupContract.Vote.Invariants
+import GroupContract.Vote.BallotCast
 
 /-!
 # Executable Bool mirrors for the vote invariants
@@ -163,6 +164,17 @@ theorem voteWellFormed_corr (θ : Threshold) (view : GroupView) (gs : VoteState)
       (opensOpenIff θ view gs).mp h.opensOpen⟩
   · intro ⟨hs, ho⟩
     exact ⟨(sweepReady_corr view gs).mpr hs, (opensOpenIff θ view gs).mpr ho⟩
+
+/-- Silence mirror: the same members and admins, and nobody present who was
+not. -/
+def quieterB (view quieter : GroupView) : Bool :=
+  decide (quieter.members = view.members) && decide (quieter.adminKeys = view.adminKeys)
+    && quieter.presentKeys.all (fun key => decide (key ∈ view.presentKeys))
+
+/-- Silence correspondence. -/
+theorem quieter_corr (view quieter : GroupView) :
+    Quieter view quieter ↔ quieterB view quieter = true := by
+  simp only [Quieter, quieterB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, and_assoc]
 
 end Vote
 

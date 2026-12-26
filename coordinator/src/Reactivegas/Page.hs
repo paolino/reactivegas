@@ -467,11 +467,12 @@ parse = withObject "question" $ \o -> do
     notReadName = \case
         NotBelievable _ -> ownName GroupNotBelievable
         InClear -> ownName GroupOfBefore
+        EarlierTrial -> ownName TrialRules
         Unreadable (TooOld _ _) -> ownName NewerRules
         Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
         Unreadable (Broken _ _) -> ownName GroupNotBelievable
     unsigned = \case
-        Unwritten (Unread stopped) -> notRead (Unreadable stopped)
+        Unwritten (Unread stopped) -> notRead (stoppedBy stopped)
         Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
         Unwritten (NoCopyFor who) -> Trouble (ownName NoKeyFor) (T.intercalate ", " who)
         OutOfPlace -> Trouble (ownName NotAQuestion) "the group is there already, or not yet"
@@ -654,11 +655,12 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                 [ "missing" .= max 0 (needed (viewOf g) poll - length (pollYes poll))
                 , "toVote" .= filter (`notElem` pollYes poll <> pollNo poll) who
                 ]
-    short Lacking{missing, toVote, uncounted, shortfall} =
+    short Lacking{missing, toVote, uncounted, silentCounted, shortfall} =
         object
             [ "missing" .= missing
             , "toVote" .= toVote
             , "uncounted" .= uncounted
+            , "silentCounted" .= silentCounted
             , "noHolds" .= case shortfall of
                 Just (NoHolds who) -> who
                 _ -> []
@@ -673,11 +675,12 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
             , "purchases" .= cancelled
             , "pledged" .= [object ["purchase" .= c, "amount" .= v] | (c, v) <- pledges]
             ]
-    movement Movement{movedAt, movedBy, cause, entries} =
+    movement Movement{movedAt, movedBy, cause, entries, strangers} =
         object $
             [ "time" .= movedAt
             , "by" .= movedBy
             , "lines" .= [object ["account" .= account, "amount" .= amount, "after" .= balanceAfter] | Line{account, amount, balanceAfter} <- entries]
+            , "strangers" .= strangers
             ]
                 <> happened cause
     -- the names by which the page says what happened
@@ -706,7 +709,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, wasOf, wasFixed} =
+    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund, wasOf, wasFixed} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -715,7 +718,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
             , "why" .= case outcome of
                 Paid -> Nothing
                 Cancelled why -> Just (cancelledBy why :: Text)
-            , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount] | Pledge{pledgeMember, pledgeAmount} <- shares]
+            , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount, "toFund" .= (pledgeMember `elem` toFund)] | Pledge{pledgeMember, pledgeAmount} <- shares]
             , "of" .= fmap encodeBuy wasOf
             , -- whose order the producer was asked for
               "covered" .= maybe [] covered (do b <- wasOf; o <- (`offerNamed` supply) =<< buyOffer b; pure (askedOf wasFixed o b shares))

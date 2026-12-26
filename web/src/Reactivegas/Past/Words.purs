@@ -9,6 +9,7 @@ module Reactivegas.Past.Words
 
 import Prelude
 
+
 type Words =
   { title :: String
   , nothing :: String
@@ -52,6 +53,9 @@ type Words =
   , whenLeft :: String -> String
   , whenNotAdmin :: String -> String
   , returned :: String -> String -> String
+  , toFund :: String -> String -> String
+  , strangers :: Boolean -> String -> String
+  , strangerYou :: String
   }
 
 en :: Words
@@ -97,6 +101,9 @@ en =
   , whenLeft: \buyer -> "cancelled when " <> buyer <> " left the group"
   , whenNotAdmin: \buyer -> "cancelled when " <> buyer <> " stopped being an admin"
   , returned: \name amount -> name <> ": " <> amount <> " returned"
+  , toFund: \name amount -> name <> ": " <> amount <> " to the common fund"
+  , strangers: \many names -> "; pledged by " <> names <> (if many then ", who were not members then" else ", who was not a member then")
+  , strangerYou: "; your pledge: you were not a member then"
   }
 
 it :: Words
@@ -142,4 +149,7 @@ it =
   , whenLeft: \buyer -> "annullato quando " <> buyer <> " ha lasciato il gruppo"
   , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
   , returned: \name amount -> name <> ": " <> amount <> " restituiti"
+  , toFund: \name amount -> name <> ": " <> amount <> " alla cassa comune"
+  , strangers: \many names -> if many then "; gli impegni erano di " <> names <> ", che allora non erano tra i membri" else "; l'impegno era di " <> names <> ", che allora non era tra i membri"
+  , strangerYou: "; era il tuo impegno: allora non eri tra i membri"
   }

@@ -56,7 +56,8 @@ I membri possono impegnare denaro finché l'acquisto non è pagato o annullato. 
 referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
 attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai
 responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
-indietro, anche quelli in attesa.
+indietro, anche quelli in attesa. L'impegno di chi ha lasciato il gruppo va invece
+alla cassa comune: vedi [Andarsene o essere tolti](#andarsene-o-essere-tolti).
 
 Quando si chiede di nuovo ai responsabili, la risposta di prima vale finché il nuovo
 voto non finisce. Poi la nuova risposta prende il suo posto. Se la nuova domanda
@@ -114,8 +115,9 @@ posti](#la-tua-identita-in-piu-posti).
    vedranno tutti quelli che ne fanno parte. Poi rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
    - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
-     **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi.
-   - **Quando smette di contare un responsabile che tace?** **7 giorni**,
+     **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi o che
+     hanno già votato. Chi smette di farsi sentire dopo aver votato resta contato.
+   - **Quando si smette di aspettare un responsabile che tace?** **7 giorni**,
      **14 giorni**, **30 giorni**, oppure **Altro** e un numero di giorni.
    - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
      oppure **Altro** e un numero di giorni.
@@ -151,7 +153,7 @@ barra mostra su ogni parte quante cose aspettano lì:
   o il tuo pagamento;
 - in **Produttori**, il tuo voto su un produttore;
 - in **Soldi**, il tuo voto sulla divisione della cassa comune;
-- in **Gruppo**, una proposta da approvare, oppure **Non conti** con il pulsante
+- in **Gruppo**, una proposta da approvare, oppure **Sei in silenzio** con il pulsante
   **Ci sono**: per un responsabile rimasto in silenzio, e per un membro solo mentre
   nessun responsabile conta;
 - in **Tu**, il tuo nome, finché non l'hai detto.
@@ -193,7 +195,7 @@ avvia un altro.
 Un acquisto è sempre da un produttore della lista del gruppo. La lista è dei membri,
 non dei responsabili: in **Produttori**, chiunque scrive un nome sotto **Proponi un
 produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il sì di
-più della metà di quelli che contano; quando metà dice no, il voto è finito e la
+più della metà dei membri attivi o che hanno già votato; quando metà dice no, il voto è finito e la
 lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
 di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
 lista ha **Proponi di metterlo nella lista**. Mentre i membri votano, la riga del
@@ -382,7 +384,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
 | vedere che cosa ha mosso il tuo denaro | **Soldi** | niente: **Cosa ha mosso il tuo conto** lo elenca, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | vedere che cosa si è comprato | **Acquisti** | niente: **Acquisti conclusi** elenca ogni acquisto e quanto ha pagato ciascuno |
-| tornare a contare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Ci sono**, sotto **Non conti** |
+| farti di nuovo aspettare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Ci sono**, sotto **Sei in silenzio** |
 | dire come ti chiami | **Tu** | il tuo nome sotto **Come ti chiami**, poi **Dillo al gruppo** |
 | dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
 | passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
@@ -457,7 +459,7 @@ ed esegui il resto in un altro, in una cartella vuota.
 
 Anna si prepara, crea il gruppo e ne sceglie le tre regole: quanti responsabili
 devono dire sì a un acquisto, dopo quanto tempo senza fare nulla un responsabile
-smette di contare, e quanto aspetta una decisione che passa solo perché qualcuno
+è in silenzio, e quanto aspetta una decisione che passa solo perché qualcuno
 tace. I tempi sono in minuti, ore o giorni (`30m`, `12h`, `14d`), e devono essere
 tutti e due più di cinque minuti.
 
@@ -546,8 +548,8 @@ $ reactivegas --home bruno money deposit anna 30
 
 Un acquisto è da un solo produttore, e quel produttore deve essere
 nell'elenco del gruppo. L'elenco lo decidono tutti i membri, responsabili o no,
-con un voto a testa: più della metà dei membri attivi; la votazione finisce
-senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
+con un voto a testa: più della metà dei membri attivi o che hanno già votato; la
+votazione finisce senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
 questo vale come il suo sì; con quello di Bruno sono due su tre:
 
 ```console
@@ -600,7 +602,8 @@ $ reactivegas --home anna money collect bruno 30
 ### Un acquisto a cui si rinuncia
 
 Il referente può annullare, e ogni impegno torna sul suo conto. Dopo un no, può
-farlo qualsiasi responsabile.
+farlo qualsiasi responsabile. L'impegno di chi non è più tra i membri va alla
+cassa comune.
 
 ```console
 $ reactivegas --home anna purchase open wine --from mill
@@ -950,11 +953,12 @@ l'azione se la voleva fare.
 La pagina e `group show` dicono che cosa manca ancora a una decisione, e che fine
 ha fatto quella che non ha avuto effetto.
 
-- Il voto su un acquisto dice quanti sì mancano, chi può ancora votare e quali
-  responsabili sono in silenzio e non contano. Quando chi non ha votato non
-  basta, dice che un responsabile in silenzio può ancora tornare e dire sì,
-  oppure, se non può passare senza che un no cambi, chi ha detto no e che il
-  referente può annullare.
+- Il voto su un acquisto dice quanti sì mancano, chi può ancora votare, quali
+  responsabili sono in silenzio ma contati perché hanno votato, e quali non sono
+  contati. Quando chi non ha votato non basta, dice che un responsabile in
+  silenzio può ancora tornare e dire sì, oppure, se non può passare senza che un
+  no cambi, chi ha detto no, che il referente può annullare, e che un responsabile
+  in silenzio che ha detto no si può togliere: il suo no se ne va con lui.
 - Una proposta che avrà effetto col tempo dice quando. Non aspetta nessuno.
 - Una proposta su qualcuno che non è più nel gruppo dice che approvarla non cambia
   niente.
@@ -980,7 +984,8 @@ su un altro server cambia le regole là.
 
 Dalla riga di comando, `group change-rules` propone la stessa cosa: `--majority`
 prende `more-than-1/2` (più della metà), `at-least-2/3` (almeno due terzi) o
-`at-least-1/1` (tutti), e `--silence` e `--wait` prendono un tempo, per esempio
+`at-least-1/1` (tutti), dei responsabili attivi o che hanno già votato
+sull'acquisto, e `--silence` e `--wait` prendono un tempo, per esempio
 `14d`. La riga di comando ha prima bisogno della tua identità: vedi
 [La tua identità in più posti](#la-tua-identita-in-piu-posti).
 
@@ -991,14 +996,26 @@ Quello che era scritto prima lo poteva leggere, e può averlo tenuto.
 
 Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
 dicono quanto passa alla cassa comune, quali acquisti vengono annullati e quali
-impegni restano negli acquisti di altri. Se nel frattempo le cifre cambiano, la
+impegni restano negli acquisti di altri. Se restano impegni, `group leave` chiede
+prima di scrivere yes, a meno di dare `--yes`. Se nel frattempo le cifre cambiano, la
 pagina te le mostra di nuovo e chiede un'altra conferma. Prima che qualcuno
 approvi di togliere un membro, la proposta dice le stesse cose di chi verrebbe
 tolto. Prima che qualcuno approvi di revocare il ruolo di un responsabile, dice
 quali contanti escono dalla cassa comune e quali acquisti vengono annullati.
 
+Dalla riga di comando, `group remove`, `group unmake-admin` e il `group approve`
+che decide una rimozione o la fine di un ruolo dicono le stesse cose prima di
+firmare. Quando qualcosa andrebbe perso o resterebbe indietro, chiedono di
+scrivere yes, a meno di dare `--yes`.
+
 - Quello che resta sul conto di un membro quando se ne va o viene tolto passa alla
   cassa comune. Restituiscilo prima con `money withdraw`.
+- Un impegno nell'acquisto di un altro resta in quell'acquisto. Se torna indietro
+  quando chi l'ha preso non è più tra i membri, perché l'acquisto è annullato o
+  l'impegno rifiutato o ridotto, va alla cassa comune, e la storia del denaro dice
+  di chi era. Chi nel frattempo è tornato membro lo ritrova sul suo conto. Così i
+  conti, la cassa comune e gli acquisti aperti fanno sempre il totale dei contanti
+  che i responsabili tengono.
 - Quando qualcuno smette di essere responsabile, gli acquisti che ha aperto sono
   annullati, con tutti gli impegni restituiti, e i contanti che tiene ancora sono
   tolti dalla cassa comune. Un altro responsabile deve prenderli in consegna prima,
@@ -1016,12 +1033,21 @@ quali contanti escono dalla cassa comune e quali acquisti vengono annullati.
 ## Quando qualcuno sparisce
 
 Un responsabile che non fa nulla nel gruppo per il tempo indicato con `--silence`
-smette di contare nei voti. Resta responsabile, tiene i contanti che ha, e torna a
-contare appena fa qualcosa nel gruppo, anche solo questo:
+è in silenzio. Resta responsabile, tiene i contanti che ha, e torna a essere
+aspettato appena fa qualcosa nel gruppo, anche solo questo:
 
 ```console
 $ reactivegas group present
 ```
+
+Nel voto su un acquisto, o sulla divisione della cassa comune, un responsabile in
+silenzio che non ha votato non è contato: il numero di risposte che servono si
+calcola senza di lui. Un voto già dato continua a contare, sì o no, e chi l'ha
+dato resta in quel numero. Così il silenzio non trasforma mai dei no in un sì.
+Finché tacciono tutti i responsabili, il voto resta aperto. Un voto fermo sul no
+di chi non torna può cambiarlo solo quella persona: il referente può annullare
+l'acquisto, oppure i responsabili possono toglierla, o revocarle il ruolo, e il
+no se ne va.
 
 Una decisione su membri, responsabili o regole che passa *solo* perché qualcuno
 tace aspetta il tempo indicato con `--wait` e cinque minuti in più, così chi tace
@@ -1036,7 +1062,7 @@ propone uno attivo, anche se stesso, e gli altri approvano. Nella pagina si apre
 riga di quella persona sotto **Membri** in **Gruppo**, si preme **Proponi come nuovo
 responsabile**, e gli altri premono **Approva** sotto **Proposte**. Un membro che è
 rimasto in silenzio può essere proposto solo da sé stesso: perché lo propongano gli
-altri, prima preme **Ci sono**, sotto **Non conti**. Con i comandi
+altri, prima preme **Ci sono**, sotto **Sei in silenzio**. Con i comandi
 (`me` sei tu):
 
 ```console
@@ -1089,7 +1115,7 @@ come ricevuto sul conto nuovo.
 
 L'identità di un responsabile è più difficile da togliere. Con tre responsabili o
 più, gli altri possono farlo. Con due, l'altro può farlo solo dopo che l'identità rubata ha
-taciuto abbastanza da non contare più. L'unico responsabile di un gruppo non si
+taciuto per il tempo fissato dal gruppo. L'unico responsabile di un gruppo non si
 può togliere finché continua ad agire.
 
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }

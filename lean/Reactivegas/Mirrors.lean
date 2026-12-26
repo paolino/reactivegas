@@ -1,5 +1,6 @@
 import Reactivegas.Predicates
 import Reactivegas.Step
+import Reactivegas.Departed
 import Reactivegas.Invariants
 
 /-!
@@ -220,6 +221,35 @@ def moneySoundB (s : State) : Bool :=
   ((s.conti.map Prod.fst).all (fun u => u == comuneId || decide (bal s.conti u ≥ 0)) &&
   s.collections.all (fun col =>
     (col.accepted ++ col.pending).all (fun p => decide (0 ≤ p.amount))))
+
+/-- Mirror of `Books`: the account clause is read at the keys the payload
+holds, every other balance being zero. -/
+def booksB (view : KelGroups.GroupView) (s : State) : Bool :=
+  decide (s.conti.map Prod.fst).Nodup &&
+  (s.conti.map Prod.fst).all (fun u =>
+    u == comuneId || KelGroups.GroupView.isMember u view || decide (bal s.conti u = 0))
+
+/-- `Books` correspondence, exact on arbitrary states. -/
+theorem books_corr (view : KelGroups.GroupView) (s : State) :
+    Books view s ↔ booksB view s = true := by
+  simp only [booksB, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
+    Bool.or_eq_true, beq_iff_eq]
+  constructor
+  · intro h
+    refine ⟨h.accounts, fun u _ => ?_⟩
+    by_cases hu : u = comuneId
+    · exact Or.inl (Or.inl hu)
+    · cases hm : KelGroups.GroupView.isMember u view
+      · exact Or.inr (h.strangers u hu hm)
+      · exact Or.inl (Or.inr rfl)
+  · intro ⟨hn, ha⟩
+    refine ⟨hn, fun u hu hnot => ?_⟩
+    by_cases hmem : u ∈ s.conti.map Prod.fst
+    · rcases ha u hmem with (h | h) | h
+      · exact absurd h hu
+      · rw [hnot] at h; cases h
+      · exact h
+    · rw [bal_of_not_mem_keys u s.conti hmem]
 
 /-- `MoneySound` correspondence, exact on arbitrary states. -/
 theorem moneySound_corr (s : State) : MoneySound s ↔ moneySoundB s = true := by

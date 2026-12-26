@@ -457,6 +457,7 @@ main = hspec $ do
             [ "silence" .= (86400 :: Int)
             , "wait" .= (3600 :: Int)
             , "threshold" .= object ["t" .= ("moreThan" :: Text), "num" .= (1 :: Int), "den" .= (2 :: Int)]
+            , "rules" .= (2 :: Int)
             ]
     ask fields = fromJust (decode (answer (encode (KeyMap.fromList fields))))
     ok name v = maybe (error (show v)) id (field "ok" v >>= field name)

@@ -235,6 +235,24 @@ spec = do
                                     && all (>= 0) (Map.elems (Map.delete commonFundKey (accounts s)))
                             | World _ _ _ s <- states
                             ]
+        it "leaves nothing on the account of who is not a member" $
+            checkCoverage $
+                forAll genHistory $ \moves ->
+                    let states = scanl move world moves
+                        held ms s =
+                            [ v
+                            | p <- purchases s
+                            , Pledge u v <- accepted p <> pending p
+                            , u `notElem` ms
+                            ]
+                     in cover 5 (any (\(World ms _ _ s) -> not (null (held ms s))) states) "pledge of who is gone" $
+                            conjoin
+                                [ counterexample (show s) $
+                                    all
+                                        (\(k, v) -> k == commonFundKey || k `elem` ms || v == 0)
+                                        (Map.toList (accounts s))
+                                | World ms _ _ s <- states
+                                ]
         it "reaches accepted pledges, votes and closed purchases" $
             checkCoverage $
                 forAll genHistory $ \moves ->
@@ -342,6 +360,8 @@ genMove (World ms as _ s) =
          in [Signed u (MakePledge u name 10) | u <- ms]
                 <> [Signed (referente c) (AcceptPledge u name) | Pledge u _ <- pending c]
                 <> [Signed (referente c) (AskBound (free name) (ClosePermission name))]
+                <> [Signed (referente c) (FailPurchase name) | null (pending c)]
+                <> [Signed (referente c) (RefusePledge u name) | Pledge u _ <- take 1 (pending c)]
                 <> [Signed (referente c) (ClosePurchase name) | permitted c, _ <- voters]
     free stem =
         case [ q

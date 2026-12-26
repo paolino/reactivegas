@@ -77,6 +77,10 @@ def demotion (key : KelGroups.Key) : Ev := .propose (.revoke (idOf key))
 def app (signer : KelGroups.Key) (gs : Root) (e : AppEvent) : Res :=
   rootAs acceptAuth gs signer (.app e)
 
+/-- The view of the group a state holds. -/
+def viewNow (gs : Root) : KelGroups.GroupView :=
+  KelGroups.groupView (Fixtures.integrationOf name) gs
+
 /-- The step does not admit the event. -/
 def refused (res : Res) : Bool := res.isNone
 
@@ -176,7 +180,7 @@ def checkB2_unbackedDenyRefused : Bool :=
   match run founded [A (.openPurchase 1)] with
   | some gs =>
       refused (app alice gs (.denyPermission 1))
-        && (denyByClosure gs.appFold 1).isNone
+        && (denyByClosure (viewNow gs) gs.appFold 1).isNone
   | none => false
 
 /-- Backdonation consumer: refused even when the callback accepts. -/
@@ -267,7 +271,7 @@ def checkB5_positiveDoesNotDeny : Bool :=
        A (.cast "q" .assent)] with
   | none => false
   | some gs =>
-      refused (app alice gs (.denyPermission 1)) && (denyByClosure gs.appFold 1).isNone
+      refused (app alice gs (.denyPermission 1)) && (denyByClosure (viewNow gs) gs.appFold 1).isNone
 
 /-- The negative continuation refunds both accepted and pending escrow, both
 populated by production events before the closure. -/
@@ -465,7 +469,7 @@ the continuation refunding through both the interface and the root. -/
 def negativeContinues (gs : Root) (cause : KelGroups.Vote.ClosureCause) : Bool :=
   (gs.appFold.votes.closed.map (·.cause)) == [cause]
     && holdsSole gs (.permission 1)
-    && (match denyByClosure gs.appFold 1 with
+    && (match denyByClosure (viewNow gs) gs.appFold 1 with
         | some s => (findCollection s 1).isNone && s.live.isEmpty
         | none => false)
     && match app alice gs (.denyPermission 1) with
