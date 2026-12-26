@@ -5,9 +5,16 @@
   const contexts = [];
   const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
+  // What is said after a press is said to who pressed: it never names them, and
+  // the page calls them "me"
+  const unnamed = async (w) => {
+    for (const text of await w.p.locator("[role=status], [role=alert]").allInnerTexts())
+      if (/(^|[^\p{L}])me($|[^\p{L}])/u.test(text)) problems.push(w.name + " is named after a press: " + text);
+  };
   const press = async (w, title, name, nth = 0) => {
     await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
     await idle(w);
+    await unnamed(w);
   };
   // Load the page again, as anybody can, to see what others did
   const again = async (w) => {

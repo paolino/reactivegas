@@ -1,5 +1,10 @@
 -- | The page: one's groups on this server, and the one in view.
-module Reactivegas.App (app) where
+module Reactivegas.App
+  ( app
+  -- what the page's unit checks draw, without a browser
+  , blank
+  , groupPage
+  ) where
 
 import Prelude
 
@@ -42,7 +47,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
 import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, look, madeBefore, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, start, synced, told, working)
-import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin)
+import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
@@ -50,41 +55,45 @@ import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
 import Reactivegas.Words (refused)
 
+-- | The page before it has read anything.
+blank :: State
+blank =
+  { server: ""
+  , home: { secrets: [], entries: [], filed: [], copied: [] }
+  , names: Object.empty
+  , group: Nothing
+  , loaded: Nothing
+  , signed: Nothing
+  , unanswered: false
+  , part: Purchases
+  , outside: false
+  , untaken: Nothing
+  , readBefore: Nothing
+  , moving: Nothing
+  , permission: Nothing
+  , standings: Object.empty
+  , adding: Nothing
+  , joining: Nothing
+  , asked: Nothing
+  , shown: Nothing
+  , overdrawn: Nothing
+  , words: speaking "en"
+  , trouble: Nothing
+  , leaving: Nothing
+  , electionTime: Nothing
+  , said: Nothing
+  , founding: Nothing
+  , copied: Nothing
+  , busy: false
+  , uncopied: false
+  , inputs: Object.empty
+  , chosen: Nothing
+  , chosenGroup: Nothing
+  }
+
 app :: forall q i o m. MonadAff m => H.Component q i o m
 app = H.mkComponent
-  { initialState: const
-      { server: ""
-      , home: { secrets: [], entries: [], filed: [], copied: [] }
-      , names: Object.empty
-      , group: Nothing
-      , loaded: Nothing
-      , signed: Nothing
-      , unanswered: false
-      , part: Purchases
-      , outside: false
-      , untaken: Nothing
-      , readBefore: Nothing
-      , moving: Nothing
-      , permission: Nothing
-      , standings: Object.empty
-      , adding: Nothing
-      , joining: Nothing
-      , asked: Nothing
-      , shown: Nothing
-      , overdrawn: Nothing
-      , words: speaking "en"
-      , trouble: Nothing
-      , leaving: Nothing
-      , electionTime: Nothing
-      , said: Nothing
-      , founding: Nothing
-      , copied: Nothing
-      , busy: false
-      , uncopied: false
-      , inputs: Object.empty
-      , chosen: Nothing
-      , chosenGroup: Nothing
-      }
+  { initialState: const blank
   , render
   , eval: H.mkEval H.defaultEval { handleAction = handleAction, initialize = Just Start }
   }
@@ -771,7 +780,7 @@ letter st me address = card w.letter.title $
     )
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
-groupPage st reader l =
+groupPage kept reader l =
   [ HK.div_ $
       maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
@@ -830,6 +839,7 @@ groupPage st reader l =
     if Array.null cards then [ Tuple "needs" (slot []) ]
     else [ Tuple "needs" (HH.h2 [ cls "part" ] [ HH.text w.parts.needsYou ]) ] <> cards
 
+  st = kept { names = seenBy reader kept.names }
   v = l.view
   w = st.words
   name = called st.names

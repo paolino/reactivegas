@@ -34,6 +34,15 @@ type Words =
   , cashOfGone :: String -> String
   , cashOfNotAdmin :: String -> String
   , accountOfGone :: String -> String
+  -- the same, to the one they are about
+  , cashOfRemovedYou :: String
+  , accountOfRemovedYou :: String
+  , whenRemovedYou :: String
+  , cashOfGoneYou :: String
+  , cashOfNotAdminYou :: String
+  , accountOfGoneYou :: String
+  , whenLeftYou :: String
+  , whenNotAdminYou :: String
   , overTitle :: String
   , noneOver :: String
   , paid :: String -> String -> String -> String
@@ -71,6 +80,14 @@ en =
   , cashOfGone: \who -> "The group's cash held by " <> who <> ", who left the group"
   , cashOfNotAdmin: \who -> "The group's cash held by " <> who <> ", who is no admin any more"
   , accountOfGone: \who -> "The account of " <> who <> ", who left the group"
+  , cashOfRemovedYou: "The group's cash you held, as you were removed from the group"
+  , accountOfRemovedYou: "Your account, as you were removed from the group"
+  , whenRemovedYou: "cancelled when you were removed from the group"
+  , cashOfGoneYou: "The group's cash you held, as you left the group"
+  , cashOfNotAdminYou: "The group's cash you held, as you are no admin any more"
+  , accountOfGoneYou: "Your account, as you left the group"
+  , whenLeftYou: "cancelled when you left the group"
+  , whenNotAdminYou: "cancelled when you stopped being an admin"
   , overTitle: "Purchases that are over"
   , noneOver: "No purchase is over yet."
   , paid: \buyer total day -> "Bought by " <> buyer <> ", paid " <> total <> " on " <> day
@@ -108,6 +125,14 @@ it =
   , cashOfGone: \who -> "I contanti del gruppo tenuti da " <> who <> ", che ha lasciato il gruppo"
   , cashOfNotAdmin: \who -> "I contanti del gruppo tenuti da " <> who <> ", che non è più responsabile"
   , accountOfGone: \who -> "Il conto di " <> who <> ", che ha lasciato il gruppo"
+  , cashOfRemovedYou: "I contanti del gruppo che tenevi, perché ti hanno tolto dal gruppo"
+  , accountOfRemovedYou: "Il tuo conto, perché ti hanno tolto dal gruppo"
+  , whenRemovedYou: "annullato quando ti hanno tolto dal gruppo"
+  , cashOfGoneYou: "I contanti del gruppo che tenevi, perché hai lasciato il gruppo"
+  , cashOfNotAdminYou: "I contanti del gruppo che tenevi, perché non sei più responsabile"
+  , accountOfGoneYou: "Il tuo conto, perché hai lasciato il gruppo"
+  , whenLeftYou: "annullato quando hai lasciato il gruppo"
+  , whenNotAdminYou: "annullato quando hai smesso di essere responsabile"
   , overTitle: "Acquisti conclusi"
   , noneOver: "Nessun acquisto è ancora concluso."
   , paid: \buyer total day -> "Comprato da " <> buyer <> ", pagato " <> total <> " il " <> day

@@ -14,6 +14,7 @@ module Reactivegas.Model
   , readAmount
   , at
   , called
+  , seenBy
   , groupCalled
   , groupKey
   , sameTarget
@@ -203,6 +204,12 @@ readAmount text = case String.split (String.Pattern ".") (dotted (String.trim te
 
 called :: Names -> String -> String
 called names i = fromMaybe (String.take 10 i) (Object.lookup i names)
+
+-- | The names as a group's sentences use them for who reads it. Every identity
+-- | kept here is "me": another of the reader's own, met in a group, goes by the
+-- | start of its identifier, which says which of the two is meant.
+seenBy :: String -> Names -> Names
+seenBy reader = Object.filterWithKey \i name -> name /= "me" || i == reader || String.take 6 i == "group "
 
 -- | A group is named after its founder, so what a person calls it is kept
 -- | apart from what they call that member.

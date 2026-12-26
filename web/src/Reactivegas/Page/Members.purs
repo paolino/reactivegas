@@ -29,12 +29,13 @@ import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin)
+import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, inView, passOn, rename, settle, sign)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
+import Reactivegas.Tell (vouched)
 import Reactivegas.Words (Words, refused)
 
 -- | Who is in the group, and for an admin the way to add somebody.
@@ -188,7 +189,7 @@ introduced text by = do
             Left _ -> unchecked _.adding.notAMemberThere
             Right (c :: { checked :: Boolean, why :: Maybe String })
               | c.checked ->
-                  { shown: \w -> w.adding.checked (called st.names by.identity) (groupCalled st.names by.group)
+                  { shown: \w -> vouched w (called (seenBy theirs.identity st.names)) theirs.identity by.identity (groupCalled st.names by.group)
                   , name: Object.lookup by.identity st.names
                   }
               | otherwise -> unchecked case c.why of
