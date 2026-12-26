@@ -68,6 +68,8 @@ async (page, asking, allow, people, T) => {
   // The answer to a button low on the page is on the screen
   const onScreen = async (w, answer) => {
     await answer.waitFor({ timeout: 3000 });
+    // while no press is taken, the page says there is nothing under a point
+    await w.p.locator("body[style*='pointer-events']").waitFor({ state: "detached" });
     const seen = await answer.evaluate((e) => {
       const box = e.getBoundingClientRect();
       const there = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);

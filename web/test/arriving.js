@@ -106,6 +106,8 @@ async (page, people, T) => {
   await anna.p.locator("input[name=cash]").fill("37");
   await press(anna, T.cash.title, T.cash.deposit);
   // and for a moment no press counts: it was meant for what stood there before
+  // the pause after his own press is over before what follows is recorded
+  await bruno.p.locator("body[style*='pointer-events']").waitFor({ state: "detached" });
   await bruno.p.evaluate(() => {
     window.held = [];
     new MutationObserver(() => window.held.push(document.body.style.pointerEvents))
