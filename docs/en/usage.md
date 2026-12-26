@@ -119,13 +119,14 @@ your identifier is under the form: send them that.
 
 ### The page of a group
 
-The page of a group has four parts. The bar at the bottom goes from one to another.
+The page of a group has five parts. The bar at the bottom goes from one to another.
 
 | Part | What is there |
 | --- | --- |
-| **Purchases** | the open purchases, **Open a purchase** for an admin, and **Purchases that are over**. At the top is your money: press it to go to **Money** |
+| **Purchases** | the open purchases, **What members ask for**, **Ask for something**, **Open a purchase** for an admin, and **Purchases that are over**. At the top is your money: press it to go to **Money** |
+| **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
-| **Group** | **Members**, **Proposals**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
+| **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
 | **You** | **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), and the language |
 
 What waits for you comes first in its part, under **Needs you**, and the bar shows
@@ -133,6 +134,7 @@ on each part how many things wait there:
 
 - in **Purchases**, a purchase that waits for your vote, your answer to a pledge or
   your payment;
+- in **Producers**, your vote on a producer;
 - in **Money**, your vote on sharing the common fund;
 - in **Group**, a proposal to approve, or **You are not counted** with the button
   **I am here**, when you have been silent.
@@ -153,6 +155,49 @@ pressing **Create the group** again opens that same group, whatever you choose t
 time, and says the rules it has. Where a new group needs a permission, the page
 says at once that the group was made, and its letter asks for a new one. After you
 have seen the group, **Create the group** starts another.
+
+### Whom you buy from, and what
+
+A purchase is always from a producer on the group's list. The list belongs to the
+members, not to the admins: in **Producers**, any member writes a name under **Propose
+a producer** and says who they are, and all the members vote **Yes** or **No**. It
+needs the yes of more than half of those who count; once half of them say no, the vote
+is over and the list stays as it was. Taking one off the list goes the same way, from
+its line, with **Propose to take it off the list**: purchases already open from it go
+on.
+
+There are three ways to a purchase, and a group can use them all:
+
+- **By amounts.** An admin opens it, each member writes how much money they put in,
+  and what is bought with it is agreed elsewhere.
+- **By an offer.** Somebody writes down once what the producer sells, and at what
+  price. From then on each member writes how much they want of each thing; the page
+  works out what it comes to, and one button orders and pledges it.
+- **From a request.** Any member writes what they need under **Ask for something**.
+  Others press **I want it too**. An admin who takes it on presses **Open the
+  purchase** and becomes its buyer. If the purchase is then cancelled, the request is
+  there again for anybody.
+
+An offer binds nobody, cannot be changed, and can be used for as many purchases as
+you like. To add one, open the producer's line and **Add an offer**:
+
+- **From the producer's price list, with an AI**: press **Copy the instructions for
+  the AI**, paste them into the AI you use together with the price list, and bring its
+  answer back. The same instructions are a
+  [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
+  for the assistants that take them.
+- **Write it by hand**, one thing at a time.
+
+Either way the page first shows what it understood, with the tax in the prices: check
+it against the price list, because the offer is signed with your name.
+
+As the buyer, **All the orders** adds up what everybody wants, says how many boxes it
+makes and how much is missing to the next one, and copies it for your message to the
+producer. **Take no more orders** closes the list while you wait for the answer.
+
+Under a producer, an offer or a request, and on the **Notice board** in **Group**, any
+member can say something to the others. It stays there with their name, and decides
+nothing.
 
 ### Bring people in
 
@@ -219,7 +264,12 @@ two the sentence stays.
 | record cash a member gave you | **Money** | choose the member under **Record cash**, write the amount, **They gave me cash** |
 | give a member money back | **Money** | the same, then **I gave them cash back** |
 | take over cash another admin holds | **Money** | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
-| start a purchase | **Purchases** | write its name under **Open a purchase**, then **Open** |
+| propose a producer | **Producers** | its name under **Propose a producer**, then **Propose it** |
+| vote on a producer | **Producers** | **Yes** or **No** |
+| write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
+| ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
+| start a purchase | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Open**; or **Open the purchase** in a request |
+| order, where there is an offer | **Purchases** | in the purchase, how much you want of each thing, then **Order and pledge** |
 | take part in a purchase | **Purchases** | in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
 | change an accepted pledge, as the buyer | **Purchases** | in the purchase, press the line of the pledge, write a **New amount** and **Change this pledge** |

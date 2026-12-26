@@ -124,13 +124,14 @@ modulo c'è il tuo identificativo: manda quello.
 
 ### La pagina di un gruppo
 
-La pagina di un gruppo ha quattro parti. La barra in basso porta dall'una all'altra.
+La pagina di un gruppo ha cinque parti. La barra in basso porta dall'una all'altra.
 
 | Parte | Che cosa c'è |
 | --- | --- |
-| **Acquisti** | gli acquisti aperti, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
+| **Acquisti** | gli acquisti aperti, **Cosa chiedono i membri**, **Chiedi qualcosa**, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
+| **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
-| **Gruppo** | **Membri**, **Proposte**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
+| **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
 | **Tu** | **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), e la lingua |
 
 Quello che aspetta te viene per primo nella sua parte, sotto **Tocca a te**, e la
@@ -138,6 +139,7 @@ barra mostra su ogni parte quante cose aspettano lì:
 
 - in **Acquisti**, un acquisto che aspetta il tuo voto, la tua risposta a un impegno
   o il tuo pagamento;
+- in **Produttori**, il tuo voto su un produttore;
 - in **Soldi**, il tuo voto sulla divisione della cassa comune;
 - in **Gruppo**, una proposta da approvare, oppure **Non conti** con il pulsante
   **Ci sono**, quando sei rimasto in silenzio.
@@ -158,6 +160,48 @@ scelga questa volta, e la pagina dice le regole che ha. Dove per un gruppo nuovo
 serve un permesso, la pagina dice subito che il gruppo è stato creato, e la sua
 lettera ne chiede uno nuovo. Dopo che hai visto il gruppo, **Crea il gruppo** ne
 avvia un altro.
+
+### Da chi si compra, e che cosa
+
+Un acquisto è sempre da un produttore della lista del gruppo. La lista è dei membri,
+non dei responsabili: in **Produttori**, chiunque scrive un nome sotto **Proponi un
+produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il sì di
+più della metà di quelli che contano; quando metà dice no, il voto è finito e la
+lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
+di toglierlo dalla lista**: gli acquisti già aperti vanno avanti.
+
+A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
+
+- **Con le cifre.** Un responsabile lo apre, ogni membro scrive quanti soldi mette, e
+  che cosa si compra lo si decide altrove.
+- **Con un'offerta.** Qualcuno scrive una volta sola che cosa vende il produttore, e a
+  che prezzo. Da lì in poi ogni membro scrive quanto vuole di ogni articolo; la pagina
+  fa il conto, e un solo pulsante ordina e impegna.
+- **Da una richiesta.** Chiunque scrive di che cosa ha bisogno sotto **Chiedi
+  qualcosa**. Gli altri premono **Lo voglio anch'io**. Il responsabile che se ne occupa
+  preme **Apri l'acquisto** e ne diventa il referente. Se poi l'acquisto è annullato,
+  la richiesta è di nuovo lì per chiunque.
+
+Un'offerta non obbliga nessuno, non si può cambiare, e vale per tutti gli acquisti che
+volete. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
+un'offerta**:
+
+- **Dal listino del produttore, con un'intelligenza artificiale**: premi **Copia le
+  istruzioni per l'intelligenza artificiale**, incollale in quella che usi insieme al
+  listino, e riporta qui la risposta. Le stesse istruzioni sono una
+  [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
+  per gli assistenti che le accettano.
+- **Scrivila a mano**, un articolo alla volta.
+
+In tutti e due i casi la pagina mostra prima che cosa ha capito, con l'IVA già nei
+prezzi: confrontalo con il listino, perché l'offerta è firmata con il tuo nome.
+
+Se sei il referente, **Tutti gli ordini** somma quello che vogliono tutti, dice quanti
+cartoni sono e quanto manca al prossimo, e lo copia per il tuo messaggio al
+produttore. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
+
+Sotto un produttore, un'offerta o una richiesta, e nella **Bacheca** in **Gruppo**,
+chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide nulla.
 
 ### Far entrare le persone
 
@@ -225,7 +269,12 @@ gruppo di due la frase resta.
 | registrare i contanti che un membro ti dà | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
 | restituire denaro a un membro | **Soldi** | lo stesso, poi **Ho restituito contanti** |
 | prendere in consegna i contanti di un altro responsabile | **Soldi** | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
-| aprire un acquisto | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, poi **Apri** |
+| proporre un produttore | **Produttori** | il suo nome sotto **Proponi un produttore**, poi **Proponi** |
+| votare su un produttore | **Produttori** | **Sì** o **No** |
+| scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |
+| chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
+| aprire un acquisto | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Apri**; oppure **Apri l'acquisto** in una richiesta |
+| ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
 | partecipare a un acquisto | **Acquisti** | nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
 | cambiare un impegno già accettato, da referente | **Acquisti** | nell'acquisto, premi la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
