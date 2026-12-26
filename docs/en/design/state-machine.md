@@ -516,21 +516,29 @@ an event is either one of the money or one of these.
   never again: a producer going off the list leaves the open purchases as they were
   (`lean:Reactivegas.Supply.producers_keep_purchases`,
   `lean:Reactivegas.Supply.votes_keep_purchases`).
-- A producer goes on the list, or off it, with the yes of different members who count,
-  more than half of those who do (`lean:Reactivegas.Supply.listing_is_the_members`),
+- A producer goes on the list, or off it, only with the yes of different members who
+  count, more than half of those who do, the one signed last included
+  (`lean:Reactivegas.Supply.list_moves_by_majority`,
+  `lean:Reactivegas.Supply.listing_is_the_members`),
   and enough yes always move it (`lean:Reactivegas.Supply.enough_yes_moves`). Any member
-  may propose and vote, and being an admin weighs nothing
+  may propose and vote (`lean:Reactivegas.Supply.any_member_proposes`,
+  `lean:Reactivegas.Supply.any_member_votes`), and being an admin weighs nothing
   (`lean:Reactivegas.Supply.admins_have_no_more_say`). A vote ends when as many have voted
   as count, a tie too (`lean:Reactivegas.Supply.everybody_voted_ends`).
+- Any member may write an offer, ask for something, join a request or say what they think
+  (`lean:Reactivegas.Supply.any_member_offers`, `lean:Reactivegas.Supply.any_member_asks`,
+  `lean:Reactivegas.Supply.any_member_joins`, `lean:Reactivegas.Supply.any_member_says`).
 - An offer is found by its name as it was written, for ever
-  (`lean:Reactivegas.Supply.offer_found_as_written`). What a member says is kept as said
+  (`lean:Reactivegas.Supply.offer_found_as_written`), and buying by it does not use it up
+  (`lean:Reactivegas.Supply.offer_used_again`). What a member says is kept as said
   and does nothing else (`lean:Reactivegas.Supply.saying_only_says`).
 - Nobody writes another member's order (`lean:Reactivegas.Supply.order_is_ones_own`).
-- A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), is there again
+- A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), stays as it was while that purchase is open
+  (`lean:Reactivegas.Supply.held_request_untouched`), is there again
   as it was when the purchase is called off
   (`lean:Reactivegas.Supply.called_off_gives_it_back`), and is gone when it is paid
   (`lean:Reactivegas.Supply.paid_request_is_gone`). Its name is never used twice
-  (`lean:Reactivegas.Supply.named_once_step`).
+  (`lean:Reactivegas.Supply.used_name_refused`).
 - What a quantity costs is the price times the quantity, to the nearest cent
   (`lean:Reactivegas.Supply.cost_is_nearest`).
 
