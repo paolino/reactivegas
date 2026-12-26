@@ -457,6 +457,8 @@ async (page, people, T) => {
     await w.p.waitForTimeout(3500);
     await w.p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await w.p.getByText(text).first().waitFor({ state: "attached", ...short });
+    // past the moment in which no press at all is taken: the finger is held on
+    await w.p.waitForTimeout(1500);
   };
   const somethingElse = async (what) => {
     await go(bruno, T.parts.purchases);
@@ -499,6 +501,29 @@ async (page, people, T) => {
     await stillOpen("Settimo");
     await press(anna, "Settimo", S.yes);
     await said(anna, S.ended.listed("Settimo")("2")("0"));
+  });
+  await step("nor is a press of the hand taken because a key is pressed while it is held", async () => {
+    await open(bruno, T.parts.money);
+    const account = () => card(bruno, T.account.title).innerText(short);
+    const before = await account();
+    await open(anna, T.parts.money);
+    await anna.p.locator("select[name=cash-member]").selectOption(brunoId);
+    await type(anna, "cash", "3");
+    const button = (name) => card(anna, T.cash.title).getByRole("button", { name, exact: true });
+    await button(T.cash.deposit).scrollIntoViewIfNeeded(short);
+    const box = await button(T.cash.deposit).boundingBox(short);
+    await anna.p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await anna.p.mouse.down();
+    await somethingElse("Lenticchie");
+    await news(anna, "Lenticchie");
+    await button(T.cash.withdraw).focus(short);
+    await anna.p.keyboard.down(" ");
+    await anna.p.mouse.up();
+    await anna.p.keyboard.up(" ");
+    await anna.p.waitForTimeout(1500);
+    await open(bruno, T.parts.money);
+    const after = await account();
+    check(after === before, "recorded: " + after.replace(/\s+/g, " ").slice(0, 200));
   });
   await step("a key held down presses once", async () => {
     await open(anna, T.parts.group);
