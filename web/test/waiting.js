@@ -8,7 +8,7 @@
 // page of a browser that has opened the server's address.
 async (page, flood, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, close } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -84,7 +84,7 @@ async (page, flood, people, T) => {
   await hana.p.route("**/kel", cutting);
   await hana.p.goto(link);
   await again(hana);
-  await press(hana, T.invite.invited, T.invite.ask);
+  await askToJoin(hana);
   await card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true }).waitFor();
   await hana.p.unroute("**/kel", cutting);
   forget("hana: ");

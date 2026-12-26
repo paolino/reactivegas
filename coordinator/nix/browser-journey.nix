@@ -15,6 +15,7 @@
   languages,
   sweep,
   carrying,
+  firststeps,
   locked,
   moving,
   waiting,
@@ -49,6 +50,7 @@ let
     const sweep = eval(fs.readFileSync("${sweep}", "utf8"));
     const people = eval(fs.readFileSync("${people}", "utf8"));
     const carrying = eval(fs.readFileSync("${carrying}", "utf8"));
+    const firststeps = eval(fs.readFileSync("${firststeps}", "utf8"));
     const locked = eval(fs.readFileSync("${locked}", "utf8"));
     const moving = eval(fs.readFileSync("${moving}", "utf8"));
     const waiting = eval(fs.readFileSync("${waiting}", "utf8"));
@@ -163,6 +165,7 @@ let
             changing: async () => changing(await at(open), past, cli, people, words),
             supply: async () => supply(await at(open), people, words, process.env.SHOTS),
             naming: async () => naming(await at(open), people, words),
+            firststeps: async () => firststeps(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
           };
         };
@@ -170,7 +173,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "arriving", "parts", "inviting", "elsewhere", "locked", "asking",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "parts", "inviting", "elsewhere", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run

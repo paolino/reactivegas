@@ -34,11 +34,12 @@ import Reactivegas.Groups (Standing(..))
 import Reactivegas.Groups as Groups
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
+import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
-import Reactivegas.Page.Members (askAdd, confirmAdd, invite, membersCard, nameMember, notAdd)
-import Reactivegas.Page.Joining (arrive, askerCard, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
+import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCard, nameMember, notAdd)
+import Reactivegas.Page.Joining (arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, tookIt)
@@ -47,7 +48,7 @@ import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, longField, note, offered, reading, row, shownLink, slot, strong, thereLink)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, slot, strong, thereLink)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
@@ -80,6 +81,8 @@ blank =
   , standings: Object.empty
   , adding: Nothing
   , joining: Nothing
+  , nameless: false
+  , knownAdmin: []
   , asked: Nothing
   , shown: Nothing
   , overdrawn: Nothing
@@ -170,6 +173,15 @@ act = case _ of
       liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
   CreateIdentity -> createIdentity
   AskToJoin -> working askToJoin
+  OpenLink -> do
+    written <- String.trim <$> input "invitation-link"
+    let part = maybe "" (\at -> String.drop at written) (String.indexOf (String.Pattern "#") written)
+    if isNothing (Invitation.read part) || Browser.webOrigin written == "" then complain _.invite.notWhole
+    else liftEffect (Browser.follow written)
+  KnowAdmin here -> do
+    H.modify_ \s -> s { knownAdmin = Array.snoc s.knownAdmin here }
+    H.gets _.knownAdmin >>= keep "admin-told" <<< encodeJson
+  CopyRequest asked -> copyRequest asked
   NewKey -> working newKey
   SuggestPassword -> suggestPassword
   SaveFile -> saveFile
@@ -428,13 +440,17 @@ askByLink = do
   written <- String.trim <$> input "your-name"
   st <- H.get
   let who = if written == "" then Nothing else Just written
-  working do
+  -- a name is asked for once: who presses again goes without
+  if isNothing who && not st.nameless then do
+    H.modify_ _ { nameless = true }
+    complain _.invite.noName
+  else working do
     when (Array.null st.home.secrets) do
       secret <- liftEffect randomHex
       liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
       void reload
     for_ st.group \g ->
-      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who })
+      keep ("joining:" <> g) (encodeJson { name: st.joining >>= _.name, by: st.joining >>= _.by, from: st.joining >>= _.from, who, passed: st.joining >>= _.passed })
     before <- inView
     askToJoin
     -- one that came here without a request has been passed on already
@@ -644,19 +660,18 @@ outsideCard st entry =
 
 entrance :: forall m. State -> Array (Html m)
 entrance st =
-  [ groupsCard st
-  , card w.groups.askTitle
-      ( [ note w.groups.askExplain
-        , field st "join-group" w.entrance.groupIdentifier
-        ]
-          <> introduceField st ""
-          <> [ row [ strong st AskToJoin w.groups.ask ] ]
-      )
-  , slot founding
-  , startCard st
-  ]
+  -- who is in no group came to start one, or has an invitation to open
+  (if Array.null (Home.here st.server st.home) then [ slot founding, groupsCard st, asking ] else [ groupsCard st, asking, slot founding ])
+    <> [ startCard st ]
   where
   w = st.words
+  asking = card w.groups.askTitle
+    ( [ note w.groups.askExplain
+      , field st "join-group" w.entrance.groupIdentifier
+      ]
+        <> introduceField st ""
+        <> [ row [ strong st AskToJoin w.groups.ask ] ]
+    )
   founding = case st.founding of
     Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
     Just _ ->
@@ -813,7 +828,9 @@ groupPage kept reader l =
   [ HK.div_ $
       maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
-        <> maybe [] (\giver -> [ Tuple "comesFrom" (note (w.unproven.comesFrom (name giver))) ]) v.comesFrom
+        -- who has just come in is told first where they are
+        <> (if st.part == Purchases && isJust v.comesFrom && at me v.money.accounts <= 0.0 then [ Tuple "welcome" welcomeCard ] else [])
+        <> (if admin && me /= l.group && not (Array.elem adminHere st.knownAdmin) then [ Tuple "newAdmin" newAdminCard ] else [])
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
         <> map (\p -> Tuple (Parts.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Parts.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
@@ -836,7 +853,9 @@ groupPage kept reader l =
         one p = Tuple ("purchase " <> p.purchase)
           (boxed (Parts.needsMe v me p) (purchaseCard c p))
       in
-        needing (map one shared.yes)
+        -- alone, there is nobody to buy with yet
+        (if admin && v.members == [ me ] then [ Tuple "alone" (card w.invite.alone ([ note w.invite.aloneWhy ] <> inviting c)) ] else [])
+          <> needing (map one shared.yes)
           <> [ Tuple "empty" (slot (instead w (Array.take 1 (Array.filter May.empty (map (May.pledge v me) v.money.purchases))))) ]
           <> map one shared.no
           <> (if Array.null v.money.purchases then [ Tuple "nothing" (note w.parts.nothingOpen) ] else [])
@@ -917,6 +936,20 @@ groupPage kept reader l =
     , note w.moved.notThereYet
     , row [ thereLink w url l.group ]
     , row [ button st DownloadGroup w.moved.download ]
+    ]
+
+  welcomeCard = card w.welcome.title
+    [ HH.p_ [ HH.text (w.welcome.youAreIn (groupCalled st.names l.group)) ]
+    , HH.p_
+        [ HH.text
+            if not admin && not (Array.null v.admins) then w.welcome.giveCash (listed c v.admins)
+            else w.welcome.lookAround
+        ]
+    ]
+  adminHere = l.group <> " " <> me
+  newAdminCard = card w.newAdmin.became
+    [ HH.p_ [ HH.text w.newAdmin.can ]
+    , row [ button st (KnowAdmin adminHere) w.newAdmin.understood ]
     ]
 
   absentCard = card w.account.presentTitle

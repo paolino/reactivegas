@@ -27,8 +27,14 @@ en =
   , join:
       { title: "Take part"
       , explain: "Create your identity on this server. Its secret stays in this browser: whoever holds it signs as you. You get a separate identifier in each group, and you can use them all in other browsers too."
-      , button: "Create my identity"
+      , button: "Start a group"
       , already: "I already have an identity"
+      , what: "Buy together with others: from whom, what you want, and who has paid."
+      , invited: "I have an invitation"
+      , secret: "Going on makes your identity: a secret kept in this browser. You find it under You."
+      , openIt: "Open the link you were sent, in this browser. If it opened somewhere else, paste it here."
+      , link: "The link you were sent"
+      , openLink: "Open the link"
       }
   , invite:
       { somebody: "Invite somebody"
@@ -61,9 +67,27 @@ en =
       , byHandAdd: "Add somebody by their request or identifier"
       , byHandSend: "Send the request by hand"
       , recognised: "Be recognised by the people of another group"
+      , noName: "Write your name, so that they know who asks. To go without one, press again."
+      , oneStep: "One step left"
+      , sendFirst: \by -> "Send " <> by <> " the message with your request: until an admin gets it, nothing happens."
+      , sendFirstAny: "Send the request to an admin: until one gets it, nothing happens."
+      , alone: "Invite the others"
+      , aloneWhy: "You are the only one in the group."
+      }
+  , welcome:
+      { title: "You are in"
+      , youAreIn: \group -> "You are in the group " <> group <> "."
+      , giveCash: \admins -> "To order, give cash to " <> admins <> ": it goes on your account."
+      , lookAround: "In Purchases you order from what is open, or ask for something."
+      }
+  , newAdmin:
+      { became: "You are an admin now"
+      , can: "You can record the cash members give you, open purchases, vote on them, and add members."
+      , understood: "Understood"
       }
   , identity:
       { title: "Your identity"
+      , secret: "Your identity is a secret kept in this browser: whoever holds it signs as you. You have a separate identifier in each group."
       , whereIt: "It is in this browser, for this address. Clearing the browser's data loses it, and an admin of each group must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
       , copyThere: "There is a copy on the server."
       , copyNotThere: "There is no copy on the server."
@@ -380,7 +404,8 @@ en =
       , propose: "Propose the change"
       }
   , unproven:
-      { comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
+      { fromOne: \name -> "So far only " <> name <> " has signed what you see"
+      , comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
       , title: "Recorded and not counted"
       , explain: "These were signed, and change nothing for anybody. Ask who signed them: their program is not as it should be."
       , signed: \name time why -> name <> ", " <> time <> " ago: " <> why

@@ -35,7 +35,7 @@ async (page, words, sweeping, loader) => {
   await speaks(italian, it);
   // written out, so that the words the other tests take from the page are Italian
   await italian.getByRole("heading", { name: "Partecipa", exact: true }).waitFor();
-  await italian.getByRole("button", { name: "Crea la mia identità", exact: true }).waitFor();
+  await italian.getByRole("button", { name: "Comincio un gruppo", exact: true }).waitFor();
   const french = await visit("fr-FR");
   await speaks(french, en);
   await choose(french, "it");

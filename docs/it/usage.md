@@ -73,6 +73,10 @@ successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
+La prima pagina ha due entrate: **Comincio un gruppo**, e **Ho un invito**, dove
+puoi incollare il link che ti hanno mandato. Il tasto della tastiera per andare
+avanti preme il pulsante del campo in cui stai scrivendo.
+
 ### Entrare con un link
 
 Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
@@ -82,12 +86,14 @@ Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
    nel tuo browser.
 2. Scrivi **Il tuo nome** e premi il pulsante sotto: **Chiedi di entrare**, oppure,
    quando il link dice chi ti invita, per esempio **Chiedi a Anna di farti
-   entrare**.
+   entrare**. Senza un nome la pagina lo chiede una volta; premi di nuovo per
+   andare avanti senza.
 3. Il telefono propone i suoi modi di mandare qualcosa: mandalo a chi ti ha
    invitato. È la tua richiesta, in forma di link. Dove il telefono non propone
    nulla, il link viene copiato, oppure mostrato perché tu lo copi: incollalo in un
    messaggio. Se chi ti ha invitato non è un responsabile, può girarlo a uno di loro.
-4. Aspetta. Puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei
+4. Aspetta. Finché la richiesta non è partita dal telefono la pagina dice **Manca un
+   passo**, con **Manda la richiesta**. Poi puoi chiuderla: riaprendola, nello stesso browser, vedi che sei
    in attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti
    ha aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
    telefono, **Manda la mia richiesta a un responsabile** la manda da lì.
@@ -100,9 +106,10 @@ posti](#la-tua-identita-in-piu-posti).
 
 ### Creare un gruppo
 
-1. Premi **Crea la mia identità**. Hai un solo segreto, tenuto in quel browser, e in
-   ogni gruppo di cui fai parte ricevi un identificativo diverso: un codice lungo
-   che lì sta per te, finché non dici come ti chiami.
+1. Premi **Comincio un gruppo**. Così si crea la tua identità: un solo segreto, tenuto
+   in quel browser (in **Tu** c'è il resto), e in ogni gruppo di cui fai parte un
+   identificativo diverso: un codice lungo che lì sta per te, finché non dici come
+   ti chiami.
 2. Sotto **Crea un nuovo gruppo**, scrivi il nome del gruppo, se ne ha uno: lo
    vedranno tutti quelli che ne fanno parte. Poi rispondi alle tre domande. Niente è già scelto, e
    la riga sotto ogni domanda ne apre la spiegazione.
@@ -237,7 +244,8 @@ chiunque può dire qualcosa agli altri. Resta lì con il suo nome, e non decide 
 
 ### Far entrare le persone
 
-1. Nella parte **Gruppo**, sotto **Membri**, premi **Invita qualcuno**. Se non hai ancora detto come ti chiami, scrivi **Il tuo
+1. Nella parte **Gruppo**, sotto **Membri** (o, finché nel gruppo ci sei solo tu, in
+   cima ad **Acquisti**, sotto **Invita gli altri**), premi **Invita qualcuno**. Se non hai ancora detto come ti chiami, scrivi **Il tuo
    nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche come si chiama il gruppo, se
    ha un nome. Il telefono propone i suoi modi di
    mandare il link; dove non può, il link viene copiato, oppure mostrato perché tu
@@ -288,11 +296,14 @@ legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
 proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
 [chi legge che cosa](design/program.md#who-reads-what)).
 
-Un nuovo membro legge tutto dall'inizio. Finché non firma qualcosa un membro diverso
-da voi due, la pagina dice, per cominciare: "Quello che vedi qui viene solo da Anna, finché qualcun
-altro non firma qualcosa.", e `group show` lo dice in inglese. Tutta la storia te
-l'ha data chi ti ha fatto entrare, e nessun altro l'ha ancora confermata. In un
-gruppo di due la frase resta.
+Un nuovo membro legge per prima cosa **Sei dentro**: il gruppo, e che cosa fare.
+Legge tutto dall'inizio. Finché non firma qualcosa un membro diverso da voi due, in
+**Soldi** c'è, chiuso, **Finora quello che vedi lo ha firmato solo Anna**, e
+`group show` lo dice in inglese. Tutta la storia te l'ha data chi ti ha fatto
+entrare, e nessun altro l'ha ancora confermata. In un gruppo di due resta.
+
+A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora
+sei responsabile**, finché non preme **Ho capito**.
 
 ### Che cosa si preme
 

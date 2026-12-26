@@ -32,7 +32,8 @@ async (page, people, T) => {
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await bar(anna).waitFor();
   const link = anna.p.url();
-  await cards(anna, T.purchase.openTitle, T.supply.askFor, T.past.overTitle);
+  // alone, she is shown first how to call the others
+  await cards(anna, T.invite.alone, T.purchase.openTitle, T.supply.askFor, T.past.overTitle);
 
   // A purchase is from a producer: the page leads to where one is proposed
   await press(anna, T.supply.askFor, T.supply.goPropose);

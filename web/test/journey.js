@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, close } = people(browser, url, T, problems);
+  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -226,7 +226,7 @@ async (page, people, T) => {
   // a server with no room: the request is kept, and sent again later
   await follow(emma, link);
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.invite.invited, T.invite.ask);
+  await askToJoin(emma);
   await refused(emma, T.refusals.tooManyWaiting);
   await noEnglish(emma);
   check((await kept(emma)) === 1, "a request kept for later is not kept");
@@ -243,7 +243,7 @@ async (page, people, T) => {
   check((await kept(emma)) === 0, "a request refused for its group came back from the list");
   // with room again it is sent, and sent again if it did not arrive
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await press(emma, T.invite.invited, T.invite.ask);
+  await askToJoin(emma);
   await press(emma, T.account.outside, T.groups.sendAgain);
   await card(emma, T.invite.waiting).locator("code.request").waitFor({ state: "attached" });
   // a web server in front answers for itself, and the page says what it means

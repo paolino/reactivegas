@@ -135,8 +135,14 @@ openFile = working do
 
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
-  [ note w.join.explain
+  [ HH.p_ [ HH.text w.join.what ]
   , row [ strong st CreateIdentity w.join.button ]
+  , note w.join.secret
+  , folded w.join.invited
+      [ note w.join.openIt
+      , field st "invitation-link" w.join.link
+      , row [ button st OpenLink w.join.openLink ]
+      ]
   ]
   where
   w = st.words
@@ -151,6 +157,7 @@ yourIdentity st = card w.identity.title
           Just false -> w.identity.copyNotThere
           Nothing -> w.identity.copyUnknown
       ]
+  , note w.identity.secret
   , if kept then HH.text "" else note w.identity.onlyHere
   , folded w.identity.about
       ( [ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ] )

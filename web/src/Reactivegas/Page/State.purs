@@ -116,6 +116,10 @@ type State =
   , adding :: Maybe Adding
   -- | What is known of how the person comes into the group in view
   , joining :: Maybe Joining
+  -- | Asked to join once with no name, and told: the next press goes on
+  , nameless :: Boolean
+  -- | Where one was told of being an admin, by group and identity
+  , knownAdmin :: Array String
   -- | The request link last opened, to add who it is about
   , asked :: Maybe Invitation.Request
   -- | A link that could not be passed on: it is shown, to be selected
@@ -165,7 +169,8 @@ type Adding =
 -- | The group's name and who invites, as the invitation said them, their
 -- | identifier until the group has been opened, and the name the person wrote
 -- | when they asked to be added.
-type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String }
+-- | `passed` is whether the request left this browser, by a message or a copy.
+type Joining = { name :: Maybe String, by :: Maybe String, from :: Maybe String, who :: Maybe String, passed :: Maybe Boolean }
 
 -- | Cash about to be recorded past what the admin who hands it over holds.
 type Overdrawn = { from :: String, amount :: Number, held :: Number }
@@ -185,6 +190,10 @@ data Action
   | Linked
   | LookAgain
   | OpenGroup String
+  -- | Open the link pasted on the first page
+  | OpenLink
+  | KnowAdmin String
+  | CopyRequest String
   | CloseGroup
   | Refresh
   -- | Look for news; true when time alone may have changed what is shown
@@ -256,18 +265,20 @@ start = do
   speak (speaking (fromMaybe browsers chosen))
   liftEffect Browser.letAnswersGo
   liftEffect Browser.keepCursor
+  liftEffect Browser.enterPresses
   { emitter, listener } <- liftEffect HS.create
   _ <- H.subscribe emitter
   liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
   liftEffect (Browser.onAddress (HS.notify listener Linked))
   server <- liftEffect Browser.origin
   names <- stored "names"
+  knownAdmin <- stored "admin-told"
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
   let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
   for_ group (liftEffect <<< Browser.setAddressGroup)
-  H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group }
+  H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group, knownAdmin = fromMaybe [] knownAdmin }
   _ <- reload
   working do
     synced
@@ -339,20 +350,20 @@ copy what text = do
 type Handler o m = H.HalogenM State Action () o m Unit
 
 -- | Pass on a link of this page, with these words before it, and say how it
--- | left. To be done straight from a press: browsers give their share menu and
--- | their clipboard only then.
-passOn :: forall o m. MonadAff m => String -> (String -> String) -> Handler o m
+-- | left, and whether it did. To be done straight from a press: browsers give
+-- | their share menu and their clipboard only then.
+passOn :: forall o m. MonadAff m => String -> (String -> String) -> H.HalogenM State Action () o m Boolean
 passOn text link = do
   address <- liftEffect Browser.pageAddress
   let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
   H.modify_ _ { shown = Nothing }
   liftAff (Invitation.share text url) >>= case _ of
-    SentByMenu -> say _.invite.sent
-    MenuClosed -> pure unit
-    Copied -> say _.invite.copied
+    SentByMenu -> say _.invite.sent $> true
+    MenuClosed -> pure false
+    Copied -> say _.invite.copied $> true
     ToSelect -> do
       H.modify_ _ { shown = Just url }
-      say _.invite.select
+      say _.invite.select $> false
 
 -- | Read the group again, then do this on it.
 fresh :: forall o m. MonadAff m => (Loaded -> Handler o m) -> Handler o m

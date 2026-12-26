@@ -12,8 +12,11 @@ async (page, people, T) => {
   };
     // who it is, is written as the page writes it
   const [before, after] = T.unproven.comesFrom("|").split("|");
-  const alone = async (w) =>
-    (await w.p.locator("main").innerText()).split("\n").some((line) => line.includes(before) && line.includes(after));
+  // it is folded under Money: there for who looks, not the first thing read
+  const alone = async (w) => {
+    const text = await w.p.locator("main").evaluate((main) => main.textContent);
+    return text.includes(before) && text.includes(after);
+  };
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
   await create(anna);

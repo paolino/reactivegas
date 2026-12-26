@@ -69,6 +69,9 @@ later, or Firefox 89 or later; an older browser is told so.
 
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
+The first page has two ways in: **Start a group**, and **I have an invitation**,
+where you can paste the link you were sent. The keyboard's key to go on presses the
+button of the field you are writing in.
 
 ### Join by a link
 
@@ -78,12 +81,14 @@ Somebody in a group sent you a link. You need nothing but your phone's browser.
    there. If your messaging app opens links in a window of its own, copy the link
    and open it in your browser.
 2. Write **Your name** and press the button under it: **Ask to join**, or, when the
-   link says who invites you, for example **Ask Anna to let you in**.
+   link says who invites you, for example **Ask Anna to let you in**. With no name
+   written the page asks for it once; press again to go without one.
 3. Your phone offers ways to send something: send it to whoever invited you. It is
    your request, as a link. Where the phone offers nothing, the link is copied, or
    shown for you to copy: paste it into a message. If whoever invited you is not an
    admin, they can send it on to one.
-4. Wait. You can close the page: opening it again, in the same browser, shows that
+4. Wait. While the request has not left your phone the page says **One step left**,
+   with **Send the request**. After that you can close it: opening it again, in the same browser, shows that
    you are waiting, and **Send it again** sends the request once more. When an admin
    has added you, the page shows the group. If you open your identity on another phone
    before that, **Send my request to an admin** sends the request from there.
@@ -95,9 +100,9 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
 
 ### Start a group
 
-1. Press **Create my identity**. You have one secret, kept in that browser, and you
-   get a separate identifier in each group you are in: a long code that stands for
-   you there, until you say what you are called.
+1. Press **Start a group**. That makes your identity: one secret, kept in that
+   browser (**You** says more of it), and a separate identifier in each group you
+   are in: a long code that stands for you there, until you say what you are called.
 2. Under **Start a new group**, write the name of the group if you have one, which
    everybody in it will see, and answer the three questions. Nothing is chosen for
    you, and the line under each question opens what it means.
@@ -111,7 +116,8 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
    The page says, under the button, how long the members then have to approve an election (see
    [When somebody disappears](#when-somebody-disappears)). Press
    **Create the group**.
-3. Invite the others (see [Bring people in](#bring-people-in)).
+3. Invite the others (see [Bring people in](#bring-people-in)). While you are the
+   only one, **Purchases** starts with **Invite the others**.
 
 If the server gives groups only on request, you find **Ask for a new group**
 instead: fill in the form, send the email it writes, and after a yes press
@@ -227,7 +233,8 @@ nothing.
 
 ### Bring people in
 
-1. In the **Group** part, under **Members**, press **Invite somebody**. If you have not said what you are called, write **Your name**
+1. In the **Group** part, under **Members** (or, while you are alone, at the top of
+   **Purchases**), press **Invite somebody**. If you have not said what you are called, write **Your name**
    above the button: the invitation says who sends it. It also says what the group is called, if it has a name. The phone offers its ways of sending the
    link; where it cannot, the link is copied, or shown for you to copy, and the
    page says which.
@@ -276,11 +283,15 @@ runs the server cannot read it either: they see who the members and admins are,
 the proposals about members and rules, and who signed when (see
 [who reads what](design/program.md#who-reads-what)).
 
-A new member reads everything from the start. Until a member other than the two of
-you signs something, the page and `group show` say, to begin with: "What you see here comes from
-Anna alone, until somebody else signs something." The whole history was handed to
-you by the one who let you in, and nobody else has confirmed it yet. In a group of
-two the sentence stays.
+A new member reads first **You are in**: the group, and what to do next. They read
+everything from the start. Until a member other than the two of you signs something,
+**Money** has, folded, **So far only Anna has signed what you see**, and `group show`
+says it to begin with: "What you see here comes from Anna alone, until somebody else
+signs something." The whole history was handed to you by the one who let you in, and
+nobody else has confirmed it yet. In a group of two it stays.
+
+Who becomes an admin is told on top of the page what they can do now: **You are an
+admin now**, until they press **Understood**.
 
 ### What you press
 

@@ -39,6 +39,13 @@ type Words =
       , explain :: String
       , button :: String
       , already :: String
+      -- what all this is for, and the other way in
+      , what :: String
+      , invited :: String
+      , secret :: String
+      , openIt :: String
+      , link :: String
+      , openLink :: String
       }
   -- joining by a link: what the link says is the word of who made it
   , invite ::
@@ -73,9 +80,28 @@ type Words =
       , byHandAdd :: String
       , byHandSend :: String
       , recognised :: String
+      , noName :: String
+      , oneStep :: String
+      , sendFirst :: String -> String
+      , sendFirstAny :: String
+      , alone :: String
+      , aloneWhy :: String
+      }
+  -- the first card of who has just come in
+  , welcome ::
+      { title :: String
+      , youAreIn :: String -> String
+      , giveCash :: String -> String
+      , lookAround :: String
+      }
+  , newAdmin ::
+      { became :: String
+      , can :: String
+      , understood :: String
       }
   , identity ::
       { title :: String
+      , secret :: String
       , whereIt :: String
       , copyThere :: String
       , copyNotThere :: String
@@ -411,6 +437,7 @@ type Words =
   , unproven ::
       -- who let this person in
       { comesFrom :: String -> String
+      , fromOne :: String -> String
       , title :: String
       , explain :: String
       -- who signed it, how long ago, and why it does not count

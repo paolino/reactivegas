@@ -3,7 +3,9 @@
 // seeing who asks. `problems` collects what a page should never say.
 (browser, url, T, problems, { arriving = false, parted = false } = {}) => {
   const contexts = [];
-  const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: title, exact: true }) });
+  // who has asked is told first what is left to do, and then that they wait
+  const named = (title) => (title === T.invite.waiting ? new RegExp("^(" + T.invite.waiting + "|" + T.invite.oneStep + ")$") : title);
+  const card = (w, title) => w.p.locator("section").filter({ has: w.p.getByRole("heading", { name: named(title), exact: true }) });
   // A group is on show: this card of it, or the bar where one part shows at a time
   const there = (w, title) => (parted ? w.p.getByRole("navigation", { name: T.parts.title }) : card(w, title));
   const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
@@ -113,10 +115,16 @@
       await card(w, T.invite.invited).getByText(T.invite.recognised).click();
       await w.p.locator("select[name=introduce]").selectOption(introducer);
     }
-    await press(w, T.invite.invited, T.invite.ask);
+    await askToJoin(w);
     const asked = card(w, T.invite.waiting);
     w.id = await asked.locator("code.mine").innerText();
     return asked.locator("code.request").textContent();
+  };
+
+  // Press to ask, going without a name: that is asked for once
+  const askToJoin = async (w) => {
+    await press(w, T.invite.invited, T.invite.ask);
+    if (await w.p.getByRole("alert").getByText(T.invite.noName).count()) await press(w, T.invite.invited, T.invite.ask);
   };
 
   // Pasting a request or an identifier is folded away
@@ -152,5 +160,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, byHand, add, admitted, join, choose, answer, close };
+  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, close };
 }

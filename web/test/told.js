@@ -7,7 +7,7 @@
 async (page, there, allow, past, cli, later, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, close, propose: putOnTheList } =
+  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, askToJoin, close, propose: putOnTheList } =
     people(page.context().browser(), url, T, problems);
   const moved = new URL(there).origin;
   const address = new URL(there).host;
@@ -59,7 +59,7 @@ async (page, there, allow, past, cli, later, people, T) => {
 
   // on a phone the request does not fill the screen
   await follow(carla, oil);
-  await press(carla, T.invite.invited, T.invite.ask);
+  await askToJoin(carla);
   const asked = card(carla, T.invite.waiting);
   await must("the request fills the screen", async () => {
     await asked.getByText(T.invite.byHandSend).click();
@@ -70,7 +70,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   await add(anna, await asked.locator("code.request").textContent(), T.adding.noIntroduction);
   await admitted(carla);
   await follow(bruno, oil);
-  await press(bruno, T.invite.invited, T.invite.ask);
+  await askToJoin(bruno);
   bruno.id = await card(bruno, T.invite.waiting).locator("code.mine").innerText();
   await add(anna, await card(bruno, T.invite.waiting).locator("code.request").textContent(), T.adding.noIntroduction);
   await admitted(bruno);

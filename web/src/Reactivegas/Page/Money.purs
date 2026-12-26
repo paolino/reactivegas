@@ -25,7 +25,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, isAdmin, readAmount, share, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, amountButton, button, card, cls, field, instead, note, offered, reading, row, slot, typed)
+import Reactivegas.Page.Html (Card, Html, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, typed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -40,6 +40,8 @@ myAccount c = card w.account.title $
   , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
     else HH.text ""
   ] <> howMoneyGetsThere c
+    -- who let one in, and nobody else has confirmed any of this yet
+    <> maybe [] (\giver -> [ folded (w.unproven.fromOne (c.name giver)) [ note (w.unproven.comesFrom (c.name giver)) ] ]) v.comesFrom
   where
   { me, reader } = c
   v = c.view

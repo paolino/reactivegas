@@ -28,8 +28,14 @@ it =
   , join:
       { title: "Partecipa"
       , explain: "Crea la tua identità su questo server. Il suo segreto resta in questo browser: chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo, e puoi usarli tutti anche in altri browser."
-      , button: "Crea la mia identità"
+      , button: "Comincio un gruppo"
       , already: "Ho già un'identità"
+      , what: "Si compra insieme ad altri: da chi, cosa volete, e chi ha pagato."
+      , invited: "Ho un invito"
+      , secret: "Andando avanti si crea la tua identità: un segreto che resta in questo browser. La trovi in Tu."
+      , openIt: "Apri in questo browser il link che ti hanno mandato. Se si è aperto altrove, incollalo qui."
+      , link: "Il link che ti hanno mandato"
+      , openLink: "Apri il link"
       }
   , invite:
       { somebody: "Invita qualcuno"
@@ -62,9 +68,27 @@ it =
       , byHandAdd: "Aggiungi qualcuno con la sua richiesta o il suo identificativo"
       , byHandSend: "Manda la richiesta a mano"
       , recognised: "Fatti riconoscere dalle persone di un altro gruppo"
+      , noName: "Scrivi il tuo nome, perché si sappia chi chiede. Per andare avanti senza, premi di nuovo."
+      , oneStep: "Manca un passo"
+      , sendFirst: \by -> "Manda a " <> by <> " il messaggio con la tua richiesta: finché non arriva a un responsabile, non succede niente."
+      , sendFirstAny: "Manda la richiesta a un responsabile: finché non arriva, non succede niente."
+      , alone: "Invita gli altri"
+      , aloneWhy: "Nel gruppo ci sei solo tu."
+      }
+  , welcome:
+      { title: "Sei dentro"
+      , youAreIn: \group -> "Sei nel gruppo " <> group <> "."
+      , giveCash: \admins -> "Per ordinare, dai dei contanti a " <> admins <> ": finiscono sul tuo conto."
+      , lookAround: "In Acquisti ordini da quello che è aperto, o chiedi qualcosa."
+      }
+  , newAdmin:
+      { became: "Ora sei responsabile"
+      , can: "Puoi registrare i contanti che i membri ti danno, aprire acquisti, votarli e aggiungere membri."
+      , understood: "Ho capito"
       }
   , identity:
       { title: "La tua identità"
+      , secret: "La tua identità è un segreto che resta in questo browser: chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo."
       , whereIt: "Sta in questo browser, per questo indirizzo. Cancellando i dati del browser la perdi, e un responsabile di ogni gruppo deve poi aggiungere quella nuova. Per evitarlo, e per usarla in altri browser, salvala in un file, lasciane una copia sul server, fai entrambe le cose o nessuna."
       , copyThere: "C'è una copia sul server."
       , copyNotThere: "Non c'è nessuna copia sul server."
@@ -381,7 +405,8 @@ it =
       , propose: "Proponi il cambiamento"
       }
   , unproven:
-      { comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
+      { fromOne: \name -> "Finora quello che vedi lo ha firmato solo " <> name
+      , comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
       , title: "Registrato, ma non conta"
       , explain: "Sono state firmate, e non cambiano niente per nessuno. Chiedi a chi le ha firmate: il suo programma non è come dovrebbe."
       , signed: \name time why -> name <> ", " <> time <> " fa: " <> why
