@@ -73,7 +73,7 @@ it =
       , about: "Cosa sapere"
       , password: "Password"
       , again: "Di nuovo la stessa password"
-      , writeDown: "Scrivi queste sei parole, in quest'ordine. Sono la tua password:"
+      , writeDown: "Nessuno può recuperarle al posto tuo: scrivi queste sei parole, in quest'ordine. Sono la tua password:"
       , suggest: "Suggerisci una password"
       , saveFile: "Salva in un file"
       , copyName: "Un nome per la copia sul server"

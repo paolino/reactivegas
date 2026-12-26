@@ -73,7 +73,7 @@ en =
       , about: "What to know about it"
       , password: "Password"
       , again: "The same password again"
-      , writeDown: "Write these six words down, in this order. They are your password:"
+      , writeDown: "Nobody can recover them for you: write these six words down, in this order. They are your password:"
       , suggest: "Suggest a password"
       , saveFile: "Save to a file"
       , copyName: "A name for the copy on the server"
