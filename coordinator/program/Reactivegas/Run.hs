@@ -23,6 +23,7 @@ import Control.Monad (forM, guard, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (decode, encode, object, (.=))
 import Data.Aeson.Text (encodeToLazyText)
+import Data.Bifunctor (first)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (rights)
 import Data.Foldable (foldl', for_)
@@ -1361,11 +1362,14 @@ compared with what is known here, and said if it is older.
 follow :: FilePath -> Home -> Maybe Text -> Maybe FilePath -> IO ()
 follow folder h to file = do
     -- The server left may be gone: what it does not say stops nothing
-    m <- pick h (heldInUse h) >>= maybe (stop (noneInUse h)) pure . fst
+    -- Where it cannot be told which of several identities is the member, that
+    -- is said, and not what another one is refused
+    (best, unclear) <- pick h (heldInUse h)
+    m <- maybe (stop (noneInUse h)) pure best
     let gid = group (held m)
         movedMine url o = o{held = (held o){Locked.server = url}}
         -- Of several kept for the group, the one that server knows
-        mineAt url = fromMaybe (movedMine url m) . fst <$> pick h (map (movedMine url) (heldInUse h))
+        mineAt url = first (fromMaybe (movedMine url m)) <$> pick h (map (movedMine url) (heldInUse h))
     given <- forM file $ \f -> do
         body <- LB.readFile f
         clock <- now
@@ -1387,7 +1391,7 @@ follow folder h to file = do
             votedIn g
     first' <- case (to, here) of
         (Just url, _) -> pure url
-        (_, Left e) -> maybe (stop (told e)) pure (given >>= votedIn)
+        (_, Left e) -> maybe (stop (told (fromMaybe e unclear))) pure (given >>= votedIn)
         (_, Right seen)
             | Just next <- news -> pure next
             | Just next <- moved seen -> pure (urlOf next)
@@ -1395,8 +1399,10 @@ follow folder h to file = do
             | otherwise -> stop "The admins have not moved this group. They can, with: reactivegas group move ADDRESS"
     let goOn n url known''
             | n == (0 :: Int) = stop "This group moved from server to server too many times. Say where it is, with --server."
-            | otherwise =
-                (mineAt url >>= signedIn h >>= either (pure . Left) look) >>= \case
+            | otherwise = do
+                (theirs, why) <- mineAt url
+                answer <- signedIn h theirs >>= either (pure . Left) look
+                case first (`fromMaybe` why) answer of
                     Right seen
                         | Just next <- moved seen ->
                             case known'' of
@@ -1407,7 +1413,7 @@ follow folder h to file = do
                                     , Move.holds (headDigest seen) whole ->
                                         begin url body
                                 _ -> do
-                                    whole <- mineAt url >>= actor h >>= unwarned >>= wholeGroup
+                                    whole <- actor h theirs >>= unwarned >>= wholeGroup
                                     goOn (n - 1) (urlOf next) (learn known'' whole)
                         | otherwise -> pure (url, seen, known'')
                     Left e@(Unreachable _) -> stop (told e)
@@ -1433,7 +1439,7 @@ follow folder h to file = do
                     Left (Refused "notAllowed" detail) ->
                         stop (detail <> " The group: " <> gid <> " (notAllowed)")
                     Left e -> stop (told e)
-                seen <- mineAt at >>= actor h >>= unwarned >>= see
+                seen <- mineAt at >>= actor h . fst >>= unwarned >>= see
                 for_ (moved seen) (stop . hasMoved . addressText)
                 pure (at, seen, known'')
     (url, seen, known'') <- goOn 10 first' known'

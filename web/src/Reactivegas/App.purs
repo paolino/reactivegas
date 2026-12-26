@@ -60,6 +60,8 @@ app = H.mkComponent
       , loaded: Nothing
       , signed: Nothing
       , unanswered: false
+      , looks: 0
+      , heard: 0
       , part: Purchases
       , outside: false
       , untaken: Nothing
@@ -532,16 +534,20 @@ news st = HH.div [ cls (if stays then "news stays" else "news") ]
   stays = isJust st.noted && not st.busy
   said role kind text = HH.p [ cls kind, HP.attr (HH.AttrName "role") role ] [ HH.text text ]
 
--- | Who is a member of the group in view under two identifiers is told, with
--- | what a removal does.
+-- | Who is a member of the group in view under two identifiers or more is told,
+-- | with what a removal does. It is read from the group on show, so it comes and
+-- | goes with it.
 twiceNote :: forall m. State -> Array (Html m)
-twiceNote st = case map (String.take 10 <<< _.identity) members of
-  [ one, other ] -> [ note (st.words.group.twice one other) ]
+twiceNote st = case st.loaded of
+  Just l | st.group == Just l.group ->
+    let
+      members = Array.filter
+        (\e -> e.group == l.group && Array.elem e.identity l.view.members)
+        (Home.here st.server st.home)
+    in
+      if Array.length members < 2 then []
+      else [ note (st.words.group.twice (map (String.take 10 <<< _.identity) members)) ]
   _ -> []
-  where
-  members = Array.filter
-    (\e -> st.group == Just e.group && Object.lookup e.identity st.standings == Just Member)
-    (Home.here st.server st.home)
 
 -- | The languages, the one in use chosen.
 language :: forall m. State -> Html m

@@ -2,6 +2,8 @@ module Reactivegas.Words.En (en) where
 
 import Prelude
 
+import Data.Array as Array
+import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
 import Reactivegas.Words (Words)
@@ -366,7 +368,9 @@ en =
       , copyIdentifier: "Copy the identifier"
       , readAgain: "Read again"
       , another: "Another group"
-      , twice: \one other -> "You are in this group twice, as " <> one <> " and as " <> other <> ". An admin can propose to remove one, and what is on that account then goes to the common fund: first record it as given back, and then as received on the one that stays. Money in a pledge is not on the account: before that, wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back."
+      , twice: case _ of
+          [ one, other ] -> "You are in this group twice, as " <> one <> " and as " <> other <> ". An admin can propose to remove one, and what is on that account then goes to the common fund: first record it as given back, and then as received on the one that stays. Money in a pledge is not on the account: before that, wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back."
+          all -> "You are in this group " <> show (Array.length all) <> " times, as " <> String.joinWith " and as " all <> ". An admin can propose to remove all but one, and what is on a removed account then goes to the common fund: first record it as given back, and then as received on the one that stays. Money in a pledge is not on the account: before that, wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back."
       , leave: "Leave the group"
       , leaveTitle: "You in this group"
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."

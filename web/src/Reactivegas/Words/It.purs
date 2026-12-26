@@ -2,6 +2,7 @@ module Reactivegas.Words.It (it) where
 
 import Prelude
 
+import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
@@ -367,7 +368,9 @@ it =
       , copyIdentifier: "Copia l'identificativo"
       , readAgain: "Rileggi"
       , another: "Un altro gruppo"
-      , twice: \one other -> "Sei in questo gruppo due volte, come " <> one <> " e come " <> other <> ". Un responsabile può proporre di toglierne uno, e quello che c'è su quel conto va allora alla cassa comune: prima registralo come restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un acquisto non è sul conto: prima aspetta che i suoi acquisti siano pagati o annullati, oppure che chi li ha aperti ritiri gli impegni."
+      , twice: case _ of
+          [ one, other ] -> "Sei in questo gruppo due volte, come " <> one <> " e come " <> other <> ". Un responsabile può proporre di toglierne uno, e quello che c'è su quel conto va allora alla cassa comune: prima registralo come restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un acquisto non è sul conto: prima aspetta che i suoi acquisti siano pagati o annullati, oppure che chi li ha aperti ritiri gli impegni."
+          all -> "Sei in questo gruppo " <> show (Array.length all) <> " volte, come " <> String.joinWith " e come " all <> ". Un responsabile può proporre di toglierli tutti tranne uno, e quello che c'è su un conto tolto va allora alla cassa comune: prima registralo come restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un acquisto non è sul conto: prima aspetta che i suoi acquisti siano pagati o annullati, oppure che chi li ha aperti ritiri gli impegni."
       , leave: "Lascia il gruppo"
       , leaveTitle: "Tu in questo gruppo"
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."

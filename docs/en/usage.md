@@ -825,7 +825,7 @@ A key that was replaced elsewhere is said first: with no member among the identi
 and one of them on an old key, you are told that, and no request is offered for
 another. Replacing the key again says for which group it could not.
 
-If both are members, the page and the commands say so. An admin can take one out with
+If more than one is a member, the page and the commands say so. An admin can take one out with
 `group remove`. What is on an account goes to the common fund when its member is
 removed, so the admin first records it as given back, and then as received on the one
 that stays. Money in a pledge is not on the account. Before that, wait until its

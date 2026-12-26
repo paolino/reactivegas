@@ -68,13 +68,15 @@ async (page, words, sweeping, loader) => {
 
   // every sentence differs from the English one, unless it is the same word
   const alike = ["identity.password"];
-  const say = (v) => (typeof v === "function" ? say(v(2)) : v);
+  // a sentence that takes a list is given one
+  const lists = { "group.twice": ["a", "b", "c"] };
+  const say = (v, at) => (typeof v === "function" ? say(v(lists[at] ?? 2), at) : v);
   const left = [];
   const compare = (one, other, path) => {
     for (const key of Object.keys(one)) {
       const at = path ? path + "." + key : key;
       if (typeof one[key] === "object") compare(one[key], other[key], at);
-      else if (say(one[key]) === say(other[key]) && !alike.includes(at)) left.push(at);
+      else if (say(one[key], at) === say(other[key], at) && !alike.includes(at)) left.push(at);
     }
   };
   compare(en, it, "");

@@ -31,8 +31,9 @@ async (page, flood, people, T) => {
     const [file] = await Promise.all([w.p.waitForEvent("download"), press(w, T.identity.title, T.identity.saveFile)]);
     return file.path();
   };
-  const restore = async (name, path) => {
+  const restore = async (name, path, prepare = async () => {}) => {
     const w = await visitor(name, link);
+    await prepare(w);
     const bring = card(w, T.join.already);
     await bring.locator("details:not([open]) > summary").evaluateAll((titles) => titles.forEach((title) => title.click()));
     await bring.locator("input[name=open-file]").setInputFiles(path);
@@ -146,7 +147,8 @@ async (page, flood, people, T) => {
   // Two requests that both reached the server: a phone that did not get the
   // list asked on its own
   const ivo = await person("ivo");
-  const ivosPhone = await restore("ivo's phone", await save(ivo));
+  const early_ivo = await save(ivo);
+  const ivosPhone = await restore("ivo's phone", early_ivo);
   ivo.request = await ask(ivo, link);
   const listless = (route) => (route.request().method() === "GET" ? route.abort() : route.fallback());
   await ivosPhone.p.route("**/lists/**", listless);
@@ -175,9 +177,62 @@ async (page, flood, people, T) => {
     await card(ivo, T.members.title).waitFor({ timeout: 3000 });
     const shown = await ivo.p.locator("main").innerText();
     const [one, other] = [ivo.id, ivosPhone.id].map((id) => id.slice(0, 10));
-    check(shown.includes(T.group.twice(one)(other)) || shown.includes(T.group.twice(other)(one)), "not said");
+    check(shown.includes(T.group.twice([one, other])) || shown.includes(T.group.twice([other, one])), "not said");
     const pledged = T.code === "en" ? "Money in a pledge is not on the account" : "denaro impegnato in un acquisto non è sul conto";
     check(shown.includes(pledged), "nothing of pledges");
+  });
+
+  // A third time, from a tablet that did not get the list either
+  const unlisting = (w) => w.p.route("**/lists/**", listless);
+  const ivosTablet = await restore("ivo's tablet", early_ivo, unlisting);
+  const thirds = await ask(ivosTablet, link);
+  await ivosTablet.p.unroute("**/lists/**", listless);
+  forget("ivo's tablet: ");
+  await again(ivosTablet);
+  await add(anna, thirds, T.adding.noIntroduction);
+  // something for the first of the three to sign later
+  await anna.p.locator("select[name=cash-member]").selectOption(ivo.id);
+  await anna.p.locator("input[name=cash]").fill("5");
+  await press(anna, T.cash.title, T.cash.deposit);
+  await card(anna, T.purchase.openTitle).locator("input").fill("twine");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  // the note about being in more than once, whatever it says of how often
+  const about = T.code === "en" ? "You are in this group" : "Sei in questo gruppo";
+  const notes = async (w) => (await w.p.locator("p.note").allInnerTexts()).filter((t) => t.startsWith(about));
+  const all = [ivo.id, ivosPhone.id, ivosTablet.id].map((id) => id.slice(0, 10));
+  await must("who is in three times is not told so", async () => {
+    await follow(ivo, link);
+    await card(ivo, T.members.title).waitFor({ timeout: 3000 });
+    const [said, ...more] = await notes(ivo);
+    check(said && more.length === 0 && all.every((id) => said.includes(id)), "said: " + JSON.stringify([said, ...more]));
+  });
+  const mine = ivo.id.slice(0, 10);
+  const remove = async (gone) => {
+    const line = card(anna, T.members.title).locator("details").filter({ hasText: gone });
+    if ((await line.getAttribute("open")) === null) await line.locator("summary").click();
+    await line.getByRole("button", { name: T.members.remove, exact: true }).click();
+    await idle(anna);
+    const yes = card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true });
+    if (await yes.count()) {
+      await yes.first().click();
+      await idle(anna);
+    }
+  };
+  // one is removed, and the page is loaded: it is in twice
+  await remove(all[2]);
+  await follow(ivo, link);
+  await card(ivo, T.members.title).waitFor();
+  // then another, while the page is open: it says so no more once it has read
+  // the group again, here by signing
+  await remove(all[1]);
+  await must("the note stays in an open page after the other one was removed", async () => {
+    check((await notes(ivo)).length === 1, "it was not there to begin with");
+    await card(ivo, "twine").locator("input").first().fill("1");
+    await press(ivo, "twine", T.purchase.pledge);
+    await said(ivo, T.done.pledged);
+    check((await card(ivo, T.members.title).getByText(all[1]).count()) === 0, "the page has not read that one was removed");
+    const still = await notes(ivo);
+    check(still.length === 0, "still said: " + still.join(" | "));
   });
 
   // Asked twice and added once, and the key then replaced on the device that

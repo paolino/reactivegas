@@ -1515,7 +1515,8 @@ main = hspec $
             says w "bruno" ["group", "list"] "you are a member"
             says w "bruno" ["group", "use", group] "You are a member of this group."
             busyFor w second $ \there -> movedTo w "bruno" there $ do
-                for_ [["group", "show"], ["group", "use", group], ["whoami"]] $ \args -> do
+                -- following there, or on the server said, is no different
+                for_ [["group", "show"], ["group", "use", group], ["whoami"], ["group", "follow"], ["group", "follow", "--server", there]] $ \args -> do
                     (code, out, err) <- command w "bruno" args
                     code `shouldBe` ExitFailure 1
                     err `shouldSatisfy` ("The server is busy" `isInfixOf`)

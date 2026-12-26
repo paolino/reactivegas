@@ -847,7 +847,7 @@ una ha una chiave vecchia, è questo che ti viene detto, e non ti viene proposta
 richiesta di un'altra. Sostituendo ancora la chiave, ti viene detto per quale gruppo
 non si è potuto.
 
-Se sono membri tutti e due, la pagina e i comandi lo dicono. Un responsabile può
+Se è membro più di una, la pagina e i comandi lo dicono. Un responsabile può
 toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune
 quando il suo membro viene tolto, quindi il responsabile prima lo registra come
 restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un

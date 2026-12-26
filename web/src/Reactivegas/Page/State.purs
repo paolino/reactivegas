@@ -95,6 +95,10 @@ type State =
   , signed :: Maybe Server.Actor
   -- | The server did not answer the last look for news
   , unanswered :: Boolean
+  -- | How many looks for news have begun, and the last of them that had begun
+  -- | when the server was last heard: one that gives up later says nothing
+  , looks :: Int
+  , heard :: Int
   -- | The part of the group's page in view
   , part :: Part
   -- | The server says this person does not read the group in view
@@ -485,7 +489,7 @@ refresh = do
         else pure first
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
-          H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
+          H.modify_ \s -> s { loaded = Just l, outside = false, unanswered = false, heard = s.looks }
           -- however it was opened, the group is on show
           liftEffect (told entry)
           when (entry.identity == entry.group) (H.modify_ _ { founding = Nothing })
@@ -508,6 +512,8 @@ notice :: forall o m. MonadAff m => Boolean -> Handler o m
 notice thorough = do
   before <- H.get
   unless (before.busy || isJust before.untaken) $ inView >>= traverse_ \entry -> do
+    let this = before.looks + 1
+    H.modify_ _ { looks = this }
     let known = if map _.entry before.signed == Just entry then before.signed else Nothing
     found <- liftAff (Server.news before.home.secrets known entry before.loaded thorough)
     st <- H.get
@@ -515,14 +521,14 @@ notice thorough = do
     when (not st.busy && st.group == before.group && map _.head st.loaded == map _.head before.loaded) case found of
       -- one that began before the server was last heard is old news
       -- newer than what was last said of a copy, which leaves it the line
-      Server.Unanswered -> H.modify_ \s -> s { unanswered = true, noted = if s.unanswered then s.noted else Nothing }
-      Server.Same actor -> H.modify_ _ { signed = actor, unanswered = false }
+      Server.Unanswered -> when (this > st.heard) $ H.modify_ \s -> s { unanswered = true, noted = if s.unanswered then s.noted else Nothing }
+      Server.Same actor -> H.modify_ \s -> s { signed = actor, unanswered = false, heard = max this s.heard }
       _ | not still -> liftEffect Browser.soon
       Server.Newer actor l -> do
         liftEffect Browser.settle
-        H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
+        H.modify_ \s -> s { loaded = Just l, signed = Just actor, unanswered = false, heard = max this s.heard }
       Server.Otherwise -> do
-        H.modify_ _ { signed = Nothing, unanswered = false }
+        H.modify_ \s -> s { signed = Nothing, unanswered = false, heard = max this s.heard }
         refresh
         -- the whole page may be another now: a press on its way was meant for
         -- what stood there
@@ -585,7 +591,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group))
-      H.modify_ _ { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore }
+      H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
       say done
 
 -- | The identity that would found a group here: the same one until it does,
