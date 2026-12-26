@@ -11,6 +11,7 @@ command somebody probably meant.
 module Reactivegas.Help (
     packedVersion,
     identityLine,
+    commandAsked,
     epilogue,
     suggestion,
 ) where
@@ -47,6 +48,28 @@ packedVersion
 written :: String
 written = "@the-version-goes-here-when-it-is-packed@"
 {-# NOINLINE written #-}
+
+{- | The command a line asks about: the words that name one, whatever is
+written before it, between its words or after it.
+-}
+commandAsked :: [String] -> [String]
+commandAsked = go [] . named
+  where
+    named = \case
+        "--home" : _ : rest -> named rest
+        word : rest
+            | "-" `isPrefixOf` word -> named rest
+            | otherwise -> word : named rest
+        [] -> []
+    go before = \case
+        word : rest | word `elem` following before -> go (before <> [word]) rest
+        _ -> before
+
+-- | The words that can come after these.
+following :: [String] -> [String]
+following before = [p !! n | (p, _) <- examples, length p > n, take n p == before]
+  where
+    n = length before
 
 -- | What follows the options in the help of a command.
 epilogue :: [String] -> [String]
@@ -164,8 +187,7 @@ suggestion = go [] . filter (not . ("-" `isPrefixOf`))
             Just (unwords ("reactivegas" : before <> [nearest]))
         | otherwise = Nothing
       where
-        known = [p !! n | (p, _) <- examples, length p > n, take n p == before]
-        n = length before
+        known = following before
         nearest = minimumBy (comparing (distance word)) known
 
 -- | How many letters to insert, delete, change or swap with the next.

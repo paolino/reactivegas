@@ -34,6 +34,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Good, Line, Offered, Offering, Terms, readAmount)
 import Reactivegas.Page.Html (Card, Html, button, cls, field, folded, longField, note, pick, row, slot, strong, typed)
 import Reactivegas.Page.State (Action(..), Handler, complain, input, signWritten)
+import Reactivegas.Past (dayOver)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.State as State
 import Reactivegas.Rules (ask)
@@ -54,11 +55,13 @@ offerRow c o = folded o.offer $
   w = c.words
 
 validity :: forall r. Words -> { from :: Maybe String, until :: Maybe String | r } -> String
-validity w o = case o.from, o.until of
-  Just a, Just b -> " " <> w.supply.valid a b
-  Just a, Nothing -> " " <> w.supply.validFrom a
-  Nothing, Just b -> " " <> w.supply.validUntil b
-  Nothing, Nothing -> ""
+validity w o = holds <> if maybe false dayOver o.until then " " <> w.supply.daysOver else ""
+  where
+  holds = case o.from, o.until of
+    Just a, Just b -> " " <> w.supply.valid a b
+    Just a, Nothing -> " " <> w.supply.validFrom a
+    Nothing, Just b -> " " <> w.supply.validUntil b
+    Nothing, Nothing -> ""
 
 termsOf :: forall m. Words -> Terms -> Array (Html m)
 termsOf w t = if Array.null all then [] else [ note (String.joinWith " " all) ]

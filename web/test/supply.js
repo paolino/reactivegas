@@ -111,6 +111,12 @@ async (page, people, T, folder) => {
       { code: "2001", title: "Farina di grano duro", measure: "gram", price: 150, per: 1000, tax: 400, box: 5000 },
     ],
   };
+  // a list whose days have gone by is said to be so before it is signed
+  await type(carla, "offer-paste Iris", JSON.stringify({ ...offer, until: "2020-01-31" }));
+  await press(carla, S.producers, S.readPaste);
+  await shows(carla, S.producers, S.daysOver);
+  await press(carla, S.producers, S.startAgain);
+  await unfold(carla, S.producers, S.withAi);
   // a long price list: looked through by name, and signing it is never far
   const long = Array.from({ length: 600 }, (_, n) => ({ code: "c" + n, title: "Cosa numero " + n, measure: "piece", price: 100, per: 1, tax: 400 }));
   await type(carla, "offer-paste Iris", JSON.stringify({ ...offer, goods: long }));

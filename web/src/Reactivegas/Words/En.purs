@@ -95,14 +95,25 @@ en =
       , openFile: "Open the file"
       }
   , entrance:
-      { groupIdentifier: "Group identifier"
+      { name: "Name of the group, everybody in it sees it (you can write it later)"
+      , groupIdentifier: "Group identifier"
       , open: "Open"
       , startTitle: "Start a new group"
       , firstAdmin: "You will be its first admin. The admins can change these rules later by a vote."
       , create: "Create the group"
       }
+  , called:
+      { title: "What you are called"
+      , now: \name -> "The group sees you as " <> name <> "."
+      , letters: \letters -> "The others see you as " <> letters <> ". Write the name they know you by."
+      , name: "Your name, everybody in the group sees it"
+      , save: "Tell the group"
+      , proves: "Everybody writes their own name, and nobody checks it. Who already gave you a name of their own keeps seeing that one."
+      }
   , groups:
       { title: "Your groups"
+      , nameForAll: "The name of the group, everybody in it sees it"
+      , sayName: "Tell the group"
       , none: "You are in no group yet."
       , askTitle: "Ask to join a group"
       , askExplain: "Write the identifier of the group, as one of its members gives it to you."
@@ -332,6 +343,8 @@ en =
       , mootGone: \name -> name <> " is not in the group any more: approving this changes nothing."
       , mootNotAdmin: \name -> name <> " is no admin any more: approving this changes nothing."
       , mootAdmin: \name -> name <> " is an admin already: approving this changes nothing."
+      , mootNotAdminYou: "You are no admin any more: approving this changes nothing."
+      , mootAdminYou: "You are an admin already: approving this changes nothing."
       , stopped: \what by why -> "Stopped: " <> what <> ", proposed by " <> by <> ". " <> why
       , nothingChanged: \what why -> "Nothing changed: " <> what <> ". " <> why
       , notMember: \name -> name <> " is not in the group any more."
@@ -398,6 +411,8 @@ en =
       { identifierCopied: "Identifier copied."
       , emailCopied: "Email copied."
       , groupCopied: "Group identifier copied."
+      , called: "Everybody in the group now sees this name."
+      , groupNamed: "Everybody in the group now sees this name for it."
       , savedToFile: "Your identity was saved to a file. Open it in another browser with the password. The password is not kept here: to press Leave a copy on the server too, write it again."
       , copyLeft: "A locked copy is on the server. Open it in another browser with that name and password."
       , copyDeleted: "The copy on the server was deleted. Your identity is still in this browser."

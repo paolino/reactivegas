@@ -15,6 +15,9 @@ module Reactivegas.Model
   , at
   , called
   , groupCalled
+  , learned
+  , said
+  , saysCalled
   , groupKey
   , sameTarget
   , closing
@@ -49,7 +52,7 @@ import Prelude
 import Data.Array as Array
 import Data.Int (floor, toNumber)
 import Data.Int as Int
-import Data.Tuple (Tuple)
+import Data.Tuple (Tuple(..))
 import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number as Number
 import Data.String as String
@@ -247,6 +250,8 @@ type View =
       , requests :: Array Request
       , buys :: Array Buy
       , statements :: Array Statement
+      , called :: Array { member :: String, name :: String }
+      , groupName :: Maybe String
       }
   -- | What each open vote on a producer lacks, by the producer
   , producerVotes :: Object { missing :: Int, toVote :: Array String }
@@ -310,6 +315,37 @@ groupKey = ("group " <> _)
 
 groupCalled :: Names -> String -> String
 groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) names)
+
+-- | The names this reader has, with those the group says: what each member says of
+-- | themselves, and what an admin calls the group. One written by this reader
+-- | stays; one learned from the group follows it. Two people by one name are told
+-- | apart by the first characters of their identifiers.
+learned :: String -> View -> Names -> Names
+learned group v names = Array.foldl learn names (map theirs called_ <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
+  where
+  called_ = v.supply.called
+  learn known (Tuple key name)
+    | mine known key = known
+    | otherwise = said key name known
+  mine known key = case Object.lookup key known of
+    Nothing -> false
+    now -> now /= Object.lookup (saidKey key) known
+  theirs c = Tuple c.member (if taken c then c.name <> " " <> String.take 6 c.member else c.name)
+  taken c = Array.elem (plain c.name) [ "me", "io", "you", "tu" ]
+    || Array.any (\o -> o.member /= c.member && plain o.name == plain c.name) called_
+    || Array.any (\i -> i /= c.member && mine names i && map plain (Object.lookup i names) == Just (plain c.name)) v.members
+  plain = String.toLower <<< String.trim
+
+-- | A name heard from others: it gives way to the next they say.
+said :: String -> String -> Names -> Names
+said key name = Object.insert key name <<< Object.insert (saidKey key) name
+
+saidKey :: String -> String
+saidKey = ("said " <> _)
+
+-- | What this member says they are called.
+saysCalled :: View -> String -> Maybe String
+saysCalled v i = _.name <$> Array.find (\c -> c.member == i) v.supply.called
 
 sameTarget :: Target -> Target -> Boolean
 sameTarget a b = a.t == b.t && a.purchase == b.purchase && a.amount == b.amount

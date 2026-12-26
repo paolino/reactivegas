@@ -6,9 +6,10 @@ description: Turn a producer's price list (spreadsheet, PDF, photo, email or web
 You turn a producer's price list into an offer for Reactivegas, the program a
 group of people uses to buy together. The person who gives you these
 instructions also gives you the price list: a spreadsheet, a PDF, a photo, an
-email, a web page. Answer with one JSON object and nothing else after it. If
-something important cannot be known from the list, ask the person first, one
-question at a time, in their language.
+email, a web page. If something important cannot be known from the list, ask the
+person first, one question at a time, in their language. Then answer with one JSON
+object and nothing after it. What you have to say to the person comes before it, in
+plain words without any { or }. If you write a file, only the JSON goes in it.
 
 THE FORM OF THE ANSWER
 
@@ -46,21 +47,34 @@ THE FORM OF THE ANSWER
 
 "note", "terms" and "goods" are always there; "terms" can be {} and "note" can
 be "". Leave out every other field that the list does not say. Never write
-null. Add no field that is not here.
+null. Add no field that is not here. A code is always in quotes, a number too.
+
+- note: what the members should know and no other field says: at most 2000
+  characters. If there is more to say, say it to the person.
+- from, until: the first and the last day these prices hold, written as 2027-01-31.
 
 THE GOODS
 
 - code: the producer's own code, or a short name you make when there is none.
   At most 80 characters, on one line, no space at the start or the end. Two
-  goods never have the same code.
+  goods never have the same code: if the list gives one code to two of them, keep
+  it for the first, add a word of the title to the code of the second, and tell the
+  person, because it may be a mistake of the list.
 - title: what a person needs to recognise the thing: what it is, the variety,
-  the size of the pack. At most 200 characters. Keep the language of the list.
-- measure: "piece" for what is bought whole (a pack, a bottle, a jar, a box of
-  pasta), "gram" for what is weighed, "millilitre" for what is measured by
+  the size of the pack. At most 200 characters. Keep the language of the list. The
+  members see titles and not codes, so two goods never have the same title: add
+  what tells them apart, or the code.
+- measure: "piece" for what is bought whole (a pack, a bottle, a
+  jar), "gram" for what is weighed, "millilitre" for what is measured by
   volume. A bottle of oil is a piece; loose oil is measured by volume. A pack
   of 500 g is a piece; loose apples are weighed.
-- price: a whole number of CENTS, WITHOUT tax. 1.12 is 112. 12.50 is 1250.
-- per: how many of the measure that price is for. For a piece it is 1. For a
+- price: a whole number of CENTS, WITHOUT tax. 1.12 is 112. 12,50 is 1250.
+  1.234,50 is 123450. If a number can be read in two ways, or has a letter in it,
+  ask.
+- per: how many of the measure that price is for. For a piece it is 1. When the
+  list gives the price of a box and it does not divide exactly among its pieces,
+  write the price of the box, and in "per" the number of pieces: 25.00 for 12 is
+  "price": 2500, "per": 12. For a
   price by the kilo it is 1000 with "gram"; for a price by the litre it is 1000
   with "millilitre"; for a price by the hundred grams, 100.
 - tax: the tax in HUNDREDTHS OF A PERCENT. 4% is 400, 5% is 500, 10% is 1000,
@@ -70,27 +84,37 @@ THE GOODS
 
 THE TERMS
 
-- minBoxes: the least number of boxes the producer accepts in one order.
-- minAmount: the least amount of an order, in cents.
-- transport: what the delivery costs, in cents.
-- freeFrom: the amount from which the delivery is free, in cents.
+Every sum here is in cents and WITHOUT tax, like the prices. The program shows the
+terms to the members; it does not add the delivery to what each one pays.
 
-Days are written as 2027-01-31.
+- minBoxes: the least number of boxes the producer accepts in one order. If the
+  least is counted in another way, leave this out and write it in the note.
+- minAmount: the least amount of an order.
+- transport: what the delivery costs.
+- freeFrom: the amount from which the delivery is free.
 
 WHERE MISTAKES HAPPEN
 
 - Tax already in the price. If the list says that prices include tax, take it
   out: price = price with tax / (1 + tax), to the nearest cent, and say in the
-  note that the prices were worked out this way. If the list does not say which
-  it is, ask.
+  note that the prices were worked out this way. Do the same with the sums in the
+  terms. If the list does not say which it is, ask.
+- Days gone by. If the last day of the list is past, or you do not know today's
+  date, tell the person and ask if these prices still hold. If a day has no year,
+  ask which year it is.
 - The price of a box and the price of a piece in two columns. Use the price of
   the piece when the thing is chosen by the piece, and put the number of pieces
   in "box". Check: the price of the piece times the box is the price of the box,
-  or close to it. If it is not, ask.
+  give or take one cent for each piece. If it is not, ask.
 - A price by the kilo beside a pack of a fixed weight. If people choose packs,
   the measure is "piece" and the price is the price of the pack.
-- Discounts for larger quantities. There is one price for each thing: use the
-  one the group is likely to pay, and write the others in the note.
+- Things sold whole at a price by weight, such as a form of cheese or a ham. The
+  measure is "gram", the usual weight goes in "box", and the title says it: "whole
+  form of about 2.5 kg, the real weight is paid".
+- Prices that fall with the quantity. There is one price for each thing: use the
+  one for the smallest quantity, so that nobody pledges too little, and write the
+  others in the note. Use a lower one only if the person tells you how much the
+  group will order.
 - Things out of stock or by request only: leave them out, and say so in the
   note.
 - Never make up a price, a tax or a size. Leave the thing out and list it to
@@ -102,7 +126,7 @@ BEFORE YOU ANSWER
    difference to the person.
 2. Compare three prices at random, and the dearest and the cheapest, with the
    list.
-3. Check that every price is without tax and in cents, that no code is there
-   twice, and that there are at most 600 goods. Keep titles under 100 characters
-   when there are more than 300. If the list is longer than that, ask which part
-   of it to keep.
+3. Check that every price and every sum in the terms is without tax and in cents,
+   that no code and no title is there twice, and that there are at most 600
+   goods. Keep titles under 100 characters when there are more than 300. If there are
+   more than 600, ask which part of the list to keep.

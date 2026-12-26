@@ -29,6 +29,8 @@
   inviting,
   changing,
   supply,
+  naming,
+  elsewhere,
   people,
   # Chromium alone is what every check runs; the other engines need them all
   browsers ? pkgs.playwright-driver.browsers-chromium,
@@ -61,6 +63,8 @@ let
     const inviting = eval(fs.readFileSync("${inviting}", "utf8"));
     const changing = eval(fs.readFileSync("${changing}", "utf8"));
     const supply = eval(fs.readFileSync("${supply}", "utf8"));
+    const naming = eval(fs.readFileSync("${naming}", "utf8"));
+    const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
@@ -158,13 +162,15 @@ let
             inviting: async () => inviting(await at(open), people, words),
             changing: async () => changing(await at(open), past, cli, people, words),
             supply: async () => supply(await at(open), people, words, process.env.SHOTS),
+            naming: async () => naming(await at(open), people, words),
+            elsewhere: async () => elsewhere(await at(open), people, words),
           };
         };
         // The longest first, as timed on four cores, so that none is left to
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "arriving", "parts", "inviting", "locked", "asking",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "arriving", "parts", "inviting", "elsewhere", "locked", "asking",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run

@@ -165,9 +165,13 @@ structure State where
   statements : List Statement
   /-- Names of requests already used. -/
   usedRequests : List Name
+  /-- What members said they are called, who said it first in each pair. -/
+  called : List (Key × Name)
+  /-- What the admins call the group. -/
+  groupName : Option Name
 deriving DecidableEq, BEq, Repr
 
-def State.empty : State := ⟨[], [], [], [], [], []⟩
+def State.empty : State := ⟨[], [], [], [], [], [], [], none⟩
 
 inductive Event where
   /-- Make a producer known and ask for it to be listed; the signer says yes. -/
@@ -192,6 +196,10 @@ inductive Event where
   /-- The buyer stops taking orders, or takes them again. -/
   | stopOrders (purchase : CollId)
   | takeOrders (purchase : CollId)
+  /-- What the signer wants to be called; it proves nothing about who they are. -/
+  | callMe (name : Name)
+  /-- What the group is called, said by an admin. -/
+  | callGroup (name : Name)
 deriving DecidableEq, Repr
 
 /-! ## Reading -/
@@ -372,6 +380,12 @@ def step (view : GroupView) (s : State) (signer : Key) (event : Event) : Option 
             some (s.onBuy purchase fun b => { b with taking := true })
           else none
       | none => none
+  | .callMe name =>
+      if name == "" then none
+      else some { s with called := s.called.filter (·.1 != signer) ++ [(signer, name)] }
+  | .callGroup name =>
+      if name == "" || !GroupView.isAdmin signer view then none
+      else some { s with groupName := some name }
 
 /-! ## Purchases, as the money rules open and end them -/
 

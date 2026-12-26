@@ -36,7 +36,7 @@ import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (Pair, Parser, parseEither)
 import Data.ByteString.Lazy qualified as LB
-import Data.Char (isControl, isDigit)
+import Data.Char (digitToInt, isControl, isDigit)
 import Data.Functor (($>))
 import Data.Int (Int64)
 import Data.Text (Text)
@@ -86,6 +86,8 @@ encodeBuyingEvent = \case
             tagged "order" ["purchase" .= c, "lines" .= map encodeLine ls]
         Supply.StopOrders c -> tagged "stopOrders" ["purchase" .= c]
         Supply.TakeOrders c -> tagged "takeOrders" ["purchase" .= c]
+        Supply.CallMe n -> tagged "callMe" ["name" .= n]
+        Supply.CallGroup n -> tagged "callGroup" ["name" .= n]
 
 given :: Text -> Maybe Text -> [Pair]
 given k = maybe [] (\v -> [Key.fromText k .= v])
@@ -124,12 +126,13 @@ ours =
         ( "addOffer"
         , \o -> do
             exactlyWith o ["offer", "producer", "note", "terms", "goods"] ["from", "until"]
+            (from, until') <- days o
             OfSupply
                 <$> ( Supply.AddOffer
                         <$> name o "offer"
                         <*> o .: "producer"
-                        <*> day o "from"
-                        <*> day o "until"
+                        <*> pure from
+                        <*> pure until'
                         <*> text o "note"
                         <*> (o .: "terms" >>= parseTerms)
                         <*> goodsOf o
@@ -154,6 +157,8 @@ ours =
         Supply.StopOrders <$> o .: "purchase"
     , supply "takeOrders" ["purchase"] [] $ \o ->
         Supply.TakeOrders <$> o .: "purchase"
+    , supply "callMe" ["name"] [] $ \o -> Supply.CallMe <$> name o "name"
+    , supply "callGroup" ["name"] [] $ \o -> Supply.CallGroup <$> name o "name"
     ]
   where
     supply t fields optional p =
@@ -190,7 +195,15 @@ text o k = do
     when (T.length t > largestText) $ fail (T.unpack k <> ": too long")
     pure t
 
--- | A day as 2026-12-31.
+-- | The first and the last day, in this order.
+days :: Object -> Parser (Maybe Text, Maybe Text)
+days o = do
+    from <- day o "from"
+    until' <- day o "until"
+    when (maybe False (\u -> maybe False (> u) from) until') (fail "until: before from")
+    pure (from, until')
+
+-- | A day of the calendar as 2026-12-31.
 day :: Object -> Text -> Parser (Maybe Text)
 day o k = o .:? Key.fromText k >>= traverse check
   where
@@ -200,10 +213,15 @@ day o k = o .:? Key.fromText k >>= traverse check
         , T.length m == 2
         , T.length d == 2
         , all (T.all isDigit) [y, m, d]
-        , m >= "01" && m <= "12"
-        , d >= "01" && d <= "31" =
+        , inCalendar (number' y) (number' m) (number' d) =
             pure t
         | otherwise = fail (T.unpack k <> ": not a day, as 2026-12-31")
+    number' = T.foldl' (\n c -> 10 * n + digitToInt c) 0
+    inCalendar y m d = m >= 1 && m <= 12 && d >= 1 && d <= lengthOf y m
+    lengthOf y m
+        | m == 2 = if y `mod` 4 == 0 && (y `mod` 100 /= 0 || y `mod` 400 == 0) then 29 else 28
+        | m `elem` [4, 6, 9, 11] = 30
+        | otherwise = 31 :: Int
 
 encodeAbout :: About -> Value
 encodeAbout = \case
@@ -352,10 +370,9 @@ encodeOffered Offered{offeredFrom, offeredUntil, offeredNote, offeredTerms, offe
 parseOffered :: Value -> Either String Offered
 parseOffered = parseEither . withObject "offer" $ \o -> do
     plain o ["note", "terms", "goods"] ["from", "until"]
-    Offered
-        <$> day o "from"
-        <*> day o "until"
-        <*> text o "note"
+    (from, until') <- days o
+    Offered from until'
+        <$> text o "note"
         <*> (o .: "terms" >>= parseTerms)
         <*> goodsOf o
 
@@ -384,13 +401,15 @@ What each member's order costs is there when the purchase is by an offer.
 -}
 encodeSupply :: Supply -> Value
 encodeSupply s =
-    object
+    object $
         [ "producers" .= map producer (producers s)
         , "offers" .= map encodeOffer (offers s)
         , "requests" .= map request (requests s)
         , "buys" .= map buy (buys s)
         , "statements" .= map statement (statements s)
+        , "called" .= [object ["member" .= k, "name" .= n] | (k, n) <- memberNames s]
         ]
+            <> given "groupName" (groupName s)
   where
     producer Producer{producerName, producerAbout, producerListed, producerPoll} =
         object $
@@ -442,5 +461,6 @@ supplyRefusalName = \case
     SignerNotMember -> "notAMember"
     NoSuchBuy -> "noSuchPurchase"
     SignerNotBuyer -> "signerNotReferente"
+    NamerNotAdmin -> "signerNotAdmin"
     r -> case T.pack (show r) of
         t -> T.toLower (T.take 1 t) <> T.drop 1 t

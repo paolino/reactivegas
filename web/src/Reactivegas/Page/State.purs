@@ -16,9 +16,11 @@ module Reactivegas.Page.State
   , failed
   , fresh
   , goTo
+  , heard
   , inView
   , input
   , keep
+  , learnNames
   , look
   , madeBefore
   , lookForCopy
@@ -36,6 +38,7 @@ module Reactivegas.Page.State
   , signAmountShown
   , signShown
   , signUnless
+  , signName
   , signWritten
   , start
   , stored
@@ -74,7 +77,7 @@ import Reactivegas.Invitation (Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Target, departure, readAmount)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Target, departure, learned, readAmount, said)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -189,6 +192,8 @@ data Action
   | GoTo Part
   | GoOn
   | NameMember String
+  -- | Say to the group the name written in a field
+  | SignName String (Words -> String) String
   | CreateGroup
   -- | Pass on the request of an identity that came here without it
   | AskAgain
@@ -305,6 +310,13 @@ signAmountShown still done make key = do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
       signShown still done (make v)
 
+-- | Say to the group the name in this field: one's own, or the group's.
+signName :: forall o m. MonadAff m => String -> (Words -> String) -> String -> Handler o m
+signName key done event = do
+  name <- String.trim <$> input key
+  if name == "" then complain _.refusals.nameMissing
+  else signWritten [ key ] done (money (encodeJson { t: event, name }))
+
 -- | Sign what these fields say. Done, they are emptied for the next one; what is
 -- | refused stays, to be changed, and so does what was typed meanwhile.
 signWritten :: forall o m. MonadAff m => Array String -> (Words -> String) -> Json -> Handler o m
@@ -350,6 +362,7 @@ fresh go = working do
     Left t -> failed t
     Right l -> do
       H.modify_ _ { loaded = Just l }
+      learnNames l
       -- What it shows is judged only on a group that lost no action
       if isJust l.view.missing then complain _.lost.nothingSigned else go l
 
@@ -371,6 +384,22 @@ rename i name = do
   H.modify_ \s -> s { names = Object.insert i name s.names }
   names <- H.gets _.names
   keep "names" (encodeJson names)
+
+-- | Keep the names a group just read says.
+learnNames :: forall o m. MonadAff m => Loaded -> Handler o m
+learnNames l = do
+  names <- H.gets _.names
+  let next = learned l.group l.view names
+  when (next /= names) do
+    H.modify_ _ { names = next }
+    keep "names" (encodeJson next)
+
+-- | Call somebody as they said they are called, until they or this reader say
+-- | another name.
+heard :: forall o m. MonadAff m => String -> String -> Handler o m
+heard i name = do
+  H.modify_ \s -> s { names = said i name s.names }
+  H.gets _.names >>= keep "names" <<< encodeJson
 
 -- | A person reads their own identifiers as "me".
 myself :: forall o m. MonadAff m => String -> Handler o m
@@ -510,6 +539,7 @@ refresh = do
       liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
         Right l -> do
           H.modify_ _ { loaded = Just l, outside = false, unanswered = false }
+          learnNames l
           -- however it was opened, the group is on show
           liftEffect (told entry)
           when (entry.identity == entry.group) (H.modify_ _ { founding = Nothing })
@@ -543,6 +573,7 @@ notice thorough = do
       Server.Newer actor l -> do
         liftEffect Browser.settle
         H.modify_ _ { loaded = Just l, signed = Just actor, unanswered = false }
+        learnNames l
       Server.Otherwise -> do
         H.modify_ _ { signed = Nothing, unanswered = false }
         refresh
@@ -569,6 +600,7 @@ arrived = do
           liftEffect (Home.keep here)
           _ <- reload
           H.modify_ _ { loaded = Just l, outside = false }
+          learnNames l
         Left t
           | t.error == "notAMember" -> do
               liftEffect (Home.keep here)
@@ -593,6 +625,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
     -- the reason and the figures it was found on appear together
     Left (Found why there) -> do
       H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
+      learnNames there
       complain why
     -- nothing to confirm is left until the group has been read again
     Left (Refused t) -> do
@@ -605,6 +638,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group))
       H.modify_ _ { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore }
+      traverse_ learnNames there
       say done
 
 -- | The identity that would found a group here: the same one until it does,

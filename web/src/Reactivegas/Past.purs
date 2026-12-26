@@ -9,6 +9,7 @@ module Reactivegas.Past
   , fundMovements
   , purchasesOver
   , onDay
+  , dayOver
   ) where
 
 import Prelude
@@ -21,6 +22,9 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
 
 foreign import dayImpl :: String -> Number -> String
+
+-- | Whether a day written 2027-01-31 has gone by. Asked each time it is shown.
+foreign import dayOver :: String -> Boolean
 
 -- | The day of an instant, in this language.
 onDay :: String -> Number -> String

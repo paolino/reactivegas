@@ -363,6 +363,7 @@ next s event refusal = case refusal of
     OrdersStopped -> onPurchase ("reactivegas purchase orders " <>)
     OrdersOpen -> Nothing
     SignerNotBuyer -> onPurchase ("reactivegas purchase orders " <>)
+    NamerNotAdmin -> Nothing
   where
     listOf = \case
         AddOffer{} -> "reactivegas offer list"

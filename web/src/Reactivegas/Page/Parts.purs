@@ -14,13 +14,13 @@ module Reactivegas.Page.Parts
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (maybe)
+import Data.Maybe (isJust, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Producer, Purchase, Question, View, closing, isAdmin, questionsOn)
+import Reactivegas.Model (Producer, Purchase, Question, View, closing, isAdmin, questionsOn, saysCalled)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Words (Words)
 
@@ -54,7 +54,7 @@ waiting v me = case _ of
   Producers -> count (undecided me) v.supply.producers
   Money -> count (\q -> map _.t q.target == pure "share" && unvoted v me q) v.money.questions
   Group -> deciding v me + if absent v me then 1 else 0
-  You -> 0
+  You -> if me == "" || isJust (saysCalled v me) then 0 else 1
 
 count :: forall a. (a -> Boolean) -> Array a -> Int
 count which = Array.length <<< Array.filter which

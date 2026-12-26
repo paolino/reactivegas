@@ -177,6 +177,15 @@ spec = describe "what the group buys, and from whom" $ do
                     over = q * p * (10_000 + tax)
                  in (2 * over - under < 2 * c * under) && (2 * c * under <= 2 * over + under)
 
+    describe "what people are called" $ do
+        it "is what each said last, and only of themselves" $ do
+            let s = supply (run [signs everyone "anna" (CallMe "Anna"), signs everyone "bruno" (CallMe "Bruno"), signs everyone "anna" (CallMe "Annina")])
+            memberNames s `shouldBe` [("bruno", "Bruno"), ("anna", "Annina")]
+
+        it "is, for the group, what an admin said" $ do
+            signs everyone "bruno" (CallGroup "Gas") (run []) `shouldBe` Left (SupplyRefused Supply.NamerNotAdmin)
+            fmap (groupName . supply) (signs everyone "anna" (CallGroup "Gas") (run [])) `shouldBe` Right (Just "Gas")
+
     describe "the wire form" $ do
         it "takes a list of six hundred goods, and none too large for a server once locked" $ do
             let written size = encodeBuyingEvent (OfSupply (AddOffer "o" "mill" Nothing Nothing (T.replicate 2000 "\1") noTerms (listOf600 size)))
@@ -202,8 +211,13 @@ spec = describe "what the group buys, and from whom" $ do
                 decodeBuyingEvent (object ["t" .= ("proposeProducer" :: Text), "producer" .= n, "about" .= ("" :: Text)])
                     `shouldSatisfy` isLeft
 
+        it "takes no last day before the first" $
+            for_ [("2027-01-10", "2027-01-10", True), ("2027-01-10", "2027-01-09", False)] $ \(a, b, ok) ->
+                isLeft (decodeBuyingEvent (encodeBuyingEvent (OfSupply (AddOffer "o" "mill" (Just a) (Just b) "" noTerms [flour]))))
+                    `shouldBe` not ok
+
         it "takes days only" $
-            for_ [("2026-12-31", True), ("2026-13-01", False), ("31/12/2026", False), ("tomorrow", False)] $ \(d, ok) ->
+            for_ [("2026-12-31", True), ("2026-13-01", False), ("2027-02-31", False), ("2028-02-29", True), ("31/12/2026", False), ("tomorrow", False)] $ \(d, ok) ->
                 isLeft (decodeBuyingEvent (encodeBuyingEvent (OfSupply (AddOffer "o" "mill" (Just d) Nothing "" noTerms [flour]))))
                     `shouldBe` not ok
 
@@ -227,6 +241,8 @@ genEvent =
                 , PlaceOrder <$> word <*> listOf line
                 , StopOrders <$> word
                 , TakeOrders <$> word
+                , CallMe <$> word
+                , CallGroup <$> word
                 ]
         ]
   where

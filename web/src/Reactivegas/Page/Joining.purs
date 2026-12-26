@@ -36,7 +36,7 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong)
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..))
-import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, reload, rename, stored, working)
+import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, inView, keep, passOn, reload, heard, stored, working)
 
 -- | What the address said when it was read: a link, or one that is not whole.
 type Opened = { cut :: Boolean, link :: Maybe Link }
@@ -77,7 +77,10 @@ meetInviter = do
   st <- H.get
   for_ st.loaded \l -> for_ st.joining \joining -> for_ joining.from \from -> when (st.group == Just l.group) do
     for_ joining.by \name ->
-      when (Array.elem from l.view.members && not (Object.member from st.names)) (rename from name)
+      when (Array.elem from l.view.members && not (Object.member from st.names)) (heard from name)
+    -- the name they asked to join with is ready to be told to everybody
+    for_ joining.who \name -> unless (Object.member "call-me" st.inputs) $
+      H.modify_ \s -> s { inputs = Object.insert "call-me" name s.inputs }
     let met = joining { from = Nothing }
     keep ("joining:" <> l.group) (encodeJson met)
     H.modify_ _ { joining = Just met }

@@ -96,14 +96,25 @@ it =
       , openFile: "Apri il file"
       }
   , entrance:
-      { groupIdentifier: "Identificativo del gruppo"
+      { name: "Nome del gruppo, lo vedono tutti quelli che ne fanno parte (puoi scriverlo dopo)"
+      , groupIdentifier: "Identificativo del gruppo"
       , open: "Apri"
       , startTitle: "Crea un nuovo gruppo"
       , firstAdmin: "Sarai il suo primo responsabile. I responsabili potranno cambiare queste regole con un voto."
       , create: "Crea il gruppo"
       }
+  , called:
+      { title: "Come ti chiami"
+      , now: \name -> "Il gruppo ti vede come " <> name <> "."
+      , letters: \letters -> "Gli altri ti vedono come " <> letters <> ". Scrivi il nome con cui ti conoscono."
+      , name: "Il tuo nome, lo vedono tutti nel gruppo"
+      , save: "Dillo al gruppo"
+      , proves: "Ognuno scrive il proprio nome e nessuno lo controlla. Chi ti aveva già dato un nome suo continua a vedere quello."
+      }
   , groups:
       { title: "I tuoi gruppi"
+      , nameForAll: "Il nome del gruppo, lo vedono tutti quelli che ne fanno parte"
+      , sayName: "Dillo al gruppo"
       , none: "Non sei ancora in nessun gruppo."
       , askTitle: "Chiedi di entrare in un gruppo"
       , askExplain: "Scrivi l'identificativo del gruppo, come te lo dà uno dei suoi membri."
@@ -333,6 +344,8 @@ it =
       , mootGone: \name -> name <> " non è più nel gruppo: approvare non cambia niente."
       , mootNotAdmin: \name -> name <> " non è più responsabile: approvare non cambia niente."
       , mootAdmin: \name -> name <> " è già responsabile: approvare non cambia niente."
+      , mootNotAdminYou: "Non sei più responsabile: approvare non cambia niente."
+      , mootAdminYou: "Sei già responsabile: approvare non cambia niente."
       , stopped: \what by why -> "Fermata: " <> what <> ", proposta da " <> by <> ". " <> why
       , nothingChanged: \what why -> "Non è cambiato niente: " <> what <> ". " <> why
       , notMember: \name -> name <> " non è più nel gruppo."
@@ -399,6 +412,8 @@ it =
       { identifierCopied: "Identificativo copiato."
       , emailCopied: "Email copiata."
       , groupCopied: "Identificativo del gruppo copiato."
+      , called: "Ora tutti nel gruppo vedono questo nome."
+      , groupNamed: "Ora tutti nel gruppo lo vedono con questo nome."
       , savedToFile: "La tua identità è salvata in un file. Aprilo in un altro browser con la password. La password non resta qui: per premere anche Lascia una copia sul server, scrivila di nuovo."
       , copyLeft: "Sul server c'è una copia chiusa. Aprila in un altro browser con quel nome e quella password."
       , copyDeleted: "La copia sul server è cancellata. La tua identità è ancora in questo browser."

@@ -97,8 +97,9 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
 
 1. Press **Create my identity**. You have one secret, kept in that browser, and you
    get a separate identifier in each group you are in: a long code that stands for
-   you there, until somebody gives you a name.
-2. Under **Start a new group**, answer the three questions. Nothing is chosen for
+   you there, until you say what you are called.
+2. Under **Start a new group**, write the name of the group if you have one, which
+   everybody in it will see, and answer the three questions. Nothing is chosen for
    you, and the line under each question opens what it means.
    - **Who must agree before a purchase is paid?** **More than half**, **Two
      thirds** (at least two thirds) or **Everyone**, of the admins who are active.
@@ -127,7 +128,7 @@ The page of a group has five parts. The bar at the bottom goes from one to anoth
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
-| **You** | **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), and the language |
+| **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), and the language |
 
 What waits for you comes first in its part, under **Needs you**, and the bar shows
 on each part how many things wait there:
@@ -137,7 +138,8 @@ on each part how many things wait there:
 - in **Producers**, your vote on a producer;
 - in **Money**, your vote on sharing the common fund;
 - in **Group**, a proposal to approve, or **You are not counted** with the button
-  **I am here**, when you have been silent.
+  **I am here**, when you have been silent;
+- in **You**, your name, until you have said it.
 
 The page updates itself: it looks every twenty seconds while you have it in view,
 and when you come back to it. It waits while you are touching the page, so that
@@ -145,9 +147,18 @@ nothing moves under your finger, and says so if the server does not answer. Wher
 it cannot show the group yet, such as while you wait to be added, **Read again**
 looks at once.
 
-Members appear by the first letters of their identifier. Press a member's line to
-give them a name that only you see, with **Save**; the group takes a name of your
-own in the same way, under **This group**.
+Say once what you are called: in **You**, under **What you are called**, write your
+name and press **Tell the group**. Everybody in the group then sees you by it. Until
+you do, the others see the first letters of your identifier. You can change it when
+you like, in the same place. An admin says what the group is called in the same way,
+under **This group** in **Group**.
+
+Everybody writes their own name and nobody checks it, so a name proves nothing about
+who somebody is. Two people who write the same name are shown with the first letters
+of their identifiers after it. If you would rather see somebody by a name of your
+own, press their line under **Members**, write it and press **Save**: only you see
+it, and it stays whatever they call themselves later. Who is not an admin can do the
+same with the name of the group, under **This group**.
 
 If the page closed before the group showed, open it again. A group that was made is
 listed under **Your groups**: press **Open**. Where anybody may start a group,
@@ -201,9 +212,8 @@ nothing.
 
 ### Bring people in
 
-1. In the **Group** part, under **Members**, press **Invite somebody**. The first time, write **Your name**
-   above the button: the invitation says who sends it. It also says the name you
-   gave the group, if you gave it one. The phone offers its ways of sending the
+1. In the **Group** part, under **Members**, press **Invite somebody**. If you have not said what you are called, write **Your name**
+   above the button: the invitation says who sends it. It also says what the group is called, if it has a name. The phone offers its ways of sending the
    link; where it cannot, the link is copied, or shown for you to copy, and the
    page says which.
 2. Who opens the link writes their name and presses the button that asks you to
@@ -216,8 +226,9 @@ nothing.
    open it in your own browser.
 4. Their page shows the group once they are added: within about twenty seconds if it
    is open, otherwise the next time they open it. If the invitation said your name, they read it
-   on your line under **Members**. Like any name there, they can change it, and only
-   they see it.
+   on your line under **Members**, until you say what you are called or they write
+   another name for you. The name they asked with is ready for them in **You**: with
+   **Tell the group** everybody sees it.
 
 Before adding somebody, ask them to read you the first characters of their
 identifier, which their screen shows. A link says whatever its maker wrote: the
@@ -284,6 +295,8 @@ two the sentence stays.
 | see what moved your money | **Money** | nothing: **What moved your account** lists it, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
 | see what was bought | **Purchases** | nothing: **Purchases that are over** lists each one and what each one paid |
 | count again after being silent | **Group** | **I am here**, under **You are not counted** |
+| say what you are called | **You** | your name under **What you are called**, then **Tell the group** |
+| say what the group is called, as an admin | **Group** | its name under **This group**, then **Tell the group** |
 | go to another of your groups | **You** | **Open** beside it, under **Your groups** |
 | join or start one more group | **You** | **Another group**, under **You in this group** |
 | leave the group | **You** | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](#leaving-or-being-removed)) |
@@ -800,8 +813,7 @@ action again if it was meant.
 ## What is said while waiting
 
 The page and `group show` say what a decision still lacks, and what became of one
-that did not take effect. For a proposal, the page names whose approval it waits
-for; `group show` names who has approved.
+that did not take effect.
 
 - A vote on a purchase says how many more yes it needs, who can still vote, and
   which admins are silent and not counted. When those who have not voted are not
@@ -903,8 +915,9 @@ group.
 Choose a silence time well longer than the waiting time, because whoever is
 proposed must still be counting when the wait ends. With 30 days of silence and 3
 of waiting, the members have 26 days and 23 hours to approve an election. The page
-and `group create` or `group change-rules` say that time for the periods you
-choose, and warn when nothing is left of it.
+says that time for the periods you choose. `group create` says it once the group
+is made, and `group change-rules` once the new rules are in force, as they are at
+once for an only admin. All of them warn when nothing is left of it.
 
 ## Your keys
 

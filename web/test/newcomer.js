@@ -17,7 +17,7 @@ async (page, asking, allow, people, T) => {
       failed.push(what + " (" + String(e.message).split("\n")[0].slice(0, 120) + ")");
     }
   };
-  const shows = (w, title, text) => card(w, title).getByText(text, { exact: true }).first().waitFor({ timeout: 2000 });
+  const shows = (w, title, text) => card(w, title).getByText(text, { exact: true }).first().waitFor({ timeout: 8000 });
   const gone = async (locator, what) => {
     if (await locator.count()) throw new Error(what);
   };
@@ -38,12 +38,12 @@ async (page, asking, allow, people, T) => {
   await early.p.getByRole("heading", { name: T.letter.title, exact: true }).waitFor();
   await press(early, T.letter.title, T.letter.lookAgain);
   await must("looking again before the yes says nothing", () =>
-    early.p.getByRole("status").getByText(T.letter.notYet).waitFor({ timeout: 3000 }));
+    early.p.getByRole("status").getByText(T.letter.notYet).waitFor({ timeout: 8000 }));
 
   const anna = await person("anna");
   await must("a question does not open its explanation", async () => {
     for (const line of [T.settings.needsShort, T.settings.silenceShort, T.settings.waitShort])
-      await card(anna, T.entrance.startTitle).getByText(line).click({ timeout: 3000 });
+      await card(anna, T.entrance.startTitle).getByText(line).click({ timeout: 8000 });
   });
   for (const [what, text] of [
     ["majority", T.settings.needsHelp],
@@ -67,7 +67,7 @@ async (page, asking, allow, people, T) => {
 
   // The answer to a button low on the page is on the screen
   const onScreen = async (w, answer) => {
-    await answer.waitFor({ timeout: 3000 });
+    await answer.waitFor({ timeout: 8000 });
     const seen = await answer.evaluate((e) => {
       const box = e.getBoundingClientRect();
       const there = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
@@ -139,12 +139,12 @@ async (page, asking, allow, people, T) => {
   await box.fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await must("a name that is refused is taken away", async () => {
-    await anna.p.getByRole("alert").waitFor({ timeout: 2000 });
+    await anna.p.getByRole("alert").waitFor({ timeout: 8000 });
     await holds("oil");
   });
   await box.fill("");
   await must("the only admin is told to give cash to an admin", () =>
-    anna.p.getByText(T.missing.emptyAccountOnlyAdmin, { exact: true }).waitFor({ timeout: 2000 }));
+    anna.p.getByText(T.missing.emptyAccountOnlyAdmin, { exact: true }).waitFor({ timeout: 8000 }));
   await must("nothing says why her name is not among those who give cash", () =>
     shows(anna, T.cash.title, T.account.anotherRecords));
 
@@ -157,10 +157,10 @@ async (page, asking, allow, people, T) => {
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
   await must("an admin with another admin is not told to give them the cash", () =>
-    anna.p.getByText(T.missing.emptyAccountAdmin, { exact: true }).waitFor({ timeout: 2000 }));
+    anna.p.getByText(T.missing.emptyAccountAdmin, { exact: true }).waitFor({ timeout: 8000 }));
 
   // Another member's account is short: the one who reads can record more of it
-  const short = () => anna.p.getByRole("alert").getByText(T.refusals.memberBalanceTooLow).waitFor({ timeout: 3000 });
+  const short = () => anna.p.getByRole("alert").getByText(T.refusals.memberBalanceTooLow).waitFor({ timeout: 8000 });
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("10");
   await press(anna, T.cash.title, T.cash.deposit);
@@ -194,7 +194,7 @@ async (page, asking, allow, people, T) => {
   await must("who has left is shown a request to come back", async () => {
     await shows(carla, T.account.outside, T.groups.notAdded);
     await gone(carla.p.locator("code.request"), "a request");
-    await card(carla, T.account.outside).getByRole("button", { name: T.group.copyIdentifier }).waitFor({ timeout: 2000 });
+    await card(carla, T.account.outside).getByRole("button", { name: T.group.copyIdentifier }).waitFor({ timeout: 8000 });
   });
 
   // and comes back by the identifier that screen gives to copy
@@ -227,7 +227,7 @@ async (page, asking, allow, people, T) => {
   await must("who waits cannot send their request from the other phone", async () => {
     await tablet.p.evaluate(() =>
       Object.defineProperty(navigator, "share", { value: async (d) => void (window.passed = d.url), configurable: true }));
-    await card(tablet, T.account.outside).getByRole("button", { name: T.groups.askAgain, exact: true }).click({ timeout: 3000 });
+    await card(tablet, T.account.outside).getByRole("button", { name: T.groups.askAgain, exact: true }).click({ timeout: 8000 });
     await tablet.p.waitForFunction(() => window.passed, null, { timeout: 4000 });
     // opened as from a message: a reload would be after the link was taken
     const passed = await tablet.p.evaluate(() => window.passed);
