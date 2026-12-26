@@ -271,20 +271,18 @@ the admin role, silent or not:
   `lean:KelGroups.BaseChange.configured`: no money moves. A returning member
   finds what the payload holds for their key.
 
-`lean:Reactivegas.windUpAdmin` cancels the key's open collections, refunds every pledge
-they held (`lean:stripCollections` and `lean:refundAll`), and sets the key's cash box to zero
-while debiting the common fund's account by the amount the box held (the common
-fund falls by a positive box and rises by a negative one; it may go further
-below zero). A removal or a leave does not touch the leaver's pledges in
-collections that stay open: they remain in escrow, and a later refund or
-correction credits the key of the absent member, not the common fund.
-After the
-wind-up no open collection has that key as referente
-(`lean:governance_enacts_windUpAdmin`, law). The ballots of a silent admin who
-loses the role or leaves are dropped (`lean:Reactivegas.quietVotes`). After every
-happening, every open question is judged against the present admins and the
-threshold that follow, so a question can close because who votes changed and no
-ballot was cast (finite witness
+`lean:Reactivegas.windUpAdmin` cancels the key's open collections, refunds every
+pledge they held (`lean:stripCollections` and `lean:refundAll`), and sets the key's
+cash box to zero while debiting the common fund's account by the amount the box held
+(the common fund falls by a positive box and rises by a negative one; it may go
+further below zero). A removal or a leave does not touch the leaver's pledges in
+collections that stay open: they remain in escrow, and a later refund or correction
+credits the key of the absent member, not the common fund. After the wind-up no open
+collection has that key as referente (`lean:governance_enacts_windUpAdmin`, law).
+The ballots of a silent admin who loses the role or leaves are dropped
+(`lean:Reactivegas.quietVotes`). After every happening, every open question is
+judged against the admins who count in it and the threshold that follow, so a
+question can close because who votes changed and no ballot was cast (finite witness
 `lean:Reactivegas.base_change_can_close_without_ballot`).
 
 ## Votes

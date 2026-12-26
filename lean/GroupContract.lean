@@ -9,3 +9,4 @@ import GroupContract.Vote.Validate
 import GroupContract.Vote.Fold
 import GroupContract.Vote.Invariants
 import GroupContract.Vote.Tests
+import GroupContract.Vote.BallotCast

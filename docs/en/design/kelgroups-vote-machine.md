@@ -78,10 +78,11 @@ revocation is about has no say on it
 without another admin's approval
 (`lean:KelGroups.Sovereign.admin_concerned_cannot_decide`, law).
 
-**Silence.** A member who has not signed anything for the time the settings
-state goes silent, and is present again as soon as they sign. A silent admin
-keeps the role but neither votes nor acts. While no admin is present the members
-present can elect one by majority; any admin's signature cancels the election.
+**Silence.** A member who has not signed anything for the time the settings state
+goes silent, and is present again as soon as they sign. A silent admin keeps the
+role but neither votes nor acts; a ballot they had already cast keeps counting.
+While no admin is present the members present can elect one by majority; any admin's
+signature cancels the election.
 
 **Last admin.** No admitted action leaves members without an admin
 (`lean:KelGroups.Sovereign.guardOk`; law over reachable states,
@@ -183,20 +184,23 @@ is open or already decided.
 erases from the dissent list, and the reverse. A repeated cast changes neither
 tally.
 
-**Verdict.** `lean:KelGroups.Vote.verdictOf` is the only place a verdict is decided, and
-it has three outcomes (`lean:KelGroups.Vote.Verdict`): positive, negative or open. For a
-collective question it compares recorded assents with the threshold at the current
-franchise size, then recorded dissents with the same threshold, else open. For a
-permission question it never consults the threshold or a count: the designee's
-recorded assent is positive, their recorded dissent negative, and neither leaves it
-open.
+**Verdict.** `lean:KelGroups.Vote.verdictOf` is the only place a verdict is decided,
+and it has three outcomes (`lean:KelGroups.Vote.Verdict`): positive, negative or
+open. For a collective question the admins who count are the present ones and the
+silent ones who have voted on it (`lean:KelGroups.Vote.counted`): a ballot cast
+keeps counting, and a silent admin who has not voted is dropped at once. It compares
+all recorded assents with the threshold at the number who count, then all recorded
+dissents with the same threshold, else open; while every admin is silent it stays
+open. For a permission question it never consults the threshold or a count: the
+designee's recorded assent is positive, their recorded dissent negative, and neither
+leaves it open.
 
-**Threshold.** `lean:KelGroups.Vote.Threshold` is a function from the franchise size to the
-required count, and every evaluation takes one explicitly. The model ships two
-exhibits, `lean:KelGroups.Vote.legacyThreshold` (`(n+1)/2`) and
-`lean:KelGroups.Vote.zeroThreshold` (constantly zero), and no default. The proposer's
-opening is not an assent, so a question never closes at opening unless the
-threshold is zero.
+**Threshold.** `lean:KelGroups.Vote.Threshold` is a function from the number of
+admins who count to the required count, and every evaluation takes one explicitly.
+The model ships two exhibits, `lean:KelGroups.Vote.legacyThreshold` (`(n+1)/2`) and
+`lean:KelGroups.Vote.zeroThreshold` (constantly zero), and no default. The
+proposer's opening is not an assent, so a question never closes at opening unless
+the threshold is zero.
 
 **Sweep.** `lean:KelGroups.Vote.sweepClosures` re-evaluates every open question against
 the supplied view and threshold and closes, in one step, each that has reached a
@@ -212,16 +216,17 @@ membership change although no ballot was cast; the consequences of a change run
 the sweep on the view after it.
 
 **Closure causes.** `lean:KelGroups.Vote.ClosureCause` has four constructors:
-`lean:KelGroups.Vote.ClosureCause.tally`, `lean:KelGroups.Vote.ClosureCause.franchiseChange`,
+`lean:KelGroups.Vote.ClosureCause.tally`,
+`lean:KelGroups.Vote.ClosureCause.franchiseChange`,
 `lean:KelGroups.Vote.ClosureCause.proposerDeparted` and
-`lean:KelGroups.Vote.ClosureCause.renounced`. `lean:KelGroups.Vote.closureCause` decides between
-the first two from the view: a closure whose deciding side holds a key the current
-franchise no longer counts is a franchise change. The other two are written by
-the vote machine itself: a proposer's renounce closes their question negatively
-with cause renounced (`lean:KelGroups.Vote.effectedState`), and
-`lean:KelGroups.Vote.closeProposerQuestions` closes every open question of a departing
-proposer negatively with cause proposerDeparted, in open-set order, before the
-sweep that follows their removal.
+`lean:KelGroups.Vote.ClosureCause.renounced`. `lean:KelGroups.Vote.closureCause`
+decides between the first two from the view: a closure whose deciding side holds a
+key that no longer has the admin status is a franchise change. The other two are
+written by the vote machine itself: a proposer's renounce closes their question
+negatively with cause renounced (`lean:KelGroups.Vote.effectedState`), and
+`lean:KelGroups.Vote.closeProposerQuestions` closes every open question of a
+departing proposer negatively with cause proposerDeparted, in open-set order, before
+the sweep that follows their removal.
 
 **Validation.** `lean:KelGroups.Vote.validateVoteEvent` is the one authorization decision,
 exhaustive over the three events with no wildcard, so a new event cannot acquire a

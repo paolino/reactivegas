@@ -397,16 +397,18 @@ example : PreservesQuestionSemantics legacyThreshold threeAdminView
 
 /-! ## Silent admins -/
 
-/-- A ballot of an admin who is silent is not heard, and it is heard again when
-they come back. -/
+/-- A ballot cast keeps counting after its admin goes silent. -/
 def silentBallot : Question :=
   { kind := .collective, proposer := "a", assents := ["a", "b"], dissents := [] }
 
 #guard verdictOf legacyThreshold fourAdminView silentBallot == .positive
 #guard verdictOf legacyThreshold (viewOfPresent ["a", "b", "c", "d"] ["a", "c", "d"])
-    silentBallot == .open
+    silentBallot == .positive
+#guard counted (viewOfPresent ["a", "b", "c", "d"] ["a", "c", "d"]) silentBallot
+    == ["a", "b", "c", "d"]
 
-/- A silent admin does not count in the franchise either. -/
+/- A silent admin who has not voted does not count. -/
+#guard counted (viewOfPresent ["a", "b", "c", "d"] ["a"]) silentBallot == ["a", "b"]
 #guard verdictOf legacyThreshold (viewOfPresent ["a", "b", "c", "d"] ["a"])
     silentBallot == .positive
 

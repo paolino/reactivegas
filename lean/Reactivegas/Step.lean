@@ -364,8 +364,9 @@ def withoutBallots (key : KelGroups.Key) (votes : KelGroups.Vote.VoteState) :
         assents := entry.2.assents.filter (· != key),
         dissents := entry.2.dissents.filter (· != key) }) }
 
-/-- A ballot that stopped counting because its admin went silent does not come
-back when they lose the role: only their own signature could do that. -/
+/-- An admin who is silent when they lose the role loses the ballots they had
+cast. Those ballots counted until then; this is what was done before a ballot
+cast kept counting, and it is left as it was. -/
 def quietVotes (key : KelGroups.Key) (pre : KelGroups.GroupView)
     (votes : KelGroups.Vote.VoteState) : KelGroups.Vote.VoteState :=
   if (KelGroups.GroupView.silentAdmins pre).contains key then
