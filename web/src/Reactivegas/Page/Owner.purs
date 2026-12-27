@@ -13,7 +13,8 @@ import Prelude
 import Data.Argonaut.Core (Json, jsonEmptyObject, stringify)
 import Data.Argonaut.Encode ((:=), (~>))
 import Data.Array as Array
-import Data.Either (Either(..))
+import Data.Either (Either(..), either)
+import Data.Foldable (for_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
 import Effect.Aff (Aff)
@@ -26,31 +27,33 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Home as Home
 import Reactivegas.Page.Html (Html, card, cls, danger, field, folded, keyed, note, password, row, slot, strongKeyed)
-import Reactivegas.Page.State (Action(..), Handler, Owner, OwnerAct(..), State, complain, failed, input, reload, say, working)
+import Reactivegas.Page.State (Action(..), Handler, Owner, OwnerAct(..), OwnersServer, State, complain, failed, input, reload, say, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
-import Reactivegas.Words (Words)
 
 -- | The owner's page is opened, by its own address or by the link of an email.
 arrive :: forall o m. MonadAff m => String -> Handler o m
 arrive asks = do
   _ <- reload
-  liftAff (map (_ >>= parsed) (request (Browser.get "/owner"))) >>= case _ of
+  liftAff ofOwner >>= case _ of
     Left t -> failed t
-    Right (there :: { named :: Boolean, open :: Boolean }) -> do
+    Right server -> do
       here <- liftEffect (Browser.load keptAs)
       H.modify_ _
         { owner = Just
             { asks: if asks == "" then Nothing else Just asks
-            , named: there.named
-            , open: there.open
-            , here: isJust here
+            , server
+            , here: isJust server.key && here == server.key
             , allowed: Nothing
             }
         }
 
--- | Under what name this browser keeps the public half of the owner's key. It
--- | says which identity makes it, and whether a password is the right one.
+-- | What the server says of its owner.
+ofOwner :: Aff (Either Trouble OwnersServer)
+ofOwner = map (_ >>= parsed) (request (Browser.get "/owner"))
+
+-- | Under what name this browser keeps the public half of the owner's key, once
+-- | it spoke with it: that is how it knows to be the one.
 keptAs :: String
 keptAs = "owner-key"
 
@@ -71,9 +74,7 @@ does = case _ of
         secret <- liftEffect randomHex
         liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
         void reload
-      tell "takeOver" (Just pin) one \_ -> do
-        H.modify_ \s -> s { owner = map _ { named = true, open = false, here = true } s.owner }
-        say _.owner.tookOver
+      tell "takeOver" (Just pin) one (const (say _.owner.tookOver))
   Allow who -> allow who
   AllowWritten -> String.trim <$> input "owner-allow" >>= \who ->
     if who == "" then complain _.owner.writeIdentifier else allow who
@@ -91,6 +92,8 @@ does = case _ of
 
 -- | Say this with the password in view, which goes once it was used: each
 -- | thing said asks for it again.
+-- |
+-- | A take over whose answer was lost may have been done: the server is asked.
 asked :: forall o m. MonadAff m => String -> Maybe String -> (Answer -> Handler o m) -> Handler o m
 asked act about done = working do
   secret <- input "owner-password"
@@ -99,19 +102,38 @@ asked act about done = working do
 tell :: forall o m. MonadAff m => String -> Maybe String -> String -> (Answer -> Handler o m) -> Handler o m
 tell act about secret done = do
   secrets <- H.gets _.home.secrets
-  kept <- liftEffect (Browser.load keptAs)
-  let key = if act == "takeOver" then Nothing else kept
-  liftAff (signed secrets key >>>= \said -> send said.key said.sent) >>= case _ of
-    Left t | t.error == "wrongPassword" -> complain _.owner.wrongPassword
+  now <- liftAff ofOwner
+  for_ now \server -> H.modify_ \s -> s { owner = map _ { server = server } s.owner }
+  let key = if act == "takeOver" then Nothing else either (const Nothing) _.key now
+  liftAff (signed secrets key) >>= case _ of
+    -- it is known to be the password only where that key was made
+    Left t | t.error == "wrongPassword" -> do
+      kept <- liftEffect (Browser.load keptAs)
+      complain if isJust key && kept == key then _.owner.wrongPassword else _.refusals.notTheOwner
     Left t -> failed t
-    Right { key: mine, answer } -> do
-      liftEffect (Browser.save keptAs mine)
-      H.modify_ \s -> s
-        { owner = map _ { allowed = Just answer.founders, here = true } s.owner
-        , inputs = Array.foldr Object.delete s.inputs [ "owner-pin", "owner-new", "owner-again", "owner-password" ]
-        }
-      done answer
+    Right said -> liftAff (send said.sent) >>= case _ of
+      Right answer -> did said.key (Just answer.founders) *> done answer
+      Left t | act /= "takeOver" -> failed t
+      Left t -> do
+        there <- liftAff ofOwner
+        case there of
+          Right server | server.key == Just said.key -> did said.key Nothing *> done { changed: true, founders: [] }
+          _ -> failed t
   where
+  did :: String -> Maybe (Array { identifier :: String, group :: Maybe String }) -> Handler o m
+  did mine founders = do
+    liftEffect (Browser.save keptAs mine)
+    H.modify_ \s -> s
+      { owner = map
+          ( \o -> o
+              { allowed = founders
+              , here = true
+              , server = if act == "takeOver" then o.server { key = Just mine, open = false } else o.server
+              }
+          )
+          s.owner
+      , inputs = Array.foldr Object.delete s.inputs [ "owner-pin", "owner-new", "owner-again", "owner-password" ]
+      }
   signed :: Array String -> Maybe String -> Aff (Either Trouble { key :: String, sent :: Json })
   signed secrets key = do
     time <- liftEffect Browser.nowExactly
@@ -127,26 +149,36 @@ tell act about secret done = do
           ~> "time" := time
           ~> jsonEmptyObject
       ) >>>= \sent -> pure ((\(k :: { key :: String }) -> { key: k.key, sent }) <$> decoded sent)
-  send :: String -> Json -> Aff (Either Trouble { key :: String, answer :: Answer })
-  send key sent =
-    map (_ >>= parsed) (request (Browser.post "/owner" (stringify sent)))
-      >>>= \answer -> pure (Right { key, answer })
+  send :: Json -> Aff (Either Trouble Answer)
+  send sent = map (_ >>= parsed) (request (Browser.post "/owner" (stringify sent)))
 
 page :: forall m. State -> Owner -> Html m
 page st o = slot
-  [ slot case o.asks of
-      Just who | o.named -> [ asksCard st who ]
-      _ -> []
+  [ slot
+      if not server.onRequest then [ card w.title [ note w.anybody, startWith "--ask-at EMAIL --owner-pin PIN" ] ]
+      else if not named then unowned
+      else if Array.null st.home.secrets then [ card w.title [ note w.elsewhere, note w.bring ] ]
+      else case o.asks of
+        Just who -> [ asksCard st o who ]
+        Nothing -> [ allowedCard st o ]
   , slot
-      if not o.named && not o.open then [ card w.title [ note w.noOwner, HH.p_ [ HH.code_ [ HH.text "reactivegas serve … --owner-pin PIN" ] ] ] ]
-      else if not o.named then [ card w.takeOverTitle (takeOver st w.takeOverExplain) ]
-      else if isJust o.asks then []
-      else [ allowedCard st o ]
-  , slot (if o.named && o.open then [ card w.again [ folded w.againTitle (takeOver st w.againExplain) ] ] else [])
+      if not (server.onRequest && named) then []
+      else if server.open then [ card w.again [ folded w.againTitle (takeOver st w.againExplain) ] ]
+      else if server.worn then [ card w.again [ note w.worn ] ]
+      else []
   , HH.p [ cls "note" ] [ HH.a [ HP.href "/" ] [ HH.text w.toGroups ] ]
   ]
   where
   w = st.words.owner
+  server = o.server
+  named = isJust server.key
+  startWith settings = HH.p_ [ HH.code_ [ HH.text ("reactivegas serve … " <> settings) ] ]
+  unowned
+    | server.open = [ card w.takeOverTitle (takeOver st w.takeOverExplain) ]
+    | server.worn = [ card w.title [ note w.worn ] ]
+    | otherwise = [ card w.title ([ note w.noOwner, startWith "--owner-pin PIN" ] <> maybe [] fromTerminal o.asks) ]
+  -- who has no page to allow them from
+  fromTerminal who = [ note w.terminal, HH.p_ [ HH.code_ [ HH.text ("reactivegas founder allow " <> who <> " --data …") ] ] ]
 
 takeOver :: forall m. State -> String -> Array (Html m)
 takeOver st explain =
@@ -162,10 +194,11 @@ takeOver st explain =
   w = st.words
 
 -- | What the link of an email opens: who asks, and the two answers.
-asksCard :: forall m. State -> String -> Html m
-asksCard st who = card w.asksTitle
+asksCard :: forall m. State -> Owner -> String -> Html m
+asksCard st o who = card w.asksTitle
   [ note w.asksExplain
   , HH.p_ [ HH.code_ [ HH.text who ] ]
+  , slot (if o.here then [] else [ note w.elsewhere ])
   , password st "owner-password" w.password
   , row
       [ strongKeyed [ "owner-password" ] st (OwnerDoes (Allow who)) w.allow
@@ -176,21 +209,24 @@ asksCard st who = card w.asksTitle
   w = st.words.owner
 
 allowedCard :: forall m. State -> Owner -> Html m
-allowedCard st o = card w.title $
+allowedCard st o = card w.title
   [ note w.explain
+  , slot (if o.here then [] else [ note w.elsewhere ])
   , password st "owner-password" w.password
-  , row [ strongKeyed [ "owner-password" ] st (OwnerDoes ShowAllowed) w.show ]
-  , slot (maybe [] (listed w) o.allowed)
+  , row [ strongKeyed (if byHand then [] else [ "owner-password" ]) st (OwnerDoes ShowAllowed) w.show ]
+  , slot (maybe [] listed o.allowed)
   , folded w.byHand
       [ field st "owner-allow" w.identifier
-      , row [ keyed [ "owner-allow" ] st (OwnerDoes AllowWritten) w.allow ]
+      -- with somebody written here, the key of the keyboard is for them
+      , row [ keyed (if byHand then [ "owner-allow", "owner-password" ] else [ "owner-allow" ]) st (OwnerDoes AllowWritten) w.allow ]
       ]
   ]
   where
   w = st.words.owner
-  listed :: _ -> Array { identifier :: String, group :: Maybe String } -> Array (Html m)
-  listed _ [] = [ note w.nobody ]
-  listed _ some = map each some
+  byHand = String.trim (fromMaybe "" (Object.lookup "owner-allow" st.inputs)) /= ""
+  listed = case _ of
+    [] -> [ note w.nobody ]
+    some -> map each some
   each f = row
     [ HH.code_ [ HH.text f.identifier ]
     , HH.span [ cls "note" ] [ HH.text (if isJust f.group then w.created else w.waiting) ]

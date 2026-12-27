@@ -16,7 +16,7 @@ import Control.Exception (bracket, catch, handle, throwIO)
 import Control.Monad (mfilter, when)
 import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.List (isInfixOf)
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe, isJust, isNothing)
 import Data.String (fromString)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -49,6 +49,8 @@ serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> Mayb
 serve port listen db web contact written given = do
     when (maybe False ((< 6) . T.length) pin) $
         die "The PIN is too short: give at least 6 letters or numbers (--owner-pin)."
+    when (isJust pin && isNothing contact) $
+        die "A PIN is for saying who can create a group, and without --ask-at anybody can: give --ask-at too."
     program <- getExecutablePath
     -- Read at once by who keeps the server running
     hSetBuffering stdout LineBuffering
@@ -104,7 +106,7 @@ serve port listen db web contact written given = do
             asked <- onlyFounders contact allowed kels
             door <- openDoor allowed pin
             open <- isOpen door
-            handle cannotListen . Warp.runSettings (settings open) . small . copies . ownerSays milliseconds names door allowed . asked . sayWhy kels $
+            handle cannotListen . Warp.runSettings (settings open) . small . copies . ownerSays milliseconds names contact door allowed . asked . sayWhy kels $
                 kelApp access kels (Just (staticApp (pageFiles page)))
   where
     -- A setting left empty is no PIN

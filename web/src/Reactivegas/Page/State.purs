@@ -45,6 +45,7 @@ module Reactivegas.Page.State
   , prepare
   , Owner
   , OwnerAct(..)
+  , OwnersServer
   , stored
   , synced
   , settle
@@ -180,16 +181,19 @@ type State =
 -- | at an address and were allowed; and the identity that would found it.
 type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry }
 
--- | The owner's page: who asks for a group, if a link said it; whether a key
--- | speaks for the owner, whether a PIN is taken, and whether it was this
--- | browser that took over; and who was allowed, once the server said it.
+-- | The owner's page: who asks for a group, if a link said it; what the server
+-- | says of its owner; whether this browser spoke with that key before; and who
+-- | was allowed, once the server said it.
 type Owner =
   { asks :: Maybe String
-  , named :: Boolean
-  , open :: Boolean
+  , server :: OwnersServer
   , here :: Boolean
   , allowed :: Maybe (Array { identifier :: String, group :: Maybe String })
   }
+
+-- | The key that speaks for the owner, whether a PIN is taken or too many wrong
+-- | ones were tried, and whether groups are given on request at all.
+type OwnersServer = { key :: Maybe String, open :: Boolean, worn :: Boolean, onRequest :: Boolean }
 
 data OwnerAct
   = TakeOver
@@ -330,20 +334,21 @@ prepare = do
   liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
   liftEffect (Browser.onAddress (HS.notify listener Linked))
   server <- liftEffect Browser.origin
-  H.modify_ _ { server = server }
+  -- Whoever reads what is kept here writes it again: the names come first
+  names <- stored "names"
+  H.modify_ _ { server = server, names = fromMaybe Object.empty names }
 
 -- | The page as it is opened.
 start :: forall o m. MonadAff m => Handler o m
 start = do
   prepare
-  names <- stored "names"
   knownAdmin <- stored "admin-told"
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
   let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
   for_ group (liftEffect <<< Browser.setAddressGroup)
-  H.modify_ _ { names = fromMaybe Object.empty names, group = group, knownAdmin = fromMaybe [] knownAdmin }
+  H.modify_ _ { group = group, knownAdmin = fromMaybe [] knownAdmin }
   _ <- reload
   busily do
     meanwhile

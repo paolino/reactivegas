@@ -275,6 +275,25 @@ main = hspec $ do
             public 1 "six words" " Gas.Example.org " `shouldBe` one
             forM_ [public 2 "six words" "gas.example.org", public 1 "six word" "gas.example.org", public 1 "six words" "gas.example.com"] (`shouldNotBe` one)
 
+        it "is signed by the page with whichever identity the server listens to" $ do
+            let page' secrets key password =
+                    ask
+                        [ "ask" .= ("ownerSays" :: Text)
+                        , "secrets" .= map (secretText . secretOf) secrets
+                        , "password" .= (password :: Text)
+                        , "server" .= ("gas.example.org" :: Text)
+                        , "key" .= (key :: Maybe Text)
+                        , "act" .= ("list" :: Text)
+                        , "time" .= (7 :: Int)
+                        ]
+                signer v = field "ok" v >>= parseMaybe said
+            forM_ [[1], [1, 2], [2, 1, 3]] $ \secrets ->
+                signer (page' secrets (Just (publicKeyText mine)) "six words")
+                    `shouldBe` Just (publicKeyText mine, Said "gas.example.org" 7 List)
+            -- where the server names nobody yet, with the newest
+            fmap fst (signer (page' [2, 1] Nothing "six words")) `shouldBe` Just (publicKeyText mine)
+            field "error" (page' [1, 2] (Just (publicKeyText mine)) "six word") `shouldBe` Just "wrongPassword"
+
     describe "a group shown by the web page" $ do
         it "is refused when a history is somebody else's" $ do
             let there = see [(annaHere, annaEvents), (brunoHere, brunoEvents)] 5

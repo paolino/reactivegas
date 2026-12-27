@@ -62,9 +62,7 @@ data Act
       List
     deriving stock (Eq, Show)
 
-{- | An act, to which server it is said, and when, in milliseconds: each is
-later than the one before, so that none counts twice.
--}
+-- | An act, to which server it is said, and when, in milliseconds.
 data Said = Said {saidTo :: Text, saidAt :: Integer, act :: Act}
     deriving stock (Eq, Show)
 

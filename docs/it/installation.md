@@ -168,11 +168,11 @@ futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
 Un server può contenere quanti gruppi vuoi. Su uno pubblico, indica il tuo indirizzo
 email, e solo le persone che autorizzi potranno creare un gruppo. Le autorizzi dalla
 pagina, dopo averle mostrato con un PIN che il server lo gestisci tu. Scegli il PIN,
-almeno 6 lettere o numeri, e aggiungi `--ask-at` e `--owner-pin` in fondo alla riga
+almeno 6 lettere o numeri, mettilo al posto di `PIN` e aggiungi `--ask-at` e `--owner-pin` in fondo alla riga
 `ExecStart` del file del servizio,
 
 ```ini
-ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org --ask-at tu@example.org --owner-pin 482913
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org --ask-at tu@example.org --owner-pin PIN
 ```
 
 e riavvia:
@@ -190,12 +190,15 @@ $ sudo systemctl restart reactivegas
 
 Da quel momento il server fa ciò che la tua password e quel browser firmano insieme, e
 non ascolta nessun altro. Il PIN è consumato: puoi toglierlo dal file del servizio. Dopo
-20 PIN sbagliati il server non ne accetta altri finché non viene riavviato.
+20 PIN sbagliati il server non ne accetta altri finché non viene riavviato, con un PIN
+mai usato. Chi può entrare nel server vede le opzioni dei suoi programmi: in quel caso
+dai il PIN come `REACTIVEGAS_OWNER_PIN` nell'ambiente.
 
 La password ti viene chiesta ogni volta che autorizzi un gruppo, e non è conservata da
 nessuna parte. Se la dimentichi, o perdi il browser, avvia il server con **un PIN
 nuovo** e rifai i due passi: i gruppi restano, e il browser di prima non può più
-autorizzare nessuno. L'identità che crea la chiave è quella di quel browser: con [il
+autorizzare nessuno. Una copia di sicurezza ripristinata riporta chi gestiva il server
+quando fu fatta. L'identità che crea la chiave è quella di quel browser: con [il
 suo file o la sua copia](usage.md#la-tua-identita-in-piu-posti) e la stessa password
 gestisci il server anche da un altro browser.
 

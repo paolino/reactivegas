@@ -225,6 +225,11 @@ type Words =
   , owner ::
       { title :: String
       , explain :: String
+      , anybody :: String
+      , elsewhere :: String
+      , bring :: String
+      , worn :: String
+      , terminal :: String
       , noOwner :: String
       , takeOverTitle :: String
       , takeOverExplain :: String

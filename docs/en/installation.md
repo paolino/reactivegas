@@ -165,11 +165,11 @@ that is in the future or more than five minutes old, so keep the clocks right.
 One server can hold any number of groups. On a public one, give your email
 address, and only the people you allow can create a group. You allow them from the
 page, once you have shown it with a PIN that you are the one who runs the server.
-Choose the PIN, at least 6 letters or numbers, and add `--ask-at` and `--owner-pin`
+Choose a PIN of at least 6 letters or numbers, and with it in place of `PIN` add `--ask-at` and `--owner-pin`
 to the end of the `ExecStart` line of the service file,
 
 ```ini
-ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/group.db --name gas.example.org --ask-at you@example.org --owner-pin 482913
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/group.db --name gas.example.org --ask-at you@example.org --owner-pin PIN
 ```
 
 and restart:
@@ -188,11 +188,14 @@ $ sudo systemctl restart reactivegas
 
 From then on the server does what your password and that browser sign together, and
 nobody else's word. The PIN is spent: you can take it out of the service file. After
-20 wrong PINs the server takes none until it is started again.
+20 wrong PINs the server takes none until it is started again, with any PIN that was not
+used. Whoever can log in to the server sees the options of its programs: there you can
+give the PIN as `REACTIVEGAS_OWNER_PIN` in the environment instead.
 
 The password is asked each time you allow a group, and is kept nowhere. If you forget
 it, or lose the browser, start the server with **a new PIN** and do the two steps
-again: the groups stay, and the earlier browser can allow nobody any more. The
+again: the groups stay, and the earlier browser can allow nobody any more. A restored
+backup brings back who managed the server when it was made. The
 identity that makes the key is the one of that browser: with [its file or its
 copy](usage.md#your-identity-in-more-than-one-place) and the same password you manage the
 server from another browser too.

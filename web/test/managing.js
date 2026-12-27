@@ -38,12 +38,28 @@ async (page, strange, visitor, server, pin, T) => {
   await alert(page, T.refusals.wrongPin);
   await takeOver(page, pin, password, "another");
   await alert(page, T.problem.differentPasswords);
+  // the answer is lost on the way back: it was done, and the page finds out
+  await page.route("**/owner", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
   await takeOver(page, pin, password);
   await status(page, W.tookOver);
+  await page.unroute("**/owner");
 
   // The PIN is spent: whoever comes later finds the place taken
+  await strange.goto(server.url);
   await strange.goto(link);
+  await strange.getByText(W.elsewhere).waitFor();
+  check((await strange.locator("input").count()) === 0, "a browser without an identity is asked for something");
+  await strange.goto(server.url);
+  await press(strange, T.join.button);
+  await heading(strange, T.letter.title).waitFor();
+  await strange.goto(link);
+  await strange.reload();
   await heading(strange, W.asksTitle).waitFor();
+  await strange.getByText(W.elsewhere).waitFor();
   check((await strange.locator("[name=owner-pin]").count()) === 0, "the PIN is asked for again");
 
   // The one who asks is there, and each yes wants the password
@@ -68,7 +84,7 @@ async (page, strange, visitor, server, pin, T) => {
   await press(strange, T.owner.notNow);
   await write(strange, "owner-password", password);
   await press(strange, W.show);
-  await strange.getByRole("alert").waitFor();
+  await alert(strange, T.refusals.notTheOwner);
   check((await strange.getByText(asker).count()) === 0, "shown to a stranger who is allowed");
 
   // What was allowed by hand is taken back; what was used is not
@@ -76,7 +92,7 @@ async (page, strange, visitor, server, pin, T) => {
   await page.getByText(W.byHand).click();
   await write(page, "owner-allow", other);
   await write(page, "owner-password", password);
-  await press(page, W.allow);
+  await page.locator("[name=owner-password]").press("Enter");
   await status(page, W.allowed);
   await write(page, "owner-password", password);
   await page.locator(".row", { hasText: other }).getByRole("button", { name: W.disallow }).click();
@@ -92,6 +108,16 @@ async (page, strange, visitor, server, pin, T) => {
     await visitor.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
   await press(visitor, T.entrance.create);
   await visitor.getByRole("button", { name: T.parts.group, exact: true }).waitFor();
+  // The names a person gave are theirs: the link of another's email, opened by
+  // mistake, leaves them as they are
+  const names = () => visitor.evaluate(() => JSON.parse(localStorage.getItem("names")));
+  await visitor.evaluate((i) => localStorage.setItem("names", JSON.stringify({ ...JSON.parse(localStorage.getItem("names")), [i]: "Dora" })), other);
+  const before = await names();
+  check(before[other] === "Dora", "the name was not kept");
+  await visitor.goto(link);
+  await visitor.reload();
+  await heading(visitor, W.asksTitle).waitFor();
+  check(JSON.stringify(await names()) === JSON.stringify(before), "opening a link changed the names: " + JSON.stringify(await names()));
   await page.reload();
   await write(page, "owner-password", password);
   await press(page, W.show);
@@ -107,7 +133,7 @@ async (page, strange, visitor, server, pin, T) => {
   await heading(strange, W.title).waitFor();
   check((await strange.locator("[name=owner-pin]").count()) === 0, "a spent PIN is taken");
   await server.stop();
-  await server.start("--owner-pin", "a new one");
+  await server.start("--ask-at", "ada@example.org", "--owner-pin", "a new one");
   await strange.reload();
   await strange.getByText(W.againTitle).click();
   await takeOver(strange, "a new one", "un'altra password lunga");
