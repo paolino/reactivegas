@@ -4,7 +4,7 @@
 // Run with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, said, visitor, person, answer, propose, close } =
+  const { card, idle, press, said, visitor, person, answer, propose, choose: answerWith, onlyHere, close, unshut } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const url = page.url().replace(/#.*/, "").replace(/\/$/, "");
   const short = { timeout: 4000 };
@@ -84,7 +84,10 @@ async (page, people, T) => {
   });
 
   await click(anna, anna.p.getByRole("button", { name: T.join.button }));
+  await onlyHere(anna.p);
   await step("10: the words about the secret are under You", async () => {
+    // in no group yet, one's identity is a closed line
+    await unshut(anna);
     await anna.p.getByText(T.identity.secret).waitFor(short);
   });
   await answer(anna);
@@ -653,15 +656,26 @@ async (page, people, T) => {
   // ------------------------------------------------- the three questions
   const carla = await newcomer("carla");
   await click(carla, carla.p.getByRole("button", { name: T.join.button }));
-  await step("17: advice stands by the three questions, and nothing is chosen", async () => {
-    await shows(carla, T.entrance.startTitle, T.settings.advice);
-    check((await carla.p.locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
-  });
-  await step("6: who has not chosen is asked to choose", async () => {
-    await press(carla, T.entrance.startTitle, T.entrance.create);
-    const why = await carla.p.getByRole("alert").innerText(short);
-    check(!/number|numeri/i.test(why), why);
-  });
+  await onlyHere(carla.p);
+  await press(carla, T.entrance.startTitle, T.start.begin);
+  await press(carla, T.entrance.startTitle, T.start.next);
+  for (const [question, unsure, answered] of [
+    [T.settings.needs, T.settings.needsUnsure, T.settings.moreThanHalf],
+    [T.settings.silence, T.settings.silenceUnsure, T.day(14)],
+    [T.settings.wait, T.settings.waitUnsure, T.day(3)],
+  ]) {
+    await step("17: advice stands by each question, and nothing is chosen", async () => {
+      await shows(carla, T.entrance.startTitle, unsure);
+      check((await carla.p.locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
+    });
+    await step("6: who has not chosen is asked to choose", async () => {
+      await press(carla, T.entrance.startTitle, T.start.next);
+      const why = await carla.p.getByRole("alert").innerText(short);
+      check(!/number|numeri/i.test(why), why);
+    });
+    await answerWith(carla.p, question, answered);
+    await press(carla, T.entrance.startTitle, T.start.next);
+  }
 
   };
   try {

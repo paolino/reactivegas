@@ -6,12 +6,17 @@ module Reactivegas.Page.Settings
   ( askElectionTime
   , asksTime
   , begin
+  , begun
+  , choice
   , forgetChange
   , forgetStart
+  , groupName
+  , nextQuestion
   , rulesCard
-  , startFields
+  , startOffer
   , startSettings
-  , startTime
+  , startStep
+  , wizard
   ) where
 
 import Prelude
@@ -25,7 +30,7 @@ import Data.Array as Array
 import Data.Either (Either(..), hush)
 import Data.Foldable (for_)
 import Data.Int as Int
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
 import Data.String.CodeUnits as CodeUnits
 import Data.Tuple (Tuple(..))
@@ -34,10 +39,11 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
+import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Settings, View)
-import Reactivegas.Page.Html (Html, card, cls, folded, note, slot, strongKeyed)
-import Reactivegas.Page.State (Action(..), Periods, State)
+import Reactivegas.Page.Html (Html, button, card, cls, folded, note, row, slot, strong, strongKeyed)
+import Reactivegas.Page.State (Action(..), Periods, State, complain)
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
 import Reactivegas.Tell as Tell
@@ -231,9 +237,15 @@ timeLeft st form = case periods st form, st.electionTime of
 -- | Shown below the button: the rules work it out, so it comes a moment after the
 -- | last answer, and above the button it moved it away from under a press.
 electionTime :: forall m. State -> Form -> Html m
-electionTime st form = slot case timeLeft st form of
-  Just time | time > 0.0 -> [ note (st.words.settings.electionTime (String.joinWith st.words.and (Tell.spans st.words time))) ]
-  _ -> []
+electionTime st form = slot case timeToElect st form of
+  Just time -> [ note (st.words.settings.electionTime (String.joinWith st.words.and (Tell.spans st.words time))) ]
+  Nothing -> []
+
+-- | The time the periods leave for an election, when they leave some.
+timeToElect :: State -> Form -> Maybe Number
+timeToElect st form = case timeLeft st form of
+  Just time | time > 0.0 -> Just time
+  _ -> Nothing
 
 -- | Shown above the button, although it comes late too: below it, on a phone,
 -- | nobody would see it before pressing.
@@ -255,10 +267,11 @@ choice pressed key value label = HH.button
   [ HH.text label ]
 
 -- | A question, the line that opens what it means, and its answers.
-question :: forall m. String -> String -> String -> Array (Html m) -> Array (Html m) -> Html m
-question asked line help buttons more = HH.div [ cls "question" ]
+-- | `above` stands between the question and its answers, `below` after them.
+question :: forall m. String -> Array (Html m) -> Array (Html m) -> Array (Html m) -> Array (Html m) -> Html m
+question asked above buttons more below = HH.div [ cls "question" ]
   [ HH.p_ [ HH.text asked ]
-  , folded line [ note help ]
+  , slot above
   , HH.div
       [ cls "choices"
       , HP.attr (HH.AttrName "role") "group"
@@ -266,12 +279,27 @@ question asked line help buttons more = HH.div [ cls "question" ]
       ]
       buttons
   , slot more
+  , slot below
   ]
 
-majority :: forall m. State -> Form -> Html m
-majority st form = question w.needs w.needsShort w.needsHelp (map offer thresholds <> unlisted) []
+-- | What a question means: in the form that changes the rules, a line that
+-- | opens; where one question has the screen, why it is asked and an example,
+-- | and after the answers what to take if not sure and how it is counted.
+data Told = Briefly | Fully { why :: String, example :: String, unsure :: String }
+
+told :: forall m. State -> Told -> String -> String -> { above :: Array (Html m), below :: Array (Html m) }
+told st how line help = case how of
+  Briefly -> { above: [ folded line [ note help ] ], below: [] }
+  Fully t ->
+    { above: [ note t.why, note t.example ]
+    , below: [ note t.unsure, folded st.words.settings.counted [ note line, note help ] ]
+    }
+
+majority :: forall m. State -> Form -> Told -> Html m
+majority st form how = question w.needs text.above (map offer thresholds <> unlisted) [] text.below
   where
   w = st.words.settings
+  text = told st how w.needsShort w.needsHelp
   key = form.prefix <> "majority"
   chosen = threshold st form
   offer (Tuple name t) = choice (chosen == Just t) key name (label st.words name)
@@ -288,11 +316,13 @@ majority st form = question w.needs w.needsShort w.needsHelp (map offer threshol
           ]
     _ -> []
 
-periodQuestion :: forall m. State -> Form -> Period -> { ask :: String, line :: String, help :: String } -> Html m
-periodQuestion st form which text = question text.ask text.line text.help
+periodQuestion :: forall m. State -> Form -> Period -> { ask :: String, line :: String, help :: String } -> Told -> Html m
+periodQuestion st form which text how = question text.ask said.above
   (map offer which.offers <> [ choice isOther key "other" w.other ])
   (if isOther then field else [])
+  said.below
   where
+  said = told st how text.line text.help
   words = st.words
   w = words.settings
   key = form.prefix <> which.key
@@ -316,21 +346,121 @@ periodQuestion st form which text = question text.ask text.line text.help
 
 questions :: forall m. State -> Form -> Array (Html m)
 questions st form =
-  [ majority st form
-  , periodQuestion st form silence { ask: w.silence, line: w.silenceShort, help: w.silenceHelp }
-  , periodQuestion st form waiting { ask: w.wait, line: w.waitShort, help: w.waitHelp }
+  [ majority st form Briefly
+  , periodQuestion st form silence { ask: w.silence, line: w.silenceShort, help: w.silenceHelp } Briefly
+  , periodQuestion st form waiting { ask: w.wait, line: w.waitShort, help: w.waitHelp } Briefly
   , electionNever st form
   ]
   where
   w = st.words.settings
 
--- | The questions for a group about to be started.
-startFields :: forall m. State -> Array (Html m)
-startFields st = questions st start <> [ note st.words.settings.advice ]
+-- ----------------------------------------------------------
+-- Starting a group: one question to a screen
+-- ----------------------------------------------------------
 
--- | What stands below the button that starts it.
-startTime :: forall m. State -> Html m
-startTime st = electionTime st start
+-- | Which screen of those a group is started with; kept with the answers, and
+-- | forgotten with them.
+stepKey :: String
+stepKey = start.prefix <> "step"
+
+-- | The screens in turn: the name, the three rules, what was chosen.
+steps :: Array String
+steps = [ "name", "needs", "silence", "wait", "done" ]
+
+step :: State -> String
+step st = fromMaybe "" (Object.lookup stepKey st.inputs)
+
+begun :: State -> Boolean
+begun st = Array.elem (step st) steps
+
+-- | The name the group is about to have: what is written for it here, or else
+-- | what was written in the request for it.
+groupName :: State -> String
+groupName st = fromMaybe (fromMaybe "" (Object.lookup "ask-name" st.inputs)) (Object.lookup "new-group" st.inputs)
+
+startStep :: forall o m. MonadAff m => String -> H.HalogenM State Action () o m Unit
+startStep to = H.modify_ \s -> s { inputs = Object.insert stepKey to s.inputs, trouble = Nothing }
+
+-- | On to the next screen, once this one is answered.
+nextQuestion :: forall o m. MonadAff m => H.HalogenM State Action () o m Unit
+nextQuestion = do
+  st <- H.get
+  let
+    now = step st
+    answered = case now of
+      "needs" -> isJust (threshold st start)
+      "silence" -> isJust (seconds st start silence)
+      "wait" -> isJust (seconds st start waiting)
+      _ -> true
+    -- Other is pressed, and no number of days written
+    noDays = now == "silence" && other st start silence || now == "wait" && other st start waiting
+  if answered then
+    for_ (Array.elemIndex now steps >>= \i -> Array.index steps (i + 1)) startStep
+  else complain (if noDays then _.problem.writeDays else _.problem.chooseFirst)
+
+-- | Before the first question: what is left to do, and after a yes that it came.
+startOffer :: forall m. State -> Boolean -> Html m
+startOffer st asked = card w.entrance.startTitle
+  ( (if asked then [ HH.p_ [ HH.text w.start.yes ] ] else [])
+      <> [ note w.start.left, note w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
+  )
+  where
+  w = st.words
+
+-- | The screen of the question in turn, with a way back; after the last, what
+-- | was chosen, and the button that starts the group.
+wizard :: forall m. State -> Html m
+wizard st = card st.words.entrance.startTitle
+  -- each screen is drawn anew: a line opened on one is shut on the next
+  [ HK.div_ [ Tuple (step st) (HH.div_ (screen st)) ] ]
+
+-- | What the screen in turn holds.
+screen :: forall m. State -> Array (Html m)
+screen st = case step st of
+  "name" ->
+    [ HH.label_
+        [ HH.span_ [ HH.text w.start.nameAsk ]
+        , HH.input [ HP.name "new-group", HP.value (groupName st), HE.onValueInput (Type "new-group") ]
+        ]
+    , note w.start.nameWhy
+    , note w.start.nameExample
+    , ways "" [ strongKeyed [ "new-group" ] st NextQuestion w.start.next ]
+    ]
+  "needs" ->
+    [ majority st start (Fully { why: w.settings.needsWhy, example: w.settings.needsExample, unsure: w.settings.needsUnsure })
+    , ways "name" [ strong st NextQuestion w.start.next ]
+    ]
+  "silence" ->
+    [ periodQuestion st start silence { ask: w.settings.silence, line: w.settings.silenceShort, help: w.settings.silenceHelp }
+        (Fully { why: w.settings.silenceWhy, example: w.settings.silenceExample, unsure: w.settings.silenceUnsure })
+    , ways "needs" [ strongKeyed [ "silence" ] st NextQuestion w.start.next ]
+    ]
+  "wait" ->
+    [ periodQuestion st start waiting { ask: w.settings.wait, line: w.settings.waitShort, help: w.settings.waitHelp }
+        (Fully { why: w.settings.waitWhy, example: w.settings.waitExample, unsure: w.settings.waitUnsure })
+    -- periods that leave no time for an election are said where they are chosen
+    , electionNever st start
+    , ways "silence" [ strongKeyed [ "wait" ] st NextQuestion w.start.next ]
+    ]
+  _ ->
+    [ HH.p_ [ HH.strong_ [ HH.text w.start.chosen ] ]
+    , HH.p_ [ HH.text (if name == "" then w.start.noName else w.start.named name) ]
+    ]
+      <> maybe [] (map (\t -> HH.p_ [ HH.text t ]) <<< Tell.settingsText w) (answers st start)
+      <>
+        [ electionNever st start
+        , note w.start.later
+        , ways "wait" [ strong st CreateGroup w.entrance.create ]
+        -- what happens if nobody signs any more is there for who asks
+        , slot case timeToElect st start of
+            Just _ -> [ folded w.settings.allStop [ electionTime st start ] ]
+            Nothing -> []
+        ]
+  where
+  w = st.words
+  name = String.trim (groupName st)
+  -- back to the screen before, or out, beside what goes on
+  ways before on = row ([ button st (StartStep before) w.start.back ] <> on)
 
 -- | The rules in force and, for who may change them, the same three questions.
 -- | A change is offered only when an answer differs from what is in force.

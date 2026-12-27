@@ -5,7 +5,7 @@
 async (page, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { fromProducer, card, again, idle, press, said, visitor, person, create, join, close } =
+  const { fromProducer, card, again, idle, press, said, visitor, person, create, join, close, onlyHere } =
     people(page.context().browser(), url, T, problems);
 
   // Type, put the cursor between the two, let the page change, type on: the
@@ -42,7 +42,10 @@ async (page, people, T) => {
   const typist = await visitor("typist");
   const founding = await holding(typist, "**/new-groups/*");
   await typist.p.getByRole("button", { name: T.join.button }).click();
+  await onlyHere(typist.p);
   const password = card(typist, T.identity.title).locator("input[name=identity-password]");
+  // in no group yet, the identity is one closed line, opened to type in it
+  await card(typist, T.identity.title).locator(":scope > details > summary").click();
   await password.waitFor();
   await through(typist, "a password while the card to start a group arrives", password, async () => {
     await founding();

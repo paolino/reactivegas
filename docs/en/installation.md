@@ -210,8 +210,9 @@ no more than anybody else, and you cannot read them unless you are a member.
 Everybody else finds a form in the page, **Ask for a new group**. They write the
 group's name, who they are, the history of the group, where it is and why they
 want to switch. The page then opens an email to you from their own mail program;
-the server does not see it. The email ends with a link for you and the identifier of
-the first admin.
+the server does not see it. The email says which page to come back to, and ends with
+a link for you and the identifier of the first admin. The page has them make their
+identity and choose how to keep it before it offers the form.
 
 When you have talked and agreed, open the link in the browser you manage the server
 from. The page shows who asks: check that it is the identifier in the email, write

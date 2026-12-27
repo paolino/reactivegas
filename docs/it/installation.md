@@ -211,8 +211,9 @@ degli altri, e non puoi leggerli se non ne sei un membro.
 Gli altri trovano nella pagina un modulo, **Chiedi un nuovo gruppo**. Scrivono il nome
 del gruppo, chi sono, la sua storia, dove si trova e perché vogliono passare a
 questo sistema. La pagina apre allora un'email per te dal loro programma di posta:
-il server non la vede. L'email finisce con un link per te e con l'identificativo del
-primo responsabile.
+il server non la vede. L'email dice a quale pagina tornare e finisce con un link per te
+e con l'identificativo del primo responsabile. Prima di offrire il modulo, la pagina fa
+creare l'identità e scegliere come conservarla.
 
 Quando vi siete parlati e siete d'accordo, apri il link nel browser da cui gestisci il
 server. La pagina mostra chi chiede: controlla che sia l'identificativo dell'email,

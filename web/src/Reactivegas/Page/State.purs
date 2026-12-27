@@ -34,6 +34,10 @@ module Reactivegas.Page.State
   , reload
   , rename
   , say
+  , founder
+  , identityOf
+  , signers
+  , toFoundWith
   , sign
   , signAmount
   , signAmountShown
@@ -67,7 +71,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
 import Effect (Effect)
-import Effect.Aff (Milliseconds(..), delay)
+import Effect.Aff (Aff, Milliseconds(..), delay)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Foreign.Object (Object)
@@ -159,6 +163,8 @@ type State =
   , founding :: Maybe Founding
   -- | The page of whoever runs the server, when it is the one in view
   , owner :: Maybe Owner
+  -- | A new identity was made here, and how to keep it is not chosen yet
+  , choosing :: Boolean
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
@@ -228,6 +234,12 @@ data Action
   = Start
   | Type String String
   | CreateIdentity
+  -- | Go on with a new identity kept only here
+  | OnlyHere
+  -- | Show this question of those a group is started with, or none
+  | StartStep String
+  -- | Go on to the next question, if this one is answered
+  | NextQuestion
   | AskToJoin
   -- | Send somebody an invitation to the group in view
   | Invite
@@ -308,6 +320,8 @@ data Action
   -- | Go on with a group that is not simply the one the person knew
   | GoThere
   | SuggestPassword
+  -- | Write one's own password after all
+  | OwnPassword
   | SaveFile
   | LeaveCopy
   | DeleteCopy
@@ -349,6 +363,10 @@ start = do
   let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
   for_ group (liftEffect <<< Browser.setAddressGroup)
   H.modify_ _ { group = group, knownAdmin = fromMaybe [] knownAdmin }
+  choosing <- isJust <$> liftEffect (Browser.load "choosing")
+  -- what was written in a request for a group, and not yet answered
+  letter <- stored "letter"
+  H.modify_ \s -> s { choosing = choosing, inputs = Object.union (fromMaybe Object.empty letter) s.inputs }
   _ <- reload
   busily do
     meanwhile
@@ -830,28 +848,46 @@ founder = do
         liftEffect (Home.forget old)
         say _.done.olderFounder
       tag <- liftEffect randomHex
-      r <- liftAff $
-        ask
-          ( "ask" := "identity"
-              ~> "secrets" := home.secrets
-              ~> "tag" := tag
-              ~> "group" := jsonNull
-              ~> jsonEmptyObject
-          )
-          >>>= (pure <<< decoded)
-      case r of
-        Left t -> pure (Left t)
-        Right (made :: { identity :: String, event :: Json, signed :: String }) -> do
-          let
-            entry =
-              { server
-              , group: made.identity
-              , identity: made.identity
-              , tag
-              , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing, sent: false }
-              }
-          keep "founder" (encodeJson entry)
-          pure (Right entry)
+      r <- liftAff (identityOf server home.secrets tag)
+      for_ r (keep "founder" <<< encodeJson)
+      pure r
+
+-- | The identity these secrets and this tag give, to found a group with: its
+-- | first event is signed, and not sent.
+identityOf :: String -> Array String -> String -> Aff (Either Trouble Entry)
+identityOf server secrets tag =
+  ask
+    ( "ask" := "identity"
+        ~> "secrets" := secrets
+        ~> "tag" := tag
+        ~> "group" := jsonNull
+        ~> jsonEmptyObject
+    )
+    >>>= (pure <<< decoded)
+    >>>= \(made :: { identity :: String, event :: Json, signed :: String }) -> pure $ Right
+      { server
+      , group: made.identity
+      , identity: made.identity
+      , tag
+      , pending: Just { event: stringify made.event, signed: made.signed, request: Nothing, sent: false }
+      }
+
+-- | The identity kept here to found a group of this server with, if there is one.
+toFoundWith :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
+toFoundWith = do
+  server <- H.gets _.server
+  stored "founder" <#> \kept -> kept >>= \entry ->
+    if entry.server == server && not (Home.olderMade entry) then Just entry else Nothing
+
+-- | The identities this browser can sign its copy as: those of its groups, and
+-- | the one kept to found a group with.
+signers :: forall o m. MonadAff m => H.HalogenM State Action () o m (Array Entry)
+signers = do
+  home <- reload
+  server <- H.gets _.server
+  made <- toFoundWith
+  let mine = Home.here server home
+  pure (mine <> Array.filter (\f -> not (Array.any (\e -> e.identity == f.identity) mine)) (Array.fromFoldable made))
 
 -- | Whether this person can create a group here. Asked only when it is shown.
 lookForFounding :: forall o m. MonadAff m => Handler o m
@@ -899,12 +935,14 @@ told entry = do
   kept <- Browser.load "founder"
   let made = kept >>= (hush <<< parsed) :: Maybe Entry
   when (map _.identity made == Just entry.identity) $ Browser.save "founder" ""
+  -- the request it was asked with is answered
+  Browser.save "letter" ""
 
 -- | Whether there is a copy on the server.
 lookForCopy :: forall o m. MonadAff m => Handler o m
 lookForCopy = do
-  st <- H.get
-  r <- liftAff (Carry.holder (Home.here st.server st.home))
+  mine <- signers
+  r <- liftAff (Carry.holder mine)
   H.modify_ _ { copied = map isJust (hush r) }
 
 money :: Json -> Json

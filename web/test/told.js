@@ -7,7 +7,7 @@
 async (page, there, allow, past, cli, later, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, askToJoin, close, propose: putOnTheList } =
+  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, askToJoin, close, propose: putOnTheList, unshut } =
     people(page.context().browser(), url, T, problems);
   const moved = new URL(there).origin;
   const address = new URL(there).host;
@@ -176,6 +176,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   };
   const password = "six words for a file of mine";
   const saveIdentity = async (w) => {
+    await unshut(w);
     await w.p.locator("input[name=identity-password]").fill(password);
     await w.p.locator("input[name=identity-again]").fill(password);
     return file(w, T.identity.title, T.identity.saveFile);

@@ -30,7 +30,7 @@ it =
   , join:
       { title: "Partecipa"
       , explain: "Crea la tua identità su questo server. Il suo segreto resta in questo browser: chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo, e puoi usarli tutti anche in altri browser."
-      , button: "Comincio un gruppo"
+      , button: "Crea la mia identità"
       , already: "Ho già un'identità"
       , what: "Si compra insieme ad altri: da chi, cosa volete, e chi ha pagato."
       , invited: "Ho un invito"
@@ -38,6 +38,7 @@ it =
       , openIt: "Apri in questo browser il link che ti hanno mandato. Se si è aperto altrove, incollalo qui."
       , link: "Il link che ti hanno mandato"
       , openLink: "Apri il link"
+      , elsewhere: "Ne avevi una e qui non c'è? Può essere in un altro browser: le app di messaggi e di posta spesso aprono le pagine in un browser loro."
       }
   , invite:
       { somebody: "Invita qualcuno"
@@ -85,6 +86,33 @@ it =
       , giveCash: \admins -> "Quello che ordini si paga dal tuo conto qui. Per metterci dei soldi, dai dei contanti a " <> admins <> "."
       , lookAround: "In Acquisti ordini da quello che è aperto, o chiedi qualcosa."
       }
+  , first:
+      { title: "Prima, la tua identità"
+      , what: "È un segreto che resta in questo browser. Chi lo ha agisce al tuo posto."
+      , how: "Scegli come conservarla. Potrai aggiungere altri modi dopo."
+      , file: "In un file"
+      , copy: "Sul server"
+      , here: "Solo qui"
+      , locked: "Nessuno può recuperare la password, e una corta si indovina."
+      , fileWhat: "Ottieni un file, chiuso con una password. Conserva tutti e due."
+      , copyWhat: "Il server tiene una copia, chiusa con una password. La riapri con il suo nome e la password."
+      , risk: "Se questo browser la perde, è persa, e nessuno può ridartela. Potrai ancora salvarla dopo, in La tua identità."
+      , goOn: "Avanti, tenendola solo qui"
+      }
+  , start:
+      { yes: "Il sì è arrivato."
+      , left: "Mancano: un nome per il gruppo e tre regole, una domanda alla volta."
+      , begin: "Comincia"
+      , next: "Avanti"
+      , back: "Indietro"
+      , nameAsk: "Come si chiama il gruppo?"
+      , nameWhy: "Lo vedono tutti nel gruppo. Puoi anche scriverlo più tardi."
+      , nameExample: "Per esempio: GAS Lipari."
+      , chosen: "Cosa hai scelto"
+      , named: \name -> "Nome: " <> name
+      , noName: "Ancora senza nome."
+      , later: "I responsabili possono cambiare tutto più tardi."
+      }
   , newAdmin:
       { became: "Ora sei responsabile"
       , can: "Puoi registrare i contanti che i membri ti danno, aprire acquisti, votarli e aggiungere membri."
@@ -100,12 +128,14 @@ it =
       , mayLose: "Un browser può anche perderla da solo: Safari la cancella dopo sette giorni in cui usi Safari senza aprire questa pagina. Per stare al sicuro, salvala in un file o lasciane una copia sul server."
       , lockedHow: "Il file e la copia sono chiusi con una password, qui nel tuo browser. Chi ottiene il file, o i dati del server, può provarci delle password quanto vuole senza che tu lo sappia: una password corta si trova, più parole a caso no. Nessuno può recuperare una password dimenticata."
       , onlyHere: "La tua identità è solo in questo browser. Se il browser la perde, un responsabile di ogni gruppo deve aggiungerti di nuovo. Per stare al sicuro, salvala in un file, lasciane una copia sul server, o tutte e due."
+      , onlyHereShort: "Solo in questo browser."
       , adminWhy: "Sei un responsabile. Se questo server smette di aiutare, firmi su un altro che il gruppo continua là, e là ti serve questa identità: salvala in un file."
       , choose: "Tutti e due sono chiusi con una password che scegli qui. Nessuno può recuperarla, e una corta si può indovinare."
       , about: "Cosa sapere"
       , password: "Password"
       , again: "Di nuovo la stessa password"
       , writeDown: "Nessuno può recuperarle al posto tuo: scrivi queste sei parole, in quest'ordine. Sono la tua password:"
+      , ownPassword: "Ne scelgo una io"
       , suggest: "Suggerisci una password"
       , saveFile: "Salva in un file"
       , copyName: "Un nome per la copia sul server"
@@ -184,7 +214,10 @@ it =
       }
   , letter:
       { title: "Chiedi un nuovo gruppo"
-      , explain: "Chi gestisce questo server vuole conoscervi prima di darvi un gruppo. Presentatevi con un'email e parlatene. Dopo un sì, crei il gruppo qui."
+      , explain: "Chi gestisce questo server vuole conoscervi prima di darvi un gruppo."
+      , road: [ "Prima vi presentate con un'email, qui sotto.", "Poi risponde chi gestisce il server.", "Poi torni qui e scegli tre regole del gruppo." ]
+      , keepHere: "Il sì sarà per la tua identità: torna a questa pagina con quella."
+      , comeBack: "La pagina a cui tornare"
       , name: "Nome del gruppo"
       , who: "Chi siete"
       , history: "La storia del gruppo"
@@ -251,7 +284,15 @@ it =
       , usedAlready: "Non c'è nulla da togliere: l'autorizzazione è stata usata o tolta prima."
       }
   , settings:
-      { advice: "Se non sai: più della metà, 14 giorni e 3 giorni. Si può cambiare dopo."
+      { needsWhy: "Dice quanti responsabili servono per spendere i soldi del gruppo."
+      , needsExample: "Con cinque responsabili, più della metà è tre."
+      , needsUnsure: "Se non sai: più della metà."
+      , silenceWhy: "Perché un responsabile che se n'è andato non blocchi il gruppo."
+      , silenceExample: "Con 14 giorni, chi non firma niente per due settimane non è più aspettato."
+      , silenceUnsure: "Se non sai: 14 giorni."
+      , waitWhy: "Perché chi è in silenzio possa ancora tornare prima che si decida in sua assenza."
+      , waitExample: "Con 3 giorni, una decisione così vale tre giorni dopo."
+      , waitUnsure: "Se non sai: 3 giorni."
       , needs: "Chi deve dire sì prima che un acquisto sia pagato?"
       , moreThanHalf: "Più della metà"
       , twoThirds: "Due terzi"
@@ -263,11 +304,24 @@ it =
       , electionNever: "Con questi tempi un'elezione non ha mai effetto, a meno che la persona proposta faccia qualcosa mentre l'elezione aspetta, perché nel frattempo ha smesso di contare: dai più giorni al silenzio che all'attesa."
       , silenceHelp: "Con 14, un responsabile che non fa nulla nel gruppo per due settimane non viene più aspettato, finché non fa di nuovo qualcosa. Guardare non basta. Un voto già dato continua a contare. Se tacciono tutti, i membri ne scelgono un altro."
       , waitHelp: "Per membri, responsabili e regole: un cambiamento che passa solo perché qualcuno tace aspetta questi giorni, così chi tace può tornare ed essere contato. Con 3, tre giorni. L'attesa comincia con la prima firma dopo il silenzio: finché nessuno firma, nessuna attesa comincia. I voti sugli acquisti non aspettano."
-      , threshold: \strict fraction -> (if strict then "più di " else "almeno ") <> fraction
-      , aPurchaseNeeds: \part -> "Per un acquisto serve " <> part <> " dei responsabili attivi o che hanno già votato."
+      -- the words of the question, where a part is one of those it offers
+      , threshold: \strict fraction -> case strict, fraction of
+          true, "1/2" -> "più della metà"
+          false, "2/3" -> "due terzi"
+          false, "1/1" -> "tutti"
+          true, _ -> "più di " <> fraction
+          false, _ -> "almeno " <> fraction
+      , aPurchaseNeeds: \part ->
+          ( case part of
+              "tutti" -> "Per un acquisto servono tutti i responsabili"
+              "due terzi" -> "Per un acquisto servono due terzi dei responsabili"
+              _ -> "Per un acquisto serve " <> part <> " dei responsabili"
+          ) <> " attivi o che hanno già votato."
       , silentAfter: \time -> "Dopo " <> time <> " senza firmare, un responsabile non viene più aspettato. Un voto già dato continua a contare."
       , silentWaits: \time -> "Una decisione che passa solo perché qualcuno tace aspetta " <> time <> " dalla prima firma dopo il silenzio."
       , needsShort: "Si contano i responsabili attivi e quelli che hanno già votato."
+      , counted: "Come si conta"
+      , allStop: "Se tutti i responsabili smettono di firmare"
       , silenceShort: "Dopo questo tempo senza firmare nulla nel gruppo."
       , waitShort: "Prima che una decisione passi senza chi tace."
       , other: "Altro"
@@ -512,6 +566,7 @@ it =
       , groupCopied: "Identificativo del gruppo copiato."
       , called: "Ora tutti nel gruppo vedono questo nome."
       , groupNamed: "Ora tutti nel gruppo lo vedono con questo nome."
+      , groupStarted: "Il gruppo è creato. Ora invita gli altri."
       , savedToFile: "La tua identità è salvata in un file. Aprilo in un altro browser con la password. La password non resta qui: per premere anche Lascia una copia sul server, scrivila di nuovo."
       , copyLeft: "Sul server c'è una copia chiusa. Aprila in un altro browser con quel nome e quella password."
       , copyDeleted: "La copia sul server è cancellata. La tua identità è ancora in questo browser."
@@ -680,7 +735,8 @@ it =
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
       , purchaseName: "Scrivi un nome per l'acquisto."
       , chooseFile: "Scegli prima il file."
-      , threeRules: "Scegli una risposta per ognuna delle tre domande."
+      , chooseFirst: "Scegli prima una delle risposte."
+      , writeDays: "Scrivi quanti giorni: un numero intero, da uno in su."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."
       , differentPasswords: "Le due password sono diverse."
       , groupNotYours: "Questo gruppo esiste già e non ne sei un membro. Premi di nuovo Crea il gruppo per avviarne un altro."
@@ -698,7 +754,6 @@ it =
       , copyWithoutKey: "La chiave è sostituita, ma la copia sul server potrebbe non avere quella nuova: un altro dispositivo l'ha cambiata nel frattempo, o il server non ha risposto. Se ne tieni una lì, lasciala di nuovo."
       , other: \code -> "L'azione è stata rifiutata (" <> code <> "). Rileggi il gruppo, e se succede ancora avvisa chi gestisce il server."
       , groupNeeded: "Scrivi l'identificativo del gruppo."
-      , nothingToKeep: "Non c'è ancora niente da conservare: prima crea un gruppo, o chiedi di entrare in uno."
       , notSynced: \why -> "Non è stato possibile aggiornare l'elenco dei tuoi gruppi sul server: un altro tuo browser potrebbe non vederli tutti. " <> why
       , unanswered: "Ora il server non risponde: quello che vedi potrebbe non essere aggiornato."
       , olderKept: \why -> "Il server ha una tua chiave vecchia in questo gruppo, e non ha accettato quella nuova: sarà mandata di nuovo la prossima volta. " <> why

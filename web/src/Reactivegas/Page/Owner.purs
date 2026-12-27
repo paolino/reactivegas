@@ -119,12 +119,12 @@ tell act about secret done = do
       liftAff (send said.sent) >>= case _ of
         Right answer -> did said.key (Just answer.founders) *> done answer
         Left t
-          -- what the server refused was not done
-          | act /= "takeOver" || Array.elem t.error [ "wrongPin", "noPinTaken" ] -> failed t
+          | act /= "takeOver" -> failed t
           | otherwise -> do
               there <- liftAff ofOwner
               case there of
-                Right server | server.key == Just said.key -> did said.key Nothing *> done { changed: true, founders: [] }
+                -- a PIN still taken was not used
+                Right server | server.key == Just said.key && not server.open -> did said.key Nothing *> done { changed: true, founders: [] }
                 _ -> failed t
   where
   did :: String -> Maybe (Array { identifier :: String, group :: Maybe String }) -> Handler o m

@@ -7,7 +7,7 @@
 async (page, asking, allow, people, T) => {
   const problems = [];
   const open = page.url();
-  const { card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand } =
+  const { card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand, onlyHere, unshut } =
     people(page.context().browser(), new URL(open).origin, T, problems);
   const failed = [];
   const must = async (what, check) => {
@@ -35,23 +35,27 @@ async (page, asking, allow, people, T) => {
   // The yes has not been said
   const early = await visitor("early", asking);
   await early.p.getByRole("button", { name: T.join.button }).click();
+  await onlyHere(early.p);
   await early.p.getByRole("heading", { name: T.letter.title, exact: true }).waitFor();
   await press(early, T.letter.title, T.letter.lookAgain);
   await must("looking again before the yes says nothing", () =>
     early.p.getByRole("status").getByText(T.letter.notYet).waitFor({ timeout: 8000 }));
 
   const anna = await person("anna");
-  await must("a question does not open its explanation", async () => {
-    for (const line of [T.settings.needsShort, T.settings.silenceShort, T.settings.waitShort])
-      await card(anna, T.entrance.startTitle).getByText(line).click({ timeout: 8000 });
-  });
-  for (const [what, text] of [
-    ["majority", T.settings.needsHelp],
-    ["silence", T.settings.silenceHelp],
-    ["wait", T.settings.waitHelp],
-  ])
-    await must("nothing says what the " + what + " setting changes", () => shows(anna, T.entrance.startTitle, text));
-  const link = await create(anna);
+  const explained = async (w, question) => {
+    const [line, text] = {
+      [T.settings.needs]: [T.settings.needsShort, T.settings.needsHelp],
+      [T.settings.silence]: [T.settings.silenceShort, T.settings.silenceHelp],
+      [T.settings.wait]: [T.settings.waitShort, T.settings.waitHelp],
+    }[question];
+    await must("a question does not open its explanation", () => card(w, T.entrance.startTitle)
+      .locator("summary").filter({ hasText: T.settings.counted }).click({ timeout: 8000 }));
+    await must("nothing says what the setting changes: " + question, async () => {
+      await shows(w, T.entrance.startTitle, line);
+      await shows(w, T.entrance.startTitle, text);
+    });
+  };
+  const link = await create(anna, { at: explained });
 
   await must("the founder's identifier is written twice", async () => {
     await shows(anna, T.group.title, T.group.sameIdentifier);
@@ -272,6 +276,7 @@ async (page, asking, allow, people, T) => {
   const ida = await person("ida");
   await ask(ida, link);
   const [saved] = await (async () => {
+    await unshut(ida);
     for (const name of ["identity-password", "identity-again"])
       await card(ida, T.identity.title).locator(`input[name=${name}]`).fill("parola della nonna");
     return Promise.all([ida.p.waitForEvent("download"), press(ida, T.identity.title, T.identity.saveFile)]);
@@ -324,8 +329,7 @@ async (page, asking, allow, people, T) => {
   };
   // Other rules than were asked the first time
   const createOther = async (w) => {
-    await answer(w);
-    await choose(w.p, T.settings.needs, T.settings.everyone);
+    await answer(w, { needs: T.settings.everyone });
     await press(w, T.entrance.startTitle, T.entrance.create);
   };
 
@@ -391,6 +395,7 @@ async (page, asking, allow, people, T) => {
   // Who left it from another phone, before this one ever showed it, is told so
   // once and then starts another
   const ugo = await unheard("ugo");
+  await unshut(ugo);
   for (const name of ["identity-password", "identity-again"])
     await card(ugo, T.identity.title).locator(`input[name=${name}]`).fill("parola dello zio");
   const [taken] = await Promise.all([ugo.p.waitForEvent("download"), press(ugo, T.identity.title, T.identity.saveFile)]);
@@ -418,7 +423,8 @@ async (page, asking, allow, people, T) => {
   await must("who left on another phone cannot start another here", async () => {
     await createOther(ugo);
     await ugo.p.getByRole("alert").getByText(T.problem.groupNotYours).waitFor({ timeout: 4000 });
-    await createOther(ugo);
+    // what was answered is still there: one press creates it
+    await press(ugo, T.entrance.startTitle, T.entrance.create);
     await card(ugo, T.members.title).waitFor({ timeout: 4000 });
   });
 
@@ -436,6 +442,7 @@ async (page, asking, allow, people, T) => {
   // the next one is asked for with a new identifier
   const ivo = await visitor("ivo", asking);
   await ivo.p.getByRole("button", { name: T.join.button }).click();
+  await onlyHere(ivo.p);
   const identifier = card(ivo, T.letter.title).locator("code");
   const used = await identifier.innerText();
   await allow(used);
@@ -467,6 +474,7 @@ async (page, asking, allow, people, T) => {
   // a phone. The permission is used, and the letter asks with another identifier
   const nino = await visitor("nino", asking);
   await nino.p.getByRole("button", { name: T.join.button }).click();
+  await onlyHere(nino.p);
   const letters = card(nino, T.letter.title).locator("code");
   const once = await letters.innerText();
   await allow(once);
@@ -484,6 +492,7 @@ async (page, asking, allow, people, T) => {
   // opened again at the address of another group: the list is brought up to
   // date, and nothing looks at what became of the creation
   await reopen(nino, root + "#group=" + used);
+  await unshut(nino);
   for (const name of ["identity-password", "identity-again"])
     await card(nino, T.identity.title).locator(`input[name=${name}]`).fill("parola del nonno");
   const [ninos] = await Promise.all([nino.p.waitForEvent("download"), press(nino, T.identity.title, T.identity.saveFile)]);
@@ -521,6 +530,7 @@ async (page, asking, allow, people, T) => {
   // with an identifier that has made none
   const lea = await visitor("lea", asking);
   await lea.p.getByRole("button", { name: T.join.button }).click();
+  await onlyHere(lea.p);
   const first = card(lea, T.letter.title).locator("code");
   const spent = await first.innerText();
   await allow(spent);

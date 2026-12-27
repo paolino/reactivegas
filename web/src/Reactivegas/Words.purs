@@ -46,6 +46,8 @@ type Words =
       , openIt :: String
       , link :: String
       , openLink :: String
+      -- where an identity that is not here may be
+      , elsewhere :: String
       }
   -- joining by a link: what the link says is the word of who made it
   , invite ::
@@ -96,6 +98,35 @@ type Words =
       , giveCash :: String -> String
       , lookAround :: String
       }
+  -- the screen of who has just made their identity, before anything of a group
+  , first ::
+      { title :: String
+      , what :: String
+      , how :: String
+      , file :: String
+      , copy :: String
+      , here :: String
+      , locked :: String
+      , fileWhat :: String
+      , copyWhat :: String
+      , risk :: String
+      , goOn :: String
+      }
+  -- starting a group: one question to a screen, then what was answered
+  , start ::
+      { yes :: String
+      , left :: String
+      , begin :: String
+      , next :: String
+      , back :: String
+      , nameAsk :: String
+      , nameWhy :: String
+      , nameExample :: String
+      , chosen :: String
+      , named :: String -> String
+      , noName :: String
+      , later :: String
+      }
   , newAdmin ::
       { became :: String
       , can :: String
@@ -111,12 +142,15 @@ type Words =
       , mayLose :: String
       , lockedHow :: String
       , onlyHere :: String
+      -- the same, on the card's one line when it is shut
+      , onlyHereShort :: String
       , adminWhy :: String
       , choose :: String
       , about :: String
       , password :: String
       , again :: String
       , writeDown :: String
+      , ownPassword :: String
       , suggest :: String
       , saveFile :: String
       , copyName :: String
@@ -198,6 +232,12 @@ type Words =
   , letter ::
       { title :: String
       , explain :: String
+      -- what is to come, said before anything is written
+      , road :: Array String
+      -- the yes is for one identity
+      , keepHere :: String
+      -- before the address of the page, in the email
+      , comeBack :: String
       , name :: String
       , who :: String
       , history :: String
@@ -264,7 +304,15 @@ type Words =
       , usedAlready :: String
       }
   , settings ::
-      { advice :: String
+      { needsWhy :: String
+      , needsExample :: String
+      , needsUnsure :: String
+      , silenceWhy :: String
+      , silenceExample :: String
+      , silenceUnsure :: String
+      , waitWhy :: String
+      , waitExample :: String
+      , waitUnsure :: String
       , needs :: String
       , moreThanHalf :: String
       , twoThirds :: String
@@ -275,6 +323,9 @@ type Words =
       , electionNever :: String
       , electionTime :: String -> String
       , needsShort :: String
+      -- the lines that open what a rule screen does not say outright
+      , counted :: String
+      , allStop :: String
       , silenceShort :: String
       , waitShort :: String
       , other :: String
@@ -544,6 +595,7 @@ type Words =
       , groupCopied :: String
       , called :: String
       , groupNamed :: String
+      , groupStarted :: String
       , savedToFile :: String
       , copyLeft :: String
       , copyDeleted :: String
@@ -717,7 +769,8 @@ type Words =
       { copyName :: String
       , purchaseName :: String
       , chooseFile :: String
-      , threeRules :: String
+      , chooseFirst :: String
+      , writeDays :: String
       , writePassword :: String
       , differentPasswords :: String
       , groupNotYours :: String
@@ -735,7 +788,6 @@ type Words =
       , copyWithoutKey :: String
       , other :: String -> String
       , groupNeeded :: String
-      , nothingToKeep :: String
       , notSynced :: String -> String
       , unanswered :: String
       -- the group, and why

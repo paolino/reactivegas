@@ -73,23 +73,27 @@ async (page, past, cli, people, T) => {
 
   // -- Starting a group with the answers offered -----------------------------
   const anna = await person("anna");
-  await must("something is chosen before anybody chooses", async () => {
-    for (const name of [T.settings.needs, T.settings.silence, T.settings.wait]) await isChosen(anna, start, name, []);
-    await press(anna, start, T.entrance.create);
-    await anna.p.getByRole("alert").getByText(T.problem.threeRules).waitFor(short);
-  });
-  await must("the long explanation does not open from the line under its question", async () => {
-    for (const [line, text] of [
-      [T.settings.needsShort, T.settings.needsHelp],
-      [T.settings.silenceShort, T.settings.silenceHelp],
-      [T.settings.waitShort, T.settings.waitHelp],
-    ]) {
-      check(!(await card(anna, start).getByText(text).isVisible()), "it is open already");
-      await card(anna, start).getByText(line).click(short);
-      await shows(anna, start, text);
-    }
-  });
-  const link = await create(anna);
+  const next = () => press(anna, start, T.start.next);
+  const back = () => press(anna, start, T.start.back);
+  const looked = async (w, name) => {
+    await must("something is chosen before anybody chooses", async () => {
+      await isChosen(w, start, name, []);
+      await press(w, start, T.start.next);
+      await w.p.getByRole("alert").getByText(T.problem.chooseFirst).waitFor(short);
+    });
+    await must("the long explanation does not open from the line under its question", async () => {
+      const [line, text] = {
+        [T.settings.needs]: [T.settings.needsShort, T.settings.needsHelp],
+        [T.settings.silence]: [T.settings.silenceShort, T.settings.silenceHelp],
+        [T.settings.wait]: [T.settings.waitShort, T.settings.waitHelp],
+      }[name];
+      check(!(await card(w, start).getByText(text).isVisible()), "it is open already");
+      await card(w, start).locator("summary").filter({ hasText: T.settings.counted }).click(short);
+      await shows(w, start, line);
+      await shows(w, start, text);
+    });
+  };
+  const link = await create(anna, { at: looked });
   const gid = anna.id;
   await must("the rules in force are not the ones chosen", async () => {
     await isChosen(anna, rules, T.settings.needs, [T.settings.moreThanHalf]);
@@ -100,20 +104,33 @@ async (page, past, cli, people, T) => {
 
   // -- Starting one with other answers ---------------------------------------
   await press(anna, T.group.leaveTitle, T.group.another);
-  await must("the answers of the last group are chosen for the next", async () => {
-    for (const name of [T.settings.needs, T.settings.silence, T.settings.wait]) await isChosen(anna, start, name, []);
-  });
-  await choose(card(anna, start), T.settings.needs, T.settings.everyone);
-  await choose(card(anna, start), T.settings.silence, T.day(7));
-  await choose(card(anna, start), T.settings.wait, T.day(7));
+  await press(anna, start, T.start.begin);
+  await next();
+  for (const [name, answered] of [
+    [T.settings.needs, T.settings.everyone], [T.settings.silence, T.day(7)], [T.settings.wait, T.day(7)],
+  ]) {
+    await must("the answers of the last group are chosen for the next", () => isChosen(anna, start, name, []));
+    await choose(card(anna, start), name, answered);
+    await next();
+  }
   await must("the warning stands where nobody sees it before pressing", () =>
     over(anna, start, T.settings.electionNever, T.entrance.create));
+  await back();
+  await back();
   await choose(card(anna, start), T.settings.silence, T.settings.other);
+  await must("Other with no number of days goes on", async () => {
+    await next();
+    await anna.p.getByRole("alert").getByText(T.problem.writeDays).waitFor(short);
+  });
   await days(anna, start, T.settings.silence).fill("10");
+  await next();
   await choose(card(anna, start), T.settings.wait, T.settings.other);
   await days(anna, start, T.settings.wait).fill("2");
-  await must("the time to approve an election is not said", () =>
-    shows(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23))));
+  await next();
+  await must("the time to approve an election is not said", async () => {
+    await card(anna, start).locator("summary").filter({ hasText: T.settings.allStop }).click(short);
+    await shows(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23)));
+  });
   await must("what comes late moves the button that starts a group", () =>
     under(anna, start, T.settings.electionTime(T.day(7) + T.and + T.hour(23)), T.entrance.create));
   await press(anna, start, T.entrance.create);

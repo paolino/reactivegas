@@ -71,8 +71,9 @@ later, or Firefox 89 or later; an older browser is told so.
 
 Open the server's address in a browser. On the computer that runs
 `reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
-For somebody new the first page has two ways in: **Start a group**, and **I have an invitation**,
-where you can paste the link you were sent. The keyboard's key to go on presses the
+For somebody new the first page has two ways in: **Make my identity**, and **I have an invitation**,
+where you can paste the link you were sent. Somebody who had an identity finds
+**I already have an identity** below. The keyboard's key to go on presses the
 button that belongs to the field you are writing in. Where a field has two ways to
 go, such as cash given or taken back, the key does nothing: press the one you mean.
 If news arrives while a finger or a key is still down on a button, nothing is
@@ -108,34 +109,76 @@ save it: see [your identity in more than one place](#your-identity-in-more-than-
 
 ### Start a group
 
-1. Press **Start a group**. That makes your identity: one secret, kept in that
-   browser (**You** says more of it), and a separate identifier in each group you
-   are in: a long code that stands for you there, until you say what you are called.
-2. Under **Start a new group**, write the name of the group if you have one, which
-   everybody in it will see, and answer the three questions. Nothing is chosen for
-   you, and the line under each question opens what it means.
-   - **Who must agree before a purchase is paid?** **More than half**, **Two
-     thirds** (at least two thirds) or **Everyone**, of the admins who are active
-     or have already voted on it. An admin who goes quiet after voting stays
-     counted.
-   - **When is a quiet admin no longer waited for?** **7 days**, **14 days**,
-     **30 days**, or **Other** and a number of days.
-   - **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
-     **Other** and a number of days.
+First you make your identity and choose how to keep it; only then comes the group.
 
-   If you are not sure: more than half, 14 days and 3 days. You can change them
-   later.
+#### First, your identity
 
-   The page says, under the button, how long the members then have to approve an election (see
-   [When somebody disappears](#when-somebody-disappears)). Press
-   **Create the group**.
-3. Invite the others (see [Bring people in](#bring-people-in)). While you are the
-   only one, **Purchases** starts with **Invite the others**.
+1. Press **Make my identity**. Your identity is one secret, kept in that browser:
+   whoever has it acts as you (**Your identity** says more of it). In each group you
+   are in it has a separate identifier: a long code that stands for you there,
+   until you say what you are called.
+2. Choose how to keep it. Nothing of a group is asked yet.
+   - **In a file**: choose a password and press **Save to a file**.
+   - **On the server**: give the copy a name and a password, and press **Leave a
+     copy on the server**.
+   - **Only here**: press **Go on, keeping it only here**. If the browser loses it,
+     it is gone, and nobody can give it back. You can still save it later, under
+     **Your identity**.
 
-If the server gives groups only on request, you find **Ask for a new group**
-instead: fill in the form, send the email it writes, and after a yes press
-**They said yes: look again**. If you have already talked with whoever runs the server,
-your identifier is under the form: send them that.
+The page remembers that you chose, and does not ask again. If you close it before
+choosing, it comes back to this screen with the same identity.
+
+#### Then, the group
+
+While you are in no group, the page keeps open what you are there for. The rest is
+one line each, which opens when you press it: **Start a group from its file**,
+**Your identity**, which says when it is only in this browser, and, once a request
+is under way, **Ask to join a group**. Before that, asking to join a group and
+asking for a new one are both open.
+
+Where anybody can start a group, the page offers **Start a new group**: go on to
+[one question at a time](#one-question-at-a-time).
+
+Where the server gives groups only on request, you find **Ask for a new group**:
+
+1. You introduce yourselves by email, whoever runs the server answers, and then you
+   come back and choose three rules of the group.
+2. Fill in the form and press **Write the email**, or **Copy the text** and send it
+   yourself. The email says which page to come back to, and ends with your
+   identifier. What you wrote stays in that browser until you are answered. If you
+   have already talked with whoever runs the server, your identifier is under the
+   form: send them that.
+3. The yes is for your identity: come back to that page with it, in the same
+   browser, or open your file or your copy there first. Press **They said yes: look
+   again**. The page says that the yes came, and what is left.
+
+#### One question at a time
+
+Press **Begin**. Each screen asks one thing, says why, gives an example, and has
+**Back**. Under a rule, **How it is counted** opens the exact definition. The
+answers are kept until the group is created.
+
+1. **What is the group called?** Everybody in it will see the name. The one you
+   wrote in the request is there already. You can leave it empty and write it later.
+2. **Who must agree before a purchase is paid?** **More than half**, **Two thirds**
+   (at least two thirds) or **Everyone**, of the admins who are active or have
+   already voted on it. An admin who goes quiet after voting stays counted.
+3. **When is a quiet admin no longer waited for?** **7 days**, **14 days**, **30
+   days**, or **Other** and a number of days.
+4. **How long do they have to come back?** **1 day**, **3 days**, **7 days**, or
+   **Other** and a number of days.
+
+Nothing is chosen for you. If you are not sure: more than half, 14 days and 3 days.
+The admins can change all of this later.
+
+The last screen says in words what you chose. Under the button, **If all the admins
+stop signing** says how long the members then have to approve an election (see
+[When somebody disappears](#when-somebody-disappears)). Where your answers would
+leave no time for one, the page says so without being asked. Press **Create the
+group**.
+
+The page says that the group exists. Now invite the others (see [Bring people in](#bring-people-in)). While you are the
+only one, **Purchases** starts with **Invite the others**.
 
 ### The page of a group
 
@@ -1307,7 +1350,9 @@ somebody likes, without you knowing. A short password is found. Several random w
 are not, and the page can suggest six. Nobody can recover a password you forget.
 
 Elsewhere, open it with **Open a file or the copy on the server**, on the first
-page under **I already have an identity**, or with the commands:
+page under **I already have an identity**, or with the commands. If the identity you
+had is not there, it may be in another browser: messaging and mail apps often open
+pages in a browser of their own.
 
 ```console
 $ reactivegas identity load anna.identity --server https://gas.example.org
