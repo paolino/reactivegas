@@ -1644,7 +1644,8 @@
         "supply-starts-with-a-request",
         "supply-starts-with-two-ballots"
       ],
-      "reason": "unconstrained: under none of its 7 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 7 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "The start of the induction: with no purchase and no order every clause speaks of the rows of an empty list, so it holds whatever the definitions it reads compute. What `Matched` demands is stated where a signed event is taken, by `order_is_its_pledge`, whose order and pledge mutants are killed in the theorems its proof uses."
     },
     {
       "theorem": "Reactivegas.Buying.matched_fold",
@@ -14324,7 +14325,8 @@
         "buying-rows-forget-the-waiting",
         "sumPledges-drops-head"
       ],
-      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Reflexivity: a list of purchases is carried over into itself. Each purchase is compared with the same purchase, so an edit of `rowsOf` or `sumPledges` moves both sides together. What an event does change is stated by `carried_money`, whose mutants are killed."
     },
     {
       "theorem": "Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws",
@@ -14627,7 +14629,8 @@
         "voteApply-skips-minting",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 184 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 184 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Reads the order case of `fold`: when it succeeds, its result is the result of `order`. `order` stands on both sides as an opaque term, so an edit of its body moves both together. What `order` does is stated by `order_spec`, whose mutant is killed."
     },
     {
       "theorem": "Reactivegas.Buying.order_spec@Reactivegas.OrderLaws",
@@ -14732,7 +14735,8 @@
       "attempted": [
         "sumPledges-drops-head"
       ],
-      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "The sum of the pledges splits between one member's and the others'. It holds of any sum over the rows, so dropping the head of `sumPledges` drops it on both sides. The value of `sumPledges` is stated by the escrow laws, which that mutant kills."
     },
     {
       "theorem": "Reactivegas.Buying.sum_either@Reactivegas.OrderLaws",
