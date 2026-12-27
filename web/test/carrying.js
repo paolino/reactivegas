@@ -98,7 +98,9 @@ async (page, T) => {
   await said(computer, T.done.copyLeft);
   await quiet(computer, "with a copy on the server");
   check((await card(computer, mine).locator("input[name=identity-password]").inputValue()) === "", "the password stays in the page");
-  check(!(await computer.evaluate(() => JSON.stringify(localStorage))).includes(words.split(" ")[0]), "the password is kept");
+  // two of its words together: one alone, as "group", can be there by chance
+  const kept = await computer.evaluate(() => JSON.stringify(localStorage));
+  check(!kept.includes(words.split(" ").slice(0, 2).join(" ")), "the password is kept");
 
   // the phone
   const phone = await visit(group);
