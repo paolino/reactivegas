@@ -995,7 +995,7 @@ versione precedente dice solo su quale server stava il gruppo: non c'è niente d
 confrontare, e il resto lo legge lo stesso.
 
 La domanda riguarda l'arrivo. Viene fatta anche se nel frattempo un voto ha
-spostato ancora il gruppo, e non a chi è stato aggiunto dopo. Sul server che il
+spostato ancora il gruppo, e non a chi è stato aggiunto solo dopo. Sul server che il
 gruppo ha lasciato con un voto non si chiede nulla: lì non c'è niente con cui
 continuare.
 

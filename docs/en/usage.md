@@ -967,7 +967,7 @@ says only which server the group was on: there is nothing to compare, and she
 reads the rest all the same.
 
 The question is about the arrival. It is asked even if a vote has since moved the
-group on, and not of somebody who was let in after it. On the server the group has
+group on, and not of somebody who was first let in after it. On the server the group has
 left by a vote nothing is asked: there is nothing to go on with there.
 
 A yes given while the group still waits is only about what is missing, from the

@@ -20,6 +20,7 @@ module Reactivegas.Memory (
     keepShown,
     shownBefore,
     seenOn,
+    placeSeen,
     sayYes,
     goOnWith,
     dropMissing,
@@ -125,6 +126,23 @@ remembered folder group = seen <$> readKept folder group
 -- | By server, the actions that were seen on it.
 seenOn :: FilePath -> Text -> IO (Map Text (Set Text))
 seenOn folder group = on <$> readKept folder group
+
+{- | What is remembered with no server was seen where the person had the
+group: the server recorded for them, or else the one given. A folder of an
+earlier release records neither with what it saw.
+-}
+placeSeen :: FilePath -> Text -> Text -> IO ()
+placeSeen folder group server = change folder group $ \kept ->
+    let had = fromMaybe server (knownAt (known kept))
+        placed = Set.unions (Map.elems (on kept))
+        bare = Set.fromList [d | (d, _) <- seen kept, d `Set.notMember` placed]
+     in if Set.null bare
+            then kept
+            else
+                kept
+                    { on = Map.insertWith Set.union had bare (on kept)
+                    , known = (known kept){knownAt = Just had}
+                    }
 
 -- | The last thing the server signed that was true of the group.
 signedBefore :: FilePath -> Text -> IO (Maybe Said)

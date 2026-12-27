@@ -946,7 +946,10 @@ settle folder server (Kept theirSecrets theirGroups theirNames theirHad) = do
         pure ()
     -- What the person had seen comes with them, before anything is read: an
     -- older file says only where the group was
-    for_ theirGroups $ \g ->
+    here <- known folder
+    for_ theirGroups $ \g -> do
+        for_ (listToMaybe [Locked.server (held m) | m <- mine here, group (held m) == group g, identity (held m) == identity g]) $
+            Memory.placeSeen folder (group g)
         case Map.lookup (group g) theirHad >>= hadOf of
             Just (Had from' lastSeen admins) -> Memory.broughtHad folder (group g) from' lastSeen admins
             Nothing -> do
@@ -1082,6 +1085,7 @@ see :: Actor -> IO Seen
 see a =
     look a >>= \case
         Left (Refused name@"notAMember" _) -> do
+            placeRemembered a
             before <- readBefore (seenIn a) (Locked.server (held (me a))) (group (held (me a)))
             stop ("Refused: " <> notIn <> " (" <> name <> ")" <> before)
         answered -> do
@@ -1110,6 +1114,7 @@ look a =
   where
     g = group (held (me a))
     once = do
+        placeRemembered a
         before <- Memory.remembered (seenIn a) g
         saidBefore <- Memory.signedBefore (seenIn a) g
         known' <- Memory.knownOf (seenIn a) g
@@ -1149,6 +1154,16 @@ look a =
             Memory.keepKnown (seenIn a) g $
                 Memory.Known (Just (Group.admins (Group.groupRoster latest))) (Memory.agreedTo known') (Just url)
         pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, waits, recorded, within, lost, lostThere = hadThere wheres url before actions, shownBy = url, brokenWord, word, question = asked}
+
+{- | Where what is remembered has no server recorded, it is the one this
+identity is kept for, before a command that names another replaces it.
+-}
+placeRemembered :: Actor -> IO ()
+placeRemembered a = do
+    h <- known (seenIn a)
+    let g = group (held (me a))
+    for_ (listToMaybe [Locked.server (held m) | m <- mine h, group (held m) == g, identity (held m) == identity (held (me a))]) $
+        Memory.placeSeen (seenIn a) g
 
 -- | What there is of what a person had seen of a group, against what is shown.
 recordOf :: Reading.Actions -> Memory.Known -> Reading.Actions -> Reading.Before

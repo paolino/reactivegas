@@ -12,7 +12,8 @@ module Main (main) where
 import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, bracketOnError, finally, try)
 import Control.Monad (replicateM, replicateM_, void, when)
-import Data.Aeson (Key, Value (..), decode, decodeFileStrict, encodeFile, object, toJSON, withObject, (.!=), (.:), (.:?), (.=))
+import Data.Aeson (Key, Value (..), decode, decodeFileStrict, encode, encodeFile, object, toJSON, withObject, (.!=), (.:), (.:?), (.=))
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (parseEither, parseMaybe)
 import Data.ByteString qualified as BS
@@ -42,7 +43,7 @@ import Reactivegas.Identity (Purpose (..), newSecret, readSecret, secretFromByte
 import Reactivegas.Locked qualified as Locked
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
-import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, setModificationTime)
+import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, makeAbsolute, setModificationTime)
 import System.Environment (getEnvironment)
 import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
@@ -2898,6 +2899,36 @@ arrivals = describe "a group its admins brought to another server" $ do
             done (typed w "phone" "a b c" (["identity", "load", early] <> serverOf other)) "Your identity is here."
             says w "phone" ["group", "present"] "taking part"
 
+    it "does not say a new server lost what a folder of the release before had seen elsewhere" $
+        withServer $ \w -> withServer $ \other -> do
+            -- the server they had the group on is gone: nobody listens there
+            lost <- freePort
+            let dead = "http://127.0.0.1:" <> show lost
+            for_ ["anna", "bruno", "carla"] $ \who -> releasedFolder w who dead
+            file <- releasedCopy
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            -- anna had seen one action more than the file holds
+            let elsewhere (_, _, err) = do
+                    err `shouldSatisfy` (("What is on " <> address other <> " does not have everything you had seen") `isInfixOf`)
+                    err `shouldNotSatisfy` ("no longer has" `isInfixOf`)
+            command w "anna" (there other ["group", "come"]) >>= elsewhere
+            says w "anna" (there other ["group", "follow", "--anyway"]) "0 of its 3 admins have said so"
+            _ <- signedThere w other "bruno"
+            _ <- signedThere w other "carla"
+            command w "anna" ["group", "show"] >>= elsewhere
+
+    it "still says a server lost actions to a folder of the release before that saw them there" $
+        withSystemTempDirectory "reactivegas" $ \folder -> do
+            port <- freePort
+            let url = "http://127.0.0.1:" <> show port
+            file <- releasedCopy
+            serving port folder $ \w -> do
+                -- the server restored from the older file
+                _ <- readProcess "reactivegas" ["recover", file, "--data", folder </> "group.db", "--server", url] ""
+                releasedFolder w "anna" url
+                (_, _, err) <- command w "anna" ["group", "show"]
+                err `shouldSatisfy` ("The server no longer has actions you have seen" `isInfixOf`)
+
     it "asks also where a vote has moved the group since it arrived" $
         withServer $ \w -> withServer $ \other -> withServer $ \further -> do
             file <- broughtFrom w
@@ -2928,6 +2959,22 @@ arrivals = describe "a group its admins brought to another server" $ do
         let file = folderOf w </> "group.copy"
         _ <- output w "dora" ["group", "download", file]
         pure file
+    -- the file of the group that the release before made
+    releasedCopy = makeAbsolute "test/released/group.json"
+    -- the folder of one of its members as that release left it, for a group on
+    -- this server
+    releasedFolder w who server = do
+        Just (Object made) <- decodeFileStrict "test/released/made.json"
+        Just (String at) <- pure (KeyMap.lookup "at" made)
+        Just (String group) <- pure (KeyMap.lookup "group" made)
+        Just (Object homes) <- pure (KeyMap.lookup "homes" made)
+        Just (Object home) <- pure (KeyMap.lookup (Key.fromString who) homes)
+        let folder = folderOf w </> who
+            written name = T.writeFile name . T.replace at (T.pack server) . T.decodeUtf8 . LB.toStrict . encode
+        createDirectoryIfMissing True (folder </> "seen")
+        for_ (KeyMap.lookup "identity" home) $ written (folder </> "identity.json")
+        for_ (KeyMap.lookup "seen" home) $ \seen ->
+            when (seen /= Null) $ written (folder </> "seen" </> T.unpack group <> ".json") seen
     -- what a terminal remembers of the group, changed
     rewritten w who change = do
         let seen = folderOf w </> who </> "seen"
