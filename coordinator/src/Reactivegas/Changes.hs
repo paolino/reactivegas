@@ -112,7 +112,7 @@ changesOf reader now steps = since end Nothing now noted
         -- whoever has just come in is told of nothing older
         | reader `notElem` members' old
         , reader `elem` members' new =
-            sofar{stopped = [], chosen = [], rulesChanged = False}
+            sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
         | otherwise =
             sofar
                 { stopped = stopped sofar <> ended old by new
