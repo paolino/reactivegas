@@ -1,3 +1,4 @@
+{-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE NamedFieldPuns #-}
 
 {- |
@@ -36,6 +37,7 @@ import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe)
 import Data.Ord (Down (..))
+import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -879,9 +881,13 @@ kept Home{secrets, mine, names, homeIn} = do
     seenOf <- forM (nub (map (group . held) mine)) $ \g -> do
         seen <- Memory.remembered homeIn g
         known' <- Memory.knownOf homeIn g
+        wheres <- Memory.seenOn homeIn g
         pure $ case (Memory.knownAt known', Memory.knownAdmins known', sortOn (Down . snd) (reverse seen)) of
             (Just server, Just admins, (digest, signed') : _) ->
-                Just (g, object ["server" .= server, "head" .= digest, "time" .= signed', "admins" .= admins])
+                -- with the last action goes a server it was seen on
+                let at = serversOf wheres digest
+                    from' = fromMaybe server (guard (server `notElem` at) *> listToMaybe at)
+                 in Just (g, object ["server" .= from', "head" .= digest, "time" .= signed', "admins" .= admins])
             _ -> Nothing
     pure (Kept secrets (map held mine) names (Map.fromList (catMaybes seenOf)))
 
@@ -1055,29 +1061,37 @@ data Seen = Seen
     -- ^ Whether an event, by its digest, is in the histories replayed
     , within :: Reading.Seen
     , lost :: Maybe Missing
-    -- ^ What had been seen here and is not there any more
+    -- ^ What had been seen and is not there, unless they said yes to that
+    , lostThere :: Bool
+    -- ^ Whether this server has lost it: it was seen on it
+    , shownBy :: Text
+    -- ^ The server that shows this
     , brokenWord :: Maybe Broken
     -- ^ What the server had signed of it, when it is not so any more
     , word :: Worth
     -- ^ What the signature of the server is worth
-    , unagreed :: Maybe Reading.Arrival
-    -- ^ An arrival by its admins' signatures the person has not said yes to
+    , question :: Maybe Reading.Question
+    -- ^ What there is to ask before anything here is taken as theirs
     }
+
+-- | An arrival by its admins' signatures the person has not said yes to.
+unagreed :: Seen -> Maybe Reading.Arrival
+unagreed = question >=> Reading.askedArrival
 
 see :: Actor -> IO Seen
 see a =
     look a >>= \case
         Left (Refused name@"notAMember" _) -> do
-            before <- readBefore (seenIn a) (group (held (me a)))
+            before <- readBefore (seenIn a) (Locked.server (held (me a))) (group (held (me a)))
             stop ("Refused: " <> notIn <> " (" <> name <> ")" <> before)
         answered -> do
             seen <- believed (pure answered)
             for_ (lost seen) $ \gone -> do
                 said <- readIORef (warned a)
                 unless said $ do
-                    missingWords gone >>= T.hPutStrLn stderr
+                    missingWords seen gone >>= T.hPutStrLn stderr
                     for_ (brokenWord seen) (keepProof (seenIn a) (gid seen))
-                    Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
+                    Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen)) (Reading.yesTo <$> question seen)
                     writeIORef (warned a) True
             pure seen
 
@@ -1106,9 +1120,18 @@ look a =
         for_ answered $ \(_, _, _, _, _, within) -> Memory.keepChecks (seenIn a) g (Reading.checksOf within)
         traverse (judged before saidBefore known') answered
     judged before saidBefore known' (kels, headDigest, moved, waits, said, within@Reading.Seen{Reading.latest, Reading.money, Reading.time}) = do
+        wheres <- Memory.seenOn (seenIn a) g
         let actions = actionsOf within
+            url = Locked.server (held (me a))
             -- A server the group left has rightly less than the new one
-            lost = guard (isNothing moved) *> missingFrom before actions
+            gone = guard (isNothing moved) *> missingFrom before actions
+            asked =
+                Reading.questionOn
+                    (identity (held (me a)))
+                    (recordOf before known' actions)
+                    (Reading.Held (isJust waits) (isJust moved))
+                    within
+            lost = asked *> gone
             recorded digest = any (holdsEvent digest) kels
             word = worth (Group.acceptedKey latest) g actions said
             brokenWord = lost *> broken g saidBefore said actions
@@ -1116,27 +1139,40 @@ look a =
                 Agreed it -> Just it
                 _ -> Nothing
         -- Who reads the group for the first time has nothing to compare
-        let arrival = Reading.cameBySignatures (identity (held (me a))) (Set.fromList (map fst before)) within
-            unagreed = arrival >>= \it -> it <$ guard (askedAbout before known' it)
-            -- What a server shows is the person's own only when there is
-            -- nothing to ask them about it
-            own = isNothing moved && isNothing lost && isNothing waits && isNothing unagreed
+        -- What a server shows is the person's own only when there is nothing
+        -- to ask them about it
+        let own = isNothing moved && isNothing asked && isNothing waits
         when own $ do
-            Memory.keepSeen (seenIn a) g actions toKeep
+            -- what they said yes to going without is no longer theirs
+            when (isJust gone) $ Memory.dropMissing (seenIn a) g actions
+            Memory.keepSeen (seenIn a) g url actions toKeep
             Memory.keepKnown (seenIn a) g $
-                Memory.Known
-                    (Just (Group.admins (Group.groupRoster latest)))
-                    ((Reading.arrivalDigest <$> arrival) <|> Memory.agreedTo known')
-                    (Just (Locked.server (held (me a))))
-        pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, waits, recorded, within, lost, brokenWord, word, unagreed}
+                Memory.Known (Just (Group.admins (Group.groupRoster latest))) (Memory.agreedTo known') (Just url)
+        pure Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, waits, recorded, within, lost, lostThere = hadThere wheres url before actions, shownBy = url, brokenWord, word, question = asked}
 
-{- | Whether an arrival is to be asked about: the person has seen the group
-before, by whatever record there is of it, and has not said yes to this one.
+-- | What there is of what a person had seen of a group, against what is shown.
+recordOf :: Reading.Actions -> Memory.Known -> Reading.Actions -> Reading.Before
+recordOf before knew now' =
+    Reading.Before
+        (Set.fromList (map fst before))
+        (listToMaybe [d | (d, _) <- sortOn (Down . snd) before, d `Set.notMember` there])
+        (not (null before) || isJust (Memory.knownAt knew))
+        (Memory.agreedTo knew)
+  where
+    there = Set.fromList (map fst now')
+
+-- | The servers an action was seen on, as far as that is known.
+serversOf :: Map Text (Set Text) -> Text -> [Text]
+serversOf wheres digest = Map.keys (Map.filter (Set.member digest) wheres)
+
+{- | Whether a server has lost some of what was seen: one of the actions it
+has not was seen on it, or nothing says where that one was seen.
 -}
-askedAbout :: Reading.Actions -> Memory.Known -> Reading.Arrival -> Bool
-askedAbout before knew it =
-    (not (null before) || isJust (Memory.knownAt knew))
-        && Memory.agreedTo knew /= Just (Reading.arrivalDigest it)
+hadThere :: Map Text (Set Text) -> Text -> Reading.Actions -> Reading.Actions -> Bool
+hadThere wheres url before now' = any here [d | (d, _) <- before, d `Set.notMember` there]
+  where
+    there = Set.fromList (map fst now')
+    here d = let at = serversOf wheres d in null at || url `elem` at
 
 {- | What the server had signed of the group, and what it shows instead, in a
 file for whoever wants to check it.
@@ -1173,14 +1209,26 @@ wordOfServer seen
                     <> ". It is so when a group was started again from a copy. Ask whoever runs the server whether the key is theirs: then an admin proposes to accept it, with reactivegas group accept-server"
         _ -> Just "This server does not sign what it says of the group, or what it signs is not so: if it loses something you cannot prove it. Tell whoever runs it."
 
--- | What is said of actions that are missing.
-missingWords :: Missing -> IO Text
-missingWords gone = do
+{- | What is said of actions that are missing. Only the server where they
+were seen is said to have lost them.
+-}
+missingWords :: Seen -> Missing -> IO Text
+missingWords seen gone = do
     how <- howMany gone
     pure $
-        "The server no longer has actions you have seen: "
-            <> how
-            <> ". Whoever runs the server, or another member, may have them. If the group has moved, open it at its new address. Nothing is signed until you go on with what the server has now: reactivegas group go-on"
+        if lostThere seen
+            then
+                "The server no longer has actions you have seen: "
+                    <> how
+                    <> ". Whoever runs the server, or another member, may have them. If the group has moved, open it at its new address. Nothing is signed until you go on with what the server has now: reactivegas group go-on"
+            else
+                "What is on "
+                    <> shownBy seen
+                    <> " does not have everything you had seen: "
+                    <> how
+                    <> ". Nothing is signed until you go on with what is there: reactivegas group follow --server "
+                    <> shownBy seen
+                    <> " --anyway"
 
 howMany :: Missing -> IO Text
 howMany Missing{missingSince, missingCount} = do
@@ -1197,14 +1245,22 @@ unwarned a = a <$ writeIORef (warned a) True
 {- | Said to who is not let in and had read the group: either they were
 removed, or the server lost what let them in. Which, nobody here can tell.
 -}
-readBefore :: FilePath -> Text -> IO Text
-readBefore folder g =
+readBefore :: FilePath -> Text -> Text -> IO Text
+readBefore folder url g =
     Memory.remembered folder g >>= \case
         [] -> pure ""
         before -> do
             let newest = maximum (map snd before)
             day <- daysOf [newest]
-            pure (" You have read this group before, up to " <> day newest <> ": if nobody removed you, the server has lost actions you had seen. Whoever runs the server, or another member, may have them.")
+            wheres <- Memory.seenOn folder g
+            pure $
+                " You have read this group before, up to "
+                    <> day newest
+                    <> ": if nobody removed you, "
+                    <> ( if hadThere wheres url before []
+                            then "the server has lost actions you had seen. Whoever runs the server, or another member, may have them."
+                            else "what is on " <> url <> " does not have everything you had seen."
+                       )
 
 -- | Who reads: the identity, with every key it has had.
 reader :: Actor -> Reader
@@ -1267,7 +1323,7 @@ confirmed a digest answer = do
             | Just word' <- broken (gid seen) (Just said) (saidNow (word seen)) (actionsOf (within seen))
             , Just (Last _ _ missingOne moment) <- Said.holds said -> do
                 -- from now on it is missing, as if it had been seen
-                Memory.keepSeen (seenIn a) (gid seen) (actionsOf (within seen) <> [(missingOne, moment)]) (Just said)
+                Memory.keepSeen (seenIn a) (gid seen) (shownBy seen) (actionsOf (within seen) <> [(missingOne, moment)]) (Just said)
                 keepProof (seenIn a) (gid seen) word'
                 stop "The server signed that it recorded this, and shows the group without it."
         (Right _, _) -> stop absent
@@ -1472,16 +1528,19 @@ inGroup folder h = \case
         case (lost seen, shown) of
             (Nothing, _) -> T.putStrLn "Nothing you had seen is missing."
             -- What was on show when it was said, not what has come since
-            (Just _, Just actions) -> do
-                -- where the group waits, or is not yet theirs, it only forgets
-                if isJust (waits seen) || isJust (unagreed seen)
-                    then Memory.dropMissing (seenIn a) (gid seen) actions
-                    else Memory.goOnWith (seenIn a) (gid seen) actions
+            (Just _, Just (actions, asked)) -> do
+                if
+                    -- where the group waits the yes is for what was shown, and
+                    -- what it shows once open is held against that
+                    | isJust (waits seen) -> for_ asked (Memory.sayYes (seenIn a) (gid seen))
+                    -- where it is not yet theirs, it only forgets
+                    | isJust (unagreed seen) -> Memory.dropMissing (seenIn a) (gid seen) actions
+                    | otherwise -> Memory.goOnWith (seenIn a) (gid seen) (shownBy seen) actions
                 T.putStrLn "You go on with what the server has now. What is missing is not part of the group: if it is still wanted, sign it again."
             (Just gone, Nothing) -> do
-                missingWords gone >>= T.hPutStrLn stderr
+                missingWords seen gone >>= T.hPutStrLn stderr
                 for_ (brokenWord seen) (keepProof (seenIn a) (gid seen))
-                Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen))
+                Memory.keepShown (seenIn a) (gid seen) (actionsOf (within seen)) (Reading.yesTo <$> question seen)
                 stop "Look at the group with reactivegas group show, then run group go-on again."
     NameGroup name -> do
         notAnIdentifier name
@@ -1831,10 +1890,17 @@ follow folder h to file anyway yes = do
     -- Nothing here is replaced by a group that lacks what was seen, unless
     -- the person says so
     let gone = missingFrom before (actionsOf (within seen))
+        -- A server left that still serves is not the one followed to
+        asked =
+            Reading.questionOn
+                (identity (held m))
+                (recordOf before knew (actionsOf (within seen)))
+                (Reading.Held (isJust (waits seen)) False)
+                (within seen)
         with = heard seen h
         admins = T.intercalate ", " . map (called with) . Group.admins . Group.groupRoster
     stored <- keptCopy folder gid
-    unless anyway $ for_ gone $ \lacking -> do
+    unless (anyway || isNothing asked) $ for_ gone $ \lacking -> do
         how <- howMany lacking
         stop $
             "What is on "
@@ -1853,12 +1919,13 @@ follow folder h to file anyway yes = do
     let leftServes = either (const False) (isNothing . moved) here
     case waits seen of
         Just there -> do
+            -- a yes is for what was brought there
+            for_ asked (Memory.sayYes folder gid . Reading.yesTo)
             unless leftServes $ do
                 -- The group moved: every identity kept for it goes there
                 _ <- keep folder $ \k -> (foldl (flip (remember . movedMine url)) k (heldInUse h)){address = url}
-                unless (null before) $ Memory.keepFrom folder gid inUse
                 -- What is read where the group waits is not yet theirs
-                Memory.dropMissing folder gid (actionsOf (within seen))
+                unless (null before) $ Memory.keepFrom folder gid inUse
             waitingLines (called with) seen there (if leftServes then "reactivegas group come --server " <> url else "reactivegas group come")
                 >>= mapM_ T.putStrLn
         Nothing -> do
@@ -1868,9 +1935,8 @@ follow folder h to file anyway yes = do
                 stop (missing <> " To go on with it all the same, leave --copy out.")
             -- A group that its admins brought here by themselves is asked
             -- about once: nobody where it was voted for it
-            let arrival = Reading.cameBySignatures (identity (held m)) (Set.fromList (map fst before)) (within seen)
-            for_ arrival $ \came ->
-                when (askedAbout before knew came) $ do
+            for_ asked $ \q ->
+                for_ (Reading.askedArrival q) $ \came -> do
                     moment <- momentOf (Reading.arrivedAt came)
                     let there = Group.admins (Group.groupRoster (latest seen))
                         gone' = filter (`notElem` there) (fromMaybe [] (Memory.knownAdmins knew))
@@ -1891,7 +1957,7 @@ follow folder h to file anyway yes = do
                     T.putStrLn ("Its admins: " <> named there <> ".")
                     unless (null gone') $ T.putStrLn ("Admins you knew who are not among them: " <> named gone' <> ".")
                     sureOf yes "You did not go on. Nothing here was changed." "Go on with this group there?"
-                    Memory.keepKnown folder gid (Memory.Known (Just there) (Just (Reading.arrivalDigest came)) (Just url))
+                    Memory.keepKnown folder gid (Memory.Known (Just there) (Just (Reading.yesTo q)) (Just url))
             -- The group moved: every identity kept for it goes there
             _ <- keep folder $ \k -> (foldl (flip (remember . movedMine url)) k (heldInUse h)){address = url}
             _ <- synced folder url
@@ -1900,7 +1966,7 @@ follow folder h to file anyway yes = do
             for_ gone $ \lacking -> do
                 how <- howMany lacking
                 T.putStrLn ("Actions you have seen are not there: " <> how <> ". Whoever ran the server you left, or another member, may have them. What is missing is not part of the group: if it is still wanted, sign it again.")
-            Memory.goOnWith folder gid (actionsOf (within seen))
+            Memory.goOnWith folder gid url (actionsOf (within seen))
             T.putStrLn ("You go on with this group on " <> url <> ".")
             unless (url == inUse) $
                 T.putStrLn "A copy of your identity left on the old server does not follow: leave a new one with reactivegas identity upload."
@@ -2108,7 +2174,8 @@ listGroups folder h0 = do
                 Right a ->
                     look a >>= \case
                         Right Seen{lost = Nothing} -> pure (0, "you are a member")
-                        Right _ -> pure (0, "you are a member; you had seen actions it no longer has: reactivegas group show")
+                        Right Seen{lostThere = True} -> pure (0, "you are a member; you had seen actions it no longer has: reactivegas group show")
+                        Right _ -> pure (0, "you are a member; it does not have everything you had seen: reactivegas group show")
                         Left (Refused "notAMember" _)
                             | founding m -> pure (3, "not created yet, or you are no longer in it: run group create again")
                             | otherwise -> pure (3, "you are not a member")

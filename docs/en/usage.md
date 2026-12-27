@@ -967,9 +967,14 @@ says only which server the group was on: there is nothing to compare, and she
 reads the rest all the same.
 
 The question is about the arrival. It is asked even if a vote has since moved the
-group on. A yes given while the group still waits is only about what is missing
-from the copy brought there: once the group is open, she is asked about the
-arrival.
+group on, and not of somebody who was let in after it. On the server the group has
+left by a vote nothing is asked: there is nothing to go on with there.
+
+A yes given while the group still waits is only about what is missing, from the
+copy brought there. Once the group is open, she is asked about the arrival. If it
+opened there by a vote instead, from another copy than the one she was shown, she
+is asked again about what is missing. An admin who has signed there for the group
+to come is not.
 
 ```console
 $ reactivegas group follow --server https://new.example.org
@@ -1023,6 +1028,11 @@ signed since. Your browser, and the command line in its folder, remember the
 actions they have read of each group. When the server no longer has one of them,
 they say so before anything is signed: from which day, and how many. Whoever runs
 the server, or another member, may have them.
+
+Only the server where you saw them is said to have lost them. Another one, for
+example after you open a file saved at a new address, is said not to have
+everything you had seen: the page asks before going on, and the command line goes on
+there with `reactivegas group follow --server ADDRESS --anyway`.
 
 Nothing is signed until you go on with what the server has now:
 

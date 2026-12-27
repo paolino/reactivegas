@@ -34,8 +34,13 @@ module Reactivegas.Reading (
     signedUpTo,
     saidToCome,
     carriedUpTo,
+
+    -- * What there is to ask somebody
     Arrival (..),
-    cameBySignatures,
+    Before (..),
+    Held (..),
+    Question (..),
+    questionOn,
 
     -- * What a member has seen
     Actions,
@@ -63,7 +68,7 @@ import Data.Foldable (toList)
 import Data.List (groupBy, sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust, isNothing, listToMaybe)
+import Data.Maybe (fromMaybe, isJust, isNothing, listToMaybe)
 import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -223,6 +228,7 @@ data Arrival = Arrival
 {- | The last time the group came somewhere by its admins' own signatures,
 after the last action the person had seen, and without their own: the
 server it was on then recorded no vote. A vote taken since does not hide it.
+Who was let in after it is not asked: the group was there already.
 
 While a server waits it takes of the group only these signatures, so those
 of one arrival are next to each other. The group did arrive if something
@@ -232,15 +238,80 @@ cameBySignatures :: Text -> Set Text -> Seen -> Maybe Arrival
 cameBySignatures who seen Seen{chain, latest = g} =
     listToMaybe
         [ Arrival (moveTime (moveOf completing)) to (actionDigest completing)
-        | (later, run@(completing : _)) <- zip (Nothing : map Just runs) runs
+        | (later, run@(completing : _), older) <- zip3 (Nothing : map Just runs) runs olders
         , Just (to, k) <- [comesTo completing]
         , maybe (place g == Just to && acceptedKey g == k) (any (isNothing . comesTo)) later
         , who `notElem` map signer run
+        , any letIn older
         ]
   where
-    -- newest first
-    runs = groupBy together (takeWhile ((`Set.notMember` seen) . actionDigest) (reverse (chainActions chain)))
+    newestFirst = reverse (chainActions chain)
+    runs = groupBy together (takeWhile ((`Set.notMember` seen) . actionDigest) newestFirst)
+    -- what was signed before each run
+    olders = drop 1 (scanl (flip (drop . length)) newestFirst runs)
     together a b = isJust (comesTo a) && comesTo a == comesTo b
+    letIn a = case payload a of
+        Genesis{} -> signer a == who
+        Add x -> x == who
+        _ -> False
+
+{- | What somebody had seen of a group, by whatever record there is of it,
+and the question they said yes to last.
+-}
+data Before = Before
+    { hadSeen :: Set Text
+    -- ^ Actions, by digest
+    , notHere :: Maybe Text
+    -- ^ The last of them that is not in the group as it is shown
+    , knewIt :: Bool
+    -- ^ Whether anything says they had seen the group, if only where it was
+    , saidYes :: Maybe Text
+    }
+
+-- | How the server that shows the group has it.
+data Held = Held
+    { waitsThere :: Bool
+    , leftThere :: Bool
+    -- ^ The admins moved the group from it
+    }
+
+-- | Something to ask before what is shown takes the place of anything.
+data Question = Question
+    { yesTo :: Text
+    -- ^ What a yes is kept as: it holds for what was shown, and no other
+    , askedLacking :: Bool
+    , askedArrival :: Maybe Arrival
+    }
+
+{- | The one rule, for every program that shows a group.
+
+Nothing is asked on a server the group has left: there is nothing to go on
+with there. While a server waits, only what is missing is asked about, and
+the yes is for what was brought there. Once it is open, an arrival by the
+admins' signatures is asked about on its own, and the yes holds for that
+arrival. With no arrival to ask about, what is missing is asked about again
+if something else is shown than was; who signed there for the group to come
+has said what there is to say of it.
+-}
+questionOn :: Text -> Before -> Held -> Seen -> Maybe Question
+questionOn who Before{hadSeen, notHere, knewIt, saidYes} Held{waitsThere, leftThere} seen@Seen{chain, latest = g}
+    | leftThere = Nothing
+    | waitsThere = lacking
+    | knewIt
+    , Just came <- cameBySignatures who hadSeen seen =
+        unsaid (Question ("arrived " <> arrivalDigest came) (isJust notHere) (Just came))
+    | signed
+    , Just gone <- notHere
+    , Just yes <- saidYes
+    , ("lacks " <> gone <> " ") `T.isPrefixOf` yes =
+        Nothing
+    | otherwise = lacking
+  where
+    unsaid q = q <$ guard (saidYes /= Just (yesTo q))
+    lacking =
+        notHere >>= \gone ->
+            unsaid (Question ("lacks " <> gone <> " " <> fromMaybe "" (carriedUpTo seen)) True Nothing)
+    signed = any (\a -> signer a == who && fmap fst (comesTo a) == place g) (chainActions chain)
 
 {- | The admins of a group that waits at an address who have said that it
 goes on there.

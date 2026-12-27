@@ -14,6 +14,7 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "see", "group": .., "head": .., "histories": {<id>: [<event>]}, "now": n,
 >  "identity": .., "secrets": [..], "tag": .., "movedTo": <address> | null,
 >  "waits": <address> | null, "had": <digest> | null,
+>  "remembered": [[<digest>, n]], "knew": <bool>, "agreed": <key> | null,
 >  "said": <what the server signs> | null, "saidBefore": <the same> | null}
 > {"ask": "place", "written": .., "key": <key> | null}
 > {"ask": "offered", "text": ..}
@@ -41,10 +42,13 @@ address; a server that says anything else is not believed. Where the server
 waits for the admins to say that the group comes to it, @waiting@ has where
 that is, how old what it holds is, which admins have said so and how many
 more must, and as @carried@ the newest action of what was brought there.
-@arrival@ is the last time the group came somewhere by the admins' own
-signatures, after what was @remembered@ and @had@, without the person's: when,
-where to, and the digest of the signature that completed it. @lacks@ says that the action
-given as @had@, the last one the person had seen, is not there. Its @server@ is what
+@question@ is what there is to ask before anything here takes the place of what
+the person had, see 'questionOn': @key@ is what a yes is kept as, to be given
+as @agreed@ the next time; @lacks@ says that the action given as @had@, the
+last one they had seen, is not there; @arrival@ is the last time the group came
+somewhere by the admins' own signatures, after what was @remembered@ and @had@,
+without theirs: when, where to, and the digest of the signature that completed
+it. It is asked only of who @knew@ the group by some record. Its @server@ is what
 the signature of the server is worth, see "Reactivegas.ServerWord": @said@ is
 there to be kept, and given as @saidBefore@ the next time. What is @missing@ has
 a @proof@ when the server had signed it. @place@ reads the
@@ -97,7 +101,7 @@ module Reactivegas.Page (
     encodeGroup,
 ) where
 
-import Control.Monad (forM, guard, unless, when)
+import Control.Monad (forM, guard, mfilter, unless, when)
 import Data.Aeson (
     FromJSON (parseJSON),
     ToJSON (toJSON),
@@ -206,9 +210,12 @@ waitingThere seen there =
     g = latest seen
     said = saidToCome g there
 
-arrivalOf :: Arrival -> Value
-arrivalOf Arrival{arrivedAt, arrivedTo, arrivalDigest} =
-    object ["at" .= arrivedAt, "url" .= Whole.urlOf arrivedTo, "digest" .= arrivalDigest]
+questionOf :: Question -> Value
+questionOf Question{yesTo, askedLacking, askedArrival} =
+    object ["key" .= yesTo, "lacks" .= askedLacking, "arrival" .= fmap arrivalOf askedArrival]
+  where
+    arrivalOf Arrival{arrivedAt, arrivedTo, arrivalDigest} =
+        object ["at" .= arrivedAt, "url" .= Whole.urlOf arrivedTo, "digest" .= arrivalDigest]
 
 answer :: ByteString -> ByteString
 answer question =
@@ -242,6 +249,8 @@ parse = withObject "question" $ \o -> do
             waits <- o .:? "waits"
             had <- o .:? "had"
             before <- o .:? "remembered" .!= []
+            knew <- o .:? "knew" .!= False
+            agreed <- o .:? "agreed"
             word <- saidOf o "said"
             wordBefore <- saidOf o "saidBefore"
             checks <- checksOfQuestion o
@@ -253,6 +262,14 @@ parse = withObject "question" $ \o -> do
                     changes = Changes.changesOf who (latest seen) steps
                 unless (isNothing served || served == fmap addressText voted) $ Left moved
                 there <- traverse (either (const (Left (refused NotAnAddress))) Right . Whole.placeOf) (waits :: Maybe Text)
+                let shown = map fst (actionsOf seen)
+                    notHere = mfilter (`notElem` shown) (had :: Maybe Text)
+                    asked' =
+                        questionOn
+                            who
+                            (Before (Set.fromList (map fst before <> toList had)) notHere knew agreed)
+                            (Held (isJust there) (isJust (served :: Maybe Text)))
+                            seen
                 pure $
                     encodeGroup
                         who
@@ -265,12 +282,7 @@ parse = withObject "question" $ \o -> do
                             <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
                                , "actions" .= actionsOf seen
                                , "waiting" .= fmap (waitingThere seen) there
-                               , -- When it came here by its admins' signatures,
-                                 -- to who was not among them
-                                 "arrival" .= fmap arrivalOf (cameBySignatures who (Set.fromList (map fst before <> toList (had :: Maybe Text))) seen)
-                               , -- What the person had seen, by the digest of
-                                 -- its last action, is not all here
-                                 "lacks" .= maybe False (\d -> d `notElem` map fst (actionsOf seen)) (had :: Maybe Text)
+                               , "question" .= fmap questionOf asked'
                                , "checked" .= checksOf seen
                                , -- A server the group left has rightly less
                                  "missing" .= (gone (broken group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))

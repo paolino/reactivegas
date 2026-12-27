@@ -297,7 +297,6 @@ read before saidBefore actor signed =
                 seen <- Memory.remembered group
                 when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
                 Memory.keepAdmins group view.admins
-                for_ view.arrival (Memory.agree group <<< arrivalKey)
                 Memory.dropHad group
                 Memory.dropFrom group
               copied <- Kept.keep group copy { checked = found.loaded.checked }
@@ -349,6 +348,10 @@ rebuilt secrets entry now { read: given, head, movedTo, histories, checked } wai
         ~> "waits" := waits
         ~> "had" := map _.head had
         ~> "remembered" := before
+        -- who never saw it, by any record there is of it, is not asked of an
+        -- arrival
+        ~> "knew" := (isJust had || isJust left || not (Array.null known))
+        ~> "agreed" := agreed
         ~> "said" := said
         ~> "saidBefore" := saidBefore
         ~> "checked" := checked
@@ -361,31 +364,10 @@ rebuilt secrets entry now { read: given, head, movedTo, histories, checked } wai
     let
       from = Array.find (_ /= origin) (Array.catMaybes [ map _.server had, left, elsewhere ])
       knownAdmins = map _.admins had <|> knew
-      -- who never saw it, by any record there is of it, is not asked
-      seenBefore = isJust had || isJust left || not (Array.null known)
-      lacking = had >>= \h -> if view.lacks then Just h.head else Nothing
-      arriving = view.arrival >>= \came -> if seenBefore then Just came else Nothing
-      about key arrived = { key, lacks: isJust lacking, arrived, from, knew: knownAdmins }
-      unless' said question = if said then Nothing else Just question
-      question = case view.waiting, arriving of
-        -- while it waits only what is missing is asked about: the yes is for
-        -- what was brought there, and another file is asked about again
-        Just there, _ -> lacking >>= \h ->
-          let key = "lacks " <> h <> " " <> fromMaybe "" there.carried
-          in unless' (agreed == Just key) (about key Nothing)
-        -- once it is open its arrival is asked about on its own
-        Nothing, Just came ->
-          let key = arrivalKey came
-          in unless' (agreed == Just key) (about key arriving)
-        -- who has no arrival to be asked about, having signed it there, has
-        -- said what there is to say of what is missing
-        Nothing, Nothing -> lacking >>= \h ->
-          let key = "lacks " <> h
-          in unless' (isJust (agreed >>= String.stripPrefix (String.Pattern key))) (about key Nothing)
+      -- what there is to ask, by the one rule, with what is known here of where
+      question = view.question <#> \q ->
+        { key: q.key, lacks: q.lacks, arrived: q.arrival, from, knew: knownAdmins }
     pure { loaded: { group: entry.group, head, histories, checked: found.checked, view, read: given, copied: false, holding: Nought, own: false, question, from }, recorded }
-
-arrivalKey :: Arrival -> String
-arrivalKey came = "arrived " <> came.digest
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
 -- | A copy that only a newer program can judge is told as that.

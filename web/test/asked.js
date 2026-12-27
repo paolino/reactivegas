@@ -1,11 +1,14 @@
 // When a member is asked about a group its admins brought to another server.
 // What is said yes to while it waits there is what was shown: once it is open
-// the arrival is asked about on its own. A vote that moves the group on does
-// not hide it. A damaged record of what was seen leaves the identity whole. Run
-// with a page of a browser, three servers, and the words of the page.
-async (page, [old, fresh, further], people, T) => {
+// the arrival is asked about on its own, and once it is open by a vote that is
+// not what was shown, what is missing is asked about again. Who was let in
+// after it arrived is not asked. A vote that moves the group on does not hide
+// it, and on the server it left nothing is asked. A damaged record of what was
+// seen leaves the identity whole. Run with a page of a browser, four servers,
+// and the words of the page.
+async (page, [old, fresh, further, rescue], people, T) => {
   const problems = [], failed = [];
-  const { card, again, idle, press, said, visitor, person, create, join, close } =
+  const { card, again, idle, press, said, visitor, person, create, join, close, askToJoin, add, admitted } =
     people(page.context().browser(), old.url, T, problems, { lasting: true });
   const must = async (what, look) => {
     try {
@@ -56,6 +59,24 @@ async (page, [old, fresh, further], people, T) => {
   const goOnIfAsked = async (w) => {
     if (await asked(w).count()) await press(w, T.elsewhere.questionTitle, T.elsewhere.goOn);
   };
+  const makeAdmin = async (by, who) => {
+    const row = card(by, T.members.title).locator("details").filter({ has: by.p.locator("code", { hasText: who.id }) });
+    await row.locator("summary").click();
+    await row.getByRole("button", { name: T.members.grant, exact: true }).click();
+    await idle(by);
+    await press(by, T.proposals.title, T.proposals.approve);
+  };
+  const moveTo = async (by, server) => {
+    await card(by, T.group.title).locator("summary").getByText(T.moved.moveTitle).click();
+    await by.p.locator("input[name=move]").fill(new URL(server.url).host);
+    await press(by, T.group.title, T.moved.propose);
+    await press(by, T.group.title, T.moved.confirm);
+  };
+  const approveIfOpen = async (by) => {
+    await again(by);
+    if (await card(by, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true }).count())
+      await press(by, T.proposals.title, T.proposals.approve);
+  };
 
   const anna = await person("anna"), bruno = await person("bruno"), dora = await person("dora");
   await create(anna);
@@ -64,11 +85,7 @@ async (page, [old, fresh, further], people, T) => {
   await again(anna);
   // from before bruno was an admin
   const early = await file(anna, T.group.title, T.moved.download);
-  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
-  await row.locator("summary").click();
-  await row.getByRole("button", { name: T.members.grant, exact: true }).click();
-  await idle(anna);
-  await press(anna, T.proposals.title, T.proposals.approve);
+  await makeAdmin(anna, bruno);
   await again(dora);
   const doras = await saveIdentity(dora);
   await again(anna);
@@ -89,11 +106,23 @@ async (page, [old, fresh, further], people, T) => {
     if (await card(dora, T.supply.askFor).count()) throw new Error("something can be signed");
   });
 
+  // Who is let in after it arrived finds it where it is: nothing to ask
+  const fred = await visitor("fred", fresh.url + "#group=" + group);
+  await askToJoin(fred);
+  const before = await saveIdentity(fred);
+  await again(fred);
+  await add(anna, await card(fred, T.invite.waiting).locator("code.request").textContent(), T.adding.noIntroduction);
+  await admitted(fred);
+  const phone = await visitor("phone", fresh.url + "#group=" + group);
+  await idle(phone);
+  await openIdentity(phone, before);
+  await must("who was let in after it arrived is asked about the arrival", async () => {
+    await card(phone, T.supply.askFor).waitFor({ timeout: 3000 });
+    if (await asked(phone).count()) throw new Error("there is a question");
+  });
+
   // A vote moves it on: the arrival by signatures is still there to be told
-  await card(anna, T.group.title).locator("summary").getByText(T.moved.moveTitle).click();
-  await anna.p.locator("input[name=move]").fill(new URL(further.url).host);
-  await press(anna, T.group.title, T.moved.propose);
-  await press(anna, T.group.title, T.moved.confirm);
+  await moveTo(anna, further);
   if (await card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true }).count())
     await press(anna, T.proposals.title, T.proposals.approve);
   await card(anna, T.moved.title).waitFor();
@@ -105,6 +134,58 @@ async (page, [old, fresh, further], people, T) => {
   await must("after a vote moved it on, the arrival by signatures is not told", async () => {
     await shown(asked(later).getByText(new URL(fresh.url).origin));
     if (await card(later, T.supply.askFor).count()) throw new Error("something can be signed");
+  });
+
+  // On the server it left there is nothing to go on with, and nothing to ask
+  const left = await visitor("left", fresh.url + "#group=" + group);
+  await idle(left);
+  await openIdentity(left, doras);
+  await must("on the server the group left there is a question", async () => {
+    await card(left, T.moved.title).waitFor({ timeout: 3000 });
+    if (await asked(left).count()) throw new Error("there is a question");
+  });
+
+  // A yes said while it waited is not one for what a vote then brought: here
+  // another group, opened from a later file that has other admins
+  const nina = await person("nina"), bea = await person("bea"), dina = await person("dina"), eve = await person("eve");
+  await create(nina);
+  await join(nina, bea, dina, eve);
+  await again(nina);
+  const first = await file(nina, T.group.title, T.moved.download);
+  await again(eve);
+  const eves = await saveIdentity(eve);
+  await again(nina);
+  await makeAdmin(nina, bea);
+  await again(dina);
+  const dinas = await saveIdentity(dina);
+  await again(nina);
+  const ninas = await saveIdentity(nina);
+  const giver = await visitor("giver", fresh.url);
+  await giveFile(giver, fresh, first);
+  await arrive(dina, fresh, nina.id, dinas);
+  await shown(asked(dina).getByText(T.elsewhere.lacks));
+  await press(dina, T.elsewhere.questionTitle, T.elsewhere.goOn);
+  // meanwhile another server, started from the first file, where eve becomes
+  // an admin and the admins move the group to where it waits
+  await rescue.stop();
+  await rescue.another(JSON.parse(first.toString()));
+  await arrive(nina, rescue, nina.id, ninas);
+  await goOnIfAsked(nina);
+  await arrive(eve, rescue, nina.id, eves);
+  await goOnIfAsked(eve);
+  await again(nina);
+  await makeAdmin(nina, eve);
+  await again(nina);
+  await moveTo(nina, fresh);
+  await approveIfOpen(eve);
+  await again(nina);
+  await card(nina, T.moved.title).waitFor();
+  const voted = await file(nina, T.moved.title, T.moved.download);
+  await giveFile(giver, fresh, voted);
+  await again(dina);
+  await must("opened by a vote with other admins, what is missing is not asked about again", async () => {
+    await shown(asked(dina).getByText(T.elsewhere.lacks));
+    if (await card(dina, T.supply.askFor).count()) throw new Error("something can be signed");
   });
 
   // What was seen, damaged in the file, costs itself only

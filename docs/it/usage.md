@@ -995,9 +995,15 @@ versione precedente dice solo su quale server stava il gruppo: non c'è niente d
 confrontare, e il resto lo legge lo stesso.
 
 La domanda riguarda l'arrivo. Viene fatta anche se nel frattempo un voto ha
-spostato ancora il gruppo. Un sì detto mentre il gruppo ancora aspetta vale solo
-per quello che manca nella copia portata lì: quando il gruppo riapre, le viene
-chiesto dell'arrivo.
+spostato ancora il gruppo, e non a chi è stato aggiunto dopo. Sul server che il
+gruppo ha lasciato con un voto non si chiede nulla: lì non c'è niente con cui
+continuare.
+
+Un sì detto mentre il gruppo ancora aspetta vale solo per quello che manca, nella
+copia portata lì. Quando il gruppo riapre, le viene chiesto dell'arrivo. Se invece
+riapre con un voto, da una copia diversa da quella che le era stata mostrata, le
+viene chiesto di nuovo di quello che manca. Non a un responsabile che ha già firmato
+lì perché il gruppo venisse.
 
 ```console
 $ reactivegas group follow --server https://new.example.org
@@ -1054,6 +1060,11 @@ non ha più quello che è stato firmato dopo. Il tuo browser, e la riga di coman
 nella sua cartella, ricordano le azioni che hanno letto di ogni gruppo. Quando il
 server non ne ha più una, lo dicono prima che si firmi qualcosa: da quale giorno,
 e quante. Chi gestisce il server, o un altro membro, potrebbe averle.
+
+Si dice che le ha perse solo del server su cui le avevi viste. Di un altro, per
+esempio dopo aver aperto un file salvato a un nuovo indirizzo, si dice che non ha
+tutto quello che avevi visto: la pagina chiede prima di continuare, e con la riga di
+comando si continua lì con `reactivegas group follow --server INDIRIZZO --anyway`.
 
 Non si firma nulla finché non prosegui con quello che il server ha adesso:
 

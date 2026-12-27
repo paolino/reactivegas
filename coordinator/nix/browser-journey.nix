@@ -284,7 +284,7 @@ let
               [await serving("leaving-old-" + code), await serving("leaving-new-" + code), await serving("leaving-forged-" + code)],
               people, words),
             asked: async () => asked(await at(open),
-              [await serving("asked-old-" + code), await serving("asked-new-" + code), await serving("asked-further-" + code)],
+              [await serving("asked-old-" + code), await serving("asked-new-" + code), await serving("asked-further-" + code), await serving("asked-again-" + code)],
               people, words),
             released: async () => released(await at(open),
               [await serving("released-" + code, "${../test/released/server.data}"), await serving("released-new-" + code)],
