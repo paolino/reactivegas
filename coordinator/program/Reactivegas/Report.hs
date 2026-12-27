@@ -151,9 +151,12 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
             <> [ "The vote passed without " <> voters silent <> ", silent for too long to count."
                | Just silent <- [Map.lookup (purchaseId c) (votedWithout changes)]
                ]
-            <> [ (if by == reader then "You changed your pledge" else name by <> " changed your pledge")
-                    <> (" from " <> money from <> " to " <> money to <> ".")
-               | PledgeChange p by from to <- pledgesChanged changes
+            <> [ if no
+                    then name by <> " refused your pledge of " <> money from <> "."
+                    else
+                        (if by == reader then "You changed your pledge" else name by <> " changed your pledge")
+                            <> (" from " <> money from <> " to " <> money to <> ".")
+               | PledgeChange p by from to no <- pledgesChanged changes
                , p == purchaseId c
                ]
     status c

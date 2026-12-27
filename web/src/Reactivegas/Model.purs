@@ -266,8 +266,9 @@ type View =
   , votedTotals :: Object Number
   -- | The admins who did not count when a purchase's vote passed
   , votedWithout :: Object (Array String)
-  -- | The reader's pledges another changed since the reader last signed
-  , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number }
+  -- | The reader's pledges another changed or refused since the reader last
+  -- | signed
+  , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number, refused :: Boolean }
   -- | The proposals that ended without effect since the reader last signed
   , stopped :: Array Stopped
   -- | Who the members chose as an admin since the reader last signed

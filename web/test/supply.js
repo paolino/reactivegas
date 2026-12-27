@@ -322,6 +322,9 @@ async (page, people, T, folder) => {
   await theirs(carla, T.purchase.refuse).click();
   await said(anna, T.done.pledgeRefused(T.amount(1040))(short(carla)));
   await absent(anna, T.purchase.accept, "a refused order waits still");
+  await again(carla);
+  await go(carla, purchases);
+  await shows(carla, title, S.refusedBy(short(anna)));
   // and an accepted one can be taken out by whoever opened the purchase
   await unfold(anna, title, short(bruno));
   await seen(anna, "an accepted order to take out");

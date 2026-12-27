@@ -79,7 +79,7 @@ const view = {
   endings: [{ producer: "mill", listed: true, carried: true, yes: 2, no: 1 }, { producer: "dairy", listed: false, carried: false, yes: 0, no: 2 }],
   uneven: either.flatMap((member) => [[0, 100], [300, 100], [50, 100]].map(([cost, pledged]) => ({ purchase: "wine", member, cost, pledged }))),
   covered: { wine: [bruno] },
-  pledgesChanged: [{ purchase: "wine", by: reader, from: 100, to: 200 }, { purchase: "wine", by: bruno, from: 100, to: 200 }],
+  pledgesChanged: [{ purchase: "wine", by: reader, from: 100, to: 200, refused: false }, { purchase: "wine", by: bruno, from: 100, to: 200, refused: false }, { purchase: "wine", by: bruno, from: 100, to: 0, refused: true }],
   stopped,
   chosen: [reader, bruno],
   rulesChanged: true,

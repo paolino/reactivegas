@@ -142,8 +142,8 @@ orderPledging c p b offer =
   stands
     | isJust waits = [ note (if b.buyer == me then w.supply.waitsForYou else w.supply.waitsFor (name b.buyer)) ]
     | maybe false (_ > 0.0) taken = [ note (if b.buyer == me then w.supply.acceptedByYou else w.supply.acceptedBy (name b.buyer)) ]
-    | Array.null standing && b.buyer /= me && Array.any (\x -> x.purchase == p.purchase && x.to == 0.0) v.pledgesChanged =
-        [ note (w.supply.takenOutBy (name b.buyer) <> if b.taking then " " <> w.supply.orderAgain else "") ]
+    | Array.null standing && b.buyer /= me, Just gone <- Array.last (Array.filter (\x -> x.purchase == p.purchase && x.to == 0.0) v.pledgesChanged) =
+        [ note ((if gone.refused then w.supply.refusedBy else w.supply.takenOutBy) (name b.buyer) <> if b.taking then " " <> w.supply.orderAgain else "") ]
     | otherwise = []
   -- nobody records their own cash
   more

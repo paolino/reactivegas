@@ -566,6 +566,7 @@ parse = withObject "question" $ \o -> do
             , "by" .= Changes.changedBy c
             , "from" .= Changes.was c
             , "to" .= Changes.became c
+            , "refused" .= Changes.refused c
             ]
     seenBy me now kels checked group headDigest =
         first notRead (seeGroup me now kels checked group headDigest)

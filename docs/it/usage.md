@@ -337,8 +337,8 @@ cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma
 
 Il referente vede, accanto ad **Accetta** e **Rifiuta**, che cosa c'è in ogni ordine.
 Rifiutarlo restituisce i suoi soldi. Anche un ordine già accettato si può togliere: premi
-la sua riga, poi **Togli l'ordine**, che restituisce i soldi e lo dice a chi aveva
-ordinato. Chi vuole ordina di nuovo. Non si paga niente finché un ordine aspetta di essere
+la sua riga, poi **Togli l'ordine**, che restituisce i soldi anche lui. In tutti e due i
+casi chi aveva ordinato lo viene a sapere, e può ordinare di nuovo. Non si paga niente finché un ordine aspetta di essere
 accettato, e nemmeno se uno cambia mentre stai per pagare: la pagina allora ti chiede di
 rileggerli.
 
@@ -479,8 +479,8 @@ tre di queste cose, in inglese:
 
 - Se gli impegni cambiano dopo che i responsabili hanno cominciato a votare,
   l'acquisto mostra il totale su cui hanno votato accanto a quello di adesso.
-- Se il referente cambia il tuo impegno, l'acquisto dice chi è stato, da quanto a
-  quanto, finché non fai qualcosa nel gruppo.
+- Se il referente cambia il tuo impegno o lo rifiuta, l'acquisto dice chi è stato, da
+  quanto a quanto, finché non fai qualcosa nel gruppo.
 - Se un voto passa perché un responsabile era in silenzio da troppo tempo per
   contare, l'acquisto lo nomina.
 - Una proposta che non puoi approvare dice di chi aspetta l'approvazione.

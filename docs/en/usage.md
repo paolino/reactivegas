@@ -322,8 +322,8 @@ takes what** copies it for the day the goods arrive. **Take no more orders** clo
 
 The buyer sees, beside **Accept** and **Refuse**, what each order is of. Refusing one
 gives its money back. An order already accepted can be taken out too: press its line, then
-**Take the order out**, which gives the money back and says so to whoever had ordered.
-They can order again. Nothing is paid while an order waits to be accepted, or when one
+**Take the order out**, which gives the money back too. Either way whoever had ordered is
+told, and can order again. Nothing is paid while an order waits to be accepted, or when one
 changes while you are about to pay: the page then asks you to read them again.
 
 A purchase by an offer opened before version 2.0.0-alpha.7 goes on as it was opened:
@@ -462,8 +462,8 @@ these too:
 
 - When pledges change after the admins started voting, the purchase shows the total
   they voted on beside the present one.
-- When the buyer changes your pledge, the purchase says who did, from what to what,
-  until you do something in the group.
+- When the buyer changes your pledge or refuses it, the purchase says who did, from
+  what to what, until you do something in the group.
 - When a vote passes because an admin had been silent too long to count, the
   purchase names them.
 - A proposal you cannot approve says whose approval it waits for.

@@ -369,6 +369,7 @@ it =
       , votedOn: \voted now -> "I responsabili hanno votato su " <> voted <> ". Il totale adesso è " <> now <> "."
       , changedYours: \by from to -> by <> " ha cambiato il tuo impegno da " <> from <> " a " <> to <> "."
       , changedOwn: \from to -> "Hai cambiato il tuo impegno da " <> from <> " a " <> to <> "."
+      , refusedYours: \by amount -> by <> " ha rifiutato il tuo impegno di " <> amount <> ": i soldi sono di nuovo sul tuo conto."
       , votedWithout: \names -> "Il voto è passato senza " <> names <> ", in silenzio da troppo tempo per contare."
       , votedWithoutYou: \others -> "Il voto è passato senza di te" <> (if others == "" then "" else " e senza " <> others) <> ", in silenzio da troppo tempo per contare."
       }

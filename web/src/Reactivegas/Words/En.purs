@@ -364,6 +364,7 @@ en =
       , votedOn: \voted now -> "The admins voted on " <> voted <> ". The total is now " <> now <> "."
       , changedYours: \by from to -> by <> " changed your pledge from " <> from <> " to " <> to <> "."
       , changedOwn: \from to -> "You changed your pledge from " <> from <> " to " <> to <> "."
+      , refusedYours: \by amount -> by <> " refused your pledge of " <> amount <> ": the money is back on your account."
       , votedWithout: \names -> "The vote passed without " <> names <> ", silent for too long to count."
       , votedWithoutYou: \others -> "The vote passed without you" <> (if others == "" then "" else ", " <> others) <> ", silent for too long to count."
       }

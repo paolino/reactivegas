@@ -86,10 +86,11 @@ purchaseCard c p =
               (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
             <> map
               ( \x -> note
-                  if x.by == reader then w.purchase.changedOwn (w.amount x.from) (w.amount x.to)
+                  if x.refused then w.purchase.refusedYours (name x.by) (w.amount x.from)
+                  else if x.by == reader then w.purchase.changedOwn (w.amount x.from) (w.amount x.to)
                   else w.purchase.changedYours (name x.by) (w.amount x.from) (w.amount x.to)
               )
-              -- an order taken out is said beside where one orders again
+              -- an order refused or taken out is said beside where one orders again
               (Array.filter (\x -> x.purchase == p.purchase && not (together && x.to == 0.0)) v.pledgesChanged)
       , HK.div_ $ map
           ( \(Tuple u a) -> Tuple u

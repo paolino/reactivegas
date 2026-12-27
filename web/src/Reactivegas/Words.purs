@@ -384,6 +384,7 @@ type Words =
       -- who changed it, from what, to what
       , changedYours :: String -> String -> String -> String
       , changedOwn :: String -> String -> String
+      , refusedYours :: String -> String -> String
       -- the admins who did not count
       , votedWithout :: String -> String
       -- the reader among them, and the others if any

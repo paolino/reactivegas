@@ -153,6 +153,7 @@ type Words =
   , acceptedBy :: String -> String
   , acceptedByYou :: String
   , takenOutBy :: String -> String
+  , refusedBy :: String -> String
   , takeOut :: String -> String
   , tookOut :: String -> String -> String
   , tookOutYours :: String -> String
@@ -385,6 +386,7 @@ en =
   , acceptedBy: \buyer -> buyer <> " accepted your order. If you change it, it has to be accepted again."
   , acceptedByYou: "You accepted your own order. If you change it, accept it again."
   , takenOutBy: \buyer -> buyer <> " took your order out and gave your money back."
+  , refusedBy: \buyer -> buyer <> " refused your order: your money is back on your account."
   , takeOut: \amount -> "Take the order out, and give back " <> amount
   , tookOut: \name amount -> "The order of " <> name <> " is taken out: the " <> amount <> " are not in the purchase any more."
   , tookOutYours: \amount -> "Your order is taken out, and " <> amount <> " are on your account again."
@@ -615,6 +617,7 @@ it =
   , acceptedBy: \buyer -> buyer <> " ha accettato il tuo ordine. Se lo cambi, va accettato di nuovo."
   , acceptedByYou: "Hai accettato il tuo ordine. Se lo cambi, accettalo di nuovo."
   , takenOutBy: \buyer -> buyer <> " ha tolto il tuo ordine e ti ha restituito i soldi."
+  , refusedBy: \buyer -> buyer <> " ha rifiutato il tuo ordine: i soldi sono di nuovo sul tuo conto."
   , takeOut: \amount -> "Togli l'ordine e restituisci " <> amount
   , tookOut: \name amount -> "L'ordine di " <> name <> " è tolto: i " <> amount <> " non sono più nell'acquisto."
   , tookOutYours: \amount -> "Il tuo ordine è tolto, e " <> amount <> " sono di nuovo sul tuo conto."
