@@ -208,6 +208,7 @@ async (first, allow, disallow, T, own) => {
   // A copy on the server says too that the key was replaced
   const copied = await opened(own.url);
   await onlyHere(copied);
+  await heading(copied, T.identity.title).waitFor();
   await unfold(copied, T.identity.title);
   const opener = async (p, fields) => {
     for (const [name, text] of Object.entries(fields)) await p.locator(`input[name=${name}]`).fill(text);
@@ -295,5 +296,37 @@ async (first, allow, disallow, T, own) => {
   await create(there, "GAS Due");
   await heading(there, "GAS Due").waitFor();
   await there.context().close();
+
+  // A group whose answer never came, set aside for another identity and then
+  // opened: from there on it is one of theirs like any other
+  const mute = await opened(own.url);
+  await onlyHere(mute);
+  await heading(mute, T.entrance.startTitle).waitFor();
+  await toTheEnd(mute, "GAS Muto");
+  let gone;
+  const arrived = new Promise((done) => (gone = done));
+  await mute.route("**/actions", async (route) => {
+    await route.fetch();
+    gone();
+  });
+  await press(mute, T.entrance.create);
+  await arrived;
+  const muted = await mute.evaluate(() => {
+    const prefix = Object.keys(localStorage).find((k) => k.includes("secret:")).split("secret:")[0];
+    const founder = JSON.parse(localStorage.getItem(prefix + "founder"));
+    localStorage.setItem(prefix + "founders", JSON.stringify([founder]));
+    localStorage.setItem(prefix + "founder", "");
+    return { key: prefix + "group:" + founder.identity, group: founder.identity };
+  });
+  const pending = () => mute.evaluate((key) => JSON.parse(localStorage.getItem(key)).entry.pending, muted.key);
+  check((await pending()) !== null, "a group not heard of is written as one that is there");
+  await mute.goto("about:blank");
+  await mute.unroute("**/actions");
+  await mute.goto(own.url.replace(/\/$/, "") + "/#group=" + muted.group);
+  // its name was to be sent next, and never was
+  await heading(mute, T.members.title).or(button(mute, T.parts.group)).first().waitFor();
+  await mute.locator(".busy").first().waitFor({ state: "detached" });
+  check((await pending()) === null, "a group opened is still written as not heard of");
+  await mute.context().close();
   return "another beside it, its key replaced, its yes taken back, the page closed: one identity, one group";
 }

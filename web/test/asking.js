@@ -233,7 +233,26 @@ async (first, allow, T, own, shots) => {
   await first.setViewportSize(phone);
   await b.button(T.join.button).waitFor();
   await b.shot("01-first-page");
+  // The first question can be answered while the server is still being heard:
+  // its answer changes nothing on the screen, and no tap is lost when it comes
+  let answers;
+  const slow = new Promise((done) => (answers = done));
+  await first.route(/\/lists/, async (route) => {
+    await slow;
+    await route.continue();
+  });
   await begin(b);
+  await first.locator(".busy").first().waitFor();
+  await first.waitForFunction(() => document.body.style.pointerEvents === "");
+  await first.evaluate(() => {
+    window.deaf = 0;
+    new MutationObserver(() => document.body.style.pointerEvents === "none" && (window.deaf += 1)).observe(document.body, { attributes: true });
+  });
+  answers();
+  await first.locator(".busy").first().waitFor({ state: "detached" });
+  check((await first.evaluate(() => new Promise((done) => setTimeout(() => done(window.deaf), 50)))) === 0,
+    "taps are refused when the server answers, with the first question on show");
+  await first.unroute(/\/lists/);
   await b.shot("02-identity");
   for (const [choice, shot] of [[T.first.file, "03-identity-file"], [T.first.copy, "04-identity-copy"], [T.first.here, "05-identity-only-here"]]) {
     await b.press(choice);

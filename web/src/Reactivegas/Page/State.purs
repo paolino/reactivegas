@@ -11,6 +11,7 @@ module Reactivegas.Page.State
   , State
   , chooseGroup
   , chooseLanguage
+  , busily
   , complain
   , copy
   , failed
@@ -690,6 +691,10 @@ refresh = do
             -- in the group, that the request left is no news
             unless older (H.modify_ _ { said = Nothing, noted = Nothing })
             void reload
+          -- a group made here and not heard of until now goes in the list
+          when (maybe false (isNothing <<< _.request) entry.pending) do
+            liftEffect (Home.keep entry { pending = Nothing })
+            synced
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) -> do
               held <- liftAff (Kept.kept entry.group)
@@ -983,16 +988,17 @@ lookForFounding = do
           ( \f -> for_ yes takeUp *> if isJust yes then lookForFounding else do
               home <- reload
               -- A group made has used the permission: the identity that made it
-              -- is not one to ask with. Here or from another browser: the server
-              -- is asked
-              if f.allowed then H.modify_ _ { founding = Just f }
+              -- is not one to ask with. One never tried here is not asked about,
+              -- which takes a while: the list of one's groups would have it
+              if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
+                H.modify_ _ { founding = Just f }
               else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
                 -- in the list, and not let in: the group it made is there, and
                 -- it can ask for no other
                 Left t | t.error == "notAMember", inGroup home entry -> liftEffect (Browser.save "founder" "") *> lookForFounding
                 Left t -> do
                   -- a creation that never arrived made none
-                  when (t.error == "notAMember" && Array.any (\e -> e.identity == entry.identity) home.entries) do
+                  when (t.error == "notAMember") do
                     liftEffect (Home.forget entry)
                     void reload
                   H.modify_ _ { founding = Just f }

@@ -49,18 +49,21 @@ import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, slot, shutCard, strong, keyed, strongKeyed)
 import Reactivegas.Page.Settings (choice)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
+import Reactivegas.Page.State (Action(..), Handler, State, busily, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
 import Reactivegas.Talk ((>>>=))
 import Reactivegas.Words (refused)
 
 createIdentity :: forall o m. MonadAff m => Handler o m
-createIdentity = working do
+createIdentity = busily do
   secret <- liftEffect randomHex
   liftEffect (Home.addSecrets [ secret ] *> Browser.save "choosing" "1" *> Browser.persist)
   H.modify_ _ { choosing = true }
   _ <- reload
+  -- The first question is on show now, and a second tap would answer it. What
+  -- the server still has to say changes nothing here: later taps count
+  liftEffect Browser.settle
   synced
   look
 
