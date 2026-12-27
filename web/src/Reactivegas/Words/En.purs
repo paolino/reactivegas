@@ -536,7 +536,7 @@ en =
       , leave: "Leave the group"
       , leaveTitle: "You in this group"
       , youAdmin: "You are an admin of this group: you record the cash you are given, add members, open purchases and vote on them."
-      , youOnlyAdmin: "You are the only admin of this group: you record the cash you are given, add members and open purchases. Nobody records their own cash, so for yours the group needs another admin."
+      , youOnlyAdmin: "You are the only admin of this group: you record the cash you are given, add members, open purchases and vote on them. Nobody records their own cash, so for yours the group needs another admin."
       , youMember: \admins -> "You are a member of this group, not an admin. The admins are " <> admins <> ": you give them your cash, and they can propose you as an admin."
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."
       , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: if you leave, it is taken out of the common fund. Hand it to another admin first."

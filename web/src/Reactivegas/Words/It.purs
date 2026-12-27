@@ -541,7 +541,7 @@ it =
       , leave: "Lascia il gruppo"
       , leaveTitle: "Tu in questo gruppo"
       , youAdmin: "Sei un responsabile di questo gruppo: registri i contanti che ti danno, aggiungi membri, apri acquisti e li voti."
-      , youOnlyAdmin: "Sei l'unico responsabile di questo gruppo: registri i contanti che ti danno, aggiungi membri e apri acquisti. Nessuno registra i propri contanti: per i tuoi serve un altro responsabile."
+      , youOnlyAdmin: "Sei l'unico responsabile di questo gruppo: registri i contanti che ti danno, aggiungi membri, apri acquisti e li voti. Nessuno registra i propri contanti: per i tuoi serve un altro responsabile."
       , youMember: \admins -> "Sei un membro di questo gruppo, non un responsabile. Responsabili: " <> admins <> ". A loro dai i contanti, e possono proporti come responsabile."
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
       , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: andando via vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."

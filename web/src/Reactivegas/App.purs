@@ -1373,9 +1373,10 @@ groupPage kept reader l =
       else [ note w.groups.yourIdentifier, HH.code [ cls "mine" ] [ HH.text reader ] ]
     ) <> [ row [ button st CloseGroup w.group.another ], slot leaving ]
 
-  -- what one is here, which the group's own list says of everybody
+  -- what one is here, which the group's own list says of everybody; nothing
+  -- while the page asks not to rely on the group yet
   whatIAm
-    | not member || isJust v.movedTo = []
+    | not member || isJust v.movedTo || isJust v.waiting || isJust l.question = []
     | v.admins == [ reader ] = [ HH.p_ [ HH.text w.group.youOnlyAdmin ] ]
     | admin' = [ HH.p_ [ HH.text w.group.youAdmin ] ]
     | otherwise = [ HH.p_ [ HH.text (w.group.youMember (String.joinWith ", " (map name v.admins))) ] ]
