@@ -344,10 +344,10 @@ quando lo copre un impegno che hai accettato, o quando non costa niente, e la pa
 dice di chi è quello che resta fuori. Quando un impegno accettato non è quanto fa
 l'ordine, l'acquisto lo dice sotto **Tocca a te**. Un pulsante porta l'impegno a quanto
 fa l'ordine, se sul conto ce n'è abbastanza, o lo restituisce quando non è ordinato
-niente. L'altro lascia la cifra com'è, e dice che cosa comporta: **Ordina lo stesso**
-chiede al produttore tutto l'ordine anche se l'impegno non lo copre, e **Tieni** spende
-quello che è impegnato oltre l'ordine, per esempio perché dividi il trasporto. Se
-l'impegno è zero, è **Lascia fuori l'ordine**: al produttore quell'ordine non si chiede,
+niente. Può restare impegnato più di quanto fa l'ordine: **Tieni** spende anche quello,
+per esempio perché dividi il trasporto. Meno no, perché il resto lo pagherebbe qualcuno
+fuori dai conti del gruppo: prima si versa sul conto di quel membro, oppure si riduce
+l'ordine. Se l'impegno è zero c'è **Lascia fuori l'ordine**: al produttore quell'ordine non si chiede,
 e quel membro non paga niente. Non si paga niente finché non è tutto sistemato, e nemmeno
 se un impegno o un ordine cambia mentre stai per pagare: la pagina allora ti chiede di
 rileggerli.
@@ -840,7 +840,7 @@ accettarle con `purchase take-orders spring-order`.
 Pagare spende gli impegni, non gli ordini. Quando un impegno accettato non è quanto
 fa l'ordine, lo dicono `purchase orders` e `group show`, e `purchase pay` non paga
 niente finché il referente non lo sistema con `purchase change`: con quanto fa
-l'ordine, o di nuovo con la stessa cifra per lasciarlo com'è.
+l'ordine o, quando è di più, di nuovo con la stessa cifra per lasciarlo com'è.
 
 ## Una persona, tanti gruppi
 

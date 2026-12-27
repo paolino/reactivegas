@@ -886,17 +886,19 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
   st <- H.get
   liftAff (Server.send st.home.secrets entry st.loaded against payload) >>= case _ of
     -- the reason and the figures it was found on appear together
-    Left (Found why there) -> stillIn entry.group do
-      H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
-      learnNames there
+    Left (Found why there) -> do
+      stillIn entry.group do
+        H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
+        learnNames there
       complain why
     -- nothing to confirm is left until the group has been read again
-    Left (Refused t) -> stillIn entry.group do
-      H.modify_ _ { leaving = Nothing }
-      refresh
+    Left (Refused t) -> do
+      stillIn entry.group do
+        H.modify_ _ { leaving = Nothing }
+        refresh
       -- what the group says now explains it better than the refusal does
       now <- H.gets _.loaded
-      maybe (failed t) complain (now >>= against)
+      maybe (failed t) complain (Array.find (\l -> l.group == entry.group) (Array.fromFoldable now) >>= against)
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))

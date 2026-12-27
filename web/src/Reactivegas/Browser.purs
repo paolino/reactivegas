@@ -26,6 +26,7 @@ module Reactivegas.Browser
   , ownerLink
   , setAddressPart
   , openAgain
+  , opening
   , copy
   , mailto
   , webOrigin
@@ -114,6 +115,9 @@ leftAt = leftAtImpl Nothing Just
 
 foreign import leftAtImpl :: (forall a. Maybe a) -> (forall a. a -> Maybe a) -> Effect (Maybe Screen)
 foreign import pageAddress :: Effect String
+
+-- | The link just followed in the page is opened now.
+foreign import opening :: Effect Unit
 
 -- | Whether the address is that of the owner's page, and who asks for a group.
 foreign import ownerLink :: Effect { here :: Boolean, asks :: String }

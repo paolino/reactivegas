@@ -62,6 +62,7 @@ async (page, people, T) => {
   });
 
   const first = await create(anna, { name: "Cascina", producer: null });
+  let second;
   await step("from a group just created, the list of the groups and not its questions", async () => {
     await back();
     await card(anna, T.groups.title).getByText("Cascina").waitFor(short);
@@ -109,7 +110,7 @@ async (page, people, T) => {
     await back();
     await inPart(T.parts.you);
     await press(anna, T.group.leaveTitle, T.group.another);
-    await create(anna, { name: "Frantoio", producer: null });
+    second = await create(anna, { name: "Frantoio", producer: null });
     await back();
     await card(anna, T.groups.title).getByText("Frantoio").waitFor(short);
     // the questions are over: the next one back is the group before
@@ -188,6 +189,27 @@ async (page, people, T) => {
     if (!(await bar.isVisible())) throw new Error("the list is shown while a signature is on its way");
     await sign();
     await entrance();
+  });
+  await step("a link to another group waits too, and what was refused is said there", async () => {
+    const group = (name) => p.getByRole("heading", { level: 1, name, exact: true });
+    await open();
+    await group("Cascina").waitFor(short);
+    await idle(anna);
+    await go(T.parts.you);
+    await p.locator("input[name=own-name]").fill("Anna");
+    const lose = await holding((r) => r.method() === "POST", (route) => route.fulfill({ status: 502, body: "" }));
+    await p.getByRole("button", { name: T.called.save, exact: true }).click();
+    await p.evaluate((hash) => { location.hash = hash; }, new URL(second).hash);
+    await p.waitForTimeout(500);
+    if (!(await group("Cascina").isVisible())) throw new Error("another group is shown while a signature is on its way");
+    await lose(() => p.getByRole("alert").waitFor(short));
+    await group("Frantoio").waitFor(short);
+    await idle(anna);
+    await p.getByRole("alert").waitFor(short);
+    await back();
+    await group("Cascina").waitFor(short);
+    await idle(anna);
+    await list();
   });
   await step("the address in view asked for again, and the screens after it", async () => {
     await open();

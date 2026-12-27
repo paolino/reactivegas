@@ -293,7 +293,7 @@ async (page, people, T, folder) => {
   await press(anna, title, S.pledgeNow(T.amount(1222)));
   await said(anna, T.done.pledgeChanged(T.amount(1222))(short(bruno)));
   // he wants one more, and has not the money pledged: it is not asked for until
-  // Anna, who may make up the difference, says the pledge is right so
+  // Anna makes the pledge what the order comes to. Less is never let through
   await go(bruno, purchases);
   await type(bruno, of(`take ${title}`, "1204"), "9");
   await press(bruno, title, S.order);
@@ -302,9 +302,10 @@ async (page, people, T, folder) => {
   await waits(anna, purchases, 1);
   await go(anna, purchases);
   await shows(anna, title, S.orderChanged(short(bruno))(T.amount(1326))(T.amount(1222)));
+  check((await card(anna, title).getByRole("button", { name: S.keepIt(T.amount(1222)), exact: true }).count()) === 0, "less than the order can be left pledged");
   await seen(anna, "a pledge below its order");
-  await press(anna, title, S.orderAnyway(T.amount(1222)));
-  await said(anna, S.orderedAnyway(T.amount(104)));
+  await press(anna, title, S.pledgeNow(T.amount(1326)));
+  await said(anna, T.done.pledgeChanged(T.amount(1326))(short(bruno)));
 
   await unfold(anna, title, S.overview);
   await press(anna, title, S.stop);
@@ -332,8 +333,8 @@ async (page, people, T, folder) => {
   await again(anna);
   await go(anna, purchases);
   await press(bruno, title, S.order);
-  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1222)));
-  await press(anna, title, T.purchase.pay(T.amount(1222)));
+  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1326)));
+  await press(anna, title, T.purchase.pay(T.amount(1326)));
   await alert(anna, T.problem.ordersChanged);
   await again(anna);
   await go(anna, purchases);
@@ -341,14 +342,11 @@ async (page, people, T, folder) => {
   await seen(anna, "a pledge to settle before paying");
   await type(bruno, of(`take ${title}`, "1204"), "9");
   await press(bruno, title, S.order);
-  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1222)));
+  await said(bruno, S.ordered);
   await again(anna);
   await go(anna, purchases);
-  await press(anna, title, S.orderAnyway(T.amount(1222)));
-  await said(anna, S.orderedAnyway(T.amount(104)));
-  await shows(anna, title, S.notCovered(T.amount(104))(short(bruno)));
-  await press(anna, title, T.purchase.pay(T.amount(1222)));
-  await said(anna, T.done.paid(T.amount(1222)));
+  await press(anna, title, T.purchase.pay(T.amount(1326)));
+  await said(anna, T.done.paid(T.amount(1326)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");
   // when the goods arrive, who takes what is there for everybody
   await shows(anna, T.past.overTitle, "9 × Spaghetti 500 g");

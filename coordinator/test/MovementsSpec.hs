@@ -118,12 +118,14 @@ spec = describe "what moved the money" $ do
         -- the buyer puts it right, or sets the amount for that order
         changed' (correct 0 nothing) `shouldBe` []
         changed' (correct 150 fewer) `shouldBe` []
-        changed' (correct 150 less) `shouldBe` []
-        covers (correct 150 less) `shouldBe` [[idOf bruno]]
+        changed' (correct 0 less) `shouldBe` []
         covers (correct 0 less) `shouldBe` [[]]
+        -- but not to less than the order: that is never asked for
+        changed' (correct 150 less) `shouldBe` is 200 150
+        covers (correct 150 less) `shouldBe` [[]]
         -- until the order is another one
-        changed' (orders [Supply.Line "bread" 3] (correct 150 less)) `shouldBe` is 300 150
-        changed' (orders bread (correct 150 less)) `shouldBe` []
+        changed' (orders [Supply.Line "bread" 3] (correct 250 less)) `shouldBe` is 300 250
+        changed' (orders bread (correct 250 less)) `shouldBe` []
         -- and nothing of it is left for another purchase by the same name
         fixed (historyOf anna (again (signs anna (FailPurchase "oil") (correct 150 less)))) `shouldBe` []
         [wasFixed o | o <- over (historyOf anna (signs anna (FailPurchase "oil") (correct 150 less)))] `shouldBe` [[idOf bruno]]

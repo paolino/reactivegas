@@ -354,6 +354,7 @@ export const toTop = () => scrollTo(0, 0);
 // owner's page has shown none, and is left for one by opening the page anew.
 export const onAddress = (act) => () => addEventListener("hashchange", () => {
   if (ofScreen() !== null && entry !== undefined) return;
-  linked = true;
   act();
 });
+// It is opened now: until then its address is left as it is, to be read.
+export const opening = () => { linked = true; };

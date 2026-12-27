@@ -234,11 +234,14 @@ main = hspec $ do
             says w "carla" ["purchase", "orders", "flour"] "Your order comes to 0.62 €, and 0.50 € are pledged."
             says w "anna" ["purchase", "ask", "flour"] "can vote now"
             says w "anna" ["purchase", "vote", "flour", "yes"] "said yes"
-            refuses w "anna" ["purchase", "pay", "flour"] "leave it so with: reactivegas purchase change flour 0.50 --member carla"
+            refuses w "anna" ["purchase", "pay", "flour"] "Put it right with: reactivegas purchase change flour 0.62 --member carla, once the account holds it"
             says w "bruno" ["purchase", "order", "flour", "--none"] "is taken away"
             refuses w "anna" ["purchase", "pay", "flour"] "bruno orders nothing, and has 3.85 € pledged."
             says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00 €"
+            -- less than the order cannot be left so
             says w "anna" ["purchase", "change", "flour", "0.50", "--member", "carla"] "is now 0.50 €"
+            refuses w "anna" ["purchase", "pay", "flour"] "Nothing is paid."
+            says w "anna" ["purchase", "change", "flour", "0.62", "--member", "carla"] "is now 0.62 €"
             says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 500g"
             says w "anna" ["purchase", "pay", "flour"] "paid"
 

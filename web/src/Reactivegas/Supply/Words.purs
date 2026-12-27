@@ -184,7 +184,6 @@ type Words =
   , firstBox :: String -> String
   , andMore :: String -> String -> String -> String
   , leftOut :: String -> String
-  , notCovered :: String -> String -> String
   , copyList :: String
   , listCopied :: String
   , copyShares :: String
@@ -196,8 +195,6 @@ type Words =
   , orderChangedYours :: String -> String -> String
   , giveBack :: String -> String
   , pledgeNow :: String -> String
-  , orderAnyway :: String -> String
-  , orderedAnyway :: String -> String
   , keepIt :: String -> String
   , keptIt :: String -> String
   , leaveOut :: String
@@ -393,7 +390,7 @@ en =
   , orderedPledged: \amount -> "Your order is recorded, and " <> amount <> " are pledged."
   , noOrder: "Your order is taken away."
   , short: \has needs -> "Your account has " <> has <> ", and this comes to " <> needs <> ". You can order now, and pledge when there is enough."
-  , acceptedYourOwn: \amount -> "Your own pledge of " <> amount <> " is accepted already: change it above, among the accepted ones."
+  , acceptedYourOwn: \amount -> "Your own pledge of " <> amount <> " is accepted already. Once you have ordered, a button here makes it what the order comes to."
   , acceptedAlready: \buyer amount -> buyer <> " accepted your pledge of " <> amount <> " already: only they can change it."
   , overview: "All the orders"
   , nobodyOrdered: "Nobody has ordered yet."
@@ -403,7 +400,6 @@ en =
   , firstBox: \lack -> lack <> " short of a box"
   , andMore: \boxes rest lack -> boxes <> " and " <> rest <> ", " <> lack <> " short of the next box"
   , leftOut: \names -> "Not in the order for the producer, because no accepted pledge covers it: " <> names <> "."
-  , notCovered: \sum names -> "Of what was ordered, " <> sum <> " is not covered by the pledge of whoever ordered it: " <> names <> "."
   , copyList: "Copy the order for the producer"
   , listCopied: "Copied. Paste it into your message to the producer."
   , copyShares: "Copy who takes what"
@@ -414,14 +410,12 @@ en =
   , orderChangedYours: \cost pledged -> "Your order comes to " <> cost <> ", and " <> pledged <> " are pledged."
   , giveBack: \pledged -> "Give back " <> pledged
   , pledgeNow: \cost -> "Make the pledge " <> cost
-  , orderAnyway: \pledged -> "Order it all the same, with " <> pledged
-  , orderedAnyway: \missing -> "The producer is asked for the whole order: " <> missing <> " is missing."
   , keepIt: \pledged -> "Keep " <> pledged <> " for the purchase"
   , keptIt: \pledged -> pledged <> " stays, and is spent when you pay."
   , leaveOut: "Leave the order out"
   , leftOutSo: "The producer is not asked for this order."
   , settleFirst: "Before paying, settle every pledge that is not what its order comes to."
-  , accountShort: "The account does not hold the rest."
+  , accountShort: "The account does not hold the rest: put money in it first, or make the order smaller."
   , noOrderPledged: \buyer pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: " <> buyer <> " has to give them back."
   , noOrderPledgedOwn: \pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: give them back to yourself in this purchase."
   , orderedPledgeStays: \buyer pledged -> "Your order is recorded. Your pledge is still " <> pledged <> ": " <> buyer <> " has to change it."
@@ -610,7 +604,7 @@ it =
   , orderedPledged: \amount -> "Il tuo ordine è registrato, con " <> amount <> " impegnati."
   , noOrder: "Il tuo ordine è tolto."
   , short: \has needs -> "Sul tuo conto ci sono " <> has <> ", e questo fa " <> needs <> ". Puoi ordinare adesso e impegnare quando bastano."
-  , acceptedYourOwn: \amount -> "Il tuo impegno di " <> amount <> " è già accettato: cambialo qui sopra, fra quelli accettati."
+  , acceptedYourOwn: \amount -> "Il tuo impegno di " <> amount <> " è già accettato. Quando hai ordinato, qui sotto c'è un pulsante che lo porta a quanto fa l'ordine."
   , acceptedAlready: \buyer amount -> buyer <> " ha già accettato il tuo impegno di " <> amount <> ": può cambiarlo solo il referente."
   , overview: "Tutti gli ordini"
   , nobodyOrdered: "Ancora nessuno ha ordinato."
@@ -620,7 +614,6 @@ it =
   , firstBox: \lack -> "per un cartone manca ancora " <> lack
   , andMore: \boxes rest lack -> boxes <> " e " <> rest <> ", per il prossimo cartone manca ancora " <> lack
   , leftOut: \names -> "Fuori dall'ordine per il produttore, perché nessun impegno accettato lo copre: " <> names <> "."
-  , notCovered: \sum names -> "Di quello che è ordinato, " <> sum <> " non è coperto dall'impegno di chi l'ha ordinato: " <> names <> "."
   , copyList: "Copia l'ordine per il produttore"
   , listCopied: "Copiato. Incollalo nel messaggio al produttore."
   , copyShares: "Copia chi prende cosa"
@@ -631,14 +624,12 @@ it =
   , orderChangedYours: \cost pledged -> "Il tuo ordine fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."
   , giveBack: \pledged -> "Restituisci " <> pledged
   , pledgeNow: \cost -> "Porta l'impegno a " <> cost
-  , orderAnyway: \pledged -> "Ordina lo stesso, con " <> pledged
-  , orderedAnyway: \missing -> "Al produttore si chiede tutto l'ordine: mancano " <> missing <> "."
   , keepIt: \pledged -> "Tieni " <> pledged <> " per l'acquisto"
   , keptIt: \pledged -> "Restano impegnati " <> pledged <> ", e si spendono quando paghi."
   , leaveOut: "Lascia fuori l'ordine"
   , leftOutSo: "Quest'ordine non si chiede al produttore."
   , settleFirst: "Prima di pagare, sistema ogni impegno che non è quanto fa il suo ordine."
-  , accountShort: "Il conto non basta per il resto."
+  , accountShort: "Il conto non basta per il resto: prima va versato, oppure si riduce l'ordine."
   , noOrderPledged: \buyer pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: " <> buyer <> " deve restituirteli."
   , noOrderPledgedOwn: \pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: restituisciteli in questo acquisto."
   , orderedPledgeStays: \buyer pledged -> "Il tuo ordine è registrato. Il tuo impegno è ancora " <> pledged <> ": " <> buyer <> " deve cambiarlo."

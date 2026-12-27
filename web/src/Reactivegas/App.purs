@@ -181,15 +181,7 @@ act = case _ of
       arrive opened
   -- the owner's page and the others share nothing: from one to the other is
   -- as opening it anew
-  Linked -> liftEffect Browser.ownerLink >>= \link -> H.gets _.owner >>= \there -> if link.here || isJust there then liftEffect Browser.openAgain else do
-    opened <- liftEffect readLink
-    remember opened
-    for_ opened.link \link -> working do
-      current <- H.gets _.group
-      when (current /= Just (groupOf link)) (chooseGroup (groupOf link))
-      refresh
-      look
-    arrive opened
+  Linked -> linked
   Travelled -> travelled
   Invite -> invite
   Join -> askByLink
@@ -356,6 +348,31 @@ leaveGroup = do
   liftEffect (Browser.save "group" "")
   H.modify_ \s -> s { group = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
+-- | Open what a link followed in the page says.
+linked :: forall o m. MonadAff m => Handler o m
+linked = do
+  st <- H.get
+  link <- liftEffect Browser.ownerLink
+  -- what is being signed is for the group in view: that finishes first
+  if st.busy && not st.reading then liftAff (delay (Milliseconds 50.0)) *> linked
+  else if link.here || isJust st.owner then liftEffect Browser.openAgain
+  else do
+    liftEffect Browser.opening
+    opened <- liftEffect readLink
+    remember opened
+    for_ opened.link \to -> telling st $ onlyReading do
+      current <- H.gets _.group
+      when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
+      refresh
+      look
+    arrive opened
+
+-- | What was said or refused before going there is said there.
+telling :: forall o m. State -> Handler o m -> Handler o m
+telling before go = do
+  go
+  H.modify_ \s -> s { trouble = s.trouble <|> before.trouble, said = s.said <|> before.said, noted = s.noted <|> before.noted }
+
 -- | Show the screen the browser went back or forward to. What is being signed
 -- | is let finish first, unless the screen is of the same group, and how it
 -- | went is said there.
@@ -387,9 +404,6 @@ travelled = do
       when (Settings.step st /= there) (Settings.startStep there)
       when (isJust st.group) (onlyReading look)
   where
-  telling before go = do
-    go
-    H.modify_ \s -> s { trouble = s.trouble <|> before.trouble, said = s.said <|> before.said, noted = s.noted <|> before.noted }
   reached to changed = liftEffect (Browser.reached to changed)
 
 -- | Give this server the file of a group its admins moved here.
