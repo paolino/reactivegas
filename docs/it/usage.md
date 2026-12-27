@@ -441,7 +441,8 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
 | partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
-| cambiare un impegno già accettato, da referente | **Acquisti** | nell'acquisto, premi la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
+| togliere un ordine già accettato, da referente | **Acquisti** | nell'acquisto, premi la riga dell'ordine, poi **Togli l'ordine** |
+| cambiare un impegno già accettato dove non c'è un'offerta, da referente | **Acquisti** | nell'acquisto, premi la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
 | mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
 | votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
