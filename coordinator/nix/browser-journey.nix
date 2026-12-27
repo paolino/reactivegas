@@ -48,7 +48,11 @@ let
     const fs = require("fs");
     // never the Sync ones: they stop every journey that plays beside this one
     const running = require("util").promisify(require("child_process").execFile);
-    const answerOf = async (command, args) => (await running(command, args, { maxBuffer: 1 << 26 })).stdout;
+    const answerOf = async (command, args) => {
+      const asked = running(command, args, { maxBuffer: 1 << 26 });
+      asked.child.stdin.end(); // nobody is there to answer what it asks
+      return (await asked).stdout;
+    };
     const playwright = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const engine = process.env.ENGINE || "chromium";
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
