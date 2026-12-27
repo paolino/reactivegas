@@ -41,6 +41,7 @@ import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMe
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Identity (Purpose (..), newSecret, readSecret, secretFromBytes, secretText)
 import Reactivegas.Locked qualified as Locked
+import Reactivegas.Owner qualified as Owner
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
 import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, makeAbsolute, setModificationTime)
@@ -2369,6 +2370,77 @@ main = hspec $ do
                     founder w ["list"] >>= (`shouldContain` (bruno <> "  can create a group"))
                     founder w ["disallow", bruno] >>= (`shouldContain` "no longer")
                     refused w "bruno"
+
+        it "listens to who had its PIN, once, and to nobody else" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                manager <- Http.newManager Http.defaultManagerSettings
+                let public pin = servingWith (["--ask-at", "ada@example.org"] <> pin) port folder
+                    at = "127.0.0.1:" <> T.pack (show port)
+                    keyOf n password = fromJust (Owner.ownerKey (fromJust (secretFromBytes (BS.replicate 32 n))) password at)
+                    (first, second, stranger) = (keyOf 1 "six words", keyOf 2 "other words", keyOf 1 "six word")
+                    anna = "F" <> T.replicate 43 "a"
+                    asking body w = do
+                        req <- Http.parseRequest (address w <> "/owner")
+                        res <- Http.httpLbs (body req) manager
+                        pure (statusCode (Http.responseStatus res), LB.unpack (Http.responseBody res))
+                    sent body = asking (\req -> req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS (encode body)})
+                    signed key act = do
+                        now <- milliseconds
+                        pure (Owner.say key (Owner.Said at now act))
+                    says' w key act wanted = do
+                        said <- signed key act >>= (`sent` w)
+                        said `shouldSatisfy` \(code, answer) -> (code, wanted `isInfixOf` answer) == (200, True)
+                    refuses' w key act name = do
+                        said <- signed key act >>= (`sent` w)
+                        said `shouldSatisfy` \(code, answer) -> (code >= 400, name `isInfixOf` answer) == (True, True)
+                    stands w wanted = asking id w >>= (`shouldBe` (200, wanted))
+                    takes = Owner.TakeOver
+                -- started without a PIN it has no owner, and takes none
+                public [] $ \w -> do
+                    stands w "{\"named\":false,\"open\":false}"
+                    refuses' w first (takes "482913") "noPinTaken"
+                    refuses' w first (Owner.Allow anna) "notTheOwner"
+                public ["--owner-pin", "482913"] $ \w -> do
+                    stands w "{\"named\":false,\"open\":true}"
+                    refuses' w stranger (takes "000000") "wrongPin"
+                    says' w first (takes "482913") "\"founders\":[]"
+                    stands w "{\"named\":true,\"open\":false}"
+                    -- the PIN is spent, for whoever comes later and for them
+                    refuses' w stranger (takes "482913") "noPinTaken"
+                    refuses' w first (takes "482913") "noPinTaken"
+                    refuses' w stranger (Owner.Allow anna) "notTheOwner"
+                    refuses' w first (Owner.Allow "anna") "notAnIdentifier"
+                    once <- signed first (Owner.Allow anna)
+                    sent once w >>= \(code, _) -> code `shouldBe` 200
+                    says' w first (Owner.Disallow anna) "\"founders\":[]"
+                    -- what was said counts once, and here only, and now
+                    sent once w >>= (`shouldSatisfy` ("olderChange" `isInfixOf`) . snd)
+                    now <- milliseconds
+                    sent (Owner.say first (Owner.Said "gas.example.org" now (Owner.Allow anna))) w >>= (`shouldSatisfy` ("notTheOwner" `isInfixOf`) . snd)
+                    sent (Owner.say first (Owner.Said at (now - 600_000) (Owner.Allow anna))) w >>= (`shouldSatisfy` ("wrongTime" `isInfixOf`) . snd)
+                    says' w first Owner.List "\"founders\":[]"
+                    -- the terminal and the page allow the same people
+                    says' w first (Owner.Allow anna) "\"changed\":true"
+                    says' w first (Owner.Allow anna) "\"changed\":false"
+                    readProcess "reactivegas" ["founder", "list", "--data", folder </> "group.db"] ""
+                        >>= (`shouldContain` (T.unpack anna <> "  can create a group"))
+                -- the same PIN opens nothing again, and the owner stays
+                public ["--owner-pin", "482913"] $ \w -> do
+                    stands w "{\"named\":true,\"open\":false}"
+                    says' w first Owner.List (T.unpack anna)
+                -- a new one takes no more than twenty wrong ones
+                public ["--owner-pin", "731_594"] $ \w -> do
+                    replicateM_ 20 (refuses' w second (takes "731594") "wrongPin")
+                    refuses' w second (takes "731_594") "noPinTaken"
+                    says' w first Owner.List (T.unpack anna)
+                public ["--owner-pin", "731_594"] $ \w -> do
+                    says' w second (takes "731_594") (T.unpack anna)
+                    refuses' w first Owner.List "notTheOwner"
+                    says' w second (Owner.Disallow anna) "\"founders\":[]"
+                -- one too short is none
+                (code, _, err) <- readProcessWithExitCode "reactivegas" ["serve", "--data", folder </> "group.db", "--owner-pin", "12345"] ""
+                (code == ExitSuccess, "too short" `isInfixOf` err) `shouldBe` (False, True)
 
         it "moves to another server by the admins' vote, whole" $ withServer $ \w -> withServer $ \other -> do
             _ <- start w "anna" ["bruno", "carla"]

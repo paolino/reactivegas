@@ -24,6 +24,7 @@ module Stranger (
     readOwn,
     replaceKey,
     sendWhole,
+    milliseconds,
 ) where
 
 import Data.Aeson (Value (..), decode, eitherDecode, encode, object, (.=))
