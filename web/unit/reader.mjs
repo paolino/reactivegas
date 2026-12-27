@@ -111,7 +111,9 @@ const view = {
       ({ request: "request" + n + m, asker, producer: "farm", text: "", wishes: either.map((member) => ({ member, text: "", lines: offer === nothing ? [] : lines })), offer, purchase: nothing }))),
     buys: ["wine", "bread"].map((name, n) => ({
       purchase: name, buyer: either[n], producer: "farm", taking: true, offer: just("offer" + n), request: nothing,
-      orders: either.map((member) => ({ member, lines })), costs: either.map((member) => ({ member, cost: 300 })),
+      orders: [...either, carla].map((member) => ({ member, lines })), costs: [...either, carla].map((member) => ({ member, cost: 300 })),
+      // opened before ordering pledged
+      ordersPledge: nothing,
     })),
     statements: [{ t: "producer", name: just("farm") }, { t: "offer", name: just("offer0") }, { t: "group", name: nothing }]
       .flatMap((about) => either.map((author) => ({ author, about, text: "good" }))),
@@ -155,6 +157,8 @@ const later = [
   now({ purchases: each(() => ({ pending: {}, accepted: {} })) }),
   // every pledge given back: accepted at nothing
   now({ purchases: each((p) => ({ pending: {}, accepted: Object.fromEntries(Object.keys({ ...p.pending, ...p.accepted }).map((m) => [m, 0])) })) }),
+  // the same amounts, for other goods
+  now({}, { supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, orders: b.orders.map((o) => ({ ...o, lines: [] })) })) } }),
   now({ questions: [] }),
   now({ questions: [], decisions: ["wine-1", "bread-1", "oil-1", "share-1"].map((question) => ({ question, result: "yes", reason: "" })) }),
 ];
@@ -208,6 +212,7 @@ const many = {
   members: view.members.concat(members),
   money: { ...view.money, accounts: { ...view.money.accounts, ...Object.fromEntries(members.map((m) => [m, 100])) } },
 };
+const pledging = { ...view, supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, ordersPledge: just(true) })) } };
 const owing = { ...view, money: { ...view.money, commonFund: -100000, stalled: true } };
 
 // The reader's other identity is in every place the reader was: the one in use
@@ -228,6 +233,7 @@ const names = { [reader]: me, [bruno]: "bruno", [carla]: "carla", "group G": "ga
 const worlds = [
   { name: "the group", view, departures, names },
   { name: "more than five members", view: many, departures, names },
+  { name: "ordering pledges", view: pledging, departures, names },
   { name: "a common fund below zero", view: owing, departures, names },
   { name: "two identities", view: twice, departures: moved2(departures), names: { ...names, [reader]: "me", [other]: "me" },
     holds: (t) => word.test(t) && t !== "me", row: other.slice(0, 10) },
