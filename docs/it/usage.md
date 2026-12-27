@@ -469,7 +469,7 @@ Per tornare indietro:
 | cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
 | uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |
-| ritirare un impegno ancora in attesa | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
+| ritirare un impegno ancora in attesa, dove non c'è un'offerta | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
 | togliere il tuo ordine, e riaverne i soldi | l'acquisto | svuota tutte le quantità, poi **Togli il mio ordine** |
 | riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
 

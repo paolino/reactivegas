@@ -425,6 +425,8 @@ en =
       , yoursGone: "Your pledge is not waiting any more. Nothing was signed."
       , order: \member shown now -> member <> "'s order now comes to " <> now <> ", not " <> shown <> ". Nothing was signed."
       , yourOrder: \shown now -> "Your order now comes to " <> now <> ", not " <> shown <> ". Nothing was signed."
+      , orderNow: \member -> member <> " orders something else now. Nothing was signed: read the order again."
+      , yourOrderNow: "Your order has changed since this was shown. Nothing was signed: look at it, then order."
       , total: \now shown -> "The accepted pledges now come to " <> now <> ", not " <> shown <> ". Nothing was signed."
       , holds: \admin shown now -> admin <> " now holds " <> now <> " of the group's cash, not " <> shown <> ". Nothing was signed."
       , paidBy: \purchase who -> purchase <> " has already been paid by " <> who <> "."

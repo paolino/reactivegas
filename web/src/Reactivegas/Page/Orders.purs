@@ -7,6 +7,7 @@ module Reactivegas.Page.Orders
   , beforePaying
   , changedSince
   , order
+  , orderShown
   , orders
   , takeOut
   , tookIt
@@ -27,11 +28,11 @@ import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
-import Reactivegas.Model (Buy, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, seenBy, uneven)
+import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, seenBy, uneven)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them, keyed, strongKeyed)
 import Reactivegas.Page.Offers (chosen, picker)
 import Reactivegas.Page.Requests (wishesOf)
-import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign)
+import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign, signUnless)
 import Reactivegas.Past (dayOver)
 import Reactivegas.Past as Past
 import Reactivegas.Rules (ask)
@@ -120,26 +121,33 @@ orderPledging c p b offer =
       | changed -> Nothing
       | otherwise -> map _.cost (Array.find (\x -> x.member == me) b.costs)
   read l = HH.p_ [ HH.text (portion w offer.goods l) ]
-  sending = strongKeyed keys st (Order p true)
+  sends = OrderPledging p { standing, cost: if want == Right [] then Just 0.0 else cost }
+  sending = strongKeyed keys st sends
   next = case want of
     Left g -> [ row [ keyed keys st (Unwritten \x -> x.supply.problem.quantity g.title) w.supply.order ] ]
     Right [] | Array.null standing -> [ row [ keyed keys st (Unwritten _.supply.problem.nothingChosen) w.supply.order ] ]
-    Right [] -> [ row [ keyed keys st (Order p true) w.supply.removeOrder ] ]
+    Right [] -> [ row [ keyed keys st sends w.supply.removeOrder ] ]
     Right _
       | not changed -> []
       | otherwise -> case cost of
           Nothing -> [ row [ sending w.supply.order ] ]
           Just cents
             | cents > before && v.money.stalled -> [ note w.missing.fundNegative ]
-            | cents > has -> [ note ((if isAdmin v me then w.supply.cannotOrderAdmin else w.supply.cannotOrder) (w.amount has) (w.amount cents)) ]
+            | cents > has -> [ note (w.supply.cannotOrder (w.amount has) (w.amount cents) <> " " <> more) ]
             | cents == 0.0 -> [ row [ sending w.supply.order ] ]
             | otherwise -> [ row [ sending ((if Array.null standing then w.supply.orderAndPledge else w.supply.orderAndChange) (w.amount cents)) ] ]
   -- how the order that is there stands with whoever takes care of it
   stands
     | isJust waits = [ note (if b.buyer == me then w.supply.waitsForYou else w.supply.waitsFor (name b.buyer)) ]
     | maybe false (_ > 0.0) taken = [ note (if b.buyer == me then w.supply.acceptedByYou else w.supply.acceptedBy (name b.buyer)) ]
-    | isJust taken && Array.null standing && b.buyer /= me = [ note (w.supply.takenOutBy (name b.buyer)) ]
+    | Array.null standing && b.buyer /= me && Array.any (\x -> x.purchase == p.purchase && x.to == 0.0) v.pledgesChanged =
+        [ note (w.supply.takenOutBy (name b.buyer) <> if b.taking then " " <> w.supply.orderAgain else "") ]
     | otherwise = []
+  -- nobody records their own cash
+  more
+    | not (isAdmin v me) = w.supply.moreCash
+    | v.admins == [ me ] = w.supply.moreCashOnlyAdmin
+    | otherwise = w.supply.moreCashAdmin
   keys = map (quantityKey stem <<< _.code) offer.goods
 
 -- | Whoever takes care of the purchase gives back the money of an order they
@@ -333,8 +341,49 @@ orders c p b offer = folded w.supply.overview $
 sharesText :: String -> Array { who :: String, took :: Array String } -> String
 sharesText purchase each = String.joinWith "\n" ([ purchase ] <> map (\x -> x.who <> ": " <> String.joinWith ", " x.took) each)
 
--- | Sign the order the fields say, and pledge what it comes to if asked. The
--- | two are separate actions: the order stays when the pledge is refused.
+-- | Sign the order the fields say, where that is pledging: only over the order
+-- | the button was drawn on, and only for the amount it said.
+orderShown :: forall o m. MonadAff m => Purchase -> { standing :: Array Line, cost :: Maybe Number } -> Handler o m
+orderShown p shown = fresh \l -> do
+  st <- H.get
+  inView >>= traverse_ \entry -> do
+    let
+      still = Still.ordering { name: called (seenBy entry.identity st.names), reader: entry.identity } p.purchase shown.standing
+    case still l.view, buyOf l.view p.purchase >>= \b -> Tuple b <$> (b.offer >>= offerOf l.view) of
+      Just why, _ -> complain why
+      _, Just (Tuple b offer) -> do
+        let base = maybe shown.standing _.lines (Object.lookup p.purchase l.view.wished)
+        case linesOf st.inputs stem offer.goods base of
+          Left g -> complain \w -> w.supply.problem.quantity g.title
+          Right lines
+            | not b.taking -> complain _.refusals.ordersStopped
+            | otherwise -> liftAff (ask (encodeJson { ask: "cost", goods: map (bare <<< encodeJson) offer.goods, lines })) >>= case _ of
+                Left t -> failed t
+                Right json -> case decoded json of
+                  Left t -> failed t
+                  Right (cents :: Number)
+                    | Just cents /= shown.cost -> do
+                        H.modify_ \s -> s { costs = Object.insert stem cents s.costs }
+                        complain \w -> w.supply.comesTo (w.amount cents)
+                    | otherwise -> do
+                        signUnless (still <<< _.view)
+                          (\w -> if Array.null lines then w.supply.orderBack else if cents == 0.0 then w.supply.ordered else w.supply.orderedPledged (w.amount cents))
+                          (money (encodeJson { t: "order", purchase: p.purchase, lines }))
+                        written stem offer.goods
+      _, _ -> complain _.changed.gone
+  where
+  stem = stemOf p
+
+-- | What was written is in the order now, unless it was refused.
+written :: forall o m. MonadAff m => String -> Array Good -> Handler o m
+written stem goods = do
+  after <- H.get
+  when (isNothing after.trouble) $
+    H.modify_ \s -> s { costs = Object.delete stem s.costs, inputs = Array.foldr (Object.delete <<< quantityKey stem <<< _.code) s.inputs goods }
+
+-- | The same in a purchase opened when the order and its pledge were signed
+-- | apart: pledges what it comes to if asked. The two are separate actions: the
+-- | order stays when the pledge is refused.
 order :: forall o m. MonadAff m => Purchase -> Boolean -> Handler o m
 order p pledging = fresh \l -> do
   st <- H.get
@@ -348,32 +397,23 @@ order p pledging = fresh \l -> do
         Left g -> complain \w -> w.supply.problem.quantity g.title
         Right lines
           | lines /= standing && not b.taking -> complain _.refusals.ordersStopped
-          | pledgedByOrder b, Array.null lines -> do
-              sign _.supply.orderBack (money (encodeJson { t: "order", purchase: p.purchase, lines }))
-              signed offer.goods
+
           | otherwise -> liftAff (ask (encodeJson { ask: "cost", goods: map (bare <<< encodeJson) offer.goods, lines })) >>= case _ of
               Left t -> failed t
               Right json -> case decoded json of
                 Left t -> failed t
-                Right (cents :: Number) | pledgedByOrder b -> do
-                  sign (\w -> if cents == 0.0 then w.supply.ordered else w.supply.orderedPledged (w.amount cents))
-                    (money (encodeJson { t: "order", purchase: p.purchase, lines }))
-                  signed offer.goods
+
                 Right (cents :: Number) -> do
                   when (lines /= standing) do
                     sign (ordering (called (seenBy me st.names)) b me (Array.null lines) cents (Object.lookup me (acceptedIn l.view)))
                       (money (encodeJson { t: "order", purchase: p.purchase, lines }))
-                  signed offer.goods
+                  written stem offer.goods
                   after <- H.get
                   when (isNothing after.trouble && pledging) (pledge me cents (lines /= standing))
     _ -> complain _.changed.gone
   where
   stem = stemOf p
-  -- what was written is in the order now, unless it was refused
-  signed goods = do
-    after <- H.get
-    when (isNothing after.trouble) $
-      H.modify_ \s -> s { costs = Object.delete stem s.costs, inputs = Array.foldr (Object.delete <<< quantityKey stem <<< _.code) s.inputs goods }
+
   acceptedIn v = maybe Object.empty _.accepted (Array.find (\x -> x.purchase == p.purchase) v.money.purchases)
   -- a pledge the buyer accepted does not follow the order: its owner is told
   ordering name b me none cents taken w = case taken of

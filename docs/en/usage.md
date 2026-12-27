@@ -453,7 +453,7 @@ To take something back:
 | change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
 | leave a request you joined | the request | **I do not want it any more** |
 | take back a request you made | the request | **Take the request back** |
-| withdraw a pledge still waiting | the purchase | 0, then **Change my pledge (0 withdraws it)** |
+| withdraw a pledge still waiting, where there is no offer | the purchase | 0, then **Change my pledge (0 withdraws it)** |
 | remove your order, and have its money back | the purchase | empty every quantity, then **Take my order away** |
 | open orders again, as the buyer | **All the orders**, in the purchase | **Take orders again** |
 

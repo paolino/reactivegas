@@ -305,6 +305,9 @@ data Action
   | Quantity String (Array Good) (Array Line) (Object String)
   -- | One's order in this purchase, and the pledge for it if asked
   | Order Purchase Boolean
+  -- | The order the fields say, with its money: over the order that was there
+  -- | when the button was drawn, for the amount the button said
+  | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number }
   -- | Read the pasted answer as an offer of this producer
   | ReadOffer String
   | AddGood String

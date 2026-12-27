@@ -13,6 +13,7 @@ module Reactivegas.Still
   , holds
   , mine
   , open
+  , ordering
   , returning
   , rules
   , total
@@ -23,11 +24,11 @@ module Reactivegas.Still
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (Maybe(..), isNothing)
+import Data.Maybe (Maybe(..), isNothing, maybe)
 import Data.Tuple (Tuple(..))
 import Foreign.Object (Object)
 import Foreign.Object as Object
-import Reactivegas.Model (Purchase, Settings, View, at, buyOf, costOf, decided, questionsOn)
+import Reactivegas.Model (Line, Purchase, Settings, View, at, buyOf, costOf, decided, ordered, questionsOn)
 import Reactivegas.Model as Model
 import Reactivegas.Tell (them)
 import Reactivegas.Words (Words)
@@ -54,12 +55,15 @@ open who p v = if Array.any (eq p <<< _.purchase) v.money.purchases then Nothing
       | Just by <- o.by -> \w -> w.changed.closedBy p (them w who.name who.reader by)
     _ -> _.changed.gone
 
--- | This pledge is waiting, and is the amount the buyer read.
-waiting :: Who -> String -> String -> Number -> Still
-waiting who p user was v = opened who p v \now -> case Object.lookup user now.pending of
+-- | This pledge is waiting, and is the amount the buyer read, for the goods
+-- | they read if it is an order.
+waiting :: Who -> String -> String -> Number -> Array Line -> Still
+waiting who p user was goods v = opened who p v \now -> case Object.lookup user now.pending of
   Just amount
-    | amount == was -> Nothing
-    | otherwise -> Just (changed who user was amount)
+    | amount /= was -> Just (changed who user was amount)
+    | maybe false (\b -> ordered b user /= goods) (buyOf v p) -> Just \w ->
+        if user == who.reader then w.changed.yourOrderNow else w.changed.orderNow (who.name user)
+    | otherwise -> Nothing
   Nothing -> Just case Object.lookup user now.accepted of
     Just amount -> \w ->
       if user == who.reader then w.changed.yoursAccepted (w.amount amount)
@@ -77,6 +81,11 @@ accepted who p user was cost v = opened who p v \now -> case Object.lookup user 
         else w.changed.order (who.name user) (w.amount cost) (w.amount comesTo)
     | otherwise -> Nothing
   Nothing -> Just (notWaiting who user)
+
+-- | One's own order is the one that was there.
+ordering :: Who -> String -> Array Line -> Still
+ordering who p standing v = opened who p v \_ ->
+  if maybe false (\b -> ordered b who.reader == standing) (buyOf v p) then Nothing else Just _.changed.yourOrderNow
 
 -- | What is said of somebody's pledge that is another amount now.
 changed :: Who -> String -> Number -> Number -> Words -> String

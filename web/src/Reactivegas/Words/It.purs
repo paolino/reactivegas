@@ -430,6 +430,8 @@ it =
       , yoursGone: "Il tuo impegno non è più in attesa. Non è stato firmato nulla."
       , order: \member shown now -> "L'ordine di " <> member <> " ora fa " <> now <> ", non " <> shown <> ". Non è stato firmato nulla."
       , yourOrder: \shown now -> "Il tuo ordine ora fa " <> now <> ", non " <> shown <> ". Non è stato firmato nulla."
+      , orderNow: \member -> member <> " adesso ordina altro. Non è stato firmato nulla: rileggi l'ordine."
+      , yourOrderNow: "Il tuo ordine è cambiato da quando la pagina lo mostrava. Non è stato firmato nulla: guardalo, poi ordina."
       , total: \now shown -> "Gli impegni accettati ora sono " <> now <> " in tutto, non " <> shown <> ". Non è stato firmato nulla."
       , holds: \admin shown now -> admin <> " ora tiene " <> now <> " di contanti del gruppo, non " <> shown <> ". Non è stato firmato nulla."
       , paidBy: \purchase who -> purchase <> " è già stato pagato da " <> who <> "."

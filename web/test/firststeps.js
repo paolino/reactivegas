@@ -299,7 +299,7 @@ async (page, people, T) => {
     await reload(anna);
     await go(anna, T.parts.purchases);
     check((await anna.p.locator(`[name=${JSON.stringify(of("take Pasta", "p"))}]`).inputValue(short)) === "2", "the field is empty");
-    await shows(anna, "Pasta", S.cannotOrderAdmin(T.amount(0))(T.amount(208)));
+    await shows(anna, "Pasta", S.cannotOrder(T.amount(0))(T.amount(208)));
     check((await card(anna, "Pasta").getByRole("button", { name: S.orderAndPledge(T.amount(208)), exact: true }).count()) === 0, "there is a button to order");
   });
 

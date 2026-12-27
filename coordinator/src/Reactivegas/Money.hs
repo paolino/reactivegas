@@ -432,7 +432,7 @@ step view signer event s = case event of
 {- | A member's order comes to this much: it is what they have pledged to the
 purchase from now on, in place of what they had, and the buyer accepts it
 again. Nothing is moved when their account does not hold the difference
-(Lean @hold@).
+(Lean @Buying.order@).
 -}
 hold :: GroupView -> Text -> PurchaseId -> Integer -> Money -> Either Refusal Money
 hold view u c v s = do

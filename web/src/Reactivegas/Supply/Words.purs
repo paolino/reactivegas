@@ -143,7 +143,11 @@ type Words =
   -- where ordering is pledging
   , orderPledges :: String
   , cannotOrder :: String -> String -> String
-  , cannotOrderAdmin :: String -> String -> String
+  , moreCash :: String
+  , moreCashAdmin :: String
+  , moreCashOnlyAdmin :: String
+  , comesTo :: String -> String
+  , orderAgain :: String
   , waitsFor :: String -> String
   , waitsForYou :: String
   , acceptedBy :: String -> String
@@ -370,13 +374,17 @@ en =
   , orderAndChange: \amount -> "Change the order and pledge " <> amount
   , orderOnly: "Order without pledging"
   , orderPledges: "Ordering pledges the money at once: nobody can order more than their account holds."
-  , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> ". Order less, or first give an admin more cash for your account."
-  , cannotOrderAdmin: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> ". Order less, or first give more cash to another admin, who records it on your account."
+  , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> "."
+  , moreCash: "Order less, or first give an admin more cash for your account."
+  , moreCashAdmin: "Order less, or first give more cash to another admin, who records it on your account."
+  , moreCashOnlyAdmin: "Order less. To put in more cash you need another admin, because nobody records their own: propose a member as admin in Group, under Members."
+  , comesTo: \amount -> "This order comes to " <> amount <> ". Nothing was signed: look at it, then order."
+  , orderAgain: "You can order again."
   , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
   , waitsForYou: "Your order waits for you to accept it, above."
   , acceptedBy: \buyer -> buyer <> " accepted your order. If you change it, it has to be accepted again."
   , acceptedByYou: "You accepted your own order. If you change it, accept it again."
-  , takenOutBy: \buyer -> buyer <> " took your order out and gave your money back. You can order again."
+  , takenOutBy: \buyer -> buyer <> " took your order out and gave your money back."
   , takeOut: \amount -> "Take the order out, and give back " <> amount
   , tookOut: \name amount -> "The order of " <> name <> " is taken out: the " <> amount <> " are not in the purchase any more."
   , tookOutYours: \amount -> "Your order is taken out, and " <> amount <> " are on your account again."
@@ -596,13 +604,17 @@ it =
   , orderAndChange: \amount -> "Cambia l'ordine e impegna " <> amount
   , orderOnly: "Ordina senza impegnare"
   , orderPledges: "Chi ordina impegna subito i soldi: nessuno può ordinare più di quello che ha sul conto."
-  , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> ". Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto."
-  , cannotOrderAdmin: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> ". Ordina di meno, o dai prima altri contanti a un altro responsabile, che li registra sul tuo conto."
+  , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> "."
+  , moreCash: "Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto."
+  , moreCashAdmin: "Ordina di meno, o dai prima altri contanti a un altro responsabile, che li registra sul tuo conto."
+  , moreCashOnlyAdmin: "Ordina di meno. Per mettere altri contanti serve un altro responsabile, perché nessuno registra i propri: proponi un membro come responsabile in Gruppo, sotto Membri."
+  , comesTo: \amount -> "Questo ordine fa " <> amount <> ". Non è stato firmato nulla: guardalo, poi ordina."
+  , orderAgain: "Puoi ordinare di nuovo."
   , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."
   , waitsForYou: "Il tuo ordine aspetta che tu lo accetti, qui sopra."
   , acceptedBy: \buyer -> buyer <> " ha accettato il tuo ordine. Se lo cambi, va accettato di nuovo."
   , acceptedByYou: "Hai accettato il tuo ordine. Se lo cambi, accettalo di nuovo."
-  , takenOutBy: \buyer -> buyer <> " ha tolto il tuo ordine e ti ha restituito i soldi. Puoi ordinare di nuovo."
+  , takenOutBy: \buyer -> buyer <> " ha tolto il tuo ordine e ti ha restituito i soldi."
   , takeOut: \amount -> "Togli l'ordine e restituisci " <> amount
   , tookOut: \name amount -> "L'ordine di " <> name <> " è tolto: i " <> amount <> " non sono più nell'acquisto."
   , tookOutYours: \amount -> "Il tuo ordine è tolto, e " <> amount <> " sono di nuovo sul tuo conto."

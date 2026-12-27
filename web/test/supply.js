@@ -299,21 +299,42 @@ async (page, people, T, folder) => {
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));
   await press(bruno, title, S.orderAndPledge(T.amount(1222)));
   await said(bruno, S.orderedPledged(T.amount(1222)));
+  await again(carla);
+  await go(carla, purchases);
+  await type(carla, of(`take ${title}`, "1204"), "10");
+  await press(carla, title, S.orderAndChange(T.amount(1040)));
+  await said(carla, S.orderedPledged(T.amount(1040)));
   await again(anna);
   await go(anna, purchases);
   await theirs(bruno, T.purchase.accept).click();
   await said(anna, T.done.pledgeAccepted(T.amount(1222))(short(bruno)));
-  // Carla's is refused, and goes with its money
+  // Carla orders something else that comes to the same: Anna answers the order
+  // she reads, never another
+  await order(carla).getByText("10 × Spaghetti 500 g", { exact: true }).waitFor();
+  await type(carla, of(`take ${title}`, "1204"), "0");
+  await type(carla, of(`take ${title}`, "Olio extravergine 1 l"), "1");
+  await press(carla, title, S.orderAndChange(T.amount(1040)));
+  await said(carla, S.orderedPledged(T.amount(1040)));
+  await theirs(carla, T.purchase.accept).click();
+  await alert(anna, T.changed.orderNow(short(carla)));
+  await order(carla).getByText("1 × Olio extravergine 1 l", { exact: true }).waitFor();
+  // it is refused, and goes with its money
   await theirs(carla, T.purchase.refuse).click();
-  await said(anna, T.done.pledgeRefused(T.amount(936))(short(carla)));
+  await said(anna, T.done.pledgeRefused(T.amount(1040))(short(carla)));
   await absent(anna, T.purchase.accept, "a refused order waits still");
   // and an accepted one can be taken out by whoever opened the purchase
   await unfold(anna, title, short(bruno));
   await seen(anna, "an accepted order to take out");
-  await press(anna, title, S.takeOut(T.amount(1222)));
-  await said(anna, S.tookOut(short(bruno))(T.amount(1222)));
+  // meanwhile Bruno has written another quantity, and not pressed yet
   await again(bruno);
   await go(bruno, purchases);
+  await type(bruno, of(`take ${title}`, "1204"), "9");
+  await shows(bruno, title, S.total(T.amount(1326)));
+  await press(anna, title, S.takeOut(T.amount(1222)));
+  await said(anna, S.tookOut(short(bruno))(T.amount(1222)));
+  // what the button said was over an order that is not there: nothing is signed
+  await press(bruno, title, S.orderAndChange(T.amount(1326)));
+  await alert(bruno, T.changed.yourOrderNow);
   await shows(bruno, title, S.takenOutBy(short(anna)));
   await type(bruno, of(`take ${title}`, "1204"), "9");
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));

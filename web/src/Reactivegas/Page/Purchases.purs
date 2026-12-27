@@ -89,7 +89,8 @@ purchaseCard c p =
                   if x.by == reader then w.purchase.changedOwn (w.amount x.from) (w.amount x.to)
                   else w.purchase.changedYours (name x.by) (w.amount x.from) (w.amount x.to)
               )
-              (Array.filter (\x -> x.purchase == p.purchase) v.pledgesChanged)
+              -- an order taken out is said beside where one orders again
+              (Array.filter (\x -> x.purchase == p.purchase && not (together && x.to == 0.0)) v.pledgesChanged)
       , HK.div_ $ map
           ( \(Tuple u a) -> Tuple u
               if isOwner && together then
@@ -115,9 +116,9 @@ purchaseCard c p =
           ( \(Tuple u a) -> row $
               [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
                 <> beforeAccepting c p u a
-                <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a) (\w' -> theirs w'.done.yoursAccepted w'.done.pledgeAccepted u a w') (regarding "acceptPledge" u)) w.purchase.accept ]
+                <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursAccepted w'.done.pledgeAccepted u a w') (regarding "acceptPledge" u)) w.purchase.accept ]
                 <>
-                  if isOwner then [ button st (SignShown (Still.waiting who p.purchase u a) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
+                  if isOwner then [ button st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
                   else []
           )
           (pairs p.pending)
