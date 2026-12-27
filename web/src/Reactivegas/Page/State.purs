@@ -273,6 +273,11 @@ data Action
   | MoveNow Moving.Place
   | NotMove
   | StartFromFile
+  -- | Sign, as an admin, that the group goes on at this server, at the
+  -- | address it waits at
+  | ComeHere String
+  -- | Go on with a group that is not simply the one the person knew
+  | GoThere
   | SuggestPassword
   | SaveFile
   | LeaveCopy

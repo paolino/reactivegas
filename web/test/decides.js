@@ -45,14 +45,14 @@ async (page, past, cli, people, T, E) => {
 
   // -- A group whose founder, on the command line, will stop counting --------
   const q = "decides-q-" + T.code;
-  past(q, "join", "--server", url);
-  const hushed = last(past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
-  past(q, "producer", "propose", "Cascina", "Cheese and jam");
-  const founder = past(q, "whoami").trim();
+  await past(q, "join", "--server", url);
+  const hushed = last(await past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
+  await past(q, "producer", "propose", "Cascina", "Cheese and jam");
+  const founder = (await past(q, "whoami")).trim();
   const early = await person("early"), member = await person("member"), idler = await person("idler");
   for (const w of [early, member, idler]) await ask(w, `${url}#group=${hushed}`);
-  for (const w of [early, member, idler]) past(q, "group", "add", w.id, "--yes");
-  past(q, "group", "make-admin", early.id);
+  for (const w of [early, member, idler]) await past(q, "group", "add", w.id, "--yes");
+  await past(q, "group", "make-admin", early.id);
   // six minutes of silence, counted from what was signed almost five minutes
   // ago: it is over by the time the other group has been through
   const lapsed = Date.now() + 68000;
@@ -64,8 +64,8 @@ async (page, past, cli, people, T, E) => {
   await join(anna, bruno, carla, dan);
   const newcomer = async (name) => {
     const home = "decides-" + name + "-" + T.code;
-    const request = last(cli(home, "join", "--server", url, "--group", gid));
-    const who = { home, id: cli(home, "whoami").trim() };
+    const request = last(await cli(home, "join", "--server", url, "--group", gid));
+    const who = { home, id: (await cli(home, "whoami")).trim() };
     await follow(anna, oil);
     await add(anna, request, T.adding.noIntroduction);
     return who;
@@ -104,7 +104,7 @@ async (page, past, cli, people, T, E) => {
   await pledge(carla, "beans", "5");
   await pledge(anna, "oil", "10");
   await pledge(bruno, "beans", "3");
-  cli(hugo.home, "purchase", "pledge", "beans", "1");
+  await cli(hugo.home, "purchase", "pledge", "beans", "1");
 
   // the vote, with every admin counted
   await follow(anna, oil);
@@ -119,7 +119,7 @@ async (page, past, cli, people, T, E) => {
     has(line, id(hugo));
   });
   await must("the command line does not say what a vote lacks", async () => {
-    const shown = cli(hugo.home, "group", "show");
+    const shown = await cli(hugo.home, "group", "show");
     has(shown, E.vote.missing(1));
     has(shown, around(E.vote.stillToVote)[0]);
   });
@@ -139,7 +139,7 @@ async (page, past, cli, people, T, E) => {
     await must("approving a removal does not say what becomes of " + what, () =>
       proposal(carla, removal).getByText(consequences(T)[i]).waitFor(short));
   await must("the command line says nothing of what a removal does", async () => {
-    const shown = cli(hugo.home, "group", "show");
+    const shown = await cli(hugo.home, "group", "show");
     for (const sentence of consequences(E)) has(shown, sentence);
   });
   await follow(anna, oil);
@@ -163,14 +163,14 @@ async (page, past, cli, people, T, E) => {
   await must("a proposal says it waits for the admin concerned", () =>
     proposal(bruno, removal).getByText(T.proposals.waitsFor(id(hugo)), { exact: true }).waitFor(short));
   await propose(bruno, hugo, T.members.revoke);
-  const shown = cli(hugo.home, "group", "show");
+  const shown = await cli(hugo.home, "group", "show");
   await must("the command line does not tell the admin concerned that the others decide", async () =>
     has(shown, E.proposals.aboutYou));
   await must("the command line lets the admin concerned approve", async () => {
     const which = shown.split("\n").find((line) => line.includes("end your admin role")).trim().split(" ")[0];
     let answer;
     try {
-      answer = cli(hugo.home, "group", "approve", which);
+      answer = await cli(hugo.home, "group", "approve", which);
     } catch (e) {
       answer = e.message;
     }
@@ -195,7 +195,7 @@ async (page, past, cli, people, T, E) => {
       check(!said.includes(sentence), "it says: " + sentence);
   });
   await must("the command line says nothing of what the end of a role does", async () => {
-    const shown = cli(hugo.home, "group", "show");
+    const shown = await cli(hugo.home, "group", "show");
     for (const sentence of ended(E)) has(shown, sentence);
   });
   await follow(anna, oil);
@@ -212,7 +212,7 @@ async (page, past, cli, people, T, E) => {
   await press(bruno, T.group.leaveTitle, T.group.stay);
 
   // the rules change: said once to who reads
-  cli(hugo.home, "group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d");
+  await cli(hugo.home, "group", "change-rules", "--majority", "more-than-1/2", "--silence", "30d", "--wait", "3d");
   const rules = T.proposals.configure("§").split("§")[0];
   for (const admin of [anna, bruno]) {
     await follow(admin, oil);
@@ -221,7 +221,7 @@ async (page, past, cli, people, T, E) => {
   await follow(carla, oil);
   await must("nothing says the rules changed", () => shows(carla, T.rules.title, T.rules.changed));
   await must("the command line does not say the rules changed", async () =>
-    has(cli(rita.home, "group", "show"), E.rules.changed));
+    has(await cli(rita.home, "group", "show"), E.rules.changed));
   await follow(anna, oil);
   // an admin changes them on the page; who is no admin only reads them
   const questions = (w) => card(w, T.rules.title).getByRole("group", { name: T.settings.silence, exact: true });
@@ -239,8 +239,8 @@ async (page, past, cli, people, T, E) => {
     none(card(carla, T.rules.title).getByText(T.rules.changed), "the sentence"));
 
   // a proposal whose proposer leaves stops
-  cli(hugo.home, "group", "make-admin", carla.id);
-  const goodbye = cli(hugo.home, "group", "leave", "--yes");
+  await cli(hugo.home, "group", "make-admin", carla.id);
+  const goodbye = await cli(hugo.home, "group", "leave", "--yes");
   await must("leaving on the command line does not say that pledges stay", async () =>
     has(goodbye, E.group.leavingPledged("beans " + E.amount(100))));
   await follow(carla, oil);
@@ -248,7 +248,7 @@ async (page, past, cli, people, T, E) => {
     shows(carla, T.proposals.title,
       T.proposals.stopped(T.proposals.grantYou)(id(hugo))(T.proposals.notMember(id(hugo)))));
   await must("the command line does not say that a proposal stopped", async () =>
-    has(cli(rita.home, "group", "show"),
+    has(await cli(rita.home, "group", "show"),
       "Stopped: make " + id(carla) + " an admin, proposed by " + id(hugo) + "."));
 
   // one who left is said to have left, one removed to have been removed
@@ -263,7 +263,7 @@ async (page, past, cli, people, T, E) => {
   await must("the one removed is not said to have been removed", () =>
     shows(carla, T.fund.title, T.past.accountOfRemoved(id(eve))));
   await must("the command line does not tell removal from leaving", async () => {
-    const fund = cli(rita.home, "money", "history", "--fund");
+    const fund = await cli(rita.home, "money", "history", "--fund");
     has(fund, "the account of " + id(eve) + ", who was removed from the group");
     has(fund, "the account of " + id(hugo) + ", who left the group");
   });

@@ -4,6 +4,7 @@ module Reactivegas.Server
   ( Actor
   , Holding(..)
   , Loaded
+  , Question
   , fromCopy
   , News(..)
   , Stopped(..)
@@ -32,7 +33,7 @@ import Data.Array as Array
 import Data.Either (Either(..), either, hush)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
-import Data.Foldable (traverse_)
+import Data.Foldable (for_, traverse_)
 import Data.Traversable (traverse)
 import Data.Tuple (Tuple(..), fst)
 import Effect.Aff (Aff)
@@ -41,9 +42,10 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry)
+import Reactivegas.Home as Home
 import Reactivegas.Kept as Kept
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (View)
+import Reactivegas.Model (Arrival, View)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 import Reactivegas.Words (Words)
@@ -70,6 +72,21 @@ type Loaded =
   , holding :: Holding
   -- | Whether it is that copy, because the server does not answer
   , own :: Boolean
+  -- | What is asked before anything is signed on it
+  , question :: Maybe Question
+  -- | Another address the person knew it at
+  , from :: Maybe String
+  }
+
+-- | A group that is not simply the one the person knows: it lacks what they
+-- | had seen, or its admins brought it where it is by their own signatures.
+type Question =
+  { key :: String
+  , lacks :: Boolean
+  , arrived :: Maybe Arrival
+  -- | Where the person knew it, and who its admins were then
+  , from :: Maybe String
+  , knew :: Maybe (Array String)
   }
 
 data Holding = Nought | Some | All
@@ -185,6 +202,9 @@ answered actor = map (const unit) <$> tip actor
 -- | anything new to read.
 type Tip = { head :: String, movedTo :: Maybe String }
 
+-- | What the server said of where the group is: gone, or not here yet.
+type Placed = { movedTo :: Maybe String, waits :: Maybe String }
+
 tip :: Actor -> Aff (Either Trouble Tip)
 tip actor = get parsed actor ("/groups/" <> actor.entry.group)
 
@@ -250,7 +270,7 @@ look actor signed = once >>= case _ of
 read :: Memory.Actions -> Maybe Json -> Actor -> String -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
 read before saidBefore actor signed =
   get parsed actor ("/groups/" <> actor.entry.group)
-    >>>= \(index :: { head :: String, kels :: Array { prefix :: String }, movedTo :: Maybe String, said :: Maybe Json }) -> do
+    >>>= \(index :: { head :: String, kels :: Array { prefix :: String }, movedTo :: Maybe String, waits :: Maybe String, said :: Maybe Json }) -> do
       histories <- traverse (\k -> map (Tuple k.prefix) <$> memberHistory actor k.prefix) index.kels
       now <- liftEffect Browser.now
       case traverse identity histories of
@@ -262,14 +282,23 @@ read before saidBefore actor signed =
           earlier <- Kept.kept group
           let
             copy = { read: now, head: index.head, movedTo: fromMaybe "" index.movedTo, histories: Object.fromFoldable all, checked: maybe [] _.checked earlier }
-          answer <- rebuilt actor.secrets actor.entry now copy { signed, before, said: index.said, saidBefore }
+          answer <- rebuilt actor.secrets actor.entry now copy index.waits { signed, before, said: index.said, saidBefore }
           case answer of
+            -- A group that waits, or that the person has not yet said yes
+            -- to, takes the place of nothing they have
+            Right found@{ loaded: { view, question } }
+              | isJust view.waiting || isJust question -> do
+                  there <- Kept.kept group
+                  pure (Right found { loaded = found.loaded { copied = isJust there } })
             Right found@{ loaded: { view } } | isNothing view.missing -> do
               when (isNothing view.movedTo) $ liftEffect do
                 Memory.keep group view.actions
                 -- another tab may have read more meanwhile, with a later answer
                 seen <- Memory.remembered group
                 when (Array.length seen == Array.length view.actions) $ traverse_ (Memory.keepSaid group) view.server.said
+                Memory.keepAdmins group view.admins
+                Memory.dropHad group
+                Memory.dropFrom group
               copied <- Kept.keep group copy { checked = found.loaded.checked }
               pure (Right found { loaded = found.loaded { copied = copied } })
             -- what is missing now may still be in the copy, which stays as it is
@@ -290,9 +319,21 @@ rebuilt
   -> Entry
   -> Number
   -> Kept.Copy
+  -> Maybe String
   -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json }
   -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
-rebuilt secrets entry now { read: given, head, movedTo, histories, checked } { signed, before, said, saidBefore } =
+rebuilt secrets entry now { read: given, head, movedTo, histories, checked } waits { signed, before, said, saidBefore } = do
+  had <- liftEffect (Memory.had entry.group)
+  knew <- liftEffect (Memory.admins entry.group)
+  agreed <- liftEffect (Memory.agreed entry.group)
+  known <- liftEffect (Memory.remembered entry.group)
+  home <- liftEffect Home.read
+  origin <- liftEffect Browser.origin
+  -- Where the person was in the group before, on another address: kept, since
+  -- the entry that says it is replaced by the one for here
+  let elsewhere = _.server <$> Array.find (\e -> e.group == entry.group && e.server /= entry.server) home.entries
+  liftEffect (traverse_ (Memory.broughtFrom entry.group) elsewhere)
+  left <- liftEffect (Memory.knownFrom entry.group)
   ask
     ( "ask" := "see"
         ~> "group" := entry.group
@@ -304,7 +345,13 @@ rebuilt secrets entry now { read: given, head, movedTo, histories, checked } { s
         ~> "now" := now
         ~> "signed" := signed
         ~> "movedTo" := (if movedTo == "" then Nothing else Just movedTo)
+        ~> "waits" := waits
+        ~> "had" := map _.head had
         ~> "remembered" := before
+        -- who never saw it, by any record there is of it, is not asked of an
+        -- arrival
+        ~> "knew" := (isJust had || isJust left || not (Array.null known))
+        ~> "agreed" := agreed
         ~> "said" := said
         ~> "saidBefore" := saidBefore
         ~> "checked" := checked
@@ -314,7 +361,13 @@ rebuilt secrets entry now { read: given, head, movedTo, histories, checked } { s
     view <- decoded json
     { recorded } <- decoded json :: Either Trouble { recorded :: Boolean }
     found <- decoded json :: Either Trouble { checked :: Array String }
-    pure { loaded: { group: entry.group, head, histories, checked: found.checked, view, read: given, copied: false, holding: Nought, own: false }, recorded }
+    let
+      from = Array.find (_ /= origin) (Array.catMaybes [ map _.server had, left, elsewhere ])
+      knownAdmins = map _.admins had <|> knew
+      -- what there is to ask, by the one rule, with what is known here of where
+      question = view.question <#> \q ->
+        { key: q.key, lacks: q.lacks, arrived: q.arrival, from, knew: knownAdmins }
+    pure { loaded: { group: entry.group, head, histories, checked: found.checked, view, read: given, copied: false, holding: Nought, own: false, question, from }, recorded }
 
 -- | The group as this browser last read it, if it kept a copy that can be read.
 -- | A copy that only a newer program can judge is told as that.
@@ -324,10 +377,10 @@ fromCopy secrets entry = Kept.kept entry.group >>= case _ of
   Just copy -> do
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
-    answer <- rebuilt secrets entry now copy { signed: "", before: [], said, saidBefore: Nothing }
+    answer <- rebuilt secrets entry now copy Nothing { signed: "", before: [], said, saidBefore: Nothing }
     pure case answer of
       Left t | t.error == "newerKind" -> Left t
-      _ -> Right (hush answer <#> \{ loaded } -> loaded { copied = true, own = true })
+      _ -> Right (hush answer <#> \{ loaded } -> loaded { copied = true, own = true, question = Nothing })
 
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
@@ -399,6 +452,7 @@ send secrets entry loaded against payload = go 5 [] loaded
   -- Nothing is signed on a group that lost actions until the person goes on
   lost l
     | l.own = Just _.kept.nothingSigned
+    | isJust l.question = Just _.elsewhere.nothingSigned
     | otherwise = map (\_ -> \w -> w.lost.nothingSigned) l.view.missing
   -- The key of the group is locked for who is let in: their history has theirs
   letIn actor = case decodeJson payload of

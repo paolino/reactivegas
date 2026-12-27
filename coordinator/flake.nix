@@ -19,7 +19,7 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/2b233ecb370a62ad27df2c09173b9554aa6b7173";
+      url = "github:paolino/kelgroups/790bfecf0b84fdc6d56a97bff79961e0591ccc66";
       flake = false;
     };
     keri-hs = {
@@ -92,6 +92,9 @@
         naming = ../web/test/naming.js;
         elsewhere = ../web/test/elsewhere.js;
         gone = ../web/test/gone.js;
+        leaving = ../web/test/leaving.js;
+        asked = ../web/test/asked.js;
+        released = ../web/test/released.js;
         older = ../web/test/older.js;
         newer = ../web/test/newer.js;
         sweep = ../web/test/sweep.js;

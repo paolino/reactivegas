@@ -2,9 +2,12 @@
 module Reactivegas.Model
   ( Uneven
   , View
+  , Waiting
   , NotCounted
   , Proposal
   , Purchase
+  , Arrival
+  , Asked
   , Question
   , Target
   , Change
@@ -225,6 +228,27 @@ type Statement = { author :: String, about :: About, text :: String }
 -- | An action that is recorded and counts for nothing, and the name of why.
 type NotCounted = { by :: String, time :: Number, why :: String }
 
+type Waiting =
+  { url :: String
+  , address :: String
+  -- | When the last action of what waits was signed
+  , signedUpTo :: Number
+  -- | The admins who have said that the group goes on there, and how many
+  -- | more must
+  , said :: Array String
+  , needed :: Int
+  -- | The newest action of what was brought there
+  , carried :: Maybe String
+  }
+
+-- | The group come somewhere by its admins' own signatures: when, where to, and
+-- | the digest of the signature that completed it.
+type Arrival = { at :: Number, url :: String, digest :: String }
+
+-- | A question to ask: what a yes to it is kept as, whether what the person had
+-- | seen is not all here, and the arrival it is about, if it is about one.
+type Asked = { key :: String, lacks :: Boolean, arrival :: Maybe Arrival }
+
 type View =
   { time :: Number
   , members :: Array String
@@ -254,6 +278,11 @@ type View =
   , comesFrom :: Maybe String
   -- | Where the group is opened now, if it has moved from this server
   , movedTo :: Maybe String
+  -- | Where the group waits for its admins to say that it goes on there
+  , waiting :: Maybe Waiting
+  -- | What there is to ask before anything here takes the place of what the
+  -- | person had
+  , question :: Maybe Asked
   -- | Every action of the group, by digest and time, oldest first
   , actions :: Array (Tuple String Number)
   -- | What had been seen here and the server no longer has

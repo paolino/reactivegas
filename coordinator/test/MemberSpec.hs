@@ -205,7 +205,7 @@ main = hspec $ do
 
     describe "what a person keeps" $ do
         let groups = [GroupIdentity "here" "group one" "identity one" "aa", GroupIdentity "here" "group two" "identity two" "bb"]
-            kept = Kept{secrets = anna, identities = groups, names = mempty}
+            kept = Kept{secrets = anna, identities = groups, names = mempty, had = mempty}
         it "is locked in a file that opens with its password, and with no other" $ do
             let file = fromJust (lock (BS.replicate 16 1) (BS.replicate 24 2) pass kept)
             unlock pass file == Just kept `shouldBe` True
@@ -232,6 +232,10 @@ main = hspec $ do
         it "keeps every group when two lists are put together" $
             together groups [GroupIdentity "there" "group three" "identity three" "cc", GroupIdentity "moved" "group one" "identity one" "aa"]
                 `shouldBe` groups <> [GroupIdentity "there" "group three" "identity three" "cc"]
+        it "stays whole when what it says was seen cannot be read" $ do
+            let Object o = toJSON kept
+            forM_ [Number 5, String "seen", Array mempty] $ \damaged ->
+                parseMaybe parseJSON (Object (KeyMap.insert "had" damaged o)) == Just kept `shouldBe` True
         it "takes the address given for the one server its groups are on" $ do
             movedTo "now" groups `shouldBe` [GroupIdentity "now" "group one" "identity one" "aa", GroupIdentity "now" "group two" "identity two" "bb"]
             let two = [GroupIdentity "here" "group one" "identity one" "aa", GroupIdentity "there" "group two" "identity two" "bb"]

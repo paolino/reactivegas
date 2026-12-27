@@ -12,7 +12,8 @@ module Main (main) where
 import Control.Concurrent (forkIO, isEmptyMVar, killThread, modifyMVar, modifyMVar_, newEmptyMVar, newMVar, putMVar, readMVar, swapMVar, takeMVar, threadDelay)
 import Control.Exception (IOException, bracket, bracketOnError, finally, try)
 import Control.Monad (replicateM, replicateM_, void, when)
-import Data.Aeson (Key, Value (..), decode, decodeFileStrict, encodeFile, object, toJSON, withObject, (.!=), (.:), (.:?), (.=))
+import Data.Aeson (Key, Value (..), decode, decodeFileStrict, encode, encodeFile, object, toJSON, withObject, (.!=), (.:), (.:?), (.=))
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (parseEither, parseMaybe)
 import Data.ByteString qualified as BS
@@ -39,9 +40,10 @@ import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Identity (Purpose (..), newSecret, readSecret, secretFromBytes, secretText)
+import Reactivegas.Locked qualified as Locked
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
-import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, setModificationTime)
+import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, makeAbsolute, setModificationTime)
 import System.Environment (getEnvironment)
 import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
@@ -54,7 +56,8 @@ import System.Timeout (timeout)
 import Test.Hspec
 
 main :: IO ()
-main = hspec $
+main = hspec $ do
+    arrivals
     describe "a buying group" $ do
         it "elects, collects, pledges, votes, buys and refunds" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
@@ -2378,7 +2381,9 @@ main = hspec $
             -- one admin alone does not move it, and before the vote it starts nowhere
             says w "anna" ["group", "move", address other] "Proposed."
             says w "carla" ["group", "download", folderOf w </> "early"] "The whole group is in"
-            refuses w "carla" (["group", "follow", "--copy", folderOf w </> "early"] <> serverOf other) "did not move this group"
+            -- there it only waits for its admins, and she stays where she was
+            says w "carla" (["group", "follow", "--copy", folderOf w </> "early"] <> serverOf other) "waits on"
+            says w "carla" ["group", "show"] "move the group to"
             proposal <- proposalOf w "move the group to"
             says w "bruno" ["group", "approve", proposal] "has moved to"
             -- the old server takes nothing more, and says where
@@ -2420,6 +2425,106 @@ main = hspec $
                     for_ ["carla", "anna"] $ \who ->
                         says w who ["group", "follow"] ("You go on with this group on " <> address other)
                     says w "anna" ["money", "deposit", "carla", "1"] "1.00 € deposited"
+        it "goes on at a new server once more than half of its admins have said so" $ withServer $ \w -> do
+            let copy = folderOf w </> "choir"
+                there = serverOf w
+                following who = says w who (["group", "follow"] <> there)
+            withServer $ \gone -> threeAdmins gone{folderOf = folderOf w} $ \g -> do
+                says g "anna" ["money", "deposit", "dora", "7"] "7.00 € deposited"
+                says g "dora" ["group", "download", copy] "The whole group is in"
+            -- anybody who has the file starts it: it opens to nobody yet
+            says w "erin" (["group", "start", copy] <> there) "waits on"
+            following "anna" "0 of its 3 admins have said so"
+            says w "anna" ["group", "show"] "2 more must"
+            says w "anna" ["group", "come"] "1 of its 3 admins has said so"
+            refuses w "anna" ["group", "come"] "You have signed this already"
+            following "dora" "1 of its 3 admins has said so"
+            refuses w "dora" ["group", "present"] "The group is not here yet"
+            refuses w "dora" ["group", "come"] "admin"
+            following "bruno" "1 of its 3 admins has said so"
+            says w "bruno" ["group", "come"] ("The group is on " <> address w <> " now")
+            -- carla stayed silent. Dora has seen the group elsewhere, and is
+            -- asked before going on where its admins brought it by themselves
+            (code, shown, why) <- command w "dora" (["group", "follow"] <> there)
+            code `shouldBe` ExitFailure 1
+            shown `shouldSatisfy` ("by its admins' own signatures" `isInfixOf`)
+            why `shouldSatisfy` ("nothing to read your yes from" `isInfixOf`)
+            says w "dora" (["group", "follow", "--yes"] <> there) ("You go on with this group on " <> address w)
+            says w "dora" ["group", "present"] "taking part"
+            says w "dora" ["group", "show"] "7.00"
+            says w "anna" ["money", "deposit", "dora", "1"] "1.00 € deposited"
+            refuses w "anna" ["group", "come"] "is served here"
+            kept <- listDirectory (folderOf w </> "dora" </> "copies")
+            kept `shouldSatisfy` ((== 1) . length)
+
+        it "goes on nowhere without being told of an action that is not there" $ withServer $ \w -> do
+            let copy = folderOf w </> "choir"
+                there = serverOf w
+                following = ["group", "follow"] <> there
+            withServer $ \gone -> threeAdmins gone{folderOf = folderOf w} $ \g -> do
+                says g "bruno" ["group", "download", copy] "The whole group is in"
+                says g "anna" ["money", "deposit", "dora", "7"] "7.00 € deposited"
+                says g "dora" ["group", "show"] "7.00"
+            says w "bruno" (["group", "start", copy] <> there) "waits on"
+            says w "bruno" following "0 of its 3 admins"
+            says w "bruno" ["group", "come"] "1 of its 3 admins has said so"
+            says w "carla" following "1 of its 3 admins"
+            says w "carla" ["group", "come"] "now"
+            refuses w "dora" following "actions you have seen are not there"
+            refuses w "dora" following "Nothing here was changed"
+            -- nothing was: the old server is still the one asked
+            refuses w "dora" ["group", "show"] "nobody listens there"
+            says w "dora" (following <> ["--anyway", "--yes"]) ("You go on with this group on " <> address w)
+            says w "dora" ["group", "show"] "Members"
+
+        it "names the admins a member knew who are not there, where the admins brought the group" $ withServer $ \w -> do
+            let copy = folderOf w </> "choir"
+                there = serverOf w
+                following = ["group", "follow"] <> there
+            withServer $ \gone -> do
+                let g = gone{folderOf = folderOf w}
+                _ <- start g "anna" ["bruno", "dora"]
+                says g "anna" ["group", "download", copy] "The whole group is in"
+                says g "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+                says g "dora" ["group", "show"] "bruno"
+            -- the copy from before bruno was made an admin
+            says w "anna" (["group", "start", copy] <> there) "waits on"
+            says w "anna" (following <> ["--anyway"]) "0 of its 1 admin"
+            says w "anna" ["group", "come"] "now"
+            refuses w "dora" following "actions you have seen are not there"
+            (_, asked, _) <- command w "dora" (following <> ["--anyway"])
+            asked `shouldSatisfy` ("Admins you knew who are not among them: " `isInfixOf`)
+
+        it "asks the founder's permission for a copy that waits, and takes a longer one in its place" $
+            withSystemTempDirectory "reactivegas" $ \folder -> do
+                port <- freePort
+                let public = servingWith ["--ask-at", "ada@example.org"] port folder
+                    founder w args = readProcess "reactivegas" (["founder"] <> args <> ["--data", folderOf w </> "group.db"]) ""
+                withServer $ \gone -> do
+                    let short = folderOf gone </> "short"
+                        long = folderOf gone </> "long"
+                        other = folderOf gone </> "other"
+                    _ <- start gone "anna" ["bruno"]
+                    group <- groupOf gone "anna"
+                    says gone "anna" ["group", "download", short] "The whole group is in"
+                    says gone "anna" ["money", "deposit", "bruno", "7"] "7.00 € deposited"
+                    says gone "anna" ["group", "download", long] "The whole group is in"
+                    second <- create gone "anna"
+                    second `shouldNotBe` group
+                    says gone "anna" ["group", "download", other] "The whole group is in"
+                    public $ \w -> do
+                        let starting file = ["group", "start", file] <> serverOf w
+                        refuses gone "anna" (starting short) "asking by email"
+                        founder w ["allow", group] >>= (`shouldContain` "can create one group")
+                        says gone "anna" (starting short) "waits on"
+                        says gone "anna" (starting long) "waits on"
+                        -- a yes to one group is not one to another
+                        refuses gone "anna" (starting other) "asking by email"
+                        manager <- Http.newManager Http.defaultManagerSettings
+                        req <- Http.parseRequest (address w <> "/groups?group=" <> group)
+                        res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS (LB.replicate 67_108_865 'x')} manager
+                        statusCode (Http.responseStatus res) `shouldBe` 413
+
         it "starts again from a copy when its server is gone" $ withServer $ \w -> do
             let copy = folderOf w </> "choir"
                 on db args = readProcessWithExitCode "reactivegas" (["recover"] <> args <> ["--data", folderOf db </> "group.db"] <> serverOf db) ""
@@ -2429,7 +2534,7 @@ main = hspec $
                 says w "bruno" ["group", "download", copy] "The whole group is in"
                 refuses w "bruno" ["group", "download", copy] "already there"
             refuses w "bruno" ["group", "follow"] "nobody listens there"
-            refuses w "bruno" (["group", "follow", "--copy", copy] <> serverOf w) "reactivegas recover"
+
             -- a copy with something changed or missing is refused, with the reason
             whole <- LB.readFile copy
             for_ (damaged whole) $ \(what, bytes) -> do
@@ -2488,9 +2593,11 @@ main = hspec $
             says w "anna" ["money", "deposit", "bruno", "20"] "deposited"
             says w "bruno" ["group", "download", late] "The whole group is in"
             _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf new </> "group.db"] <> serverOf new) ""
-            refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf new) "the last actions are missing"
+            refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf new) "actions you have seen are not there"
+            refuses w "bruno" (["group", "follow", "--copy", late, "--anyway"] <> serverOf new) "the last actions are missing"
             says w "bruno" ["group", "show"] "20.00"
-            says w "bruno" (["group", "follow"] <> serverOf new) "the last actions are missing"
+            refuses w "bruno" (["group", "follow"] <> serverOf new) "actions you have seen are not there"
+            says w "bruno" (["group", "follow", "--anyway"] <> serverOf new) "the last actions are missing"
 
         it "finds the new address in a copy when the old server is gone" $ withServer $ \new -> do
             let copy = folderOf new </> "copy"
@@ -2515,10 +2622,13 @@ main = hspec $
             says w "anna" ["group", "follow"] ("on " <> address rescue)
             -- nor does a copy with actions that are not here, and no other vote
             -- following says what was seen and is not there, and goes on
-            says w "anna" (["group", "follow"] <> serverOf new) "not there: 1 action, signed on "
+            -- only when asked to
+            refuses w "anna" (["group", "follow"] <> serverOf new) "not there: 1 action, signed on "
+            says w "anna" (["group", "follow", "--anyway"] <> serverOf new) "not there: 1 action, signed on "
             says w "anna" ["group", "present"] "taking part"
             says w "anna" ["group", "download", copy <> "2"] "The whole group is in"
-            says w "anna" (["group", "follow"] <> serverOf rescue) "missing"
+            refuses w "anna" (["group", "follow"] <> serverOf rescue) "Nothing here was changed"
+            says w "anna" (["group", "follow", "--anyway"] <> serverOf rescue) "missing"
             refuses w "anna" ["group", "follow", "--copy", copy <> "2"] ("What is on " <> address rescue)
             says w "anna" ["group", "show"] "37.00"
 
@@ -2592,7 +2702,8 @@ main = hspec $
                 says w "anna" ["group", "download", late] "The whole group is in"
             says w "bruno" ["group", "follow"] ("on " <> address new)
             -- a file older than what the server in use has adds nothing to it
-            says w "anna" (["group", "follow"] <> serverOf w) ("on " <> address new)
+            refuses w "anna" (["group", "follow"] <> serverOf w) "actions you have seen are not there"
+            says w "anna" (["group", "follow", "--anyway"] <> serverOf w) ("on " <> address new)
             says w "anna" ["group", "follow", "--copy", early] ("on " <> address new)
             -- through the old server, whose history is shorter than the copy
             refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf w) "the last actions are missing"
@@ -2642,6 +2753,252 @@ main = hspec $
 {- | What a stranger can make a server keep, filled to its limit: the group
 that is there goes on. Where it does not, the test says so.
 -}
+
+{- | A group whose admins bring it to another server by their signatures: the
+question is about that arrival. Whoever has seen the group before, by whatever
+record there is of it, is asked once.
+-}
+arrivals :: Spec
+arrivals = describe "a group its admins brought to another server" $ do
+    it "takes nothing a server shows before the group there is theirs for what was seen" $
+        withServer $ \w -> withServer $ \other -> do
+            file <- broughtFrom w
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            says w "anna" (there other ["group", "follow"]) "0 of its 2 admins have said so"
+            says w "anna" (there other ["group", "come"]) "1 of its 2 admins has said so"
+            -- on the server that still serves the group nothing is said lost
+            _ <- output w "anna" ["group", "show"]
+            says w "dora" (there other ["group", "follow"]) "1 of its 2 admins has said so"
+            _ <- output w "dora" ["group", "show"]
+            _ <- signedThere w other "bruno"
+            (code, _, _) <- command w "dora" (there other ["group", "follow"])
+            code `shouldBe` ExitFailure 1
+            _ <- output w "dora" ["group", "show"]
+            says w "dora" ["group", "present"] "taking part"
+
+    it "asks whoever has a folder of the release before" $
+        gone (\w -> rewritten w "dora" (without ["admins", "agreed", "server"]))
+
+    it "asks also where the names of the admins it knew cannot be read" $
+        gone $ \w ->
+            rewritten w "dora" $
+                KeyMap.insert "agreed" (toJSON (5 :: Int))
+                    . KeyMap.insert "admins" (toJSON (5 :: Int))
+
+    it "asks who brings their identity in a file, with what the file says they had seen" $
+        withServer $ \w -> withServer $ \other -> do
+            file <- broughtFrom w
+            let saved = folderOf w </> "dora.file"
+                bare = folderOf w </> "bare.file"
+            done (typed w "dora" "a b c" ["identity", "save", saved]) "Your identity is in"
+            -- the file as it was saved says what was seen; one of the release
+            -- before says only where the group was
+            Just locked <- decodeFileStrict saved
+            Just kept' <- pure (Locked.unlock "a b c" locked)
+            Map.size (Locked.had kept') `shouldBe` 1
+            Just again <- pure (Locked.lock (BS.replicate 16 1) (BS.replicate 24 2) "a b c" kept'{Locked.had = mempty})
+            encodeFile bare again
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            for_ [("phone", saved), ("tablet", bare)] $ \(device, from) -> do
+                done (typed w device "a b c" (["identity", "load", from] <> serverOf other)) "Your identity is here."
+                refuses w device ["group", "present"] "by its admins' own signatures"
+                (code, out, _) <- command w device ["group", "follow"]
+                code `shouldBe` ExitFailure 1
+                out `shouldSatisfy` (("by its admins' own signatures, from " <> address w) `isInfixOf`)
+                says w device ["group", "follow", "--yes"] "You go on with this group"
+                says w device ["group", "present"] "taking part"
+
+    it "says a server lost actions only of the server where they were seen" $
+        withServer $ \w -> withServer $ \other -> do
+            file <- broughtFrom w
+            let old = folderOf w </> "dora.old"
+                newer = folderOf w </> "dora.newer"
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            -- dora's other device went on there and signed
+            done (typed w "dora" "a b c" ["identity", "save", old]) "Your identity is in"
+            done (typed w "tablet" "a b c" (["identity", "load", old] <> serverOf other)) "Your identity is here."
+            says w "tablet" ["group", "follow", "--yes"] "You go on with this group"
+            says w "tablet" ["group", "present"] "taking part"
+            done (typed w "tablet" "a b c" ["identity", "save", newer]) "Your identity is in"
+            done (typed w "dora" "a b c" (["identity", "load", newer] <> serverOf other)) "Your identity is here."
+            -- this folder is still on the first server, which never had it
+            (code, _, err) <- command w "dora" ["group", "present"]
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` (("What is on " <> address w <> " does not have everything you had seen") `isInfixOf`)
+            err `shouldSatisfy` (("group follow --server " <> address w <> " --anyway") `isInfixOf`)
+            err `shouldNotSatisfy` ("no longer has" `isInfixOf`)
+            says w "dora" ["group", "list"] "does not have everything you had seen"
+            says w "dora" ["group", "follow", "--server", address w, "--anyway"] "You go on with this group"
+            says w "dora" ["group", "present"] "taking part"
+
+    it "lets an admin who had seen more than the file given go on, and sign there" $
+        withServer $ \w -> withServer $ \other -> do
+            file <- broughtFrom w
+            says w "anna" ["group", "present"] "taking part"
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            (code, _, err) <- command w "anna" (there other ["group", "come"])
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` (("What is on " <> address other <> " does not have everything you had seen") `isInfixOf`)
+            err `shouldSatisfy` (("group follow --server " <> address other <> " --anyway") `isInfixOf`)
+            says w "anna" (there other ["group", "follow", "--anyway"]) "0 of its 2 admins have said so"
+            says w "anna" (there other ["group", "come"]) "1 of its 2 admins has said so"
+            _ <- signedThere w other "bruno"
+            -- who signed there has said what there is to say of it
+            says w "anna" (there other ["group", "follow"]) "You go on with this group"
+            says w "anna" ["group", "present"] "taking part"
+
+    it "asks again where other admins have the group than were shown at the yes" $
+        withSystemTempDirectory "reactivegas" $ \folder -> withServer $ \other -> withServer $ \further -> do
+            port <- freePort
+            let early = folder </> "early"
+                later = folder </> "later"
+            (w, eve) <- serving port folder $ \w -> do
+                _ <- start w "anna" ["bruno", "dora", "eve"]
+                _ <- output w "anna" ["group", "download", early]
+                bruno <- identifier w "bruno"
+                says w "anna" ["group", "make-admin", bruno] "Proposed and approved."
+                _ <- output w "dora" ["group", "show"]
+                (w,) <$> identifier w "eve"
+            _ <- output w "erin" ["group", "start", early, "--server", address other]
+            says w "dora" (there other ["group", "follow", "--anyway"]) "waits on"
+            -- another server, from the older copy, where eve becomes an admin
+            -- and the admins move the group to where it waits
+            _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf further </> "group.db"] <> serverOf further) ""
+            _ <- output w "anna" (there further ["group", "follow", "--anyway"])
+            says w "anna" ["group", "make-admin", eve] "Proposed and approved."
+            says w "anna" ["group", "move", address other] "Proposed."
+            says w "eve" (there further ["group", "follow", "--anyway", "--yes"]) "You go on with this group"
+            proposal <- proposalOf w{address = address further} "move the group to"
+            says w "eve" ["group", "approve", proposal] "has moved to"
+            says w "anna" ["group", "download", later] "The whole group is in"
+            _ <- output w "erin" ["group", "start", later, "--server", address other]
+            -- it is open there now, by a vote, and dora said yes to another
+            refuses w "dora" ["group", "present"] ("What is on " <> address other <> " does not have everything you had seen")
+            (code, _, err) <- command w "dora" ["group", "follow"]
+            code `shouldBe` ExitFailure 1
+            err `shouldSatisfy` (\said -> any ((`isInfixOf` said) . ("The admins there: " <>)) ["eve, anna.", "anna, eve."])
+            says w "dora" ["group", "follow", "--anyway"] "You go on with this group"
+            says w "dora" ["group", "present"] "taking part"
+
+    it "does not ask who was let in after the group arrived" $
+        withServer $ \w -> withServer $ \other -> do
+            file <- broughtFrom w
+            gid <- groupOf w "anna"
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            says w "anna" (there other ["group", "follow"]) "You go on with this group"
+            asked <- request w{address = address other} "fred" gid []
+            let early = folderOf w </> "fred.early"
+            done (typed w "fred" "a b c" ["identity", "save", early]) "Your identity is in"
+            says w "anna" ["group", "add", asked, "--yes"] "is a member"
+            done (typed w "phone" "a b c" (["identity", "load", early] <> serverOf other)) "Your identity is here."
+            says w "phone" ["group", "present"] "taking part"
+
+    it "does not say a new server lost what a folder of the release before had seen elsewhere" $
+        withServer $ \w -> withServer $ \other -> do
+            -- the server they had the group on is gone: nobody listens there
+            lost <- freePort
+            let dead = "http://127.0.0.1:" <> show lost
+            for_ ["anna", "bruno", "carla"] $ \who -> releasedFolder w who dead
+            file <- releasedCopy
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            -- anna had seen one action more than the file holds
+            let elsewhere (_, _, err) = do
+                    err `shouldSatisfy` (("What is on " <> address other <> " does not have everything you had seen") `isInfixOf`)
+                    err `shouldNotSatisfy` ("no longer has" `isInfixOf`)
+            command w "anna" (there other ["group", "come"]) >>= elsewhere
+            says w "anna" (there other ["group", "follow", "--anyway"]) "0 of its 3 admins have said so"
+            _ <- signedThere w other "bruno"
+            _ <- signedThere w other "carla"
+            command w "anna" ["group", "show"] >>= elsewhere
+
+    it "still says a server lost actions to a folder of the release before that saw them there" $
+        withSystemTempDirectory "reactivegas" $ \folder -> do
+            port <- freePort
+            let url = "http://127.0.0.1:" <> show port
+            file <- releasedCopy
+            serving port folder $ \w -> do
+                -- the server restored from the older file
+                _ <- readProcess "reactivegas" ["recover", file, "--data", folder </> "group.db", "--server", url] ""
+                releasedFolder w "anna" url
+                (_, _, err) <- command w "anna" ["group", "show"]
+                err `shouldSatisfy` ("The server no longer has actions you have seen" `isInfixOf`)
+
+    it "asks also where a vote has moved the group since it arrived" $
+        withServer $ \w -> withServer $ \other -> withServer $ \further -> do
+            file <- broughtFrom w
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            says w "anna" (there other ["group", "follow"]) "You go on with this group"
+            says w "anna" ["group", "move", address further] "Proposed."
+            proposal <- proposalOf w "move the group to"
+            says w "bruno" ["group", "approve", proposal] "has moved to"
+            says w "anna" (there further ["group", "follow"]) "You go on with this group"
+            (code, out, _) <- command w "dora" (there further ["group", "follow"])
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` (("This group came to " <> address other) `isInfixOf`)
+            out `shouldSatisfy` (("moved since, to " <> address further) `isInfixOf`)
+            says w "dora" (there further ["group", "follow", "--yes"]) "You go on with this group"
+  where
+    there server command' = command' <> ["--server", address server]
+    signedThere w server who = do
+        _ <- output w who (there server ["group", "follow"])
+        output w who (there server ["group", "come"])
+    -- anna and bruno are its admins, dora a member who has read it, and the
+    -- file is what dora has of it
+    broughtFrom w = do
+        _ <- start w "anna" ["bruno", "dora"]
+        says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+        for_ ["anna", "bruno", "dora"] $ \who -> output w who ["group", "show"]
+        let file = folderOf w </> "group.copy"
+        _ <- output w "dora" ["group", "download", file]
+        pure file
+    -- the file of the group that the release before made
+    releasedCopy = makeAbsolute "test/released/group.json"
+    -- the folder of one of its members as that release left it, for a group on
+    -- this server
+    releasedFolder w who server = do
+        Just (Object made) <- decodeFileStrict "test/released/made.json"
+        Just (String at) <- pure (KeyMap.lookup "at" made)
+        Just (String group) <- pure (KeyMap.lookup "group" made)
+        Just (Object homes) <- pure (KeyMap.lookup "homes" made)
+        Just (Object home) <- pure (KeyMap.lookup (Key.fromString who) homes)
+        let folder = folderOf w </> who
+            written name = T.writeFile name . T.replace at (T.pack server) . T.decodeUtf8 . LB.toStrict . encode
+        createDirectoryIfMissing True (folder </> "seen")
+        for_ (KeyMap.lookup "identity" home) $ written (folder </> "identity.json")
+        for_ (KeyMap.lookup "seen" home) $ \seen ->
+            when (seen /= Null) $ written (folder </> "seen" </> T.unpack group <> ".json") seen
+    -- what a terminal remembers of the group, changed
+    rewritten w who change = do
+        let seen = folderOf w </> who </> "seen"
+        [name] <- filter (".json" `isSuffixOf`) <$> listDirectory seen
+        Just (Object kept') <- decodeFileStrict (seen </> name)
+        encodeFile (seen </> name) (Object (change kept'))
+    without keys o = foldr KeyMap.delete o keys
+    -- the old server gone, and dora's memory of the group changed so
+    gone change =
+        withSystemTempDirectory "reactivegas" $ \folder -> withServer $ \other -> do
+            port <- freePort
+            (w, file) <- serving port folder $ \w -> (w,) <$> broughtFrom w
+            _ <- change w
+            _ <- output w "erin" ["group", "start", file, "--server", address other]
+            says w "dora" (there other ["group", "follow"]) "waits on"
+            _ <- signedThere w other "anna"
+            _ <- signedThere w other "bruno"
+            refuses w "dora" ["group", "present"] "by its admins' own signatures"
+            (code, out, _) <- command w "dora" ["group", "follow"]
+            code `shouldBe` ExitFailure 1
+            out `shouldSatisfy` (("by its admins' own signatures, from " <> address w) `isInfixOf`)
+            says w "dora" ["group", "follow", "--yes"] "You go on with this group"
+            says w "dora" ["group", "present"] "taking part"
+
 filled :: Spec
 filled = describe "with a limit that a stranger has filled" $ do
     it "sign-in challenges: the oldest makes room, and members go on" $ withServer $ \w -> do
@@ -3386,6 +3743,17 @@ readable :: FilePath -> IO T.Text
 readable folder = do
     files <- filter ("group.db" `isPrefixOf`) <$> listDirectory folder
     T.concat <$> mapM (fmap T.decodeLatin1 . B.readFile . (folder </>)) files
+
+{- | Anna, bruno and carla are the admins of a group that dora is a member
+of; the action runs while its server does.
+-}
+threeAdmins :: World -> (World -> IO ()) -> IO ()
+threeAdmins w use = do
+    _ <- start w "anna" ["bruno", "carla", "dora"]
+    says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+    says w "anna" ["group", "make-admin", "carla"] "Proposed."
+    proposalOf w "make carla" >>= \p -> says w "bruno" ["group", "approve", p] "Approved."
+    use w
 
 proposalOf :: World -> String -> IO String
 proposalOf w what = do

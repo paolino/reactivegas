@@ -9,6 +9,9 @@ export const dayWritten = (code) => (day) => {
 export const dayImpl = (code) => (seconds) =>
   new Date(seconds * 1000).toLocaleDateString(code, { day: "numeric", month: "short", year: "numeric" });
 
+export const timeImpl = (code) => (seconds) =>
+  new Date(seconds * 1000).toLocaleTimeString(code, { hour: "2-digit", minute: "2-digit" });
+
 // Whether this day, written 2027-01-31, is before today where the reader is.
 export const dayOver = (day) => {
   const now = new Date(), two = (n) => String(n).padStart(2, "0");

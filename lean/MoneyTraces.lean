@@ -214,7 +214,7 @@ def moveJson : Move → Json
   | .group _ .leave => tagged "leave" []
   | .group _ .present => tagged "present" []
   | .group _ (.app _) => Json.null
-  -- the program takes no group to another server, so no history holds this
+  -- no history of the money takes a group to another server
   | .group _ (.come _ _) => Json.null
 
 def sorted (l : List String) : List String :=

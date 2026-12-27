@@ -25,9 +25,9 @@ Modules outside every half's namespace are counted and listed here: `KelTraceDri
 
 | | Reactivegas modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 2066 | 2520 |
-| EXCLUDED (generated) | 1593 | 1940 |
-| HELPER | 5 | 6 |
+| DISCOVERED theorem constants | 2066 | 2523 |
+| EXCLUDED (generated) | 1593 | 1942 |
+| HELPER | 5 | 7 |
 | REQUIRED (authored − HELPER) | 468 | 574 |
 | KILLED | 327 | 398 |
 | OPEN | 141 | 176 |

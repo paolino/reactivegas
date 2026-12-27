@@ -34,6 +34,9 @@
   naming,
   elsewhere,
   gone,
+  leaving,
+  asked,
+  released,
   older,
   newer,
   people,
@@ -43,7 +46,13 @@
 let
   run = pkgs.writeText "browser-journey.js" ''
     const fs = require("fs");
-    const { execFileSync } = require("child_process");
+    // never the Sync ones: they stop every journey that plays beside this one
+    const running = require("util").promisify(require("child_process").execFile);
+    const answerOf = async (command, args) => {
+      const asked = running(command, args, { maxBuffer: 1 << 26 });
+      asked.child.stdin.end(); // nobody is there to answer what it asks
+      return (await asked).stdout;
+    };
     const playwright = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const engine = process.env.ENGINE || "chromium";
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
@@ -73,19 +82,29 @@ let
     const naming = eval(fs.readFileSync("${naming}", "utf8"));
     const elsewhere = eval(fs.readFileSync("${elsewhere}", "utf8"));
     const gone = eval(fs.readFileSync("${gone}", "utf8"));
+    const leaving = eval(fs.readFileSync("${leaving}", "utf8"));
+    const asked = eval(fs.readFileSync("${asked}", "utf8"));
     const older = eval(fs.readFileSync("${older}", "utf8"));
     const newer = eval(fs.readFileSync("${newer}", "utf8"));
     const newerHistory = fs.readFileSync("${../test/newer/history.json}", "utf8");
     const newerRequest = fs.readFileSync("${../test/newer/request.txt}", "utf8");
+    const released = eval(fs.readFileSync("${released}", "utf8"));
+    // what the program of the release before left behind
+    const releasedMade = JSON.parse(fs.readFileSync("${../test/released/made.json}", "utf8"));
+    const releasedFile = fs.readFileSync("${../test/released/group.json}");
     const olderMade = JSON.parse(fs.readFileSync("${../test/older/identities.json}", "utf8"));
     const olderFile = fs.readFileSync("${../test/older/group.json}");
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
-      execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
-        "--home", folder + "/" + who, ...args]).toString();
+      answerOf("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]);
     // a server for one journey, which can stop it
-    const serving = async (name) => {
+    const serving = async (name, data) => {
+      if (data) {
+        fs.mkdirSync(folder + "/" + name, { recursive: true });
+        fs.writeFileSync(folder + "/" + name + "/group.db", fs.readFileSync(data));
+      }
       const port = await new Promise((done) => {
         const free = require("net").createServer().listen(0, "127.0.0.1", () => {
           const { port } = free.address();
@@ -156,18 +175,24 @@ let
           fs.rmSync(folder + "/" + name, { recursive: true });
           await start();
           fs.writeFileSync(folder + "/" + name + "/copy.json", JSON.stringify(copy));
-          execFileSync(program, ["recover", folder + "/" + name + "/copy.json", "--data", folder + "/" + name + "/group.db", "--server", url]);
+          await answerOf(program, ["recover", folder + "/" + name + "/copy.json", "--data", folder + "/" + name + "/group.db", "--server", url]);
         },
       };
     };
     const cli = (who, ...args) =>
-      execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
+      answerOf("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]);
+    // the folder of the command line, written from what one of its members had
+    const written = (who, group, { identity, seen }) => {
+      fs.mkdirSync(folder + "/" + who + "/seen", { recursive: true, mode: 0o700 });
+      fs.writeFileSync(folder + "/" + who + "/identity.json", JSON.stringify(identity), { mode: 0o600 });
+      if (seen) fs.writeFileSync(folder + "/" + who + "/seen/" + group + ".json", JSON.stringify(seen), { mode: 0o600 });
+    };
     // The command line two minutes from now, to read what will have happened
     const later = (who, ...args) =>
-      execFileSync("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
-        "--home", folder + "/" + who, ...args]).toString();
+      answerOf("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]);
     const allow = (identifier) =>
-      execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
+      answerOf(program, ["founder", "allow", identifier, "--data", data]).then((said) => console.log(said.trim()));
     // More people ask to join a group than it has places for
     const flood = (code) => async (group) => {
       const run = require("util").promisify(require("child_process").execFile);
@@ -261,6 +286,15 @@ let
             firststeps: async () => firststeps(await at(open), people, words),
             elsewhere: async () => elsewhere(await at(open), people, words),
             gone: async () => gone(await at(open), await serving("gone-" + code), people, words),
+            leaving: async () => leaving(await at(open),
+              [await serving("leaving-old-" + code), await serving("leaving-new-" + code), await serving("leaving-forged-" + code)],
+              people, words),
+            asked: async () => asked(await at(open),
+              [await serving("asked-old-" + code), await serving("asked-new-" + code), await serving("asked-further-" + code), await serving("asked-again-" + code)],
+              people, words),
+            released: async () => released(await at(open),
+              [await serving("released-" + code, "${../test/released/server.data}"), await serving("released-new-" + code)],
+              cli, written, people, words, releasedMade, releasedFile),
             older: async () => older(await at(open), people, words, olderMade, olderFile),
             newer: async () => newer(await at(open), people, words, newerHistory, newerRequest),
           };
@@ -269,7 +303,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

@@ -1,0 +1,14 @@
+Usage: reactivegas group come [--server URL]
+
+Say, as an admin, that the group goes on at the server where it waits
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  Where the group waits (default: where your identity is kept)
+  option: --server URL
+
+Examples:
+  reactivegas group come
+  reactivegas group come --server https://new.example.org

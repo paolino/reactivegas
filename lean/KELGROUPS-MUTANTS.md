@@ -23,9 +23,9 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 454 | 2520 |
-| EXCLUDED (generated) | 347 | 1940 |
-| HELPER | 1 | 6 |
+| DISCOVERED theorem constants | 457 | 2523 |
+| EXCLUDED (generated) | 349 | 1942 |
+| HELPER | 2 | 7 |
 | REQUIRED (authored − HELPER) | 106 | 574 |
 | KILLED | 71 | 398 |
 | OPEN | 35 | 176 |
@@ -58,6 +58,7 @@ KILLED / REQUIRED: 71 / 106 here, 398 / 574 over the whole ledger.
 | `KelGroups.moved_group_money_stands` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `interpret-accepted-not-counted`. unconstrained: under none of its 4 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The library's theorem that nothing more is recorded for a group once it has moved (`Sovereign.nothing_after_move`), carried to the money: the chain is the same before and after, so reading it gives the same state whatever `interpretChain` computes. No mutant here edits the library. |
 | `KelGroups.moved_money_is_the_same` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `interpret-accepted-not-counted`. unconstrained: under none of its 4 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The library's theorem that a server started from a whole copy has lost nothing (`Sovereign.nothing_lost`), carried to the money: the chain is the same on both sides, so reading it gives the same state whatever `interpretChain` computes. No mutant here edits the library. |
 | `KelGroups.refused_event_counts_nothing` | KILLED | killed by `guard-app-fold-refusal` |
+| `KelGroups.stays_not_waiting@GroupContract.Invariants` | HELPER | statement closure holds no production definition |
 
 ### `GroupContract.Mirrors`
 
@@ -288,7 +289,7 @@ What a row here does not establish.
 
 Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem` command, produced it: the environment records no source declaration range of its own for it (equation, injectivity, sizeOf, auxiliary-proof and simp lemmas), or it is a structure projection (a `Prop` field of a structure); every other theorem constant is AUTHORED.
 
-<details><summary>347 identities</summary>
+<details><summary>349 identities</summary>
 
 - `Except.toBool.match_1.eq_1@GroupContract.Reading`
 - `Except.toBool.match_1.eq_2@GroupContract.Reading`
@@ -339,6 +340,8 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Outcome.unreadable.sizeOf_spec`
 - `KelGroups.Sovereign.Reading.content.match_1.eq_1@GroupContract.Reading`
 - `KelGroups.Sovereign.Reading.content.match_1.eq_2@GroupContract.Reading`
+- `KelGroups.Sovereign.Server.takes.match_1.eq_1@GroupContract.Invariants`
+- `KelGroups.Sovereign.Server.takes.match_1.eq_2@GroupContract.Invariants`
 - `KelGroups.Vote.Ballot.assent.sizeOf_spec`
 - `KelGroups.Vote.Ballot.dissent.sizeOf_spec`
 - `KelGroups.Vote.Ballot.ofNat_ctorIdx`

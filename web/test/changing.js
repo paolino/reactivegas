@@ -159,7 +159,7 @@ async (page, past, cli, people, T) => {
   await approve(anna);
   // and somebody who reads the group from the command line
   const home = "changing-" + T.code;
-  const request = last(cli(home, "join", "--server", url, "--group", gid));
+  const request = last(await cli(home, "join", "--server", url, "--group", gid));
   await add(anna, request, T.adding.noIntroduction);
   await follow(bruno, link);
   await must("a member who is no admin is offered the questions", async () => {
@@ -192,19 +192,19 @@ async (page, past, cli, people, T) => {
     await isChosen(bruno, rules, T.settings.wait, [T.day(3)]);
   });
   await must("the command line reads other rules", async () => {
-    const shown = cli(home, "group", "show");
+    const shown = await cli(home, "group", "show");
     for (const want of ["at least 2/3 of the admins who are active or have already voted", "silent after 30 days", "waits 3 days"])
       check(shown.includes(want), "it does not say «" + want + "»: " + shown.replace(/\n/g, " | "));
   });
 
   // -- Periods that are no whole number of days ------------------------------
   const q = "changing-q-" + T.code;
-  past(q, "join", "--server", url);
-  const made = last(past(q, "group", "create", "--majority", "at-least-3/4", "--silence", "1501m", "--wait", "6m"));
+  await past(q, "join", "--server", url);
+  const made = last(await past(q, "group", "create", "--majority", "at-least-3/4", "--silence", "1501m", "--wait", "6m"));
   const dora = await person("dora");
   await ask(dora, `${url}#group=${made}`);
-  past(q, "group", "add", dora.id, "--yes");
-  past(q, "group", "make-admin", dora.id);
+  await past(q, "group", "add", dora.id, "--yes");
+  await past(q, "group", "make-admin", dora.id);
   await admitted(dora);
   // the whole of it, to the minute: it is what is signed
   const long = [T.day(1), T.hour(1), T.minute(1)].join(" ");
@@ -222,7 +222,7 @@ async (page, past, cli, people, T) => {
   });
   // the other admin proposes to change only how long is waited
   const changes = async (wait) => {
-    past(q, "group", "change-rules", "--majority", "at-least-3/4", "--silence", "1501m", "--wait", wait);
+    await past(q, "group", "change-rules", "--majority", "at-least-3/4", "--silence", "1501m", "--wait", wait);
     await again(dora);
   };
   await must("rules that changed while an admin was choosing become part of the choice", async () => {

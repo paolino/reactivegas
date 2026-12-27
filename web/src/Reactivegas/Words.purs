@@ -111,6 +111,7 @@ type Words =
       , mayLose :: String
       , lockedHow :: String
       , onlyHere :: String
+      , adminWhy :: String
       , choose :: String
       , about :: String
       , password :: String
@@ -541,6 +542,8 @@ type Words =
       , downloaded :: String
       , started :: String
       , alreadyHere :: String
+      , waits :: String
+      , comeSigned :: String
       , identityWaiting :: String
       , olderSent :: String
       }
@@ -574,6 +577,34 @@ type Words =
       , knownAt :: String -> String
       , keyReplaced :: String
       }
+  -- a group that waits for its admins on a server, or that came by them
+  , elsewhere ::
+      { waitingTitle :: String
+      , waits :: String -> String
+      , knownAt :: String -> String
+      , fromFile :: String
+      , signedUpTo :: String -> String -> String
+      , admins :: String -> String
+      , noneSaid :: String
+      , haveSaid :: String -> String
+      , more :: Int -> String
+      , youSaid :: String
+      , youSign :: String
+      , sign :: String
+      , questionTitle :: String
+      , came :: String -> String
+      -- the day, and the address it came from
+      , cameFrom :: String -> String -> String
+      -- the address it came to, which is not this one, and the day
+      , cameThere :: String -> String -> String
+      , lacks :: String
+      , adminsThen :: String -> String
+      , gone :: String -> String
+      , nothingReplaced :: String
+      , goOn :: String
+      , notThisOne :: String
+      , nothingSigned :: String
+      }
   -- what is said of a server that no longer has what was seen
   , server ::
       { title :: String
@@ -594,6 +625,8 @@ type Words =
       { title :: String
       , shown :: String -> String
       , goesOn :: String
+      , adminsNext :: String
+      , talkTo :: String -> String
       , save :: String
       , saved :: String
       , nothingSigned :: String
@@ -814,10 +847,15 @@ type Refusals =
   , newerKind :: String
   , notOfThisGroup :: String
   , diverges :: String
+  , waitingForAdmins :: String
+  , groupIsHere :: String
+  , alreadySaid :: String
+  , signedToComeHere :: String
+  , lacksRecorded :: String
   , badLine :: String
   , copyAhead :: String
   , notMovedHere :: String
-  , movedToAnotherKey :: String
+
   -- producers, offers, requests and orders
   , noProducerNamed :: String
   , nameMissing :: String

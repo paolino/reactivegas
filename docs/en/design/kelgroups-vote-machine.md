@@ -14,7 +14,7 @@ The substrate has two sources.
 
 - **Membership is kelgroups'.** The model imports it from the
   [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
-  revision (`2b233ecb370a62ad27df2c09173b9554aa6b7173`, directory
+  revision (`790bfecf0b84fdc6d56a97bff79961e0591ccc66`, directory
   `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
   Lean.
 - **The interpretation of a log and the vote machine are this repository's**,
@@ -56,14 +56,23 @@ action passes the group rules (`lean:KelGroups.Sovereign.membershipOk`,
 | `lean:KelGroups.Sovereign.Payload.leave` | the member who leaves | they are not the last admin of a group with other members | leaves both lists |
 | `lean:KelGroups.Sovereign.Payload.present` | a member | nothing further | a sign of presence |
 | `lean:KelGroups.Sovereign.Payload.app` | a member | the application's rules accept it | the application's own data |
+| `lean:KelGroups.Sovereign.Payload.come` | an admin, once for each address and server key | the group is not there already | one admin more says that the group comes there; once more than half of all admins have, it is there |
 
 **Changes that are approved.** Removing a member, granting and revoking the
 admin role, changing the settings and electing an admin are proposals
 (`lean:KelGroups.Sovereign.Mutation`: `lean:KelGroups.Sovereign.Mutation.remove`,
 `lean:KelGroups.Sovereign.Mutation.grant`, `lean:KelGroups.Sovereign.Mutation.revoke`,
 `lean:KelGroups.Sovereign.Mutation.configure`,
-`lean:KelGroups.Sovereign.Mutation.elect`), and so is moving the group to
-another server (`lean:KelGroups.Sovereign.Mutation.move`). Approving is separate from proposing.
+`lean:KelGroups.Sovereign.Mutation.elect`), and so are moving the group to
+another server (`lean:KelGroups.Sovereign.Mutation.move`) and accepting a new key
+of its server (`lean:KelGroups.Sovereign.Mutation.accept`). Approving is separate
+from proposing.
+
+**Coming without a vote.** Where the old server is gone, no proposal can be made
+there. The admins then say it at the new address
+(`lean:KelGroups.Sovereign.Payload.come`): this is no proposal, and the group is
+there only once more than half of all the admins, silent ones counted, have said
+it. Until then nothing else happens to it.
 A proposal other than an election takes effect at once when present admins
 approving it make a majority of all admins
 (`lean:KelGroups.Sovereign.passesFull`). When it has only a majority of the
@@ -169,13 +178,14 @@ histories of two (`lean:KelGroups.member_of_one_group`, law).
 **A group that moves.** The application's state is a function of the chain, so
 moving a group moves no money. Once a server has recorded the move, and while it
 is not waiting for the group to come back, whatever it is asked, short of being
-given a copy of the group, the accounts stay as they were
-(`lean:KelGroups.moved_group_money_stands`). A server given a copy holding all
-that was recorded has the same accounts
+given a copy of the group, the accounts stay as they were and the server does not
+come to wait for it (`lean:KelGroups.moved_group_money_stands`). A server given a
+copy holding all that was recorded has the same accounts
 (`lean:KelGroups.moved_money_is_the_same`). Both are laws of the model's server,
 which, given a copy the admins did not move to it, waits for them to say that the
-group comes. The program's `reactivegas recover` serves such a group at once: that
-step is not in the model, and neither law speaks of it.
+group comes. The program's server waits in the same way, with one exception:
+`reactivegas recover`, run by whoever runs the server, serves such a group at
+once. That step is not in the model, and neither law speaks of it.
 
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
 empty chain. Along a history the group keeps an admin while it has members

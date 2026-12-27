@@ -193,14 +193,19 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("notYourHistory", "The server shows this history only to the person it belongs to.")
         , ("notInThisGroup", "This identifier was never in this group. Check what you copied.")
         , ("stillServed", "This server has the group already.")
+        , ("waitingForAdmins", "The group is not here yet: only its admins' word that it goes on here is taken. If you are one of them, sign it with: reactivegas group come")
+        , ("groupIsHere", "This group is served here already: there is nothing to sign for it to go on here.")
+        , ("alreadySaid", "You have signed this already. It waits for the other admins.")
+        , ("signedToComeHere", "An admin has signed here already, so no other copy is taken. If the copy here is not the right one, use a server that does not have the group.")
+        , ("lacksRecorded", "The group was here before, and this copy lacks some of what it did here. Get the copy from where the group went on.")
+        , ("newerKind", "This was signed with a newer kind of key than this program knows. Get the newer one.")
         , ("badHistory", "This copy does not hold together: the history of a member was changed. Get the file again.")
         , ("newerKind", "This history holds a kind of key this program does not know, so it cannot say whether it is right; a newer version may.")
         , ("notOfThisGroup", "This copy does not hold together: it has the history of somebody who is not of this group. Get the file again.")
-        , ("diverges", "This copy tells another story than the one this server kept. Get the file from where the group went on.")
+        , ("diverges", "This copy tells another story than the one this server keeps. Compare it with yours. If the one here is not the right one, use a server that does not have the group.")
         , ("badLine", "This copy does not hold together: an action is missing, or breaks the rules. Get the file again.")
         , ("copyAhead", "The last action of this copy is later than the clock here. Set the clock right.")
         , ("notMovedHere", "The admins did not move this group to this server.")
-        , ("movedToAnotherKey", "The admins moved this group to a server with another key. Ask them to move it again, to this one.")
         ]
     ofOwn = \case
         NoCopy -> "There is no copy for this name and password. Check both."

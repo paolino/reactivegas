@@ -20,26 +20,58 @@ module Reactivegas.Carry
 import Prelude
 
 import Data.Array as Array
-import Data.Argonaut.Core (Json, jsonEmptyObject, stringify)
+import Data.Argonaut.Core (Json, jsonEmptyObject, stringify, toObject)
+import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode ((:=), (~>), (~>?), (:=?))
-import Data.Either (Either(..))
+import Data.Either (Either(..), hush)
 import Data.Maybe (Maybe(..))
-import Data.Traversable (traverse)
+import Data.Traversable (for, traverse)
+import Data.Tuple (Tuple(..))
+import Effect (Effect)
+import Control.Alt ((<|>))
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
+import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry, Home, Place, place, together)
+import Reactivegas.Memory as Memory
 import Reactivegas.Model (Names)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (history, signIn)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 
--- | What moves: the secrets, the identity in each group and the names.
-type Kept = { secrets :: Array String, identities :: Array Place, names :: Names }
+-- | What moves: the secrets, the identity in each group, the names, and by
+-- | group what was seen of it, which is compared with what a new server shows.
+type Kept =
+  { secrets :: Array String
+  , identities :: Array Place
+  , names :: Names
+  , had :: Maybe (Object Memory.Had)
+  }
 
-kept :: Home -> Names -> Kept
-kept home names = { secrets: home.secrets, identities: map place home.entries, names }
+kept :: Home -> Names -> Effect Kept
+kept home names = do
+  server <- Browser.origin
+  had <- for (Array.nub (map _.group home.entries)) \group -> do
+    seen <- Memory.remembered group
+    admins <- Memory.admins group
+    case Array.last seen, admins of
+      Just (Tuple head time), Just them -> pure (Just (Tuple group { server, head, time, admins: them }))
+      -- what an earlier file said, of a group not read here yet
+      _, _ -> map (Tuple group) <$> Memory.had group
+  pure
+    { secrets: home.secrets
+    , identities: map place home.entries
+    , names
+    , had: let all = Array.catMaybes had in if Array.null all then Nothing else Just (Object.fromFoldable all)
+    }
+
+-- | Of each group, what was seen later.
+seen :: Maybe (Object Memory.Had) -> Maybe (Object Memory.Had) -> Maybe (Object Memory.Had)
+seen one two = case one, two of
+  Just a, Just b -> Just (Object.unionWith (\x y -> if x.time >= y.time then x else y) a b)
+  a, b -> a <|> b
 
 -- | What a name and a password make. It is never stored: a lost browser would
 -- | open the copy with it.
@@ -65,7 +97,19 @@ unlock password text = case parsed text of
   Left _ -> pure (Left { error: "notAFile", detail: "This file is not a locked identity." })
   Right (file :: Json) ->
     ask ("ask" := "unlock" ~> "password" := Browser.plain password ~> "file" := file ~> jsonEmptyObject)
-      >>>= (pure <<< decoded)
+      >>>= (pure <<< readKept)
+
+-- | What was locked. What was seen is read by itself, group by group: what
+-- | cannot be read of it leaves the identity whole.
+readKept :: Json -> Either Trouble Kept
+readKept json = do
+  k <- decoded json :: Either Trouble { secrets :: Array String, identities :: Array Place, names :: Names }
+  pure { secrets: k.secrets, identities: k.identities, names: k.names, had: readable <$> seenThere }
+  where
+  seenThere = toObject json >>= Object.lookup "had" >>= toObject
+  readable :: Object Json -> Object Memory.Had
+  readable groups = Object.fromFoldable
+    (Array.mapMaybe (\(Tuple group there) -> Tuple group <$> hush (decodeJson there)) (Object.toUnfoldable groups))
 
 opener :: String -> String -> Aff (Either Trouble Opener)
 opener name password =
@@ -95,7 +139,7 @@ openCopy by = thereIs by >>>= opened by
 
 opened :: Opener -> String -> Aff (Either Trouble Kept)
 opened by copy =
-  ask ("ask" := "open" ~> "opener" := by ~> "copy" := copy ~> jsonEmptyObject) >>>= (pure <<< decoded)
+  ask ("ask" := "open" ~> "opener" := by ~> "copy" := copy ~> jsonEmptyObject) >>>= (pure <<< readKept)
 
 -- | Leave a copy, or bring it up to date, as one identity. What other browsers
 -- | put there, secrets, groups and names, stays: if one of them changes it
@@ -113,6 +157,7 @@ leaveCopy entry by what = go 5
               { secrets: Array.nub (what.secrets <> k.secrets)
               , identities: together what.identities k.identities
               , names: Object.union what.names k.names
+              , had: seen what.had k.had
               }
             _ -> what
         r <- change what.secrets entry before by (Just all)

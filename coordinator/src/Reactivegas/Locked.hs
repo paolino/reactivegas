@@ -46,6 +46,7 @@ module Reactivegas.Locked (
     signedChange,
 ) where
 
+import Control.Applicative ((<|>))
 import Control.Monad (guard, unless)
 import Crypto.Cipher.ChaChaPoly1305 qualified as C
 import Crypto.Error (maybeCryptoError)
@@ -99,21 +100,26 @@ movedTo address groups
     | length (nub (map server groups)) == 1 = [g{server = address} | g <- groups]
     | otherwise = groups
 
--- | What moves: the secrets, the groups and the names given to members.
+{- | What moves: the secrets, the groups, the names given to members, and by
+group what the person had seen of it, which the page compares with what a
+new server shows.
+-}
 data Kept = Kept
     { secrets :: [Secret]
     , identities :: [GroupIdentity]
     , names :: Map Text Text
+    , had :: Map Text Value
     }
     deriving stock (Eq)
 
 instance ToJSON Kept where
-    toJSON Kept{secrets, identities, names} =
-        object
+    toJSON Kept{secrets, identities, names, had} =
+        object $
             [ "secrets" .= map secretText secrets
             , "identities" .= identities
             , "names" .= names
             ]
+                <> ["had" .= had | not (null had)]
 
 instance FromJSON Kept where
     parseJSON = withObject "identity" $ \o ->
@@ -121,6 +127,8 @@ instance FromJSON Kept where
             <$> (o .: "secrets" >>= maybe (fail "not a secret") pure . traverse readSecret)
             <*> o .: "identities"
             <*> o .: "names"
+            -- read by itself: what cannot be read of it leaves the identity whole
+            <*> ((o .:? "had" <|> pure Nothing) .!= mempty)
 
 -- ----------------------------------------------------------
 -- A file

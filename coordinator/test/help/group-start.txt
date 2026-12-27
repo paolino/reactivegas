@@ -1,0 +1,17 @@
+Usage: reactivegas group start FILE --server URL
+
+Start a group again from its file, on a server where its admins then say it goes on
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The file written by group download
+  argument: FILE
+
+  Address of the server, for example https://gas.example.org
+  option: --server URL
+  env: REACTIVEGAS_SERVER URL
+
+Examples:
+  reactivegas group start choir.group --server https://new.example.org
