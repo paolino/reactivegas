@@ -56,8 +56,8 @@ import KelGroups.Kel.Store (MemberKels, lookupGroup, startFrom)
 import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (largestCopy, refusal, replay, skew, upTo)
-import Reactivegas.Move (whyNot)
 import Reactivegas.Locked (stretch)
+import Reactivegas.Move (whyNot)
 import Reactivegas.Owner (Act (..), Said (..), said)
 import Reactivegas.Sentences (Own (..))
 
@@ -134,7 +134,6 @@ takeOver (Founders c) (Door door) key time given = modifyMVar door $ \case
             pure (Nothing, Right ())
         | otherwise ->
             pure (if left <= (1 :: Int) then Nothing else Just (pin, left - 1), Left (refusal status403 WrongPin "This is not the PIN the server was started with."))
-
   where
     digest = digestOf . LB.fromStrict . TE.encodeUtf8
 

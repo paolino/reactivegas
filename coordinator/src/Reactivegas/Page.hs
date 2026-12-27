@@ -174,22 +174,22 @@ import Reactivegas.Identity (
     Purpose (..),
     holdsKey,
     identityFor,
-    publicKeyText,
     interaction,
     keysFor,
     keysInTurn,
     olderAs,
+    publicKeyText,
     readSecret,
     replacement,
     signWith,
  )
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Owner (Said (..), ownerKey, readAct, say)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
 import Reactivegas.Money qualified as Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
+import Reactivegas.Owner (Said (..), ownerKey, readAct, say)
 import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
@@ -529,7 +529,6 @@ parse = withObject "question" $ \o -> do
             sealed <- o .: "list"
             pure . maybe wrongKeys (Right . toJSON) $
                 asum [openList s sealed | s <- reverse secrets]
-
         "ownerSays" -> do
             secrets <- secretsOf o
             password <- o .: "password"
@@ -540,7 +539,7 @@ parse = withObject "question" $ \o -> do
             act <- o .: "act" >>= maybe (fail "not something an owner says") pure . (`readAct` about)
             pure $ do
                 _ <- maybe noSecret Right (listToMaybe secrets)
-                let seeds = mapMaybe (\s -> ownerKey s password at) (reverse secrets)
+                let seeds = reverse (mapMaybe (\s -> ownerKey s password at) secrets)
                     right seed = maybe True (== publicKeyText seed) named'
                 seed <- maybe wrongPassword Right (find right seeds)
                 pure (say seed (Said at time act))

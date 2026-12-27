@@ -178,7 +178,6 @@ examples =
     , (["founder", "allow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "disallow"], ["FIQoTLVdsj8vKcmsXSHnhLe7gb1jQjWsKZBGMZYKqUEl", "--data", "group.db"])
     , (["founder", "list"], ["--data", "group.db"])
-
     , (["recover"], ["choir.group", "--data", "group.db", "--server", "http://localhost:8080"])
     ]
 

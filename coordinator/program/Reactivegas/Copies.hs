@@ -141,7 +141,6 @@ neverActed = null . rights . map decodeAction . kelEvents
 answered :: [Pair] -> Response
 answered = responseLBS status200 [(hContentType, "application/json")] . encode . object
 
-
 wrongTime :: Response
 wrongTime = refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes."
 

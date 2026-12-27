@@ -21,7 +21,7 @@ flowchart TB
     cli["Command line<br/>keys in a folder"]
     server["Server<br/>checks who signs, when,<br/>and the rules about members"]
     histories[("Signed histories")]
-    aside[("Locked identity copies,<br/>allowed founders")]
+    aside[("Locked identity copies,<br/>allowed founders,<br/>the owner's public key")]
     page -- "reads histories, sends actions" --> server
     cli -- "reads histories, sends actions" --> server
     server -- "appends what it accepts" --> histories
@@ -50,6 +50,17 @@ be opened by whoever has the name of the copy and its password; whoever holds th
 server's files can try passwords against it. Every server keeps a list of allowed
 founders, and only one that gives groups on request obeys it. Losing either loses
 no group.
+
+Whoever runs the server allows founders with a command on it, or from the page. For
+the page they start the server with a PIN: the first key sent with it speaks for the
+owner from then on, and the PIN is spent. The server keeps that key's public half and
+a slow digest of the PIN, so that the same PIN opens nothing after a restart. The key
+is made each time from the secret of the owner's browser, their password and the name
+of the server (Argon2id, 64 megabytes), and is kept nowhere: neither the browser nor
+the password is enough alone. Each act is signed with the name of the server and the
+time, later than the one before, so that none counts twice or elsewhere. After twenty
+wrong PINs none is taken until the server starts again. The key signs nothing in any
+group.
 
 The page outlives its server. The browser keeps the files the page is made of and,
 for each group, every signed action as it last read them, what is written for the

@@ -163,11 +163,13 @@ that is in the future or more than five minutes old, so keep the clocks right.
 ## Run a server for other groups
 
 One server can hold any number of groups. On a public one, give your email
-address, and only the people you allow can create a group: add `--ask-at` to the
-end of the `ExecStart` line of the service file,
+address, and only the people you allow can create a group. You allow them from the
+page, once you have shown it with a PIN that you are the one who runs the server.
+Choose the PIN, at least 6 letters or numbers, and add `--ask-at` and `--owner-pin`
+to the end of the `ExecStart` line of the service file,
 
 ```ini
-ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/group.db --name gas.example.org --ask-at you@example.org
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/group.db --name gas.example.org --ask-at you@example.org --owner-pin 482913
 ```
 
 and restart:
@@ -177,13 +179,43 @@ $ sudo systemctl daemon-reload
 $ sudo systemctl restart reactivegas
 ```
 
+### Become its manager
+
+1. Open the address of your server with `/#owner` at the end, as in
+   `https://gas.example.org/#owner`, in the browser you will use for this.
+2. Write **The PIN of the server**, choose a password, and press **Become the
+   manager**.
+
+From then on the server does what your password and that browser sign together, and
+nobody else's word. The PIN is spent: you can take it out of the service file. After
+20 wrong PINs the server takes none until it is started again.
+
+The password is asked each time you allow a group, and is kept nowhere. If you forget
+it, or lose the browser, start the server with **a new PIN** and do the two steps
+again: the groups stay, and the earlier browser can allow nobody any more. The
+identity that makes the key is the one of that browser: with [its file or its
+copy](usage.md#your-identity-in-more-than-one-place) and the same password you manage the
+server from another browser too.
+
+It is a power over who can create a group on your server. Inside the groups you have
+no more than anybody else, and you cannot read them unless you are a member.
+
+### Allow a group
+
 Everybody else finds a form in the page, **Ask for a new group**. They write the
 group's name, who they are, the history of the group, where it is and why they
 want to switch. The page then opens an email to you from their own mail program;
-the server does not see it. The email ends with the identifier of the first
-admin.
+the server does not see it. The email ends with a link for you and the identifier of
+the first admin.
 
-When you have talked and agreed, allow that identifier, on the server:
+When you have talked and agreed, open the link in the browser you manage the server
+from. The page shows who asks: check that it is the identifier in the email, write
+your password and press **Allow**. Then answer the email. **Not now** changes nothing.
+
+At `/#owner` you find who was allowed and who has created their group, and **Take
+back** for a permission that was not used.
+
+The same can be done on the server, without the page:
 
 ```console
 $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas founder allow IDENTIFIER --data /var/lib/reactivegas/group.db
