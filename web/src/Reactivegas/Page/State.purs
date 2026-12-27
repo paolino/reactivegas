@@ -40,6 +40,7 @@ module Reactivegas.Page.State
   , givenYes
   , inRequest
   , keepWritten
+  , ofNewGroup
   , setAside
   , signers
   , waitingFor
@@ -373,7 +374,12 @@ start = do
   -- what was written in a request for a group, and not yet answered
   letter <- stored "letter"
   H.modify_ \s -> s { choosing = choosing, inputs = Object.union (fromMaybe Object.empty letter) s.inputs }
-  _ <- reload
+  home <- reload
+  -- a creation was tried and not heard of: the group may be there, and the list
+  -- of one's groups is shown before the questions. The answers stay
+  trying <- liftEffect Home.founders
+  when (Array.any (\f -> Array.any (\e -> e.identity == f.identity) home.entries) (Array.take 1 trying)) $
+    H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   busily do
     meanwhile
     synced
@@ -977,14 +983,19 @@ lookForFounding = do
           ( \f -> for_ yes takeUp *> if isJust yes then lookForFounding else do
               home <- reload
               -- A group made has used the permission: the identity that made it
-              -- is not one to ask with
-              if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
-                H.modify_ _ { founding = Just f }
+              -- is not one to ask with. Here or from another browser: the server
+              -- is asked
+              if f.allowed then H.modify_ _ { founding = Just f }
               else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
                 -- in the list, and not let in: the group it made is there, and
                 -- it can ask for no other
-                Left t | t.error == "notAMember" -> liftEffect (Browser.save "founder" "") *> lookForFounding
-                Left _ -> H.modify_ _ { founding = Just f }
+                Left t | t.error == "notAMember", inGroup home entry -> liftEffect (Browser.save "founder" "") *> lookForFounding
+                Left t -> do
+                  -- a creation that never arrived made none
+                  when (t.error == "notAMember" && Array.any (\e -> e.identity == entry.identity) home.entries) do
+                    liftEffect (Home.forget entry)
+                    void reload
+                  H.modify_ _ { founding = Just f }
                 Right l -> madeBefore entry l *> lookForFounding
           )
           r
@@ -998,9 +1009,10 @@ lookForFounding = do
 -- | done with creating it.
 madeBefore :: forall o m. MonadAff m => Entry -> Loaded -> Handler o m
 madeBefore entry l = do
-  liftEffect (Home.keep entry { pending = Nothing })
+  liftEffect (Home.foundThere entry)
   H.modify_ _ { founding = Nothing }
   synced
+  liftEffect (Home.keep entry { pending = Nothing })
   written <- H.gets _.inputs
   let
     named = Array.any (\key -> maybe false (notEq "" <<< String.trim) (Object.lookup key written)) [ "new-group", "ask-name" ]

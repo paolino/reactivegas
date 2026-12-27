@@ -31,6 +31,9 @@ async (first, allow, disallow, T, own) => {
   const inFile = async (p) => {
     await press(p, T.join.button);
     await press(p, T.first.file);
+    return saveFile(p);
+  };
+  const saveFile = async (p) => {
     for (const name of ["identity-password", "identity-again"]) await p.locator(`input[name=${name}]`).fill(password);
     const [saved] = await Promise.all([p.waitForEvent("download"), press(p, T.identity.saveFile)]);
     return { name: saved.suggestedFilename(), mimeType: "application/json", buffer: require("fs").readFileSync(await saved.path()) };
@@ -86,11 +89,29 @@ async (first, allow, disallow, T, own) => {
   await phone.locator("[name=ask-name]").fill("GAS Porto");
   await openFile(phone, other);
   check((await identifier(phone)) === mine, "the identity asked with gave its place to the one opened");
+  // a file saved now has both
+  await unfold(phone, T.identity.title);
+  const both = await opened();
+  await openFile(both, await saveFile(phone));
+  check((await identifier(both)) === mine, "the file brings another identity than the one in use");
   // the yes may come for either
   await allow(theirs);
   await press(phone, T.letter.lookAgain);
   await phone.getByText(T.start.yes).waitFor();
+  await press(both, T.letter.lookAgain);
+  await both.getByText(T.start.yes).waitFor();
+  await both.context().close();
   await disallow(theirs);
+  // what is typed in another tab leaves the request as it is
+  const tab = await phone.context().newPage();
+  tab.setDefaultTimeout(10000);
+  await tab.goto(address);
+  await tab.evaluate(() => (window.kept = localStorage.getItem("letter")));
+  await unfold(tab, T.groups.askTitle);
+  await tab.locator("input[name=join-group]").fill("a group");
+  check(await tab.evaluate(() => window.kept === localStorage.getItem("letter") && window.kept.includes("GAS Porto")),
+    "typing elsewhere changed the request kept");
+  await tab.close();
   await phone.reload();
   await heading(phone, T.letter.title).waitFor();
   await yes(phone, mine);
@@ -144,6 +165,72 @@ async (first, allow, disallow, T, own) => {
     check((await field.inputValue()) === "", "the request answered is offered again");
   await phone.context().close();
   await laptop.context().close();
+
+  // A creation that never reached the server made no group: the identity and
+  // its yes are found from a file, and are still there if the yes is taken back
+  const far = await opened();
+  const kept = await inFile(far);
+  await heading(far, T.letter.title).waitFor();
+  const same = await identifier(far);
+  await yes(far, same);
+  await toTheEnd(far, "GAS Faro");
+  await far.route("**/actions", (route) => route.abort());
+  await press(far, T.entrance.create);
+  await far.getByRole("alert").first().waitFor();
+  await far.unroute("**/actions");
+  // the group may be there: the list comes first, and the answers stay
+  await far.reload();
+  await button(far, T.start.begin).waitFor();
+  const again = async () => {
+    await press(far, T.start.begin);
+    for (let i = 0; i < 4; i++) await press(far, T.start.next);
+    await far.getByText(T.start.named("GAS Faro")).waitFor();
+  };
+  await again();
+  const near = await opened();
+  await openFile(near, kept);
+  await near.getByText(T.start.yes).waitFor();
+  await near.context().close();
+  await disallow(same);
+  await press(far, T.entrance.create);
+  await refused(far, T.refusals.notAllowed);
+  await far.reload();
+  await heading(far, T.letter.title).waitFor();
+  check((await identifier(far)) === same, "a creation that never arrived made another identity");
+  await allow(same);
+  await press(far, T.letter.lookAgain);
+  await far.getByText(T.start.named("GAS Faro")).or(button(far, T.start.begin)).waitFor();
+  if (await button(far, T.start.begin).count()) await again();
+  await press(far, T.entrance.create);
+  await said(far, T.done.groupStarted);
+  await far.context().close();
+
+  // A copy on the server says too that the key was replaced
+  const copied = await opened(own.url);
+  await onlyHere(copied);
+  await unfold(copied, T.identity.title);
+  const opener = async (p, fields) => {
+    for (const [name, text] of Object.entries(fields)) await p.locator(`input[name=${name}]`).fill(text);
+  };
+  const locked = { "identity-name": "molo " + T.code, "identity-password": password, "identity-again": password };
+  await opener(copied, locked);
+  await press(copied, T.identity.leaveCopy);
+  await said(copied, T.done.copyLeft);
+  await opener(copied, locked);
+  await unfold(copied, T.identity.lost);
+  await press(copied, T.identity.replace);
+  await said(copied, T.done.keyReplaced);
+  await copied.context().close();
+  const fromCopy = await opened(own.url);
+  await unfold(fromCopy, T.identity.replaced);
+  await opener(fromCopy, { "open-name": locked["identity-name"], "open-password": password });
+  await press(fromCopy, T.identity.openCopy);
+  await heading(fromCopy, T.entrance.startTitle).waitFor();
+  check(await fromCopy.evaluate(() => {
+    const read = (key) => JSON.parse(localStorage.getItem(key) || "null");
+    return (read("founders-moved") || []).includes(read("founder").identity);
+  }), "the copy does not say that the key was replaced");
+  await fromCopy.context().close();
 
   // A key replaced before there is a group: what a lost file has opens nothing
   // of the group founded afterwards, also where the server forgot meanwhile

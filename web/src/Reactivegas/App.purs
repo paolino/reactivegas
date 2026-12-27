@@ -54,7 +54,7 @@ import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, in
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
@@ -187,7 +187,8 @@ act = case _ of
   Type key value -> do
     Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
-    keepWritten
+    -- a page that shows nothing of a new group has read nothing of it either
+    when (ofNewGroup key) keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
   FileChosen -> pure unit
   Notice thorough -> notice thorough
@@ -635,11 +636,12 @@ createGroup = do
                       look
                       failed refusal
                   | otherwise -> failed refusal
-                -- shown, the group makes the identity that founded it done with
+                -- the group is there: the identity that founded it is done with
+                -- first of all, so that the list of one's groups has it
                 Right there -> do
+                  liftEffect (told first)
                   H.modify_ _ { founding = Nothing }
                   opened first.group there
-                  liftEffect (told first)
                   -- its first admin says what it is called with the same press,
                   -- and what is said first is that the group is there
                   if named == "" then say _.done.groupStarted

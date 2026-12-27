@@ -21,7 +21,7 @@ module Reactivegas.Carry
 import Prelude
 
 import Data.Array as Array
-import Data.Argonaut.Core (Json, jsonEmptyObject, stringify, toObject)
+import Data.Argonaut.Core (Json, jsonEmptyObject, stringify, toArray, toObject)
 import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>), (~>?), (:=?))
 import Data.Either (Either(..), hush)
@@ -50,18 +50,18 @@ type Kept =
   , identities :: Array Place
   , names :: Names
   , had :: Maybe (Object Memory.Had)
-  , founder :: Maybe Founder
+  , founders :: Array Founder
   }
 
 -- | The identity a group is asked for with, and founded with: in no group yet,
 -- | and the one a yes is for. `moved` says that its key was replaced since.
-type Founder = { server :: String, identity :: String, tag :: String, moved :: Boolean }
+type Founder = { server :: String, identity :: String, tag :: String, moved :: Maybe Boolean }
 
--- | Where the founder stands in a file or a copy: among what was seen of the
+-- | Where the founders stand in a file or a copy: among what was seen of the
 -- | groups, under a name no group has. The command line, and a page from before,
 -- | pass it on untouched and read nothing of it.
-founderName :: String
-founderName = "founder"
+foundersName :: String
+foundersName = "founders"
 
 -- | What moves, as it is locked in a file or a copy.
 written :: Kept -> Json
@@ -73,7 +73,7 @@ written k = encodeJson
   }
   where
   among = Object.union
-    (maybe Object.empty (Object.singleton founderName <<< encodeJson) k.founder)
+    (if Array.null k.founders then Object.empty else Object.singleton foundersName (encodeJson k.founders))
     (maybe Object.empty (map encodeJson) k.had)
 
 kept :: Home -> Names -> Effect Kept
@@ -86,18 +86,19 @@ kept home names = do
       Just (Tuple head time), Just them -> pure (Just (Tuple group { server, head, time, admins: them }))
       -- what an earlier file said, of a group not read here yet
       _, _ -> map (Tuple group) <$> Memory.had group
-  made <- Browser.load "founder" <#> \stored -> stored >>= (hush <<< parsed) :: Maybe Entry
+  made <- Home.founders
+  entries <- Home.settled home.entries
   moved <- Browser.load "founders-moved" <#> \stored -> fromMaybe [] (stored >>= (hush <<< parsed)) :: Array String
   let
-    founder = made >>= \e ->
-      if e.server /= server || Home.olderMade e || Array.any (\mine -> mine.identity == e.identity) home.entries then Nothing
-      else Just { server, identity: e.identity, tag: e.tag, moved: Array.elem e.identity moved }
+    founders = made # Array.mapMaybe \e ->
+      if e.server /= server || Home.olderMade e || Array.any (\mine -> mine.identity == e.identity) entries then Nothing
+      else Just { server, identity: e.identity, tag: e.tag, moved: Just (Array.elem e.identity moved) }
   pure
     { secrets: home.secrets
-    , identities: map place home.entries
+    , identities: map place entries
     , names
     , had: let all = Array.catMaybes had in if Array.null all then Nothing else Just (Object.fromFoldable all)
-    , founder
+    , founders
     }
 
 -- | Of each group, what was seen later.
@@ -141,8 +142,8 @@ readKept json = do
     { secrets: k.secrets
     , identities: k.identities
     , names: k.names
-    , had: readable <<< Object.delete founderName <$> seenThere
-    , founder: seenThere >>= Object.lookup founderName >>= (hush <<< decodeJson)
+    , had: readable <<< Object.delete foundersName <$> seenThere
+    , founders: Array.mapMaybe (hush <<< decodeJson) (fromMaybe [] (seenThere >>= Object.lookup foundersName >>= toArray))
     }
   where
   seenThere = toObject json >>= Object.lookup "had" >>= toObject
@@ -198,7 +199,8 @@ leaveCopy entry by what = go 5
               , identities: together what.identities k.identities
               , names: Object.union what.names k.names
               , had: seen what.had k.had
-              , founder: what.founder <|> k.founder
+              , founders: Array.filter (\f -> not (Array.any (\p -> p.identity == f.identity) (what.identities <> k.identities)))
+                  (Array.nubByEq (\a b -> a.identity == b.identity) (what.founders <> k.founders))
               }
             _ -> what
         r <- change what.secrets entry before by (Just all)

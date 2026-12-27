@@ -334,16 +334,16 @@ replaceKeys spare copy = do
   home <- reload
   names <- H.gets _.names
   server <- H.gets _.server
+  -- those in no group yet will found it, and a file or a copy of before has
+  -- them too. Noted first, in the copy as well, so that what cannot be done
+  -- now is done when the group is created
+  waiting <- waitingFor
+  movedToo (map _.identity waiting)
   what <- liftEffect (Carry.kept home names)
   theirs <- signers
   for_ copy \c -> liftAff (Carry.leaveCopy c.entry c.by what)
   let mine = Home.here server home
   left <- liftAff $ for (Array.filter (\e -> not (Array.elem e.identity spare)) mine) \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
-  -- in no group yet, and the group will be founded with them: a file or a copy
-  -- of before has them too. Noted first, so that what cannot be done now is
-  -- done when the group is created
-  waiting <- waitingFor
-  movedToo (map _.identity waiting)
   early <- liftAff $ for waiting \e -> Server.known home.secrets e >>>= \_ -> Groups.moveKeys home.secrets e
   synced
   let
@@ -418,19 +418,21 @@ keepHere seenIn what = do
   H.modify_ _ { names = all }
   keep "names" (encodeJson all)
   void reload
-  for_ what.founder restoreFounder
+  -- the first of them was the one in use there: it comes last
+  for_ (Array.reverse what.founders) restoreFounder
 
 -- | The identity a group is asked for with comes back as it was: a yes is for
 -- | that one and no other. It is made again from whichever secret gives it.
-restoreFounder :: forall o m. MonadAff m => Carry.Founder -> Handler o m
 -- | The one already here may have been asked with, or have its yes: both are
--- | kept, and the one asked with stays in use.
+-- | kept, and the one asked with stays in use. Where a creation was not heard of
+-- | the group may be there: the server is asked, and then it is one of theirs.
+restoreFounder :: forall o m. MonadAff m => Carry.Founder -> Handler o m
 restoreFounder from = do
   home <- reload
   server <- H.gets _.server
   held <- toFoundWith
   others <- waitingFor
-  when from.moved (movedToo [ from.identity ])
+  when (from.moved == Just true) (movedToo [ from.identity ])
   unless
     ( from.server /= server
         || Array.any (\e -> e.identity == from.identity) others
@@ -441,16 +443,21 @@ restoreFounder from = do
       written <- H.gets _.inputs
       let asking = Array.any (_ /= "") (Object.values (Object.filterKeys inRequest written))
       for_ (Array.find (eq from.identity <<< _.identity) (Array.mapMaybe hush made)) \entry -> do
-        stays <- case held of
-          Nothing -> pure false
-          Just one -> liftAff (givenYes one) >>=
-            if _ then pure true
-            else if asking then not <$> liftAff (givenYes entry)
-            else pure false
-        if stays then setAside entry
+        there <- liftAff (Server.signIn home.secrets entry >>>= Server.see)
+        if isRight there then do
+          liftEffect (Home.keep entry { pending = Nothing })
+          void reload
         else do
-          for_ held setAside
-          keep "founder" (encodeJson entry)
+          stays <- case held of
+            Nothing -> pure false
+            Just one -> liftAff (givenYes one) >>=
+              if _ then pure true
+              else if asking then not <$> liftAff (givenYes entry)
+              else pure false
+          if stays then setAside entry
+          else do
+            for_ held setAside
+            keep "founder" (encodeJson entry)
 
 -- | The keys of these were replaced before they founded a group.
 movedToo :: forall o m. MonadAff m => Array String -> Handler o m
