@@ -80,6 +80,15 @@ export const setAddressGroup = (group) => () => {
 
 export const pageAddress = () => location.href;
 
+// The page of whoever runs the server has an address of its own, `#owner`, and
+// `#allow=…` is the same page about one person who asks for a group.
+export const ownerLink = () => {
+  const allow = /^#allow=([A-Za-z0-9_-]{44})$/.exec(location.hash);
+  return { here: allow !== null || location.hash === "#owner", asks: allow?.[1] ?? "" };
+};
+export const setAddressPart = (part) => () => history.replaceState(null, "", "#" + part);
+export const openAgain = () => location.reload();
+
 // The clipboard is there only over https and on the same computer, and may
 // refuse: say whether the text is on it.
 export const copyImpl = (text) => (done) => () => {

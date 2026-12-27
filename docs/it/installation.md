@@ -166,11 +166,13 @@ futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
 ## Un server per altri gruppi
 
 Un server può contenere quanti gruppi vuoi. Su uno pubblico, indica il tuo indirizzo
-email, e solo le persone che autorizzi potranno creare un gruppo: aggiungi
-`--ask-at` in fondo alla riga `ExecStart` del file del servizio,
+email, e solo le persone che autorizzi potranno creare un gruppo. Le autorizzi dalla
+pagina, dopo averle mostrato con un PIN che il server lo gestisci tu. Scegli il PIN,
+almeno 6 lettere o numeri, mettilo al posto di `PIN` e aggiungi `--ask-at` e `--owner-pin` in fondo alla riga
+`ExecStart` del file del servizio,
 
 ```ini
-ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org --ask-at tu@example.org
+ExecStart=/opt/reactivegas/bin/reactivegas serve --listen 127.0.0.1 --port 8080 --data /var/lib/reactivegas/gruppo.db --name gas.example.org --ask-at tu@example.org --owner-pin PIN
 ```
 
 e riavvia:
@@ -180,13 +182,47 @@ $ sudo systemctl daemon-reload
 $ sudo systemctl restart reactivegas
 ```
 
+### Diventarne il gestore
+
+1. Apri l'indirizzo del tuo server con `/#owner` in fondo, per esempio
+   `https://gas.example.org/#owner`, nel browser che userai per questo.
+2. Scrivi **Il PIN del server**, scegli una password e premi **Diventa il gestore**.
+
+Da quel momento il server fa ciò che la tua password e quel browser firmano insieme, e
+non ascolta nessun altro. Il PIN è consumato: puoi toglierlo dal file del servizio. Dopo
+20 PIN sbagliati il server non ne accetta altri finché non viene riavviato, con un PIN
+mai usato. Chi può entrare nel server vede le opzioni dei suoi programmi. Se altri possono, scrivi
+`REACTIVEGAS_OWNER_PIN=` e il PIN in un file che legge solo root, e indica il file dopo
+`EnvironmentFile=` nel file del servizio.
+
+La password ti viene chiesta ogni volta che autorizzi un gruppo, e non è conservata da
+nessuna parte. Se la dimentichi, o perdi il browser, avvia il server con **un PIN
+nuovo** e rifai i due passi: i gruppi restano, e il browser di prima non può più
+autorizzare nessuno. Una copia di sicurezza ripristinata riporta chi gestiva il server
+quando fu fatta, e dimentica i PIN usati dopo: avvialo con uno nuovo. L'identità che crea la chiave è quella di quel browser: con [il
+suo file o la sua copia](usage.md#la-tua-identita-in-piu-posti) e la stessa password
+gestisci il server anche da un altro browser.
+
+È un potere su chi può creare un gruppo sul tuo server. Dentro i gruppi non ne hai più
+degli altri, e non puoi leggerli se non ne sei un membro.
+
+### Autorizzare un gruppo
+
 Gli altri trovano nella pagina un modulo, **Chiedi un nuovo gruppo**. Scrivono il nome
 del gruppo, chi sono, la sua storia, dove si trova e perché vogliono passare a
 questo sistema. La pagina apre allora un'email per te dal loro programma di posta:
-il server non la vede. L'email finisce con l'identificativo del primo
-responsabile.
+il server non la vede. L'email finisce con un link per te e con l'identificativo del
+primo responsabile.
 
-Quando vi siete parlati e siete d'accordo, autorizza quell'identificativo, sul server:
+Quando vi siete parlati e siete d'accordo, apri il link nel browser da cui gestisci il
+server. La pagina mostra chi chiede: controlla che sia l'identificativo dell'email,
+scrivi la tua password e premi **Autorizza**. Poi rispondi all'email. **Non ora** non
+cambia nulla.
+
+A `/#owner` trovi chi è stato autorizzato e chi ha già creato il suo gruppo, e **Togli**
+per un permesso non usato.
+
+Lo stesso si può fare sul server, senza la pagina:
 
 ```console
 $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas founder allow IDENTIFICATIVO --data /var/lib/reactivegas/gruppo.db

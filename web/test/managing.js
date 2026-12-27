@@ -1,0 +1,162 @@
+// Whoever runs a server becomes its manager with the PIN they started it with,
+// and says from the page who can create a group. `server` was started with the
+// PIN; `strange` is the page of somebody else, who has neither PIN nor password.
+async (page, strange, visitor, server, pin, T) => {
+  const W = T.owner;
+  const check = (ok, what) => {
+    if (!ok) throw new Error(what);
+  };
+  for (const p of [page, strange, visitor]) p.setDefaultTimeout(15000);
+  const press = (p, name) => p.getByRole("button", { name, exact: true }).click();
+  const heading = (p, name) => p.getByRole("heading", { name, exact: true });
+  const write = (p, name, text) => p.locator(`[name=${name}]`).fill(text);
+  const alert = (p, text) => p.getByRole("alert").getByText(text, { exact: true }).waitFor();
+  const status = (p, text) => p.getByRole("status").getByText(text, { exact: true }).waitFor();
+  const password = "sei parole scelte con calma";
+  const takeOver = async (p, given, chosen, again = chosen) => {
+    await write(p, "owner-pin", given);
+    await write(p, "owner-new", chosen);
+    await write(p, "owner-again", again);
+    await press(p, W.takeOver);
+  };
+
+  // Somebody asks for a group, and their email has the link that allows it
+  await visitor.goto(server.url);
+  await press(visitor, T.join.button);
+  await heading(visitor, T.letter.title).waitFor();
+  const asker = (await visitor.locator("main code").innerText()).trim();
+  for (const name of ["name", "who", "history", "place", "why"]) await write(visitor, "ask-" + name, "Lipari");
+  const email = decodeURIComponent(await visitor.getByRole("link", { name: T.letter.write }).getAttribute("href"));
+  const link = /http\S+#allow=\S+/.exec(email)?.[0];
+  check(link === server.url + "#allow=" + asker, "the link of the email: " + link);
+
+  // Before there is a manager the link allows nothing: it asks for the PIN
+  await page.goto(link);
+  await heading(page, W.takeOverTitle).waitFor();
+  check((await page.getByRole("button", { name: W.allow, exact: true }).count()) === 0, "allowed before there is a manager");
+  await takeOver(page, "000000", password);
+  await alert(page, T.refusals.wrongPin);
+  await takeOver(page, pin, password, "another");
+  await alert(page, T.problem.differentPasswords);
+  // the answer is lost on the way back: it was done, and the page finds out
+  await page.route("**/owner", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await takeOver(page, pin, password);
+  await status(page, W.tookOver);
+  await page.unroute("**/owner");
+
+  // The PIN is spent: whoever comes later finds the place taken
+  await strange.goto(server.url);
+  await strange.goto(link);
+  await strange.getByText(W.elsewhere).waitFor();
+  check((await strange.locator("input").count()) === 0, "a browser without an identity is asked for something");
+  await strange.goto(server.url);
+  await press(strange, T.join.button);
+  await heading(strange, T.letter.title).waitFor();
+  await strange.goto(link);
+  await heading(strange, W.asksTitle).waitFor();
+  await strange.getByText(W.elsewhere).waitFor();
+  check((await strange.locator("[name=owner-pin]").count()) === 0, "the PIN is asked for again");
+
+  // The one who asks is there, and each yes wants the password
+  await heading(page, W.asksTitle).waitFor();
+  check((await page.locator("main code").first().innerText()).trim() === asker, "another identifier is shown");
+  await press(page, W.allow);
+  await alert(page, W.writePassword);
+  await write(page, "owner-password", "not this one");
+  await press(page, W.allow);
+  await alert(page, W.wrongPassword);
+  await press(visitor, T.letter.lookAgain);
+  await visitor.getByRole("status").getByText(T.letter.notYet).waitFor();
+  await write(page, "owner-password", password);
+  await press(page, W.allow);
+  await status(page, W.allowed);
+  await heading(page, W.title).waitFor();
+  check((await page.locator("[name=owner-password]").inputValue()) === "", "the password stays in the page");
+  await page.getByText(asker).waitFor();
+  check(new URL(page.url()).hash === "#owner", "the address still asks: " + page.url());
+
+  // Somebody else has no way in, whatever password they write: the same one too
+  await press(strange, T.owner.notNow);
+  await write(strange, "owner-password", password);
+  await press(strange, W.show);
+  await alert(strange, T.refusals.notTheOwner);
+  check((await strange.getByText(asker).count()) === 0, "shown to a stranger who is allowed");
+
+  // What was allowed by hand is taken back; what was used is not
+  const other = "F" + "A".repeat(43);
+  await page.getByText(W.byHand).click();
+  await write(page, "owner-allow", other);
+  await write(page, "owner-password", password);
+  await page.locator("[name=owner-password]").press("Enter");
+  await status(page, W.allowed);
+  await write(page, "owner-password", password);
+  await page.locator(".row", { hasText: other }).getByRole("button", { name: W.disallow }).click();
+  await status(page, W.disallowed);
+  check((await page.getByText(other).count()) === 0, "still allowed after it was taken back");
+
+  // The yes serves: the group is created, and the manager sees that it was
+  await press(visitor, T.letter.lookAgain);
+  await heading(visitor, T.entrance.startTitle).waitFor();
+  for (const [question, answer] of [
+    [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
+  ])
+    await visitor.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
+  await press(visitor, T.entrance.create);
+  await visitor.getByRole("button", { name: T.parts.group, exact: true }).waitFor();
+  // The names a person gave are theirs: the link of another's email, opened by
+  // mistake, leaves them as they are
+  const names = () => visitor.evaluate(() => JSON.parse(localStorage.getItem("names")));
+  await visitor.evaluate((i) => localStorage.setItem("names", JSON.stringify({ ...JSON.parse(localStorage.getItem("names")), [i]: "Dora" })), other);
+  const before = await names();
+  check(before[other] === "Dora", "the name was not kept");
+  await visitor.goto(link);
+  await heading(visitor, W.asksTitle).waitFor();
+  check(JSON.stringify(await names()) === JSON.stringify(before), "opening a link changed the names: " + JSON.stringify(await names()));
+  await page.reload();
+  await write(page, "owner-password", password);
+  await press(page, W.show);
+  await page.getByText(W.created).waitFor();
+  check((await page.getByRole("button", { name: W.disallow }).count()) === 0, "a used yes can be taken back");
+
+  // Started again with the same PIN it takes none; with a new one, whoever has
+  // it takes over, and the one before can say nothing more
+  await server.stop();
+  await server.start();
+  await strange.reload();
+  await heading(strange, W.title).waitFor();
+  check((await strange.locator("[name=owner-pin]").count()) === 0, "a spent PIN is taken");
+  await server.stop();
+  await server.start("--ask-at", "ada@example.org", "--owner-pin", "a new one");
+  await strange.reload();
+  await strange.getByText(W.againTitle).click();
+  await takeOver(strange, "a new one", "un'altra password lunga");
+  await status(strange, W.tookOver);
+  await write(page, "owner-password", password);
+  await press(page, W.show);
+  await alert(page, T.refusals.notTheOwner);
+  // whoever has the place and writes a wrong PIN is told so
+  await server.stop();
+  await server.start("--ask-at", "ada@example.org", "--owner-pin", "a third one");
+  await strange.reload();
+  await strange.getByText(W.againTitle).click();
+  await takeOver(strange, "a thirds one", "un'altra password lunga");
+  await alert(strange, T.refusals.wrongPin);
+
+  // Too many wrong PINs are not "nobody manages it", and where anybody can
+  // create a group there is nothing to allow
+  await strange.route("**/owner", (route) =>
+    route.fulfill({ json: { key: null, open: false, worn: true, onRequest: true } }));
+  await strange.reload();
+  await strange.getByText(W.worn).waitFor();
+  await strange.unroute("**/owner");
+  await server.stop();
+  await server.start("--owner-pin", "");
+  await strange.reload();
+  await strange.getByText(W.anybody).waitFor();
+  check((await strange.locator("input").count()) === 0, "something is asked where nothing is decided");
+  return "the PIN once, the password at each yes, and a new PIN for a new manager";
+}

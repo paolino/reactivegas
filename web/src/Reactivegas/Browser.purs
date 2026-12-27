@@ -17,6 +17,9 @@ module Reactivegas.Browser
   , addressGroup
   , setAddressGroup
   , pageAddress
+  , ownerLink
+  , setAddressPart
+  , openAgain
   , copy
   , mailto
   , webOrigin
@@ -70,6 +73,11 @@ foreign import now :: Effect Number
 foreign import addressGroup :: Effect String
 foreign import setAddressGroup :: String -> Effect Unit
 foreign import pageAddress :: Effect String
+
+-- | Whether the address is that of the owner's page, and who asks for a group.
+foreign import ownerLink :: Effect { here :: Boolean, asks :: String }
+foreign import setAddressPart :: String -> Effect Unit
+foreign import openAgain :: Effect Unit
 foreign import copyImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 
 -- | The browser's language, such as @it-IT@.

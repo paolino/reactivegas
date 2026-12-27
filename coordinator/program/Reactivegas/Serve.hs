@@ -13,10 +13,10 @@ module Reactivegas.Serve (
 ) where
 
 import Control.Exception (bracket, catch, handle, throwIO)
-import Control.Monad (when)
+import Control.Monad (mfilter, when)
 import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.List (isInfixOf)
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, isJust, isNothing)
 import Data.String (fromString)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -29,7 +29,7 @@ import Network.Wai (pathInfo, requestMethod)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssMaxAge, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
 import Reactivegas.Copies (withCopies)
-import Reactivegas.Founders (onlyFounders, withFounders)
+import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
 import Reactivegas.Limits (largest, upTo)
 import Reactivegas.Proof (sayWhy)
 import Reactivegas.Request (largestStep)
@@ -45,8 +45,12 @@ import WaiAppStatic.Types (MaxAge (NoCache), ssUseHash)
 server under, and only these names are taken: the ones given, or else the
 loopback names of the port.
 -}
-serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> [Text] -> IO ()
-serve port listen db web contact given = do
+serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> Maybe Text -> [Text] -> IO ()
+serve port listen db web contact written given = do
+    when (maybe False ((< 6) . T.length) pin) $
+        die "The PIN is too short: give at least 6 letters or numbers (--owner-pin)."
+    when (isJust pin && isNothing contact) $
+        die "A PIN is for saying who can create a group, and without --ask-at anybody can: give --ask-at too."
     program <- getExecutablePath
     -- Read at once by who keeps the server running
     hSetBuffering stdout LineBuffering
@@ -55,6 +59,7 @@ serve port listen db web contact given = do
     listening <- newIORef False
     let page = fromMaybe (takeDirectory (takeDirectory program) </> "share/reactivegas/web") web
         clock = floor <$> getPOSIXTime
+        milliseconds = floor . (* 1000) <$> getPOSIXTime
         names = if null given then loopback else map T.toLower given
         -- A copy of a group is measured where it is let in
         small app req
@@ -71,7 +76,7 @@ serve port listen db web contact given = do
             Nothing -> ""
             Just address -> " of " <> address <> if address `elem` everywhere then "" else " only"
         everywhere = ["0.0.0.0", "::", "*", "*4", "*6"]
-        settings =
+        settings open =
             maybe id (Warp.setHost . fromString) listen
                 . Warp.setPort port
                 . flip Warp.setBeforeMainLoop Warp.defaultSettings
@@ -81,6 +86,10 @@ serve port listen db web contact given = do
                     when new $
                         putStrLn "This file is new: the server starts with no group. If there should be some, stop it and give --data the file that holds them."
                     putStrLn ("Members reach it as " <> T.unpack (T.intercalate ", " names))
+                    when open $
+                        putStrLn "To manage it from its page, open its address with /#owner at the end and write the PIN."
+                    when (isJust pin && not open) $
+                        putStrLn "This PIN was used already: it opens nothing. To take over again, give another one."
         cannotListen e = do
             already <- readIORef listening
             when already $ throwIO e
@@ -93,11 +102,15 @@ serve port listen db web contact given = do
                     <> ioeGetErrorString e
     access <- newAccess defaultLimits (`elem` names) clock
     bracket (openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
-        withFounders db $ \allowed -> withCopies db (floor . (* 1000) <$> getPOSIXTime) access kels $ \copies -> do
+        withFounders db $ \allowed -> withCopies db milliseconds access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
-            handle cannotListen . Warp.runSettings settings . small . copies . asked . sayWhy kels $
+            door <- openDoor allowed pin
+            open <- isOpen door
+            handle cannotListen . Warp.runSettings (settings open) . small . copies . ownerSays milliseconds names contact door allowed . asked . sayWhy kels $
                 kelApp access kels (Just (staticApp (pageFiles page)))
   where
+    -- A setting left empty is no PIN
+    pin = mfilter (not . T.null) (T.strip <$> written)
     -- A browser asks each time whether its copy of the page still holds,
     -- and what says so is the content: every build dates its files alike
     pageFiles page =

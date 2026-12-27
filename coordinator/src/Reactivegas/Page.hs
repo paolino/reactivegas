@@ -95,6 +95,15 @@ their groups is kept there too, see "Reactivegas.Locked":
 > {"ask": "sealList", "identities": [..], "secrets": [..], "time": n,
 >  "after": n, "random": [<64 hex>]}
 > {"ask": "openList", "secrets": [..], "list": ..}
+
+Whoever runs a server says from the page who can create a group there, see
+"Reactivegas.Owner". @ownerSays@ gives what is sent to it, with the key that
+signs. The key this browser took over with, if it is known, tells which secret
+makes it, and whether the password is right.
+
+> {"ask": "ownerSays", "secrets": [..], "password": .., "server": ..,
+>  "key": .. | null, "act": "takeOver" | "allow" | "disallow" | "list",
+>  "identifier": <the PIN, or an identifier> | null, "time": n}
 -}
 module Reactivegas.Page (
     answer,
@@ -127,7 +136,7 @@ import Data.Either (fromLeft, lefts)
 import Data.Foldable (asum, find, toList)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust, isNothing, listToMaybe)
+import Data.Maybe (isJust, isNothing, listToMaybe, mapMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -169,6 +178,7 @@ import Reactivegas.Identity (
     keysFor,
     keysInTurn,
     olderAs,
+    publicKeyText,
     readSecret,
     replacement,
     signWith,
@@ -179,6 +189,7 @@ import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..),
 import Reactivegas.Money qualified as Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Movements qualified as Movements
+import Reactivegas.Owner (Said (..), ownerKey, readAct, say)
 import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
@@ -518,6 +529,20 @@ parse = withObject "question" $ \o -> do
             sealed <- o .: "list"
             pure . maybe wrongKeys (Right . toJSON) $
                 asum [openList s sealed | s <- reverse secrets]
+        "ownerSays" -> do
+            secrets <- secretsOf o
+            password <- o .: "password"
+            at <- o .: "server"
+            named' <- o .:? "key"
+            time <- o .: "time"
+            about <- o .:? "identifier"
+            act <- o .: "act" >>= maybe (fail "not something an owner says") pure . (`readAct` about)
+            pure $ do
+                _ <- maybe noSecret Right (listToMaybe secrets)
+                let seeds = reverse (mapMaybe (\s -> ownerKey s password at) secrets)
+                    right seed = maybe True (== publicKeyText seed) named'
+                seed <- maybe wrongPassword Right (find right seeds)
+                pure (say seed (Said at time act))
         "refusals" -> pure (pure (object ["names" .= Map.keys sentences]))
         other -> fail ("unknown question " <> show other)
   where

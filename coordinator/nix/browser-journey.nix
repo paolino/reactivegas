@@ -9,6 +9,7 @@
   reactivegas,
   journey,
   asking,
+  managing,
   finishing,
   offers,
   loader,
@@ -57,6 +58,7 @@ let
     const engine = process.env.ENGINE || "chromium";
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
+    const managing = eval(fs.readFileSync("${managing}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
     const offers = eval(fs.readFileSync("${offers}", "utf8"));
     const languages = eval(fs.readFileSync("${languages}", "utf8"));
@@ -100,7 +102,7 @@ let
       answerOf("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
         "--home", folder + "/" + who, ...args]);
     // a server for one journey, which can stop it
-    const serving = async (name, data) => {
+    const serving = async (name, data, ...settings) => {
       if (data) {
         fs.mkdirSync(folder + "/" + name, { recursive: true });
         fs.writeFileSync(folder + "/" + name + "/group.db", fs.readFileSync(data));
@@ -113,10 +115,10 @@ let
       });
       const url = "http://127.0.0.1:" + port + "/";
       let server;
-      const start = async () => {
+      const start = async (...others) => {
         fs.mkdirSync(folder + "/" + name, { recursive: true });
         server = require("child_process").spawn(program,
-          ["serve", "--port", String(port), "--data", folder + "/" + name + "/group.db"], { stdio: "ignore" });
+          ["serve", "--port", String(port), "--data", folder + "/" + name + "/group.db", ...(others.length ? others : settings)], { stdio: "ignore" });
         server.unref();
         for (let tries = 0; ; tries++) {
           try {
@@ -266,6 +268,8 @@ let
             carrying: async () => carrying(await at(open), words),
             locked: async () => locked(await at(open), people, words),
             asking: async () => asking(await at(onRequest), allow, words),
+            managing: async () => managing(await at("about:blank"), await at("about:blank"), await at("about:blank"),
+              await serving("managing-" + code, null, "--ask-at", "ada@example.org", "--owner-pin", "482913"), "482913", words),
             moving: async () => moving(await at(open), onRequest, allow, people, words),
             waiting: async () => waiting(await at(open), flood(code), people, words),
             moved: async () => moved(await at(open), people, words),
@@ -303,7 +307,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "asked", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "managing", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

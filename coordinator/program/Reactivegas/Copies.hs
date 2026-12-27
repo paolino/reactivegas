@@ -46,7 +46,7 @@ import KelGroups.Kel (MemberKel, kelEvents)
 import KelGroups.Kel.Store (MemberKels, lookupMemberKel)
 import Network.HTTP.Types
 import Network.Wai
-import Reactivegas.Limits (refusal)
+import Reactivegas.Limits (refusal, skew)
 import Reactivegas.Locked (Change (..), ListChange (..), signedChange, signedListChange)
 import Reactivegas.Sentences (Own (..))
 
@@ -140,10 +140,6 @@ neverActed = null . rights . map decodeAction . kelEvents
 
 answered :: [Pair] -> Response
 answered = responseLBS status200 [(hContentType, "application/json")] . encode . object
-
--- | How far a clock may be from the server's, in milliseconds.
-skew :: Integer
-skew = 300000
 
 wrongTime :: Response
 wrongTime = refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes."

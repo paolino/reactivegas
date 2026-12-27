@@ -44,6 +44,9 @@ module Reactivegas.Locked (
     Change (..),
     signChange,
     signedChange,
+
+    -- * A key from a password
+    stretch,
 ) where
 
 import Control.Applicative ((<|>))
@@ -336,6 +339,7 @@ statement Change{changeIdentity, changeTime, changeAfter, changePlace, changeCop
 -- Cryptography
 -- ----------------------------------------------------------
 
+-- | This many bytes from a password and 16 bytes of salt, slowly.
 stretch :: Int -> Text -> ByteString -> Maybe ByteString
 stretch size password salt =
     maybeCryptoError $ Argon2.hash options (TE.encodeUtf8 password) salt size

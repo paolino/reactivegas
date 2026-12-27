@@ -49,11 +49,12 @@ import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
+import Reactivegas.Page.Owner as Owner
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, money, notice, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, money, notice, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
 
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
@@ -99,6 +100,7 @@ blank =
   , said: Nothing
   , noted: Nothing
   , founding: Nothing
+  , owner: Nothing
   , copied: Nothing
   , busy: false
   , opening: Nothing
@@ -157,12 +159,16 @@ matchCaption = do
 
 act :: forall o m. MonadAff m => Action -> Handler o m
 act = case _ of
-  Start -> do
-    opened <- liftEffect readLink
-    remember opened
-    start
-    arrive opened
-  Linked -> do
+  Start -> liftEffect Browser.ownerLink >>= \link ->
+    if link.here then prepare *> Owner.arrive link.asks
+    else do
+      opened <- liftEffect readLink
+      remember opened
+      start
+      arrive opened
+  -- the owner's page and the others share nothing: from one to the other is
+  -- as opening it anew
+  Linked -> liftEffect Browser.ownerLink >>= \link -> H.gets _.owner >>= \there -> if link.here || isJust there then liftEffect Browser.openAgain else do
     opened <- liftEffect readLink
     remember opened
     for_ opened.link \link -> working do
@@ -210,6 +216,7 @@ act = case _ of
   DeleteCopy -> deleteCopy
   OpenCopy -> openCopy
   OpenFile -> openFile
+  OwnerDoes what -> Owner.does what
   LookAgain -> working do
     look
     st <- H.get
@@ -638,7 +645,8 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
       )
   ]
     <>
-      if Array.null st.home.secrets then
+      if isJust st.owner then maybe [] (\o -> [ Owner.page st o ]) st.owner
+      else if Array.null st.home.secrets then
         [ slot
             -- an invitation comes first: the identity is made by asking
             [ slot asker
@@ -950,7 +958,10 @@ letter st me address = card w.letter.title $
   subject = w.letter.subject (typed "ask-name")
   body = String.joinWith "\n\n"
     ( map (\(Tuple what text) -> what <> ":\n" <> text) told
-        <> [ w.letter.firstAdmin <> ":\n" <> me ]
+        -- a link for whoever runs the server, who signs in with their own key
+        <> [ w.letter.toAllow <> ":\n" <> st.server <> "/#allow=" <> me
+           , w.letter.firstAdmin <> ":\n" <> me
+           ]
     )
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)

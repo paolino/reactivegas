@@ -1,3 +1,7 @@
+{-# LANGUAGE MultiWayIf #-}
+{-# LANGUAGE NamedFieldPuns #-}
+{-# LANGUAGE TupleSections #-}
+
 {- |
 Module      : Reactivegas.Founders
 Description : Who can create a group on a server
@@ -20,19 +24,29 @@ module Reactivegas.Founders (
     founders,
     allow,
     disallow,
+    anIdentifier,
+    openDoor,
+    isOpen,
     recovering,
     onlyFounders,
+    ownerSays,
 ) where
 
-import Control.Concurrent.MVar (newMVar, withMVar)
+import Control.Concurrent.MVar (MVar, modifyMVar, newMVar, readMVar, withMVar)
 import Control.Exception (bracket, bracket_, finally)
 import Control.Monad (join, when)
 import Crypto.Hash (Digest, SHA256, hashlazy)
+import Crypto.Random (getRandomBytes)
 import Data.Aeson (eitherDecode, encode, object, (.=))
+import Data.Aeson.Types (Pair, parseEither)
+import Data.ByteString (ByteString)
 import Data.ByteString.Lazy qualified as LB
-import Data.Maybe (isJust, isNothing)
+import Data.Char (isAlphaNum, isAscii)
+import Data.Functor ((<&>))
+import Data.Maybe (fromMaybe, isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import Database.SQLite.Simple
 import KelGroups.Copy (Copy (..), How (Recover), decodeCopy)
 import KelGroups.Group (Action (..), Payload (Genesis), decodeAction)
@@ -40,9 +54,11 @@ import KelGroups.Kel.Codec (decodeSignedEvent)
 import KelGroups.Kel.Store (MemberKels, lookupGroup, startFrom)
 import Network.HTTP.Types
 import Network.Wai
-import Reactivegas.Limits (largestCopy, refusal, replay, upTo)
+import Reactivegas.Limits (largestCopy, refusal, replay, skew, upTo)
+import Reactivegas.Locked (stretch)
 import Reactivegas.Move (whyNot)
-import Reactivegas.Sentences (Own (NotAllowed, NotStarted))
+import Reactivegas.Owner (Act (..), Said (..), said)
+import Reactivegas.Sentences (Own (..))
 
 newtype Founders = Founders Connection
 
@@ -58,6 +74,11 @@ withFounders histories use =
         execute_ c "PRAGMA busy_timeout = 30000"
         execute_ c "CREATE TABLE IF NOT EXISTS founders (identity TEXT PRIMARY KEY, created TEXT)"
         execute_ c "CREATE TABLE IF NOT EXISTS recoveries (copy TEXT PRIMARY KEY)"
+        -- One at most: the key that speaks for the owner
+        execute_ c "CREATE TABLE IF NOT EXISTS owner (one INTEGER PRIMARY KEY CHECK (one = 1), key TEXT NOT NULL)"
+        -- The PINs that were used, and what the owner said in the last minutes
+        execute_ c "CREATE TABLE IF NOT EXISTS pins (salt BLOB NOT NULL, pin BLOB NOT NULL)"
+        execute_ c "CREATE TABLE IF NOT EXISTS said (what TEXT PRIMARY KEY, time INTEGER NOT NULL)"
         use (Founders c)
 
 founders :: Founders -> IO [Founder]
@@ -75,6 +96,131 @@ disallow :: Founders -> Text -> IO Bool
 disallow (Founders c) i = do
     execute c "DELETE FROM founders WHERE identity = ? AND created IS NULL" (Only i)
     (> 0) <$> changes c
+
+-- | The key that speaks for the owner of the server, if one was named.
+owner :: Founders -> IO (Maybe Text)
+owner (Founders c) = fmap fromOnly . listToMaybe <$> query_ c "SELECT key FROM owner"
+
+{- | Whether another key can take the owner's place: with the PIN the server was
+started with, once. A PIN that was used opens nothing when the server starts
+again; another one does.
+-}
+newtype Door = Door (MVar Latch)
+
+data Latch
+    = -- | No PIN was given, or it was used
+      Shut
+    | -- | Too many wrong ones were tried
+      Worn
+    | -- | The PIN, and how many wrong ones are still answered
+      Open Text Int
+
+openDoor :: Founders -> Maybe Text -> IO Door
+openDoor fs pin = do
+    spent <- maybe (pure True) (wasUsed fs) pin
+    Door <$> newMVar (if spent then Shut else maybe Shut (`Open` wrongPins) pin)
+
+isOpen :: Door -> IO Bool
+isOpen (Door door) =
+    readMVar door <&> \case
+        Open _ _ -> True
+        _ -> False
+
+wasUsed :: Founders -> Text -> IO Bool
+wasUsed (Founders c) pin =
+    any (\(salt, kept) -> stretch 32 pin salt == Just (kept :: ByteString)) <$> query_ c "SELECT salt, pin FROM pins"
+
+-- | How many wrong PINs a server answers before it takes none.
+wrongPins :: Int
+wrongPins = 20
+
+{- | With the right PIN, from now on this key speaks for the owner, and no
+other. Whoever took over and did not hear the answer can say it again.
+-}
+takeOver :: Founders -> Latch -> Text -> Text -> IO (Latch, Either Response ())
+takeOver fs@(Founders c) latch key given = case latch of
+    Open pin left
+        -- as digests: how long it takes says nothing of the PIN
+        | digest pin == digest given -> do
+            salt <- getRandomBytes 16
+            withTransaction c $ do
+                execute c "INSERT INTO pins (salt, pin) VALUES (?, ?)" (salt :: ByteString, fromMaybe "" (stretch 32 pin salt))
+                execute c "INSERT INTO owner (one, key) VALUES (1, ?) ON CONFLICT (one) DO UPDATE SET key = excluded.key" (Only key)
+            pure (Shut, Right ())
+        | otherwise ->
+            pure (if left <= 1 then Worn else Open pin (left - 1), Left (refusal status403 WrongPin "This is not the PIN the server was started with."))
+    _ -> do
+        named <- owner fs
+        again <- if named == Just key then wasUsed fs given else pure False
+        pure (latch, if again then Right () else Left (refusal status403 NoPinTaken "This server takes no PIN now."))
+  where
+    digest = digestOf . LB.fromStrict . TE.encodeUtf8
+
+{- | @GET /owner@ says which key speaks for the owner, whether a PIN is taken or
+too many wrong ones were tried, and whether groups are given on request here.
+@POST /owner@ does what the owner's key signed for this server, now, and answers
+with everybody who was allowed. Nothing signed is done twice.
+-}
+ownerSays :: IO Integer -> [Text] -> Maybe Text -> Door -> Founders -> Middleware
+ownerSays clock names contact (Door door) fs@(Founders c) app req respond = case (requestMethod req, pathInfo req) of
+    ("GET", ["owner"]) -> do
+        key <- owner fs
+        latch <- readMVar door
+        let (open, worn) = case latch of
+                Open _ _ -> (True, False)
+                Worn -> (False, True)
+                Shut -> (False, False)
+        respond (answered ["key" .= key, "open" .= open, "worn" .= worn, "onRequest" .= isJust contact])
+    ("POST", ["owner"]) -> do
+        body <- strictRequestBody req
+        case eitherDecode body >>= parseEither said of
+            Left e -> respond (refusal status400 NotAChange (T.pack e))
+            -- One at a time
+            Right (key, s) -> modifyMVar door (\latch -> does latch key s) >>= respond
+    _ -> app req respond
+  where
+    does latch key s@Said{saidTo, saidAt, act} = do
+        now <- clock
+        named <- owner fs
+        if
+            | saidTo `notElem` names -> pure (latch, notTheOwner)
+            | abs (saidAt - now) > skew ->
+                pure (latch, refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes.")
+            | TakeOver pin <- act -> do
+                (next, took) <- takeOver fs latch key pin
+                (next,) <$> either pure (const (allNow True)) took
+            | named /= Just key -> pure (latch, notTheOwner)
+            | wrong act ->
+                pure (latch, refusal status400 NotAnIdentifier "An identifier has 44 letters and numbers.")
+            | otherwise -> do
+                -- what is older than this is refused by its time
+                execute c "DELETE FROM said WHERE time < ?" (Only (now - 2 * skew))
+                execute c "INSERT OR IGNORE INTO said (what, time) VALUES (?, ?)" (digestOf (encode (key, show s)), saidAt)
+                first <- (> 0) <$> changes c
+                (latch,)
+                    <$> if first
+                        then perform act >>= allNow
+                        else pure (refusal status409 OlderChange "This was said already.")
+    notTheOwner = refusal status403 NotTheOwner "This is not signed with the key that speaks for the owner of this server."
+    allNow done = do
+        everybody <- founders fs
+        pure (answered ["changed" .= (done :: Bool), "founders" .= map shown everybody])
+    perform = \case
+        Allow i -> allow fs i
+        Disallow i -> disallow fs i
+        TakeOver _ -> pure False
+        List -> pure False
+    wrong = \case
+        Allow i -> not (anIdentifier i)
+        _ -> False
+    shown Founder{identity, created} = object ["identifier" .= identity, "group" .= created]
+
+-- | Whether this can be the identifier of a person or of a group.
+anIdentifier :: Text -> Bool
+anIdentifier i = T.length i == 44 && T.all (\x -> isAscii x && isAlphaNum x || x `elem` ("-_" :: String)) i
+
+answered :: [Pair] -> Response
+answered = responseLBS status200 [(hContentType, "application/json")] . encode . object
 
 {- | During the action, the server starts this copy of a group wherever its
 history ends. Only who runs the server can write this here.
@@ -163,7 +309,7 @@ onlyFounders contact fs@(Founders c) kels = do
             status403
             NotAllowed
             ("On this server a group moves in after asking by email" <> at <> ". Send its identifier, and try again when you are told that it can.")
-    answer = responseLBS status200 [(hContentType, "application/json")] . encode . object
+    answer = answered
     notAllowed =
         refusal
             status403
