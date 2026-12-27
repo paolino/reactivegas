@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0-alpha.6](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.5...v2.0.0-alpha.6) (2026-12-27)
+
+
+### Bug Fixes
+
+* a link pasted in the page is read before the address is written ([043744f](https://github.com/paolino/reactivegas/commit/043744ffc9023a1f9df1daaeae1edd60d34988cb))
+* an order is never asked for with less pledged than it comes to, and a link waits for what is being signed ([151f453](https://github.com/paolino/reactivegas/commit/151f453cf689ef30ca59f5425c387495e7b048c9))
+* back from the owner's page, from a group slow to open, and from what could not be signed ([3b36449](https://github.com/paolino/reactivegas/commit/3b3644931d37161f84dd0cc6e8091246fa4e82dc))
+* going back waits for what is being signed, whatever was being read before ([24a6bfb](https://github.com/paolino/reactivegas/commit/24a6bfb11b51e1856b679ce52c981787ca4a5eda))
+* the browser's back button goes to the screen before ([2e7ba07](https://github.com/paolino/reactivegas/commit/2e7ba0753dab1d84cde5a14f877b20d16efe9d39))
+* the browser's back button goes to the screen before ([fff4776](https://github.com/paolino/reactivegas/commit/fff4776263409e7d972a829269a75969fcda8fb8))
+
 ## [2.0.0-alpha.5](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.4...v2.0.0-alpha.5) (2026-12-27)
 
 
