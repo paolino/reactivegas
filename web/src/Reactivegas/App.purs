@@ -1165,10 +1165,10 @@ groupPage kept reader l =
       needing (if waits You && not askedByName then [ Tuple "called" (boxed true calledCard) ] else [])
         <> (if waits You || me == "" then [] else [ Tuple "called" (boxed false calledCard) ])
         <>
-          [ Tuple "identity" (yourIdentity false st)
+          [ Tuple "leave" leaveCard
+          , Tuple "identity" (yourIdentity false st)
           , Tuple "groups" (groupsCard st)
           , Tuple "copy" copyCard
-          , Tuple "leave" leaveCard
           , Tuple "language" (card w.language [ language st ])
           ]
   -- somebody who can be added now, from the link they sent

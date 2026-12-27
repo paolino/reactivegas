@@ -191,7 +191,7 @@ The page of a group has five parts. The bar at the bottom goes from one to anoth
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
-| **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **The copy of the group**, and the language |
+| **You** | **What you are called**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **Your identity**, **Your groups**, **The copy of the group**, and the language |
 
 The back button of your phone, or of the browser, goes to the screen before: the
 part you were in, the group you came from, or the question before when you start a
