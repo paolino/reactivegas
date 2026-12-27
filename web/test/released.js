@@ -18,12 +18,12 @@ async (page, [kept, fresh], cli, folder, people, T, made, file) => {
   const moved = (value) => JSON.parse(JSON.stringify(value).replaceAll(made.at, here));
   const home = (who) => "released-" + T.code + "-" + who;
   for (const [who, files] of Object.entries(made.homes)) folder(home(who), made.group, moved(files));
-  const shown = (who) => JSON.parse(cli(home(who), "group", "show", "--json"));
+  const shown = async (who) => JSON.parse(await cli(home(who), "group", "show", "--json"));
   const members = [...Object.values(made.ids), made.homes.anna.identity.identities[0].identity];
 
   // The terminal, on the server that was upgraded
   for (const who of ["anna", "bruno", "carla", "dora"]) {
-    const now = shown(who);
+    const now = await shown(who);
     check(now.group === made.group && members.every((m) => now.members.includes(m)), who + " is not shown the group");
     check(now.admins.length === 3 && now.money.accounts[made.ids.dora] === 3000, who + " is shown other admins or money");
   }
@@ -56,8 +56,8 @@ async (page, [kept, fresh], cli, folder, people, T, made, file) => {
   await nothingOdd(dora, "the upgraded page");
 
   // it goes on
-  cli(home("anna"), "money", "deposit", made.ids.dora, "5");
-  check(shown("dora").money.accounts[made.ids.dora] === 3500, "money given after the upgrade is not there");
+  await cli(home("anna"), "money", "deposit", made.ids.dora, "5");
+  check((await shown("dora")).money.accounts[made.ids.dora] === 3500, "money given after the upgrade is not there");
   await again(dora);
   await card(dora, T.supply.askFor).waitFor();
   await nothingOdd(dora, "read again");
@@ -97,23 +97,23 @@ async (page, [kept, fresh], cli, folder, people, T, made, file) => {
 
   // the file is older than what bruno and dora have read since: they are told,
   // and do not go on by themselves
-  const refusedFor = (flag, ...args) => {
+  const refusedFor = async (flag, ...args) => {
     try {
-      cli(...args);
+      await cli(...args);
     } catch (refused) {
       return String(refused.stderr).includes(flag);
     }
     return false;
   };
   const follow = (who, ...flags) => [home(who), "group", "follow", "--server", there, ...flags];
-  check(refusedFor("--anyway", ...follow("bruno")), "what is missing is not told to an admin");
-  cli(...follow("bruno", "--anyway"));
-  cli(home("bruno"), "group", "come");
+  check(await refusedFor("--anyway", ...follow("bruno")), "what is missing is not told to an admin");
+  await cli(...follow("bruno", "--anyway"));
+  await cli(home("bruno"), "group", "come");
   // a member is asked too before going on where the admins brought the group
-  check(refusedFor("--anyway", ...follow("dora")), "what is missing is not told to a member");
-  check(refusedFor("--yes", ...follow("dora", "--anyway")), "a member follows without being asked");
-  cli(...follow("dora", "--anyway", "--yes"));
-  check(shown("dora").money.accounts[made.ids.dora] === 3000, "the new server has not what the file had");
+  check(await refusedFor("--anyway", ...follow("dora")), "what is missing is not told to a member");
+  check(await refusedFor("--yes", ...follow("dora", "--anyway")), "a member follows without being asked");
+  await cli(...follow("dora", "--anyway", "--yes"));
+  check((await shown("dora")).money.accounts[made.ids.dora] === 3000, "the new server has not what the file had");
 
   await again(anna);
   await card(anna, T.supply.askFor).waitFor();

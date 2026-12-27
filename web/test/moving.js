@@ -92,7 +92,7 @@ async (page, there, allow, people, T) => {
   await start(dora, early);
   await card(dora, T.moved.startTitle).getByText(T.moved.askFirst("ada@example.org")).waitFor();
   await card(dora, T.moved.startTitle).locator("code", { hasText: group }).waitFor();
-  allow(group);
+  await allow(group);
   // and where its admins did not vote it, it waits for them to say so
   await start(dora, early);
   await said(dora, T.done.waits);

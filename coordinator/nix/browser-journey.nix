@@ -46,7 +46,9 @@
 let
   run = pkgs.writeText "browser-journey.js" ''
     const fs = require("fs");
-    const { execFileSync } = require("child_process");
+    // never the Sync ones: they stop every journey that plays beside this one
+    const running = require("util").promisify(require("child_process").execFile);
+    const answerOf = async (command, args) => (await running(command, args, { maxBuffer: 1 << 26 })).stdout;
     const playwright = require("${pkgs.playwright-test}/lib/node_modules/playwright");
     const engine = process.env.ENGINE || "chromium";
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
@@ -91,8 +93,8 @@ let
     const [open, onRequest, program, data, folder] = process.argv.slice(2);
     // The command line as of almost five minutes ago: the oldest the server takes
     const past = (who, ...args) =>
-      execFileSync("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
-        "--home", folder + "/" + who, ...args]).toString();
+      answerOf("faketime", ["--exclude-monotonic", "-f", "-295s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]);
     // a server for one journey, which can stop it
     const serving = async (name, data) => {
       if (data) {
@@ -169,12 +171,12 @@ let
           fs.rmSync(folder + "/" + name, { recursive: true });
           await start();
           fs.writeFileSync(folder + "/" + name + "/copy.json", JSON.stringify(copy));
-          execFileSync(program, ["recover", folder + "/" + name + "/copy.json", "--data", folder + "/" + name + "/group.db", "--server", url]);
+          await answerOf(program, ["recover", folder + "/" + name + "/copy.json", "--data", folder + "/" + name + "/group.db", "--server", url]);
         },
       };
     };
     const cli = (who, ...args) =>
-      execFileSync("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]).toString();
+      answerOf("${reactivegas}/bin/reactivegas", ["--home", folder + "/" + who, ...args]);
     // the folder of the command line, written from what one of its members had
     const written = (who, group, { identity, seen }) => {
       fs.mkdirSync(folder + "/" + who + "/seen", { recursive: true, mode: 0o700 });
@@ -183,10 +185,10 @@ let
     };
     // The command line two minutes from now, to read what will have happened
     const later = (who, ...args) =>
-      execFileSync("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
-        "--home", folder + "/" + who, ...args]).toString();
+      answerOf("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
+        "--home", folder + "/" + who, ...args]);
     const allow = (identifier) =>
-      execFileSync(program, ["founder", "allow", identifier, "--data", data], { stdio: "inherit" });
+      answerOf(program, ["founder", "allow", identifier, "--data", data]).then((said) => console.log(said.trim()));
     // More people ask to join a group than it has places for
     const flood = (code) => async (group) => {
       const run = require("util").promisify(require("child_process").execFile);

@@ -43,26 +43,26 @@ async (page, past, people, T, E) => {
 
   // -- A group whose only admin, on the command line, will stop counting -----
   const q = "quicker-q-" + T.code;
-  past(q, "join", "--server", url);
-  const hushed = last(past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
-  past(q, "producer", "propose", "Cascina", "Cheese and jam");
+  await past(q, "join", "--server", url);
+  const hushed = last(await past(q, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m"));
+  await past(q, "producer", "propose", "Cascina", "Cheese and jam");
   const dan = await person("dan");
   await ask(dan, `${url}#group=${hushed}`);
-  past(q, "group", "add", dan.id, "--yes");
+  await past(q, "group", "add", dan.id, "--yes");
   // -- And one whose founder will stop counting, with two admins who go on ---
   const r = "quicker-r-" + T.code;
-  past(r, "join", "--server", url);
-  const made = past(r, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
-  past(r, "producer", "propose", "Cascina", "Cheese and jam");
+  await past(r, "join", "--server", url);
+  const made = await past(r, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
+  await past(r, "producer", "propose", "Cascina", "Cheese and jam");
   const half = last(made);
   await must("the command line does not say an election would never take effect", async () =>
     check(made.includes(E.settings.electionNever.split(": ")[0]), "it says: " + made.replace(/\n/g, " | ")));
-  const founder = past(r, "whoami").trim();
+  const founder = (await past(r, "whoami")).trim();
   const fay = await person("fay"), gus = await person("gus");
   for (const w of [fay, gus]) await ask(w, `${url}#group=${half}`);
-  for (const w of [fay, gus]) past(r, "group", "add", w.id, "--yes");
-  past(r, "group", "make-admin", fay.id);
-  past(r, "group", "make-admin", gus.id);
+  for (const w of [fay, gus]) await past(r, "group", "add", w.id, "--yes");
+  await past(r, "group", "make-admin", fay.id);
+  await past(r, "group", "make-admin", gus.id);
   await follow(fay, `${url}#group=${half}`);
   await approve(fay, T.proposals.grant(id(gus)));
   // over by the time the other group has been through
@@ -290,7 +290,7 @@ async (page, past, people, T, E) => {
   await must("a vote that can still pass is said to hang on a no", async () =>
     check((await card(fay, "rice").getByText(T.vote.onlyIfChanged(id(gus))).count()) === 0, "it is said"));
   await must("the command line does not say a silent admin can still say yes", async () => {
-    const shown = past(r, "group", "show");
+    const shown = await past(r, "group", "show");
     check(shown.includes(E.vote.silentCanReturn(E.you.listed)), "it says: " + shown.replace(/\n/g, " | "));
   });
 
