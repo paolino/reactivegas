@@ -83,6 +83,12 @@ const same = (one, other) => one.group === other.group && one.screen === other.s
 // the entry in view, whether the page itself is going back to another, and
 // whether a link was followed in the page and is being opened
 let entry, returning = false, linked = false;
+// the address of the entry in view, as it was when it came into view
+let address;
+const inView = (n) => {
+  entry = n;
+  address = location.href;
+};
 // the browser went to another entry, whose screen is not in view yet
 const elsewhere = () => entry !== undefined && ofScreen() !== null && history.state.n !== entry;
 // `#owner`, and `#allow=…`: who asks for a group. That page writes its own
@@ -93,13 +99,11 @@ const ofOwner = () => /^#allow=([A-Za-z0-9_-]{44})$/.exec(location.hash) ?? (loc
 export const showingImpl = (way) => ({ group, screen }) => () => {
   if (returning || elsewhere() || ofOwner() !== null) return;
   const at = ofScreen(), to = { group, screen };
-  // the address is that of a link still to be read
-  if (at === null && entry !== undefined && !linked) return;
+  // the address is that of a link still to be read. The same one asked for
+  // again is no link: a browser may only have dropped what the entry said
+  if (at === null && entry !== undefined && !linked && location.href !== address) return;
   linked = false;
-  if (at !== null && same(at, to)) {
-    entry = at.n;
-    return;
-  }
+  if (at !== null && same(at, to)) return inView(at.n);
   // a page just opened, or a link followed in it, has its entry already
   const anew = at !== null && entry !== undefined && way !== "here";
   if (anew && way === "backward" && at.before && same(at.before, to)) {
@@ -110,7 +114,7 @@ export const showingImpl = (way) => ({ group, screen }) => () => {
   const n = at !== null && !anew ? at.n : Math.max(Date.now(), (entry ?? 0) + 1);
   const before = anew ? { group: at.group, screen: at.screen } : (at?.before ?? null);
   history[anew ? "pushState" : "replaceState"]({ ...to, n, before }, "", addressOf(group));
-  entry = n;
+  inView(n);
 };
 
 // The screen the browser went to, until it is in view.
@@ -126,7 +130,7 @@ export const wantedImpl = (nothing) => (just) => () => {
 export const reached = ({ group, screen }) => (changed) => () => {
   const { n, before } = ofScreen(), way = Math.sign(n - entry);
   history.replaceState({ group, screen, n, before }, "", addressOf(group));
-  entry = n;
+  inView(n);
   if (!changed) history.go(way);
 };
 
@@ -134,7 +138,7 @@ export const onTravel = (act) => () =>
   addEventListener("popstate", () => {
     if (returning && ofScreen() !== null) {
       returning = false;
-      entry = history.state.n;
+      inView(history.state.n);
     } else if (elsewhere()) act();
   });
 

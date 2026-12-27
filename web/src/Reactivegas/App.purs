@@ -243,11 +243,11 @@ act = case _ of
     case st.founding of
       Just { allowed: false } | isNothing st.trouble -> say _.letter.notYet
       _ -> pure unit
-  OpenGroup id -> onlyReading $ working do
+  OpenGroup id -> onlyReading do
     chooseGroup id
     refresh
     look
-  CloseGroup -> onlyReading $ working do
+  CloseGroup -> onlyReading do
     leaveGroup
     showing Browser.Backward
     look
@@ -369,7 +369,7 @@ travelled = do
       goTo part
       reached to (part /= st.part)
     _ | st.busy && not st.reading -> liftAff (delay (Milliseconds 50.0)) *> travelled
-    Just part -> telling st $ onlyReading $ working do
+    Just part -> telling st $ onlyReading do
       chooseGroup to.group
       goTo part
       reached to true
@@ -385,7 +385,7 @@ travelled = do
       reached { group: "", screen: there } (isJust st.group || there /= now)
       liftEffect Browser.toTop
       when (Settings.step st /= there) (Settings.startStep there)
-      when (isJust st.group) (onlyReading (working look))
+      when (isJust st.group) (onlyReading look)
   where
   telling before go = do
     go

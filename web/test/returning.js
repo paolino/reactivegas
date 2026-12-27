@@ -135,9 +135,9 @@ async (page, people, T) => {
       await end(route).catch(() => {});
     };
     await p.route("**/*", wait);
-    return async () => {
+    return async (settled = () => idle(anna)) => {
       release();
-      await idle(anna);
+      await settled();
       await p.unroute("**/*", wait);
     };
   };
@@ -165,6 +165,37 @@ async (page, people, T) => {
     await lose();
     await entrance();
     await p.getByRole("alert").waitFor(short);
+  });
+  await step("what is being signed is waited for, also when a reading left before ends meanwhile", async () => {
+    let early = true;
+    // only the first thing asked for, so that the list can be read
+    const read = await holding(() => early && !(early = false), (route) => route.fallback());
+    await open();
+    await p.getByRole("button", { name: T.start.begin, exact: true }).waitFor({ state: "detached", ...short });
+    await back();
+    await entrance();
+    await open();
+    await bar.waitFor(short);
+    await idle(anna);
+    await go(T.parts.you);
+    await p.locator("input[name=own-name]").fill("Anna");
+    const sign = await holding((r) => r.method() === "POST", (route) => route.fallback());
+    await p.getByRole("button", { name: T.called.save, exact: true }).click();
+    await read(() => p.waitForTimeout(700));
+    await back();
+    await back();
+    await p.waitForTimeout(500);
+    if (!(await bar.isVisible())) throw new Error("the list is shown while a signature is on its way");
+    await sign();
+    await entrance();
+  });
+  await step("the address in view asked for again, and the screens after it", async () => {
+    await open();
+    await bar.waitFor(short);
+    await idle(anna);
+    await p.evaluate(() => location.assign(location.href));
+    await list();
+    if (new URL(p.url()).hash !== "") throw new Error("the list has the address of a group: " + p.url());
   });
   await step("from the page of who runs the server, to the screen before it", async () => {
     await p.evaluate(() => { location.hash = "owner"; });

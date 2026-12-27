@@ -396,7 +396,7 @@ start = do
   when (Array.any (\f -> Array.any (\e -> e.identity == f.identity) home.entries) (Array.take 1 trying)) $
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   showing Browser.Here
-  onlyReading $ busily do
+  during true do
     meanwhile
     synced
     refresh
@@ -417,7 +417,7 @@ goTo part = do
 
 -- | What a person asks for who wants to see what the server has now.
 readAgain :: forall o m. MonadAff m => Handler o m
-readAgain = onlyReading $ working do
+readAgain = onlyReading do
   synced
   refresh
   look
@@ -570,20 +570,27 @@ working go = do
 
 -- | The same, for what nobody pressed for: the first tap after it counts.
 busily :: forall o m. Handler o m -> Handler o m
-busily go = do
-  H.modify_ \s -> s { busy = true, task = s.task + 1, trouble = Nothing, said = Nothing, noted = Nothing }
+busily = during false
+
+-- | The same as `working`, for what signs nothing: who goes back to another
+-- | screen does not wait for it.
+onlyReading :: forall o m. MonadAff m => Handler o m -> Handler o m
+onlyReading go = do
+  during true go
+  liftEffect Browser.settle
+
+during :: forall o m. Boolean -> Handler o m -> Handler o m
+during reading go = do
+  H.modify_ \s -> s { busy = true, reading = reading, task = s.task + 1, trouble = Nothing, said = Nothing, noted = Nothing }
   task <- H.gets _.task
   go
-  -- another may have begun meanwhile, after going back from this one
-  H.modify_ \s -> if s.task == task then s { busy = false } else s
+  -- another may have begun meanwhile, after going back from this one: whether
+  -- the page is busy, and with what, is then for that one to say
+  H.modify_ \s -> if s.task == task then s { busy = false, reading = false } else s
 
--- | This signs nothing: who goes back to another screen does not wait for it.
-onlyReading :: forall o m. Handler o m -> Handler o m
-onlyReading go = do
-  H.modify_ _ { reading = true }
-  go
-  -- unless another reading has taken its place
-  H.modify_ \s -> s { reading = s.busy }
+-- | Unless another group is in view by now: nothing of this one is put there.
+stillIn :: forall o m. String -> Handler o m -> Handler o m
+stillIn group act = H.gets _.group >>= \now -> when (now == Just group) act
 
 -- | What is kept now: another tab may have added to it.
 reload :: forall o m. MonadAff m => H.HalogenM State Action () o m Home
@@ -850,7 +857,7 @@ arrived = do
       H.modify_ _ { loaded = Nothing, outside = false }
       failed t
     Just here -> do
-      liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= case _ of
+      liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= \seen -> stillIn here.group case seen of
         Right l -> do
           liftEffect (Home.keep here)
           _ <- reload
@@ -879,12 +886,12 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
   st <- H.get
   liftAff (Server.send st.home.secrets entry st.loaded against payload) >>= case _ of
     -- the reason and the figures it was found on appear together
-    Left (Found why there) -> do
+    Left (Found why there) -> stillIn entry.group do
       H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
       learnNames there
       complain why
     -- nothing to confirm is left until the group has been read again
-    Left (Refused t) -> do
+    Left (Refused t) -> stillIn entry.group do
       H.modify_ _ { leaving = Nothing }
       refresh
       -- what the group says now explains it better than the refusal does
@@ -893,8 +900,9 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))
-      H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
-      traverse_ learnNames there
+      stillIn entry.group do
+        H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
+        traverse_ learnNames there
       say done
 
 -- | The identity that would found a group here: the same one until it does,
