@@ -13,7 +13,7 @@ module Reactivegas.Serve (
 ) where
 
 import Control.Exception (bracket, catch, handle, throwIO)
-import Control.Monad (when)
+import Control.Monad (mfilter, when)
 import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.List (isInfixOf)
 import Data.Maybe (fromMaybe, isJust)
@@ -46,8 +46,8 @@ server under, and only these names are taken: the ones given, or else the
 loopback names of the port.
 -}
 serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> Maybe Text -> [Text] -> IO ()
-serve port listen db web contact pin given = do
-    when (maybe False ((< 6) . T.length . T.strip) pin) $
+serve port listen db web contact written given = do
+    when (maybe False ((< 6) . T.length) pin) $
         die "The PIN is too short: give at least 6 letters or numbers (--owner-pin)."
     program <- getExecutablePath
     -- Read at once by who keeps the server running
@@ -102,11 +102,13 @@ serve port listen db web contact pin given = do
     bracket (openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db milliseconds access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
-            door <- openDoor allowed (T.strip <$> pin)
+            door <- openDoor allowed pin
             open <- isOpen door
             handle cannotListen . Warp.runSettings (settings open) . small . copies . ownerSays milliseconds names door allowed . asked . sayWhy kels $
                 kelApp access kels (Just (staticApp (pageFiles page)))
   where
+    -- A setting left empty is no PIN
+    pin = mfilter (not . T.null) (T.strip <$> written)
     -- A browser asks each time whether its copy of the page still holds,
     -- and what says so is the content: every build dates its files alike
     pageFiles page =

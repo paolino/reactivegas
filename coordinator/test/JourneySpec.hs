@@ -2396,7 +2396,9 @@ main = hspec $ do
                         said `shouldSatisfy` \(code, answer) -> (code >= 400, name `isInfixOf` answer) == (True, True)
                     stands w wanted = asking id w >>= (`shouldBe` (200, wanted))
                     takes = Owner.TakeOver
-                -- started without a PIN it has no owner, and takes none
+                -- started without a PIN, or with nothing for one, it has no
+                -- owner and takes none
+                public ["--owner-pin", ""] $ \w -> stands w "{\"named\":false,\"open\":false}"
                 public [] $ \w -> do
                     stands w "{\"named\":false,\"open\":false}"
                     refuses' w first (takes "482913") "noPinTaken"
