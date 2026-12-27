@@ -4,11 +4,14 @@ module Reactivegas.Page.Identity
   ( bring
   , createIdentity
   , deleteCopy
+  , firstStep
+  , clearPasswords
   , leaveCopy
   , newKey
   , openCopy
   , openFile
   , saveFile
+  , settled
   , suggestPassword
   , welcome
   , yourIdentity
@@ -44,20 +47,31 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, slot, strong, keyed, strongKeyed)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, input, keep, look, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, slot, shutCard, strong, keyed, strongKeyed)
+import Reactivegas.Page.Settings (choice)
+import Reactivegas.Page.State (Action(..), Handler, State, busily, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
 import Reactivegas.Talk ((>>>=))
 import Reactivegas.Words (refused)
 
 createIdentity :: forall o m. MonadAff m => Handler o m
-createIdentity = working do
+createIdentity = busily do
   secret <- liftEffect randomHex
-  liftEffect (Home.addSecrets [ secret ] *> Browser.persist)
+  liftEffect (Home.addSecrets [ secret ] *> Browser.save "choosing" "1" *> Browser.persist)
+  H.modify_ _ { choosing = true }
   _ <- reload
+  -- The first question is on show now, and a second tap would answer it. What
+  -- the server still has to say changes nothing here: later taps count
+  liftEffect Browser.settle
   synced
   look
+
+-- | How to keep a new identity has been chosen: it is not asked again.
+settled :: forall o m. MonadAff m => Handler o m
+settled = do
+  liftEffect (Browser.save "choosing" "")
+  H.modify_ \s -> s { choosing = false }
 
 suggestPassword :: forall o m. MonadAff m => Handler o m
 suggestPassword = do
@@ -71,17 +85,24 @@ saveFile = working $ withPassword \secret -> do
   synced
   home <- reload
   names <- H.gets _.names
-  what <- liftEffect (Carry.kept home names)
-  liftAff (Carry.lock secret what) >>= case _ of
+  -- who is in no group is asked for one as an identity the file has to carry
+  none <- Array.null <$> signers
+  made <- if none then map (const unit) <$> founder else pure (Right unit)
+  case made of
     Left t -> failed t
-    Right text -> do
-      let name = maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries)
-      liftEffect do
-        Browser.saveFile ("reactivegas-" <> name <> ".json") text
-        Home.addFiled home.secrets
-      void reload
-      clearPasswords
-      say _.done.savedToFile
+    Right _ -> do
+      what <- liftEffect (Carry.kept home names)
+      liftAff (Carry.lock secret what) >>= case _ of
+        Left t -> failed t
+        Right text -> do
+          let name = maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries)
+          liftEffect do
+            Browser.saveFile ("reactivegas-" <> name <> ".json") text
+            Home.addFiled home.secrets
+          void reload
+          clearPasswords
+          say _.done.savedToFile
+          settled
 
 leaveCopy :: forall o m. MonadAff m => Handler o m
 leaveCopy = working $ withPassword \secret -> do
@@ -92,29 +113,33 @@ leaveCopy = working $ withPassword \secret -> do
     home <- reload
     server <- H.gets _.server
     names <- H.gets _.names
-    let mine = Home.here server home
-    liftAff (Carry.holder mine) >>= case _ of
+    theirs <- signers
+    liftAff (Carry.holder theirs) >>= case _ of
       Left t -> failed t
       Right holder -> do
-        -- the change is signed: as one the server takes
+        -- the change is signed: as one the server takes, or, for who is in no
+        -- group, as the identity kept to found one
         signing <- case holder of
-          Just entry -> pure (Just entry)
-          Nothing -> liftAff (Groups.taken home.secrets mine) <#> map _.entry
-        case signing <|> Array.head mine of
-          Nothing -> complain _.problem.nothingToKeep
-          Just entry -> liftEffect (Carry.kept home names) >>= \mine' -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by mine') >>= case _ of
+          Just entry -> pure (Right entry)
+          Nothing -> liftAff (Groups.taken home.secrets (Home.here server home)) >>= case _ of
+            Just actor -> pure (Right actor.entry)
+            Nothing -> maybe founder (pure <<< Right) (Array.head theirs)
+        case signing of
+          Left t -> failed t
+          Right entry -> liftEffect (Carry.kept home names) >>= \mine -> liftAff (Carry.opener name secret >>>= \by -> Carry.leaveCopy entry by mine) >>= case _ of
             Left t -> failed t
             Right what -> do
               keepHere Home.addCopied what
               H.modify_ _ { copied = Just true }
               clearPasswords
               say _.done.copyLeft
+              settled
 
 deleteCopy :: forall o m. MonadAff m => Handler o m
 deleteCopy = working do
   home <- reload
-  server <- H.gets _.server
-  r <- liftAff $ Carry.holder (Home.here server home) >>>= maybe (pure (Right unit)) (Carry.deleteCopy home.secrets)
+  theirs <- signers
+  r <- liftAff $ Carry.holder theirs >>>= maybe (pure (Right unit)) (Carry.deleteCopy home.secrets)
   case r of
     Left t -> failed t
     Right _ -> H.modify_ _ { copied = Just false } *> say _.done.copyDeleted
@@ -149,10 +174,65 @@ welcome st = card w.join.title
   where
   w = st.words
 
+-- | The first screen of a new identity: what it is, and the three ways to keep
+-- | it, none put before another. Nothing of a group yet.
+firstStep :: forall m. State -> Html m
+firstStep st = card w.first.title
+  [ HH.p_ [ HH.text w.first.what ]
+  , HH.p_ [ HH.text w.first.how ]
+  , HH.div
+      [ cls "choices", HP.attr (HH.AttrName "role") "group", HP.attr (HH.AttrName "aria-label") w.first.how ]
+      [ way "file" w.first.file, way "copy" w.first.copy, way "here" w.first.here ]
+  , slot case chosen of
+      Just "file" ->
+        [ note w.first.fileWhat ] <> passwords w.first.locked st
+          <> [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-password", "identity-again" ] st SaveFile w.identity.saveFile ] ]
+      Just "copy" ->
+        [ note w.first.copyWhat, field st "identity-name" w.identity.copyName ] <> passwords w.first.locked st
+          <> [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-name", "identity-password", "identity-again" ] st LeaveCopy w.identity.leaveCopy ] ]
+      Just "here" ->
+        -- it only notes what was chosen: what is still being looked up does not hold it back
+        [ note w.first.risk, row [ HH.button [ cls "strong", HE.onClick (const OnlyHere) ] [ HH.text w.first.goOn ] ] ]
+      _ -> []
+  , folded w.join.already (bring st)
+  ]
+  where
+  w = st.words
+  chosen = Object.lookup "keeping" st.inputs
+  way name label = choice (chosen == Just name) "keeping" name label
+
+-- | A password, written twice, or the words the page suggests for one.
+passwords :: forall m. String -> State -> Array (Html m)
+passwords choose st =
+  -- The words the page suggests take the place of the two fields, which are
+  -- larger than they are: until then nothing stands empty, and then the buttons
+  -- that lock with them do not move
+  [ HH.div [ cls "either" ]
+      [ HH.div [ cls (if isJust suggested then "away" else "") ]
+          [ note choose
+          , password st "identity-password" w.identity.password
+          , password st "identity-again" w.identity.again
+          ]
+      -- out of the way of a finger while it holds nothing: it lies over the fields
+      , HH.div [ cls (if isJust suggested then "" else "away") ] case suggested of
+          Just six ->
+            [ note w.identity.writeDown
+            , HH.code_ [ HH.text six ]
+            , row [ button st OwnPassword w.identity.ownPassword ]
+            ]
+          Nothing -> []
+      ]
+  ]
+  where
+  w = st.words
+  suggested = case Object.lookup "suggested" st.inputs of
+    Just six | Just six == Object.lookup "identity-password" st.inputs -> Just six
+    _ -> Nothing
+
 -- | Where one's identity is, and the ways to have it elsewhere. Each is the
 -- | person's choice: the page says what it risks.
-yourIdentity :: forall m. State -> Html m
-yourIdentity st = card w.identity.title
+yourIdentity :: forall m. Boolean -> State -> Html m
+yourIdentity shut st = whole $
   [ HH.p_
       [ HH.text case st.copied of
           Just true -> w.identity.copyThere
@@ -163,38 +243,28 @@ yourIdentity st = card w.identity.title
   , if kept then HH.text "" else note w.identity.onlyHere
   , slot (if admin then [ note w.identity.adminWhy ] else [])
   , folded w.identity.about
-      ( [ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ] )
-  -- the words the page suggests take the place of this, which is as large as
-  -- they need: above the buttons that lock with them, which do not move
-  , HH.div [ cls "either" ]
-      [ HH.div [ cls (if isJust suggested then "away" else "") ] [ note w.identity.choose ]
-      , HH.div [ cls (if isJust suggested then "" else "away") ]
-          [ note w.identity.writeDown
-          -- the place of the words, which are on the page only when there are any
-          , HH.div [ cls "words" ] (maybe [] (\six -> [ HH.code_ [ HH.text six ] ]) suggested)
-          ]
-      ]
-  , password st "identity-password" w.identity.password
-  , password st "identity-again" w.identity.again
-  , row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-password", "identity-again" ] st SaveFile w.identity.saveFile ]
-  , field st "identity-name" w.identity.copyName
-  , row $
-      [ keyed [ "identity-name" ] st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
-        <> if there then [ danger st DeleteCopy w.identity.deleteCopy ] else []
-  , folded w.identity.lost
-      [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
-      , row [ button st NewKey w.identity.replace ]
-      ]
-  , folded w.identity.replaced (bring st)
-  ]
+      ([ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ])
+  ] <> passwords w.identity.choose st <>
+    [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-password", "identity-again" ] st SaveFile w.identity.saveFile ]
+    , field st "identity-name" w.identity.copyName
+    , row $
+        [ keyed [ "identity-name" ] st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
+          <> if there then [ danger st DeleteCopy w.identity.deleteCopy ] else []
+    , folded w.identity.lost
+        [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
+        , row [ button st NewKey w.identity.replace ]
+        ]
+    , folded w.identity.replaced (bring st)
+    ]
   where
   w = st.words
+  -- shut, the line says it when the identity is nowhere else
+  whole =
+    if shut then shutCard w.identity.title (if kept then [] else [ HH.span [ cls "note" ] [ HH.text w.identity.onlyHereShort ] ])
+    else card w.identity.title
   there = st.copied == Just true
   admin = st.loaded # maybe false \l ->
     Array.any (\e -> e.group == l.group && Array.elem e.identity l.view.admins) st.home.entries
-  suggested = case Object.lookup "suggested" st.inputs of
-    Just six | Just six == Object.lookup "identity-password" st.inputs -> Just six
-    _ -> Nothing
   kept = Array.all elsewhere st.home.secrets
   -- a copy since deleted, here or in another browser, holds nothing
   elsewhere secret =
@@ -230,6 +300,7 @@ newKey = do
   synced
   home <- reload
   server <- H.gets _.server
+  theirs <- signers
   let mine = Home.here server home
   -- A browser whose keys were replaced already changes nothing
   tried <- liftAff (traverse (Server.signIn home.secrets) mine)
@@ -245,7 +316,7 @@ newKey = do
       (\(Tuple e r) -> if notHere r && Array.elem e.group taking then Just e.identity else Nothing)
       answered
   if refusedHere && not some then failed Server.wrongKeys
-  else liftAff (Carry.holder mine) >>= case _ of
+  else liftAff (Carry.holder theirs) >>= case _ of
     Left t -> failed t
     Right Nothing -> replaceKeys spare Nothing
     Right (Just entry) -> do
@@ -266,10 +337,17 @@ replaceKeys spare copy = do
   home <- reload
   names <- H.gets _.names
   server <- H.gets _.server
+  -- those in no group yet will found it, and a file or a copy of before has
+  -- them too. Noted first, in the copy as well, so that what cannot be done
+  -- now is done when the group is created
+  waiting <- waitingFor
+  movedToo (map _.identity waiting)
   what <- liftEffect (Carry.kept home names)
+  theirs <- signers
   for_ copy \c -> liftAff (Carry.leaveCopy c.entry c.by what)
   let mine = Home.here server home
   left <- liftAff $ for (Array.filter (\e -> not (Array.elem e.identity spare)) mine) \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
+  early <- liftAff $ for waiting \e -> Server.known home.secrets e >>>= \_ -> Groups.moveKeys home.secrets e
   synced
   let
     -- Of those of the same group, the ones that got the new key
@@ -295,6 +373,7 @@ replaceKeys spare copy = do
           else w.problem.notReplaced group (refused w t)
     failures =
       Array.mapMaybe unmoved left
+        <> map (\t w -> w.problem.notReplacedYet (refused w t)) (Array.take 1 (Array.mapMaybe (either Just (const Nothing)) early))
         <> map (\s w -> w.problem.keepsOld s)
           (Array.nub (Array.filter (_ /= server) (map _.server home.entries)))
   clearPasswords
@@ -302,7 +381,7 @@ replaceKeys spare copy = do
   -- first one
   whole <- liftAff case copy of
     Just c -> Carry.hasSecret c.by secret
-    Nothing -> map (Array.all (either (const false) (not <<< _.copy))) (traverse (Carry.copyState <<< _.identity) mine)
+    Nothing -> map (Array.all (either (const false) (not <<< _.copy))) (traverse (Carry.copyState <<< _.identity) theirs)
   for_ copy \_ -> when whole do
     liftEffect (Home.addCopied home.secrets)
     void reload
@@ -342,6 +421,52 @@ keepHere seenIn what = do
   H.modify_ _ { names = all }
   keep "names" (encodeJson all)
   void reload
+  -- the first of them was the one in use there: it comes last
+  for_ (Array.reverse what.founders) restoreFounder
+
+-- | The identity a group is asked for with comes back as it was: a yes is for
+-- | that one and no other. It is made again from whichever secret gives it.
+-- | The one already here may have been asked with, or have its yes: both are
+-- | kept, and the one asked with stays in use. Where a creation was not heard of
+-- | the group may be there: the server is asked, and then it is one of theirs.
+restoreFounder :: forall o m. MonadAff m => Carry.Founder -> Handler o m
+restoreFounder from = do
+  home <- reload
+  server <- H.gets _.server
+  held <- toFoundWith
+  others <- waitingFor
+  when (from.moved == Just true) (movedToo [ from.identity ])
+  unless
+    ( from.server /= server
+        || Array.any (\e -> e.identity == from.identity) others
+        || Array.any (\e -> e.identity == from.identity) home.entries
+    )
+    do
+      made <- liftAff (traverse (\secret -> identityOf server [ secret ] from.tag) home.secrets)
+      written <- H.gets _.inputs
+      let asking = Array.any (_ /= "") (Object.values (Object.filterKeys inRequest written))
+      for_ (Array.find (eq from.identity <<< _.identity) (Array.mapMaybe hush made)) \entry -> do
+        there <- liftAff (Server.signIn home.secrets entry >>>= Server.see)
+        if isRight there then do
+          liftEffect (Home.keep entry { pending = Nothing })
+          void reload
+        else do
+          stays <- case held of
+            Nothing -> pure false
+            Just one -> liftAff (givenYes one) >>=
+              if _ then pure true
+              else if asking then not <$> liftAff (givenYes entry)
+              else pure false
+          if stays then setAside entry
+          else do
+            for_ held setAside
+            keep "founder" (encodeJson entry)
+
+-- | The keys of these were replaced before they founded a group.
+movedToo :: forall o m. MonadAff m => Array String -> Handler o m
+movedToo identities = do
+  before <- stored "founders-moved"
+  keep "founders-moved" (encodeJson (Array.nub (fromMaybe [] before <> identities)))
 
 -- | The groups of a file or a copy: if they are all on one server, that is
 -- | this one's address now.
@@ -412,3 +537,5 @@ openHere seenIn what = do
         if Array.null opened && not (Array.null onIt) then _.done.identityWaiting
         else if Array.all (either (const false) (const true)) replaces then _.done.identityHere
         else _.done.identityOld
+      -- one brought from elsewhere is kept there already
+      settled

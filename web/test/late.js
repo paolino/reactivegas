@@ -286,7 +286,7 @@ async (page, people, T) => {
   });
 
   // -- The page being opened: where one stands in each group ------------------
-  await must("where one stands in each group moves the questions of a new group", async () => {
+  await must("where one stands in each group moves the button that starts a new group", async () => {
     // a long name, as a group may have: its line is full on a narrow phone
     await card(anna, T.group.title).locator("input[name=group-name]").fill("The shared shop of the street");
     await press(anna, T.group.title, T.groups.sayName);
@@ -297,7 +297,7 @@ async (page, people, T) => {
     const go = await holding(anna, "**/sessions");
     try {
       await anna.p.reload();
-      const first = card(anna, T.entrance.startTitle).getByRole("button", { name: T.settings.moreThanHalf, exact: true });
+      const first = card(anna, T.entrance.startTitle).getByRole("button", { name: T.start.begin, exact: true });
       await first.waitFor(short);
       await stay([first, named(card(anna, T.groups.title), T.entrance.open)], async () => {
         await go();

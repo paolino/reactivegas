@@ -9,7 +9,7 @@
 // of the page.
 async (page, [old, fresh, forged], people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, create, join, close } =
+  const { card, again, idle, press, said, person, create, join, close, unshut } =
     people(page.context().browser(), old.url, T, problems, { lasting: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("leaving: " + what);
@@ -47,6 +47,7 @@ async (page, [old, fresh, forged], people, T) => {
     card(w, title).locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   const password = "six words for a file of mine";
   const saveIdentity = async (w) => {
+    await unshut(w);
     await w.p.locator("input[name=identity-password]").fill(password);
     await w.p.locator("input[name=identity-again]").fill(password);
     return file(w, T.identity.title, T.identity.saveFile);

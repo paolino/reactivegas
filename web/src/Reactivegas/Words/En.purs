@@ -30,7 +30,7 @@ en =
   , join:
       { title: "Take part"
       , explain: "Create your identity on this server. Its secret stays in this browser: whoever holds it signs as you. You get a separate identifier in each group, and you can use them all in other browsers too."
-      , button: "Start a group"
+      , button: "Make my identity"
       , already: "I already have an identity"
       , what: "Buy together with others: from whom, what you want, and who has paid."
       , invited: "I have an invitation"
@@ -38,6 +38,7 @@ en =
       , openIt: "Open the link you were sent, in this browser. If it opened somewhere else, paste it here."
       , link: "The link you were sent"
       , openLink: "Open the link"
+      , elsewhere: "Had one, and it is not here? It may be in another browser: messaging and mail apps often open pages in a browser of their own."
       }
   , invite:
       { somebody: "Invite somebody"
@@ -85,6 +86,33 @@ en =
       , giveCash: \admins -> "You pay for what you order from your account here. To put money on it, give cash to " <> admins <> "."
       , lookAround: "In Purchases you order from what is open, or ask for something."
       }
+  , first:
+      { title: "First, your identity"
+      , what: "It is a secret kept in this browser. Whoever has it acts as you."
+      , how: "Choose how to keep it. You can add another way later."
+      , file: "In a file"
+      , copy: "On the server"
+      , here: "Only here"
+      , locked: "Nobody can recover the password, and a short one can be guessed."
+      , fileWhat: "You get a file, locked with a password. Keep both."
+      , copyWhat: "The server keeps a copy, locked with a password. You get it back with its name and the password."
+      , risk: "If this browser loses it, it is gone, and nobody can give it back. You can still save it later, under Your identity."
+      , goOn: "Go on, keeping it only here"
+      }
+  , start:
+      { yes: "The yes came."
+      , left: "What is left: a name for the group and three rules, one question at a time."
+      , begin: "Begin"
+      , next: "Next"
+      , back: "Back"
+      , nameAsk: "What is the group called?"
+      , nameWhy: "Everybody in the group sees it. You can also write it later."
+      , nameExample: "For example: GAS Lipari."
+      , chosen: "What you chose"
+      , named: \name -> "Name: " <> name
+      , noName: "No name yet."
+      , later: "The admins can change all of this later."
+      }
   , newAdmin:
       { became: "You are an admin now"
       , can: "You can record the cash members give you, open purchases, vote on them, and add members."
@@ -100,12 +128,14 @@ en =
       , mayLose: "A browser can also lose it by itself: Safari deletes it after seven days of using Safari without opening this page. To be safe, save it to a file or leave a copy on the server."
       , lockedHow: "The file and the copy are locked with a password, here in your browser. Whoever gets the file, or the data of the server, can try passwords on it for as long as they like and you would not know: a short password is found, several random words are not. Nobody can recover a forgotten password."
       , onlyHere: "Your identity is only in this browser. If the browser loses it, an admin of each group has to add you again. To be safe, save it to a file, leave a copy on the server, or both."
+      , onlyHereShort: "Only in this browser."
       , adminWhy: "You are an admin. If this server stops helping, you sign on another one that the group goes on there, and you need this identity there: save it to a file."
       , choose: "Both are locked with a password you choose here. Nobody can recover it, and a short one can be guessed."
       , about: "What to know about it"
       , password: "Password"
       , again: "The same password again"
       , writeDown: "Nobody can recover them for you: write these six words down, in this order. They are your password:"
+      , ownPassword: "Choose my own"
       , suggest: "Suggest a password"
       , saveFile: "Save to a file"
       , copyName: "A name for the copy on the server"
@@ -184,7 +214,10 @@ en =
       }
   , letter:
       { title: "Ask for a new group"
-      , explain: "Whoever runs this server wants to know you before giving you a group. Introduce yourselves by email and talk about it. After a yes, you create the group here."
+      , explain: "Whoever runs this server wants to know you before giving you a group."
+      , road: [ "First you introduce yourselves by email, here below.", "Then whoever runs the server answers.", "Then you come back here and choose three rules of the group." ]
+      , keepHere: "The yes will be for your identity: come back to this page with it."
+      , comeBack: "The page to come back to"
       , name: "Name of the group"
       , who: "Who you are"
       , history: "The history of the group"
@@ -251,7 +284,15 @@ en =
       , usedAlready: "There is nothing to take back: it was used, or taken back before."
       }
   , settings:
-      { advice: "If you are not sure: more than half, 14 days and 3 days. You can change them later."
+      { needsWhy: "It says how many admins it takes to spend the group's money."
+      , needsExample: "With five admins, more than half is three."
+      , needsUnsure: "If you are not sure: more than half."
+      , silenceWhy: "So that an admin who has gone away does not block the group."
+      , silenceExample: "With 14 days, who signs nothing for two weeks is not waited for."
+      , silenceUnsure: "If you are not sure: 14 days."
+      , waitWhy: "So that who is silent can still come back before something passes without them."
+      , waitExample: "With 3 days, such a decision takes effect three days later."
+      , waitUnsure: "If you are not sure: 3 days."
       , needs: "Who must agree before a purchase is paid?"
       , moreThanHalf: "More than half"
       , twoThirds: "Two thirds"
@@ -263,11 +304,19 @@ en =
       , electionNever: "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: give more days to silence than to waiting."
       , silenceHelp: "With 14, an admin who does nothing in the group for two weeks is no longer waited for, until they do something again. Looking is not enough. A vote they had already cast goes on counting. If every admin is silent, the members choose another."
       , waitHelp: "For members, admins and rules: a change that passes only because someone is silent waits this long, so that they can come back and be counted. With 3, three days. The wait starts with the first signature after the silence: while nobody signs, no wait starts. Votes on purchases do not wait."
-      , threshold: \strict fraction -> (if strict then "more than " else "at least ") <> fraction
+      -- the words of the question, where a part is one of those it offers
+      , threshold: \strict fraction -> case strict, fraction of
+          true, "1/2" -> "more than half"
+          false, "2/3" -> "two thirds"
+          false, "1/1" -> "all"
+          true, _ -> "more than " <> fraction
+          false, _ -> "at least " <> fraction
       , aPurchaseNeeds: \part -> "A purchase needs " <> part <> " of the admins who are active or have already voted on it."
       , silentAfter: \time -> "After " <> time <> " without signing, an admin is no longer waited for. A vote they had already cast goes on counting."
       , silentWaits: \time -> "A decision that passes only because someone is silent waits " <> time <> " from the first signature after the silence."
       , needsShort: "Counted among the admins who are active or have already voted."
+      , counted: "How it is counted"
+      , allStop: "If all the admins stop signing"
       , silenceShort: "After this long without signing anything in the group."
       , waitShort: "Before a decision passes without them."
       , other: "Other"
@@ -512,6 +561,7 @@ en =
       , groupCopied: "Group identifier copied."
       , called: "Everybody in the group now sees this name."
       , groupNamed: "Everybody in the group now sees this name for it."
+      , groupStarted: "The group exists. Now invite the others."
       , savedToFile: "Your identity was saved to a file. Open it in another browser with the password. The password is not kept here: to press Leave a copy on the server too, write it again."
       , copyLeft: "A locked copy is on the server. Open it in another browser with that name and password."
       , copyDeleted: "The copy on the server was deleted. Your identity is still in this browser."
@@ -519,6 +569,7 @@ en =
       , keyReplaced: "Your key was replaced. The old one signs nothing any more, on any device."
       , identityHere: "Your identity is in this browser."
       , groupThere: "This group was already made: an earlier try did not hear back. These are its rules, whatever is chosen here now:"
+      , groupUnnamed: "It has no name yet: write it again in the group's page."
       , memberThere: "You are a member of this group already: there is nothing to send."
       , introductionLost: "It no longer says who you are in another group: the admin checks your identifier instead."
       , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
@@ -680,7 +731,8 @@ en =
       { copyName: "Write a name for the copy: you open it with that name and the password."
       , purchaseName: "Write a name for the purchase."
       , chooseFile: "Choose the file first."
-      , threeRules: "Choose an answer for each of the three questions."
+      , chooseFirst: "Choose one of the answers first."
+      , writeDays: "Write how many days: a whole number, one or more."
       , writePassword: "Write a password, or let the page suggest one."
       , differentPasswords: "The two passwords are different."
       , groupNotYours: "This group exists already and you are not a member of it. Press Create the group again to start another."
@@ -698,10 +750,10 @@ en =
       , copyWithoutKey: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
       , other: \code -> "This was refused (" <> code <> "). Read the group again, and if it happens again tell whoever runs the server."
       , groupNeeded: "Write the identifier of the group."
-      , nothingToKeep: "There is nothing to keep yet: create a group, or ask to join one, first."
       , notSynced: \why -> "The list of your groups on the server could not be brought up to date: another browser of yours may not see all of them. " <> why
       , unanswered: "The server does not answer now: what you see may no longer be the latest."
       , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
+      , notReplacedYet: \why -> "The identity you ask for a group with takes the new key when the group is created, not now: " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
       , notReplacedOne: \group identity why -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: " <> why
       , oldKeyStays: \group identity -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: it was replaced on another computer or browser, and only the old key is kept here."

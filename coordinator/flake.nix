@@ -71,6 +71,7 @@
         journey = ../web/test/journey.js;
         asking = ../web/test/asking.js;
         managing = ../web/test/managing.js;
+        oneself = ../web/test/oneself.js;
         finishing = ../web/test/finishing.js;
         offers = ../web/test/offers.js;
         loader = ../web/src/Reactivegas/Rules.js;

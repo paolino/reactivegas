@@ -20,10 +20,14 @@ async (page, strange, visitor, server, pin, T) => {
     await press(p, W.takeOver);
   };
 
+  const begin = async (p) => {
+    await p.goto(server.url);
+    for (const step of [T.join.button, T.first.here, T.first.goOn]) await press(p, step);
+    await heading(p, T.letter.title).waitFor();
+  };
+
   // Somebody asks for a group, and their email has the link that allows it
-  await visitor.goto(server.url);
-  await press(visitor, T.join.button);
-  await heading(visitor, T.letter.title).waitFor();
+  await begin(visitor);
   const asker = (await visitor.locator("main code").innerText()).trim();
   for (const name of ["name", "who", "history", "place", "why"]) await write(visitor, "ask-" + name, "Lipari");
   const email = decodeURIComponent(await visitor.getByRole("link", { name: T.letter.write }).getAttribute("href"));
@@ -53,9 +57,7 @@ async (page, strange, visitor, server, pin, T) => {
   await strange.goto(link);
   await strange.getByText(W.elsewhere).waitFor();
   check((await strange.locator("input").count()) === 0, "a browser without an identity is asked for something");
-  await strange.goto(server.url);
-  await press(strange, T.join.button);
-  await heading(strange, T.letter.title).waitFor();
+  await begin(strange);
   await strange.goto(link);
   await heading(strange, W.asksTitle).waitFor();
   await strange.getByText(W.elsewhere).waitFor();
@@ -101,10 +103,14 @@ async (page, strange, visitor, server, pin, T) => {
   // The yes serves: the group is created, and the manager sees that it was
   await press(visitor, T.letter.lookAgain);
   await heading(visitor, T.entrance.startTitle).waitFor();
+  await press(visitor, T.start.begin);
+  await press(visitor, T.start.next);
   for (const [question, answer] of [
     [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
-  ])
+  ]) {
     await visitor.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
+    await press(visitor, T.start.next);
+  }
   await press(visitor, T.entrance.create);
   await visitor.getByRole("button", { name: T.parts.group, exact: true }).waitFor();
   // The names a person gave are theirs: the link of another's email, opened by
@@ -145,6 +151,12 @@ async (page, strange, visitor, server, pin, T) => {
   await strange.getByText(W.againTitle).click();
   await takeOver(strange, "a thirds one", "un'altra password lunga");
   await alert(strange, T.refusals.wrongPin);
+  // nor is it said to be done when the message never left
+  await strange.route("**/owner", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await takeOver(strange, "a third one", "un'altra password lunga");
+  await strange.getByRole("alert").waitFor();
+  check((await strange.getByText(W.tookOver, { exact: true }).count()) === 0, "said to be done, and it was not");
+  await strange.unroute("**/owner");
 
   // Too many wrong PINs are not "nobody manages it", and where anybody can
   // create a group there is nothing to allow

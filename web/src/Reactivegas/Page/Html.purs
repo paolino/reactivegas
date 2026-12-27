@@ -24,6 +24,7 @@ module Reactivegas.Page.Html
   , row
   , shownAmountButton
   , shownLink
+  , shutCard
   , slot
   , strong
   , thereLink
@@ -153,6 +154,11 @@ row = HH.div [ cls "row" ]
 -- | What is needed rarely: only its title shows until it is opened.
 folded :: forall m. String -> Array (Html m) -> Html m
 folded title = HH.details_ <<< Array.cons (HH.summary_ [ HH.text title ])
+
+-- | A card shut to its title, which opens it; `more` stands beside the title.
+shutCard :: forall m. String -> Array (Html m) -> Array (Html m) -> Html m
+shutCard title more rows = HH.section [ cls "shut" ]
+  [ HH.details_ (Array.cons (HH.summary_ (Array.cons (HH.h2_ [ HH.text title ]) more)) rows) ]
 
 -- | The way to the group on another server. The address was kept or received:
 -- | it is a link only if it is a web address.

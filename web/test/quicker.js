@@ -71,30 +71,49 @@ async (page, past, people, T, E) => {
   // -- A group of three admins, where a purchase needs all of them -----------
   const anna = await person("anna"), bruno = await person("bruno"),
     elena = await person("elena"), carla = await person("carla");
+  const step = (name) => press(anna, T.entrance.startTitle, name);
+  await step(T.start.begin);
+  await step(T.start.next);
   await pick(anna.p, T.settings.needs, T.settings.everyone);
-  for (const question of [T.settings.silence, T.settings.wait]) await pick(anna.p, question, T.settings.other);
+  await step(T.start.next);
+  await pick(anna.p, T.settings.silence, T.settings.other);
+  // from the question about silence to the one about waiting, typing both
   const periods = async (silence, wait) => {
     await anna.p.locator("input[name=silence]").fill(silence);
+    await step(T.start.next);
+    await pick(anna.p, T.settings.wait, T.settings.other);
     await anna.p.locator("input[name=wait]").fill(wait);
   };
   await must("periods that stop every election are chosen without a word", async () => {
     await periods("3", "3");
     await anna.p.getByText(T.settings.electionNever).waitFor(short);
   });
+  await step(T.start.back);
   await must("periods that let an election pass are warned of", async () => {
     await periods("4", "3");
     await anna.p.getByText(T.settings.electionNever).waitFor({ state: "detached", ...short });
   });
-  // beside the two periods, the time they leave, following what is typed
+  // with what was chosen, the time the periods leave, when it is asked for
+  const left = async (time) => {
+    await step(T.start.next);
+    await card(anna, T.entrance.startTitle).locator("summary").filter({ hasText: T.settings.allStop }).click(short);
+    await anna.p.getByText(T.settings.electionTime(time)).waitFor(short);
+    await step(T.start.back);
+    await step(T.start.back);
+  };
   await must("the time the periods leave to approve an election is not said", async () => {
-    await anna.p.getByText(T.settings.electionTime(T.hour(23) + T.and + T.minute(55))).waitFor(short);
+    await left(T.hour(23) + T.and + T.minute(55));
     await periods("30", "3");
-    await anna.p.getByText(T.settings.electionTime(T.day(26) + T.and + T.hour(23))).waitFor(short);
+    await left(T.day(26) + T.and + T.hour(23));
     await periods("3", "3");
-    await anna.p.getByText(T.settings.electionTime(T.day(26) + T.and + T.hour(23))).waitFor({ state: "detached", ...short });
+    await step(T.start.next);
+    await anna.p.getByText(T.settings.electionNever).waitFor(short);
+    check((await anna.p.locator("summary").filter({ hasText: T.settings.allStop }).count()) === 0, "a time is said beside it");
+    await step(T.start.back);
+    await step(T.start.back);
   });
-  await anna.p.locator("input[name=silence]").fill("14");
-  await anna.p.locator("input[name=wait]").fill("3");
+  await periods("14", "3");
+  await step(T.start.next);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await card(anna, T.group.title).waitFor();
   await putOnTheList(anna, "Cascina");

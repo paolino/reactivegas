@@ -12,12 +12,15 @@ module Reactivegas.Home
   , addPlaces
   , entryOf
   , forget
+  , founders
+  , foundThere
   , here
   , keep
   , olderMade
   , prefer
   , place
   , read
+  , settled
   , together
   , unsent
   ) where
@@ -30,7 +33,7 @@ import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (hush)
 import Data.Int as Int
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Data.String (Pattern(..))
 import Data.String as String
 import Data.Traversable (for_, traverse_)
@@ -65,6 +68,28 @@ type Home =
 
 place :: Entry -> Place
 place e = { server: e.server, group: e.group, identity: e.identity, tag: e.tag }
+
+-- | The identities kept to found a group with: the one in use first, and those
+-- | set aside for it.
+founders :: Effect (Array Entry)
+founders = do
+  one <- Browser.load "founder" <#> \kept -> kept >>= (hush <<< parsed) :: Maybe Entry
+  others <- Browser.load "founders" <#> \kept -> kept >>= (hush <<< parsed) :: Maybe (Array Entry)
+  pure (Array.fromFoldable one <> fromMaybe [] others)
+
+-- | The entries whose group is there as far as this browser knows. One that a
+-- | group was tried with, and not heard of, is still to found it: written in a
+-- | list, a file or a copy, it would be taken for one that has.
+settled :: Array Entry -> Effect (Array Entry)
+settled entries = do
+  trying <- map _.identity <$> founders
+  made <- Browser.load "founder-made"
+  pure (Array.filter (\e -> isNothing e.pending || made == Just e.identity || not (Array.elem e.identity trying)) entries)
+
+-- | The group this identity founds was found there: what is said of it is still
+-- | to be said, and it can go in the list meanwhile.
+foundThere :: Entry -> Effect Unit
+foundThere entry = Browser.save "founder-made" entry.identity
 
 -- | An identity not known to have reached the server.
 unsent :: Entry -> Boolean
@@ -162,10 +187,12 @@ prefer entry = do
 forget :: Entry -> Effect Unit
 forget entry = Browser.remove ("group:" <> entry.identity)
 
--- | Keep the identities that are not here yet.
+-- | Keep the identities that are not here yet. Of one that a group was tried
+-- | with here, and not heard of, they say that the group is there.
 addPlaces :: Array Place -> Effect Unit
 addPlaces places = do
   home <- read
-  for_ places \p ->
-    unless (Array.any (\e -> e.identity == p.identity) home.entries) $
-      keep { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
+  for_ places \p -> case Array.find (\e -> e.identity == p.identity) home.entries of
+    Nothing -> keep { server: p.server, group: p.group, identity: p.identity, tag: p.tag, pending: Nothing }
+    Just e | e.group == e.identity, Just { request: Nothing } <- e.pending -> keep e { pending = Nothing }
+    _ -> pure unit

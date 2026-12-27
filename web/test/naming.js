@@ -4,7 +4,7 @@
 // the page.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, again, press, said, person, answer, create, ask, add, admitted, close } =
+  const { card, again, press, said, person, create, ask, add, admitted, close } =
     people(page.context().browser(), page.url(), T, problems);
   const must = async (what, promise) => {
     try {
@@ -26,9 +26,7 @@ async (page, people, T) => {
   const badge = (w) => w.p.getByRole("navigation", { name: T.parts.title }).getByRole("button", { name: new RegExp("^" + T.parts.you) }).innerText();
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
-  await answer(anna);
-  await anna.p.locator("input[name=new-group]").fill("Borgo");
-  const link = await create(anna);
+  const link = await create(anna, { name: "Borgo" });
   await must("the name written when the group is created is not said to it", async () => {
     await anna.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor();
   });

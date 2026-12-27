@@ -48,13 +48,13 @@ import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
 import Reactivegas.Page.Statements (statements)
-import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, yourIdentity)
+import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, firstStep, settled, yourIdentity, clearPasswords)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, slot, strong, thereLink, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, money, notice, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
@@ -101,6 +101,7 @@ blank =
   , noted: Nothing
   , founding: Nothing
   , owner: Nothing
+  , choosing: false
   , copied: Nothing
   , busy: false
   , opening: Nothing
@@ -165,6 +166,8 @@ act = case _ of
       opened <- liftEffect readLink
       remember opened
       start
+      -- the answers for a new group may be from before the page was closed
+      Settings.askElectionTime "start wait"
       arrive opened
   -- the owner's page and the others share nothing: from one to the other is
   -- as opening it anew
@@ -184,6 +187,8 @@ act = case _ of
   Type key value -> do
     Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+    -- a page that shows nothing of a new group has read nothing of it either
+    when (ofNewGroup key) keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
   FileChosen -> pure unit
   Notice thorough -> notice thorough
@@ -194,6 +199,9 @@ act = case _ of
     when (part == Producers && isNothing asked) $
       liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
   CreateIdentity -> createIdentity
+  OnlyHere -> clearPasswords *> settled
+  StartStep to -> Settings.startStep to
+  NextQuestion -> Settings.nextQuestion
   AskToJoin -> working askToJoin
   OpenLink -> do
     written <- String.trim <$> input "invitation-link"
@@ -211,6 +219,7 @@ act = case _ of
       for_ (st.loaded >>= \l -> Array.find (\e -> e.producer == producer) l.view.endings) \e -> say (endingSaid e)
   NewKey -> working newKey
   SuggestPassword -> suggestPassword
+  OwnPassword -> clearPasswords
   SaveFile -> saveFile
   LeaveCopy -> leaveCopy
   DeleteCopy -> deleteCopy
@@ -572,8 +581,9 @@ createGroup = do
   st <- H.get
   let
     config = Settings.startSettings st
+    named = String.trim (Settings.groupName st)
     opened group there = do
-      Settings.forgetStart
+      forgetWritten
       chooseGroup group
       H.modify_ _ { loaded = there }
       traverse_ learnNames there
@@ -586,7 +596,7 @@ createGroup = do
       complain _.problem.groupNotYours
       look
   case config, st.founding of
-    Nothing, _ -> complain _.problem.threeRules
+    Nothing, _ -> complain _.problem.chooseFirst
     _, Nothing -> pure unit
     Just c, Just { founder: first } -> do
       known <- reload
@@ -603,7 +613,13 @@ createGroup = do
           | otherwise -> do
               liftEffect (Home.keep first)
               home <- reload
-              r <- liftAff $ Groups.announced home.secrets first >>= case _ of
+              replaced <- maybe false (Array.elem first.identity) <$> stored "founders-moved"
+              -- a server forgets who is in no group, and with them that their key
+              -- was replaced: the group begins with the new one all the same
+              let
+                begins = Groups.announced home.secrets first >>>= \_ ->
+                  if replaced then Groups.moveKeys home.secrets first else pure (Right unit)
+              r <- liftAff $ begins >>= case _ of
                 Left refusal -> pure (Left (Refused refusal))
                 Right _ -> Server.signsWith "" >>= case _ of
                   Left refusal -> pure (Left (Refused refusal))
@@ -612,17 +628,25 @@ createGroup = do
                 Left (Found why _) -> complain why
                 Left (Refused refusal)
                   | refusal.error == "groupExists" -> spent
+                  -- the yes was taken back: there is no group, and the identity
+                  -- can still be allowed again
+                  | refusal.error == "notAllowed" -> do
+                      liftEffect (Home.forget first)
+                      _ <- reload
+                      look
+                      failed refusal
                   | otherwise -> failed refusal
-                -- shown, the group makes the identity that founded it done with
+                -- the group is there: the identity that founded it is done with
+                -- first of all, so that the list of one's groups has it
                 Right there -> do
+                  liftEffect (told first)
                   H.modify_ _ { founding = Nothing }
                   opened first.group there
-                  liftEffect (told first)
-                  -- its first admin says what it is called with the same press
-                  name <- String.trim <$> input "new-group"
-                  when (name /= "") do
-                    H.modify_ \s -> s { inputs = Object.delete "new-group" s.inputs }
-                    sign _.done.groupNamed (money (encodeJson { t: "callGroup", name }))
+                  -- its first admin says what it is called with the same press,
+                  -- and what is said first is that the group is there
+                  if named == "" then say _.done.groupStarted
+                  else sign _.done.groupStarted (money (encodeJson { t: "callGroup", name: named }))
+
 
 -- ----------------------------------------------------------
 -- What is shown
@@ -651,19 +675,31 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
             -- an invitation comes first: the identity is made by asking
             [ slot asker
             , if Array.null asker then maybe (welcome st) (const (invitedCard st [] [])) st.group else HH.text ""
-            , card (if invited then w.invite.member else w.join.already) [ slot memberAlready, folded w.identity.replaced (bring st) ]
+            , card (if invited then w.invite.member else w.join.already) [ note w.join.elsewhere, slot memberAlready, folded w.identity.replaced (bring st) ]
             , slot if invited then [] else [ card w.moved.startTitle [ folded w.moved.file (startRows st) ] ]
             ]
         ]
+      else if firstly then [ firstStep st ]
+      else if starting then [ Settings.wizard st ]
       else
         [ slot (twiceNote st)
         , slot case st.group of
             Nothing -> entrance st
             Just g -> groupView st g
-        , slot (if paged then [] else [ yourIdentity st ])
+        , slot (if paged then [] else [ yourIdentity alone st ])
         ]
   where
   w = st.words
+  -- A new identity is seen to before anything of a group, unless a link
+  -- brought the person here
+  firstly = st.choosing && isNothing st.group && isNothing st.joining && Array.null asker
+    && Array.null (Home.here st.server st.home)
+  -- Starting a group has the screen to itself
+  starting = isNothing st.group && Settings.begun st && case st.founding of
+    Just { contact: Just _, allowed: false } -> false
+    Just _ -> true
+    Nothing -> false
+  alone = inNoGroup st
   -- The page of a group is in view, with its parts
   paged = isJust st.loaded && isJust (st.group >>= \g -> Home.entryOf st.server g st.home)
   balance = case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of
@@ -792,30 +828,37 @@ outsideCard st entry =
   -- who was out and has sent the request is told to send nothing
   passed = (st.joining >>= _.passed) == Just true
 
+-- | Somebody in no group has the card they are here for open, and the others
+-- | shut to one line each.
+inNoGroup :: State -> Boolean
+inNoGroup st = Array.all (\e -> isJust e.pending && e.identity /= e.group) (Home.here st.server st.home)
+
 entrance :: forall m. State -> Array (Html m)
 entrance st =
   -- who is in no group came to start one, or has an invitation to open
-  (if Array.null (Home.here st.server st.home) then [ slot founding, groupsCard st, asking ] else [ groupsCard st, asking, slot founding ])
-    <> [ startCard st ]
+  -- and after a yes the page begins with it
+  (if Array.null (Home.here st.server st.home) || said then [ slot founding, groups, asking ] else [ groups, asking, slot founding ])
+    <> [ if alone then shutCard w.moved.startTitle [] (startRows st) else startCard st ]
   where
   w = st.words
-  asking = card w.groups.askTitle
+  alone = inNoGroup st
+  -- A request for a group is under way: something of it is written, or the yes
+  -- came. Until then asking to join one stands open too, people come for either
+  underWay = said || Array.any (_ /= "") (Object.values (Object.filterKeys inRequest st.inputs))
+  groups = if alone && noGroups st then shutCard w.groups.title [] [ note w.groups.none ] else groupsCard st
+  asking = (if alone && underWay then shutCard w.groups.askTitle [] else card w.groups.askTitle)
     ( [ note w.groups.askExplain
       , field st "join-group" w.entrance.groupIdentifier
       ]
         <> introduceField st ""
         <> [ row [ strongKeyed [ "join-group" ] st AskToJoin w.groups.ask ] ]
     )
+  said = case st.founding of
+    Just { contact: Just _, allowed: true } -> true
+    _ -> false
   founding = case st.founding of
     Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
-    Just _ ->
-      [ card w.entrance.startTitle
-          ( [ note w.entrance.firstAdmin, field st "new-group" w.entrance.name ]
-              <> Settings.startFields st
-              <> [ row [ strongKeyed [ "new-group", "silence", "wait" ] st CreateGroup w.entrance.create ] ]
-              <> [ Settings.startTime st ]
-          )
-      ]
+    Just { contact } -> [ Settings.startOffer st (isJust contact) ]
     Nothing -> []
 
 -- | Start here a group its admins moved to this server, from its file. Where
@@ -848,6 +891,10 @@ startRows st =
       st.permission
   where
   w = st.words
+
+-- | There is nothing to list among one's groups.
+noGroups :: State -> Boolean
+noGroups st = Array.null (Home.here st.server st.home) && Array.all (eq st.server <<< _.server) st.home.entries
 
 -- | The person's groups on this server.
 groupsCard :: forall m. State -> Html m
@@ -914,6 +961,8 @@ introduceField st asked =
 letter :: forall m. State -> String -> String -> Html m
 letter st me address = card w.letter.title $
   [ note w.letter.explain
+  , HH.ol [ cls "road" ] (map (\s -> HH.li_ [ HH.text s ]) w.letter.road)
+  , note w.letter.keepHere
   , field st "ask-name" w.letter.name
   , longField st "ask-who" w.letter.who
   , longField st "ask-history" w.letter.history
@@ -959,7 +1008,8 @@ letter st me address = card w.letter.title $
   body = String.joinWith "\n\n"
     ( map (\(Tuple what text) -> what <> ":\n" <> text) told
         -- a link for whoever runs the server, who signs in with their own key
-        <> [ w.letter.toAllow <> ":\n" <> st.server <> "/#allow=" <> me
+        <> [ w.letter.comeBack <> ":\n" <> st.server <> "/"
+           , w.letter.toAllow <> ":\n" <> st.server <> "/#allow=" <> me
            , w.letter.firstAdmin <> ":\n" <> me
            ]
     )
@@ -1049,7 +1099,7 @@ groupPage kept reader l =
       needing (if waits You && not askedByName then [ Tuple "called" (boxed true calledCard) ] else [])
         <> (if waits You || me == "" then [] else [ Tuple "called" (boxed false calledCard) ])
         <>
-          [ Tuple "identity" (yourIdentity st)
+          [ Tuple "identity" (yourIdentity false st)
           , Tuple "groups" (groupsCard st)
           , Tuple "copy" copyCard
           , Tuple "leave" leaveCard

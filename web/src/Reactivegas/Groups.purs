@@ -68,9 +68,10 @@ sync = go 5
         let there = map (_ { server = server }) theirs
         liftEffect (Home.addPlaces there)
         now <- liftEffect Home.read
+        known <- liftEffect (Home.settled (Home.here server now))
         -- An identity the server does not have is nobody else's business yet
         let
-          onIt = Array.filter (not <<< Home.unsent) (Home.here server now)
+          onIt = Array.filter (not <<< Home.unsent) known
           merged = Home.together there (map Home.place onIt)
         -- The list of an older secret is left again for the newest one, which
         -- has none yet: it comes after nothing

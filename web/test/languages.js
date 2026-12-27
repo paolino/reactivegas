@@ -35,7 +35,7 @@ async (page, words, sweeping, loader) => {
   await speaks(italian, it);
   // written out, so that the words the other tests take from the page are Italian
   await italian.getByRole("heading", { name: "Partecipa", exact: true }).waitFor();
-  await italian.getByRole("button", { name: "Comincio un gruppo", exact: true }).waitFor();
+  await italian.getByRole("button", { name: "Crea la mia identità", exact: true }).waitFor();
   const french = await visit("fr-FR");
   await speaks(french, en);
   await choose(french, "it");
@@ -45,21 +45,37 @@ async (page, words, sweeping, loader) => {
 
   // a refusal on the page is said again in the language chosen
   await italian.getByRole("button", { name: it.join.button }).click();
-  // the answers about a group can be read whole on a phone, in both languages
+  // the choices about one's identity, and then the answers about a group, one
+  // question to a screen, can be read whole on a phone, in both languages
   const answers = italian.locator(".choices button");
-  await answers.first().waitFor();
   const cut = [];
-  for (const T of [it, en]) {
-    await choose(italian, T.code);
-    for (const width of [320, 360, 390]) {
-      await italian.setViewportSize({ width, height: 844 });
-      cut.push(...await answers.evaluateAll((all, at) => all
-        .filter((b) => b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > innerWidth)
-        .map((b) => at + " " + b.textContent), T.code + " " + width));
+  const whole = async () => {
+    await answers.first().waitFor();
+    for (const T of [en, it]) {
+      await choose(italian, T.code);
+      for (const width of [320, 360, 390]) {
+        await italian.setViewportSize({ width, height: 844 });
+        cut.push(...await answers.evaluateAll((all, at) => all
+          .filter((b) => b.scrollWidth > b.clientWidth || b.getBoundingClientRect().right > innerWidth)
+          .map((b) => at + " " + b.textContent), T.code + " " + width));
+      }
     }
+  };
+  const press = (name) => italian.getByRole("button", { name, exact: true }).click();
+  await whole();
+  await press(it.first.here);
+  await press(it.first.goOn);
+  await press(it.start.begin);
+  await press(it.start.next);
+  for (const question of [it.settings.needs, it.settings.silence, it.settings.wait]) {
+    await italian.getByRole("group", { name: question, exact: true }).waitFor();
+    await whole();
+    await italian.getByRole("group", { name: question, exact: true }).getByRole("button").first().click();
+    await press(it.start.next);
   }
+  // back from the summary to where the other cards are
+  for (let i = 0; i < 5; i++) await press(it.start.back);
   check(cut.length === 0, "cut short: " + cut.join(", "));
-  await choose(italian, "it");
   await italian.locator("input[name=join-group]").fill("nessuno");
   await italian.getByRole("button", { name: it.groups.ask, exact: true }).click();
   await italian.getByRole("alert").getByText(it.refusals.notAnIdentifier).waitFor();
@@ -132,6 +148,8 @@ async (page, words, sweeping, loader) => {
   const reader = await unread.newPage();
   await reader.goto(url);
   await reader.getByRole("button", { name: en.join.button }).click();
+  await reader.getByRole("button", { name: en.first.here, exact: true }).click();
+  await reader.getByRole("button", { name: en.first.goOn, exact: true }).click();
   await reader.getByRole("heading", { name: en.identity.title, exact: true }).waitFor();
   await reader.locator(".busy").waitFor({ state: "detached" });
   const alerts = await reader.getByRole("alert").allInnerTexts();
@@ -148,6 +166,7 @@ async (page, words, sweeping, loader) => {
     p.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
     await p.goto(url);
     await p.getByRole("button", { name: en.join.button }).click();
+    await p.getByRole("button", { name: en.first.file, exact: true }).click();
     await p.locator(".busy").waitFor({ state: "detached" });
     // from here on, the next question crashes
     const program = p.workers()[0];

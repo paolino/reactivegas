@@ -2,6 +2,7 @@
 -- | Both are locked with a password, here, by the Haskell rules.
 module Reactivegas.Carry
   ( CopyState
+  , Founder
   , Kept
   , Opener
   , copyState
@@ -20,11 +21,11 @@ module Reactivegas.Carry
 import Prelude
 
 import Data.Array as Array
-import Data.Argonaut.Core (Json, jsonEmptyObject, stringify, toObject)
+import Data.Argonaut.Core (Json, jsonEmptyObject, stringify, toArray, toObject)
 import Data.Argonaut.Decode (decodeJson)
-import Data.Argonaut.Encode ((:=), (~>), (~>?), (:=?))
+import Data.Argonaut.Encode (encodeJson, (:=), (~>), (~>?), (:=?))
 import Data.Either (Either(..), hush)
-import Data.Maybe (Maybe(..))
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..))
 import Effect (Effect)
@@ -35,10 +36,11 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 import Reactivegas.Home (Entry, Home, Place, place, together)
+import Reactivegas.Home as Home
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (Names)
 import Reactivegas.Rules (Trouble, ask, randomHex)
-import Reactivegas.Server (history, signIn)
+import Reactivegas.Server (history, known, signIn)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 
 -- | What moves: the secrets, the identity in each group, the names, and by
@@ -48,7 +50,31 @@ type Kept =
   , identities :: Array Place
   , names :: Names
   , had :: Maybe (Object Memory.Had)
+  , founders :: Array Founder
   }
+
+-- | The identity a group is asked for with, and founded with: in no group yet,
+-- | and the one a yes is for. `moved` says that its key was replaced since.
+type Founder = { server :: String, identity :: String, tag :: String, moved :: Maybe Boolean }
+
+-- | Where the founders stand in a file or a copy: among what was seen of the
+-- | groups, under a name no group has. The command line, and a page from before,
+-- | pass it on untouched and read nothing of it.
+foundersName :: String
+foundersName = "founders"
+
+-- | What moves, as it is locked in a file or a copy.
+written :: Kept -> Json
+written k = encodeJson
+  { secrets: k.secrets
+  , identities: k.identities
+  , names: k.names
+  , had: if Object.isEmpty among then Nothing else Just among
+  }
+  where
+  among = Object.union
+    (if Array.null k.founders then Object.empty else Object.singleton foundersName (encodeJson k.founders))
+    (maybe Object.empty (map encodeJson) k.had)
 
 kept :: Home -> Names -> Effect Kept
 kept home names = do
@@ -60,11 +86,19 @@ kept home names = do
       Just (Tuple head time), Just them -> pure (Just (Tuple group { server, head, time, admins: them }))
       -- what an earlier file said, of a group not read here yet
       _, _ -> map (Tuple group) <$> Memory.had group
+  made <- Home.founders
+  entries <- Home.settled home.entries
+  moved <- Browser.load "founders-moved" <#> \stored -> fromMaybe [] (stored >>= (hush <<< parsed)) :: Array String
+  let
+    founders = made # Array.mapMaybe \e ->
+      if e.server /= server || Home.olderMade e || Array.any (\mine -> mine.identity == e.identity) entries then Nothing
+      else Just { server, identity: e.identity, tag: e.tag, moved: Just (Array.elem e.identity moved) }
   pure
     { secrets: home.secrets
-    , identities: map place home.entries
+    , identities: map place entries
     , names
     , had: let all = Array.catMaybes had in if Array.null all then Nothing else Just (Object.fromFoldable all)
+    , founders
     }
 
 -- | Of each group, what was seen later.
@@ -87,7 +121,7 @@ lock password what = do
   map (map stringify) $ ask
     ( "ask" := "lock"
         ~> "password" := Browser.plain password
-        ~> "kept" := what
+        ~> "kept" := written what
         ~> "random" := random
         ~> jsonEmptyObject
     )
@@ -104,9 +138,16 @@ unlock password text = case parsed text of
 readKept :: Json -> Either Trouble Kept
 readKept json = do
   k <- decoded json :: Either Trouble { secrets :: Array String, identities :: Array Place, names :: Names }
-  pure { secrets: k.secrets, identities: k.identities, names: k.names, had: readable <$> seenThere }
+  pure
+    { secrets: k.secrets
+    , identities: k.identities
+    , names: k.names
+    , had: readable <<< Object.delete foundersName <$> seenThere
+    , founders: Array.mapMaybe (hush <<< decodeJson) (fromMaybe [] (seenThere >>= Object.lookup foundersName >>= toArray))
+    }
   where
   seenThere = toObject json >>= Object.lookup "had" >>= toObject
+
   readable :: Object Json -> Object Memory.Had
   readable groups = Object.fromFoldable
     (Array.mapMaybe (\(Tuple group there) -> Tuple group <$> hush (decodeJson there)) (Object.toUnfoldable groups))
@@ -158,6 +199,8 @@ leaveCopy entry by what = go 5
               , identities: together what.identities k.identities
               , names: Object.union what.names k.names
               , had: seen what.had k.had
+              , founders: Array.filter (\f -> not (Array.any (\p -> p.identity == f.identity) (what.identities <> k.identities)))
+                  (Array.nubByEq (\a b -> a.identity == b.identity) (what.founders <> k.founders))
               }
             _ -> what
         r <- change what.secrets entry before by (Just all)
@@ -182,7 +225,7 @@ deleteCopy secrets entry =
 
 change :: Array String -> Entry -> CopyState -> Opener -> Maybe Kept -> Aff (Either Trouble Unit)
 change secrets entry before by what =
-  signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
+  known secrets entry >>>= \_ -> signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
     now <- liftEffect Browser.nowExactly
     random <- liftEffect randomHex
     ask
@@ -195,7 +238,8 @@ change secrets entry before by what =
           ~> "time" := max now (before.time + 1.0)
           ~> "after" := before.time
           ~> "random" := [ random ]
-          ~> ("kept" :=? what)
+          ~> ("kept" :=? (written <$> what))
           ~>? jsonEmptyObject
       )
       >>>= \signed -> map (map (const unit)) (request (Browser.post "/copies" (stringify signed)))
+
