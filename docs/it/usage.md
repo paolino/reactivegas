@@ -74,9 +74,9 @@ successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
-Per chi arriva la prima volta la prima pagina ha due entrate: **Comincio un
-gruppo**, e **Ho un invito**, dove
-puoi incollare il link che ti hanno mandato. Il tasto della tastiera per andare
+Per chi arriva la prima volta la prima pagina ha due entrate: **Crea la mia
+identità**, e **Ho un invito**, dove puoi incollare il link che ti hanno mandato.
+Chi ne aveva già una trova sotto **Ho già un'identità**. Il tasto della tastiera per andare
 avanti preme il pulsante che appartiene al campo in cui stai scrivendo. Dove un
 campo ha due strade, come i contanti dati o ripresi, il tasto non fa nulla: premi
 quella che intendi. Se arriva una novità mentre un dito o un tasto è ancora giù su
@@ -115,32 +115,77 @@ posti](#la-tua-identita-in-piu-posti).
 
 ### Creare un gruppo
 
-1. Premi **Comincio un gruppo**. Così si crea la tua identità: un solo segreto, tenuto
-   in quel browser (in **Tu** c'è il resto), e in ogni gruppo di cui fai parte un
-   identificativo diverso: un codice lungo che lì sta per te, finché non dici come
-   ti chiami.
-2. Sotto **Crea un nuovo gruppo**, scrivi il nome del gruppo, se ne ha uno: lo
-   vedranno tutti quelli che ne fanno parte. Poi rispondi alle tre domande. Niente è già scelto, e
-   la riga sotto ogni domanda ne apre la spiegazione.
-   - **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**,
-     **Due terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi o che
-     hanno già votato. Chi smette di farsi sentire dopo aver votato resta contato.
-   - **Quando si smette di aspettare un responsabile che tace?** **7 giorni**,
-     **14 giorni**, **30 giorni**, oppure **Altro** e un numero di giorni.
-   - **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
-     oppure **Altro** e un numero di giorni.
+Prima crei la tua identità e scegli come conservarla; solo dopo viene il gruppo.
 
-   Se non sai: più della metà, 14 giorni e 3 giorni. Si può cambiare dopo.
+#### Prima, la tua identità
 
-   La pagina dice, sotto il pulsante, quanto tempo hanno poi i membri per approvare un'elezione (vedi
-   [Quando qualcuno sparisce](#quando-qualcuno-sparisce)). Premi
-   **Crea il gruppo**.
-3. Invita gli altri (vedi [Far entrare le persone](#far-entrare-le-persone)).
+1. Premi **Crea la mia identità**. La tua identità è un solo segreto, tenuto in
+   quel browser: chi lo ha agisce al tuo posto (in **La tua identità** c'è il resto).
+   In ogni gruppo di cui fai parte ha un identificativo diverso: un codice lungo che
+   lì sta per te, finché non dici come ti chiami.
+2. Scegli come conservarla. Del gruppo non ti si chiede ancora niente.
+   - **In un file**: scegli una password e premi **Salva in un file**.
+   - **Sul server**: dai alla copia un nome e una password, e premi **Lascia una
+     copia sul server**.
+   - **Solo qui**: premi **Avanti, tenendola solo qui**. Se il browser la perde, è
+     persa, e nessuno può ridartela. Potrai ancora salvarla dopo, in **La tua
+     identità**.
 
-Se il server dà un gruppo solo su richiesta, al suo posto trovi **Chiedi un nuovo
-gruppo**: compila il modulo, manda l'email che scrive e, dopo un sì, premi **Hanno
-detto sì: guarda di nuovo**. Se hai già parlato con chi gestisce il server, sotto il
-modulo c'è il tuo identificativo: manda quello.
+La pagina si ricorda che hai scelto e non lo chiede più. Se la chiudi prima di
+scegliere, torna a questa schermata con la stessa identità.
+
+#### Poi, il gruppo
+
+Finché non sei in nessun gruppo, la pagina tiene aperto quello per cui sei lì. Il
+resto è una riga ciascuno, che si apre quando la premi: **Fai ripartire un gruppo
+dal suo file**, **La tua identità**, che dice quando è solo in questo browser, e,
+quando una richiesta è in corso, **Chiedi di entrare in un gruppo**. Prima di
+allora, chiedere di entrare in un gruppo e chiederne uno nuovo sono aperti tutti
+e due.
+
+Dove chiunque può creare un gruppo, la pagina offre **Crea un nuovo gruppo**: passa
+a [una domanda alla volta](#una-domanda-alla-volta).
+
+Dove il server dà un gruppo solo su richiesta, trovi **Chiedi un nuovo gruppo**:
+
+1. Vi presentate con un'email, chi gestisce il server risponde, e poi torni e scegli
+   tre regole del gruppo.
+2. Compila il modulo e premi **Scrivi l'email**, oppure **Copia il testo** e
+   mandalo tu. L'email dice a quale pagina tornare e finisce con il tuo
+   identificativo. Quello che hai scritto resta in quel browser finché non ti
+   rispondono. Se hai già parlato con chi gestisce il server, sotto il modulo c'è il
+   tuo identificativo: manda quello.
+3. Il sì è per la tua identità: torna a quella pagina con lei, nello stesso browser,
+   oppure prima apri lì il tuo file o la tua copia. Premi **Hanno detto sì: guarda
+   di nuovo**. La pagina dice che il sì è arrivato e che cosa manca.
+
+#### Una domanda alla volta
+
+Premi **Comincia**. Ogni schermata chiede una cosa, dice perché, fa un esempio e ha
+**Indietro**. Sotto una regola, **Come si conta** apre la definizione esatta. Le
+risposte restano finché il gruppo non è creato.
+
+1. **Come si chiama il gruppo?** Il nome lo vedranno tutti quelli che ne fanno
+   parte. C'è già quello scritto nella richiesta. Puoi lasciarlo vuoto e scriverlo
+   più tardi.
+2. **Chi deve dire sì prima che un acquisto sia pagato?** **Più della metà**, **Due
+   terzi** (almeno due terzi) o **Tutti**, dei responsabili attivi o che hanno già
+   votato. Chi smette di farsi sentire dopo aver votato resta contato.
+3. **Quando si smette di aspettare un responsabile che tace?** **7 giorni**, **14
+   giorni**, **30 giorni**, oppure **Altro** e un numero di giorni.
+4. **Quanto tempo c'è per tornare?** **1 giorno**, **3 giorni**, **7 giorni**,
+   oppure **Altro** e un numero di giorni.
+
+Niente è già scelto. Se non sai: più della metà, 14 giorni e 3 giorni. I
+responsabili possono cambiare tutto più tardi.
+
+L'ultima schermata dice a parole che cosa hai scelto. Sotto il pulsante, **Se tutti
+i responsabili smettono di firmare** dice quanto tempo hanno poi i membri per
+approvare un'elezione (vedi [Quando qualcuno sparisce](#quando-qualcuno-sparisce)).
+Se le risposte non lasciassero tempo per farne una, la pagina lo dice senza che tu
+lo chieda. Premi **Crea il gruppo**.
+
+La pagina dice che il gruppo è creato. Ora invita gli altri (vedi [Far entrare le persone](#far-entrare-le-persone)).
 
 ### La pagina di un gruppo
 

@@ -265,7 +265,7 @@ let
             journey: async () => JSON.stringify(await journey(await at(open), people, words)),
             carrying: async () => carrying(await at(open), words),
             locked: async () => locked(await at(open), people, words),
-            asking: async () => asking(await at(onRequest), allow, words),
+            asking: async () => asking(await at(onRequest), allow, words, await serving("asking-" + code), process.env.SHOTS),
             moving: async () => moving(await at(open), onRequest, allow, people, words),
             waiting: async () => waiting(await at(open), flood(code), people, words),
             moved: async () => moved(await at(open), people, words),

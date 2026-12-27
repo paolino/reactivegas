@@ -57,7 +57,7 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
 code { display: block; overflow-wrap: anywhere; background: var(--ground); border-radius: .5rem; padding: .5rem; font-size: .85rem; }
 details { border-top: 1px solid var(--line); padding: .5rem 0; }
-.row + details { margin-top: .8rem; }
+.row + details, div + details, .row + div > details { margin-top: .8rem; }
 h2 + details, section > details:first-child, h2 + div > details:first-child { border-top: 0; }
 /* a line that opens says so: its arrow turns when it is open */
 summary { cursor: pointer; display: grid; grid-template-columns: 1fr auto .6rem; align-items: center; gap: 0 .85rem; min-height: 2.75rem; list-style: none; }
@@ -76,10 +76,16 @@ summary .note { grid-column: 1 / -1; }
 .news.stays { position: sticky; top: 0; z-index: 3; background: var(--ground); }
 .news.stays.passed { position: static; }
 /* one of two things in one place, as large as the larger */
+.road { color: var(--soft); font-size: .92rem; margin: .35rem 0; padding-left: 1.3rem; }
+/* one of two things in one place, as large as the larger */
 .either { display: grid; }
-.either > div { grid-area: 1 / 1; }
+.either > div { grid-area: 1 / 1; min-width: 0; }
 .either > .away { visibility: hidden; }
-.either .words { min-height: calc(2.55rem + 1rem); }
+/* a card shut to its title */
+section.shut { padding-top: .25rem; padding-bottom: .25rem; }
+section.shut > details > summary h2 { font-size: 1rem; margin: 0; }
+section.shut > details > summary .note { margin: -.4rem 0 .4rem; }
+section.shut > details[open] > summary { margin-bottom: .5rem; }
 .row > .standing { flex-basis: 100%; min-height: 1.5em; margin: -.3rem 0 0; }
 /* a request is long and nobody reads it: it is copied with the button under it */
 code.request { max-height: 6rem; overflow-y: auto; }

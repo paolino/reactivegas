@@ -68,13 +68,23 @@ async (page, T) => {
     check(held > 0 && again === 0, when + ": of " + held + " secrets, " + again + " are stored more than once");
   };
 
+  const onlyHere = async (p) => {
+    await p.getByRole("button", { name: T.first.here, exact: true }).click();
+    await press(p, T.first.title, T.first.goOn);
+  };
   const computer = await visit(url);
   await press(computer, T.join.title, T.join.button);
-  await warns(computer, "a new identity");
+  await onlyHere(computer);
+  // in no group yet, the identity is one closed line, which says it
+  await card(computer, mine).locator(":scope > details > summary").getByText(T.identity.onlyHereShort).waitFor();
+  await press(computer, T.entrance.startTitle, T.start.begin);
+  await press(computer, T.entrance.startTitle, T.start.next);
   for (const [question, answer] of [
     [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
-  ])
+  ]) {
     await computer.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
+    await press(computer, T.entrance.startTitle, T.start.next);
+  }
   await press(computer, T.entrance.startTitle, T.entrance.create);
   const group = computer.url();
   const who = await computer.locator("code.mine").innerText();
@@ -179,6 +189,7 @@ async (page, T) => {
   const wide = await narrow.evaluate(() => document.documentElement.scrollWidth);
   check(wide <= 320, "a long file name makes the page " + wide + " wide");
   await press(narrow, T.join.title, T.join.button);
+  await onlyHere(narrow);
   await agrees(narrow, "after creating an identity");
 
   // a copy that cannot be read is not written over
@@ -265,6 +276,10 @@ async (page, T) => {
     const p = await context.newPage();
     await p.goto(url);
     await press(p, T.join.title, T.join.button);
+    await onlyHere(p);
+    // in no group yet, the identity is one closed line, which says it
+    await card(p, mine).locator(":scope > details > summary").getByText(T.identity.onlyHereShort).waitFor();
+    await unfold(p);
     await warns(p, "a new identity");
     const asked = await p.evaluate(() => [!!navigator.storage, /Firefox\//.test(navigator.userAgent), Number(localStorage.getItem("test-persist") || 0)]);
     return { p, storage: asked[0], firefox: asked[1], asked: asked[2] };

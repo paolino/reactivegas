@@ -8,7 +8,7 @@
 // page of a browser that has opened the server's address.
 async (page, flood, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close, unshut } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -19,6 +19,7 @@ async (page, flood, people, T) => {
   const carla = await person("carla"), erin = await person("erin");
   const carlas = await ask(carla, link);
   const erins = await ask(erin, link);
+  await unshut(carla);
   await card(carla, T.identity.title).locator("details:not([open]) > summary", { hasText: T.identity.lost }).click();
   await press(carla, T.identity.title, T.identity.replace);
   await said(carla, T.done.keyReplaced);
@@ -26,6 +27,7 @@ async (page, flood, people, T) => {
   // are from a group of their own
   const password = "parola della nonna";
   const save = async (w) => {
+    await unshut(w);
     for (const name of ["identity-password", "identity-again"])
       await card(w, T.identity.title).locator(`input[name=${name}]`).fill(password);
     const [file] = await Promise.all([w.p.waitForEvent("download"), press(w, T.identity.title, T.identity.saveFile)]);

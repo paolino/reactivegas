@@ -75,9 +75,11 @@
   const person = async (name) => {
     const { p } = await visitor(name);
     await p.getByRole("button", { name: T.join.button }).click();
+    await onlyHere(p);
     await p.getByRole("heading", { name: T.groups.title, exact: true }).waitFor();
-    // the page knows at once that there is no copy of the new identity
-    await p.getByText(T.identity.copyNotThere).waitFor();
+    // the page knows at once that there is no copy of the new identity, which
+    // stands in a card still shut
+    await p.getByText(T.identity.copyNotThere).waitFor({ state: "attached" });
     return { name, p };
   };
 
@@ -92,11 +94,31 @@
   const choose = (within, question, name) =>
     within.getByRole("group", { name: question, exact: true }).getByRole("button", { name, exact: true }).click();
 
-  // The answers most journeys start a group with
-  const answer = async (w) => {
-    await choose(w.p, T.settings.needs, T.settings.moreThanHalf);
-    await choose(w.p, T.settings.silence, T.day(14));
-    await choose(w.p, T.settings.wait, T.day(3));
+  // In no group yet, the identity and the file of a group are one closed line
+  const unshut = async (w, title = T.identity.title) => {
+    await card(w, title).waitFor();
+    const line = card(w, title).locator(":scope > details:only-child:not([open]) > summary");
+    if (await line.count()) await line.click();
+  };
+
+  // The first screen of a new identity, passed with it kept only here
+  const onlyHere = async (p) => {
+    await p.getByRole("button", { name: T.first.here, exact: true }).click();
+    await p.getByRole("button", { name: T.first.goOn, exact: true }).click();
+  };
+
+  // Start a group as far as the summary: the name, then the three rules, one to
+  // a screen, with the answers most journeys give. `at` looks at each rule's
+  // screen before it is answered
+  const answer = async (w, { name, needs = T.settings.moreThanHalf, silence = T.day(14), wait = T.day(3), at } = {}) => {
+    await press(w, T.entrance.startTitle, T.start.begin);
+    if (name) await w.p.locator("input[name=new-group]").fill(name);
+    await press(w, T.entrance.startTitle, T.start.next);
+    for (const [question, chosen] of [[T.settings.needs, needs], [T.settings.silence, silence], [T.settings.wait, wait]]) {
+      if (at) await at(w, question);
+      await choose(w.p, question, chosen);
+      await press(w, T.entrance.startTitle, T.start.next);
+    }
   };
 
   // Propose a producer: alone in the group, one's own yes puts it on the list
@@ -108,8 +130,8 @@
 
   // Create a group; the answer is its address. It buys from a producer already,
   // unless the journey is about that
-  const create = async (w, { producer = "Cascina" } = {}) => {
-    await answer(w);
+  const create = async (w, { producer = "Cascina", at, name } = {}) => {
+    await answer(w, { at, name });
     await press(w, T.entrance.startTitle, T.entrance.create);
     await there(w, T.group.title).waitFor();
     w.id = await w.p.locator("code.mine").innerText();
@@ -170,5 +192,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, close, somebody };
+  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, onlyHere, close, somebody };
 }
