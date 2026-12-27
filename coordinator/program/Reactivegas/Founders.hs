@@ -183,7 +183,7 @@ ownerSays clock names contact (Door door) fs@(Founders c) app req respond = case
         now <- clock
         named <- owner fs
         if
-            | T.toLower saidTo `notElem` names -> pure (latch, notTheOwner)
+            | saidTo `notElem` names -> pure (latch, notTheOwner)
             | abs (saidAt - now) > skew ->
                 pure (latch, refusal status409 WrongTime "The clock here and the clock of the server differ by more than five minutes.")
             | TakeOver pin <- act -> do

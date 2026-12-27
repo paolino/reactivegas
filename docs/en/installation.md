@@ -189,13 +189,15 @@ $ sudo systemctl restart reactivegas
 From then on the server does what your password and that browser sign together, and
 nobody else's word. The PIN is spent: you can take it out of the service file. After
 20 wrong PINs the server takes none until it is started again, with any PIN that was not
-used. Whoever can log in to the server sees the options of its programs: there you can
-give the PIN as `REACTIVEGAS_OWNER_PIN` in the environment instead.
+used. Whoever can log in to the server sees the options of its programs. If others can, write
+`REACTIVEGAS_OWNER_PIN=` and the PIN in a file that only root reads, and name the file
+after `EnvironmentFile=` in the service file instead.
 
 The password is asked each time you allow a group, and is kept nowhere. If you forget
 it, or lose the browser, start the server with **a new PIN** and do the two steps
 again: the groups stay, and the earlier browser can allow nobody any more. A restored
-backup brings back who managed the server when it was made. The
+backup brings back who managed the server when it was made, and forgets the PINs used
+since: start it with a new one. The
 identity that makes the key is the one of that browser: with [its file or its
 copy](usage.md#your-identity-in-more-than-one-place) and the same password you manage the
 server from another browser too.

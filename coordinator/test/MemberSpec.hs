@@ -269,6 +269,9 @@ main = hspec $ do
             parseMaybe said sent `shouldBe` Just (publicKeyText mine, Said "gas.example.org" 7 (Allow "somebody"))
             forM_ [("time", Number 8), ("act", "disallow"), ("identifier", "another"), ("server", "other.example.org"), ("key", String (publicKeyText (fromJust (ownerKey (secretOf 2) "six words" "gas.example.org"))))] $ \(k, v) ->
                 parseMaybe said (with k v sent) `shouldBe` Nothing
+        it "is the same said once, however the server's name is written" $
+            forM_ ["GAS.example.org", " gas.Example.org "] $ \name ->
+                parseMaybe said (with "server" name sent) `shouldBe` parseMaybe said sent
         it "is signed with a key that needs the secret, the password and the server" $ do
             let public s p at = publicKeyText <$> ownerKey (secretOf s) p at
                 one = public 1 "six words" "gas.example.org"

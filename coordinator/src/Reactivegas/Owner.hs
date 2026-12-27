@@ -80,7 +80,9 @@ say seed s@Said{saidTo, saidAt, act} =
   where
     (name, about) = written act
 
--- | What was said, and the key that signed it.
+{- | What was said, and the key that signed it. The server is given as it was
+signed, so that what was said once is the same however it is written.
+-}
 said :: Value -> Parser (Text, Said)
 said = withObject "what an owner says" $ \o -> do
     key <- o .: "key"
@@ -90,7 +92,7 @@ said = withObject "what an owner says" $ \o -> do
     s <- Said <$> o .: "server" <*> o .: "time" <*> pure act
     signature <- o .: "signature"
     unless (signedByKey key (statement s) signature) $ fail "not signed by this key"
-    pure (key, s)
+    pure (key, s{saidTo = called (saidTo s)})
 
 written :: Act -> (Text, Maybe Text)
 written = \case

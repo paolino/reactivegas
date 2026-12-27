@@ -15,7 +15,7 @@ import Data.Argonaut.Encode ((:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Foldable (for_)
-import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Effect.Aff (Aff)
 import Effect.Aff.Class (class MonadAff, liftAff)
@@ -111,14 +111,21 @@ tell act about secret done = do
       kept <- liftEffect (Browser.load keptAs)
       complain if isJust key && kept == key then _.owner.wrongPassword else _.refusals.notTheOwner
     Left t -> failed t
-    Right said -> liftAff (send said.sent) >>= case _ of
-      Right answer -> did said.key (Just answer.founders) *> done answer
-      Left t | act /= "takeOver" -> failed t
-      Left t -> do
-        there <- liftAff ofOwner
-        case there of
-          Right server | server.key == Just said.key -> did said.key Nothing *> done { changed: true, founders: [] }
-          _ -> failed t
+    Right said -> do
+      -- known here before it is said: its answer may be lost
+      before <- liftEffect (Browser.load keptAs)
+      when (act == "takeOver" && (isNothing before || before /= either (const Nothing) _.key now)) $
+        liftEffect (Browser.save keptAs said.key)
+      liftAff (send said.sent) >>= case _ of
+        Right answer -> did said.key (Just answer.founders) *> done answer
+        Left t
+          -- what the server refused was not done
+          | act /= "takeOver" || Array.elem t.error [ "wrongPin", "noPinTaken" ] -> failed t
+          | otherwise -> do
+              there <- liftAff ofOwner
+              case there of
+                Right server | server.key == Just said.key -> did said.key Nothing *> done { changed: true, founders: [] }
+                _ -> failed t
   where
   did :: String -> Maybe (Array { identifier :: String, group :: Maybe String }) -> Handler o m
   did mine founders = do

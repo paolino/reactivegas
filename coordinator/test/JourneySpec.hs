@@ -2394,6 +2394,10 @@ main = hspec $ do
                     refuses' w key act name = do
                         said <- signed key act >>= (`sent` w)
                         said `shouldSatisfy` \(code, answer) -> (code >= 400, name `isInfixOf` answer) == (True, True)
+                    -- the same, with a part of it written otherwise
+                    spelled name text = \case
+                        Object o -> Object (KeyMap.insert name (String text) o)
+                        other -> other
                     -- whose key speaks here, and what is said of a PIN
                     stands w key (pin :: String) = do
                         (code, answer) <- asking id w
@@ -2424,7 +2428,8 @@ main = hspec $ do
                     sent once w >>= \(code, _) -> code `shouldBe` 200
                     says' w first (Owner.Disallow anna) "\"founders\":[]"
                     -- what was said counts once, and here only, and now
-                    sent once w >>= (`shouldSatisfy` ("olderChange" `isInfixOf`) . snd)
+                    for_ [once, spelled "server" (" " <> at) once, spelled "server" (at <> " ") once] $ \again ->
+                        sent again w >>= (`shouldSatisfy` ("olderChange" `isInfixOf`) . snd)
                     now <- milliseconds
                     sent (Owner.say first (Owner.Said "gas.example.org" now (Owner.Allow anna))) w >>= (`shouldSatisfy` ("notTheOwner" `isInfixOf`) . snd)
                     sent (Owner.say first (Owner.Said at (now - 600_000) (Owner.Allow anna))) w >>= (`shouldSatisfy` ("wrongTime" `isInfixOf`) . snd)

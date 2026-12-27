@@ -57,7 +57,6 @@ async (page, strange, visitor, server, pin, T) => {
   await press(strange, T.join.button);
   await heading(strange, T.letter.title).waitFor();
   await strange.goto(link);
-  await strange.reload();
   await heading(strange, W.asksTitle).waitFor();
   await strange.getByText(W.elsewhere).waitFor();
   check((await strange.locator("[name=owner-pin]").count()) === 0, "the PIN is asked for again");
@@ -115,7 +114,6 @@ async (page, strange, visitor, server, pin, T) => {
   const before = await names();
   check(before[other] === "Dora", "the name was not kept");
   await visitor.goto(link);
-  await visitor.reload();
   await heading(visitor, W.asksTitle).waitFor();
   check(JSON.stringify(await names()) === JSON.stringify(before), "opening a link changed the names: " + JSON.stringify(await names()));
   await page.reload();
@@ -128,7 +126,6 @@ async (page, strange, visitor, server, pin, T) => {
   // it takes over, and the one before can say nothing more
   await server.stop();
   await server.start();
-  await strange.goto(server.url + "#owner");
   await strange.reload();
   await heading(strange, W.title).waitFor();
   check((await strange.locator("[name=owner-pin]").count()) === 0, "a spent PIN is taken");
@@ -141,5 +138,25 @@ async (page, strange, visitor, server, pin, T) => {
   await write(page, "owner-password", password);
   await press(page, W.show);
   await alert(page, T.refusals.notTheOwner);
+  // whoever has the place and writes a wrong PIN is told so
+  await server.stop();
+  await server.start("--ask-at", "ada@example.org", "--owner-pin", "a third one");
+  await strange.reload();
+  await strange.getByText(W.againTitle).click();
+  await takeOver(strange, "a thirds one", "un'altra password lunga");
+  await alert(strange, T.refusals.wrongPin);
+
+  // Too many wrong PINs are not "nobody manages it", and where anybody can
+  // create a group there is nothing to allow
+  await strange.route("**/owner", (route) =>
+    route.fulfill({ json: { key: null, open: false, worn: true, onRequest: true } }));
+  await strange.reload();
+  await strange.getByText(W.worn).waitFor();
+  await strange.unroute("**/owner");
+  await server.stop();
+  await server.start("--owner-pin", "");
+  await strange.reload();
+  await strange.getByText(W.anybody).waitFor();
+  check((await strange.locator("input").count()) === 0, "something is asked where nothing is decided");
   return "the PIN once, the password at each yes, and a new PIN for a new manager";
 }

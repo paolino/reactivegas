@@ -191,14 +191,15 @@ $ sudo systemctl restart reactivegas
 Da quel momento il server fa ciò che la tua password e quel browser firmano insieme, e
 non ascolta nessun altro. Il PIN è consumato: puoi toglierlo dal file del servizio. Dopo
 20 PIN sbagliati il server non ne accetta altri finché non viene riavviato, con un PIN
-mai usato. Chi può entrare nel server vede le opzioni dei suoi programmi: in quel caso
-dai il PIN come `REACTIVEGAS_OWNER_PIN` nell'ambiente.
+mai usato. Chi può entrare nel server vede le opzioni dei suoi programmi. Se altri possono, scrivi
+`REACTIVEGAS_OWNER_PIN=` e il PIN in un file che legge solo root, e indica il file dopo
+`EnvironmentFile=` nel file del servizio.
 
 La password ti viene chiesta ogni volta che autorizzi un gruppo, e non è conservata da
 nessuna parte. Se la dimentichi, o perdi il browser, avvia il server con **un PIN
 nuovo** e rifai i due passi: i gruppi restano, e il browser di prima non può più
 autorizzare nessuno. Una copia di sicurezza ripristinata riporta chi gestiva il server
-quando fu fatta. L'identità che crea la chiave è quella di quel browser: con [il
+quando fu fatta, e dimentica i PIN usati dopo: avvialo con uno nuovo. L'identità che crea la chiave è quella di quel browser: con [il
 suo file o la sua copia](usage.md#la-tua-identita-in-piu-posti) e la stessa password
 gestisci il server anche da un altro browser.
 
