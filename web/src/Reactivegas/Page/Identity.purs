@@ -49,7 +49,7 @@ import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, slot, shutCard, strong, keyed, strongKeyed)
 import Reactivegas.Page.Settings (choice)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, founder, identityOf, input, keep, look, signers, toFoundWith, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
+import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
 import Reactivegas.Talk ((>>>=))
@@ -210,7 +210,8 @@ passwords choose st =
           , password st "identity-password" w.identity.password
           , password st "identity-again" w.identity.again
           ]
-      , HH.div_ case suggested of
+      -- out of the way of a finger while it holds nothing: it lies over the fields
+      , HH.div [ cls (if isJust suggested then "" else "away") ] case suggested of
           Just six ->
             [ note w.identity.writeDown
             , HH.code_ [ HH.text six ]
@@ -338,6 +339,12 @@ replaceKeys spare copy = do
   for_ copy \c -> liftAff (Carry.leaveCopy c.entry c.by what)
   let mine = Home.here server home
   left <- liftAff $ for (Array.filter (\e -> not (Array.elem e.identity spare)) mine) \e -> map (Tuple e) (Groups.moveKeys home.secrets e)
+  -- in no group yet, and the group will be founded with them: a file or a copy
+  -- of before has them too. Noted first, so that what cannot be done now is
+  -- done when the group is created
+  waiting <- waitingFor
+  movedToo (map _.identity waiting)
+  early <- liftAff $ for waiting \e -> Server.known home.secrets e >>>= \_ -> Groups.moveKeys home.secrets e
   synced
   let
     -- Of those of the same group, the ones that got the new key
@@ -363,6 +370,7 @@ replaceKeys spare copy = do
           else w.problem.notReplaced group (refused w t)
     failures =
       Array.mapMaybe unmoved left
+        <> map (\t w -> w.problem.notReplacedYet (refused w t)) (Array.take 1 (Array.mapMaybe (either Just (const Nothing)) early))
         <> map (\s w -> w.problem.keepsOld s)
           (Array.nub (Array.filter (_ /= server) (map _.server home.entries)))
   clearPasswords
@@ -415,19 +423,40 @@ keepHere seenIn what = do
 -- | The identity a group is asked for with comes back as it was: a yes is for
 -- | that one and no other. It is made again from whichever secret gives it.
 restoreFounder :: forall o m. MonadAff m => Carry.Founder -> Handler o m
+-- | The one already here may have been asked with, or have its yes: both are
+-- | kept, and the one asked with stays in use.
 restoreFounder from = do
   home <- reload
   server <- H.gets _.server
   held <- toFoundWith
+  others <- waitingFor
+  when from.moved (movedToo [ from.identity ])
   unless
     ( from.server /= server
-        || map _.identity held == Just from.identity
+        || Array.any (\e -> e.identity == from.identity) others
         || Array.any (\e -> e.identity == from.identity) home.entries
     )
     do
       made <- liftAff (traverse (\secret -> identityOf server [ secret ] from.tag) home.secrets)
-      for_ (Array.find (eq from.identity <<< _.identity) (Array.mapMaybe hush made))
-        (keep "founder" <<< encodeJson)
+      written <- H.gets _.inputs
+      let asking = Array.any (_ /= "") (Object.values (Object.filterKeys inRequest written))
+      for_ (Array.find (eq from.identity <<< _.identity) (Array.mapMaybe hush made)) \entry -> do
+        stays <- case held of
+          Nothing -> pure false
+          Just one -> liftAff (givenYes one) >>=
+            if _ then pure true
+            else if asking then not <$> liftAff (givenYes entry)
+            else pure false
+        if stays then setAside entry
+        else do
+          for_ held setAside
+          keep "founder" (encodeJson entry)
+
+-- | The keys of these were replaced before they founded a group.
+movedToo :: forall o m. MonadAff m => Array String -> Handler o m
+movedToo identities = do
+  before <- stored "founders-moved"
+  keep "founders-moved" (encodeJson (Array.nub (fromMaybe [] before <> identities)))
 
 -- | The groups of a file or a copy: if they are all on one server, that is
 -- | this one's address now.

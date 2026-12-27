@@ -10,6 +10,7 @@
   journey,
   asking,
   managing,
+  oneself,
   finishing,
   offers,
   loader,
@@ -59,6 +60,7 @@ let
     const journey = eval(fs.readFileSync("${journey}", "utf8"));
     const asking = eval(fs.readFileSync("${asking}", "utf8"));
     const managing = eval(fs.readFileSync("${managing}", "utf8"));
+    const oneself = eval(fs.readFileSync("${oneself}", "utf8"));
     const finishing = eval(fs.readFileSync("${finishing}", "utf8"));
     const offers = eval(fs.readFileSync("${offers}", "utf8"));
     const languages = eval(fs.readFileSync("${languages}", "utf8"));
@@ -195,6 +197,7 @@ let
         "--home", folder + "/" + who, ...args]);
     const allow = (identifier) =>
       answerOf(program, ["founder", "allow", identifier, "--data", data]).then((said) => console.log(said.trim()));
+    const disallow = (identifier) => answerOf(program, ["founder", "disallow", identifier, "--data", data]);
     // More people ask to join a group than it has places for
     const flood = (code) => async (group) => {
       const run = require("util").promisify(require("child_process").execFile);
@@ -268,6 +271,7 @@ let
             carrying: async () => carrying(await at(open), words),
             locked: async () => locked(await at(open), people, words),
             asking: async () => asking(await at(onRequest), allow, words, await serving("asking-" + code), process.env.SHOTS),
+            oneself: async () => oneself(await at(onRequest), allow, disallow, words, await serving("oneself-" + code)),
             managing: async () => managing(await at("about:blank"), await at("about:blank"), await at("about:blank"),
               await serving("managing-" + code, null, "--ask-at", "ada@example.org", "--owner-pin", "482913"), "482913", words),
             moving: async () => moving(await at(open), onRequest, allow, people, words),
@@ -307,7 +311,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "managing", "asked", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

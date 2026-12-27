@@ -9,7 +9,7 @@ module Reactivegas.Page.Settings
   , begun
   , choice
   , forgetChange
-  , forgetStart
+
   , groupName
   , nextQuestion
   , rulesCard
@@ -43,7 +43,7 @@ import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Settings, View)
 import Reactivegas.Page.Html (Html, button, card, cls, folded, note, row, slot, strong, strongKeyed)
-import Reactivegas.Page.State (Action(..), Periods, State, complain)
+import Reactivegas.Page.State (Action(..), Periods, State, complain, keepWritten)
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
 import Reactivegas.Tell as Tell
@@ -195,8 +195,6 @@ forget :: forall o m. String -> H.HalogenM State Action () o m Unit
 forget prefix = H.modify_ \s -> s
   { inputs = Object.filterKeys (\key -> CodeUnits.take (CodeUnits.length prefix) key /= prefix) s.inputs }
 
-forgetStart :: forall o m. H.HalogenM State Action () o m Unit
-forgetStart = forget start.prefix
 
 forgetChange :: forall o m. H.HalogenM State Action () o m Unit
 forgetChange = H.gets _.group >>= \group -> for_ group (forget <<< changing)
@@ -379,7 +377,11 @@ groupName :: State -> String
 groupName st = fromMaybe (fromMaybe "" (Object.lookup "ask-name" st.inputs)) (Object.lookup "new-group" st.inputs)
 
 startStep :: forall o m. MonadAff m => String -> H.HalogenM State Action () o m Unit
-startStep to = H.modify_ \s -> s { inputs = Object.insert stepKey to s.inputs, trouble = Nothing }
+startStep to = do
+  H.modify_ \s -> s { inputs = Object.insert stepKey to s.inputs, trouble = Nothing }
+  keepWritten
+  -- the answers may be from before the page was closed
+  askElectionTime stepKey
 
 -- | On to the next screen, once this one is answered.
 nextQuestion :: forall o m. MonadAff m => H.HalogenM State Action () o m Unit

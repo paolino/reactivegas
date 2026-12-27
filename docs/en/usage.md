@@ -150,13 +150,14 @@ Where the server gives groups only on request, you find **Ask for a new group**:
    form: send them that.
 3. The yes is for your identity: come back to that page with it, in the same
    browser, or open your file or your copy there first. Press **They said yes: look
-   again**. The page says that the yes came, and what is left.
+   again**. The page says that the yes came, and what is left. If that browser
+   already asked with another identity, it keeps both and uses the one with the yes.
 
 #### One question at a time
 
 Press **Begin**. Each screen asks one thing, says why, gives an example, and has
 **Back**. Under a rule, **How it is counted** opens the exact definition. The
-answers are kept until the group is created.
+answers are kept in that browser until the group is created.
 
 1. **What is the group called?** Everybody in it will see the name. The one you
    wrote in the request is there already. You can leave it empty and write it later.
@@ -1314,6 +1315,8 @@ earlier copy no longer works either. In the web page the same is in **You**, und
 **Your identity**: open **If you lost a device** and press **Replace my key**. If
 you have left a copy on the server, first write its name and its password there,
 above the button: the copy gets the new key, and without them nothing is replaced.
+If you are waiting for a group, the page replaces the key of the identity you asked
+with too. A yes stays good, and the group starts with the new key.
 
 Do it at once. Whoever has a copy of your identity (the folder, the browser's data,
 or the file or the copy on the server with its password) can act as you, read what

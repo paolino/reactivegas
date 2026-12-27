@@ -157,13 +157,15 @@ Dove il server dà un gruppo solo su richiesta, trovi **Chiedi un nuovo gruppo**
    tuo identificativo: manda quello.
 3. Il sì è per la tua identità: torna a quella pagina con lei, nello stesso browser,
    oppure prima apri lì il tuo file o la tua copia. Premi **Hanno detto sì: guarda
-   di nuovo**. La pagina dice che il sì è arrivato e che cosa manca.
+   di nuovo**. La pagina dice che il sì è arrivato e che cosa manca. Se quel
+   browser aveva già chiesto con un'altra identità, le tiene tutte e due e usa
+   quella che ha il sì.
 
 #### Una domanda alla volta
 
 Premi **Comincia**. Ogni schermata chiede una cosa, dice perché, fa un esempio e ha
 **Indietro**. Sotto una regola, **Come si conta** apre la definizione esatta. Le
-risposte restano finché il gruppo non è creato.
+risposte restano in quel browser finché il gruppo non è creato.
 
 1. **Come si chiama il gruppo?** Il nome lo vedranno tutti quelli che ne fanno
    parte. C'è già quello scritto nella richiesta. Puoi lasciarlo vuoto e scriverlo
@@ -1351,7 +1353,9 @@ sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nel
 pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri **Se hai
 perso un dispositivo** e premi **Sostituisci la mia chiave**. Se hai lasciato una
 copia sul server, prima scrivi lì il suo nome e la sua password, sopra il pulsante:
-la copia riceve la chiave nuova, e senza non si sostituisce nulla.
+la copia riceve la chiave nuova, e senza non si sostituisce nulla. Se aspetti un
+gruppo, la pagina sostituisce anche la chiave dell'identità con cui l'hai chiesto:
+il sì resta valido e il gruppo comincia con la chiave nuova.
 
 Fallo subito. Chi ha una copia della tua identità (la cartella, i dati del browser,
 oppure il file o la copia sul server con la sua password) può agire al tuo posto,

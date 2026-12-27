@@ -569,6 +569,7 @@ en =
       , keyReplaced: "Your key was replaced. The old one signs nothing any more, on any device."
       , identityHere: "Your identity is in this browser."
       , groupThere: "This group was already made: an earlier try did not hear back. These are its rules, whatever is chosen here now:"
+      , groupUnnamed: "It has no name yet: write it again in the group's page."
       , memberThere: "You are a member of this group already: there is nothing to send."
       , introductionLost: "It no longer says who you are in another group: the admin checks your identifier instead."
       , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
@@ -752,6 +753,7 @@ en =
       , notSynced: \why -> "The list of your groups on the server could not be brought up to date: another browser of yours may not see all of them. " <> why
       , unanswered: "The server does not answer now: what you see may no longer be the latest."
       , olderKept: \why -> "The server has an older key of yours in this group, and did not take the newer one: it is sent again the next time. " <> why
+      , notReplacedYet: \why -> "The identity you ask for a group with takes the new key when the group is created, not now: " <> why
       , notReplaced: \group why -> "In group " <> group <> " it could not be replaced: " <> why
       , notReplacedOne: \group identity why -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: " <> why
       , oldKeyStays: \group identity -> "In group " <> group <> " your identity " <> identity <> " could not be replaced: it was replaced on another computer or browser, and only the old key is kept here."

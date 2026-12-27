@@ -602,6 +602,7 @@ type Words =
       , keyReplaced :: String
       , identityHere :: String
       , groupThere :: String
+      , groupUnnamed :: String
       , memberThere :: String
       , introductionLost :: String
       , identityOld :: String
@@ -792,6 +793,7 @@ type Words =
       , unanswered :: String
       -- the group, and why
       , notReplaced :: String -> String -> String
+      , notReplacedYet :: String -> String
       , notReplacedOne :: String -> String -> String -> String
       , oldKeyStays :: String -> String -> String
       , newBeside :: String -> String

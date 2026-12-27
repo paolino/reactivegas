@@ -574,6 +574,7 @@ it =
       , keyReplaced: "La tua chiave è sostituita. Quella vecchia non firma più nulla, su nessun dispositivo."
       , identityHere: "La tua identità è in questo browser."
       , groupThere: "Questo gruppo era già stato creato: un tentativo precedente non ha ricevuto risposta. Queste sono le sue regole, qualunque cosa sia scelta ora qui:"
+      , groupUnnamed: "Non ha ancora un nome: scrivilo di nuovo nella pagina del gruppo."
       , memberThere: "Sei già un membro di questo gruppo: non c'è niente da mandare."
       , introductionLost: "Non dice più chi sei in un altro gruppo: il responsabile controlla invece il tuo identificativo."
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
@@ -757,6 +758,7 @@ it =
       , notSynced: \why -> "Non è stato possibile aggiornare l'elenco dei tuoi gruppi sul server: un altro tuo browser potrebbe non vederli tutti. " <> why
       , unanswered: "Ora il server non risponde: quello che vedi potrebbe non essere aggiornato."
       , olderKept: \why -> "Il server ha una tua chiave vecchia in questo gruppo, e non ha accettato quella nuova: sarà mandata di nuovo la prossima volta. " <> why
+      , notReplacedYet: \why -> "L'identità con cui chiedi un gruppo prende la chiave nuova quando il gruppo viene creato, non adesso: " <> why
       , notReplaced: \group why -> "Nel gruppo " <> group <> " non è stato possibile sostituirla: " <> why
       , notReplacedOne: \group identity why -> "Nel gruppo " <> group <> " non è stato possibile sostituire la chiave della tua identità " <> identity <> ": " <> why
       , oldKeyStays: \group identity -> "Nel gruppo " <> group <> " non è stato possibile sostituire la chiave della tua identità " <> identity <> ": è stata sostituita su un altro computer o browser, e qui c'è solo quella vecchia."

@@ -54,7 +54,7 @@ import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, in
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, goTo, inView, input, keep, learnNames, look, madeBefore, money, notice, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
@@ -166,6 +166,8 @@ act = case _ of
       opened <- liftEffect readLink
       remember opened
       start
+      -- the answers for a new group may be from before the page was closed
+      Settings.askElectionTime "start wait"
       arrive opened
   -- the owner's page and the others share nothing: from one to the other is
   -- as opening it anew
@@ -185,10 +187,7 @@ act = case _ of
   Type key value -> do
     Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
-    -- what is written in a request for a group stays until it is answered
-    when (inRequest key) do
-      inputs <- H.gets _.inputs
-      keep "letter" (encodeJson (Object.filterKeys inRequest inputs))
+    keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
   FileChosen -> pure unit
   Notice thorough -> notice thorough
@@ -199,7 +198,7 @@ act = case _ of
     when (part == Producers && isNothing asked) $
       liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
   CreateIdentity -> createIdentity
-  OnlyHere -> settled
+  OnlyHere -> clearPasswords *> settled
   StartStep to -> Settings.startStep to
   NextQuestion -> Settings.nextQuestion
   AskToJoin -> working askToJoin
@@ -583,8 +582,7 @@ createGroup = do
     config = Settings.startSettings st
     named = String.trim (Settings.groupName st)
     opened group there = do
-      Settings.forgetStart
-      H.modify_ \s -> s { inputs = Object.filterKeys (\k -> not (inRequest k) && k /= "new-group") s.inputs }
+      forgetWritten
       chooseGroup group
       H.modify_ _ { loaded = there }
       traverse_ learnNames there
@@ -614,7 +612,13 @@ createGroup = do
           | otherwise -> do
               liftEffect (Home.keep first)
               home <- reload
-              r <- liftAff $ Groups.announced home.secrets first >>= case _ of
+              replaced <- maybe false (Array.elem first.identity) <$> stored "founders-moved"
+              -- a server forgets who is in no group, and with them that their key
+              -- was replaced: the group begins with the new one all the same
+              let
+                begins = Groups.announced home.secrets first >>>= \_ ->
+                  if replaced then Groups.moveKeys home.secrets first else pure (Right unit)
+              r <- liftAff $ begins >>= case _ of
                 Left refusal -> pure (Left (Refused refusal))
                 Right _ -> Server.signsWith "" >>= case _ of
                   Left refusal -> pure (Left (Refused refusal))
@@ -623,6 +627,13 @@ createGroup = do
                 Left (Found why _) -> complain why
                 Left (Refused refusal)
                   | refusal.error == "groupExists" -> spent
+                  -- the yes was taken back: there is no group, and the identity
+                  -- can still be allowed again
+                  | refusal.error == "notAllowed" -> do
+                      liftEffect (Home.forget first)
+                      _ <- reload
+                      look
+                      failed refusal
                   | otherwise -> failed refusal
                 -- shown, the group makes the identity that founded it done with
                 Right there -> do
@@ -634,9 +645,6 @@ createGroup = do
                   if named == "" then say _.done.groupStarted
                   else sign _.done.groupStarted (money (encodeJson { t: "callGroup", name: named }))
 
--- | Whether a field is one of those of the request for a group.
-inRequest :: String -> Boolean
-inRequest = eq "ask-" <<< String.take 4
 
 -- ----------------------------------------------------------
 -- What is shown

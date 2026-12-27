@@ -13,6 +13,7 @@ module Reactivegas.Server
   , answered
   , signsWith
   , history
+  , known
   , look
   , memberHistory
   , news
@@ -193,6 +194,15 @@ announce secrets entry { event, signed } = do
     Left t, _ -> Left t
     _, Left t -> Left t
     _, _ -> Left notThere
+
+-- | Who is in no group is unknown to the server, or forgotten by it after a
+-- | while: its first event goes first, and with it the rest is taken.
+known :: Array String -> Entry -> Aff (Either Trouble Unit)
+known secrets entry = case entry.pending of
+  Just { event, signed, request: Nothing, sent: false } -> case parsed event of
+    Left t -> pure (Left t)
+    Right (json :: Json) -> announce secrets entry { event: json, signed }
+  _ -> pure (Right unit)
 
 -- | Whether the server answers this person about their group.
 answered :: Actor -> Aff (Either Trouble Unit)

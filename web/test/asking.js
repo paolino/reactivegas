@@ -40,6 +40,8 @@ async (first, allow, T, own, shots) => {
     const at = await field.boundingBox();
     check(at.y - (above.y + above.height) < 60, "an empty gap of " + Math.round(at.y - above.y - above.height));
     // on the page, not on the screen, which a press may scroll
+    // and a finger reaches the field
+    await field.click({ timeout: 2000 });
     const lock = b.button(T.identity.saveFile).or(b.button(T.identity.leaveCopy)).first();
     const place = () => lock.evaluate((e) => e.getBoundingClientRect().top + scrollY);
     const was = await place();

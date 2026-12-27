@@ -25,7 +25,7 @@ import Data.Argonaut.Core (Json, jsonEmptyObject, stringify, toObject)
 import Data.Argonaut.Decode (decodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>), (~>?), (:=?))
 import Data.Either (Either(..), hush)
-import Data.Maybe (Maybe(..), maybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..))
 import Effect (Effect)
@@ -40,7 +40,7 @@ import Reactivegas.Home as Home
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (Names)
 import Reactivegas.Rules (Trouble, ask, randomHex)
-import Reactivegas.Server (announce, history, signIn)
+import Reactivegas.Server (history, known, signIn)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 
 -- | What moves: the secrets, the identity in each group, the names, and by
@@ -54,8 +54,8 @@ type Kept =
   }
 
 -- | The identity a group is asked for with, and founded with: in no group yet,
--- | and the one a yes is for.
-type Founder = { server :: String, identity :: String, tag :: String }
+-- | and the one a yes is for. `moved` says that its key was replaced since.
+type Founder = { server :: String, identity :: String, tag :: String, moved :: Boolean }
 
 -- | Where the founder stands in a file or a copy: among what was seen of the
 -- | groups, under a name no group has. The command line, and a page from before,
@@ -87,10 +87,11 @@ kept home names = do
       -- what an earlier file said, of a group not read here yet
       _, _ -> map (Tuple group) <$> Memory.had group
   made <- Browser.load "founder" <#> \stored -> stored >>= (hush <<< parsed) :: Maybe Entry
+  moved <- Browser.load "founders-moved" <#> \stored -> fromMaybe [] (stored >>= (hush <<< parsed)) :: Array String
   let
     founder = made >>= \e ->
       if e.server /= server || Home.olderMade e || Array.any (\mine -> mine.identity == e.identity) home.entries then Nothing
-      else Just { server, identity: e.identity, tag: e.tag }
+      else Just { server, identity: e.identity, tag: e.tag, moved: Array.elem e.identity moved }
   pure
     { secrets: home.secrets
     , identities: map place home.entries
@@ -222,7 +223,7 @@ deleteCopy secrets entry =
 
 change :: Array String -> Entry -> CopyState -> Opener -> Maybe Kept -> Aff (Either Trouble Unit)
 change secrets entry before by what =
-  known >>>= \_ -> signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
+  known secrets entry >>>= \_ -> signIn secrets entry >>>= \actor -> history actor >>>= \events -> do
     now <- liftEffect Browser.nowExactly
     random <- liftEffect randomHex
     ask
@@ -239,11 +240,4 @@ change secrets entry before by what =
           ~>? jsonEmptyObject
       )
       >>>= \signed -> map (map (const unit)) (request (Browser.post "/copies" (stringify signed)))
-  where
-  -- Who is in no group is unknown to the server, or forgotten by it after a
-  -- while: its first event goes first, and with it the copy is taken
-  known = case entry.pending of
-    Just { event, signed, request: Nothing, sent: false } -> case parsed event of
-      Left t -> pure (Left t)
-      Right (json :: Json) -> announce secrets entry { event: json, signed }
-    _ -> pure (Right unit)
+
