@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.0.0-alpha.5](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.4...v2.0.0-alpha.5) (2026-12-27)
+
+
+### Features
+
+* the page knows the address of the manager's page ([17a7c0f](https://github.com/paolino/reactivegas/commit/17a7c0f8b3a5fdf0d0a217030ec0a06a455578bb))
+* **web:** make one's identity first, then start a group one question at a time ([4d8c909](https://github.com/paolino/reactivegas/commit/4d8c9091d642a06e845649ebb0aac5fa99ff5900)), closes [#211](https://github.com/paolino/reactivegas/issues/211)
+* **web:** your identity first, then your group, one question at a time ([8b92d8d](https://github.com/paolino/reactivegas/commit/8b92d8dab1308181a68dbe0bfa7e1956c9e69006))
+* whoever runs a server allows groups from the page ([9c9564f](https://github.com/paolino/reactivegas/commit/9c9564f6554e559889bd9f144d9d9f2753836f70))
+* whoever runs a server becomes its manager with a PIN, and allows groups from the page ([e3aa889](https://github.com/paolino/reactivegas/commit/e3aa889ad55b908d09a05def74cf83d796587b34))
+
+
+### Bug Fixes
+
+* a PIN left empty is no PIN ([86bc7a6](https://github.com/paolino/reactivegas/commit/86bc7a679ac3635af60df3da6ccb50d955686f4b))
+* the owner's page keeps the names people gave, and a lost answer is not a refusal ([3a636bf](https://github.com/paolino/reactivegas/commit/3a636bf45401d0d322113b4a26a160e05cc65033))
+* **web:** a creation that never arrived leaves the identity and its yes ([6f43518](https://github.com/paolino/reactivegas/commit/6f43518c603126d2261563b0f75786fd8d556ecc))
+* **web:** keep the identity a group is asked for with until the group is there ([746a203](https://github.com/paolino/reactivegas/commit/746a203a2c61cf214d6d9bf344c11f7ff3ca11bc))
+* **web:** let a finger reach the password fields ([d58f159](https://github.com/paolino/reactivegas/commit/d58f1592c8bce0b97bb20d998d9fd6a44a302b24)), closes [#211](https://github.com/paolino/reactivegas/issues/211)
+* **web:** lose no tap on the first question, and list a group once it is opened ([4fece9d](https://github.com/paolino/reactivegas/commit/4fece9d2cd637008d06af0aee58edba8b686fdc3))
+* what the owner says counts once, however the server's name is written ([e54d1c3](https://github.com/paolino/reactivegas/commit/e54d1c3b4cac9ddc2f15d10d13b715c4253cf69d))
+
 ## [2.0.0-alpha.4](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.3...v2.0.0-alpha.4) (2026-12-27)
 
 
