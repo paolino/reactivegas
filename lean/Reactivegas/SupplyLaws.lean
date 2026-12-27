@@ -129,40 +129,6 @@ theorem statements_stay {view : GroupView} {s s' : State} {signer : Key}
 theorem votes_keep_purchases (view : GroupView) (s : State) :
     (sweep view s).buys = s.buys := rfl
 
-/-- Whoever signs an order changes only their own. -/
-theorem order_is_ones_own {view : GroupView} {s s' : State} {signer : Key}
-    {c : CollId} {lines : List Line}
-    (h : step view s signer (.order c lines) = some s') (other : Key)
-    (hne : other ≠ signer) (theirs : List Line) (purchase : CollId) :
-    (∃ b ∈ s'.buys, b.purchase = purchase ∧ (other, theirs) ∈ b.orders)
-      ↔ ∃ b ∈ s.buys, b.purchase = purchase ∧ (other, theirs) ∈ b.orders := by
-  simp only [step] at h
-  split at h
-  · cases h
-  · split at h
-    · split at h
-      · cases h
-      · cases h
-        simp only [State.onBuy, List.mem_map]
-        constructor
-        · rintro ⟨_, ⟨b, hb, rfl⟩, hp, ho⟩
-          refine ⟨b, hb, ?_, ?_⟩
-          · split at hp <;> exact hp
-          · split at ho
-            · rcases List.mem_append.mp ho with ho | ho
-              · exact (List.mem_filter.mp ho).1
-              · split at ho
-                · cases ho
-                · simp at ho; exact absurd ho.1 hne
-            · exact ho
-        · rintro ⟨b, hb, hp, ho⟩
-          refine ⟨_, ⟨b, hb, rfl⟩, ?_, ?_⟩
-          · split <;> exact hp
-          · split
-            · exact List.mem_append_left _ (List.mem_filter.mpr ⟨ho, by simpa using hne⟩)
-            · exact ho
-    · cases h
-
 /-! ## Requests -/
 
 /-- A purchase that was paid takes the request it answered with it. -/

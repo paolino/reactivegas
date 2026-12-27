@@ -5,7 +5,8 @@ import Reactivegas.Types
 # Producers, offers, requests and orders
 
 What a group decides about whom it buys from, and what its members would like to
-buy. None of it moves money.
+buy. None of it moves money. An order does, so it is not one of these events: it
+is `Reactivegas.Buying.BuyingEvent.order`.
 
 * A **producer** is on the group's list or not. All the members decide it, admins
   or not: more than half of those who count. A member who has gone silent without
@@ -190,9 +191,6 @@ inductive Event where
   | join (name : Name) (wish : Wish)
   | leave (name : Name)
   | takeBack (name : Name)
-  /-- The signer's whole order from a purchase, in place of the one before; no
-  lines takes it away. -/
-  | order (purchase : CollId) (lines : List Line)
   /-- The buyer stops taking orders, or takes them again. -/
   | stopOrders (purchase : CollId)
   | takeOrders (purchase : CollId)
@@ -283,6 +281,14 @@ def State.onRequest (s : State) (name : Name) (f : Request → Request) : State 
 def State.onBuy (s : State) (purchase : CollId) (f : Buy → Buy) : State :=
   { s with buys := s.buys.map fun b => if b.purchase == purchase then f b else b }
 
+/-- What `key` has ordered of a purchase: nothing when they have no order. -/
+def Buy.ordered (b : Buy) (key : Key) : List Line := (b.orders.lookup key).getD []
+
+/-- `key`'s whole order, in place of the one before; no lines takes it away. -/
+def Buy.withOrder (b : Buy) (key : Key) (lines : List Line) : Buy :=
+  { b with orders := b.orders.filter (·.1 != key)
+      ++ if lines.isEmpty then [] else [(key, lines)] }
+
 def openPoll (signer : Key) : Poll := { proposer := signer, yes := [signer], no := [] }
 
 /-! ## The step -/
@@ -356,15 +362,6 @@ def step (view : GroupView) (s : State) (signer : Key) (event : Event) : Option 
       | some r =>
           if r.taken.isSome || r.asker != signer then none
           else some { s with requests := s.requests.filter (·.name != name) }
-      | none => none
-  | .order purchase lines =>
-      match s.buy? purchase with
-      | some b =>
-          if !b.taking || !linesFit s b.offer lines
-            || (lines.isEmpty && !b.orders.any (·.1 == signer)) then none
-          else some (s.onBuy purchase fun b =>
-            { b with orders := b.orders.filter (·.1 != signer)
-                ++ if lines.isEmpty then [] else [(signer, lines)] })
       | none => none
   | .stopOrders purchase =>
       match s.buy? purchase with
