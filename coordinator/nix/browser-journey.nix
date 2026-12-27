@@ -26,6 +26,7 @@
   told,
   decides,
   typing,
+  returning,
   quicker,
   arriving,
   late,
@@ -76,6 +77,7 @@ let
     const told = eval(fs.readFileSync("${told}", "utf8"));
     const decides = eval(fs.readFileSync("${decides}", "utf8"));
     const typing = eval(fs.readFileSync("${typing}", "utf8"));
+    const returning = eval(fs.readFileSync("${returning}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
     const arriving = eval(fs.readFileSync("${arriving}", "utf8"));
     const late = eval(fs.readFileSync("${late}", "utf8"));
@@ -283,6 +285,7 @@ let
             told: async () => told(await at(open), onRequest, allow, past, cli, later, people, words),
             decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
             typing: async () => typing(await at(open), people, words),
+            returning: async () => returning(await at(open), people, words),
             quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
             arriving: async () => arriving(await at(open), people, words),
             late: async () => late(await at(open), people, words),
@@ -311,7 +314,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "naming", "firststeps", "arriving", "late", "parts", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

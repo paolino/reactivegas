@@ -5,7 +5,6 @@ module Reactivegas.Page.Parts
   , bar
   , deciding
   , heading
-  , key
   , needsMe
   , undecided
   , waiting
@@ -71,15 +70,6 @@ deciding v me = if me == "" then 0 else count (\p -> p.mayApprove && not (Array.
 -- | only while no admin counts.
 absent :: View -> String -> Boolean
 absent v me = Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdmins)
-
--- | The name of a part that is the same in every language.
-key :: Part -> String
-key = case _ of
-  Purchases -> "purchases"
-  Producers -> "producers"
-  Money -> "money"
-  Group -> "group"
-  You -> "you"
 
 -- | The bar at the bottom: where one is, and where something waits.
 bar :: forall w i. Words -> Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i

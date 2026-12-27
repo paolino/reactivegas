@@ -15,7 +15,13 @@ module Reactivegas.Browser
   , remove
   , now
   , addressGroup
-  , setAddressGroup
+  , Screen
+  , Way(..)
+  , showing
+  , wanted
+  , reached
+  , onTravel
+  , leftAt
   , pageAddress
   , ownerLink
   , setAddressPart
@@ -71,7 +77,42 @@ foreign import now :: Effect Number
 
 -- | The group named in the page's address, or nothing in it.
 foreign import addressGroup :: Effect String
-foreign import setAddressGroup :: String -> Effect Unit
+
+-- | A screen of the page: of a group, which of its parts; of none, which
+-- | question about a new one, if any.
+type Screen = { group :: String, screen :: String }
+
+-- | How a screen came in view: gone to, gone back to from the one after it, or
+-- | not by a press.
+data Way = Onward | Backward | Here
+
+-- | Say which screen is in view: the browser goes back to it from the next.
+showing :: Way -> Screen -> Effect Unit
+showing = showingImpl <<< case _ of
+  Onward -> "onward"
+  Backward -> "backward"
+  Here -> "here"
+
+foreign import showingImpl :: String -> Screen -> Effect Unit
+
+-- | The screen the browser went back or forward to, if it is not in view yet.
+wanted :: Effect (Maybe Screen)
+wanted = wantedImpl Nothing Just
+
+foreign import wantedImpl :: (forall a. Maybe a) -> (forall a. a -> Maybe a) -> Effect (Maybe Screen)
+
+-- | What is in view after that, and whether it is another than before.
+foreign import reached :: Screen -> Boolean -> Effect Unit
+
+-- | Told when the browser goes back or forward to a screen.
+foreign import onTravel :: Effect Unit -> Effect Unit
+
+-- | The screen the page was left at, when the browser comes back to it from
+-- | another page.
+leftAt :: Effect (Maybe Screen)
+leftAt = leftAtImpl Nothing Just
+
+foreign import leftAtImpl :: (forall a. Maybe a) -> (forall a. a -> Maybe a) -> Effect (Maybe Screen)
 foreign import pageAddress :: Effect String
 
 -- | Whether the address is that of the owner's page, and who asks for a group.

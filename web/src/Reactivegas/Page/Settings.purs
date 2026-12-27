@@ -3,7 +3,8 @@
 -- | advance; what is chosen in a change is what is in force until somebody
 -- | presses something else.
 module Reactivegas.Page.Settings
-  ( askElectionTime
+  ( answering
+  , askElectionTime
   , asksTime
   , begin
   , begun
@@ -16,6 +17,7 @@ module Reactivegas.Page.Settings
   , startOffer
   , startSettings
   , startStep
+  , step
   , wizard
   ) where
 
@@ -43,7 +45,7 @@ import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Settings, View)
 import Reactivegas.Page.Html (Html, button, card, cls, folded, note, row, slot, strong, strongKeyed)
-import Reactivegas.Page.State (Action(..), Periods, State, complain, keepWritten)
+import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup)
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
 import Reactivegas.Tell as Tell
@@ -370,6 +372,12 @@ step st = fromMaybe "" (Object.lookup stepKey st.inputs)
 
 begun :: State -> Boolean
 begun st = Array.elem (step st) steps
+
+-- | Whether the questions about a new group are being answered, or some are.
+answering :: State -> Boolean
+answering st = begun st || Array.any (_ /= "") (Object.values (Object.filterKeys question st.inputs))
+  where
+  question key = ofNewGroup key && not (inRequest key) && key /= stepKey
 
 -- | The name the group is about to have: what is written for it here, or else
 -- | what was written in the request for it.

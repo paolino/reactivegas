@@ -201,6 +201,10 @@ La pagina di un gruppo ha cinque parti. La barra in basso porta dall'una all'alt
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
 | **Tu** | **Come ti chiami**, **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), **La copia del gruppo**, e la lingua |
 
+Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
+parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
+gruppo.
+
 Quello che aspetta te viene per primo nella sua parte, sotto **Tocca a te**, e la
 barra mostra su ogni parte quante cose aspettano lì:
 

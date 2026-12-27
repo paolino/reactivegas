@@ -74,8 +74,70 @@ export const now = () => Math.floor(Date.now() / 1000);
 export const addressGroup = () =>
   new URLSearchParams(location.hash.slice(1)).get("group") ?? "";
 
-export const setAddressGroup = (group) => () => {
-  history.replaceState(null, "", group === "" ? location.pathname : "#group=" + group);
+// Each screen one goes to is an entry of the browser's history, so that its
+// back button, and the phone's, goes to the screen before. An entry says which
+// screen it is of, the one before it, and a number that grows along the history.
+const ofScreen = () => (typeof history.state?.screen === "string" ? history.state : null);
+const addressOf = (group) => (group === "" ? location.pathname : "#group=" + group);
+const same = (one, other) => one.group === other.group && one.screen === other.screen;
+// the entry in view, and whether the page itself is going back to another
+let entry, returning = false;
+// the browser went to another entry, whose screen is not in view yet
+const elsewhere = () => entry !== undefined && ofScreen() !== null && history.state.n !== entry;
+
+// This screen is in view: `Onward` it is a new one, `Backward` it is the one
+// before if that was it, `Here` it is the one that was there, said better.
+export const showingImpl = (way) => ({ group, screen }) => () => {
+  if (returning || elsewhere()) return;
+  const at = ofScreen(), to = { group, screen };
+  if (at !== null && same(at, to)) {
+    entry = at.n;
+    return;
+  }
+  // a page just opened, or a link followed in it, has its entry already
+  const anew = at !== null && entry !== undefined && way !== "here";
+  if (anew && way === "backward" && at.before && same(at.before, to)) {
+    returning = true;
+    history.back();
+    return;
+  }
+  const n = at !== null && !anew ? at.n : Math.max(Date.now(), (entry ?? 0) + 1);
+  const before = anew ? { group: at.group, screen: at.screen } : (at?.before ?? null);
+  history[anew ? "pushState" : "replaceState"]({ ...to, n, before }, "", addressOf(group));
+  entry = n;
+};
+
+// The screen the browser went to, until it is in view.
+export const wantedImpl = (nothing) => (just) => () => {
+  if (returning || !elsewhere()) return nothing;
+  const { group, screen } = ofScreen();
+  return just({ group, screen });
+};
+
+// It is in view, or this one in its place, when it is no more. One that is no
+// other than the screen left is passed over: a press that changes nothing would
+// seem not to work.
+export const reached = ({ group, screen }) => (changed) => () => {
+  const { n, before } = ofScreen(), way = Math.sign(n - entry);
+  history.replaceState({ group, screen, n, before }, "", addressOf(group));
+  entry = n;
+  if (!changed) history.go(way);
+};
+
+export const onTravel = (act) => () =>
+  addEventListener("popstate", () => {
+    if (returning && ofScreen() !== null) {
+      returning = false;
+      entry = history.state.n;
+    } else if (elsewhere()) act();
+  });
+
+// The screen this page was left at, when the browser comes back to it from
+// another page. Opened anew or read again, it begins from its beginning.
+export const leftAtImpl = (nothing) => (just) => () => {
+  const at = ofScreen();
+  if (at === null || performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return nothing;
+  return just({ group: at.group, screen: at.screen });
 };
 
 export const pageAddress = () => location.href;
@@ -278,4 +340,5 @@ export const whileSeen = (look) => () => {
 
 export const toTop = () => scrollTo(0, 0);
 
-export const onAddress = (act) => () => addEventListener("hashchange", () => act());
+// Not when it is the browser that goes back to a screen: that is no link.
+export const onAddress = (act) => () => addEventListener("hashchange", () => { if (ofScreen() === null) act(); });

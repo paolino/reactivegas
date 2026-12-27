@@ -9,6 +9,7 @@ module Reactivegas.Page.State
   , Overdrawn
   , Periods
   , State
+  , canStart
   , chooseGroup
   , chooseLanguage
   , busily
@@ -43,6 +44,7 @@ module Reactivegas.Page.State
   , keepWritten
   , ofNewGroup
   , setAside
+  , showing
   , signers
   , waitingFor
   , toFoundWith
@@ -100,6 +102,7 @@ import Reactivegas.Memory as Memory
 import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, learned, readAmount, cameAs)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Part as Part
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
@@ -257,6 +260,8 @@ data Action
   | PassRequest Invitation.Request
   -- | The address has another link, in a page that was open already
   | Linked
+  -- | The browser went back or forward to another screen
+  | Travelled
   | LookAgain
   | OwnerDoes OwnerAct
   | OpenGroup String
@@ -355,6 +360,7 @@ prepare = do
   _ <- H.subscribe emitter
   liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
   liftEffect (Browser.onAddress (HS.notify listener Linked))
+  liftEffect (Browser.onTravel (HS.notify listener Travelled))
   server <- liftEffect Browser.origin
   -- Whoever reads what is kept here writes it again: the names come first
   names <- stored "names"
@@ -368,9 +374,13 @@ start = do
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
-  let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
-  for_ group (liftEffect <<< Browser.setAddressGroup)
-  H.modify_ _ { group = group, knownAdmin = fromMaybe [] knownAdmin }
+  left <- liftEffect Browser.leftAt
+  let
+    group = if isJust (Invitation.read ("#group=" <> named)) then Just named
+      -- the list of the groups was left, and is what one comes back to
+      else if isJust left then Nothing
+      else kept
+  H.modify_ \s -> s { group = group, part = fromMaybe s.part (Part.called <<< _.screen =<< left), knownAdmin = fromMaybe [] knownAdmin }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
   -- what was written in a request for a group, and not yet answered
   letter <- stored "letter"
@@ -381,6 +391,7 @@ start = do
   trying <- liftEffect Home.founders
   when (Array.any (\f -> Array.any (\e -> e.identity == f.identity) home.entries) (Array.take 1 trying)) $
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
+  showing Browser.Here
   busily do
     meanwhile
     synced
@@ -638,11 +649,27 @@ takeFirst server group found = do
       Home.keep best { pending = map (_ { sent = true }) best.pending }
     Home.prefer best { pending = map (_ { sent = true }) best.pending }
 
+-- | Whether a group can be started here now, by this person.
+canStart :: State -> Boolean
+canStart st = case st.founding of
+  Just { contact: Just _, allowed: false } -> false
+  Just _ -> true
+  Nothing -> false
+
+-- | Say to the browser which screen is in view, so that its back button finds
+-- | it again. The page of who runs the server is one screen, at its address.
+showing :: forall o m. MonadAff m => Browser.Way -> Handler o m
+showing way = H.get >>= \st -> when (isNothing st.owner) $ liftEffect $ Browser.showing way case st.group of
+  Just group -> { group, screen: Part.key st.part }
+  Nothing -> { group: "", screen: if canStart st then fromMaybe "" (Object.lookup "start step" st.inputs) else "" }
+
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
-  liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
+  liftEffect (Browser.save "group" id)
   -- whom to be recognised by was chosen for the group left
   H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  -- its address is that of the page from now, also if it is slow to come
+  showing Browser.Onward
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)

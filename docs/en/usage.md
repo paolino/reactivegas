@@ -193,6 +193,10 @@ The page of a group has five parts. The bar at the bottom goes from one to anoth
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
 | **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), **The copy of the group**, and the language |
 
+The back button of your phone, or of the browser, goes to the screen before: the
+part you were in, the group you came from, or the question before when you start a
+group.
+
 What waits for you comes first in its part, under **Needs you**, and the bar shows
 on each part how many things wait there:
 
