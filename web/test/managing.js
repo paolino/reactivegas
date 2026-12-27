@@ -113,6 +113,8 @@ async (page, strange, visitor, server, pin, T) => {
   }
   await press(visitor, T.entrance.create);
   await visitor.getByRole("button", { name: T.parts.group, exact: true }).waitFor();
+  // the group is still told its name, which the page keeps too
+  await visitor.locator(".busy").waitFor({ state: "detached" });
   // The names a person gave are theirs: the link of another's email, opened by
   // mistake, leaves them as they are
   const names = () => visitor.evaluate(() => JSON.parse(localStorage.getItem("names")));

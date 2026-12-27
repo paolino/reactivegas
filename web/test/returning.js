@@ -3,7 +3,7 @@
 // with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, person, create, choose, follow, close } =
+  const { card, idle, press, person, visitor, create, choose, follow, close } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const short = { timeout: 4000 };
   const step = async (what, run) => {
@@ -81,12 +81,15 @@ async (page, people, T) => {
   await step("back twice without waiting", async () => {
     await go(T.parts.group);
     await go(T.parts.you);
-    await p.evaluate(() => { history.back(); history.back(); });
+    await back();
+    await back();
     await inPart(T.parts.producers);
   });
   await step("what the group's page is read again for is no screen", async () => {
     await go(T.parts.money);
-    await p.reload();
+    // as a person does it: Playwright's own is a new visit in Firefox
+    await Promise.all([p.waitForEvent("load"), p.evaluate(() => location.reload())]);
+    await bar.waitFor(short);
     await idle(anna);
     await back();
     await inPart(T.parts.producers);
@@ -113,6 +116,18 @@ async (page, people, T) => {
     await back();
     await p.getByRole("heading", { level: 1, name: "Cascina", exact: true }).waitFor(short);
     await inPart(T.parts.you);
+  });
+  await step("an invitation pasted on the first page, and back to it", async () => {
+    const bruno = await visitor("bruno");
+    const line = bruno.p.locator("summary", { hasText: T.join.invited });
+    await line.click();
+    await bruno.p.locator("input[name=invitation-link]").fill(first);
+    await bruno.p.getByRole("button", { name: T.join.openLink, exact: true }).click();
+    await card(bruno, T.invite.invited).waitFor(short);
+    await bruno.p.evaluate(() => history.back());
+    await line.waitFor(short);
+    await bruno.p.evaluate(() => history.forward());
+    await card(bruno, T.invite.invited).waitFor(short);
   });
 
   await close();

@@ -80,8 +80,9 @@ export const addressGroup = () =>
 const ofScreen = () => (typeof history.state?.screen === "string" ? history.state : null);
 const addressOf = (group) => (group === "" ? location.pathname : "#group=" + group);
 const same = (one, other) => one.group === other.group && one.screen === other.screen;
-// the entry in view, and whether the page itself is going back to another
-let entry, returning = false;
+// the entry in view, whether the page itself is going back to another, and
+// whether a link was followed in the page and is being opened
+let entry, returning = false, linked = false;
 // the browser went to another entry, whose screen is not in view yet
 const elsewhere = () => entry !== undefined && ofScreen() !== null && history.state.n !== entry;
 
@@ -90,6 +91,9 @@ const elsewhere = () => entry !== undefined && ofScreen() !== null && history.st
 export const showingImpl = (way) => ({ group, screen }) => () => {
   if (returning || elsewhere()) return;
   const at = ofScreen(), to = { group, screen };
+  // the address is that of a link still to be read
+  if (at === null && entry !== undefined && !linked) return;
+  linked = false;
   if (at !== null && same(at, to)) {
     entry = at.n;
     return;
@@ -341,4 +345,8 @@ export const whileSeen = (look) => () => {
 export const toTop = () => scrollTo(0, 0);
 
 // Not when it is the browser that goes back to a screen: that is no link.
-export const onAddress = (act) => () => addEventListener("hashchange", () => { if (ofScreen() === null) act(); });
+export const onAddress = (act) => () => addEventListener("hashchange", () => {
+  if (ofScreen() !== null) return;
+  linked = true;
+  act();
+});
