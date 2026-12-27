@@ -431,6 +431,7 @@ en =
       }
   , group:
       { title: "This group"
+      , opening: "Opening the group. The first time takes longest."
       , share: "Share this page's address with the members, and with who asks to join."
       , copyIdentifier: "Copy the identifier"
       , readAgain: "Read again"

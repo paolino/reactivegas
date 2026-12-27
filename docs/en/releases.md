@@ -2,12 +2,84 @@
 
 A release is one archive holding the whole program: server, command line and web
 page, with the libraries they need. It is for whoever runs a group without
-building anything: see [Installation](installation.md). The releases are alpha
-versions, as their names say, with no promise of support or of compatibility with
+building anything: see [Installation](installation.md). The releases from
+`2.0.0-alpha` on are alpha versions, as their names say, with no promise of support or of compatibility with
 later ones. To check that the archive you downloaded is the
 one you asked for, see
-[Fetching the release as a stranger](#fetching-the-release-as-a-stranger). The
-rest of this page is for whoever makes the releases.
+[Fetching the release as a stranger](#fetching-the-release-as-a-stranger). From
+[The version authority](#the-version-authority) on, this page is for whoever makes
+the releases.
+
+## The published asset
+
+Exactly one asset per release, `reactivegas-<tag>-linux-x86_64.tar.gz`, holding
+one folder, `reactivegas`, with `bin/reactivegas` (the entrypoint), its libraries,
+the web page, and `PROVISIONAL.md`, which declares the tag and the commit the
+archive was built for. `scripts/release/package-release-artifact`
+builds it, and the same command runs locally, on pull requests, and in the
+release workflow:
+
+```console
+$ scripts/release/package-release-artifact my-try /tmp/release
+```
+
+The output folder must hold nothing else: the last check below wants the one
+archive and no other file.
+
+It refuses a checkout with uncommitted changes, and a version tag that is not the
+commit checked out. It runs `bin/reactivegas --version`
+on the staged tree with an empty environment and requires it to name the commit
+being packaged, then extracts the archive it just wrote, checks that its files are
+**byte-identical** to the ones it ran, and runs the extracted program again. Finally it submits
+its own output directory to `scripts/release/validate-release-artifact` — the
+same command a stranger runs on a download — so the producer cannot ship bytes
+the consumer would reject. If that identity check fails the packager deletes the
+archive it built: a run that cannot prove which release it made leaves nothing
+uploadable behind.
+
+On pull requests and before every upload, `scripts/release/try-release-artifact`
+tries that archive: from election to refund by command line in a bare container
+without Nix or network, then in the browser journeys, half of them on a pull
+request and all of them before an upload. The release job also runs every check of
+`coordinator/flake.nix` at the released commit.
+
+## Fetching the release as a stranger
+
+The acceptance boundary is a download from GitHub into a clean directory outside
+any checkout. A workflow artifact or a local Nix store path does not count.
+
+```console
+$ TAG=v2.0.0-alpha
+$ ASSET="reactivegas-$TAG-linux-x86_64.tar.gz"
+$ mkdir /tmp/reactivegas-stranger && cd /tmp/reactivegas-stranger
+$ gh release download "$TAG" --repo paolino/reactivegas --pattern "$ASSET"
+$ CHECKOUT=/path/to/reactivegas   # any checkout of the tag; the script is standalone bash
+$ "$CHECKOUT"/scripts/release/validate-release-artifact "$TAG" .
+$ mkdir extracted && tar -xzf "$ASSET" -C extracted
+$ ./extracted/reactivegas/bin/reactivegas --version
+$ "$CHECKOUT"/scripts/release/stranger-journey ./extracted/reactivegas/bin/reactivegas ./people
+```
+
+Run the validator **before** extracting: it enumerates the whole directory and
+requires it to hold exactly the one expected asset, which stops being true once
+`extracted/` exists.
+
+**Never select the asset with a wildcard.** A pattern like
+`reactivegas-*-linux-x86_64.tar.gz` matches another release's asset just
+as well, and a genuine archive for the wrong tag downloads, extracts and smokes
+perfectly — so the check passes while proving nothing about the tag you asked
+for.
+
+**And never reconcile the declared tag with a substring test.** Grepping
+`PROVISIONAL.md` for the requested tag looks like an identity check and is not
+one: requested `v2.0.0-alpha` is a prefix of declared `v2.0.0-alpha.1`, so a
+genuine archive built for a neighbouring tag passes it. That exact bug shipped
+here once. `validate-release-artifact` is the identity decision instead:
+requested tag, filename tag, and exactly one complete declaration record in
+`PROVISIONAL.md`, compared for **full equality**, with a missing, duplicated,
+extra, or prefix/suffix-colliding record all rejected. It also fails on any
+unrelated extra file in the directory, because "a matching asset is present" is
+a weaker claim than "this asset is all there is".
 
 ## The version authority
 
@@ -23,11 +95,12 @@ Everything else is derived from it:
 Versions follow each other as `2.0.0-alpha`, `2.0.0-alpha.1`, `2.0.0-alpha.2`. A
 Cabal version cannot carry the label, so it is `x.y.z.0`, and the packaging writes
 the full version of the manifest into the program: `reactivegas --version` says
-`2.0.0-alpha`. Both are strict: `01.2.3` is not a version. The two releases before
+`2.0.0-alpha` for that release. Both are strict: `01.2.3` is not a version. The two releases before
 `2.0.0-alpha` were numbered by the year of the program this one replaces. CI runs
-`scripts/release/check-release-version` on every push and pull request and
-**fails** when the two disagree, printing both observed versions on success so a
-green run still shows what it compared. For `2.0.0-alpha`:
+`scripts/release/check-release-version` on every push to `master` and every pull
+request into it, for both Cabal files, and **fails** when the two disagree,
+printing both observed versions on success so a green run still shows what it
+compared. At the tag `v2.0.0-alpha`:
 
 ```console
 $ scripts/release/check-release-version .release-please-manifest.json reactivegas.cabal
@@ -102,75 +175,6 @@ without its archive. Do not show the draft by hand before the archive is on it.
 - A failure in the program itself: the tag stays where it is. Delete the draft
   with `gh release delete "$TAG"`, repair on `master`, and publish the next
   version the same way.
-
-## The published asset
-
-Exactly one asset per release, `reactivegas-<tag>-linux-x86_64.tar.gz`, holding
-one folder, `reactivegas`, with `bin/reactivegas` (the entrypoint), its libraries,
-the web page, and `PROVISIONAL.md`, which declares the tag and the commit the
-archive was built for. `scripts/release/package-release-artifact`
-builds it, and the same command runs locally, on pull requests, and in the
-release workflow:
-
-```console
-$ scripts/release/package-release-artifact my-try /tmp/release
-```
-
-The folder must hold no other archive: the last check below wants exactly one.
-
-It refuses a checkout with uncommitted changes, and a version tag that is not the
-commit checked out. It runs `bin/reactivegas --version`
-on the staged tree with an empty environment and requires it to name the commit
-being packaged, then extracts the archive it just wrote, checks that its files are
-**byte-identical** to the ones it ran, and runs the extracted program again. Finally it submits
-its own output directory to `scripts/release/validate-release-artifact` — the
-same command a stranger runs on a download — so the producer cannot ship bytes
-the consumer would reject. If that identity check fails the packager deletes the
-archive it built: a run that cannot prove which release it made leaves nothing
-uploadable behind.
-
-On pull requests and before every upload, `scripts/release/try-release-artifact`
-takes that archive from election to refund: by command line in a bare container
-without Nix or network, and by three people in three browsers. The release job also
-runs every check of `coordinator/flake.nix` at the released commit.
-
-## Fetching the release as a stranger
-
-The acceptance boundary is a download from GitHub into a clean directory outside
-any checkout. A workflow artifact or a local Nix store path does not count.
-
-```console
-$ TAG=v2.0.0-alpha
-$ ASSET="reactivegas-$TAG-linux-x86_64.tar.gz"
-$ mkdir /tmp/reactivegas-stranger && cd /tmp/reactivegas-stranger
-$ gh release download "$TAG" --repo paolino/reactivegas --pattern "$ASSET"
-$ CHECKOUT=/path/to/reactivegas   # any checkout of the tag; the script is standalone bash
-$ "$CHECKOUT"/scripts/release/validate-release-artifact "$TAG" .
-$ mkdir extracted && tar -xzf "$ASSET" -C extracted
-$ ./extracted/reactivegas/bin/reactivegas --version
-$ "$CHECKOUT"/scripts/release/stranger-journey ./extracted/reactivegas/bin/reactivegas ./people
-```
-
-Run the validator **before** extracting: it enumerates the whole directory and
-requires it to hold exactly the one expected asset, which stops being true once
-`extracted/` exists.
-
-**Never select the asset with a wildcard.** A pattern like
-`reactivegas-*-linux-x86_64.tar.gz` matches another release's asset just
-as well, and a genuine archive for the wrong tag downloads, extracts and smokes
-perfectly — so the check passes while proving nothing about the tag you asked
-for.
-
-**And never reconcile the declared tag with a substring test.** Grepping
-`PROVISIONAL.md` for the requested tag looks like an identity check and is not
-one: requested `v2.0.0-alpha` is a prefix of declared `v2.0.0-alpha.1`, so a
-genuine archive built for a neighbouring tag passes it. That exact bug shipped
-here once. `validate-release-artifact` is the identity decision instead:
-requested tag, filename tag, and exactly one complete declaration record in
-`PROVISIONAL.md`, compared for **full equality**, with a missing, duplicated,
-extra, or prefix/suffix-colliding record all rejected. It also fails on any
-unrelated extra file in the directory, because "a matching asset is present" is
-a weaker claim than "this asset is all there is".
 
 ## Safety properties
 

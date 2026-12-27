@@ -431,6 +431,7 @@ it =
       }
   , group:
       { title: "Questo gruppo"
+      , opening: "Si sta aprendo il gruppo. La prima volta ci vuole più tempo."
       , share: "Condividi con i membri l'indirizzo di questa pagina, e con chi chiede di entrare."
       , copyIdentifier: "Copia l'identificativo"
       , readAgain: "Rileggi"

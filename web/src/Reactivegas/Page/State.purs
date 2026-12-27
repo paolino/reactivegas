@@ -14,6 +14,7 @@ module Reactivegas.Page.State
   , complain
   , copy
   , failed
+  , forgetSent
   , fresh
   , goTo
   , heard
@@ -155,6 +156,8 @@ type State =
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
+  -- The group being read for the first time, when that is taking long
+  , opening :: Maybe String
   -- The email could not be copied: it is shown, to be selected
   , uncopied :: Boolean
   , inputs :: Object String
@@ -529,6 +532,16 @@ lookForStandings = do
   liftEffect $ for_ (Array.nub (map (\(Tuple e _) -> e.group) found)) \group -> takeFirst server group (ofGroup group)
   _ <- reload
   H.modify_ _ { standings = Object.fromFoldable (map shown found) }
+  for_ (Array.nub (map (\(Tuple e _) -> e.group) (Array.filter (\(Tuple _ standing) -> standing == Member) found))) forgetSent
+
+-- | For who is in, the request is history: out again, they have sent nothing.
+forgetSent :: forall o m. MonadAff m => String -> Handler o m
+forgetSent group = do
+  kept :: Maybe Joining <- stored ("joining:" <> group)
+  for_ kept \joining -> when (isJust joining.passed || isJust joining.copied) do
+    let after = joining { passed = Nothing, copied = Nothing }
+    keep ("joining:" <> group) (encodeJson after)
+    H.modify_ \s -> if s.group == Just group then s { joining = Just after } else s
 
 -- | Of several identities kept for a group, take the one the server says most
 -- | of. With no member among them, what kept it from telling.
@@ -651,10 +664,25 @@ showCopy entry = do
 -- | A server that is gone can take a minute to be given up. Whoever opens the
 -- | page then sees the copy before that.
 meanwhile :: forall o m. MonadAff m => Handler o m
-meanwhile = void $ H.fork do
-  liftAff (delay (Milliseconds 8000.0))
-  st <- H.get
-  when (st.busy && isNothing st.loaded) (inView >>= traverse_ (void <<< showCopy))
+meanwhile = do
+  patient
+  void $ H.fork do
+    liftAff (delay (Milliseconds 8000.0))
+    st <- H.get
+    when (st.busy && isNothing st.loaded) (inView >>= traverse_ (void <<< showCopy))
+
+-- | Reading a group this browser never read can take long: then that is said.
+patient :: forall o m. MonadAff m => Handler o m
+patient = do
+  H.modify_ _ { opening = Nothing }
+  void $ H.fork do
+    liftAff (delay (Milliseconds 3000.0))
+    st <- H.get
+    when (st.busy && isNothing st.loaded)
+      ( inView >>= traverse_ \entry -> do
+          kept <- liftAff (Kept.kept entry.group)
+          when (isNothing kept) (H.modify_ _ { opening = Just entry.group })
+      )
 
 -- | Look for news of the group in view without a word. Nothing is touched
 -- | while a button works, if what is shown changed meanwhile, or under the

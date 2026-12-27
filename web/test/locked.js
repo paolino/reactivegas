@@ -6,7 +6,7 @@
 async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const problems = [];
-  const { card, again, idle, press, said, person, create, join, close, somebody } = people(page.context().browser(), url, T, problems);
+  const { card, again, idle, press, said: answered, person, create, ask, add, join, close, somebody } = people(page.context().browser(), url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -41,11 +41,11 @@ async (page, people, T) => {
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("5");
   await press(anna, T.cash.title, T.cash.deposit);
-  await said(anna, somebody((name) => T.done.deposited(T.amount(500))(name)));
+  await answered(anna, somebody((name) => T.done.deposited(T.amount(500))(name)));
   await again(bruno);
   await bruno.p.locator("input[name=pledge-strawberries]").fill("1");
   await press(bruno, "strawberries", T.purchase.pledge);
-  await said(bruno, T.done.pledged(T.amount(100)));
+  await answered(bruno, T.done.pledged(T.amount(100)));
   await again(carla);
   check(!(await alone(carla)), "a newcomer is still told the accounts come from one person");
 
@@ -115,6 +115,61 @@ async (page, people, T) => {
     // what the browser says of the requests cut off here is no fault of the page
     problems.push(...problems.splice(before).filter((said) => !said.includes("Failed to load resource")));
   }
+
+  // a first long opening says in plain sight that the group is being opened;
+  // with a copy kept it is not the first time. The rules are made slow here
+  const slow = () => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (question, ...more) {
+      const asked = typeof question === "string" ? JSON.parse(question) : question;
+      if (asked.ask === "see") setTimeout(() => post.call(this, question, ...more), 5000);
+      else post.call(this, question, ...more);
+    };
+  };
+  const opening = (w) => w.p.getByRole("status").getByText(T.group.opening);
+  const said = async (w, who) => {
+    await opening(w).waitFor({ timeout: 4500 }).catch(() => {
+      throw new Error("locked: " + who + " is not told that the group is being opened");
+    });
+  };
+
+  // somebody just added, who reads it for the first time
+  const dora = await person("dora");
+  await add(anna, await ask(dora, anna.p.url()), T.adding.noIntroduction);
+  await dora.p.evaluate(slow);
+  await card(dora, T.invite.waiting).getByRole("button", { name: T.group.readAgain }).click();
+  await said(dora, "who was just added");
+  await card(dora, "strawberries").waitFor({ timeout: 20000 });
+  check((await opening(dora).count()) === 0, "a group that is shown is still said to be opening");
+
+  // and somebody whose browser lost its copy
+  await anna.p.addInitScript(slow);
+  await anna.p.evaluate(async (group) => {
+    const db = await new Promise((done, fail) => {
+      const opening = indexedDB.open("reactivegas", 1);
+      opening.onsuccess = () => done(opening.result);
+      opening.onerror = () => fail(opening.error);
+    });
+    await new Promise((done, fail) => {
+      const all = db.transaction("groups", "readwrite");
+      all.objectStore("groups").delete(group);
+      all.oncomplete = done;
+      all.onerror = () => fail(all.error);
+    });
+    db.close();
+  }, anna.id);
+  const read = card(anna, "strawberries");
+  await anna.p.reload();
+  await anna.p.waitForTimeout(1500);
+  check((await opening(anna).count()) === 0, "a long opening is announced before it is long");
+  await said(anna, "who has no copy");
+  await read.waitFor({ timeout: 20000 });
+  check((await opening(anna).count()) === 0, "a group that is shown is still said to be opening");
+  await idle(anna);
+  await anna.p.reload();
+  await anna.p.waitForTimeout(4000);
+  check((await opening(anna).count()) === 0, "a group read before is said to open for the first time");
+  await read.waitFor({ timeout: 20000 });
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

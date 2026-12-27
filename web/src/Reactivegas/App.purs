@@ -101,6 +101,7 @@ blank =
   , founding: Nothing
   , copied: Nothing
   , busy: false
+  , opening: Nothing
   , uncopied: false
   , inputs: Object.empty
   , chosen: Nothing
@@ -630,6 +631,10 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   , HH.div [ cls "answers" ]
       ( maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text (t w) ] ]) st.trouble
           <> maybe [] (\t -> if t w == "" then [] else [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text (t w) ] ]) st.said
+          <>
+            if st.busy && isNothing st.loaded && isJust st.opening && st.opening == st.group then
+              [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text w.group.opening ] ]
+            else []
       )
   ]
     <>
@@ -1033,12 +1038,12 @@ groupPage kept reader l =
       needing (if waits You && not askedByName then [ Tuple "called" (boxed true calledCard) ] else [])
         <> (if waits You || me == "" then [] else [ Tuple "called" (boxed false calledCard) ])
         <>
-      [ Tuple "identity" (yourIdentity st)
-      , Tuple "groups" (groupsCard st)
-      , Tuple "copy" copyCard
-      , Tuple "leave" leaveCard
-      , Tuple "language" (card w.language [ language st ])
-      ]
+          [ Tuple "identity" (yourIdentity st)
+          , Tuple "groups" (groupsCard st)
+          , Tuple "copy" copyCard
+          , Tuple "leave" leaveCard
+          , Tuple "language" (card w.language [ language st ])
+          ]
   -- somebody who can be added now, from the link they sent
   asks = admin && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
   -- always in a box, so that a card which starts or stops waiting is the same
