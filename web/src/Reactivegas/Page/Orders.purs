@@ -27,7 +27,7 @@ import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
-import Reactivegas.Model (Buy, Offering, Purchase, at, buyOf, called, costOf, covered, offerOf, ordered, pledgedByOrder, seenBy, uneven)
+import Reactivegas.Model (Buy, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, seenBy, uneven)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them, keyed, strongKeyed)
 import Reactivegas.Page.Offers (chosen, picker)
 import Reactivegas.Page.Requests (wishesOf)
@@ -131,7 +131,7 @@ orderPledging c p b offer =
           Nothing -> [ row [ sending w.supply.order ] ]
           Just cents
             | cents > before && v.money.stalled -> [ note w.missing.fundNegative ]
-            | cents > has -> [ note (w.supply.cannotOrder (w.amount has) (w.amount cents)) ]
+            | cents > has -> [ note ((if isAdmin v me then w.supply.cannotOrderAdmin else w.supply.cannotOrder) (w.amount has) (w.amount cents)) ]
             | cents == 0.0 -> [ row [ sending w.supply.order ] ]
             | otherwise -> [ row [ sending ((if Array.null standing then w.supply.orderAndPledge else w.supply.orderAndChange) (w.amount cents)) ] ]
   -- how the order that is there stands with whoever takes care of it
@@ -232,8 +232,7 @@ apart { words: w, name, reader } x
 -- | or that it is not what the order comes to.
 beforeAccepting :: forall m. Card -> Purchase -> String -> Number -> Array (Html m)
 beforeAccepting c p member pledged = case buyOf c.view p.purchase of
-  Just b | pledgedByOrder b, Just offer <- b.offer >>= offerOf c.view ->
-    map (\l -> HH.p [ cls "note took" ] [ HH.text (portion c.words offer.goods l) ]) (ordered b member)
+  Just b | pledgedByOrder b, Just offer <- b.offer >>= offerOf c.view -> if c.me /= p.referente then [] else map (\l -> HH.p [ cls "note took" ] [ HH.text (portion c.words offer.goods l) ]) (ordered b member)
   Just b | isJust b.offer, costOf b member /= pledged -> [ note (apart c { member, cost: costOf b member, pledged }) ]
   _ -> []
 

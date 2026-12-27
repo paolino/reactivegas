@@ -143,6 +143,7 @@ type Words =
   -- where ordering is pledging
   , orderPledges :: String
   , cannotOrder :: String -> String -> String
+  , cannotOrderAdmin :: String -> String -> String
   , waitsFor :: String -> String
   , waitsForYou :: String
   , acceptedBy :: String -> String
@@ -369,7 +370,8 @@ en =
   , orderAndChange: \amount -> "Change the order and pledge " <> amount
   , orderOnly: "Order without pledging"
   , orderPledges: "Ordering pledges the money at once: nobody can order more than their account holds."
-  , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> ". Order less, or first have an admin other than yourself record more of your cash."
+  , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> ". Order less, or first give an admin more cash for your account."
+  , cannotOrderAdmin: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> ". Order less, or first give more cash to another admin, who records it on your account."
   , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
   , waitsForYou: "Your order waits for you to accept it, above."
   , acceptedBy: \buyer -> buyer <> " accepted your order. If you change it, it has to be accepted again."
@@ -594,7 +596,8 @@ it =
   , orderAndChange: \amount -> "Cambia l'ordine e impegna " <> amount
   , orderOnly: "Ordina senza impegnare"
   , orderPledges: "Chi ordina impegna subito i soldi: nessuno può ordinare più di quello che ha sul conto."
-  , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> ". Ordina di meno, o fai prima registrare altri contanti da un responsabile che non sia tu."
+  , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> ". Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto."
+  , cannotOrderAdmin: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> ". Ordina di meno, o dai prima altri contanti a un altro responsabile, che li registra sul tuo conto."
   , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."
   , waitsForYou: "Il tuo ordine aspetta che tu lo accetti, qui sopra."
   , acceptedBy: \buyer -> buyer <> " ha accettato il tuo ordine. Se lo cambi, va accettato di nuovo."

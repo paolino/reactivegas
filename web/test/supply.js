@@ -251,9 +251,10 @@ async (page, people, T, folder) => {
   await waits(anna, purchases, 1);
   await go(anna, purchases);
   await absent(anna, S.copyList, "orders nobody has accepted can be copied for the producer");
-  await shows(anna, title, "8 × Spaghetti 500 g");
+  const order = (w) => card(anna, title).locator(".row", { hasText: T.purchase.waiting(short(w))("|").split("|")[0] });
+  const theirs = (w, name) => order(w).getByRole("button", { name, exact: true });
+  await order(bruno).getByText("8 × Spaghetti 500 g", { exact: true }).waitFor();
   await seen(anna, "orders to accept");
-  const theirs = (w, name) => card(anna, title).locator(".row", { hasText: T.purchase.waiting(short(w))("|").split("|")[0] }).getByRole("button", { name, exact: true });
   await theirs(bruno, T.purchase.accept).click();
   await said(anna, T.done.pledgeAccepted(T.amount(1222))(short(bruno)));
   // Bruno's is asked for; Carla's is not, and is said to be left out
@@ -349,7 +350,7 @@ async (page, people, T, folder) => {
   await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await said(bruno, S.orderedPledged(T.amount(1430)));
   await press(anna, title, T.purchase.pay(T.amount(1326)));
-  await alert(anna, T.problem.ordersChanged);
+  await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
   await again(anna);
   await go(anna, purchases);
   await press(anna, title, T.purchase.accept);

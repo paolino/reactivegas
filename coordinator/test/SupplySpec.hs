@@ -12,7 +12,7 @@ module SupplySpec (spec) where
 import Data.Aeson (Value (Object), encode, object, (.=))
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString.Lazy qualified as LB
-import Data.Either (isLeft, isRight)
+import Data.Either (fromRight, isLeft, isRight)
 import Data.Foldable (for_)
 import Data.List (find, foldl', partition)
 import Data.Maybe (isJust, isNothing)
@@ -203,7 +203,7 @@ spec = describe "what the group buys, and from whom" $ do
             withMaxSuccess 300 $
                 forAllBlind (listOf (oneof [(\who n -> order who [Line "p" n | n > 0]) <$> elements people <*> choose (0, 12), accepts <$> elements people, money' "anna" . (`Money.RefusePledge` "bread") <$> elements people, (\who v -> money' "anna" (Money.CorrectPledge who "bread" v)) <$> elements people <*> choose (0, 300)])) $
                     \steps ->
-                        let b = foldl' (\s step -> either (const s) id (step s)) (run withMoney) steps
+                        let b = foldl' (\s step -> fromRight s (step s)) (run withMoney) steps
                          in conjoin
                                 [ sum (map snd (row who b)) === maybe 0 (\ls -> maybe 0 (`orderCost` ls) (offerNamed "spring" (supply b))) (orderOf who b)
                                     .&&. counterexample "nobody goes below nothing" (has who b >= 0)
