@@ -36,22 +36,22 @@ async (page, past, loader, sweeping, people, T) => {
   // silence must be more than five minutes, so its admin signs in the past.
   const gone = "gone-" + T.code;
   const bea = await person("bea"), ciro = await person("ciro");
-  past(gone, "join", "--server", url);
-  const made = past(gone, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
-  past(gone, "producer", "propose", "Cascina", "Cheese and jam");
+  await past(gone, "join", "--server", url);
+  const made = await past(gone, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
+  await past(gone, "producer", "propose", "Cascina", "Cheese and jam");
   const orphans = made.trim().split("\n").pop();
   const dora = await person("dora");
   const orphaned = `${url}/#group=${orphans}`;
   for (const w of [bea, ciro, dora]) {
     await ask(w, orphaned);
-    past(gone, "group", "add", w.id, "--yes");
+    await past(gone, "group", "add", w.id, "--yes");
   }
   // an admin who will be silent too, and here to see what a silent admin sees,
   // with a purchase of her own and something to do on it
-  past(gone, "group", "make-admin", dora.id);
-  past(gone, "money", "donate", "5");
-  past(gone, "money", "deposit", bea.id, "5");
-  past(gone, "purchase", "open", "jam", "--from", "Cascina");
+  await past(gone, "group", "make-admin", dora.id);
+  await past(gone, "money", "donate", "5");
+  await past(gone, "money", "deposit", bea.id, "5");
+  await past(gone, "purchase", "open", "jam", "--from", "Cascina");
   // counted from the last thing the admin signed: others ask to join between
   const silentFrom = Date.now() + 70000;
 

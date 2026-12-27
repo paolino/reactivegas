@@ -50,7 +50,7 @@ async (page, allow, T) => {
   check((await heading(T.entrance.startTitle).count()) === 0, "a group is offered before the yes");
   const asked = body.trim().split("\n").pop();
   check(asked === shownFirst, "the email has another identifier: " + asked);
-  allow(asked);
+  await allow(asked);
   await press(T.letter.lookAgain);
   await heading(T.entrance.startTitle).waitFor();
   for (const [question, answer] of [

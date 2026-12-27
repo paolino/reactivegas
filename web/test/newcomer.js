@@ -438,7 +438,7 @@ async (page, asking, allow, people, T) => {
   await ivo.p.getByRole("button", { name: T.join.button }).click();
   const identifier = card(ivo, T.letter.title).locator("code");
   const used = await identifier.innerText();
-  allow(used);
+  await allow(used);
   await press(ivo, T.letter.title, T.letter.lookAgain);
   await unheardBy(ivo);
   await must("after it, the letter still names the identifier that made the group", async () => {
@@ -469,7 +469,7 @@ async (page, asking, allow, people, T) => {
   await nino.p.getByRole("button", { name: T.join.button }).click();
   const letters = card(nino, T.letter.title).locator("code");
   const once = await letters.innerText();
-  allow(once);
+  await allow(once);
   await press(nino, T.letter.title, T.letter.lookAgain);
   let held;
   const holding = new Promise((done) => (held = done));
@@ -523,7 +523,7 @@ async (page, asking, allow, people, T) => {
   await lea.p.getByRole("button", { name: T.join.button }).click();
   const first = card(lea, T.letter.title).locator("code");
   const spent = await first.innerText();
-  allow(spent);
+  await allow(spent);
   await press(lea, T.letter.title, T.letter.lookAgain);
   let recorded;
   const sent = new Promise((done) => (recorded = done));

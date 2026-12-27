@@ -30,14 +30,14 @@ async (page, there, allow, past, cli, later, people, T) => {
   // A group whose second admin stops counting a minute from now: the command
   // line signs five minutes in the past, and silence is six minutes
   const quiet = "quiet-" + T.code;
-  past(quiet, "join", "--server", url);
-  const made = past(quiet, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
-  past(quiet, "producer", "propose", "Cascina", "Cheese and jam");
+  await past(quiet, "join", "--server", url);
+  const made = await past(quiet, "group", "create", "--majority", "more-than-1/2", "--silence", "6m", "--wait", "6m");
+  await past(quiet, "producer", "propose", "Cascina", "Cheese and jam");
   const hush = made.trim().split("\n").pop();
   const dino = await person("dino");
   await ask(dino, `${url}#group=${hush}`);
-  past(quiet, "group", "add", dino.id, "--yes");
-  past(quiet, "group", "make-admin", dino.id);
+  await past(quiet, "group", "add", dino.id, "--yes");
+  await past(quiet, "group", "make-admin", dino.id);
 
   // Anna founds two groups: Bruno is in both, and admin of the first
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
@@ -148,17 +148,17 @@ async (page, there, allow, past, cli, later, people, T) => {
   // on one yes, and the purchase says so
   const otto = await person("otto");
   await ask(otto, `${url}#group=${hush}`);
-  cli(quiet, "group", "add", otto.id, "--yes");
-  cli(quiet, "purchase", "open", "jam", "--from", "Cascina");
-  cli(quiet, "purchase", "ask", "jam");
-  cli(quiet, "purchase", "vote", "jam", "yes");
+  await cli(quiet, "group", "add", otto.id, "--yes");
+  await cli(quiet, "purchase", "open", "jam", "--from", "Cascina");
+  await cli(quiet, "purchase", "ask", "jam");
+  await cli(quiet, "purchase", "vote", "jam", "yes");
   await otto.p.clock.setSystemTime(Date.now() + 120000);
   await admitted(otto);
   await must("nothing says the vote passed without the silent admin", () =>
     shows(otto, "jam", T.purchase.votedWithout(dino.id.slice(0, 10))));
   // the command line says it too, in the sentence of the page in English
   await must("the command line does not say the vote passed without the silent admin", async () => {
-    const shown = later(quiet, "group", "show");
+    const shown = await later(quiet, "group", "show");
     const want = "The vote passed without " + dino.id.slice(0, 10) + ", silent for too long to count.";
     check(shown.includes(want), "it shows: " + shown.replace(/\n/g, " | "));
   });
@@ -220,7 +220,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const annas = await saveIdentity(anna);
 
   // at the new server, before and after the group is started there
-  allow(oilId);
+  await allow(oilId);
   const annaThere = await visitor("anna there", `${moved}/#group=${oilId}`);
   await openIdentity(annaThere, annas);
   await must("a group not yet on a server is said to have replaced keys", async () => {
