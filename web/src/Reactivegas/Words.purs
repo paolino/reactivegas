@@ -218,8 +218,45 @@ type Words =
       , itsHistory :: String
       , whereItIs :: String
       , whySwitch :: String
+      , toAllow :: String
       , firstAdmin :: String
       , subject :: String -> String
+      }
+  , owner ::
+      { title :: String
+      , explain :: String
+      , noOwner :: String
+      , takeOverTitle :: String
+      , takeOverExplain :: String
+      , again :: String
+      , againTitle :: String
+      , againExplain :: String
+      , pin :: String
+      , choose :: String
+      , takeOver :: String
+      , ifLost :: String
+      , asksTitle :: String
+      , asksExplain :: String
+      , password :: String
+      , allow :: String
+      , notNow :: String
+      , show :: String
+      , byHand :: String
+      , identifier :: String
+      , nobody :: String
+      , created :: String
+      , waiting :: String
+      , disallow :: String
+      , toGroups :: String
+      , writePin :: String
+      , writePassword :: String
+      , writeIdentifier :: String
+      , wrongPassword :: String
+      , tookOver :: String
+      , allowed :: String
+      , allowedAlready :: String
+      , disallowed :: String
+      , usedAlready :: String
       }
   , settings ::
       { advice :: String
@@ -760,6 +797,9 @@ type Refusals =
   , status503 :: String
   , status504 :: String
   , notAllowed :: String
+  , notTheOwner :: String
+  , wrongPin :: String
+  , noPinTaken :: String
   , noCopy :: String
   , notAChange :: String
   , notYours :: String

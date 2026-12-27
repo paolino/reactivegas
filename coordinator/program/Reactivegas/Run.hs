@@ -77,7 +77,7 @@ import Reactivegas.Buying qualified as Buying
 import Reactivegas.Called (alike, learned)
 import Reactivegas.Changes (changesOf)
 import Reactivegas.Client
-import Reactivegas.Founders (Founder (Founder), allow, disallow, founders, recovering, withFounders)
+import Reactivegas.Founders (Founder (Founder), allow, anIdentifier, disallow, founders, recovering, withFounders)
 import Reactivegas.Home (Home (..), Mine (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent, encodeMoney)
@@ -152,7 +152,7 @@ run :: Options -> IO ()
 run (Options folder' command) = do
     folder <- homeFolder folder'
     case command of
-        Serve port listen db web contact reached -> serve port listen db web contact reached
+        Serve port listen db web contact pin reached -> serve port listen db web contact pin reached
         Backup db to -> backup db to
         InFounders db c -> inFounders db c
         Recovering file db at -> recover file db at
@@ -186,7 +186,7 @@ inFounders db c = do
     unless there $ stop ("There is no server file " <> T.pack db <> ".")
     withFounders db $ \fs -> case c of
         AllowFounder i -> do
-            unless (T.length i == 44) $ stop "An identifier has 44 letters and numbers: ask for the whole of it."
+            unless (anIdentifier i) $ stop "An identifier has 44 letters and numbers: ask for the whole of it."
             new <- allow fs i
             T.putStrLn $ i <> if new then " can create one group. If it is the identifier of a group, that group can move here." else " was already allowed."
         DisallowFounder i -> do

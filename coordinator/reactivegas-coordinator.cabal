@@ -38,6 +38,7 @@ library
     Reactivegas.Locked
     Reactivegas.Money
     Reactivegas.Movements
+    Reactivegas.Owner
     Reactivegas.Page
     Reactivegas.Reading
     Reactivegas.Request

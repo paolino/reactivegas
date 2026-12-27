@@ -42,7 +42,7 @@ data Options = Options
     deriving stock (Show)
 
 data Command
-    = Serve Int (Maybe String) FilePath (Maybe FilePath) (Maybe Text) [Text]
+    = Serve Int (Maybe String) FilePath (Maybe FilePath) (Maybe Text) (Maybe Text) [Text]
     | Backup FilePath FilePath
     | InFounders FilePath FounderCommand
     | Recovering FilePath FilePath Text
@@ -290,6 +290,16 @@ serveParser =
                 , long "ask-at"
                 , env "REACTIVEGAS_ASK_AT"
                 , metavar "EMAIL"
+                ]
+            )
+        <*> optional
+            ( setting
+                [ help "Take over the server from its page with this PIN, once, to say there who can create a group: at least 6 letters or numbers"
+                , reader str
+                , option
+                , long "owner-pin"
+                , env "REACTIVEGAS_OWNER_PIN"
+                , metavar "PIN"
                 ]
             )
         <*> many

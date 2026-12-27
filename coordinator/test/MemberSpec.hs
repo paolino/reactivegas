@@ -29,6 +29,7 @@ import Keri.Event (eventPrefix)
 import Keri.Kel (SignedEvent (event, signatures))
 import Reactivegas.Identity
 import Reactivegas.Locked
+import Reactivegas.Owner (Act (..), Said (..), ownerKey, said, say)
 import Reactivegas.Page (answer)
 import Reactivegas.Request
 import System.Directory (listDirectory)
@@ -260,6 +261,19 @@ main = hspec $ do
                 `shouldBe` Just (ListChange (listPlace (secretOf 1)) 7 6 "sealed")
             forM_ [("time", Number 8), ("after", Number 5), ("list", "other"), ("place", String (listPlace (secretOf 2)))] $ \(k, v) ->
                 parseMaybe signedListChange (with k v sent) `shouldBe` Nothing
+
+    describe "what the owner of a server says" $ do
+        let mine = fromJust (ownerKey (secretOf 1) "six words" "gas.example.org")
+            sent = say mine (Said "gas.example.org" 7 (Allow "somebody"))
+        it "is read as it was signed, with the key that signed it" $ do
+            parseMaybe said sent `shouldBe` Just (publicKeyText mine, Said "gas.example.org" 7 (Allow "somebody"))
+            forM_ [("time", Number 8), ("act", "disallow"), ("identifier", "another"), ("server", "other.example.org"), ("key", String (publicKeyText (fromJust (ownerKey (secretOf 2) "six words" "gas.example.org"))))] $ \(k, v) ->
+                parseMaybe said (with k v sent) `shouldBe` Nothing
+        it "is signed with a key that needs the secret, the password and the server" $ do
+            let public s p at = publicKeyText <$> ownerKey (secretOf s) p at
+                one = public 1 "six words" "gas.example.org"
+            public 1 "six words" " Gas.Example.org " `shouldBe` one
+            forM_ [public 2 "six words" "gas.example.org", public 1 "six word" "gas.example.org", public 1 "six words" "gas.example.com"] (`shouldNotBe` one)
 
     describe "a group shown by the web page" $ do
         it "is refused when a history is somebody else's" $ do

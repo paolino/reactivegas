@@ -41,6 +41,9 @@ data Own
     | OlderChange
     | TooManyCopies
     | NotAllowed
+    | NotTheOwner
+    | WrongPin
+    | NoPinTaken
     | NotStarted
     | TooLarge
     | NotAnEvent
@@ -226,6 +229,9 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         OlderChange -> "The copy was changed from another device meanwhile. Try again."
         TooManyCopies -> "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file."
         NotAllowed -> "On this server a new group is asked for by email. Create it when you are told that you can."
+        NotTheOwner -> "This is not signed with the key that speaks for the owner of this server. Check the password. If another browser took over since, start the server with a new PIN and take over from this one."
+        WrongPin -> "This is not the PIN the server was started with."
+        NoPinTaken -> "This server takes no PIN now: it was not started with one, or it was used already, or too many wrong ones were tried. Start it again with a new PIN: reactivegas serve --owner-pin"
         NotStarted -> "This file does not start a group here. Check that it is a whole one: get it again from the old server, or from another member."
         TooLarge -> "This is too large for the server. Use shorter names."
         NotAnEvent -> "The server did not understand this action. Check that your program is as new as the server."

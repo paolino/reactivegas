@@ -10,6 +10,7 @@ module Reactivegas.Limits (
     largestCopy,
     replay,
     refusal,
+    skew,
 ) where
 
 import Data.Aeson (encode, object, (.=))
@@ -32,6 +33,10 @@ largest = 262144
 -- | A whole group: tens of thousands of actions.
 largestCopy :: Int
 largestCopy = 67108864
+
+-- | How far a clock may be from the server's, in milliseconds.
+skew :: Integer
+skew = 300000
 
 {- | Refuse a request whose body is larger than this many bytes: unread when it
 says its length, otherwise as soon as it has gone past them.

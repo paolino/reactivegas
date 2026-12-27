@@ -42,6 +42,9 @@ module Reactivegas.Page.State
   , signName
   , signWritten
   , start
+  , prepare
+  , Owner
+  , OwnerAct(..)
   , stored
   , synced
   , settle
@@ -153,6 +156,8 @@ type State =
   -- | press, so it stands where it moves nothing
   , noted :: Maybe { refused :: Boolean, what :: Words -> String }
   , founding :: Maybe Founding
+  -- | The page of whoever runs the server, when it is the one in view
+  , owner :: Maybe Owner
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
@@ -174,6 +179,25 @@ type State =
 -- | How a group is created on this server: by anybody, or by those who asked
 -- | at an address and were allowed; and the identity that would found it.
 type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry }
+
+-- | The owner's page: who asks for a group, if a link said it; whether a key
+-- | speaks for the owner, whether a PIN is taken, and whether it was this
+-- | browser that took over; and who was allowed, once the server said it.
+type Owner =
+  { asks :: Maybe String
+  , named :: Boolean
+  , open :: Boolean
+  , here :: Boolean
+  , allowed :: Maybe (Array { identifier :: String, group :: Maybe String })
+  }
+
+data OwnerAct
+  = TakeOver
+  | Allow String
+  | AllowWritten
+  | Disallow String
+  | ShowAllowed
+  | NotNow
 
 -- | Somebody who asks to be added, with the first event their request brings,
 -- | and what their introduction shows.
@@ -210,6 +234,7 @@ data Action
   -- | The address has another link, in a page that was open already
   | Linked
   | LookAgain
+  | OwnerDoes OwnerAct
   | OpenGroup String
   -- | Open the link pasted on the first page
   | OpenLink
@@ -291,9 +316,9 @@ data Action
 -- | The two periods of a group's rules, in seconds
 type Periods = { silence :: Number, wait :: Number }
 
--- | The page as it is opened.
-start :: forall o m. MonadAff m => Handler o m
-start = do
+-- | What every page needs, whoever opens it.
+prepare :: forall o m. MonadAff m => Handler o m
+prepare = do
   chosen <- liftEffect (Browser.load "language")
   browsers <- liftEffect Browser.language
   speak (speaking (fromMaybe browsers chosen))
@@ -305,6 +330,12 @@ start = do
   liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
   liftEffect (Browser.onAddress (HS.notify listener Linked))
   server <- liftEffect Browser.origin
+  H.modify_ _ { server = server }
+
+-- | The page as it is opened.
+start :: forall o m. MonadAff m => Handler o m
+start = do
+  prepare
   names <- stored "names"
   knownAdmin <- stored "admin-told"
   kept <- liftEffect (Browser.load "group")
@@ -312,7 +343,7 @@ start = do
   -- A link cut in the middle of the group names none
   let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
   for_ group (liftEffect <<< Browser.setAddressGroup)
-  H.modify_ _ { server = server, names = fromMaybe Object.empty names, group = group, knownAdmin = fromMaybe [] knownAdmin }
+  H.modify_ _ { names = fromMaybe Object.empty names, group = group, knownAdmin = fromMaybe [] knownAdmin }
   _ <- reload
   busily do
     meanwhile
