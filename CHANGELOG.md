@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0-alpha.4](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.3...v2.0.0-alpha.4) (2026-12-27)
+
+
+### Features
+
+* a first long opening says that the group is being opened ([6fbed96](https://github.com/paolino/reactivegas/commit/6fbed9621db3c25dbf7acf45366600d38ed7918c))
+* a group leaves a server that does not help ([80a7da9](https://github.com/paolino/reactivegas/commit/80a7da9155f2f7a20524370ecbf800d7c9aae68b))
+
+
+### Bug Fixes
+
+* a folder of before had its actions where it had the group ([831cc64](https://github.com/paolino/reactivegas/commit/831cc6468cbb0ac92082cb0d28f93956ef8f8bbe))
+* a request to join ends with being let in ([2610d2c](https://github.com/paolino/reactivegas/commit/2610d2cba0a9af7dd7e2ae2d7d41a9990f95ef18))
+* ask about an arrival by signatures once, by whatever record there is ([2bb6415](https://github.com/paolino/reactivegas/commit/2bb64156c56009a66634b389ad56196f9ad744fa))
+* what was seen goes where it was seen, a yes with what was shown ([9c34851](https://github.com/paolino/reactivegas/commit/9c34851cb2437dced10420f74b190f1234dbd2e9))
+
 ## [2.0.0-alpha.3](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.2...v2.0.0-alpha.3) (2026-12-26)
 
 
