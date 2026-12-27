@@ -158,6 +158,8 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
             <> supply
     supply =
         [ ("noProducerNamed", "A purchase is from a producer the members have on their list. Say which one.")
+        , ("orderInstead", "In this purchase ordering pledges the money: change the order, and the pledge changes with it.")
+        , ("sameOrder", "The order is that already.")
         , ("nameMissing", "Give it a name first.")
         , ("nameUsed", "This name is taken already. Choose another.")
         , ("noSuchProducer", "The group knows no producer with this name. Any member can propose one.")

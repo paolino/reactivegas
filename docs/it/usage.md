@@ -268,7 +268,8 @@ A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
   che cosa si compra lo si decide altrove.
 - **Con un'offerta.** Qualcuno scrive una volta sola che cosa vende il produttore, e a
   che prezzo. Da lì in poi ogni membro scrive quanto vuole di ogni articolo; la pagina
-  fa il conto, e un solo pulsante ordina e impegna.
+  fa il conto, e un solo pulsante ordina e impegna: nessuno può ordinare più di quello
+  che ha sul conto.
 - **Da una richiesta.** Chiunque scrive di che cosa ha bisogno sotto **Chiedi
   qualcosa**, e può scegliere **Con quale offerta** e quanto di ogni articolo. Gli
   altri premono **Lo voglio anch'io**. Il responsabile che se ne occupa
@@ -307,14 +308,13 @@ dell'offerta** e premi **Aggiungi l'offerta**: fino ad allora non è salvato nie
 Un'offerta passata l'ultimo giorno lo dice: "I suoi giorni sono passati: chiedi al
 produttore se questi prezzi valgono ancora."
 
-In un acquisto con un'offerta, un ordine e un impegno sono due cose, e **Ordina e
-impegna** fa tutte e due (**Cambia l'ordine e impegna** finché il tuo impegno è in
-attesa). Quando sul conto c'è meno di quanto fa l'ordine, il pulsante è **Ordina
-senza impegnare**: l'ordine è registrato e non si muove denaro; quando ce n'è
-abbastanza, premi **Ordina e impegna**. Dopo che il referente ha accettato il tuo
-impegno, **Ordina** cambia solo l'ordine: l'impegno resta, e può cambiarlo solo il
-referente. L'acquisto allora è sotto **Tocca a te** del referente, con un pulsante che
-mette a posto l'impegno.
+In un acquisto con un'offerta, l'ordine e il suo impegno sono una cosa sola. **Ordina e
+impegna** prende dal tuo conto quanto fa l'ordine; non puoi ordinare più di quello che hai
+sul conto, e allora la pagina dice quanto hai e il pulsante non c'è. Se cambi idea, scrivi
+altre quantità e premi **Cambia l'ordine e impegna**: la differenza torna sul tuo conto o
+ne esce. Il referente poi accetta il tuo ordine con i suoi soldi, e lo accetta di nuovo
+ogni volta che lo cambi. **Togli il mio ordine** ti restituisce tutto, anche quando era già
+accettato.
 
 Se la tua richiesta diceva quanto, le quantità sono già nei campi e l'acquisto ti
 aspetta sotto **Tocca a te**: se sul conto c'è abbastanza, un tocco ordina e impegna.
@@ -323,34 +323,28 @@ L'acquisto dice che cosa chiede l'offerta per l'ordine intero: ordine minimo,
 cartoni, trasporto. Quando qualche ordine è coperto da un impegno accettato,
 confronta quello che andrebbe ora al produttore: quanto manca all'ordine minimo,
 poi quanto manca al trasporto gratis, oppure che il trasporto è gratis. Il costo è
-detto solo dove lo si pagherebbe. A quello che paghi non si aggiunge niente: per
-dividere il trasporto mettetevi d'accordo e cambiate i vostri impegni. Di un'offerta passata l'ultimo giorno si dice che i suoi
+detto solo dove lo si pagherebbe. A quello che paghi non si aggiunge niente: come
+dividere il trasporto lo decidete tra voi. Di un'offerta passata l'ultimo giorno si dice che i suoi
 giorni sono passati, dove la scegli e nell'acquisto. Sotto una quantità in chili o
 litri di una cosa venduta a cartoni la pagina dice che parte di un cartone è.
 
 **Tutti gli ordini** somma quello che va chiesto al produttore, dice quanti cartoni
 sono e quanto manca al prossimo, e lo copia per il tuo messaggio al produttore. Si
-chiedono gli ordini coperti da un impegno accettato, quelli che non costano nulla e
-quelli che il referente ha scelto di chiedere anche se è impegnato di meno; chi
+chiedono gli ordini che il referente ha accettato e quelli che non costano nulla; chi
 resta fuori è nominato.
 Sotto ogni nome c'è che cosa prende, prima e dopo il pagamento, e **Copia chi prende
 cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
-Di un impegno che il referente ha restituito la pagina dice che è stato restituito:
-solo il referente può prenderne uno nuovo, perciò si chiede al referente.
-
-Pagare spende gli impegni, non gli ordini. Al produttore si chiede un ordine solo
-quando lo copre un impegno che hai accettato, o quando non costa niente, e la pagina
-dice di chi è quello che resta fuori. Quando un impegno accettato non è quanto fa
-l'ordine, l'acquisto lo dice sotto **Tocca a te**. Un pulsante porta l'impegno a quanto
-fa l'ordine, se sul conto ce n'è abbastanza, o lo restituisce quando non è ordinato
-niente. Può restare impegnato più di quanto fa l'ordine: **Tieni** spende anche quello,
-per esempio perché dividi il trasporto. Meno no, perché il resto lo pagherebbe qualcuno
-fuori dai conti del gruppo: prima si versa sul conto di quel membro, oppure si riduce
-l'ordine. Se l'impegno è zero c'è **Lascia fuori l'ordine**: al produttore quell'ordine non si chiede,
-e quel membro non paga niente. Non si paga niente finché non è tutto sistemato, e nemmeno
-se un impegno o un ordine cambia mentre stai per pagare: la pagina allora ti chiede di
+Il referente vede, accanto ad **Accetta** e **Rifiuta**, che cosa c'è in ogni ordine.
+Rifiutarlo restituisce i suoi soldi. Anche un ordine già accettato si può togliere: premi
+la sua riga, poi **Togli l'ordine**, che restituisce i soldi e lo dice a chi aveva
+ordinato. Chi vuole ordina di nuovo. Non si paga niente finché un ordine aspetta di essere
+accettato, e nemmeno se uno cambia mentre stai per pagare: la pagina allora ti chiede di
 rileggerli.
+
+Un acquisto con un'offerta aperto prima della versione 2.0.0-alpha.7 continua com'era: lì
+l'ordine e l'impegno si firmano separati, e la pagina dice quando sono diversi e che cosa
+premere.
 
 Sotto un produttore, un'offerta o una richiesta chiunque può premere **Di' qualcosa
 in proposito**, e nella **Bacheca** in **Gruppo** trova **Scrivi a
@@ -445,7 +439,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
 | aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Apri**; oppure **Apri l'acquisto** in una richiesta |
 | ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
-| partecipare a un acquisto | **Acquisti** | nell'acquisto, una cifra e **Impegna** (dove c'è un'offerta, sotto **Impegna un'altra cifra**); **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
+| partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
 | cambiare un impegno già accettato, da referente | **Acquisti** | nell'acquisto, premi la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
 | mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
@@ -476,7 +470,7 @@ Per tornare indietro:
 | uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |
 | ritirare un impegno ancora in attesa | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
-| togliere il tuo ordine, e con esso un impegno in attesa | l'acquisto | svuota tutte le quantità, poi **Togli il mio ordine** |
+| togliere il tuo ordine, e riaverne i soldi | l'acquisto | svuota tutte le quantità, poi **Togli il mio ordine** |
 | riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
 
 La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
@@ -828,19 +822,19 @@ $ reactivegas purchase order spring-order flour=2kg eggs=6
 $ reactivegas purchase orders spring-order
 ```
 
-Il programma calcola la somma e scrive il comando che la impegna: un ordine non
-muove denaro, l'impegno sì. `purchase orders` elenca che cosa vuole ogni membro, poi
-che cosa chiedere al produttore, cioè quello coperto dagli impegni accettati, quello
-che non costa nulla e quello che il referente ha scelto di chiedere anche se è
-impegnato di meno, e nomina chi resta fuori. Ordinare di nuovo sostituisce l'ordine, e `--none`
-lo toglie; un impegno già fatto si cambia con `purchase change`. Il referente
+Il programma calcola la somma e la impegna insieme all'ordine: se il tuo conto non basta,
+l'ordine è rifiutato. Ordinare di nuovo sostituisce l'ordine, con la differenza, e `--none`
+lo toglie e ne restituisce i soldi. Chi ha aperto l'acquisto accetta o rifiuta ogni ordine
+con `purchase accept` e `purchase refuse`, lo accetta di nuovo quando è cambiato, e ne toglie
+uno accettato con `purchase change spring-order 0 --member NAME`. `purchase orders` elenca
+che cosa vuole ogni membro, poi che cosa chiedere al produttore, cioè quello che è stato
+accettato e quello che non costa nulla, e nomina chi resta fuori. Il referente
 non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
 accettarle con `purchase take-orders spring-order`.
 
-Pagare spende gli impegni, non gli ordini. Quando un impegno accettato non è quanto
-fa l'ordine, lo dicono `purchase orders` e `group show`, e `purchase pay` non paga
-niente finché il referente non lo sistema con `purchase change`: con quanto fa
-l'ordine o, quando è di più, di nuovo con la stessa cifra per lasciarlo com'è.
+Un acquisto con un'offerta aperto con un programma prima di 2.0.0-alpha.7 continua com'era:
+lì un ordine non muove denaro, l'impegno sì, e quando un impegno accettato non è quanto fa
+l'ordine lo dicono `purchase orders` e `group show`, con quello che lo sistema.
 
 ## Una persona, tanti gruppi
 

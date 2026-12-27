@@ -1,6 +1,6 @@
 Usage: reactivegas purchase order PURCHASE [CODE=QUANTITY [CODE=QUANTITY] | --none]
 
-Say how much of each good you want
+Order from the offer: the money is pledged with it
 
 Available settings:
   Show this help text

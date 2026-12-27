@@ -360,12 +360,13 @@ linked = do
     liftEffect Browser.opening
     opened <- liftEffect readLink
     remember opened
-    for_ opened.link \to -> telling st $ onlyReading do
-      current <- H.gets _.group
-      when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
-      refresh
-      look
-    arrive opened
+    telling st do
+      for_ opened.link \to -> onlyReading do
+        current <- H.gets _.group
+        when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
+        refresh
+        look
+      arrive opened
 
 -- | What was said or refused before going there is said there.
 telling :: forall o m. State -> Handler o m -> Handler o m

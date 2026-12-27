@@ -48,6 +48,8 @@ buyingRules =
         MoneyRefused r -> refusalName r
         SupplyRefused r -> supplyRefusalName r
         NoProducerNamed -> "noProducerNamed"
+        OrderInstead -> "orderInstead"
+        SameOrder -> "sameOrder"
 
 -- | The money rules alone, which are compared with the histories of the model.
 moneyRules :: AppRules Money

@@ -48,7 +48,7 @@ cancellare i dati del browser; per metterla al sicuro, apri **Tu** e salvala sot
 | Un membro | proporre un produttore da cui comprare, e votare su uno | metà dei membri attivi o che hanno già votato dice no, e la lista resta com'era |
 | Un membro | scrivere l'offerta di un produttore dal suo listino | non si riesce a leggerla come un'offerta |
 | Un membro | chiedere qualcosa, o unirti a una richiesta | non si apre un acquisto finché il produttore non è nella lista |
-| Un membro | ordinare da un'offerta e impegnare quanto fa | il tuo conto non basta: puoi comunque ordinare |
+| Un membro | ordinare da un'offerta e impegnare quanto fa | il tuo conto non basta: ordina di meno |
 | Un responsabile | registrare i contanti che un membro ti dà, o restituirglieli | non puoi farlo sul tuo conto: il tuo lo registra un altro responsabile |
 | Il responsabile che ha aperto un acquisto (il *referente*) | accettare gli impegni, chiedere il voto, pagare il fornitore | i responsabili non hanno detto sì, o un impegno aspetta ancora la tua risposta |
 | Un responsabile | aggiungere un membro, o insieme agli altri toglierne uno o nominare un responsabile | la proposta aspetta gli altri responsabili |

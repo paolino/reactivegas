@@ -12,7 +12,8 @@ import KelGroups.Reading (Program (..))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (..))
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
-import Reactivegas.Buying (Event (OpenFrom))
+import Reactivegas.Buying (Event (OpenApart, OpenFrom))
+import Reactivegas.Buying qualified as Buying
 import Reactivegas.Money
 import Reactivegas.Movements
 import Reactivegas.Reading
@@ -98,7 +99,7 @@ spec = describe "what moved the money" $ do
             nothing = orders [] fewer
             is cost pledge = [("oil", idOf bruno, cost, pledge)]
             correct v = signs anna (CorrectPledge (idOf bruno) "oil" v)
-            again = put anna (App (encodeBuyingEvent (OpenFrom "oil" "mill" (Just "loaves") Nothing)))
+            again = put anna (App (encodeBuyingEvent (OpenApart "oil" "mill" "loaves" Nothing)))
         changed' (orders [Supply.Line "bread" 3] pledged) `shouldBe` []
         covers pledged `shouldBe` [[]]
         changed' taken `shouldBe` []
@@ -132,6 +133,22 @@ spec = describe "what moved the money" $ do
         -- what each one took stays readable
         [(buyOrders b, outcome o) | o <- over (historyOf bruno (signs anna (FailPurchase "oil") fewer)), Just b <- [wasOf o]]
             `shouldBe` [([(idOf bruno, [Supply.Line "bread" 1])], Cancelled ByBuyer)]
+
+    it "tells an order as the pledge it is" $ do
+        let orders n = arranges bruno (Supply.PlaceOrder "oil" [Supply.Line "bread" n | n > 0])
+            took w = [(cause m, a, b) | m <- movements (historyOf anna w), a : _ <- [[amount l | l <- entries m]], b <- [movedBy m]]
+            accepts = signs anna (AcceptPledge (idOf bruno) "oil")
+            out = signs anna (CorrectPledge (idOf bruno) "oil" 0)
+            two = orders 2 ordering
+            by = Just (idOf bruno)
+            paid = (Deposited, 3000, Just (idOf anna))
+        took two `shouldBe` [paid, (Pledged "oil", -200, by)]
+        took (orders 3 (accepts two)) `shouldBe` [paid, (Pledged "oil", -200, by), (PledgeChanged "oil", -100, by)]
+        took (orders 0 two) `shouldBe` [paid, (Pledged "oil", -200, by), (PledgeChanged "oil", 200, by)]
+        took (out (accepts two)) `shouldBe` [paid, (Pledged "oil", -200, by), (PledgeChanged "oil", 200, Just (idOf anna))]
+        -- nothing is ever to put right
+        let seen = right (sees anna (accepts (orders 3 (accepts two))))
+        [a | p <- purchases (money seen), Just a <- [asked (fixed (history seen)) (supply seen) p]] `shouldBe` [Asked{covered = [idOf bruno], uneven = []}]
 
     it "says how the latest vote on each producer ended" $ do
         let says p b = arranges p (Supply.VoteProducer "oven" b)
@@ -255,11 +272,20 @@ season =
         . signs anna (Deposit (idOf carla) 1000)
         $ signs anna (Deposit (idOf bruno) 3000) four
 
--- | A purchase by an offer, with Bruno able to pay for it.
+{- | A purchase by an offer as earlier programs opened it, with Bruno able to
+pay for it.
+-}
 offered :: World
-offered =
+offered = byOffer (OpenApart "oil" "mill" "loaves" Nothing)
+
+-- | The same, where ordering is pledging.
+ordering :: World
+ordering = byOffer (OpenFrom "oil" "mill" (Just "loaves") Nothing)
+
+byOffer :: Buying.Event -> World
+byOffer opening =
     signs anna (Deposit (idOf bruno) 3000)
-        . put anna (App (encodeBuyingEvent (OpenFrom "oil" "mill" (Just "loaves") Nothing)))
+        . put anna (App (encodeBuyingEvent opening))
         $ arranges
             anna
             (Supply.AddOffer "loaves" "mill" Nothing Nothing "" Supply.noTerms [Supply.Good "bread" "Bread" Supply.Piece 100 1 0 Nothing])

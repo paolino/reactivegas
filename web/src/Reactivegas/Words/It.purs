@@ -914,6 +914,8 @@ it =
       , badLine: "Questo file non regge: manca un'azione, o ce n'è una contro le regole. Scaricalo di nuovo."
       , copyAhead: "L'ultima azione di questo file è successiva all'orologio di qui. Metti a posto l'orologio e riprova."
       , notMovedHere: "I responsabili non hanno spostato questo gruppo. Chiedi loro di spostarlo e riscarica il file dopo il voto. Se il vecchio server non c'è più, chiedi a chi gestisce questo di far ripartire il gruppo."
+      , orderInstead: "In questo acquisto i soldi si impegnano ordinando: cambia l'ordine, e l'impegno cambia con lui."
+      , sameOrder: "L'ordine è già così."
       , noProducerNamed: "Si compra da un produttore della lista dei membri. Scegli quale."
       , nameMissing: "Scrivi prima un nome."
       , nameUsed: "Questo nome è già preso. Scegline un altro."

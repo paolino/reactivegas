@@ -957,6 +957,8 @@ type Refusals =
 
   -- producers, offers, requests and orders
   , noProducerNamed :: String
+  , orderInstead :: String
+  , sameOrder :: String
   , nameMissing :: String
   , nameUsed :: String
   , noSuchProducer :: String

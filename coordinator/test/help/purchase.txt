@@ -17,7 +17,7 @@ Available commands:
   pay           Pay the supplier after a yes vote (who opened it)                                      
   cancel        Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)
   history       The purchases that are over, latest first                                              
-  order         Say how much of each good you want                                                     
+  order         Order from the offer: the money is pledged with it                                     
   orders        What each member ordered, what it costs, and the whole                                 
   stop-orders   Take no more changes to the orders (who opened it)                                     
   take-orders   Take changes to the orders again (who opened it)                                       

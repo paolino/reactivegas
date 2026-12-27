@@ -26,14 +26,14 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Settled, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, questionsOn, seenBy, settled, uneven)
+import Reactivegas.Model (Purchase, Settled, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, questionsOn, seenBy, settled, uneven)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, field, folded, instead, lacking, listed, note, offered, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
-import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, yourOrder)
+import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..))
-import Reactivegas.Page.Requests (offersOf)
+import Reactivegas.Page.Requests (offersOf, opens)
 import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
 import Reactivegas.Server (Loaded)
-import Reactivegas.Supply (bare)
+
 import Reactivegas.Still (Still)
 import Reactivegas.Still as Still
 import Reactivegas.Words (Words)
@@ -45,7 +45,9 @@ purchaseCard c p =
   let
     target = closing p.purchase
     isOwner = May.owner v me p
-    pledging = May.pledge v me p
+    -- where an order pledges, there is no pledging beside it
+    together = maybe false pledgedByOrder buy
+    pledging = if together then NotYours else May.pledge v me p
     accepting = May.accept v me p
     paying = May.pay v me p
     closingIt = May.close v me p
@@ -90,7 +92,9 @@ purchaseCard c p =
               (Array.filter (\x -> x.purchase == p.purchase) v.pledgesChanged)
       , HK.div_ $ map
           ( \(Tuple u a) -> Tuple u
-              if isOwner then
+              if isOwner && together then
+                if a == 0.0 then HH.text "" else folded (name u <> ": " <> w.amount a) [ takeOut c p u a ]
+              else if isOwner then
                 folded (name u <> ": " <> w.amount a)
                   [ row
                       [ field st ("accepted-" <> p.purchase <> "-" <> u) w.purchase.newAmount
@@ -124,7 +128,7 @@ purchaseCard c p =
             byAmount = shownAmountButton st (Still.open who p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge (\x w' -> w'.done.pledged (w'.amount x)) \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a })
           in
             if isJust offer then [ folded w.supply.otherAmount [ byAmount ] ] else [ byAmount ]
-      , slot $ maybe []
+      , slot $ if together then [] else maybe []
           ( \own -> [ shownAmountButton st (Still.mine who p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine (\x w' -> w'.done.yoursChanged (w'.amount x)) (corrected me) ]
           )
           (Object.lookup me p.pending)
@@ -132,7 +136,7 @@ purchaseCard c p =
       , slot $
           ( case Object.lookup me p.accepted of
               Just amount
-                | isOwner -> []
+                | isOwner || together -> []
                 | amount /= 0.0 -> [ note (w.purchase.onlyBuyer (them c p.referente)) ]
                 -- given back: said here, or beside the order in the offer
                 | maybe true (\b -> Array.null (ordered b me)) buy -> [ note (w.purchase.gaveBack (them c p.referente)) ]
@@ -233,7 +237,7 @@ newPurchase c = card w.purchase.openTitle
     | itsName == "" = Unwritten _.problem.purchaseName
     | producer == "" = Unwritten _.supply.problem.producer
     | otherwise = SignWritten [ "purchase", "purchase-producer", "purchase-offer" ] _.done.opened
-        (money (bare (encodeJson { t: "openPurchase", purchase: itsName, producer, offer })))
+        (money (opens { purchase: itsName, producer, offer, request: Nothing }))
 
 askVote :: forall o m. MonadAff m => Still -> String -> Target -> Handler o m
 askVote still stem target = fresh \l -> do

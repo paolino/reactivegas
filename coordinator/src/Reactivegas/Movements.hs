@@ -184,11 +184,16 @@ historyFrom steps =
                 (changed LeftGroup at by happening earlier sofar){replayed = after}
             Did who event ->
                 settled earlier event (signedEvent (members (groupRoster group)) who at event earlier after sofar){replayed = after}
+            Arranged who (Supply.PlaceOrder c _)
+                | maybe False Supply.buyBound (buyOf c known) ->
+                    let why = if any (pledgedIn c who) (purchases earlier) then PledgeChanged c else Pledged c
+                     in (moves at (Just who) why [] earlier after sofar){replayed = after}
             Arranged who (Supply.PlaceOrder c ls)
                 | Just ls /= (lookup who . buyOrders =<< buyOf c known) -> loose c who sofar
             Arranged _ _ -> sofar
             Signed _ -> sofar
 
+    pledgedIn c who p = purchaseId p == c && who `elem` pledgers p
     holds c who p = purchaseId p == c && any ((== who) . pledgeMember) (accepted p)
     loose c who h = h{fixed = filter (/= (c, who)) (fixed h)}
     settled before event h = case event of

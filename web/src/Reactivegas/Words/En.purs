@@ -909,6 +909,8 @@ en =
       , badLine: "This file does not hold together: an action is missing, or breaks the rules. Download it again."
       , copyAhead: "The last action in this file is later than the clock here. Set the clock right and try again."
       , notMovedHere: "The admins did not move this group. Ask them to move it and download the file again after the vote. If the old server is gone, ask whoever runs this one to start the group."
+      , orderInstead: "In this purchase ordering pledges the money: change the order, and the pledge changes with it."
+      , sameOrder: "The order is that already."
       , noProducerNamed: "A purchase is from a producer the members have on their list. Choose which one."
       , nameMissing: "Write a name first."
       , nameUsed: "This name is taken already. Choose another."

@@ -554,7 +554,7 @@ purchaseParser =
             Cancel <$> purchase
         , command "history" "The purchases that are over, latest first" $
             pure PurchaseHistory
-        , command "order" "Say how much of each good you want" $
+        , command "order" "Order from the offer: the money is pledged with it" $
             Order
                 <$> purchase
                 <*> choice

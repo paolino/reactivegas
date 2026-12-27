@@ -53,6 +53,7 @@ module Reactivegas.Supply (
     step,
     canOpen,
     opened,
+    unordered,
     settle,
     without,
     sweep,
@@ -167,6 +168,10 @@ data Buy = Buy
     , buyOrders :: [(Text, [Line])]
     , buyTaking :: Bool
     -- ^ The buyer takes orders
+    , buyBound :: Bool
+    {- ^ Ordering pledges what the order comes to. Only purchases by an offer
+    opened by earlier programs are not so: there the two were signed apart
+    -}
     }
     deriving stock (Eq, Ord, Show)
 
@@ -516,10 +521,14 @@ canOpen producer offer request s = do
         demand RequestOfAnother (requestProducer r == producer)
         when (isJust (requestTaken r)) (Left RequestTaken)
 
+-- | An order goes with the money pledged for it, given back by the buyer.
+unordered :: Text -> PurchaseId -> Supply -> Supply
+unordered who c = onBuy c (\q -> q{buyOrders = filter ((/= who) . fst) (buyOrders q)})
+
 -- | Record what a purchase just opened is of (Lean @opened@).
-opened :: Text -> PurchaseId -> Name -> Maybe Name -> Maybe Name -> Supply -> Supply
-opened buyer c producer offer request s =
-    taken{buys = buys s <> [Buy c buyer producer offer request [] True]}
+opened :: Text -> PurchaseId -> Name -> Maybe Name -> Maybe Name -> Bool -> Supply -> Supply
+opened buyer c producer offer request bound s =
+    taken{buys = buys s <> [Buy c buyer producer offer request [] True bound]}
   where
     taken = fromMaybe s $ do
         r <- request

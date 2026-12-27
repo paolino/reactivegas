@@ -2,13 +2,15 @@
 Module: Reactivegas.Asked
 Description: Whose order the producer is asked for, and which pledges to put right
 
-An order and the money for it are signed apart, so they can differ. The
-producer is asked for an order only once its buyer has accepted a pledge that
-covers it: what is missing would be paid by somebody outside the group's books.
-Every accepted pledge that is not what its order comes to is told to the buyer,
-who alone can change it, because paying spends the pledges and not the orders.
-More than the order can be left as it is, once the buyer has set it so for that
-order: some share the delivery out over the pledges.
+The producer is asked for an order only once its buyer has accepted a pledge
+that covers it: what is missing would be paid by somebody outside the group's
+books. Ordering pledges what the order comes to, so there is never anything to
+put right, but in the purchases earlier programs opened: there an order and the
+money for it are signed apart, and can differ. Every accepted pledge that is not
+what its order comes to is told to the buyer, who alone can change it, because
+paying spends the pledges and not the orders. More than the order can be left as
+it is, once the buyer has set it so for that order: some share the delivery out
+over the pledges.
 -}
 module Reactivegas.Asked (
     Asked (..),

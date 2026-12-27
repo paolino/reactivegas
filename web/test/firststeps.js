@@ -295,12 +295,12 @@ async (page, people, T) => {
     await said(bruno, S.orderedPledged(T.amount(780)));
     await bar(bruno).getByRole("button", { name: T.parts.purchases, exact: true }).waitFor(short);
   });
-  await step("9: the same when the money is short", async () => {
+  await step("9: who has not the money is told, and cannot order", async () => {
     await reload(anna);
     await go(anna, T.parts.purchases);
     check((await anna.p.locator(`[name=${JSON.stringify(of("take Pasta", "p"))}]`).inputValue(short)) === "2", "the field is empty");
-    await shows(anna, "Pasta", S.short(T.amount(0))(T.amount(208)));
-    await card(anna, "Pasta").getByRole("button", { name: S.orderOnly, exact: true }).waitFor(short);
+    await shows(anna, "Pasta", S.cannotOrder(T.amount(0))(T.amount(208)));
+    check((await card(anna, "Pasta").getByRole("button", { name: S.orderAndPledge(T.amount(208)), exact: true }).count()) === 0, "there is a button to order");
   });
 
   const A = S.against;
@@ -312,12 +312,10 @@ async (page, people, T) => {
     check(!said.includes(A.notReached) && !said.includes(A.short(T.amount(4250))), "it is compared: " + said);
   });
   await step("13: what would go to the producer is compared with what they ask", async () => {
-    await press(anna, "Pasta", S.orderOnly);
     await press(anna, "Pasta", T.purchase.accept);
     await reload(bruno);
     await go(bruno, T.parts.purchases);
-    await shows(bruno, "Pasta", A.ordered(T.amount(988))(T.amount(950)));
-    await shows(bruno, "Pasta", A.notCovered(T.amount(750)));
+    await shows(bruno, "Pasta", A.ordered(T.amount(780))(T.amount(750)));
     await shows(bruno, "Pasta", A.least(T.amount(5000)) + " " + A.short(T.amount(4250)));
     await shows(bruno, "Pasta", A.boxes("2")("0") + " " + A.notReached);
     check(!(await pasta()).includes(A.delivery(T.amount(1200))), "a charge is said under the least order");

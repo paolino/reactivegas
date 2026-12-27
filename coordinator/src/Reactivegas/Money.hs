@@ -45,6 +45,7 @@ module Reactivegas.Money (
     -- * Steps
     applyChange,
     applyEvent,
+    hold,
 ) where
 
 import Data.List (find, foldl', partition)
@@ -426,6 +427,31 @@ step view signer event s = case event of
         s
             { accounts = refundAll (toPayees view (accepted col <> pending col)) (accounts s)
             , purchases = rest
+            }
+
+{- | A member's order comes to this much: it is what they have pledged to the
+purchase from now on, in place of what they had, and the buyer accepts it
+again. Nothing is moved when their account does not hold the difference
+(Lean @hold@).
+-}
+hold :: GroupView -> Text -> PurchaseId -> Integer -> Money -> Either Refusal Money
+hold view u c v s = do
+    demand NotAMember (isMember u view)
+    (col, rest) <- pull c (purchases s)
+    let theirs = (== u) . pledgeMember
+        before = sum [pledgeAmount p | p <- accepted col <> pending col, theirs p]
+        others = filter (not . theirs)
+    demand CommonFundNegative (v <= before || not (stalled s))
+    demand BalanceTooLow (balance u (accounts s) + before - v >= 0)
+    pure
+        s
+            { accounts = bump u (before - v) (accounts s)
+            , purchases =
+                col
+                    { accepted = others (accepted col)
+                    , pending = [Pledge u v | v > 0] <> others (pending col)
+                    }
+                    : rest
             }
 
 -- --------------------------------------------------------

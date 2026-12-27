@@ -1,7 +1,7 @@
 // Whom a group buys from, and what: the members put a producer on their list,
 // one writes down what it offers from an AI's answer and by hand, another asks
-// for something, a third joins, the admin opens the purchase, each orders and
-// pledges what it comes to, and the buyer reads all the orders together.
+// for something, a third joins, the admin opens the purchase, each orders what
+// their account holds, and the buyer reads all the orders together.
 // On a phone, one part of the page at a time. SHOTS names a folder for a
 // picture of every step. Run with a page of a browser that has opened the
 // server, and the words of the page.
@@ -202,39 +202,66 @@ async (page, people, T, folder) => {
   await again(bruno);
   await go(bruno, purchases);
   const title = "Pasta per gennaio";
+  const kilos = T.code === "it" ? "2,5 kg" : "2.5 kg";
+  const absent = async (w, name, why) => check((await card(w, title).getByRole("button", { name, exact: true }).count()) === 0, why);
   // it is in the fields already, and waits for him
   await shows(bruno, title, S.total(T.amount(1014)));
   await seen(bruno, "an order");
   await press(bruno, title, S.orderAndPledge(T.amount(1014)));
   await said(bruno, S.orderedPledged(T.amount(1014)));
-  // more of it: the pledge follows
+  // she has not said a name
+  await shows(bruno, title, S.waitsFor(short(anna)));
+  // more of it: the pledge is the order's, and there is no other
   await type(bruno, of(`take ${title}`, "1204"), "8");
   await press(bruno, title, S.orderAndChange(T.amount(1222)));
   await said(bruno, S.orderedPledged(T.amount(1222)));
-  check((await card(bruno, title).getByRole("button", { name: S.orderAndChange(T.amount(1222)) }).count()) === 0, "an order already there is offered again");
+  await absent(bruno, S.orderAndChange(T.amount(1222)), "an order already there is offered again");
+  for (const name of [T.purchase.pledge, T.purchase.changeMine]) await absent(bruno, name, "money can be pledged beside the order");
+  // more than he has: he is told, and there is no button
+  await type(bruno, of(`take ${title}`, "1204"), "99");
+  await shows(bruno, title, S.cannotOrder(T.amount(5000))(T.amount(10686)));
+  await absent(bruno, S.orderAndChange(T.amount(10686)), "more than the account holds can be ordered");
+  await seen(bruno, "more than he has");
+  await type(bruno, of(`take ${title}`, "1204"), "8");
 
-  // Carla's account is empty: she can order, and is told why not more
+  // Carla's account is empty: she cannot order, and is told why
   await again(carla);
   await go(carla, purchases);
   await type(carla, of(`take ${title}`, "1204"), "9");
-  await shows(carla, title, S.short(T.amount(0))(T.amount(936)));
-  await press(carla, title, S.orderOnly);
-  await said(carla, S.ordered);
-  // she has no name for the buyer
-  await shows(carla, title, S.notAsked("|").split("|")[0]);
-
-  // Nobody's pledge is accepted: there is nothing to ask the producer for
+  await shows(carla, title, S.cannotOrder(T.amount(0))(T.amount(936)));
+  await absent(carla, S.orderAndPledge(T.amount(936)), "who has no money can order");
+  await absent(carla, S.order, "who has no money can order");
+  await seen(carla, "no money for an order");
+  await type(carla, of(`take ${title}`, "1204"), "");
+  // Anna records what Carla gave her
   await again(anna);
+  await go(anna, money);
+  await anna.p.locator("select[name=cash-member]").selectOption(carla.id);
+  await type(anna, "cash", "20");
+  await press(anna, T.cash.title, T.cash.deposit);
+  await again(carla);
+  await go(carla, purchases);
+  await type(carla, of(`take ${title}`, "1204"), "9");
+  await press(carla, title, S.orderAndPledge(T.amount(936)));
+  await said(carla, S.orderedPledged(T.amount(936)));
+
+  // Nothing is accepted: there is nothing to ask the producer for. Anna reads
+  // what each one wants beside the button that accepts it
+  await again(anna);
+  await waits(anna, purchases, 1);
   await go(anna, purchases);
-  await unfold(anna, title, S.overview);
-  await shows(anna, title, S.pledgedInstead(T.amount(0)));
-  check((await card(anna, title).getByRole("button", { name: S.copyList, exact: true }).count()) === 0, "orders nobody has paid for can be copied for the producer");
-  await press(anna, title, T.purchase.accept);
-  // Bruno's is, and is asked for; Carla's is not, and is said to be left out
+  await absent(anna, S.copyList, "orders nobody has accepted can be copied for the producer");
+  await shows(anna, title, "8 × Spaghetti 500 g");
+  await seen(anna, "orders to accept");
+  const theirs = (w, name) => card(anna, title).locator(".row", { hasText: T.purchase.waiting(short(w))("|").split("|")[0] }).getByRole("button", { name, exact: true });
+  await theirs(bruno, T.purchase.accept).click();
+  await said(anna, T.done.pledgeAccepted(T.amount(1222))(short(bruno)));
+  // Bruno's is asked for; Carla's is not, and is said to be left out
   await unfold(anna, title, S.overview);
   await shows(anna, title, S.firstBox("4"));
   await shows(anna, title, S.leftOut(short(carla)));
-  await shows(anna, title, "8 × Spaghetti 500 g");
+  await shows(anna, title, S.against.ordered(T.amount(2158))(T.amount(2075)));
+  await shows(anna, title, S.against.notCovered(T.amount(1175)));
   // Anna's browser keeps what it copies where it can be read here
   await anna.p.evaluate(() => {
     window.copies = [];
@@ -245,67 +272,56 @@ async (page, people, T, folder) => {
     await said(anna, said1);
     return anna.p.evaluate(() => window.copies.at(-1));
   };
-  const kilos = T.code === "it" ? "2,5 kg" : "2.5 kg";
   check((await copied(S.copyList, S.listCopied)) === `1204  Spaghetti 500 g: 8\n2001  Farina di grano duro: ${kilos}`, "the producer is asked for something else");
   check((await copied(S.copyShares, S.sharesCopied)) === `${title}\n${short(bruno)}: 8 × Spaghetti 500 g, Farina di grano duro ${kilos}`, "who takes what is something else");
   await seen(anna, "all the orders");
 
-  // Bruno wants less after that: he is told his money has not followed, and
-  // Anna has it among what waits for her
+  // Bruno wants less after that: his money follows, and Anna accepts it again
   await again(bruno);
   await go(bruno, purchases);
+  await shows(bruno, title, S.acceptedBy(short(anna)));
+  await seen(bruno, "an accepted order");
   await type(bruno, of(`take ${title}`, "1204"), "7");
-  await press(bruno, title, S.order);
-  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1222)));
-  await again(anna);
-  await waits(anna, purchases, 1);
-  await go(anna, purchases);
-  await shows(anna, title, S.orderChanged(short(bruno))(T.amount(1118))(T.amount(1222)));
-  await seen(anna, "an order changed after its pledge");
-  // then nothing at all, and his money can be given back
+  await press(bruno, title, S.orderAndChange(T.amount(1118)));
+  await said(bruno, S.orderedPledged(T.amount(1118)));
+  await shows(bruno, title, S.waitsFor(short(anna)));
+  // then nothing at all: his money is his again, with nobody else's hand
   await type(bruno, of(`take ${title}`, "1204"), "0");
   await type(bruno, of(`take ${title}`, "2001"), "0");
   await press(bruno, title, S.removeOrder);
-  await said(bruno, S.noOrderPledged(short(anna))(T.amount(1222)));
-  await seen(bruno, "an order taken away after its pledge");
-  await again(anna);
-  await go(anna, purchases);
-  await shows(anna, title, S.orderGone(short(bruno))(T.amount(1222)));
-  await press(anna, title, S.giveBack(T.amount(1222)));
-  await said(anna, T.done.pledgeChanged(T.amount(0))(short(bruno)));
-  check((await card(anna, title).getByText(S.orderGone(short(bruno))(T.amount(0)), { exact: false }).count()) === 0, "what was put right is still asked for");
-  // and he orders again: Anna takes the pledge to what it comes to
-  await again(bruno);
+  await said(bruno, S.orderBack);
+  await seen(bruno, "an order taken away");
+  await go(bruno, money);
+  await bruno.p.getByText(T.amount(5000), { exact: false }).first().waitFor();
   await go(bruno, purchases);
-  // a pledge given back is said to be, and whom to ask: before he orders again,
-  // and beside the order that nothing covers
-  const givenBack = () => card(bruno, title).getByText(T.purchase.gaveBack(short(anna)), { exact: false });
-  await givenBack().waitFor();
   await type(bruno, of(`take ${title}`, "1204"), "8");
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));
-  await press(bruno, title, S.order);
-  await said(bruno, S.ordered);
-  await givenBack().waitFor();
-  check((await givenBack().count()) === 1, "it is said twice");
-  check((await card(bruno, title).getByText(T.purchase.onlyBuyer(short(anna))).count()) === 0, "a pledge given back is called accepted");
+  await press(bruno, title, S.orderAndPledge(T.amount(1222)));
+  await said(bruno, S.orderedPledged(T.amount(1222)));
   await again(anna);
   await go(anna, purchases);
-  await press(anna, title, S.pledgeNow(T.amount(1222)));
-  await said(anna, T.done.pledgeChanged(T.amount(1222))(short(bruno)));
-  // he wants one more, and has not the money pledged: it is not asked for until
-  // Anna makes the pledge what the order comes to. Less is never let through
+  await theirs(bruno, T.purchase.accept).click();
+  await said(anna, T.done.pledgeAccepted(T.amount(1222))(short(bruno)));
+  // Carla's is refused, and goes with its money
+  await theirs(carla, T.purchase.refuse).click();
+  await said(anna, T.done.pledgeRefused(T.amount(936))(short(carla)));
+  await absent(anna, T.purchase.accept, "a refused order waits still");
+  // and an accepted one can be taken out by whoever opened the purchase
+  await unfold(anna, title, short(bruno));
+  await seen(anna, "an accepted order to take out");
+  await press(anna, title, S.takeOut(T.amount(1222)));
+  await said(anna, S.tookOut(short(bruno))(T.amount(1222)));
+  await again(bruno);
   await go(bruno, purchases);
+  await shows(bruno, title, S.takenOutBy(short(anna)));
   await type(bruno, of(`take ${title}`, "1204"), "9");
-  await press(bruno, title, S.order);
-  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1222)));
+  await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));
+  await press(bruno, title, S.orderAndPledge(T.amount(1326)));
+  await said(bruno, S.orderedPledged(T.amount(1326)));
   await again(anna);
-  await waits(anna, purchases, 1);
   await go(anna, purchases);
-  await shows(anna, title, S.orderChanged(short(bruno))(T.amount(1326))(T.amount(1222)));
-  check((await card(anna, title).getByRole("button", { name: S.keepIt(T.amount(1222)), exact: true }).count()) === 0, "less than the order can be left pledged");
-  await seen(anna, "a pledge below its order");
-  await press(anna, title, S.pledgeNow(T.amount(1326)));
-  await said(anna, T.done.pledgeChanged(T.amount(1326))(short(bruno)));
+  await press(anna, title, T.purchase.accept);
+  await said(anna, T.done.pledgeAccepted(T.amount(1326))(short(bruno)));
 
   await unfold(anna, title, S.overview);
   await press(anna, title, S.stop);
@@ -315,13 +331,11 @@ async (page, people, T, folder) => {
   await shows(carla, title, S.ordersClosed);
   check((await carla.p.locator(`[name=${JSON.stringify(of(`take ${title}`, "1204"))}]`).count()) === 0, "a closed order can be written");
   // who has no order is offered nothing that does nothing
-  check((await card(anna, title).getByRole("button", { name: S.order, exact: true }).count()) === 0, "ordering is offered when no orders are taken");
+  await absent(anna, S.order, "ordering is offered when no orders are taken");
 
   // voted and paid as every purchase
   await press(anna, title, T.purchase.ask);
   await press(anna, title, T.vote.yes);
-  // whose order is not in it is said beside the button that pays
-  await shows(anna, title, S.leftOut(short(carla)));
   await seen(anna, "before paying");
   // an order changed after she read it, and before she pays, is not paid for
   await unfold(anna, title, S.overview);
@@ -332,28 +346,23 @@ async (page, people, T, folder) => {
   await type(bruno, of(`take ${title}`, "1204"), "10");
   await again(anna);
   await go(anna, purchases);
-  await press(bruno, title, S.order);
-  await said(bruno, S.orderedPledgeStays(short(anna))(T.amount(1326)));
+  await press(bruno, title, S.orderAndChange(T.amount(1430)));
+  await said(bruno, S.orderedPledged(T.amount(1430)));
   await press(anna, title, T.purchase.pay(T.amount(1326)));
   await alert(anna, T.problem.ordersChanged);
   await again(anna);
   await go(anna, purchases);
-  await shows(anna, title, S.settleFirst);
-  await seen(anna, "a pledge to settle before paying");
-  await type(bruno, of(`take ${title}`, "1204"), "9");
-  await press(bruno, title, S.order);
-  await said(bruno, S.ordered);
-  await again(anna);
-  await go(anna, purchases);
-  await press(anna, title, T.purchase.pay(T.amount(1326)));
-  await said(anna, T.done.paid(T.amount(1326)));
+  await press(anna, title, T.purchase.accept);
+  await said(anna, T.done.pledgeAccepted(T.amount(1430))(short(bruno)));
+  await press(anna, title, T.purchase.pay(T.amount(1430)));
+  await said(anna, T.done.paid(T.amount(1430)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");
   // when the goods arrive, who takes what is there for everybody
-  await shows(anna, T.past.overTitle, "9 × Spaghetti 500 g");
+  await shows(anna, T.past.overTitle, "10 × Spaghetti 500 g");
   await seen(anna, "who takes what");
   await again(bruno);
   await go(bruno, purchases);
-  await shows(bruno, T.past.overTitle, "9 × Spaghetti 500 g");
+  await shows(bruno, T.past.overTitle, "10 × Spaghetti 500 g");
 
   // the same offer again, without a request
   await type(anna, "purchase", "Pasta di febbraio");
@@ -361,6 +370,7 @@ async (page, people, T, folder) => {
   await alert(anna, S.problem.producer);
   await anna.p.locator("select[name=purchase-producer]").selectOption("Iris");
   await anna.p.locator("select[name=purchase-offer]").selectOption("Iris inverno");
+  await shows(anna, T.purchase.openTitle, S.orderPledges);
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await said(anna, T.done.opened);
   await seen(anna, "opened by an offer");
