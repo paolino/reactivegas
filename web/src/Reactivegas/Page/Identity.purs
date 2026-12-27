@@ -210,7 +210,8 @@ passwords choose st =
           , password st "identity-password" w.identity.password
           , password st "identity-again" w.identity.again
           ]
-      , HH.div_ case suggested of
+      -- out of the way of a finger while it holds nothing: it lies over the fields
+      , HH.div [ cls (if isJust suggested then "" else "away") ] case suggested of
           Just six ->
             [ note w.identity.writeDown
             , HH.code_ [ HH.text six ]
