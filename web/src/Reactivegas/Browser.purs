@@ -17,6 +17,9 @@ module Reactivegas.Browser
   , addressGroup
   , setAddressGroup
   , pageAddress
+  , ownerLink
+  , setAddressPart
+  , openAgain
   , copy
   , mailto
   , webOrigin
