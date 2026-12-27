@@ -104,10 +104,7 @@ arrive { cut, link } = do
       H.modify_ _ { part = Group, asked = Just r, adding = Nothing }
       working (whoAsks r.who r.request)
     _ -> pure unit
-  when cut do
-    -- the address goes back to what is in view
-    H.gets _.group >>= traverse_ (liftEffect <<< Browser.setAddressGroup)
-    complain _.invite.notWhole
+  when cut (complain _.invite.notWhole)
 
 -- | Pass on a request to be added, to whoever can add.
 passRequest :: forall o m. MonadAff m => Request -> Handler o m

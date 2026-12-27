@@ -146,7 +146,7 @@ purchaseCard c p =
                   q.no
               )
               questions
-            <> offered (May.askVote v me p) [ row [ (if total > 0.0 && Object.isEmpty p.pending then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
+            <> offered (May.askVote v me p) [ row [ (if total > 0.0 && Object.isEmpty p.pending && Array.null (uneven v p) then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
             <> offered paying (beforePaying c p)
             <> offered paying [ if not (Array.null (uneven v p)) then note w.supply.settleFirst else row [ strong st (Pay p (settled v p)) (w.purchase.pay (w.amount total)) ] ]
             <> offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]

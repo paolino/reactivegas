@@ -52,9 +52,10 @@ import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, 
 import Reactivegas.Page.Owner as Owner
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, prepare, readAgain, refresh, reload, rename, say, settle, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
@@ -104,6 +105,8 @@ blank =
   , choosing: false
   , copied: Nothing
   , busy: false
+  , task: 0
+  , reading: false
   , opening: Nothing
   , uncopied: false
   , inputs: Object.empty
@@ -129,7 +132,14 @@ handleAction :: forall o m. MonadAff m => Action -> Handler o m
 handleAction action = do
   -- the answer to the last button goes when the next one is pressed
   when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing, turn = s.turn + 1 }
+  before <- H.get
   act action *> matchCaption *> meetInviter
+  showing case action of
+    CloseGroup -> Browser.Backward
+    StartStep _ | Settings.begun before -> Browser.Backward
+    Linked -> Browser.Here
+    _ | pressed action -> Browser.Onward
+    _ -> Browser.Here
   -- and a message that says it was done goes by itself after a while
   turn <- H.gets _.turn
   when (pressed action) $ void $ H.fork do
@@ -171,15 +181,8 @@ act = case _ of
       arrive opened
   -- the owner's page and the others share nothing: from one to the other is
   -- as opening it anew
-  Linked -> liftEffect Browser.ownerLink >>= \link -> H.gets _.owner >>= \there -> if link.here || isJust there then liftEffect Browser.openAgain else do
-    opened <- liftEffect readLink
-    remember opened
-    for_ opened.link \link -> working do
-      current <- H.gets _.group
-      when (current /= Just (groupOf link)) (chooseGroup (groupOf link))
-      refresh
-      look
-    arrive opened
+  Linked -> linked
+  Travelled -> travelled
   Invite -> invite
   Join -> askByLink
   PassRequest request -> passRequest request
@@ -232,13 +235,13 @@ act = case _ of
     case st.founding of
       Just { allowed: false } | isNothing st.trouble -> say _.letter.notYet
       _ -> pure unit
-  OpenGroup id -> working do
+  OpenGroup id -> onlyReading do
     chooseGroup id
     refresh
     look
-  CloseGroup -> working do
-    liftEffect (Browser.save "group" "" *> Browser.setAddressGroup "")
-    H.modify_ \s -> s { group = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  CloseGroup -> onlyReading do
+    leaveGroup
+    showing Browser.Backward
     look
   -- What was on show when it was said, not what has come since
   GoOn -> H.gets _.loaded >>= traverse_ \l -> do
@@ -338,6 +341,70 @@ act = case _ of
   NotCollect -> notCollect
   Pay p read -> pay p read
   Copy what text -> copy what text
+
+-- | From the page of a group to the list of one's groups.
+leaveGroup :: forall o m. MonadAff m => Handler o m
+leaveGroup = do
+  liftEffect (Browser.save "group" "")
+  H.modify_ \s -> s { group = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+
+-- | Open what a link followed in the page says.
+linked :: forall o m. MonadAff m => Handler o m
+linked = do
+  st <- H.get
+  link <- liftEffect Browser.ownerLink
+  -- what is being signed is for the group in view: that finishes first
+  if st.busy && not st.reading then liftAff (delay (Milliseconds 50.0)) *> linked
+  else if link.here || isJust st.owner then liftEffect Browser.openAgain
+  else do
+    liftEffect Browser.opening
+    opened <- liftEffect readLink
+    remember opened
+    for_ opened.link \to -> telling st $ onlyReading do
+      current <- H.gets _.group
+      when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
+      refresh
+      look
+    arrive opened
+
+-- | What was said or refused before going there is said there.
+telling :: forall o m. State -> Handler o m -> Handler o m
+telling before go = do
+  go
+  H.modify_ \s -> s { trouble = s.trouble <|> before.trouble, said = s.said <|> before.said, noted = s.noted <|> before.noted }
+
+-- | Show the screen the browser went back or forward to. What is being signed
+-- | is let finish first, unless the screen is of the same group, and how it
+-- | went is said there.
+travelled :: forall o m. MonadAff m => Handler o m
+travelled = do
+  st <- H.get
+  -- the owner's page and the others share nothing
+  if isJust st.owner then liftEffect Browser.openAgain
+  else liftEffect Browser.wanted >>= traverse_ \to -> case Part.called to.screen of
+    Just part | st.group == Just to.group -> do
+      goTo part
+      reached to (part /= st.part)
+    _ | st.busy && not st.reading -> liftAff (delay (Milliseconds 50.0)) *> travelled
+    Just part -> telling st $ onlyReading do
+      chooseGroup to.group
+      goTo part
+      reached to true
+      refresh
+      look
+    Nothing -> telling st do
+      let
+        now = if isNothing st.group && Settings.begun st then Settings.step st else ""
+        -- the questions about a new group are there while there is something
+        -- answered: once it is created they are over
+        there = if canStart st && Settings.answering st then to.screen else ""
+      when (isJust st.group) leaveGroup
+      reached { group: "", screen: there } (isJust st.group || there /= now)
+      liftEffect Browser.toTop
+      when (Settings.step st /= there) (Settings.startStep there)
+      when (isJust st.group) (onlyReading look)
+  where
+  reached to changed = liftEffect (Browser.reached to changed)
 
 -- | Give this server the file of a group its admins moved here.
 startFromFile :: forall o m. MonadAff m => Handler o m
@@ -695,10 +762,7 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   firstly = st.choosing && isNothing st.group && isNothing st.joining && Array.null asker
     && Array.null (Home.here st.server st.home)
   -- Starting a group has the screen to itself
-  starting = isNothing st.group && Settings.begun st && case st.founding of
-    Just { contact: Just _, allowed: false } -> false
-    Just _ -> true
-    Nothing -> false
+  starting = isNothing st.group && Settings.begun st && canStart st
   alone = inNoGroup st
   -- The page of a group is in view, with its parts
   paged = isJust st.loaded && isJust (st.group >>= \g -> Home.entryOf st.server g st.home)
@@ -1037,7 +1101,7 @@ groupPage kept reader l =
         <> (if admin && not l.own && me /= l.group && not (Array.elem adminHere st.knownAdmin) then [ Tuple "newAdmin" newAdminCard ] else [])
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
-        <> map (\p -> Tuple (Parts.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Parts.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
+        <> map (\p -> Tuple (Part.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Part.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
           [ Purchases, Producers, Money, Group, You ]
   , Parts.bar w st.part (\p -> Parts.waiting v me p + if p == Group && asks then 1 else 0) GoTo
   ]

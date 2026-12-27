@@ -193,6 +193,10 @@ The page of a group has five parts. The bar at the bottom goes from one to anoth
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
 | **You** | **What you are called**, **Your identity**, **Your groups**, **You in this group** (**Another group**, **Leave the group**), **The copy of the group**, and the language |
 
+The back button of your phone, or of the browser, goes to the screen before: the
+part you were in, the group you came from, or the question before when you start a
+group.
+
 What waits for you comes first in its part, under **Needs you**, and the bar shows
 on each part how many things wait there:
 
@@ -323,13 +327,13 @@ Paying spends the pledges, not the orders. The producer is asked for an order on
 when a pledge you accepted covers it, or the order costs nothing, and the page names
 whose is left out. When an accepted pledge is not what the order comes to, the purchase
 says so under **Needs you**. One button makes the pledge what the order comes to, if the
-account holds enough, or gives it back when nothing is ordered. The other leaves the
-amount as it is, and says what that does: **Order it all the same** asks the producer
-for the whole order although the pledge does not cover it, and **Keep** spends what is
-pledged beyond the order, for instance because you share the delivery out. When the
-pledge is zero, it is **Leave the order out**: the producer is not asked for that order,
-and that member pays nothing. Nothing is paid until each is settled, or when a pledge or
-an order changes while you are about to pay: the page then asks you to read them again.
+account holds enough, or gives it back when nothing is ordered. More than the order can
+stay pledged: **Keep** spends it too, for instance because you share the delivery out.
+Less cannot, because somebody would pay the rest outside the group's books: put money in
+that member's account first, or they make the order smaller. When the pledge is zero there
+is **Leave the order out**: the producer is not asked for that order, and that member pays
+nothing. Nothing is paid until each is settled, or when a pledge or an order changes while
+you are about to pay: the page then asks you to read them again.
 
 Under a producer, an offer or a request any member can **Say something about it**, and
 on the **Notice board** in **Group** can **Write to everybody**. What is said stays
@@ -811,7 +815,7 @@ is left out. Ordering again replaces your order, and
 Paying spends the pledges, not the orders. When an accepted pledge is not what the
 order comes to, `purchase orders` and `group show` say so, and `purchase pay` pays
 nothing until the buyer has settled it with `purchase change`: with what the order
-comes to, or with the same amount again to leave it as it is.
+comes to, or, when it is more than that, with the same amount again to leave it as it is.
 
 ## One person, many groups
 

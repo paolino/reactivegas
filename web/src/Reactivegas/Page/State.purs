@@ -9,6 +9,7 @@ module Reactivegas.Page.State
   , Overdrawn
   , Periods
   , State
+  , canStart
   , chooseGroup
   , chooseLanguage
   , busily
@@ -29,6 +30,7 @@ module Reactivegas.Page.State
   , lookForStandings
   , money
   , notice
+  , onlyReading
   , passOn
   , readAgain
   , refresh
@@ -43,6 +45,7 @@ module Reactivegas.Page.State
   , keepWritten
   , ofNewGroup
   , setAside
+  , showing
   , signers
   , waitingFor
   , toFoundWith
@@ -100,6 +103,7 @@ import Reactivegas.Memory as Memory
 import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, learned, readAmount, cameAs)
 import Reactivegas.Moving as Moving
 import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Part as Part
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Loaded, Stopped(..))
 import Reactivegas.Server as Server
@@ -176,6 +180,9 @@ type State =
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
+  -- | How many times it was busy, and whether what it does now only reads
+  , task :: Int
+  , reading :: Boolean
   -- The group being read for the first time, when that is taking long
   , opening :: Maybe String
   -- The email could not be copied: it is shown, to be selected
@@ -257,6 +264,8 @@ data Action
   | PassRequest Invitation.Request
   -- | The address has another link, in a page that was open already
   | Linked
+  -- | The browser went back or forward to another screen
+  | Travelled
   | LookAgain
   | OwnerDoes OwnerAct
   | OpenGroup String
@@ -355,6 +364,7 @@ prepare = do
   _ <- H.subscribe emitter
   liftEffect (Browser.whileSeen (HS.notify listener <<< Notice))
   liftEffect (Browser.onAddress (HS.notify listener Linked))
+  liftEffect (Browser.onTravel (HS.notify listener Travelled))
   server <- liftEffect Browser.origin
   -- Whoever reads what is kept here writes it again: the names come first
   names <- stored "names"
@@ -368,9 +378,13 @@ start = do
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
-  let group = if isJust (Invitation.read ("#group=" <> named)) then Just named else kept
-  for_ group (liftEffect <<< Browser.setAddressGroup)
-  H.modify_ _ { group = group, knownAdmin = fromMaybe [] knownAdmin }
+  left <- liftEffect Browser.leftAt
+  let
+    group = if isJust (Invitation.read ("#group=" <> named)) then Just named
+      -- the list of the groups was left, and is what one comes back to
+      else if isJust left then Nothing
+      else kept
+  H.modify_ \s -> s { group = group, part = fromMaybe s.part (Part.called <<< _.screen =<< left), knownAdmin = fromMaybe [] knownAdmin }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
   -- what was written in a request for a group, and not yet answered
   letter <- stored "letter"
@@ -381,7 +395,8 @@ start = do
   trying <- liftEffect Home.founders
   when (Array.any (\f -> Array.any (\e -> e.identity == f.identity) home.entries) (Array.take 1 trying)) $
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
-  busily do
+  showing Browser.Here
+  during true do
     meanwhile
     synced
     refresh
@@ -402,7 +417,7 @@ goTo part = do
 
 -- | What a person asks for who wants to see what the server has now.
 readAgain :: forall o m. MonadAff m => Handler o m
-readAgain = working do
+readAgain = onlyReading do
   synced
   refresh
   look
@@ -555,10 +570,27 @@ working go = do
 
 -- | The same, for what nobody pressed for: the first tap after it counts.
 busily :: forall o m. Handler o m -> Handler o m
-busily go = do
-  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing, noted = Nothing }
+busily = during false
+
+-- | The same as `working`, for what signs nothing: who goes back to another
+-- | screen does not wait for it.
+onlyReading :: forall o m. MonadAff m => Handler o m -> Handler o m
+onlyReading go = do
+  during true go
+  liftEffect Browser.settle
+
+during :: forall o m. Boolean -> Handler o m -> Handler o m
+during reading go = do
+  H.modify_ \s -> s { busy = true, reading = reading, task = s.task + 1, trouble = Nothing, said = Nothing, noted = Nothing }
+  task <- H.gets _.task
   go
-  H.modify_ _ { busy = false }
+  -- another may have begun meanwhile, after going back from this one: whether
+  -- the page is busy, and with what, is then for that one to say
+  H.modify_ \s -> if s.task == task then s { busy = false, reading = false } else s
+
+-- | Unless another group is in view by now: nothing of this one is put there.
+stillIn :: forall o m. String -> Handler o m -> Handler o m
+stillIn group act = H.gets _.group >>= \now -> when (now == Just group) act
 
 -- | What is kept now: another tab may have added to it.
 reload :: forall o m. MonadAff m => H.HalogenM State Action () o m Home
@@ -638,11 +670,27 @@ takeFirst server group found = do
       Home.keep best { pending = map (_ { sent = true }) best.pending }
     Home.prefer best { pending = map (_ { sent = true }) best.pending }
 
+-- | Whether a group can be started here now, by this person.
+canStart :: State -> Boolean
+canStart st = case st.founding of
+  Just { contact: Just _, allowed: false } -> false
+  Just _ -> true
+  Nothing -> false
+
+-- | Say to the browser which screen is in view, so that its back button finds
+-- | it again. The page of who runs the server is one screen, at its address.
+showing :: forall o m. MonadAff m => Browser.Way -> Handler o m
+showing way = H.get >>= \st -> when (isNothing st.owner) $ liftEffect $ Browser.showing way case st.group of
+  Just group -> { group, screen: Part.key st.part }
+  Nothing -> { group: "", screen: if canStart st then fromMaybe "" (Object.lookup "start step" st.inputs) else "" }
+
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
-  liftEffect (Browser.save "group" id *> Browser.setAddressGroup id)
+  liftEffect (Browser.save "group" id)
   -- whom to be recognised by was chosen for the group left
   H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  -- its address is that of the page from now, also if it is slow to come
+  showing Browser.Onward
 
 -- | The identity of this person in the group in view.
 inView :: forall o m. MonadAff m => H.HalogenM State Action () o m (Maybe Entry)
@@ -658,8 +706,9 @@ refresh = do
   untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
-  H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
-  inView >>= case _ of
+  -- whoever went back meanwhile sees nothing of the group they left
+  here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
+  here group $ inView >>= case _ of
     Nothing -> arrived
     -- it cannot be told whether one of them is a member: nothing is said of
     -- another one
@@ -679,7 +728,7 @@ refresh = do
             Left t -> complain \w -> w.problem.olderKept (refused w t)
           liftAff (Server.signIn home.secrets entry)
         else pure first
-      liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
+      liftAff (either (pure <<< Left) Server.see entered) >>= \seen -> here group case seen of
         Right l -> do
           H.modify_ \s -> s { loaded = Just l, outside = false, unanswered = false, heard = s.looks }
           learnNames l
@@ -698,11 +747,14 @@ refresh = do
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) -> do
               held <- liftAff (Kept.kept entry.group)
-              H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
+              here group $ H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
         Left t -> do
           held <- liftAff (Kept.kept entry.group)
-          H.modify_ _ { untaken = untakenBy t, held = map _.read held }
-          unread entry t
+          here group do
+            H.modify_ _ { untaken = untakenBy t, held = map _.read held }
+            unread entry t
+  where
+  here group act = H.gets _.group >>= \now -> when (now == group) act
 
 -- | The group could not be read. If its server does not answer, it is shown as
 -- | this browser last read it.
@@ -713,8 +765,10 @@ unread entry t = do
   else do
     newer <- if isNothing shown then showCopy entry else pure false
     own <- isJust <$> H.gets _.loaded
+    there <- (_ == Just entry.group) <$> H.gets _.group
     -- what was said of the copy says more than that the server is silent
-    if own then H.modify_ _ { unanswered = true } else unless newer (failed t)
+    if not there then pure unit
+    else if own then H.modify_ _ { unanswered = true } else unless newer (failed t)
 
 -- | Show the copy this browser has, if it can be read. Whether something was
 -- | said of it instead.
@@ -803,7 +857,7 @@ arrived = do
       H.modify_ _ { loaded = Nothing, outside = false }
       failed t
     Just here -> do
-      liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= case _ of
+      liftAff (Server.signIn st.home.secrets here >>>= Server.see) >>= \seen -> stillIn here.group case seen of
         Right l -> do
           liftEffect (Home.keep here)
           _ <- reload
@@ -833,21 +887,24 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
   liftAff (Server.send st.home.secrets entry st.loaded against payload) >>= case _ of
     -- the reason and the figures it was found on appear together
     Left (Found why there) -> do
-      H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
-      learnNames there
+      stillIn entry.group do
+        H.modify_ \s -> s { loaded = Just there, leaving = departure there.view entry.identity <$ s.leaving }
+        learnNames there
       complain why
     -- nothing to confirm is left until the group has been read again
     Left (Refused t) -> do
-      H.modify_ _ { leaving = Nothing }
-      refresh
+      stillIn entry.group do
+        H.modify_ _ { leaving = Nothing }
+        refresh
       -- what the group says now explains it better than the refusal does
       now <- H.gets _.loaded
-      maybe (failed t) complain (now >>= against)
+      maybe (failed t) complain (Array.find (\l -> l.group == entry.group) (Array.fromFoldable now) >>= against)
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))
-      H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
-      traverse_ learnNames there
+      stillIn entry.group do
+        H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
+        traverse_ learnNames there
       say done
 
 -- | The identity that would found a group here: the same one until it does,

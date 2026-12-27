@@ -84,7 +84,11 @@ unevenShown r c = concatMap shown (maybe [] uneven (askedIn r c))
                     then " Until this is put right the producer is not asked for it, and paying spends the pledge all the same."
                     else ""
             )
-                : [ "Put it right with: " <> change k unevenCost <> ", or leave it so with: " <> change k unevenPledged
+                : [ "Put it right with: "
+                        <> change k unevenCost
+                        <> if unevenPledged > 0 && unevenPledged < unevenCost
+                            then ", once the account holds it, or the order is made smaller."
+                            else ", or leave it so with: " <> change k unevenPledged
                   | buyer == self r
                   ]
     whose k his mine = if k == self r then "You " <> mine else called r k <> " " <> his
