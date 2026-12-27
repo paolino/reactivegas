@@ -117,6 +117,61 @@ async (page, people, T) => {
     await p.getByRole("heading", { level: 1, name: "Cascina", exact: true }).waitFor(short);
     await inPart(T.parts.you);
   });
+  // From the last group in view to the list, and into the first one again
+  const list = async () => {
+    await go(T.parts.you);
+    await press(anna, T.group.leaveTitle, T.group.another);
+    await entrance();
+  };
+  const open = () => card(anna, T.groups.title).locator(".row", { hasText: "Cascina" })
+    .getByRole("button", { name: T.entrance.open, exact: true }).click();
+  // What the page asks for waits until it is let through, or is lost
+  const holding = async (which, end) => {
+    let release;
+    const held = new Promise((done) => (release = done));
+    const wait = async (route) => {
+      if (!which(route.request())) return route.fallback();
+      await held;
+      await end(route).catch(() => {});
+    };
+    await p.route("**/*", wait);
+    return async () => {
+      release();
+      await idle(anna);
+      await p.unroute("**/*", wait);
+    };
+  };
+  await step("back while a group is slow to open, and nothing of it afterwards", async () => {
+    await list();
+    const go = await holding(() => true, (route) => route.fallback());
+    await open();
+    await p.getByRole("button", { name: T.start.begin, exact: true }).waitFor({ state: "detached", ...short });
+    await back();
+    await entrance();
+    await go();
+    await p.waitForTimeout(500);
+    if (await bar.isVisible()) throw new Error("the group left is shown");
+  });
+  await step("what could not be signed is said also after going back", async () => {
+    await open();
+    await bar.waitFor(short);
+    await idle(anna);
+    await go(T.parts.you);
+    await p.locator("input[name=own-name]").fill("Anna");
+    const lose = await holding((r) => r.method() === "POST", (route) => route.fulfill({ status: 502, body: "" }));
+    await p.getByRole("button", { name: T.called.save, exact: true }).click();
+    await back();
+    await back();
+    await lose();
+    await entrance();
+    await p.getByRole("alert").waitFor(short);
+  });
+  await step("from the page of who runs the server, to the screen before it", async () => {
+    await p.evaluate(() => { location.hash = "owner"; });
+    await p.getByRole("link", { name: T.owner.toGroups, exact: true }).waitFor(short);
+    await back();
+    await entrance();
+  });
   await step("an invitation pasted on the first page, and back to it", async () => {
     const bruno = await visitor("bruno");
     const line = bruno.p.locator("summary", { hasText: T.join.invited });

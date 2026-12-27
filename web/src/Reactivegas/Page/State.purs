@@ -30,6 +30,7 @@ module Reactivegas.Page.State
   , lookForStandings
   , money
   , notice
+  , onlyReading
   , passOn
   , readAgain
   , refresh
@@ -179,6 +180,9 @@ type State =
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
+  -- | How many times it was busy, and whether what it does now only reads
+  , task :: Int
+  , reading :: Boolean
   -- The group being read for the first time, when that is taking long
   , opening :: Maybe String
   -- The email could not be copied: it is shown, to be selected
@@ -392,7 +396,7 @@ start = do
   when (Array.any (\f -> Array.any (\e -> e.identity == f.identity) home.entries) (Array.take 1 trying)) $
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   showing Browser.Here
-  busily do
+  onlyReading $ busily do
     meanwhile
     synced
     refresh
@@ -413,7 +417,7 @@ goTo part = do
 
 -- | What a person asks for who wants to see what the server has now.
 readAgain :: forall o m. MonadAff m => Handler o m
-readAgain = working do
+readAgain = onlyReading $ working do
   synced
   refresh
   look
@@ -567,9 +571,19 @@ working go = do
 -- | The same, for what nobody pressed for: the first tap after it counts.
 busily :: forall o m. Handler o m -> Handler o m
 busily go = do
-  H.modify_ _ { busy = true, trouble = Nothing, said = Nothing, noted = Nothing }
+  H.modify_ \s -> s { busy = true, task = s.task + 1, trouble = Nothing, said = Nothing, noted = Nothing }
+  task <- H.gets _.task
   go
-  H.modify_ _ { busy = false }
+  -- another may have begun meanwhile, after going back from this one
+  H.modify_ \s -> if s.task == task then s { busy = false } else s
+
+-- | This signs nothing: who goes back to another screen does not wait for it.
+onlyReading :: forall o m. Handler o m -> Handler o m
+onlyReading go = do
+  H.modify_ _ { reading = true }
+  go
+  -- unless another reading has taken its place
+  H.modify_ \s -> s { reading = s.busy }
 
 -- | What is kept now: another tab may have added to it.
 reload :: forall o m. MonadAff m => H.HalogenM State Action () o m Home
@@ -685,8 +699,9 @@ refresh = do
   untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
-  H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
-  inView >>= case _ of
+  -- whoever went back meanwhile sees nothing of the group they left
+  here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
+  here group $ inView >>= case _ of
     Nothing -> arrived
     -- it cannot be told whether one of them is a member: nothing is said of
     -- another one
@@ -706,7 +721,7 @@ refresh = do
             Left t -> complain \w -> w.problem.olderKept (refused w t)
           liftAff (Server.signIn home.secrets entry)
         else pure first
-      liftAff (either (pure <<< Left) Server.see entered) >>= case _ of
+      liftAff (either (pure <<< Left) Server.see entered) >>= \seen -> here group case seen of
         Right l -> do
           H.modify_ \s -> s { loaded = Just l, outside = false, unanswered = false, heard = s.looks }
           learnNames l
@@ -725,11 +740,14 @@ refresh = do
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) -> do
               held <- liftAff (Kept.kept entry.group)
-              H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
+              here group $ H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
         Left t -> do
           held <- liftAff (Kept.kept entry.group)
-          H.modify_ _ { untaken = untakenBy t, held = map _.read held }
-          unread entry t
+          here group do
+            H.modify_ _ { untaken = untakenBy t, held = map _.read held }
+            unread entry t
+  where
+  here group act = H.gets _.group >>= \now -> when (now == group) act
 
 -- | The group could not be read. If its server does not answer, it is shown as
 -- | this browser last read it.
@@ -740,8 +758,10 @@ unread entry t = do
   else do
     newer <- if isNothing shown then showCopy entry else pure false
     own <- isJust <$> H.gets _.loaded
+    there <- (_ == Just entry.group) <$> H.gets _.group
     -- what was said of the copy says more than that the server is silent
-    if own then H.modify_ _ { unanswered = true } else unless newer (failed t)
+    if not there then pure unit
+    else if own then H.modify_ _ { unanswered = true } else unless newer (failed t)
 
 -- | Show the copy this browser has, if it can be read. Whether something was
 -- | said of it instead.

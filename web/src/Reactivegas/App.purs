@@ -55,7 +55,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
@@ -105,6 +105,8 @@ blank =
   , choosing: false
   , copied: Nothing
   , busy: false
+  , task: 0
+  , reading: false
   , opening: Nothing
   , uncopied: false
   , inputs: Object.empty
@@ -241,11 +243,11 @@ act = case _ of
     case st.founding of
       Just { allowed: false } | isNothing st.trouble -> say _.letter.notYet
       _ -> pure unit
-  OpenGroup id -> working do
+  OpenGroup id -> onlyReading $ working do
     chooseGroup id
     refresh
     look
-  CloseGroup -> working do
+  CloseGroup -> onlyReading $ working do
     leaveGroup
     showing Browser.Backward
     look
@@ -354,8 +356,9 @@ leaveGroup = do
   liftEffect (Browser.save "group" "")
   H.modify_ \s -> s { group = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
--- | Show the screen the browser went back or forward to. What is being done is
--- | let finish first, unless the screen is of the same group.
+-- | Show the screen the browser went back or forward to. What is being signed
+-- | is let finish first, unless the screen is of the same group, and how it
+-- | went is said there.
 travelled :: forall o m. MonadAff m => Handler o m
 travelled = do
   st <- H.get
@@ -365,14 +368,14 @@ travelled = do
     Just part | st.group == Just to.group -> do
       goTo part
       reached to (part /= st.part)
-    _ | st.busy -> liftAff (delay (Milliseconds 50.0)) *> travelled
-    Just part -> working do
+    _ | st.busy && not st.reading -> liftAff (delay (Milliseconds 50.0)) *> travelled
+    Just part -> telling st $ onlyReading $ working do
       chooseGroup to.group
       goTo part
       reached to true
       refresh
       look
-    Nothing -> do
+    Nothing -> telling st do
       let
         now = if isNothing st.group && Settings.begun st then Settings.step st else ""
         -- the questions about a new group are there while there is something
@@ -382,8 +385,11 @@ travelled = do
       reached { group: "", screen: there } (isJust st.group || there /= now)
       liftEffect Browser.toTop
       when (Settings.step st /= there) (Settings.startStep there)
-      when (isJust st.group) (working look)
+      when (isJust st.group) (onlyReading (working look))
   where
+  telling before go = do
+    go
+    H.modify_ \s -> s { trouble = s.trouble <|> before.trouble, said = s.said <|> before.said, noted = s.noted <|> before.noted }
   reached to changed = liftEffect (Browser.reached to changed)
 
 -- | Give this server the file of a group its admins moved here.

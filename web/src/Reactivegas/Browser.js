@@ -85,11 +85,13 @@ const same = (one, other) => one.group === other.group && one.screen === other.s
 let entry, returning = false, linked = false;
 // the browser went to another entry, whose screen is not in view yet
 const elsewhere = () => entry !== undefined && ofScreen() !== null && history.state.n !== entry;
+// `#owner`, and `#allow=…`: who asks for a group. That page writes its own
+const ofOwner = () => /^#allow=([A-Za-z0-9_-]{44})$/.exec(location.hash) ?? (location.hash === "#owner" ? [] : null);
 
 // This screen is in view: `Onward` it is a new one, `Backward` it is the one
 // before if that was it, `Here` it is the one that was there, said better.
 export const showingImpl = (way) => ({ group, screen }) => () => {
-  if (returning || elsewhere()) return;
+  if (returning || elsewhere() || ofOwner() !== null) return;
   const at = ofScreen(), to = { group, screen };
   // the address is that of a link still to be read
   if (at === null && entry !== undefined && !linked) return;
@@ -149,8 +151,8 @@ export const pageAddress = () => location.href;
 // The page of whoever runs the server has an address of its own, `#owner`, and
 // `#allow=…` is the same page about one person who asks for a group.
 export const ownerLink = () => {
-  const allow = /^#allow=([A-Za-z0-9_-]{44})$/.exec(location.hash);
-  return { here: allow !== null || location.hash === "#owner", asks: allow?.[1] ?? "" };
+  const owner = ofOwner();
+  return { here: owner !== null, asks: owner?.[1] ?? "" };
 };
 export const setAddressPart = (part) => () => history.replaceState(null, "", "#" + part);
 export const openAgain = () => location.reload();
@@ -344,9 +346,10 @@ export const whileSeen = (look) => () => {
 
 export const toTop = () => scrollTo(0, 0);
 
-// Not when it is the browser that goes back to a screen: that is no link.
+// Not when it is the browser that goes back to a screen: that is no link. The
+// owner's page has shown none, and is left for one by opening the page anew.
 export const onAddress = (act) => () => addEventListener("hashchange", () => {
-  if (ofScreen() !== null) return;
+  if (ofScreen() !== null && entry !== undefined) return;
   linked = true;
   act();
 });
