@@ -115,11 +115,13 @@ orderPledging c p b offer =
   before = fromMaybe 0.0 waits + fromMaybe 0.0 taken
   has = at me v.money.accounts + before
   cost = case Object.lookup stem st.costs of
-    Just cents -> Just cents
-    Nothing
+    Just typed | b.taking, want == Right typed.lines -> Just typed.cost
+    _
+      | not b.taking -> stood
       | Just asking <- wished, want == Right base -> Just asking.cost
       | changed -> Nothing
-      | otherwise -> map _.cost (Array.find (\x -> x.member == me) b.costs)
+      | otherwise -> stood
+  stood = map _.cost (Array.find (\x -> x.member == me) b.costs)
   read l = HH.p_ [ HH.text (portion w offer.goods l) ]
   sends = OrderPledging p { standing, cost: if want == Right [] then Just 0.0 else cost }
   sending = strongKeyed keys st sends
@@ -187,11 +189,13 @@ orderApart c p b offer =
   pending = Object.lookup me p.pending
   has = at me v.money.accounts + fromMaybe 0.0 pending
   cost = case Object.lookup stem st.costs of
-    Just cents -> Just cents
-    Nothing
+    Just typed | b.taking, want == Right typed.lines -> Just typed.cost
+    _
+      | not b.taking -> stood
       | Just asking <- wished, want == Right base -> Just asking.cost
       | changed -> Nothing
-      | otherwise -> map _.cost (Array.find (\x -> x.member == me) b.costs)
+      | otherwise -> stood
+  stood = map _.cost (Array.find (\x -> x.member == me) b.costs)
   choosing = slot (picker c stem offer.goods base)
   read l = HH.p_ [ HH.text (portion w offer.goods l) ]
   -- an order without its money is not asked for: its owner is told so
@@ -363,7 +367,7 @@ orderShown p shown = fresh \l -> do
                   Left t -> failed t
                   Right (cents :: Number)
                     | Just cents /= shown.cost -> do
-                        H.modify_ \s -> s { costs = Object.insert stem cents s.costs }
+                        H.modify_ \s -> s { costs = Object.insert stem { lines, cost: cents } s.costs }
                         complain \w -> w.supply.comesTo (w.amount cents)
                     | otherwise -> do
                         signUnless (still <<< _.view)

@@ -192,8 +192,9 @@ type State =
   , chosenGroup :: Maybe String
   -- | The offers being written, by the producer each is of
   , drafts :: Object Offered
-  -- | What each order being written costs, by its fields
-  , costs :: Object Number
+  -- | What each order being written costs, by its fields, with the lines it is
+  -- | the cost of: of other lines it says nothing
+  , costs :: Object { lines :: Array Line, cost :: Number }
   -- | What to tell an AI that reads a price list, once the server gave it
   , forAi :: Maybe String
   }

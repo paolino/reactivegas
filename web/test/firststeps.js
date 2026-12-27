@@ -354,6 +354,8 @@ async (page, people, T) => {
     const theOther = () => card(bruno, "Groceries Olive").locator("label", { hasText: /^Oil/ }).locator("input");
     await theOther().fill("3", short);
     await oil.fill("2", short);
+    // only what was said before the press is signed
+    await shows(bruno, "Groceries", S.orderAndPledge(T.amount(900)));
     await oil.press("Enter", short);
     await idle(bruno);
     await said(bruno, S.orderedPledged(T.amount(900)));
