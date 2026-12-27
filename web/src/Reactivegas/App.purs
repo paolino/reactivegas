@@ -1368,10 +1368,17 @@ groupPage kept reader l =
       <> [ slot download ]
       <> (if admin then [ move ] else [])
 
-  leaveCard = card w.group.leaveTitle $
+  leaveCard = card w.group.leaveTitle $ whatIAm <>
     ( if l.group == reader then []
       else [ note w.groups.yourIdentifier, HH.code [ cls "mine" ] [ HH.text reader ] ]
     ) <> [ row [ button st CloseGroup w.group.another ], slot leaving ]
+
+  -- what one is here, which the group's own list says of everybody
+  whatIAm
+    | not member || isJust v.movedTo = []
+    | v.admins == [ reader ] = [ HH.p_ [ HH.text w.group.youOnlyAdmin ] ]
+    | admin' = [ HH.p_ [ HH.text w.group.youAdmin ] ]
+    | otherwise = [ HH.p_ [ HH.text (w.group.youMember (String.joinWith ", " (map name v.admins))) ] ]
 
   leaving =
     offered (May.leave v me)

@@ -187,6 +187,10 @@ async (page, asking, allow, people, T) => {
   const carla = await person("carla");
   await add(anna, await ask(carla, link), T.adding.noIntroduction);
   await admitted(carla);
+  await must("each reads what they are in the group", async () => {
+    await card(carla, T.group.leaveTitle).getByText(T.group.youMember("|").split("|")[0], { exact: false }).waitFor({ timeout: 8000 });
+    await gone(card(carla, T.group.leaveTitle).getByText(T.group.youAdmin), "a member reads they are an admin");
+  });
   await press(carla, T.group.title, T.group.copyIdentifier);
   await press(carla, T.group.leaveTitle, T.group.leave);
   await must("the answer to the last button stays when the next is pressed", () =>
