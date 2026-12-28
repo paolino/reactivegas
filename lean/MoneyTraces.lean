@@ -215,6 +215,7 @@ def moveJson : Move → Json
   | .group _ (.add x) => tagged "add" [("member", toJson (names x))]
   | .group _ (.propose m) => tagged "propose" [("mutation", mutationJson m)]
   | .group _ (.approve i) => tagged "approve" [("proposal", toJson s!"m{i}")]
+  | .group _ (.withdraw i) => tagged "withdraw" [("proposal", toJson s!"m{i}")]
   | .group _ .leave => tagged "leave" []
   | .group _ .present => tagged "present" []
   | .group _ (.app _) => Json.null
@@ -680,6 +681,16 @@ def directed : List Directed :=
         , (1, .group "bruno" (.approve 8))
         , (1, .group "bruno" (.approve 8))
         , (1, .group "carla" (.approve 8)) ] }
+  , { shows := "whoever proposed withdraws it, and it starts again with no approval"
+    , moves :=
+        [ (1, .group "anna" (.propose (.remove 4)))
+        , (1, .group "bruno" (.approve 8))
+        , (1, .group "bruno" (.withdraw 8))
+        , (1, .group "anna" (.withdraw 8))
+        , (1, .group "carla" (.approve 8))
+        , (1, .group "anna" (.propose (.remove 4)))
+        , (1, .group "carla" (.approve 11))
+        , (1, .group "bruno" (.approve 11)) ] }
   , { shows := "an admin is silent only after the silence period has passed"
     , moves :=
         [ (996, .group "dora" .present)

@@ -614,6 +614,7 @@ private theorem step_carries (g : Group) (a : KelGroups.Sovereign.Action)
       exact hne rfl
     | propose m => exact stays (fun i hi => hi) hs
     | approve i => exact stays (fun i hi => hi) hs
+    | withdraw i => exact stays (fun i hi => hi) hs
     | present => exact hs
     | app d => exact hs
     | come to key => rw [hp] at coming; cases coming

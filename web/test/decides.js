@@ -253,7 +253,7 @@ async (page, past, cli, people, T, E) => {
   await follow(bruno, oil);
   await must("a proposal that was withdrawn just vanishes", async () => {
     await shows(bruno, T.proposals.title, T.proposals.stopped(T.proposals.grant(id(carla)))(id(anna))(T.proposals.withdrawn(id(anna))));
-    await none(bruno.p.locator(".proposal"), "the proposal");
+    await none(proposal(bruno, T.proposals.grant(id(carla))), "the proposal");
   });
 
   // a proposal whose proposer leaves stops

@@ -19,7 +19,7 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/3b465f454bab6173090f5dfbb739ee5cb38ca9cf";
+      url = "github:paolino/kelgroups/38000c790731e768d808494d73207ac9a683629c";
       flake = false;
     };
     keri-hs = {
