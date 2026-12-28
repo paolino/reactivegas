@@ -6,6 +6,9 @@ module Reactivegas.Browser
   , post
   , postAs
   , toTop
+  , toSection
+  , helpTarget
+  , helpAsked
   , onAddress
   , under
   , origin
@@ -216,6 +219,16 @@ foreign import soon :: Effect Unit
 -- | listens goes on from its title; back in a list, from the line one had
 -- | opened. Given what was open and what is.
 foreign import toTop :: String -> String -> Effect Unit
+
+-- | A page of the help is seen from this section of it, or from its title.
+foreign import toSection :: String -> Effect Unit
+
+-- | The page of the help that a pressed link names, and nothing for any other
+-- | press. A link asked for in another tab is left to the browser.
+foreign import helpTarget :: forall event. event -> Effect String
+
+-- | The page of the help that the address names, as such a link does.
+foreign import helpAsked :: Effect String
 
 -- | Told when the address gets another link in a page that stays open.
 foreign import onAddress :: Effect Unit -> Effect Unit

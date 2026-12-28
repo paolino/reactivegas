@@ -1,0 +1,136 @@
+# Buying together
+
+## Whom you buy from, and what
+
+A purchase is always from a producer on the group's list. The list belongs to the
+members, not to the admins: in **Producers**, any member writes a name under **Propose
+a producer** and says who they are, and all the members vote **Yes** or **No**. It
+needs the yes of more than half of the members who are active or have already voted on
+it; once half of them say no, the vote is over and the list stays as it was. Taking
+one off the list goes the same way, from
+its line, with **Propose to take it off the list**: purchases already open from it go
+on. One that is not on the list has **Propose to put it on the list**. While the
+members vote, the producer's line says it is being voted. Who casts the last vote is
+told what was decided, and the producer keeps a sentence saying how the latest vote
+on it ended, with the number of yes and no.
+
+There are three ways to a purchase, and a group can use them all:
+
+- **By amounts.** An admin opens it, each member writes how much money they put in,
+  and what is bought with it is agreed elsewhere.
+- **By an offer.** Somebody writes down once what the producer sells, and at what
+  price. From then on each member writes how much they want of each thing; the page
+  works out what it comes to, and one button orders and pledges it: nobody can order
+  more than their account holds.
+- **From a request.** Any member writes what they need under **Ask for something**,
+  and can choose **By which offer** and how much of each thing. Others press **I want it too**. An admin who takes it on presses **Open the
+  purchase** and becomes its buyer, choosing the offer there if the request names
+  none. If the purchase is then cancelled, the request is there again for anybody.
+
+An offer binds nobody, cannot be changed, and can be used for as many purchases as
+you like. To add one, open the producer's line and **Add an offer**:
+
+- **From the producer's price list, with an AI**: press **Copy the instructions for
+  the AI**, paste them into the AI you use together with the price list, paste its
+  answer in **The answer of the AI** and press **Read it**. The same instructions are a
+  [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
+  for the assistants that take them.
+- **Write it by hand**: one thing at a time, then **Add this**. Say whether the price
+  you wrote has the tax in it or is without it; "4%" and "14,50 €" are taken. The
+  form stays open for the next thing. A price with the tax in it costs what you wrote
+  however much is ordered, also when the price without tax is no whole number of
+  cents: the offer writes it exactly. €9.99 a kilo with 4% in it is kept as €9.99
+  for 1,040 g without tax, shown as €9.99 a kilo, and 1.5 kg cost €14.99. A price
+  too large to be written that way is refused: write it without the tax.
+
+The days the offer holds, the delivery and the least order can be written under
+**Days, delivery and least order**, whichever way the things came in. An answer of
+the AI that is cut short is said to be cut: copy all of it and paste it again.
+
+Either way the page then shows what it understood, with the tax in the prices: check
+it against the price list, because the offer is signed with your name. **Take away**
+removes a thing, **Start again** drops them all. Then write **Name of the offer** and
+press **Add the offer**: until then nothing is saved. An offer past its last day
+says so: "Its days are over: ask the producer if these prices still hold."
+
+In a purchase by an offer, an order and its pledge are one thing. **Order and pledge**
+takes what the order comes to from your account; you cannot order more than your account
+holds, and then the page says how much you have and shows no button. To change your mind,
+write other quantities and press **Change the order and pledge**: the difference goes
+back to your account or comes from it. The buyer then accepts your order with its money,
+and accepts it again each time you change it. **Take my order away** gives you all of it
+back, also when it was accepted already.
+
+If your request said how much, the quantities are already in the fields and the
+purchase waits for you under **Waiting for you**: when your account holds enough, one press
+orders and pledges.
+
+The purchase says what the offer asks of a whole order: least order, boxes,
+delivery. Once some order is covered by an accepted pledge, it compares what would
+go to the producer now: how much is short of the least order, then how much is
+missing for free delivery, or that delivery is free. The charge is said only where
+it would be paid. Nothing is added to what you pay: how to share the
+delivery is for you to agree on. An offer
+past its last day is said to be over where you choose it and in the purchase. Under
+a quantity in kilos or litres sold in boxes the page says what part of a box it is.
+
+**All the orders** adds up what is to be asked of the producer, says how many boxes it
+makes and how much is missing to the next one, and copies it for your message to the
+producer. Asked for are the orders the buyer accepted and those that cost
+nothing; who is left out is named. Under each name is what they take, before and after paying, and **Copy who
+takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
+
+The buyer sees, beside **Accept** and **Refuse**, what each order is of. Refusing one
+gives its money back. An order already accepted can be taken out too: press its line, then
+**Take the order out**, which gives the money back too. Either way whoever had ordered is
+told, and can order again. Nothing is paid while an order waits to be accepted, or when one
+changes while you are about to pay: the page then asks you to read them again.
+
+A purchase by an offer opened before version 2.0.0-alpha.7 goes on as it was opened:
+there the order and the pledge are signed apart, and the page says when they differ and
+what to press.
+
+Under a producer, an offer or a request any member can **Say something about it**, and
+on the **Notice board** in **Group** can **Write to everybody**. What is said stays
+there with their name, and decides nothing.
+
+## A purchase, from start to end
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    state "Collecting pledges" as collecting
+    state "The admins are voting" as voting
+    state "The vote said yes" as yes
+    state "The vote said no" as no
+    state "Paid to the supplier" as paid
+    state "Cancelled, pledges returned" as cancelled
+    [*] --> collecting : an admin opens it
+    collecting --> voting : an admin asks for a vote
+    voting --> yes : enough admins say yes
+    voting --> no : the admins say no
+    no --> voting : an admin asks again
+    yes --> voting : an admin asks again, from the command line
+    yes --> paid : the buyer pays
+    collecting --> cancelled : the buyer cancels
+    voting --> cancelled : the buyer cancels
+    yes --> cancelled : the buyer cancels
+    no --> cancelled : an admin closes it
+    paid --> [*]
+    cancelled --> [*]
+```
+
+Members can pledge until the purchase is paid or cancelled. The buyer has to
+accept or refuse every pledge first: while one is waiting, neither paying nor
+cancelling is possible. The exception is a purchase the admins have voted down: any
+admin can then close it, and every pledge is returned, waiting ones too. A pledge
+of somebody who has left goes to the common fund instead: see
+[Leaving or being removed](decisions.md#leaving-or-being-removed).
+
+When the admins are asked again, the earlier answer stands until the new vote
+ends. Then the new answer replaces it. If the new question is dropped before
+that, because the admin who asked leaves or is removed, the earlier answer
+stays. A payment already made stays made. If a payment stopped
+half way and the admins then say no, the buyer can still finish it, and any admin
+can still cancel the purchase.
+

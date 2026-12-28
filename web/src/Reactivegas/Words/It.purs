@@ -15,6 +15,23 @@ it =
   { code: "it"
   , own: "Italiano"
   , language: "Lingua"
+  , help:
+      { title: "Aiuto"
+      , about: "Che cos'è Reactivegas, e come si fa ogni cosa."
+      , open: "Aiuto su questa pagina"
+      , close: "Chiudi l'aiuto"
+      , pages: "Tutte le pagine"
+      , next: "Avanti"
+      , reading: "L'aiuto sta arrivando…"
+      , unread: "Non si riesce a leggere l'aiuto. Chiudilo e riprova."
+      , what: "Che cos'è Reactivegas, e come funziona"
+      , explained: "Spiegazioni"
+      , explainedWhat: "Brevi frasi accanto ai pulsanti dicono a che cosa servono. Quando conosci la pagina puoi nasconderle. Quello che riguarda i tuoi soldi o la tua identità resta."
+      , on: "in vista"
+      , off: "nascoste"
+      , show: "Mostrale"
+      , hide: "Nascondile"
+      }
   , working: "un momento…"
   , choose: "scegli…"
   , past: Past.it

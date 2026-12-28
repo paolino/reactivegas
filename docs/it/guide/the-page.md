@@ -1,0 +1,192 @@
+# La pagina, una schermata alla volta
+
+La pagina di un gruppo ha cinque parti. La barra porta dall'una all'altra: è in basso
+su un telefono o un tablet, e a sinistra sullo schermo di un computer.
+
+Ogni parte è un elenco, e ogni riga apre una cosa sola. Il pulsante in alto a
+sinistra, con il nome dell'elenco, ci riporta. Su un tablet o un computer l'elenco
+resta accanto a quello che hai aperto.
+
+| Parte | Che cosa c'è |
+| --- | --- |
+| **Acquisti** | gli acquisti aperti, **Cosa chiedono i membri**, **Chiedi qualcosa**, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
+| **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
+| **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
+| **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
+| **Tu** | **Come ti chiami**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, e la lingua |
+
+Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
+parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
+gruppo.
+
+Quello che aspetta te viene per primo nell'elenco, sotto **Tocca a te**, e la sua
+riga dice perché: un impegno a cui rispondere, un voto cominciato, il tuo nome. Un
+acquisto lo ripete quando lo apri. La barra mostra su ogni parte quante cose aspettano
+lì:
+
+- in **Acquisti**, un acquisto che aspetta il tuo voto, la tua risposta a un impegno
+  o il tuo pagamento;
+- in **Produttori**, il tuo voto su un produttore;
+- in **Soldi**, il tuo voto sulla divisione della cassa comune;
+- in **Gruppo**, una proposta da approvare, oppure **Sei in silenzio** con il pulsante
+  **Ci sono**: per un responsabile rimasto in silenzio, e per un membro solo mentre
+  nessun responsabile conta;
+- in **Tu**, il tuo nome, finché non l'hai detto.
+
+La pagina si aggiorna da sola: guarda ogni venti secondi finché la tieni in vista, e
+quando ci torni. Aspetta mentre la stai toccando, così nulla si sposta sotto il
+dito. Dove non può ancora mostrare il gruppo, per esempio mentre aspetti di essere
+aggiunto, **Rileggi** guarda subito.
+
+Quello che la pagina risponde quando premi qualcosa è sempre nello stesso posto,
+subito sotto il titolo: verde se è fatto, rosso se non lo è, con il perché. Spinge in
+giù la pagina, non copre niente, e resta finché non lo chiudi, apri altro o premi un
+altro pulsante. **un momento…**, e la riga che dice che il server non risponde, sono
+nel titolo stesso.
+
+Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
+e premi **Dillo al gruppo**. Se hai dato un nome quando hai chiesto di entrare, è già
+scritto, e resta in cima a ogni parte finché non lo dici. Da lì tutti nel gruppo ti
+vedono con quel nome. Finché non lo fai, gli altri vedono le prime lettere del tuo
+identificativo; il responsabile che ti ha aggiunto dal tuo link vede il nome con cui
+hai chiesto di entrare. Puoi cambiarlo quando vuoi, in **Tu**. Un responsabile dice
+allo stesso modo come si chiama il gruppo, sotto **Questo gruppo** in **Gruppo**.
+
+Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
+una persona. Due persone con lo stesso nome compaiono con alcune lettere del loro
+identificativo tra parentesi, come `Maria (FKgLcp)`, e così chi si fa chiamare "io",
+"tu", "me" o "you". Chi è responsabile viene avvisato prima di aggiungere la
+seconda. Se preferisci vedere qualcuno con un nome tuo,
+premi la sua riga sotto **Membri**, scrivilo e premi **Salva**: lo vedi solo tu, e
+resta comunque si chiami dopo. Chi non è responsabile può fare lo stesso con il nome
+del gruppo, sotto **Questo gruppo**.
+
+Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
+è nella lista **I tuoi gruppi**: premi **Apri**. Dove chiunque può creare un gruppo,
+premendo di nuovo **Crea il gruppo** si apre quello stesso gruppo, qualunque cosa tu
+scelga questa volta, e la pagina dice le regole che ha. Dove per un gruppo nuovo
+serve un permesso, la pagina dice subito che il gruppo è stato creato, e la sua
+lettera ne chiede uno nuovo. Dopo che hai visto il gruppo, **Crea il gruppo** ne
+avvia un altro.
+
+## Che cosa si preme
+
+Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
+
+| Per | Parte | Premi |
+| --- | --- | --- |
+| nominare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
+| registrare i contanti che un membro ti dà (*responsabili*) | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
+| restituire denaro a un membro (*responsabili*) | **Soldi** | lo stesso, poi **Ho restituito contanti** |
+| prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
+| proporre un produttore | **Produttori** | il suo nome sotto **Proponi un produttore**, poi **Proponi** |
+| votare su un produttore | **Produttori** | **Sì** o **No** |
+| scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |
+| chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
+| aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Apri**; oppure **Apri l'acquisto** in una richiesta |
+| ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo ordine**, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
+| partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, **Il tuo impegno**, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
+| rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
+| togliere un ordine già accettato, da referente | **Acquisti** | nell'acquisto, **Tutti gli ordini**, la riga dell'ordine, poi **Togli l'ordine** |
+| cambiare un impegno già accettato dove non c'è un'offerta, da referente | **Acquisti** | nell'acquisto, **Chi si è impegnato**, la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
+| mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
+| votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
+| richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
+| pagare il fornitore, da referente | **Acquisti** | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
+| rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| dare alla cassa comune (*responsabili*) | **Soldi** | sotto **Cassa comune**, una cifra e **Registra una donazione** |
+| dividere parte della cassa comune fra tutti (*responsabili*) | **Soldi** | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
+| proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
+| vedere che cosa ha mosso il tuo denaro | **Soldi** | **Cosa ha mosso il tuo conto**, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
+| vedere che cosa si è comprato | **Acquisti** | **Acquisti conclusi**: ogni acquisto e quanto ha pagato ciascuno |
+| farti di nuovo aspettare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Ci sono**, sotto **Sei in silenzio** |
+| dire come ti chiami | **Tu** | il tuo nome sotto **Come ti chiami**, poi **Dillo al gruppo** |
+| dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
+| passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
+| entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** |
+| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](decisions.md#andarsene-o-essere-tolti)) |
+
+Le cifre si scrivono `12.50` o `12,50`, con il segno € prima o dopo, se vuoi.
+
+Per tornare indietro:
+
+| Per | Dove | Premi |
+| --- | --- | --- |
+| ritirare un produttore che hai proposto | il voto, in **Produttori** | **Ritira la proposta** |
+| cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
+| uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
+| ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |
+| ritirare un impegno ancora in attesa, dove non c'è un'offerta | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
+| togliere il tuo ordine, e riaverne i soldi | l'acquisto | svuota tutte le quantità, poi **Togli il mio ordine** |
+| riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
+
+La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
+tre di queste cose, in inglese:
+
+- Se gli impegni cambiano dopo che i responsabili hanno cominciato a votare,
+  l'acquisto mostra il totale su cui hanno votato accanto a quello di adesso.
+- Se il referente cambia il tuo impegno o lo rifiuta, l'acquisto dice chi è stato, da
+  quanto a quanto, finché non fai qualcosa nel gruppo.
+- Se un voto passa perché un responsabile era in silenzio da troppo tempo per
+  contare, l'acquisto lo nomina.
+- Una proposta che non puoi approvare dice di chi aspetta l'approvazione.
+
+Mentre leggi, altri possono agire. **Accetta**, **Rifiuta**, un impegno cambiato,
+un voto, **Paga il fornitore**, chiudere o annullare un acquisto e prendere in
+consegna dei contanti rileggono prima il gruppo. Se quello che il pulsante
+mostrava non è più così, per esempio la cifra di un impegno o il totale, non si
+firma nulla: la pagina mostra il gruppo com'è e dice che cosa è cambiato, e chi
+ha pagato o chiuso.
+
+Se scrivi più contanti di quelli che il responsabile tiene e premi **Mi ha
+consegnato i contanti del gruppo**, la pagina dice le due cifre e registra solo dopo
+**Registra comunque**.
+
+Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
+browser lo fa perdere, e un responsabile di ogni gruppo deve poi aggiungere il tuo
+identificativo nuovo. Per evitarlo, e per usare la pagina da altri browser, vedi [la
+tua identità in più posti](identity.md).
+
+Un browser può anche perderlo da solo: Safari cancella ciò che una pagina ha
+conservato dopo sette giorni in cui usi Safari senza aprirla. Finché non hai salvato
+un file o lasciato una copia sul server, la pagina lo dice sotto **La tua identità**,
+in **Tu**.
+
+## Chi legge il gruppo
+
+Un gruppo lo leggono solo i suoi membri. A chi non lo è, o non lo è più, il server
+non dà nulla. Ciò che si scrive sul denaro è chiuso con una chiave, quindi non lo
+legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
+proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
+[chi legge che cosa](../design/program.md#who-reads-what)).
+
+Ciò che è chiuso resta chiuso anche davanti a un grande computer quantistico, che
+romperebbe una delle due serrature sulla chiave del gruppo e non l'altra. La firma
+non è protetta allo stesso modo (vedi, in inglese,
+[chi legge che cosa](../design/program.md#who-reads-what)).
+
+Un nuovo membro legge per prima cosa **Sei dentro**: il gruppo, e che cosa fare.
+Legge tutto dall'inizio. Finché non firma qualcosa un membro diverso da voi due, in
+**Soldi** c'è, chiuso, **Finora quello che vedi lo ha firmato solo Anna**, e
+`group show` lo dice in inglese. Tutta la storia te l'ha data chi ti ha fatto
+entrare, e nessun altro l'ha ancora confermata. In un gruppo di due resta.
+
+A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora
+sei responsabile**, finché non preme **Ho capito**.
+
+## Con la pagina web
+
+Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o
+successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
+
+Apri nel browser l'indirizzo del server. Sul computer dove gira
+`reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
+
+Per chi arriva la prima volta la prima pagina ha due entrate: **Crea la mia
+identità**, e **Ho un invito**, dove puoi incollare il link che ti hanno mandato.
+Chi ne aveva già una trova sotto **Ho già un'identità**. Il tasto della tastiera per andare
+avanti preme il pulsante che appartiene al campo in cui stai scrivendo. Dove un
+campo ha due strade, come i contanti dati o ripresi, il tasto non fa nulla: premi
+quella che intendi. Se arriva una novità mentre un dito o un tasto è ancora giù su
+un pulsante, non viene premuto nulla: leggi che cosa c'è adesso e premi di nuovo.
+

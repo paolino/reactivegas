@@ -15,6 +15,23 @@ en =
   { code: "en"
   , own: "English"
   , language: "Language"
+  , help:
+      { title: "Help"
+      , about: "What Reactivegas is, and how to do each thing."
+      , open: "Help about this page"
+      , close: "Close the help"
+      , pages: "All the pages"
+      , next: "Next"
+      , reading: "The help is being read…"
+      , unread: "The help could not be read. Close it and try again."
+      , what: "What Reactivegas is, and how it works"
+      , explained: "Explanations"
+      , explainedWhat: "Short sentences beside the buttons say what they are for. Once you know the page you can hide them. What concerns your money or your identity stays."
+      , on: "shown"
+      , off: "hidden"
+      , show: "Show them"
+      , hide: "Hide them"
+      }
   , working: "working…"
   , choose: "choose…"
   , past: Past.en

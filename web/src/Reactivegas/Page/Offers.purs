@@ -32,7 +32,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Good, Line, Offered, Offering, Terms, readAmount)
-import Reactivegas.Page.Html (Card, Html, button, cls, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, explain, button, cls, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, complain, input, signWritten)
 import Reactivegas.Past (dayOver, dayWritten)
 import Reactivegas.Page.Statements (statements)
@@ -156,12 +156,12 @@ fieldOf producer name = name <> " " <> producer
 -- | or by hand; both end in the same list, to check before signing it.
 writeOffer :: forall m. Card -> String -> Html m
 writeOffer c producer = folded w.supply.addOffer $
-  [ note w.supply.addExplain ]
+  [ explain w.supply.addExplain ]
     <>
       ( case mine of
           Nothing ->
             [ folded w.supply.withAi
-                [ note w.supply.forAi
+                [ explain w.supply.forAi
                 , row
                     [ case st.forAi of
                         Just text -> button st (Copy _.supply.copiedForAi text) w.supply.copyForAi

@@ -33,6 +33,7 @@ module Reactivegas.Page.State
   , money
   , notice
   , onlyReading
+  , openHelp
   , passOn
   , readAgain
   , refresh
@@ -104,6 +105,7 @@ import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, learned, readAmount, cameAs)
 import Reactivegas.Moving as Moving
+import Reactivegas.Manual as Manual
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -198,6 +200,11 @@ type State =
   , costs :: Object { lines :: Array Line, cost :: Number }
   -- | What to tell an AI that reads a price list, once the server gave it
   , forAi :: Maybe String
+  -- | The page of the help that is open, and its pages in the languages read
+  , help :: Maybe String
+  , manual :: Object (Array Manual.Leaf)
+  -- | Without the sentences that only explain
+  , lean :: Boolean
   }
 
 -- | How a group is created on this server: by anybody, or by those who asked
@@ -302,6 +309,12 @@ data Action
   -- | What is missing before anything can be signed
   | Unwritten (Words -> String)
   | Speak String
+  -- | Open the help at this page of it, follow a link in it, and leave it
+  | OpenHelp String
+  | FollowHelp (Effect String)
+  | CloseHelp
+  -- | Show the sentences that explain, or not
+  | Explained Boolean
   | Leaving (Maybe Departure)
   | LeaveNow Departure
   | FileChosen
@@ -397,8 +410,13 @@ start = do
       -- the list of the groups was left, and is what one comes back to
       else if isJust left then Nothing
       else kept
-  let at = Part.called <<< _.screen =<< left
+  let
+    screen = Manual.unframed <<< _.screen <$> left
+    at = Part.called <<< _.screen =<< screen
   H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin }
+  lean <- liftEffect (Browser.load "lean")
+  helped <- liftEffect Browser.helpAsked
+  H.modify_ _ { lean = lean == Just "1", help = if helped /= "" then Just helped else _.help =<< screen }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
   -- what was written in a request for a group, and not yet answered
   letter <- stored "letter"
@@ -410,6 +428,7 @@ start = do
   when (Array.any (\f -> Array.any (\e -> e.identity == f.identity) home.entries) (Array.take 1 trying)) $
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   showing Browser.Here
+  H.gets _.help >>= traverse_ openHelp
   during true do
     meanwhile
     synced
@@ -423,6 +442,24 @@ chooseLanguage :: forall o m. MonadAff m => String -> Handler o m
 chooseLanguage code = do
   liftEffect (Browser.save "language" code)
   speak (speaking code)
+  H.gets _.help >>= traverse_ openHelp
+
+-- | Open the help at this page. Its pages are fetched once in each language, and
+-- | the browser keeps them with the page.
+openHelp :: forall o m. MonadAff m => String -> Handler o m
+openHelp at = do
+  H.modify_ _ { help = Just at }
+  liftEffect (Browser.toSection (Manual.section at))
+  { words, manual } <- H.get
+  unless (Object.member words.code manual) $
+    liftAff (request (Browser.get ("/help/" <> words.code <> ".json"))) >>= \read -> case read of
+      Left t -> failed t
+      Right text -> case Manual.leaves text of
+        Nothing -> complain _.help.unread
+        Just pages -> do
+          H.modify_ \s -> s { manual = Object.insert words.code pages s.manual }
+          still <- H.gets _.help
+          when (still == Just at) (liftEffect (Browser.toSection (Manual.section at)))
 
 goTo :: forall o m. MonadAff m => Part -> Part.Thing -> Handler o m
 goTo part thing = do
@@ -711,8 +748,8 @@ canStart st = case st.founding of
 -- | it again. The page of who runs the server is one screen, at its address.
 showing :: forall o m. MonadAff m => Browser.Way -> Handler o m
 showing way = H.get >>= \st -> when (isNothing st.owner) $ liftEffect $ Browser.showing way case st.group of
-  Just group -> { group, screen: Part.screen st.part st.thing }
-  Nothing -> { group: "", screen: if canStart st then fromMaybe "" (Object.lookup "start step" st.inputs) else "" }
+  Just group -> { group, screen: Manual.framed st.help (Part.screen st.part st.thing) }
+  Nothing -> { group: "", screen: Manual.framed st.help (if canStart st then fromMaybe "" (Object.lookup "start step" st.inputs) else "") }
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do

@@ -48,7 +48,7 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, passwordInUse, row, slot, shutCard, strong, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, note, password, passwordInUse, row, slot, shutCard, strong, keyed, strongKeyed)
 import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Settings (choice)
 import Reactivegas.Page.State (Action(..), Handler, State, busily, clearPasswords, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
@@ -164,10 +164,10 @@ openFile = working do
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
   [ HH.p_ [ HH.text w.join.what ]
-  , row [ strong st CreateIdentity w.join.button ]
+  , row [ strong st CreateIdentity w.join.button, button st (OpenHelp "index") w.help.what ]
   , note w.join.secret
   , folded w.join.invited
-      [ note w.join.openIt
+      [ explain w.join.openIt
       , field st "invitation-link" w.join.link
       , row [ keyed [ "invitation-link" ] st OpenLink w.join.openLink ]
       ]
@@ -202,7 +202,7 @@ firstStep st = card w.first.title
 -- | is of: the name of the file.
 inFile :: forall m. State -> Html m
 inFile st = HH.form_ $
-  [ note w.first.fileWhat
+  [ explain w.first.fileWhat
   , HH.input
       [ HP.name "file-name", HP.value (fileName st.home), HP.readOnly true, HP.tabIndex (-1), cls "unseen"
       , HP.attr (HH.AttrName "autocomplete") "username", HP.attr (HH.AttrName "aria-hidden") "true"
@@ -215,7 +215,7 @@ inFile st = HH.form_ $
 -- | Leaving a copy on the server: a name and a password, the name first.
 onServer :: forall m. State -> String -> Html m
 onServer st label = HH.form_ $
-  [ note w.first.copyWhat, field st "identity-name" w.identity.copyName ] <> passwords st
+  [ explain w.first.copyWhat, field st "identity-name" w.identity.copyName ] <> passwords st
     <> [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-name", "identity-password", "identity-again" ] st LeaveCopy label ] ]
   where
   w = st.words
@@ -252,7 +252,7 @@ passwords st =
 -- | it: one of them is open at a time, and nothing is asked before.
 yourIdentity :: forall m. Boolean -> State -> Html m
 yourIdentity shut st = whole
-  [ HH.p_ [ HH.text w.identity.secret ]
+  [ explain w.identity.secret
   , HH.p_ [ HH.text (if kept then w.identity.safe else w.identity.onlyHere) ]
   , HH.div [ cls "doors" ] $ Array.concat
       [ door "copy" w.first.copy

@@ -25,7 +25,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, isAdmin, readAmount, share, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, typed, keyed)
+import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -57,7 +57,7 @@ inHand w held =
 howMoneyGetsThere :: forall m. Card -> Array (Html m)
 howMoneyGetsThere { me, admin, view: v, words: w }
   | me == "" || at me v.money.accounts > 0.0 || not (Array.null v.money.purchases) = []
-  | not admin = [ note w.account.putMoney ]
+  | not admin = [ explain w.account.putMoney ]
   | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
   | otherwise = [ note w.account.anotherRecords ]
 
@@ -114,7 +114,7 @@ moved said c amount w = said w (w.amount amount) (c.name (typed c.st "cash-membe
 fundCard :: forall m. Card -> Html m
 fundCard c = card w.fund.title $
   [ HH.p [ cls "big" ] [ HH.text (w.amount v.money.commonFund) ]
-  , note w.fund.whose
+  , explain w.fund.whose
   ]
     <>
       ( if admin then

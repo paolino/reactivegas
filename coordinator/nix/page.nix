@@ -3,6 +3,7 @@
   pkgs,
   web,
   rules,
+  help,
   offerSkill,
 }:
 let
@@ -63,6 +64,8 @@ pkgs.runCommand "reactivegas-page"
     # the words alone, for the browser tests
     esbuild --bundle output/Reactivegas.Languages/index.js --outfile=$out/words.js --format=esm
     cp -r ${web}/static/* ${rules}/rules.wasm $out/
+    mkdir -p $out/help
+    cp ${help}/*.json $out/help/
     # what to tell an AI that reads a price list is the skill, without its heading
     awk 'f>=2{if(n++||$0!="")print} /^---$/{f++}' ${offerSkill} > $out/offer-for-ai.txt
     # the page names the files it goes with: a browser keeps those of one release,

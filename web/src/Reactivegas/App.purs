@@ -48,15 +48,17 @@ import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
 import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
+import Reactivegas.Page.Help (explained, helpPage)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
+import Reactivegas.Manual as Manual
 import Reactivegas.Model (View, at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -116,6 +118,9 @@ blank =
   , drafts: Object.empty
   , costs: Object.empty
   , forAi: Nothing
+  , help: Nothing
+  , manual: Object.empty
+  , lean: false
   }
 
 app :: forall q i o m. MonadAff m => H.Component q i o m
@@ -139,6 +144,7 @@ handleAction action = do
   H.modify_ standing
   showing case action of
     CloseGroup -> Browser.Backward
+    CloseHelp -> Browser.Backward
     Outward -> Browser.Backward
     StartStep _ | Settings.begun before -> Browser.Backward
     Linked -> Browser.Here
@@ -192,8 +198,16 @@ act = case _ of
   FileChosen -> pure unit
   Notice thorough -> notice thorough
   Hush -> pure unit
+  -- of the lines in You one leads out of the group's page
+  Open [ "help" ] -> openHelp "index"
   Open thing -> H.gets _.part >>= \part -> goTo part thing
   Outward -> H.get >>= \st -> goTo st.part (Part.outer st.thing)
+  OpenHelp at -> openHelp at
+  FollowHelp which -> liftEffect which >>= \at -> when (at /= "") (openHelp at)
+  CloseHelp -> H.modify_ _ { help = Nothing } *> liftEffect (Browser.toTop "" "")
+  Explained shown -> do
+    liftEffect (Browser.save "lean" (if shown then "" else "1"))
+    H.modify_ _ { lean = not shown }
   ThenOpen thing first -> do
     from <- H.get
     act first
@@ -366,14 +380,18 @@ linked = do
   else do
     liftEffect Browser.opening
     opened <- liftEffect readLink
-    remember opened
-    telling st do
-      for_ opened.link \to -> onlyReading do
-        current <- H.gets _.group
-        when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
-        refresh
-        look
-      arrive opened
+    asked <- liftEffect Browser.helpAsked
+    if asked /= "" then openHelp asked
+    else do
+      H.modify_ _ { help = Nothing }
+      remember opened
+      telling st do
+        for_ opened.link \to -> onlyReading do
+          current <- H.gets _.group
+          when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
+          refresh
+          look
+        arrive opened
 
 -- | What was said or refused before going there is said there.
 telling :: forall o m. State -> Handler o m -> Handler o m
@@ -389,14 +407,16 @@ travelled = do
   st <- H.get
   -- the owner's page and the others share nothing
   if isJust st.owner then liftEffect Browser.openAgain
-  else liftEffect Browser.wanted >>= traverse_ \to -> case Part.called to.screen of
+  else liftEffect Browser.wanted >>= traverse_ \to -> let { help, screen } = Manual.unframed to.screen in case Part.called screen of
     Just at | st.group == Just to.group -> do
       goTo at.part at.thing
-      reached to (at.part /= st.part || at.thing /= st.thing)
+      helped help
+      reached to (at.part /= st.part || at.thing /= st.thing || help /= st.help)
     _ | st.busy && not st.reading -> liftAff (delay (Milliseconds 50.0)) *> travelled
     Just at -> telling st $ onlyReading do
       chooseGroup to.group
       goTo at.part at.thing
+      helped help
       reached to true
       refresh
       look
@@ -405,13 +425,15 @@ travelled = do
         now = if isNothing st.group && Settings.begun st then Settings.step st else ""
         -- the questions about a new group are there while there is something
         -- answered: once it is created they are over
-        there = if canStart st && Settings.answering st then to.screen else ""
+        there = if canStart st && Settings.answering st then screen else ""
       when (isJust st.group) leaveGroup
-      reached { group: "", screen: there } (isJust st.group || there /= now)
+      reached { group: "", screen: Manual.framed help there } (isJust st.group || there /= now || help /= st.help)
+      helped help
       liftEffect (Browser.toTop "" "")
       when (Settings.step st /= there) (Settings.startStep there)
       when (isJust st.group) (onlyReading look)
   where
+  helped = maybe (H.modify_ _ { help = Nothing }) openHelp
   reached to changed = liftEffect (Browser.reached to changed)
 
 -- | Give this server the file of a group its admins moved here.
@@ -728,12 +750,22 @@ createGroup = do
 -- ----------------------------------------------------------
 
 render :: forall m. State -> Html m
-render st = HH.main (if paged then [ cls "barred" ] else []) $
-  [ HH.header_
+render st = HH.main [ cls (String.joinWith " " ((if paged && isNothing st.help then [ "barred" ] else []) <> (if st.lean then [ "lean" ] else []) <> (if isJust st.help then [ "helping" ] else []))) ]
+  [ HH.header_ if isJust st.help then
+      [ HH.div [ cls "top" ]
+          [ slot [ HH.button [ cls "back", HE.onClick (const CloseHelp) ] [ HH.text ("‹ " <> w.help.close) ] ]
+          , HH.h1_ [ HH.text w.help.title ]
+          , language st
+          ]
+      , answers st
+      ]
+    else
       [ HH.div [ cls "top" ]
           [ slot if inside then [ HH.button [ cls "back", HE.onClick (const Outward) ] [ HH.text ("‹ " <> outside) ] ] else []
           , if paged then HH.h1 [ cls "group-name" ] [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] else HH.h1_ [ HH.text "Reactivegas" ]
           , if paged then balance else language st
+          , if isJust st.owner then HH.text ""
+            else HH.button [ cls "ask", HP.attr (HH.AttrName "aria-label") w.help.open, HP.title w.help.open, HE.onClick (const (OpenHelp inViewHelp)) ] [ HH.text "?" ]
           -- what comes by itself has its own line, and moves nothing. A group
           -- shown from the browser's own copy says it itself, on the list
           , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ]
@@ -743,8 +775,9 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
           ]
       , answers st
       ]
-  ]
-    <>
+  , HH.div [ HP.prop (HH.PropName "hidden") (isNothing st.help) ] [ maybe (HH.text "") (helpPage st) st.help ]
+  -- it stays as it was under the help, with what was written in it
+  , HH.div [ HP.prop (HH.PropName "hidden") (isJust st.help) ] $
       if isJust st.owner then maybe [] (\o -> [ Owner.page st o ]) st.owner
       else if Array.null st.home.secrets then
         [ slot
@@ -764,8 +797,15 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
             Just g -> groupView st g
         , slot (if paged then [] else [ yourIdentity alone st ])
         ]
+  ]
   where
   w = st.words
+  -- the page of the help about what is in view
+  inViewHelp
+    | paged = Manual.about st.part st.thing
+    | firstly || starting = "guide/start-a-group"
+    | isJust st.group = "guide/first-purchase"
+    | otherwise = "index"
   -- A new identity is seen to before anything of a group, unless a link
   -- brought the person here
   firstly = st.choosing && isNothing st.group && isNothing st.joining && Array.null asker
@@ -932,7 +972,7 @@ entrance st =
   underWay = said || Array.any (_ /= "") (Object.values (Object.filterKeys inRequest st.inputs))
   groups = if alone && noGroups st then shutCard w.groups.title [] [ note w.groups.none ] else groupsCard st
   asking = (if alone && underWay then shutCard w.groups.askTitle [] else card w.groups.askTitle)
-    ( [ note w.groups.askExplain
+    ( [ explain w.groups.askExplain
       , field st "join-group" w.entrance.groupIdentifier
       ]
         <> introduceField st ""
@@ -953,7 +993,7 @@ startCard st = card st.words.moved.startTitle (startRows st)
 
 startRows :: forall m. State -> Array (Html m)
 startRows st =
-  [ note w.moved.startExplain
+  [ explain w.moved.startExplain
   , HH.div [ cls "row" ]
       [ HH.label [ cls "button" ]
           [ HH.text w.identity.chooseFile
@@ -1032,7 +1072,7 @@ introduceField st asked =
                 )
             )
         ]
-    , note w.groups.introduceNote
+    , explain w.groups.introduceNote
     ]
   where
   w = st.words
@@ -1274,6 +1314,8 @@ groupPage kept reader l =
                           , line [ "groups" ] w.groups.title "" ""
                           , line [ "copy" ] w.kept.cardTitle "" ""
                           , line [ "language" ] w.language "" ""
+                          , line [ "explained" ] w.help.explained "" (if st.lean then w.help.off else w.help.on)
+                          , line [ "help" ] w.help.title w.help.about ""
                           ]
                     )
                 ]
@@ -1285,6 +1327,7 @@ groupPage kept reader l =
             , alone [ "groups" ] (groupsCard st)
             , alone [ "copy" ] copyCard
             , alone [ "language" ] (card w.language [ language st ])
+            , alone [ "explained" ] (explained st)
             ]
 
   -- the list of a part, and the things in it, can have the same name
@@ -1387,7 +1430,7 @@ groupPage kept reader l =
       , row [ button st SaveCopy w.kept.save, danger st RemoveCopy w.kept.removeAnyway, button st (AskRemoveCopy false) w.kept.leaveIt ]
       ]
     else if l.copied then
-      [ note w.kept.here, row [ button st (if last then AskRemoveCopy true else RemoveCopy) w.kept.remove ] ]
+      [ explain w.kept.here, row [ button st (if last then AskRemoveCopy true else RemoveCopy) w.kept.remove ] ]
     else
       [ note w.kept.none, row [ button st AllowCopy w.kept.allow ] ]
 
@@ -1464,7 +1507,7 @@ groupPage kept reader l =
         [ field st "own-name" w.called.name
         , (if waits You then strongKeyed else keyed) [ "own-name" ] st (SignName "own-name" _.done.called "callMe") w.called.save
         ]
-    , note w.called.proves
+    , explain w.called.proves
     ]
 
   identifiers =
@@ -1476,7 +1519,7 @@ groupPage kept reader l =
       ]
 
   groupCard = card w.group.title $
-    [ slot (if isJust v.movedTo then [] else [ note w.group.share ]) ] <> identifiers
+    [ slot (if isJust v.movedTo then [] else [ explain w.group.share ]) ] <> identifiers
       <>
         [ row $
             (if isJust v.movedTo then [] else [ button st (Copy _.done.groupCopied l.group) w.group.copyIdentifier ])

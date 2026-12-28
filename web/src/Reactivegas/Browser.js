@@ -359,3 +359,22 @@ export const onAddress = (act) => () => addEventListener("hashchange", () => {
 });
 // It is opened now: until then its address is left as it is, to be read.
 export const opening = () => { linked = true; };
+
+export const toSection = (section) => () => {
+  const pages = document.querySelector(".manual");
+  const there = section && pages?.querySelector("#" + CSS.escape(section));
+  if (there) there.scrollIntoView();
+  else scrollTo(0, 0);
+  const title = there || pages?.querySelector("h1");
+  if (title) {
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
+};
+export const helpTarget = (event) => () => {
+  const link = event.target.closest?.("a[data-help]");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return "";
+  event.preventDefault();
+  return link.dataset.help;
+};
+export const helpAsked = () => (/^#help=([\w/-]+(?::[\w-]+)?)$/.exec(location.hash)?.[1] ?? "").replace(":", "#");

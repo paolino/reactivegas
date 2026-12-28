@@ -8,6 +8,7 @@ module Reactivegas.Page.Html
   , card
   , cls
   , danger
+  , explain
   , field
   , folded
   , instead
@@ -191,6 +192,11 @@ card title rows = HH.section_ ([ HH.h2_ [ HH.text title ] ] <> rows)
 
 note :: forall m. String -> Html m
 note text = HH.p [ cls "note" ] [ HH.text text ]
+
+-- | What only explains: who knows the page can have it without. What may cost
+-- | money or an identity, and what says how things stand, is a `note`.
+explain :: forall m. String -> Html m
+explain text = HH.p [ cls "note explain" ] [ HH.text text ]
 
 row :: forall m. Array (Html m) -> Html m
 row = HH.div [ cls "row" ]
