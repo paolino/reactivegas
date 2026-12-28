@@ -306,7 +306,10 @@ let
             released: async () => released(await at(open),
               [await serving("released-" + code, "${../test/released/server.data}"), await serving("released-new-" + code)],
               cli, written, people, words, releasedMade, releasedFile),
-            older: async () => older(await at(open), people, words, olderMade, olderFile),
+            // both languages have the same old secret, whose list of groups a
+            // server keeps: on one server the second would find the new
+            // identity of the first
+            older: async () => older(await at((await serving("older-" + code)).url), people, words, olderMade, olderFile),
             newer: async () => newer(await at(open), people, words, newerHistory, newerRequest),
           };
         };
