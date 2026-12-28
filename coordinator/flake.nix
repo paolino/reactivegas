@@ -147,7 +147,7 @@
               touch $out
             '';
         same-rules = import ./nix/same-rules.nix {
-          inherit pkgs rules help;
+          inherit pkgs rules;
           native = project.rules;
           inherit (project) libraries;
           inherit (inputs) kelgroups;

@@ -20,9 +20,9 @@ Ti basta il browser del telefono.
    registrati, in cima alla pagina compaiono come **i tuoi soldi**.
 6. Quando un responsabile ha aperto un acquisto, lo trovi in **Acquisti**. Se ha un
    elenco di cose, scrivi quanto vuoi di ognuna e premi **Ordina e impegna**. Se non
-   ce l'ha, scrivi una cifra e premi **Impegna**. (**Ordina senza impegnare** vuol
-   dire che i tuoi soldi ancora non bastano: danne degli altri, poi premi **Ordina e
-   impegna**.)
+   ce l'ha, scrivi una cifra e premi **Impegna**. I soldi escono subito dal tuo conto
+   e sono messi da parte. Se non bastano la pagina lo dice: ordina meno, o prima dai
+   altri contanti a un responsabile.
 7. La tua parte è finita. Il responsabile che ha aperto l'acquisto accetta il tuo
    impegno, i responsabili votano, e il fornitore viene pagato. Poi lo trovi sotto
    **Acquisti conclusi**; la merce si consegna di persona.

@@ -1080,7 +1080,7 @@ introduceField st asked =
                 )
             )
         ]
-    , explain w.groups.introduceNote
+    , note w.groups.introduceNote
     ]
   where
   w = st.words
@@ -1550,7 +1550,7 @@ groupPage kept reader l =
         [ field st "own-name" w.called.name
         , (if waits You then strongKeyed else keyed) [ "own-name" ] st (SignName "own-name" _.done.called "callMe") w.called.save
         ]
-    , explain w.called.proves
+    , note w.called.proves
     ]
 
   identifiers =

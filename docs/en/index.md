@@ -27,7 +27,7 @@ every moment who holds how much, and for whom.
 
 ## What you can count on
 
-- **Nobody changes the books alone.** Everything is signed by who does it and stays
+- **Nobody changes the books in secret.** Everything is signed by who does it and stays
   written. Each phone works the accounts out again for itself, and refuses a history
   that does not hold together.
 - **What you buy is the group's business.** Amounts and purchases are locked, and
@@ -35,7 +35,7 @@ every moment who holds how much, and for whom.
   no money.
 - **No order without its money.** You cannot order more than your account holds, so
   nobody is left to pay for somebody else.
-- **The group never gets stuck.** If an admin disappears, after the time the group has
+- **The group goes on.** If an admin disappears, after the time the group has
   set the others go on without them; if they all do, the members choose a new one.
 - **You are not tied to a server.** The group can leave with all its history, even if
   whoever runs the server does not help.

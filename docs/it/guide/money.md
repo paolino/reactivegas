@@ -5,8 +5,8 @@ quanti sono di chi.
 
 | Si chiama | Che cos'è | Dove lo vedi |
 | --- | --- | --- |
-| **i tuoi soldi** | quello che il gruppo ti deve: quanto hai dato, meno quanto hai speso | in cima alla pagina, e in **Soldi** |
-| un **impegno** | la parte messa da parte per un acquisto non ancora pagato | nell'acquisto |
+| **i tuoi soldi** | quello che puoi usare adesso: quanto hai dato, meno quanto hai speso e quanto hai impegnato | in cima alla pagina, e in **Soldi** |
+| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. Se l'acquisto viene annullato, tornano indietro | nell'acquisto |
 | i **contanti del gruppo** | quello che un responsabile ha in mano per gli altri | in **Soldi** |
 | la **cassa comune** | quello che è del gruppo intero, e di nessun membro | in **Soldi** |
 

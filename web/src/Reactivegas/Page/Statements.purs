@@ -10,7 +10,7 @@ import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (About)
-import Reactivegas.Page.Html (Card, Html, explain, button, folded, longField, note, row, typed)
+import Reactivegas.Page.Html (Card, Html, button, folded, longField, note, row, typed)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Supply (bare)
 
@@ -23,7 +23,7 @@ statements c of' =
       else
         [ folded (if about.t == "group" then w.supply.writeAll else w.supply.say)
             [ longField st key w.supply.sayWhat
-            , explain w.supply.sayNote
+            , note w.supply.sayNote
             , row
                 [ button st
                     ( if text == "" then Unwritten _.supply.problem.something
