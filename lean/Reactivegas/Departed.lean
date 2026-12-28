@@ -135,7 +135,10 @@ theorem step_books {view : KelGroups.GroupView} {auth : BackdonateAuth}
   | donate v =>
     simp only [step] at h
     split at h
-    · cases h; exact hs.bumped (.inl rfl) rfl
+    · next g =>
+      cases h
+      simp only [Bool.and_eq_true] at g
+      exact (hs.bumped (t := { s with conti := bump s.conti signer (-v) }) (.inr g.1.1) rfl).bumped (.inl rfl) rfl
     · cases h
   | backdonate w =>
     simp only [step] at h
@@ -171,8 +174,13 @@ theorem step_books {view : KelGroups.GroupView} {auth : BackdonateAuth}
     cases h; exact hs.same rfl
   | refusePledge u c =>
     simp only [step, bind, pure, Option.bind_eq_some_iff] at h
-    obtain ⟨_, _, _, _, _, _, h⟩ := h
-    cases h; exact hs.bumped (payee_member_or_fund view u) rfl
+    obtain ⟨_, _, h⟩ := h
+    split at h
+    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+      cases h; exact hs.bumped (payee_member_or_fund view u) rfl
+    · obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+      cases h; exact hs.bumped (payee_member_or_fund view u) rfl
   | correctPledge u c v' =>
     simp only [step, bind, pure, Option.bind_eq_some_iff] at h
     obtain ⟨_, _, h⟩ := h

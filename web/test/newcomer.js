@@ -81,30 +81,31 @@ async (page, asking, allow, people, T) => {
     });
     if (seen.top < 0 || seen.bottom > seen.height || !seen.on) throw new Error(JSON.stringify(seen));
   };
-  const low = async (amount) => {
-    const fund = card(anna, T.fund.title);
-    await fund.locator("input[name=donate]").fill(amount);
-    const button = fund.getByRole("button", { name: T.fund.donate });
+  const low = async (text) => {
+    const board = card(anna, T.supply.saidGroup);
+    if ((await board.locator("details").getAttribute("open")) === null) await board.locator("summary").click();
+    await board.locator("textarea").fill(text);
+    const button = board.getByRole("button", { name: T.supply.sayIt });
     await button.evaluate((e) => e.scrollIntoView({ block: "center" }));
     await button.click();
     await idle(anna);
   };
-  await low("abc");
-  await must("a refusal is off the screen", () => onScreen(anna, anna.p.getByRole("alert").getByText(T.problem.amount)));
-  await low("1");
-  await must("what went well is off the screen", () => onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated(T.amount(100)))));
+  await low(" ");
+  await must("a refusal is off the screen", () => onScreen(anna, anna.p.getByRole("alert").getByText(T.supply.problem.something)));
+  await low("Buongiorno");
+  await must("what went well is off the screen", () => onScreen(anna, anna.p.getByRole("status").getByText(T.supply.sayDone)));
   // it stays in its place, under the title, until it is closed
   await must("the answer has no place of its own after scrolling on, or cannot be closed", async () => {
     await anna.p.evaluate(() => scrollBy(0, 300));
-    await onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated(T.amount(100))));
+    await onScreen(anna, anna.p.getByRole("status").getByText(T.supply.sayDone));
     const [title, at] = await anna.p.evaluate(() =>
       [".top", ".answers"].map((name) => Math.round(document.querySelector(name).getBoundingClientRect().top)));
     if (title !== 0 || at < 40 || at > 100) throw new Error("the title is at " + title + " and the answer at " + at);
     await anna.p.locator(".told").getByRole("button", { name: T.parts.close, exact: true }).click();
-    await anna.p.getByRole("status").getByText(T.done.donated(T.amount(100))).waitFor({ state: "detached" });
+    await anna.p.getByRole("status").getByText(T.supply.sayDone).waitFor({ state: "detached" });
   });
   // however much there is to say
-  await low("1");
+  await low("Buonasera");
   await must("the answers take more than a third of the screen", async () => {
     const taken = await anna.p.locator(".answers").evaluate((answers) => {
       const long = "a long sentence about what did not go well. ".repeat(12);

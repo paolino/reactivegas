@@ -435,8 +435,8 @@ def seed2 : Trace := seedAt 2
 def seed3 : Trace := seedAt 3
 def seed4 : Trace := seedAt 4
 
-/-- Seed 0 carries a mixed-status collection and ends in an attested
-donation. Membership cleanup is not an economic event: it is the sealed
+/-- Seed 0 carries a mixed-status collection and ends in a donation, which
+leaves the account of who gives and no cash box. Membership cleanup is not an economic event: it is the sealed
 consequence of a membership action (`Reactivegas.ContractTests`). -/
 def checkDonationPrefix : Bool :=
   let f := finalStateOf seed0
@@ -444,7 +444,8 @@ def checkDonationPrefix : Bool :=
     refusedCount seed0 == 0 &&
     replayCheck seed0 &&
     bal f.conti "3" == 50 &&
-    bal f.conti "1" == 20 &&
+    bal f.conti "1" == 10 &&
+    bal f.casse "1" == 100 &&
     bal f.casse "2" == 40 &&
     comuneBal f == 10
 

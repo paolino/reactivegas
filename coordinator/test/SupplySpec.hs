@@ -211,7 +211,7 @@ spec = describe "what the group buys, and from whom" $ do
                                 ]
 
     describe "orders" $ do
-        let open = listed <> [offered, applyEvent half everyone "anna" (OpenApart "bread" "mill" "spring" Nothing)]
+        let open = listed <> [offered, applyEvent half everyone "anna" (OpenBefore "bread" "mill" (Just "spring") Nothing False)]
             order who ls = signs everyone who (PlaceOrder "bread" ls)
             costOf who b = do
                 buy <- find ((== "bread") . buyPurchase) (buys (supply b))

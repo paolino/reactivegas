@@ -134,27 +134,30 @@ theorem permissionToClose_corr (col : Collection) :
   obtain ⟨id, ref, perm, acc, pend⟩ := col
   cases perm <;> cases pend <;> simp [permissionToClose]
 
-/-- P08 mirror: the `splitUser` outcome determines the held amount. -/
-def escrowHeldB (col : Collection) (u : KelGroups.Key) (v : Int) : Bool :=
-  match splitUser u col.pending with
+/-- What `u` has among these pledges, if anything, is `v`. -/
+def heldAmong (l : List Pledge) (u : KelGroups.Key) (v : Int) : Bool :=
+  match splitUser u l with
   | some (amt, _) => decide (amt = v)
   | none => false
+
+private theorem heldAmong_corr (l : List Pledge) (u : KelGroups.Key) (v : Int) :
+    (∃ r, splitUser u l = some (v, r)) ↔ heldAmong l u v = true := by
+  unfold heldAmong
+  cases splitUser u l with
+  | none => simp
+  | some w =>
+    obtain ⟨amount, r⟩ := w
+    simp
+
+/-- P08 mirror: the `splitUser` outcome determines the held amount, waiting or
+accepted. -/
+def escrowHeldB (col : Collection) (u : KelGroups.Key) (v : Int) : Bool :=
+  heldAmong col.pending u v || heldAmong col.accepted u v
 
 /-- P08 correspondence. -/
 theorem escrowHeld_corr (col : Collection) (u : KelGroups.Key) (v : Int) :
     escrowHeld col u v ↔ escrowHeldB col u v = true := by
-  unfold escrowHeld escrowHeldB
-  cases h : splitUser u col.pending with
-  | none =>
-      simp
-  | some w =>
-      obtain ⟨v', r⟩ := w
-      simp only [Option.some.injEq, Prod.mk.injEq, decide_eq_true_eq]
-      constructor
-      · intro ⟨pend, heq, _⟩
-        exact heq
-      · intro heq
-        exact ⟨r, heq, rfl⟩
+  simp only [escrowHeld, escrowHeldB, Bool.or_eq_true, heldAmong_corr]
 
 /-- P09 mirror: every collection's referente differs from `u`. -/
 def governanceEnactsB (u : KelGroups.Key) (s' : State) : Bool :=

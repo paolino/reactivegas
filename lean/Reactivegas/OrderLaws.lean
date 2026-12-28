@@ -75,9 +75,38 @@ private theorem filter_gone {l : List Pledge} {u : Key} :
   rw [List.filter_filter]
   exact List.filter_eq_nil_iff.mpr fun p _ => by simp
 
+@[simp] theorem repledged_id (col : Collection) (u : Key) (v : Int) :
+    (repledged col u v).id = col.id := by
+  simp only [repledged]
+  split <;> simp
+
+@[simp] theorem repledged_referente (col : Collection) (u : Key) (v : Int) :
+    (repledged col u v).referente = col.referente := by
+  simp only [repledged]
+  split <;> simp
+
+/-- An order leaves the rows of the others as they are, and one of its own if it
+costs anything. -/
+private theorem repledged_rows (col : Collection) (u : Key) (v : Int) :
+    ((repledged col u v).accepted ++ (repledged col u v).pending).Perm
+      ((if 0 < v then [⟨u, v⟩] else []) ++
+        (col.accepted.filter (·.user != u) ++ col.pending.filter (·.user != u))) := by
+  simp only [repledged]
+  split
+  · exact placePledge_rows _ u v
+  · exact .refl _
+
+/-- **The buyer's own order waits for nobody**: what it costs is among the accepted
+pledges at once, and nothing of theirs is left waiting. -/
+theorem own_order_accepted {col : Collection} {u : Key} (own : col.referente = u) {v : Int}
+    (cost : 0 < v) : ⟨u, v⟩ ∈ (repledged col u v).accepted
+      ∧ ∀ p ∈ (repledged col u v).pending, p.user ≠ u := by
+  simp [repledged, cost, placePledge, own]
+
 theorem pledged_repledged (col : Collection) (u : Key) {v : Int} (hv : 0 ≤ v) (k : Key) :
     pledgedBy k (repledged col u v) = if k = u then v else pledgedBy k col := by
-  simp only [pledgedBy, repledged, List.filter_append]
+  rw [pledged_of_perm (repledged_rows col u v) k]
+  simp only [pledgedBy, List.filter_append]
   by_cases e : k = u
   · subst e
     rw [if_pos rfl, filter_gone, filter_gone]
@@ -114,8 +143,9 @@ private theorem escrow_repledged (col : Collection) (u : Key) {v : Int} (hv : 0 
     split
     · simp [sumPledges]
     · simp [sumPledges]; omega
-  simp only [escrowOf, repledged, pledgedBy, sumPledges_append, List.filter_append, row,
-    sumPledges_without]
+  have rows := sumPledges_perm (repledged_rows col u v)
+  simp only [sumPledges_append, row, sumPledges_without] at rows
+  simp only [escrowOf, pledgedBy, sumPledges_append, List.filter_append]
   omega
 
 private theorem rows_repledged {col : Collection} (u : Key) (v : Int) (h : (rowsOf col).Nodup) :
@@ -129,10 +159,9 @@ private theorem rows_repledged {col : Collection} (u : Key) (v : Int) (h : (rows
     simp only [List.mem_map, List.mem_append, List.mem_filter, not_exists, not_and]
     intro p hp e
     rcases hp with ⟨_, hp⟩ | ⟨_, hp⟩ <;> simp [e] at hp
-  simp only [rowsOf, repledged]
+  refine ((repledged_rows col u v).map _).nodup_iff.mpr ?_
   by_cases hp : 0 < v
-  · simp only [hp, if_true, List.singleton_append]
-    refine (List.perm_middle.map _).nodup_iff.mpr ?_
+  · simp only [hp, if_true, List.singleton_append, List.map_cons]
     exact List.nodup_cons.mpr ⟨gone, kept⟩
   · simpa [hp] using kept
 
@@ -447,8 +476,9 @@ private theorem carried_money {auth : BackdonateAuth}
           · exact a p hp e
           · exact b p hp e
         · cases hd
-      refine carried_one ids hp (fun _ _ g => by cases g) rfl rfl fun n => ⟨?_, fun hb => ?_⟩
-      · refine (List.perm_middle.map _).nodup_iff.mpr ?_
+      refine carried_one ids hp (fun _ _ g => by cases g) (placePledge_id ..)
+        (placePledge_referente ..) fun n => ⟨?_, fun hb => ?_⟩
+      · refine ((placePledge_rows col u v).map _).nodup_iff.mpr ?_
         exact List.nodup_cons.mpr ⟨absent, n⟩
       · rw [pullCollection_id hp, free] at hb; cases hb
     | acceptPledge u c =>
@@ -464,18 +494,30 @@ private theorem carried_money {auth : BackdonateAuth}
       exact ⟨m, fun _ q => by simp [givenBack, k q]⟩
     | refusePledge u c =>
       have hs := ofOk ht
-      simp only [step, Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff] at hs
-      obtain ⟨⟨col, rest⟩, hp, ⟨v, pend⟩, hu, _, _, hs⟩ := hs
-      cases hs
-      have off : (col.accepted ++ col.pending).Perm (⟨u, v⟩ :: (col.accepted ++ pend)) :=
-        ((splitUser_perm hu).append_left _).trans List.perm_middle
-      refine carried_one ids hp (fun _ _ g => by cases g; rfl) rfl rfl fun n => ?_
-      obtain ⟨m, k⟩ := row_off (y := { col with pending := pend }) off n
-      refine ⟨m, fun _ q => ?_⟩
-      rw [k q, pullCollection_id hp]
-      by_cases e : q = u
-      · simp [givenBack, e]
-      · simp [givenBack, e, Ne.symm e]
+      simp only [step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hs
+      obtain ⟨⟨col, rest⟩, hp, hs⟩ := hs
+      have finish : ∀ (y : Collection) (v : Int), y.id = col.id → y.referente = col.referente →
+          (col.accepted ++ col.pending).Perm (⟨u, v⟩ :: (y.accepted ++ y.pending)) →
+          Carried bound (givenBack (.refusePledge u c)) s.collections (y :: rest) := by
+        intro y v number buyer off
+        refine carried_one ids hp (fun _ _ g => by cases g; rfl) number buyer fun n => ?_
+        obtain ⟨m, k⟩ := row_off (y := y) off n
+        refine ⟨m, fun _ q => ?_⟩
+        rw [k q, pullCollection_id hp]
+        by_cases e : q = u
+        · simp [givenBack, e]
+        · simp [givenBack, e, Ne.symm e]
+      split at hs
+      · next v pend hu =>
+        simp only [Option.pure_def, Option.bind_eq_some_iff] at hs
+        obtain ⟨_, _, hs⟩ := hs
+        cases hs
+        exact finish { col with pending := pend } v rfl rfl
+          (((splitUser_perm hu).append_left _).trans List.perm_middle)
+      · simp only [Option.pure_def, Option.bind_eq_some_iff] at hs
+        obtain ⟨⟨v, acc⟩, hu, _, _, hs⟩ := hs
+        cases hs
+        exact finish { col with accepted := acc } v rfl rfl ((splitUser_perm hu).append_right _)
     | correctPledge u c v' =>
       have hs := ofOk ht
       simp only [step, Option.bind_eq_bind, Option.bind_eq_some_iff] at hs
@@ -736,7 +778,7 @@ private theorem matched_order {view : GroupView} {w w' : Buying} {u : Key} {c : 
     exact ⟨b, hb, by simp⟩
   have numbers : ((repledged col u (orderCost offer lines) :: rest).map (·.id)).Nodup := by
     have n := ((pulled hc).map (·.id)).nodup_iff.mp m.numbers
-    simpa [repledged] using n
+    simpa using n
   refine ⟨numbers, fun y hy => ?_, ?_, fun b' hb' => ?_, fun b' hb' => ?_,
     fun b' hb' name hn => ?_⟩
   · rcases List.mem_cons.mp hy with rfl | hy
@@ -762,7 +804,7 @@ private theorem matched_order {view : GroupView} {w w' : Buying} {u : Key} {c : 
     by_cases e : b.purchase = c
     · have : x = col := same_collection m.numbers hx hcol (by rw [ex, e, number])
       subst this
-      exact ⟨_, List.mem_cons_self, by simpa [repledged] using ex, by simpa [repledged] using rx⟩
+      exact ⟨_, List.mem_cons_self, by simpa using ex, by simpa using rx⟩
     · have : x ∈ col :: rest := (pulled hc).mem_iff.mp hx
       rcases List.mem_cons.mp this with rfl | hr
       · exact absurd (ex.symm.trans number) e
@@ -788,7 +830,7 @@ private theorem matched_order {view : GroupView} {w w' : Buying} {u : Key} {c : 
       · exact absurd (ey.trans e) (apart m.numbers hc y hy)
     · rw [if_neg e]
       rcases List.mem_cons.mp hy with rfl | hy
-      · exact absurd (ey.symm.trans (by simpa [repledged] using number)) e
+      · exact absurd (ey.symm.trans (by simpa using number)) e
       · exact money y (pullCollection_sublist hc y hy) ey key
 
 private theorem matched_opened {auth : BackdonateAuth}
@@ -1071,12 +1113,13 @@ private theorem order_accounts {view : GroupView} {w w' : Buying} {u : Key} {c :
     rw [bal_bump]
     omega
   · rcases List.mem_cons.mp hy with rfl | hy
-    · simp only [repledged, List.mem_append, List.mem_filter] at hr
-      rcases hr with ⟨hr, _⟩ | hr | ⟨hr, _⟩
-      · exact old col (pullCollection_mem hp) p (List.mem_append_left _ hr)
+    · have hr := (repledged_rows ..).mem_iff.mp hr
+      simp only [List.mem_append, List.mem_filter] at hr
+      rcases hr with hr | ⟨hr, _⟩ | ⟨hr, _⟩
       · split at hr
         · rw [List.mem_singleton] at hr; subst hr; dsimp only; omega
         · cases hr
+      · exact old col (pullCollection_mem hp) p (List.mem_append_left _ hr)
       · exact old col (pullCollection_mem hp) p (List.mem_append_right _ hr)
     · exact old y (pullCollection_sublist hp y hy) p hr
 

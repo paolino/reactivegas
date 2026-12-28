@@ -74,6 +74,13 @@ async (page, loader, sweeping, people, T) => {
     await w.p.locator("input[name=cash]").fill(amount);
     await press(w, T.cash.title, T.cash.deposit);
   };
+  // a member gives to the common fund, out of their own account
+  const gives = async (w, amount) => {
+    await again(w);
+    await w.p.locator("input[name=donate]").fill(amount);
+    await press(w, T.fund.title, T.fund.donate);
+    await said(w, T.done.donated(T.amount(Number(amount) * 100)));
+  };
   const open = async (w, name) => {
     await w.p.locator("input[name=purchase]").fill(name);
     await fromProducer(w);
@@ -109,10 +116,10 @@ async (page, loader, sweeping, people, T) => {
     await cash(ada, cy, "20");
     await cash(ada, bo, "10");
     for (const name of ["rice", "oil"]) await open(ada, name);
-    await pledge(cy, "rice", "5");
-    await again(ada);
-    await press(ada, "rice", T.purchase.accept);
+    // what the buyer pledges waits for nobody, what the others do waits for them
     await pledge(ada, "rice", "5");
+    same(await button(ada, "rice", T.purchase.accept).count(), 0, "the buyer's own pledge waits");
+    await pledge(cy, "rice", "5");
     // whoever opens the group without being in it is offered nothing
     const outsider = await person("out"), stranger = await strangerTo(ada);
     await outsider.p.goto(ada.p.url());
@@ -240,8 +247,9 @@ async (page, loader, sweeping, people, T) => {
     same(await sweep(bo, "a former member", stranger), 0, "buttons for a former member");
     await again(ada);
     await again(cy);
-    await ada.p.locator("input[name=donate]").fill("40");
-    await press(ada, T.fund.title, T.fund.donate);
+    await cash(ada, cy, "40");
+    await gives(cy, "40");
+    await again(ada);
     check(await offered(ada, "rice", paying, ...pay), "pay after a donation");
     check(await offered(ada, "oil", T.purchase.accept, accept), "accept after a donation");
 
@@ -258,8 +266,9 @@ async (page, loader, sweeping, people, T) => {
     const shareOut = app({ t: "shareOut", amount: 300 });
     check(!(await offered(dee, T.fund.title, T.fund.returnIt, shareOut)), "share with an empty fund");
     await says(dee, T.fund.title, T.missing.fundShort(T.amount(600)), "why it cannot be returned");
-    await dee.p.locator("input[name=donate]").fill("6");
-    await press(dee, T.fund.title, T.fund.donate);
+    await cash(dee, eli, "6");
+    await gives(eli, "6");
+    await again(dee);
     check(await offered(dee, T.fund.title, T.fund.returnIt, shareOut), "share with the fund just enough");
     await open(dee, "salt");
     await again(eli);
@@ -290,8 +299,7 @@ async (page, loader, sweeping, people, T) => {
     const ida = await person("ida");
     await groupOf(ida);
     const idasStranger = await strangerTo(ida);
-    await ida.p.locator("input[name=donate]").fill("5");
-    await press(ida, T.fund.title, T.fund.donate);
+
     await open(ida, "salt");
     check((await sweep(ida, "the only member", idasStranger)) > 0, "the only member is offered nothing");
     await says(ida, T.cash.title, T.missing.nobodyElse, "why no cash is recorded");

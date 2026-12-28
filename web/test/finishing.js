@@ -49,7 +49,7 @@ async (page, past, loader, sweeping, people, T) => {
   // an admin who will be silent too, and here to see what a silent admin sees,
   // with a purchase of her own and something to do on it
   await past(gone, "group", "make-admin", dora.id);
-  await past(gone, "money", "donate", "5");
+
   await past(gone, "money", "deposit", bea.id, "5");
   await past(gone, "purchase", "open", "jam", "--from", "Cascina");
   // counted from the last thing the admin signed: others ask to join between
@@ -59,8 +59,16 @@ async (page, past, loader, sweeping, people, T) => {
   const dina = await person("dina"), elio = await person("elio");
   const dinas = await groupOf(dina, elio);
   const commonFund = (w) => card(w, T.fund.title);
-  await dina.p.locator("input[name=donate]").fill("10");
-  await press(dina, commonFund(dina), T.fund.donate);
+  // what is there is given by a member, out of their account
+  await dina.p.locator("select[name=cash-member]").selectOption(elio.id);
+  await dina.p.locator("input[name=cash]").fill("10");
+  await press(dina, T.cash.title, T.cash.deposit);
+  await said(dina, somebody(T.done.deposited(T.amount(1000))));
+  await again(elio);
+  await elio.p.locator("input[name=donate]").fill("10");
+  await press(elio, commonFund(elio), T.fund.donate);
+  await said(elio, T.done.donated(T.amount(1000)));
+  await again(dina);
   await dina.p.locator("input[name=share]").fill("2");
   await press(dina, commonFund(dina), T.purchase.ask);
   await press(dina, commonFund(dina), T.vote.yes);

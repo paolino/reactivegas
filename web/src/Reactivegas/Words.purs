@@ -456,6 +456,7 @@ type Words =
   , fund ::
       { title :: String
       , donate :: String
+      , fromYours :: String -> String
       , each :: String
       , voteOn :: String -> String
       , saidYes :: String -> String

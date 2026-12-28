@@ -94,9 +94,10 @@ requestCard c r = card r.request
     | otherwise = ThenOpen (purchaseThing (String.trim itsName) "") $ SignWritten [ nameKey, offerKey ] _.done.opened
         (money (opens { purchase: String.trim itsName, producer: r.producer, offer: r.offer <|> map _.offer picked, request: Just r.request }))
 
--- | The opening of a purchase. By an offer, ordering pledges what it comes to.
+-- | The opening of a purchase. By an offer, ordering pledges what it comes to. The
+-- | pledges of whoever opens it are accepted as they make them.
 opens :: { purchase :: String, producer :: String, offer :: Maybe String, request :: Maybe String } -> Json
-opens x = bare (encodeJson { t: "openPurchase", purchase: x.purchase, producer: x.producer, offer: x.offer, request: x.request, orders: "pledge" <$ x.offer })
+opens x = bare (encodeJson { t: "openPurchase", purchase: x.purchase, producer: x.producer, offer: x.offer, request: x.request, orders: "pledge" <$ x.offer, own: "accepted" })
 
 -- | What each of them wants.
 wishesOf :: forall m. Card -> Request -> Array (Html m)

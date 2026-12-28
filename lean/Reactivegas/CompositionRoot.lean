@@ -203,13 +203,13 @@ theorem step_auth_frame {view : KelGroups.GroupView} {s s' : State}
     obtain ⟨_, _, h⟩ := option_bind_inv h
     obtain rfl := Option.some.inj h
     exact ⟨rfl, rfl, rfl⟩
-  case acceptPledge | refusePledge =>
+  case acceptPledge =>
     obtain ⟨⟨_, _⟩, _, h⟩ := option_bind_inv h
     obtain ⟨⟨_, _⟩, _, h⟩ := option_bind_inv h
     obtain ⟨_, _, h⟩ := option_bind_inv h
     obtain rfl := Option.some.inj h
     exact ⟨rfl, rfl, rfl⟩
-  case correctPledge =>
+  case correctPledge | refusePledge =>
     obtain ⟨⟨_, _⟩, _, h⟩ := option_bind_inv h
     split at h
     · obtain ⟨_, _, h⟩ := option_bind_inv h

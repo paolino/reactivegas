@@ -772,14 +772,15 @@ main = hspec $ do
             says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: you."
             says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
             says w "anna" ["group", "show"] "You can cancel the purchase."
-            says w "anna" ["money", "donate", "1"] "1.00 € added"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
+            says w "bruno" ["money", "donate", "1"] "1.00 € given to the common fund from your account."
             says w "anna" ["share", "ask", "3"] "That is 9.00 € in all, and the common fund holds 1.00 €."
             -- how a former admin's notes come back, before anybody approves
             says w "anna" ["group", "make-admin", "carla"] "Proposed."
             proposal <- proposalOf w "make carla an admin"
             says w "bruno" ["group", "approve", proposal] "Approved."
             says w "anna" ["group", "remove", "bruno"] "Proposed."
-            says w "anna" ["group", "show"] "Cash handed back afterwards is recorded as a donation to the common fund."
+            says w "anna" ["group", "show"] "If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund."
 
         it "says how long members have to approve an election, or that they have none, once a group is made or its rules changed" $ withServer $ \w -> do
             let never = "With these periods an election never takes effect"

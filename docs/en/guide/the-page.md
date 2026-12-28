@@ -100,7 +100,7 @@ A row marked *admins* has buttons that only admins see.
 | ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
 | pay the supplier, as the buyer | **Purchases** | **Pay the supplier**, after a yes: the button says how much |
 | give up a purchase | **Purchases** | in the purchase, **Stop this purchase**: the buyer then presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
-| add to the common fund (*admins*) | **Money** | under **Common fund**, an amount and **Record a donation** |
+| give to the common fund, from your account | **Money** | under **Common fund**, an amount and **Give to the common fund** |
 | share part of the common fund among all members (*admins*) | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
 | see what moved your money | **Money** | **What moved your account**, latest first; for the common fund, press **What moved the common fund** under **Common fund** |

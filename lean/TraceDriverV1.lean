@@ -294,6 +294,7 @@ def traceB : List Seed :=
   ok "anna" (.app (.openBound "q:permesso:8" .collective (.permission 8))),
   ok "bruno" (.app (.cast "q:permesso:8" .dissent)),
   ok "anna" (.app (.denyPermission 8)),
+  ok "bruno" (.app (.deposit "anna" 40)),
   ok "anna" (.app (.donate 40)),
   ok "anna" (.app (.openBound "q:quota:5" .collective (.backdonation 5))),
   no "anna" (.app (.backdonate 5)),
@@ -430,7 +431,8 @@ def traceF : List Seed :=
   carried "bruno" (.revoke "carlo") ["carlo"] ++
   [ ok "elena" .leave ] ++
   carried "bruno" (.remove "dora") ["bruno"] ++
-  [ ok "bruno" (.app (.donate 500))
+  [ ok "bruno" (.app (.deposit "carlo" 500))
+  , ok "carlo" (.app (.donate 500))
   , ok "bruno" (.app (.withdraw "carlo" 1))
   , ok "bruno" (.app (.pledge "bruno" 1 5))
   , ok "bruno" (.app (.acceptPledge "carlo" 1))

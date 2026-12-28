@@ -49,9 +49,11 @@ async (page, T) => {
     await fill(p, where, "open-password", password);
     await press(p, where, T.identity.openCopy);
   };
-  const donate = async (p) => {
-    await p.locator("input[name=donate]").fill("1");
-    await press(p, T.fund.title, T.fund.donate);
+  // something the group's only member can sign, as many times as one likes
+  const writes = async (p) => {
+    await unfold(p, T.supply.saidGroup);
+    await card(p, T.supply.saidGroup).locator("textarea").fill("Buongiorno");
+    await press(p, T.supply.saidGroup, T.supply.sayIt);
   };
 
   // Safari forgets what a page stored: the page says so until this browser has
@@ -119,11 +121,11 @@ async (page, T) => {
   await quiet(phone, "opened from the copy");
   await storedOnce(phone, "opened from the copy");
   await storedOnce(computer, "a copy left");
-  await donate(phone);
-  await said(phone, T.done.donated(T.amount(100)));
+  await writes(phone);
+  await said(phone, T.supply.sayDone);
   await again(computer);
-  await donate(computer);
-  await said(computer, T.done.donated(T.amount(100)));
+  await writes(computer);
+  await said(computer, T.supply.sayDone);
 
   // a file, saved before the key is replaced
   await door(computer, T.first.file);
@@ -147,12 +149,12 @@ async (page, T) => {
   await press(phone, mine, T.identity.replace);
   await said(phone, T.done.keyReplaced);
   await quiet(phone, "the key replaced in the copy too");
-  await donate(computer);
+  await writes(computer);
   await refused(computer, T.refusals.notProven);
   await open(computer, mine, "Anna", words);
   await said(computer, T.done.identityHere);
-  await donate(computer);
-  await said(computer, T.done.donated(T.amount(100)));
+  await writes(computer);
+  await said(computer, T.supply.sayDone);
 
   // the old file, a new one, a wrong password
   const tablet = await visit(url);

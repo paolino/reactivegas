@@ -46,6 +46,7 @@ module Reactivegas.Money (
     applyChange,
     applyEvent,
     hold,
+    openedBefore,
 ) where
 
 import Data.List (find, foldl', partition)
@@ -104,6 +105,10 @@ data Purchase = Purchase
     -- ^ The group voted that it may be closed
     , accepted :: [Pledge]
     , pending :: [Pledge]
+    , ownWaits :: Bool
+    {- ^ The buyer accepts their own pledge as they do the others', as in every
+    purchase an earlier program opened. Not in the model, where it never waits
+    -}
     }
     deriving stock (Eq, Ord, Show)
 
@@ -131,7 +136,13 @@ data Event
     | Deposit Text Integer
     | Withdraw Text Integer
     | TransferCash Text Integer
-    | Donate Integer
+    | -- | Money of one's own account, for the common fund
+      Donate Integer
+    | {- | Cash for the common fund in the signer's box, as earlier programs
+      wrote it. Read in groups that have it, never written, and not in the
+      model
+      -}
+      DonateCash Integer
     | ShareOut Integer
     | MakePledge Text PurchaseId Integer
     | AcceptPledge Text PurchaseId
@@ -271,7 +282,7 @@ step view signer event s = case event of
     OpenPurchase c -> do
         admin
         demand PurchaseExists $ all ((/= c) . purchaseId) (purchases s)
-        pure s{purchases = Purchase c signer False [] [] : purchases s}
+        pure s{purchases = Purchase c signer False [] [] False : purchases s}
     GrantPermission c -> do
         (col, rest) <- pull c (purchases s)
         admin
@@ -312,7 +323,17 @@ step view signer event s = case event of
             s
                 { cashBoxes = bump signer v (bump from (negate v) (cashBoxes s))
                 }
+    -- Out of the account of whoever gives: no admin has a part in it, and it
+    -- goes through while the common fund is negative, which it cures.
     Donate v -> do
+        member signer
+        demand AmountNotPositive (v > 0)
+        demand BalanceTooLow (balance signer (accounts s) >= v)
+        pure
+            s
+                { accounts = bump commonFundKey v (bump signer (negate v) (accounts s))
+                }
+    DonateCash v -> do
         admin
         demand AmountNotPositive (v > 0)
         pure
@@ -346,7 +367,7 @@ step view signer event s = case event of
         pure
             s
                 { accounts = bump u (negate v) (accounts s)
-                , purchases = col{pending = Pledge u v : pending col} : rest
+                , purchases = placed (Pledge u v) col : rest
                 }
     AcceptPledge u c -> do
         (col, rest) <- pull c (purchases s)
@@ -361,12 +382,17 @@ step view signer event s = case event of
                 }
     RefusePledge u c -> do
         (col, rest) <- pull c (purchases s)
-        (v, others) <- pledgeOf u (pending col)
+        (v, left) <- case splitMember u (pending col) of
+            Just (v, others) -> pure (v, col{pending = others})
+            Nothing -> do
+                demand NoSuchPledge (u == referente col && not (ownWaits col))
+                (v, others) <- pledgeOf u (accepted col)
+                pure (v, col{accepted = others})
         ownPurchase col
         pure
             s
                 { accounts = bump (payee view u) v (accounts s)
-                , purchases = col{pending = others} : rest
+                , purchases = left : rest
                 }
     CorrectPledge u c v' -> do
         (col, rest) <- pull c (purchases s)
@@ -429,6 +455,20 @@ step view signer event s = case event of
             , purchases = rest
             }
 
+{- | Where a new pledge goes: it waits for the buyer, and the buyer's own waits
+for nobody (Lean @placePledge@).
+-}
+placed :: Pledge -> Purchase -> Purchase
+placed p col
+    | referente col == pledgeMember p && not (ownWaits col) = col{accepted = p : accepted col}
+    | otherwise = col{pending = p : pending col}
+
+{- | A purchase just opened, as an earlier program opened it: its buyer's own
+pledge waits to be accepted.
+-}
+openedBefore :: PurchaseId -> Money -> Money
+openedBefore c s = s{purchases = [if purchaseId p == c then p{ownWaits = True} else p | p <- purchases s]}
+
 {- | A member's order comes to this much: it is what they have pledged to the
 purchase from now on, in place of what they had, and the buyer accepts it
 again. Nothing is moved when their account does not hold the difference
@@ -447,10 +487,8 @@ hold view u c v s = do
         s
             { accounts = bump u (before - v) (accounts s)
             , purchases =
-                col
-                    { accepted = others (accepted col)
-                    , pending = [Pledge u v | v > 0] <> others (pending col)
-                    }
+                (if v > 0 then placed (Pledge u v) else id)
+                    col{accepted = others (accepted col), pending = others (pending col)}
                     : rest
             }
 

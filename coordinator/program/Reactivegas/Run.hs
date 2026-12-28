@@ -2455,7 +2455,7 @@ moving h a c = do
         Options.Deposit who v -> euros v <> " deposited by " <> who <> "."
         Options.Withdraw who v -> euros v <> " given back to " <> who <> "."
         Options.Collect who v -> euros v <> " collected from " <> who <> "."
-        Options.Donate v -> euros v <> " added to the common fund."
+        Options.Donate v -> euros v <> " given to the common fund from your account."
         MoneyHistory _ -> ""
 
 moneyHistory :: Home -> Actor -> Whose -> IO ()

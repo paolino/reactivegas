@@ -20,6 +20,7 @@ type Words =
   , deposit :: String -> String
   , withdrawal :: String -> String
   , donation :: String -> String
+  , cashDonation :: String -> String
   , shared :: String -> String
   , pledge :: String -> String
   , changed :: String -> String -> String
@@ -68,7 +69,8 @@ en =
   , after: \amount -> "then " <> amount
   , deposit: \by -> "Cash in, recorded by " <> by
   , withdrawal: \by -> "Cash given back, recorded by " <> by
-  , donation: \by -> "Donation, recorded by " <> by
+  , donation: \by -> "Given to the common fund by " <> by
+  , cashDonation: \by -> "Donation, recorded by " <> by
   , shared: \by -> "Share of the common fund, recorded by " <> by
   , pledge: \purchase -> "Pledge to " <> purchase
   , changed: \purchase by -> "Pledge to " <> purchase <> " changed by " <> by
@@ -116,7 +118,8 @@ it =
   , after: \amount -> "poi " <> amount
   , deposit: \by -> "Contanti versati, registrati da " <> by
   , withdrawal: \by -> "Contanti restituiti, registrati da " <> by
-  , donation: \by -> "Donazione, registrata da " <> by
+  , donation: \by -> "Dati alla cassa comune da " <> by
+  , cashDonation: \by -> "Donazione, registrata da " <> by
   , shared: \by -> "Quota della cassa comune, registrata da " <> by
   , pledge: \purchase -> "Impegno per " <> purchase
   , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by

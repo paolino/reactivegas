@@ -122,6 +122,9 @@ def founded3 : Option Root := found [bob, dave] []
 
 def A (e : AppEvent) : KelGroups.Key × Ev := (alice, .app e)
 
+/-- What `bob` signs: money for the common fund leaves a member's account. -/
+def B (e : AppEvent) : KelGroups.Key × Ev := (bob, .app e)
+
 def soleClosed (gs : Root) : Option KelGroups.Vote.ClosureRecord :=
   match gs.appFold.votes.closed with
   | [record] => some record
@@ -185,7 +188,7 @@ def checkB2_unbackedDenyRefused : Bool :=
 
 /-- Backdonation consumer: refused even when the callback accepts. -/
 def checkB2_unbackedBackdonateRefused : Bool :=
-  match run founded [A (.donate 10000)] with
+  match run founded [A (.deposit bob 10000), B (.donate 10000)] with
   | some gs => refused (app alice gs (.backdonate 5))
   | none => false
 
@@ -195,7 +198,7 @@ def checkB2_unbackedBackdonateRefused : Bool :=
 opened without a target, over a present collection. -/
 def unboundClosures : Option Root :=
   run founded
-    [A (.openPurchase 1), A (.donate 10000),
+    [A (.openPurchase 1), A (.deposit bob 10000), B (.donate 10000),
      A (.openQuestion "yes" .collective), A (.cast "yes" .assent),
      A (.openQuestion "no" .collective), A (.cast "no" .dissent)]
 
@@ -278,7 +281,7 @@ populated by production events before the closure. -/
 def checkB5_negativeRefundsAllEscrow : Bool :=
   match run founded2
       [ (alice, .app (.deposit bob 20)), (bob, .app (.deposit alice 30))
-      , A (.openPurchase 1), A (.pledge alice 1 7), A (.acceptPledge alice 1)
+      , A (.openPurchase 1), A (.pledge alice 1 7)
       , (bob, .app (.pledge bob 1 11))
       , A (.openBound "q" .collective (.permission 1)), A (.cast "q" .dissent) ] with
   | none => false
@@ -331,7 +334,7 @@ def checkB6_questionIdReuseNoRevive : Bool :=
 
 def checkB7_openDerivesNothing : Bool :=
   match run founded
-      [A (.openPurchase 1), A (.donate 10000),
+      [A (.openPurchase 1), A (.deposit bob 10000), B (.donate 10000),
        A (.openBound "qp" .collective (.permission 1)),
        A (.openBound "qb" .collective (.backdonation 5))] with
   | none => false
@@ -348,7 +351,7 @@ def checkB7_openDerivesNothing : Bool :=
 `w` to every canonical member, and is spent by it. -/
 def checkB8_positiveBackdonates : Bool :=
   match run founded
-      [A (.donate 100), A (.openBound "q" .collective (.backdonation 5)),
+      [A (.deposit bob 100), B (.donate 100), A (.openBound "q" .collective (.backdonation 5)),
        A (.cast "q" .assent)] with
   | none => false
   | some gs =>
@@ -365,20 +368,20 @@ def checkB8_positiveBackdonates : Bool :=
 backdonation, leaving the authorization unspent, and it can authorize none. -/
 def checkB8_callbackVetoOnly : Bool :=
   match run founded
-      [A (.donate 100), A (.openBound "q" .collective (.backdonation 5)),
+      [A (.deposit bob 100), B (.donate 100), A (.openBound "q" .collective (.backdonation 5)),
        A (.cast "q" .assent)] with
   | none => false
   | some gs =>
       refused (rootAs refuseAuth gs alice (.app (.backdonate 5)))
         && accepted (rootAs acceptAuth gs alice (.app (.backdonate 5)))
-        && match run founded [A (.donate 100)] with
+        && match run founded [A (.deposit bob 100), B (.donate 100)] with
           | some bare => refused (rootAs acceptAuth bare alice (.app (.backdonate 5)))
           | none => false
 
 /-- B-8a: a closure binding `w = 5` refuses every other share. -/
 def checkB8a_wrongShareRefused : Bool :=
   match run founded
-      [A (.donate 10000), A (.openBound "q" .collective (.backdonation 5)),
+      [A (.deposit bob 10000), B (.donate 10000), A (.openBound "q" .collective (.backdonation 5)),
        A (.cast "q" .assent)] with
   | none => false
   | some gs =>
@@ -391,19 +394,19 @@ backdonation of 5, and a backdonation closure for `w = 1` is not permission
 for collection 1. -/
 def checkB8_crossConsumerRefused : Bool :=
   (match run founded
-      [A (.donate 10000), A (.openPurchase 5),
+      [A (.deposit bob 10000), B (.donate 10000), A (.openPurchase 5),
        A (.openBound "q" .collective (.permission 5)), A (.cast "q" .assent)] with
     | some gs => refused (app alice gs (.backdonate 5))
     | none => false)
   && (match run founded
-      [A (.donate 10000), A (.openPurchase 1),
+      [A (.deposit bob 10000), B (.donate 10000), A (.openPurchase 1),
        A (.openBound "q" .collective (.backdonation 1)), A (.cast "q" .assent)] with
     | some gs => refused (app alice gs (.grantPermission 1))
     | none => false)
 
 def checkB8b_negativeNoBackdonate : Bool :=
   match run founded
-      [A (.donate 10000), A (.openBound "q" .collective (.backdonation 5)),
+      [A (.deposit bob 10000), B (.donate 10000), A (.openBound "q" .collective (.backdonation 5)),
        A (.cast "q" .dissent)] with
   | none => false
   | some gs =>
@@ -415,7 +418,7 @@ def checkB8b_negativeNoBackdonate : Bool :=
 could afford it. -/
 def checkB8c_backdonateNotReusable : Bool :=
   match run founded
-      [A (.donate 10000), A (.openBound "q" .collective (.backdonation 5)),
+      [A (.deposit bob 10000), B (.donate 10000), A (.openBound "q" .collective (.backdonation 5)),
        A (.cast "q" .assent)] with
   | none => false
   | some gs =>
@@ -589,7 +592,8 @@ def AS (signer : KelGroups.Key) (e : AppEvent) : KelGroups.Key × Ev := (signer,
 /-- Funding: the comune stays solvent through a departing responsabile's cassa,
 and three accounts can pledge. -/
 def l7Funding : List (KelGroups.Key × Ev) :=
-  [ AS alice (.donate 10000), AS bob (.deposit alice 30), AS alice (.deposit carol 20),
+  [ AS alice (.deposit carol 10000), AS carol (.donate 10000),
+    AS bob (.deposit alice 30), AS alice (.deposit carol 20),
     AS alice (.deposit dave 30) ]
 
 /-- Collection 1 (referente `referente`) holds accepted pledges of `alice` and
@@ -597,8 +601,10 @@ def l7Funding : List (KelGroups.Key × Ev) :=
 accepted pledge of `dave` and a pending one of `carol`. -/
 def l7Escrow (referente : KelGroups.Key) : List (KelGroups.Key × Ev) :=
   [ AS referente (.openPurchase 1), AS alice (.openPurchase 2),
-    AS alice (.pledge alice 1 7), AS referente (.acceptPledge alice 1),
-    AS carol (.pledge carol 1 5), AS referente (.acceptPledge carol 1),
+    AS alice (.pledge alice 1 7) ]
+    -- one's own purchase accepts one's own pledge by itself
+    ++ (if referente == alice then [] else [AS referente (.acceptPledge alice 1)]) ++
+  [ AS carol (.pledge carol 1 5), AS referente (.acceptPledge carol 1),
     AS dave (.pledge dave 1 11),
     AS dave (.pledge dave 2 4), AS alice (.acceptPledge dave 2),
     AS carol (.pledge carol 2 3) ]
@@ -821,7 +827,7 @@ def checkL7c_continuationGuards : Bool :=
   | none => false
   | some g =>
       (runHolding name acceptAuth concrete Fixtures.skew 1 g
-          (held g [AS alice (.donate 5), AS dave (.deposit carol 1)])).isSome
+          (held g [AS alice (.deposit carol 5), AS carol (.donate 5), AS dave (.deposit carol 1)])).isSome
         && (runHolding name acceptAuth concrete Fixtures.skew 1 g
             (held g [AS dave (.denyPermission 1)])).isNone
         && (runWith productionStep (some g)
@@ -1041,7 +1047,8 @@ def p69Boot : Option Root := found [] [bob, carol]
 
 /-- Funding through legitimate deposits: `bob` and `carol` hold credit. -/
 def p69Fund : List (KelGroups.Key × Ev) :=
-  [ AS alice (.donate 10000), AS alice (.deposit bob 50), AS alice (.deposit carol 50) ]
+  [ AS alice (.deposit bob 10000), AS bob (.donate 10000),
+    AS alice (.deposit bob 50), AS alice (.deposit carol 50) ]
 
 /-- Collection 1 is open. -/
 def p69Open : List (KelGroups.Key × Ev) := p69Fund ++ [AS alice (.openPurchase 1)]

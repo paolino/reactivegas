@@ -435,7 +435,8 @@ it =
       }
   , fund:
       { title: "Cassa comune"
-      , donate: "Registra una donazione"
+      , donate: "Dai alla cassa comune"
+      , fromYours: \mine -> "Escono subito dal tuo conto, dove hai " <> mine <> ", e sono di tutto il gruppo."
       , each: "Restituisci a ogni membro"
       , voteOn: \amount -> "Voto: restituire " <> amount <> " a ogni membro"
       , saidYes: \amount -> "Il voto ha detto sì a " <> amount <> " a testa."
@@ -527,7 +528,7 @@ it =
       , alreadyAdmin: \name -> name <> " è già responsabile."
       , alreadyAdminYou: "Sei già responsabile."
       , notDone: "Non si è potuto fare."
-      , byDonation: "I contanti consegnati dopo si registrano come donazione alla cassa comune."
+      , byDonation: "Se poi i contanti vengono restituiti, un responsabile li registra sul conto di un membro, e quel membro li dà alla cassa comune."
       , chosen: \name -> name <> " ora è responsabile, per scelta dei membri."
       , chosenYou: "I membri ti hanno scelto come responsabile."
       }
@@ -583,8 +584,8 @@ it =
       , fundNegative: "Si aspetta una donazione: la cassa comune è sotto zero."
       , fundShort: \total -> "La cassa comune ha meno di " <> total <> ", quanto serve per darli a ogni membro."
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
-      , emptyAccount: "Il tuo conto è vuoto: dai dei contanti a un responsabile prima di impegnare."
-      , emptyAccountAdmin: "Il tuo conto è vuoto: dai dei contanti a un altro responsabile, che li registra, prima di impegnare."
+      , emptyAccount: "Il tuo conto è vuoto: prima dai dei contanti a un responsabile."
+      , emptyAccountAdmin: "Il tuo conto è vuoto: prima dai dei contanti a un altro responsabile, che li registra."
       , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (in Gruppo: la sua riga sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte) e dai i contanti a quella persona."
       , nobodyElse: "Non c'è nessun altro da cui prendere contanti o a cui darli: prima aggiungi un membro."
       , nothingHeld: "Nessun altro membro ha denaro sul conto: non ci sono contanti da restituire."
@@ -625,7 +626,7 @@ it =
       , deposited: \a who -> "Registrati " <> a <> " di " <> who <> "."
       , withdrawn: \a who -> "Registrati " <> a <> " ridati a " <> who <> "."
       , collected: \a who -> "Presi in consegna " <> a <> " da " <> who <> "."
-      , donated: \a -> "Aggiunti alla cassa comune: " <> a <> "."
+      , donated: \a -> a <> " dati alla cassa comune dal tuo conto."
       , shared: "Restituiti a ogni membro."
       , approved: "Approvato."
       , present: "Conti di nuovo."

@@ -308,8 +308,8 @@ member. Membership is not grown by vote-local or economic events. -/
 def seedView : KelGroups.GroupView :=
   { members := ["1", "2", "3"], adminKeys := ["1", "2"], presentKeys := ["1", "2"] }
 
-/-- A mixed-status collection (one accepted pledge, one pending) ending in an
-attested donation. Membership cleanup is not an economic event at all: it is
+/-- A mixed-status collection (one accepted pledge, one pending) ending in a
+donation. Membership cleanup is not an economic event at all: it is
 the consequence of a membership action, exercised by
 `Reactivegas.ContractTests`. -/
 private def seedDonationPrefix : List Event :=

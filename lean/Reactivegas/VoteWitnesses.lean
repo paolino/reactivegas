@@ -247,7 +247,8 @@ def backdonate (gs : Root) (signer : Ident) (share : Int) : Res :=
 member once and debits the common fund by the number of them. -/
 def checkCanonicalEconomy : Bool :=
   let gs := runAll mixedGroup
-    [ (alice, Fixtures.app (.donate 100))
+    [ (alice, Fixtures.app (.deposit "bob" 100))
+    , (bob, Fixtures.app (.donate 100))
     , (alice, Fixtures.app (.openBound "share" .collective (.backdonation 1)))
     , (alice, Fixtures.app (.cast "share" .assent)) ]
   (match backdonate gs alice 1 with

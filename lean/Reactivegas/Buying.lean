@@ -64,12 +64,14 @@ def isBound (s : Supply.State) (c : CollId) : Bool := (s.buy? c).any (·.offer.i
 def pledgedBy (u : Key) (col : Collection) : Int :=
   sumPledges ((col.accepted ++ col.pending).filter (·.user == u))
 
-/-- The collection with `v` of `u`'s money waiting, in place of whatever of theirs
-was on it. An order that costs nothing has no row. -/
+/-- The collection with `v` of `u`'s money on it, in place of whatever of theirs
+was there: waiting for the buyer, or accepted at once when it is the buyer's own.
+An order that costs nothing has no row. -/
 def repledged (col : Collection) (u : Key) (v : Int) : Collection :=
-  { col with
+  let bare := { col with
     accepted := col.accepted.filter (·.user != u)
-    pending := (if 0 < v then [⟨u, v⟩] else []) ++ col.pending.filter (·.user != u) }
+    pending := col.pending.filter (·.user != u) }
+  if 0 < v then placePledge bare u v else bare
 
 /-- May `u` have these lines as their order from what is known of a purchase, when
 they have `had` pledged on it and the lines come to `v`? -/
@@ -83,7 +85,8 @@ def mayOrder (view : GroupView) (w : Buying) (u : Key) (b : Supply.Buy)
 
 /-- One signed order: the order is put in place of the one before, and the
 difference between what it comes to and what was pledged moves between the
-signer's account and the purchase. What is pledged waits for the buyer. -/
+signer's account and the purchase. What is pledged waits for the buyer, unless it
+is the buyer who orders. -/
 def order (view : GroupView) (w : Buying) (u : Key) (c : CollId)
     (lines : List Supply.Line) : Option Buying := do
   let b ← w.supply.buy? c

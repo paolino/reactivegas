@@ -40,6 +40,7 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Char (digitToInt, isControl, isDigit)
 import Data.Functor (($>))
 import Data.Int (Int64)
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
@@ -61,10 +62,13 @@ encodeBuyingEvent = \case
                 <> given "offer" offer
                 <> given "request" request
                 <> given "orders" ("pledge" <$ offer)
-    OpenApart c producer offer request ->
+                <> ["own" .= ("accepted" :: Text)]
+    OpenBefore c producer offer request pledging ->
         tagged "openPurchase" $
-            ["purchase" .= c, "producer" .= producer, "offer" .= offer]
+            ["purchase" .= c, "producer" .= producer]
+                <> given "offer" offer
                 <> given "request" request
+                <> ["orders" .= ("pledge" :: Text) | pledging]
     OfSupply e -> case e of
         Supply.ProposeProducer n about ->
             tagged "proposeProducer" ["producer" .= n, "about" .= about]
@@ -112,17 +116,22 @@ ours =
     [
         ( "openPurchase"
         , \o -> do
-            exactlyWith o ["purchase", "producer"] ["offer", "request", "orders"]
+            exactlyWith o ["purchase", "producer"] ["offer", "request", "orders", "own"]
             c <- name o "purchase"
             producer <- o .: "producer"
             offer <- o .:? "offer"
             request <- o .:? "request"
             orders <- o .:? "orders"
-            case (offer, orders :: Maybe Text) of
-                (Just _, Just "pledge") -> pure (OpenFrom c producer offer request)
-                (Just by, Nothing) -> pure (OpenApart c producer by request)
-                (Nothing, Nothing) -> pure (OpenFrom c producer Nothing request)
+            own <- o .:? "own"
+            pledging <- case (offer, orders :: Maybe Text) of
+                (Just _, Just "pledge") -> pure True
+                (_, Nothing) -> pure False
                 _ -> fail "orders pledge only in a purchase by an offer"
+            case own :: Maybe Text of
+                Nothing -> pure (OpenBefore c producer offer request pledging)
+                Just "accepted"
+                    | pledging == isJust offer -> pure (OpenFrom c producer offer request)
+                _ -> fail "whoever opens a purchase accepts their own pledge with it, and orders pledge"
         )
     , supply "proposeProducer" ["producer", "about"] [] $ \o ->
         Supply.ProposeProducer <$> name o "producer" <*> text o "about"

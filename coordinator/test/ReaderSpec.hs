@@ -98,7 +98,7 @@ money' =
         { accounts = Map.fromList [(reader, 500), (bruno, -500), (carla, 0)]
         , cashBoxes = Map.fromList [(reader, 100), (bruno, -100)]
         , purchases =
-            [ Purchase p buyer False [Pledge reader 100, Pledge bruno 100] [Pledge reader 100, Pledge carla 100]
+            [ Purchase p buyer False [Pledge reader 100, Pledge bruno 100] [Pledge reader 100, Pledge carla 100] True
             | (p, buyer, _, _) <- questions
             ]
         , votes = (votes noMoney){openQuestions = [(p, Question Collective buyer yes no) | (p, buyer, yes, no) <- questions]}

@@ -68,9 +68,11 @@ async (page, people, T) => {
   await cash(bruno, "1", T.cash.withdraw, T.done.withdrawn);
   await cash(bruno, "1", T.cash.deposit, T.done.deposited);
   await cash(bruno, "1", T.cash.deposit, T.done.deposited);
-  await anna.p.locator("input[name=donate]").fill("7");
-  await press(anna, T.fund.title, T.fund.donate);
-  await said(anna, T.done.donated(T.amount(700)));
+  await again(carla);
+  await carla.p.locator("input[name=donate]").fill("3");
+  await press(carla, T.fund.title, T.fund.donate);
+  await said(carla, T.done.donated(T.amount(300)));
+  await again(anna);
   // carla's line may still be open from when the name was given
   const gone = row(anna, "carla");
   if ((await gone.getAttribute("open")) === null) await gone.locator("summary").click();
@@ -112,8 +114,8 @@ async (page, people, T) => {
   await card(anna, T.past.title).getByText(T.past.nothing).waitFor();
   same(await over.count(), await card(anna, T.past.overTitle).locator("li").count(), "the same purchases over");
   await card(anna, T.fund.title).locator("summary", { hasText: T.past.fundTitle }).click();
-  same(await lines(anna, T.fund.title, ".amount"), [1000, 700].map(signed), "the common fund's amounts");
-  same((await lines(anna, T.fund.title, ".what")), [T.past.accountOfRemoved("carla"), T.past.donation(T.you.them)], "what moved the common fund");
+  same(await lines(anna, T.fund.title, ".amount"), [700, 300].map(signed), "the common fund's amounts");
+  same((await lines(anna, T.fund.title, ".what")), [T.past.accountOfRemoved("carla"), T.past.donation("carla")], "what moved the common fund");
   await narrow(anna);
 
   if (problems.length) throw new Error(JSON.stringify(problems));

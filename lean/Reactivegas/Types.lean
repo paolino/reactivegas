@@ -50,7 +50,9 @@ inductive Event where
   | withdraw (author user : KelGroups.Key) (v : Int)
   /-- Cassa-to-cassa transfer between two responsabili. -/
   | transferCassa (author from_ : KelGroups.Key) (v : Int)
-  /-- **Attested donation** (issue #48): the cash arrived first. -/
+  /-- **Donation**: a member gives to the common fund, out of their own
+  account and never more than it holds. No admin has a part in it, and no cash
+  changes hands. -/
   | donate (author : KelGroups.Key) (v : Int)
   /-- **Voted equal-share backdonation** (issue #48). -/
   | backdonate (author : KelGroups.Key) (w : Int)

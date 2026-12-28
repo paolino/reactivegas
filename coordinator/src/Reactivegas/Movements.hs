@@ -64,6 +64,8 @@ data Cause
     = Deposited
     | Withdrawn
     | Donated
+    | -- | Cash, through an admin: only earlier programs wrote it
+      DonatedCash
     | -- | A share of the common fund to every member
       Shared
     | Pledged PurchaseId
@@ -297,6 +299,7 @@ signedEvent present who at event earlier after sofar =
             Deposit _ _ -> moved Deposited
             Withdraw _ _ -> moved Withdrawn
             Donate _ -> moved Donated
+            DonateCash _ -> moved DonatedCash
             ShareOut _ -> moved Shared
             MakePledge _ c _ -> moved (Pledged c)
             CorrectPledge u c _ -> movedFor (stranger [u]) (PledgeChanged c)

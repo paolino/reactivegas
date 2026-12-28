@@ -128,7 +128,7 @@ example (view : KelGroups.GroupView) (s s' : State) (a u : KelGroups.Key) (v : I
 example (view : KelGroups.GroupView) (s s' : State) (a f : KelGroups.Key) (v : Int) :
     authorizedStep view s (.transferCassa a f v) s' = (isResponsabile view a = true) := rfl
 example (view : KelGroups.GroupView) (s s' : State) (a : KelGroups.Key) (v : Int) :
-    authorizedStep view s (.donate a v) s' = (isResponsabile view a = true) := rfl
+    authorizedStep view s (.donate a v) s' = (KelGroups.GroupView.isMember a view = true) := rfl
 example (view : KelGroups.GroupView) (s s' : State) (a : KelGroups.Key) (w : Int) :
     authorizedStep view s (.backdonate a w) s' = (isResponsabile view a = true) := rfl
 example (view : KelGroups.GroupView) (s s' : State) (a u : KelGroups.Key) (c : CollId) (v : Int) :

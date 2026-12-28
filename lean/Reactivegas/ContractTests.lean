@@ -202,11 +202,25 @@ def removalWaiting : World :=
 -- After the wait, the removal takes effect before the event is judged: a
 -- deposit to dora meets a group dora has left, and is not recorded.
 #guard (at' removalWaiting 1300 alice (app (.deposit "dora" 5))).isNone
--- A donation by the same admin at the same time is recorded, after dora's
--- account went to the fund.
-#guard seen (at' removalWaiting 1300 alice (app (.donate 5))) ==
+-- Cash of somebody who stays, recorded by the same admin at the same time, is
+-- recorded, after dora's account went to the fund.
+#guard seen (at' removalWaiting 1300 alice (app (.deposit "carol" 5))) ==
   some ⟨["alice", "bob", "carol"], ["alice", "bob", "carol"], ["alice", "carol"],
-    [0, 0, 0, 0], 15, [15, 0, 0, 0], []⟩
+    [0, 0, 5, 0], 10, [15, 0, 0, 0], []⟩
+
+/-! ## Who gives to the common fund, and out of what
+
+A member gives out of their own account, no admin having a part in it, and no
+more than it holds. An admin gives as every member does. -/
+
+/-- carol, who is no admin, has 5 on their account; alice has the cash. -/
+def carolHasFive : World := run twoAdmins alice (app (.deposit "carol" 5))
+
+#guard seen (run carolHasFive carol (app (.donate 3))) ==
+  some ⟨["alice", "bob", "carol"], ["alice", "bob"], ["alice", "bob"],
+    [0, 0, 2, 0], 3, [5, 0, 0, 0], []⟩
+#guard (run carolHasFive carol (app (.donate 6))).isNone
+#guard (run carolHasFive alice (app (.donate 1))).isNone
 
 /-! ## A silent admin does not act, and keeps what they hold -/
 

@@ -498,7 +498,7 @@ moneyParser =
             Withdraw <$> member <*> amount
         , command "collect" "Record cash another admin handed over to you (admins)" $
             Collect <$> member <*> amount
-        , command "donate" "Record cash given to the common fund through you (admins)" $
+        , command "donate" "Give money from your account to the common fund" $
             Donate <$> amount
         , command "history" "What moved your account, latest first" $
             MoneyHistory <$> whoseParser

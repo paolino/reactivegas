@@ -48,11 +48,12 @@ data Event
       request or not
       -}
       OpenFrom PurchaseId Name (Maybe Name) (Maybe Name)
-    | {- | The same by an offer, as earlier programs wrote it: orders and pledges
-      are signed apart. Read in groups that have it, never written, and not in
-      the model
+    | {- | The same as earlier programs wrote it: the buyer accepts their own
+      pledge too, and by an offer orders pledge, or are signed apart from the
+      pledges as it was at first. Read in groups that have it, never written,
+      and not in the model
       -}
-      OpenApart PurchaseId Name Name (Maybe Name)
+      OpenBefore PurchaseId Name (Maybe Name) (Maybe Name) Bool
     deriving stock (Eq, Ord, Show)
 
 data Refusal
@@ -82,13 +83,13 @@ applyEvent threshold view signer event b = case event of
     OfSupply e -> do
         s <- first SupplyRefused (Supply.step view signer e (supply b))
         pure b{supply = s}
-    OpenFrom c producer offer request -> open c producer offer request (isJust offer)
-    OpenApart c producer offer request -> open c producer (Just offer) request False
+    OpenFrom c producer offer request -> open id c producer offer request (isJust offer)
+    OpenBefore c producer offer request bound' -> open (Money.openedBefore c) c producer offer request bound'
   where
-    open c producer offer request bound = do
+    open as c producer offer request pledging = do
         first SupplyRefused (Supply.canOpen producer offer request (supply b))
-        m <- ofMoney (Money.OpenPurchase c)
-        pure (Buying m (Supply.opened signer c producer offer request bound (supply b)))
+        m <- as <$> ofMoney (Money.OpenPurchase c)
+        pure (Buying m (Supply.opened signer c producer offer request pledging (supply b)))
     -- the offer of a purchase where ordering pledges
     boundTo c = do
         buy <- Supply.buyOf c (supply b)

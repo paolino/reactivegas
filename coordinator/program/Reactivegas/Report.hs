@@ -369,7 +369,7 @@ afterwards reader name g m = \case
                 else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> ", it is taken out of the common fund. Another admin should take it over first."
             | cash > 0
             ]
-                <> ["Cash handed back afterwards is recorded as a donation to the common fund." | cash > 0]
+                <> ["If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund." | cash > 0]
                 <> [ if yours
                         then "You paid " <> money (negate cash) <> " from your own pocket for the group: " <> ifYou <> ", it stays in the common fund."
                         else name x <> " paid " <> money (negate cash) <> " from their own pocket for the group: " <> forThem <> ", it stays in the common fund."
@@ -468,7 +468,8 @@ accountHistory reader name day k h = case rows of
             | theirs -> pledgesGone <> " back: " <> p <> " was cancelled" <> cancelled why <> notHere
         Deposited -> "deposit" <> recorded
         Withdrawn -> "cash given back" <> recorded
-        Donated -> "donation" <> recorded
+        Donated -> "given to the common fund" <> by' " by "
+        DonatedCash -> "donation" <> recorded
         Shared -> "share of the common fund" <> recorded
         Pledged p -> "pledge to " <> p
         PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "

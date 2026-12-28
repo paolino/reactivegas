@@ -88,13 +88,14 @@ unless you give `--yes`.
   common fund. Another admin should take it over with `money collect` before
   that. If they paid from their own pocket instead, what the group owes them
   stays in the common fund: they should first take cash from another admin.
-- Cash that a former admin hands back after that is recorded as a donation: an
-  admin who receives it writes it under **Common fund**, **Record a donation**, or
-  uses `money donate`.
+- When a former admin hands that cash back later, the admin who receives it
+  records it on a member's account, and that member gives it to the common fund:
+  **Give to the common fund**, or `money donate`.
 - While the common fund is below zero, no new pledge can be made or accepted, no
   purchase can be paid, and no money can be given back to a member. A pledge
   already made can still be changed, upwards too. Cash can still be recorded,
-  purchases cancelled, and donations made, which is how it comes back above zero.
+  purchases cancelled, and members can give to the fund from their accounts, which
+  is how it comes back above zero.
 
 ## When somebody disappears
 
