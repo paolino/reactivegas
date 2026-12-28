@@ -41,6 +41,9 @@ offerThing producer offer = [ "producer", producer, offer ]
 -- | Where one goes back to from here.
 outer :: Thing -> Thing
 outer [ "talk", _, _ ] = [ "over" ]
+-- the questions about a purchase to open, one after the other
+outer [ "open", _ ] = [ "open" ]
+outer [ "request", request, "until", _ ] = [ "request", request, "until" ]
 outer thing = if Array.length thing > 2 then Array.take 2 thing else []
 
 -- | The name of a screen in the browser's history. A name is one line, so the

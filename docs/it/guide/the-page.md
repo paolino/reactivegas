@@ -99,7 +99,8 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | votare su un produttore | **Produttori** | **Sì** o **No** |
 | scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |
 | chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
-| aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Apri**; oppure **Apri l'acquisto** in una richiesta |
+| aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Avanti**: scegli l'ultimo giorno per ordinare, poi quando arriva la merce, e **Apri**; oppure **Apri l'acquisto** in una richiesta |
+| spostare l'ultimo giorno per ordinare, o dire quando arriva la merce, da referente | **Acquisti** | nell'acquisto, **L'ultimo giorno per ordinare** o **Il giorno in cui arriva la merce**, poi **Dillo al gruppo** |
 | ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo ordine**, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
 | partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, **Il tuo impegno**, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |

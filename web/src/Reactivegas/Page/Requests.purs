@@ -22,7 +22,8 @@ import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
 import Reactivegas.Model (Line, Offering, Request, offerOf)
-import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
+import Reactivegas.Page.Days (askArrival, askLast)
+import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, longField, note, only, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.State (Action(..), money)
@@ -39,38 +40,44 @@ requestLine c r = line [ "request", r.request ] r.request (w.supply.requestOf (t
 -- | One request nobody has opened a purchase for.
 requestCard :: forall m. Card -> Request -> Html m
 requestCard c r = card r.request
-  [ note (w.supply.requestOf (them c r.asker) r.producer)
-  , slot (if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ])
-  , slot (map (offerRow c) (Array.fromFoldable offer))
-  , note (w.supply.alsoWant (Array.length r.wishes))
-  , slot (wishesOf c r)
-  , slot
-      if me == "" then []
-      else
-        [ (if isJust mine then folded w.supply.changeWish else HH.div_)
-            ( wishFields c stem offer lines
-                <> [ row [ (if isJust mine then keyed else strongKeyed) (wishKeys stem offer) st joining (if isJust mine then w.supply.changeWish else w.supply.joinIt) ] ]
-            )
-        ]
-  , slot
-      [ row
-          ( (if isJust mine && r.asker /= me then [ button st (Sign _.supply.left (event "leaveRequest")) w.supply.leaveIt ] else [])
-              <> (if r.asker == me then [ button st (Sign _.supply.takenBack (event "takeBackRequest")) w.supply.takeBack ] else [])
-          )
-      ]
-  , slot
-      if not admin then []
-      else if not onList then [ note if voted then w.supply.waitsVote else w.supply.needsListed ]
-      else
-        -- a request that names no offer leaves the choice to who opens it
-        (if isNothing r.offer then offersOf c offerKey r.producer else [])
-          <> [ row [ shownField, strongKeyed [ nameKey ] st opening w.supply.openForIt ] ]
-  , slot (statements c { t: "request", name: Just r.request })
+  [ only st this shown
+  , only st (this <> [ "until" ]) (if admin && onList then askLast c { stem: nameKey <> " ", orders, next: this <> [ "until", "arrives" ] } else [])
+  , only st (this <> [ "until", "arrives" ]) (if admin && onList then askArrival c { stem: nameKey <> " ", orders, open: w.purchase.open } opening else [])
   ]
   where
   { st, me, admin } = c
   v = c.view
   w = c.words
+  this = [ "request", r.request ]
+  shown =
+    [ note (w.supply.requestOf (them c r.asker) r.producer)
+    , slot (if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ])
+    , slot (map (offerRow c) (Array.fromFoldable offer))
+    , note (w.supply.alsoWant (Array.length r.wishes))
+    , slot (wishesOf c r)
+    , slot
+        if me == "" then []
+        else
+          [ (if isJust mine then folded w.supply.changeWish else HH.div_)
+              ( wishFields c stem offer lines
+                  <> [ row [ (if isJust mine then keyed else strongKeyed) (wishKeys stem offer) st joining (if isJust mine then w.supply.changeWish else w.supply.joinIt) ] ]
+              )
+          ]
+    , slot
+        [ row
+            ( (if isJust mine && r.asker /= me then [ button st (Sign _.supply.left (event "leaveRequest")) w.supply.leaveIt ] else [])
+                <> (if r.asker == me then [ button st (Sign _.supply.takenBack (event "takeBackRequest")) w.supply.takeBack ] else [])
+            )
+        ]
+    , slot
+        if not admin then []
+        else if not onList then [ note if voted then w.supply.waitsVote else w.supply.needsListed ]
+        else
+          -- a request that names no offer leaves the choice to who opens it
+          (if isNothing r.offer then offersOf c offerKey r.producer else [])
+            <> [ row [ shownField, strongKeyed [ nameKey ] st next w.supply.openForIt ] ]
+    , slot (statements c { t: "request", name: Just r.request })
+    ]
   offer = r.offer >>= offerOf v
   mine = Array.find (\x -> x.member == me) r.wishes
   lines = maybe [] _.lines mine
@@ -89,15 +96,18 @@ requestCard c r = card r.request
   picked = Array.find (\o -> o.offer == typed st offerKey && o.producer == r.producer) v.supply.offers
   shownField = field st { inputs = Object.insert nameKey itsName st.inputs } nameKey w.supply.purchaseCalled
   itsName = fromMaybe r.request (Object.lookup nameKey st.inputs)
-  opening
+  next
     | String.trim itsName == "" = Unwritten _.problem.purchaseName
-    | otherwise = ThenOpen (purchaseThing (String.trim itsName) "") $ SignWritten [ nameKey, offerKey ] _.done.opened
-        (money (opens { purchase: String.trim itsName, producer: r.producer, offer: r.offer <|> map _.offer picked, request: Just r.request }))
+    | otherwise = Open (this <> [ "until" ])
+  by = r.offer <|> map _.offer picked
+  orders = isJust by
+  opening x = ThenOpen (purchaseThing (String.trim itsName) "") $ SignWritten ([ nameKey, offerKey ] <> x.keys) _.done.opened
+    (money (opens { purchase: String.trim itsName, producer: r.producer, offer: by, request: Just r.request, closes: x.closes, arrives: x.arrives }))
 
 -- | The opening of a purchase. By an offer, ordering pledges what it comes to. The
 -- | pledges of whoever opens it are accepted as they make them.
-opens :: { purchase :: String, producer :: String, offer :: Maybe String, request :: Maybe String } -> Json
-opens x = bare (encodeJson { t: "openPurchase", purchase: x.purchase, producer: x.producer, offer: x.offer, request: x.request, orders: "pledge" <$ x.offer, own: "accepted" })
+opens :: { purchase :: String, producer :: String, offer :: Maybe String, request :: Maybe String, closes :: Number, arrives :: Maybe String } -> Json
+opens x = bare (encodeJson { t: "openPurchase", purchase: x.purchase, producer: x.producer, offer: x.offer, request: x.request, orders: "pledge" <$ x.offer, own: "accepted", closes: x.closes, arrives: x.arrives })
 
 -- | What each of them wants.
 wishesOf :: forall m. Card -> Request -> Array (Html m)

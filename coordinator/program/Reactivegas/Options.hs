@@ -30,6 +30,8 @@ module Reactivegas.Options (
 import Data.Char (isControl, isSpace)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Time.Calendar (Day)
+import Data.Time.Format (defaultTimeLocale, parseTimeM)
 import OptEnvConf hiding (Command, name)
 import Reactivegas.Amount (readAmount, readQuantity)
 import Reactivegas.Supply (About (..), Measure)
@@ -156,7 +158,10 @@ data Whose = Own | Of Text | Fund
     deriving stock (Show)
 
 data PurchaseCommand
-    = Open Text Text (Maybe Text) (Maybe Text)
+    = -- | With the last day to order, and the day the goods arrive when it is known
+      Open Text Text (Maybe Text) (Maybe Text) Day (Maybe Day)
+    | Until Text Day
+    | Arrives Text (Maybe Day)
     | Pledge Text Integer
     | Change Text Integer (Maybe Text)
     | Accept Text Text
@@ -540,6 +545,17 @@ purchaseParser =
                 <*> named "from" "PRODUCER" "The producer it is from, on the group's list"
                 <*> optional (named "by" "OFFER" "The offer members order from")
                 <*> optional (named "for" "REQUEST" "The request it answers")
+                <*> setting [help "The last day to order, as 2027-01-31", calendarDay, option, long "until", metavar "DAY"]
+                <*> optional (setting [help "The day the goods arrive, if it is known", calendarDay, option, long "arrives", metavar "DAY"])
+        , command "until" "Move the last day to order later (who opened it)" $
+            Until <$> purchase <*> setting [help "The last day to order, as 2027-01-31", calendarDay, argument, metavar "DAY"]
+        , command "arrives" "Say what day the goods arrive (who opened it)" $
+            Arrives
+                <$> purchase
+                <*> choice
+                    [ Just <$> setting [help "The day the goods arrive, as 2027-01-31", calendarDay, argument, metavar "DAY"]
+                    , setting [help "It is not known", switch Nothing, long "not-known"]
+                    ]
         , command "pledge" "Commit money from your account to a purchase" $
             Pledge <$> purchase <*> amount
         , command "change" "Change a pledge; 0 withdraws one still waiting" $
@@ -718,6 +734,10 @@ text name description =
 {- | A name, or the first letters of one. The first letters of nothing are
 those of everything, so something has to be written.
 -}
+calendarDay :: Builder Day
+calendarDay = reader . eitherReader $ \s ->
+    maybe (Left "Write the day as 2027-01-31.") Right (parseTimeM False defaultTimeLocale "%Y-%m-%d" s)
+
 written :: Reader Text
 written = eitherReader $ \s ->
     if all isSpace s

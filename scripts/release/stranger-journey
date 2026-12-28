@@ -68,12 +68,12 @@ anna money deposit bruno 50
 anna money deposit carla 100.50
 
 echo '--- producers'
-refused noSuchProducer anna purchase open oil --from mill
+refused noSuchProducer anna purchase open oil --from mill --until 2099-12-31
 anna producer propose mill 'Oil and flour from the mill by the river'
 bruno producer vote mill yes
 
 echo '--- pledge'
-anna purchase open oil --from mill
+anna purchase open oil --from mill --until 2099-12-31
 refused balanceTooLow bruno purchase pledge oil 900
 bruno purchase pledge oil 20
 carla purchase pledge oil 30
@@ -90,7 +90,7 @@ echo '--- purchase'
 anna purchase pay oil
 
 echo '--- refund'
-anna purchase open wine --from mill
+anna purchase open wine --from mill --until 2099-12-31
 carla purchase pledge wine 10
 anna purchase accept wine carla
 anna purchase cancel wine

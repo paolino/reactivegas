@@ -7,7 +7,7 @@
 // gathered.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { keep, card, idle, press, person, create, ask, add, join, close } =
+  const { keep, openIt, card, idle, press, person, create, ask, add, join, close } =
     people(page.context().browser(), page.url(), T, problems, { arriving: true });
   const must = async (what, look) => {
     try {
@@ -129,6 +129,7 @@ async (page, people, T) => {
       try {
         await card(anna, T.purchase.openTitle).locator("input").fill("oil" + width);
         await anna.p.locator("select[name=purchase-producer]").selectOption({ index: 1 });
+        await openIt(anna, { sign: false });
         await stay(below(), async () => {
           await named(card(anna, T.purchase.openTitle), T.purchase.open).click(short);
           await anna.p.locator(".busy").waitFor(short);

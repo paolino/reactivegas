@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Days.Words as Days
 import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
@@ -71,6 +72,7 @@ en =
   , choose: "choose…"
   , past: Past.en
   , supply: Supply.en
+  , days: Days.en
   , amount: \n -> showAmount n <> " €"
   , you: { them: "you", listed: "you" }
   , nobody: "nobody"
@@ -1034,6 +1036,10 @@ en =
       , noOrder: "You have no order here."
       , ordersStopped: "The buyer takes no more changes to the orders. Ask them."
       , ordersOpen: "Orders are open already."
+      , ordersClosed: "The last day to order is over. Whoever opened the purchase can choose a later one."
+      , dayPassed: "That day is over already. Choose a later one."
+      , dayNotLater: "The last day to order can only be moved later."
+      , sameArrival: "The purchase says that of the arrival already."
       , notAnOffer: "This cannot be read as an offer. Paste the whole answer, from { to }. A list holds 600 goods at most, fewer if their names are long."
       , olderProgram: "This page is older than the server, so nothing was signed. Reload it, then do this again."
       }

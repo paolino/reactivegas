@@ -335,9 +335,20 @@ lineWords offer ls = T.intercalate ", " (map one ls)
 -- Purchases
 -- --------------------------------------------------------
 
+{- | Until when one can order from an open purchase and when the goods arrive, at
+this time. Purchases opened by earlier programs may say neither.
+-}
+purchaseDays :: Integer -> (Integer -> Text) -> Buy -> [Text]
+purchaseDays now day b =
+    [ (if closes > now then "last day to order: " else "orders ended on ") <> day (closes - 1)
+    | Just closes <- [buyCloses b]
+    ]
+        <> ["the goods arrive on " <> arrives | Just arrives <- [buyArrives b]]
+        <> ["not known yet when the goods arrive" | Just _ <- [buyCloses b], Nothing <- [buyArrives b]]
+
 -- | What an open purchase is of, under its line in the group.
-purchaseSource :: Reading -> PurchaseId -> [Text]
-purchaseSource r c = case buyOf c (supply r) of
+purchaseSource :: Integer -> (Integer -> Text) -> Reading -> PurchaseId -> [Text]
+purchaseSource now day r c = case buyOf c (supply r) of
     Nothing -> []
     Just b ->
         ( "from "
@@ -345,17 +356,18 @@ purchaseSource r c = case buyOf c (supply r) of
             <> maybe "" (", by the offer " <>) (buyOffer b)
             <> maybe "" (", for the request " <>) (buyRequest b)
         )
-            : [ buyProducer b <> " is not on the group's list any more."
-              | not (isListed (buyProducer b) (supply r))
-              ]
+            : purchaseDays now day b
+                <> [ buyProducer b <> " is not on the group's list any more."
+                   | not (isListed (buyProducer b) (supply r))
+                   ]
                 <> [ counted' (length (buyOrders b)) "member has" "members have"
                         <> " ordered"
                         <> (if buyTaking b then "." else ", and no more changes are taken.")
                    | Just _ <- [buyOffer b]
                    ]
 
-ordersShown :: Reading -> PurchaseId -> [Text]
-ordersShown r c = case buyOf c (supply r) of
+ordersShown :: Integer -> (Integer -> Text) -> Reading -> PurchaseId -> [Text]
+ordersShown now day r c = case buyOf c (supply r) of
     Nothing -> ["There is no open purchase " <> c <> "."]
     Just b -> case buyOffer b >>= (`offerNamed` supply r) of
         Nothing -> [c <> " is not by an offer: members pledge a sum of money to it."]
@@ -365,6 +377,7 @@ ordersShown r c = case buyOf c (supply r) of
                 then "The buyer takes changes."
                 else "The buyer takes no more changes."
             ]
+                <> map sentence (purchaseDays now day b)
                 <> case buyOrders b of
                     [] -> ["Nobody has ordered yet."]
                     orders ->
@@ -378,6 +391,7 @@ ordersShown r c = case buyOf c (supply r) of
                 <> unevenShown r c
                 <> saidOfOpen r c
   where
+    sentence t = T.toUpper (T.take 1 t) <> T.drop 1 t <> "."
     instead b cost pledged
         | pledged == cost = ""
         | buyBound b = "  (waits to be accepted)"
@@ -488,6 +502,7 @@ next s event refusal = case refusal of
     OrdersStopped -> onPurchase (\c -> "reactivegas purchase orders " <> quoted c)
     OrdersOpen -> Nothing
     SignerNotBuyer -> onPurchase (\c -> "reactivegas purchase orders " <> quoted c)
+    SameArrival -> Nothing
     NamerNotAdmin -> Nothing
     ContactEmpty -> Just "reactivegas contact set KIND VALUE"
   where
@@ -516,6 +531,7 @@ next s event refusal = case refusal of
             PlaceOrder c _ -> Just c
             StopOrders c -> Just c
             TakeOrders c -> Just c
+            ArriveOn c _ -> Just c
             _ -> Nothing
     offerUsed = case event of
         PlaceOrder c _ -> buyOf c s >>= buyOffer

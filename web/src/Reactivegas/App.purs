@@ -46,14 +46,15 @@ import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAcc
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
-import Reactivegas.Page.Purchases (askVote, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
+import Reactivegas.Page.Days (arriving)
+import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
 import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.Help (explained, helpPage)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, typed, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
@@ -1193,7 +1194,9 @@ stands :: State -> Loaded -> Part.Thing -> Boolean
 stands st l = case _ of
   [ "purchase", name ] -> isJust (purchase name)
   [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
-  [ "request", name ] -> Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
+  [ "request", name ] -> request name
+  [ "request", name, "until" ] -> admin && request name
+  [ "request", name, "until", "arrives" ] -> admin && request name && arriving (typed st) ("open " <> name <> " ")
   [ "vote", name ] -> Array.any (\p -> p.producer == name && isJust p.vote) v.supply.producers
   [ "producer", name ] -> Array.any (\p -> p.producer == name) v.supply.producers
   [ "producer", name, offer ] -> Array.any (\o -> o.producer == name && o.offer == offer) v.supply.offers
@@ -1201,6 +1204,8 @@ stands st l = case _ of
   [ "notCounted" ] -> not (Array.null v.notCounted)
   [ "absent" ] -> Parts.absent v me
   [ "open" ] -> admin
+  [ "open", which ] -> admin && asksDays (typed st) [ which ]
+  [ "open", which, next ] -> admin && asksDays (typed st) [ which, next ]
   [ "cash" ] -> admin
   [ "ask" ] -> me /= ""
   [ "propose" ] -> me /= ""
@@ -1210,6 +1215,7 @@ stands st l = case _ of
   _ -> true
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
+  request name = Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
   me = maybe "" (\e -> actsAs e.identity l) (Home.entryOf st.server l.group st.home)
   admin = isAdmin v me
   v = l.view
@@ -1294,9 +1300,9 @@ groupPage kept reader l =
                 )
         ]
           <> map (\p -> Tuple ("purchase " <> p.purchase) (outermost st [ "purchase", p.purchase ] (purchaseCard c p))) v.money.purchases
-          <> map (\r -> alone [ "request", r.request ] (requestCard c r)) waited
+          <> map (\r -> let thing = [ "request", r.request ] in Tuple (String.joinWith "\n" thing) (outermost st thing (requestCard c r))) waited
           <> (if me == "" then [] else [ alone [ "ask" ] (askCard c) ])
-          <> (if admin then [ alone [ "open" ] (newPurchase c) ] else [])
+          <> (if admin then [ Tuple "open" (outermost st [ "open" ] (newPurchase c)) ] else [])
           <> [ alone [ "over" ] (Past.purchasesOver (reading c) (\o -> tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime v o)) o.purchase (overTime v o) ] ]) v.over) ]
           <>
             -- only the one that is open: there may be many

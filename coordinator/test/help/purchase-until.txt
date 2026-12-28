@@ -1,0 +1,16 @@
+Usage: reactivegas purchase until PURCHASE DAY
+
+Move the last day to order later (who opened it)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+  The last day to order, as 2027-01-31
+  argument: DAY
+
+Examples:
+  reactivegas purchase until flour 2027-02-03

@@ -81,6 +81,16 @@ producer. Asked for are the orders the buyer accepted and those that cost
 nothing; who is left out is named. Under each name is what they take, before and after paying, and **Copy who
 takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
 
+**The two days of a purchase.** Whoever opens a purchase says the last day to order, and
+when the goods arrive, or that it is not known yet. Everybody reads both in the purchase.
+After the last day nobody can place, change or take away an order, the buyer neither;
+where there is no offer the same holds for pledges. What is there already goes on: the
+buyer accepts, refuses, takes out and pays. Whoever opened the purchase can move the last
+day later in **The last day to order**, also once it is over: then people order again. It
+is never moved earlier, because others count on the one that was said. **The day the goods
+arrive** can be said, changed or taken back at any time. A purchase opened before there
+were these days has none, until its buyer adds them in the same two places.
+
 The buyer sees, beside **Accept** and **Refuse**, what each order is of. Refusing one
 gives its money back. An order already accepted can be taken out too: press its line, then
 **Take the order out**, which gives the money back too. Either way whoever had ordered is
@@ -130,7 +140,7 @@ whoever has ordered or pledged in it, finds in **Purchases** that somebody wrote
 it when they open the page, because nothing is sent to their phone. For what is quicker
 said by voice, the same place says how to reach who opened the purchase, if they wrote it.
 
-Members can pledge until the purchase is paid or cancelled. The buyer has to
+Members can pledge until the last day, or until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor
 cancelling is possible. The exception is a purchase the admins have voted down: any
 admin can then close it, and every pledge is returned, waiting ones too. A pledge

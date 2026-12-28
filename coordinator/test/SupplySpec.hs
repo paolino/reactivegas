@@ -41,10 +41,10 @@ heard :: [Text] -> GroupView
 heard = groupView people ["anna"]
 
 signs :: GroupView -> Text -> Reactivegas.Supply.Event -> Buying -> Either Refusal Buying
-signs view who = applyEvent half view who . OfSupply
+signs view who = applyEvent 1000 half view who . OfSupply
 
 opens :: Text -> Text -> Maybe Name -> Maybe Name -> Buying -> Either Refusal Buying
-opens who c offer request = applyEvent half everyone who (OpenFrom c "mill" offer request)
+opens who c offer request = applyEvent 1000 half everyone who (OpenFrom c "mill" offer request (Just 2000) Nothing)
 
 half :: Threshold
 half n = n `div` 2 + 1
@@ -123,7 +123,7 @@ spec = describe "what the group buys, and from whom" $ do
             opens "anna" "bread" Nothing Nothing (run (take 1 listed)) `shouldBe` Left (SupplyRefused Supply.ProducerNotListed)
 
         it "is refused when it does not say from whom" $
-            applyEvent half everyone "anna" (OfMoney (Money.OpenPurchase "bread")) (run listed) `shouldBe` Left NoProducerNamed
+            applyEvent 1000 half everyone "anna" (OfMoney (Money.OpenPurchase "bread")) (run listed) `shouldBe` Left NoProducerNamed
 
         it "is still for admins only" $
             opens "bruno" "bread" Nothing Nothing (run listed) `shouldBe` Left (MoneyRefused Money.SignerNotAdmin)
@@ -134,16 +134,16 @@ spec = describe "what the group buys, and from whom" $ do
                 free b = isNothing (requestNamed "bread" (supply b) >>= requestTaken)
             free (run taken) `shouldBe` False
             opens "anna" "b2" Nothing (Just "bread") (run taken) `shouldBe` Left (SupplyRefused Supply.RequestTaken)
-            let cancelled = run (taken <> [applyEvent half everyone "anna" (OfMoney (Money.FailPurchase "b1"))])
+            let cancelled = run (taken <> [applyEvent 1000 half everyone "anna" (OfMoney (Money.FailPurchase "b1"))])
             isJust (requestNamed "bread" (supply cancelled)) `shouldBe` True
             free cancelled `shouldBe` True
             buys (supply cancelled) `shouldBe` []
 
     describe "an order and its pledge" $ do
-        let deposits who v = applyEvent half everyone "anna" (OfMoney (Money.Deposit who v))
+        let deposits who v = applyEvent 1000 half everyone "anna" (OfMoney (Money.Deposit who v))
             withMoney = listed <> [offered, deposits "dora" 1000, deposits "bruno" 100, opens "anna" "bread" (Just "spring") Nothing]
             order who ls = signs everyone who (PlaceOrder "bread" ls)
-            money' who e = applyEvent half everyone who (OfMoney e)
+            money' who e = applyEvent 1000 half everyone who (OfMoney e)
             accepts who = money' "anna" (Money.AcceptPledge who "bread")
             row who b =
                 [ (kind, Money.pledgeAmount p)
@@ -211,7 +211,7 @@ spec = describe "what the group buys, and from whom" $ do
                                 ]
 
     describe "orders" $ do
-        let open = listed <> [offered, applyEvent half everyone "anna" (OpenBefore "bread" "mill" (Just "spring") Nothing False)]
+        let open = listed <> [offered, applyEvent 1000 half everyone "anna" (OpenBefore "bread" "mill" (Just "spring") Nothing False)]
             order who ls = signs everyone who (PlaceOrder "bread" ls)
             costOf who b = do
                 buy <- find ((== "bread") . buyPurchase) (buys (supply b))
@@ -239,6 +239,67 @@ spec = describe "what the group buys, and from whom" $ do
             let stopped = open <> [signs everyone "anna" (StopOrders "bread")]
             order "dora" [Line "p" 1] (run stopped) `shouldBe` Left (SupplyRefused Supply.OrdersStopped)
             signs everyone "dora" (StopOrders "bread") (run open) `shouldBe` Left (SupplyRefused Supply.SignerNotBuyer)
+
+    describe "the last day to order" $ do
+        let at t who = applyEvent t half everyone who
+            money' who e = at 1000 who (OfMoney e)
+            cash = [money' "anna" (Money.Deposit "bruno" 5000), money' "anna" (Money.Deposit "dora" 5000)]
+            -- orders until the instant 2000, by an offer; pledges until then
+            bread = listed <> [offered] <> cash <> [at 1000 "anna" (OpenFrom "bread" "mill" (Just "spring") Nothing (Just 2000) Nothing)]
+            jars = listed <> cash <> [at 1000 "anna" (OpenFrom "jars" "mill" Nothing Nothing (Just 2000) Nothing)]
+            order t who n = at t who (OfSupply (PlaceOrder "bread" [Line "p" n | n > 0]))
+            pledge t who = at t who (OfMoney (Money.MakePledge who "jars" 300))
+            accept t who c = at t "anna" (OfMoney (Money.AcceptPledge who c))
+            closesAt c b = buyOf c (supply b) >>= buyCloses
+
+        it "closes the orders for everybody, the buyer too, and not a second before" $ do
+            order 1999 "dora" 2 (run bread) `shouldSatisfy` isRight
+            for_ ["dora", "anna"] $ \who ->
+                order 2000 who 2 (run bread) `shouldBe` Left OrdersClosed
+            -- an order is neither changed nor taken away
+            let ordered = run (bread <> [order 1999 "dora" 2])
+            for_ [0, 1, 3] $ \n -> order 2000 "dora" n ordered `shouldBe` Left OrdersClosed
+
+        it "closes the pledges where there is no offer" $ do
+            pledge 1999 "dora" (run jars) `shouldSatisfy` isRight
+            pledge 2000 "dora" (run jars) `shouldBe` Left OrdersClosed
+            let pledged = run (jars <> [pledge 1999 "dora"])
+                change t who v = at t who (OfMoney (Money.CorrectPledge "dora" "jars" v)) pledged
+            change 1999 "dora" 200 `shouldSatisfy` isRight
+            change 2000 "dora" 200 `shouldBe` Left OrdersClosed
+
+        it "lets the buyer go on with what is there" $ do
+            let ordered = run (bread <> [order 1999 "dora" 2])
+            accept 5000 "dora" "bread" ordered `shouldSatisfy` isRight
+            (accept 5000 "dora" "bread" ordered >>= at 5000 "anna" (OfMoney (Money.CorrectPledge "dora" "bread" 0))) `shouldSatisfy` isRight
+            at 5000 "anna" (OfMoney (Money.RefusePledge "dora" "bread")) ordered `shouldSatisfy` isRight
+
+        it "moves later only, by the buyer, also once it is over" $ do
+            closesAt "bread" (run (bread <> [at 1000 "anna" (CloseOn "bread" 3000)])) `shouldBe` Just 3000
+            let again = run (bread <> [at 2500 "anna" (CloseOn "bread" 3000)])
+            order 2600 "dora" 2 again `shouldSatisfy` isRight
+            order 3000 "dora" 2 again `shouldBe` Left OrdersClosed
+            for_ [2000, 1999] $ \sooner -> at 1000 "anna" (CloseOn "bread" sooner) (run bread) `shouldBe` Left DayNotLater
+            at 3500 "anna" (CloseOn "bread" 3000) (run bread) `shouldBe` Left DayPassed
+            at 1000 "dora" (CloseOn "bread" 3000) (run bread) `shouldSatisfy` isLeft
+
+        it "is still to come when a purchase is opened" $
+            at 2000 "anna" (OpenFrom "bread" "mill" Nothing Nothing (Just 2000) Nothing) (run listed) `shouldBe` Left DayPassed
+
+        it "can be said of a purchase opened before there were any" $ do
+            let before' = listed <> [offered] <> cash <> [at 1000 "anna" (OpenBefore "bread" "mill" (Just "spring") Nothing True)]
+            order 900000 "dora" 2 (run before') `shouldSatisfy` isRight
+            let said = run (before' <> [at 1000 "anna" (CloseOn "bread" 2000)])
+            order 2000 "dora" 2 said `shouldBe` Left OrdersClosed
+
+        it "is beside the day the goods arrive, which the buyer says, changes and takes back" $ do
+            let arrive who day = at 5000 who (OfSupply (ArriveOn "bread" day))
+                arrives b = buyOf "bread" (supply b) >>= buyArrives
+            arrives (run bread) `shouldBe` Nothing
+            arrives (run (bread <> [arrive "anna" (Just "2027-01-31")])) `shouldBe` Just "2027-01-31"
+            arrives (run (bread <> [arrive "anna" (Just "2027-01-31"), arrive "anna" Nothing])) `shouldBe` Nothing
+            arrive "anna" Nothing (run bread) `shouldBe` Left (SupplyRefused Supply.SameArrival)
+            arrive "dora" (Just "2027-01-31") (run bread) `shouldBe` Left (SupplyRefused Supply.SignerNotBuyer)
 
     describe "a price" $
         it "is to the nearest cent, a half up" $
@@ -272,9 +333,9 @@ spec = describe "what the group buys, and from whom" $ do
                 signs everyone "bruno" (ReachMe [mail, c]) (run []) `shouldBe` Left (SupplyRefused Supply.ContactEmpty)
 
     describe "what is said of a purchase" $ do
-        let once = opened "anna" "bread" "mill" Nothing Nothing False noSupply
+        let once = opened "anna" "bread" "mill" Nothing Nothing False Nothing Nothing noSupply
             over' = settle (const False) (Just "bread") once
-            again = opened "anna" "bread" "mill" Nothing Nothing False over'
+            again = opened "anna" "bread" "mill" Nothing Nothing False Nothing Nothing over'
             says n = Supply.step everyone "bruno" (Say (AboutPurchase "bread" n) "Hello")
         it "is said while it is open and when it is over" $
             for_ [once, over', again] $ \s ->
@@ -324,7 +385,12 @@ spec = describe "what the group buys, and from whom" $ do
 genEvent :: Gen Reactivegas.Buying.Event
 genEvent =
     oneof
-        [ OpenFrom <$> word <*> word <*> perhaps word <*> perhaps word
+        [ do
+            -- only a purchase opened by an earlier program has no last day, and
+            -- it says nothing of the arrival either
+            closes <- perhaps amount
+            OpenFrom <$> word <*> word <*> perhaps word <*> perhaps word <*> pure closes <*> maybe (pure Nothing) (const (perhaps (pure "2026-02-03"))) closes
+        , CloseOn <$> word <*> amount
         , do
             offer <- perhaps word
             -- orders pledge only where there is an offer
@@ -344,6 +410,7 @@ genEvent =
                 , JoinRequest <$> word <*> wish
                 , LeaveRequest <$> word
                 , TakeBackRequest <$> word
+                , ArriveOn <$> word <*> perhaps (pure "2026-02-03")
                 , PlaceOrder <$> word <*> listOf line
                 , StopOrders <$> word
                 , TakeOrders <$> word

@@ -1,0 +1,147 @@
+// The two days of a purchase: until when one orders, asked of whoever opens it
+// and moved later by them alone, and when the goods arrive, if it is known. The
+// page's clock is moved to after the last day. Run with a page of a browser
+// that has opened the server, and the words of the page.
+async (page, people, T) => {
+  const problems = [];
+  const { card, idle, press, said, person, create, join, again, propose, line, back, openIt, sayDays, close } =
+    people(page.context().browser(), page.url(), T, problems, { arriving: true, parted: true });
+  const D = T.days, S = T.supply, short = { timeout: 8000 };
+  const check = (ok, what) => {
+    if (!ok) throw new Error("closing: " + what);
+  };
+  const go = async (w, part) => {
+    await w.p.getByRole("navigation", { name: T.parts.title, exact: true }).getByRole("button", { name: new RegExp("^" + part + "($|, )") }).click();
+    await idle(w);
+  };
+  const seen = (w, text) => w.p.getByText(text, { exact: false }).locator("visible=true").first();
+  const shows = (w, text) => seen(w, text).waitFor(short);
+  const alert = (w, text) => w.p.getByRole("alert").getByText(text, { exact: false }).waitFor(short);
+  const button = (w, name) => w.p.locator("main").getByRole("button", { name, exact: true }).locator("visible=true").first();
+  const push = async (w, name) => {
+    await button(w, name).click(short);
+    await idle(w);
+  };
+  // A day as the calendar's field has it, and as the page writes it
+  const day = (n) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
+  };
+  const written = (n) => new Date(day(n) + "T12:00:00").toLocaleDateString(T.code === "en" ? "en-GB" : T.code, { weekday: "long", day: "numeric", month: "long" });
+  const calendar = (w) => w.p.locator("input[type=date]:visible");
+
+  const anna = await person("anna"), bruno = await person("bruno");
+  await create(anna, { producer: null });
+  await join(anna, bruno);
+  await go(anna, T.parts.producers);
+  await line(anna, S.propose);
+  await propose(anna, "Mulino");
+  await again(bruno);
+  await go(bruno, T.parts.producers);
+  await line(bruno, "Mulino");
+  await press(bruno, "Mulino", S.yes);
+  // an offer, as an AI writes it
+  await again(anna);
+  await go(anna, T.parts.producers);
+  await line(anna, "Mulino");
+  const unfold = async (what) => card(anna, "Mulino").locator("summary").filter({ hasText: what }).first().click();
+  await unfold(S.addOffer);
+  await unfold(S.withAi);
+  await anna.p.locator('textarea[name="offer-paste Mulino"]').fill(JSON.stringify({ note: "", terms: {}, goods: [{ code: "f", title: "Farina", measure: "gram", price: 150, per: 1000, tax: 400 }] }));
+  await press(anna, "Mulino", S.readPaste);
+  await anna.p.locator('input[name="offer-name Mulino"]').fill("Inverno");
+  await press(anna, "Mulino", S.signOffer);
+  await said(anna, S.offerAdded);
+  await go(anna, T.parts.money);
+  await line(anna, T.cash.title);
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
+  await anna.p.locator("input[name=cash]").fill("50");
+  await press(anna, T.cash.title, T.cash.deposit);
+
+  // One question at a time, and none is skipped
+  await go(anna, T.parts.purchases);
+  await line(anna, T.purchase.openTitle);
+  await push(anna, T.start.next);
+  await alert(anna, T.problem.purchaseName);
+  await anna.p.locator("input[name=purchase]").fill("flour");
+  await anna.p.locator("select[name=purchase-producer]").selectOption("Mulino");
+  await anna.p.locator("select[name=purchase-offer]").selectOption("Inverno");
+  await push(anna, T.start.next);
+  await shows(anna, D.askLast);
+  check((await seen(anna, D.askArrival).count()) === 0, "two questions on one screen");
+  check((await anna.p.locator("[aria-pressed=true]:visible").count()) === 0 && (await calendar(anna).inputValue()) === "", "a day is chosen in advance");
+  await push(anna, T.start.next);
+  await alert(anna, D.choose);
+  await calendar(anna).fill(day(-1));
+  await push(anna, T.start.next);
+  await alert(anna, D.gone);
+  await push(anna, D.within(3));
+  check((await calendar(anna).inputValue()) === day(3), "the calendar does not show the day chosen");
+  await push(anna, T.start.next);
+  await shows(anna, D.askArrival);
+  await shows(anna, D.until(written(3)));
+  await push(anna, T.purchase.open);
+  await alert(anna, D.chooseArrival);
+  // the way back is the question before, with what was answered
+  await back(anna);
+  await shows(anna, D.askLast);
+  check((await calendar(anna).inputValue()) === day(3), "the day is forgotten on the way back");
+  await push(anna, T.start.next);
+  await push(anna, D.notKnown);
+  await push(anna, T.purchase.open);
+  await said(anna, T.done.opened);
+  await shows(anna, D.until(written(3)));
+  await shows(anna, D.arrivalUnknown);
+
+  // Everybody reads the days; only who opened it says them again
+  await again(bruno);
+  await go(bruno, T.parts.purchases);
+  await line(bruno, "flour");
+  await shows(bruno, D.until(written(3)));
+  check((await seen(bruno, D.lastTitle).count()) === 0, "a member can move the last day");
+  await line(bruno, S.yourOrder);
+  await bruno.p.locator("input[name^='take flour']").or(bruno.p.locator("main section input:visible")).first().fill("2");
+  await bruno.p.locator("main button.strong:visible").first().click();
+  await said(bruno, S.orderedPledged(T.amount(312)));
+
+  await line(anna, D.arrivalTitle);
+  await push(anna, D.say);
+  await alert(anna, D.chooseArrival);
+  await calendar(anna).fill(day(9));
+  await push(anna, D.say);
+  await said(anna, D.arrivalSaid);
+  await shows(anna, D.arrives(written(9)));
+
+  await line(anna, D.lastTitle);
+  await shows(anna, D.nowLast(written(3)));
+  check((await button(anna, D.within(3)).count()) === 0, "a day that is not later is offered");
+  await calendar(anna).fill(day(2));
+  await push(anna, D.say);
+  await alert(anna, D.notLater);
+  await push(anna, D.within(7));
+  await push(anna, D.say);
+  await said(anna, D.lastSaid);
+  await shows(anna, D.until(written(7)));
+
+  // After the last day there is no field to order with, for the buyer neither:
+  // what was ordered is there to read, and who opened it is told what to do
+  await again(bruno);
+  await go(bruno, T.parts.purchases);
+  await bruno.p.clock.setSystemTime(Date.now() + 9 * 86400000);
+  await line(bruno, "flour");
+  await shows(bruno, D.over(written(7)));
+  await shows(bruno, D.arrives(written(9)));
+  await line(bruno, S.yourOrder);
+  await shows(bruno, D.over(written(7)));
+  await shows(bruno, "2 kg");
+  check((await bruno.p.locator("main input:visible").count()) === 0, "one can order after the last day");
+  await go(anna, T.parts.purchases);
+  await anna.p.clock.setSystemTime(Date.now() + 9 * 86400000);
+  await line(anna, "flour");
+  await shows(anna, D.youMove);
+
+  if (problems.length) throw new Error(JSON.stringify(problems));
+  await close();
+  return "ordered until the last day, moved later once, and closed after it";
+}

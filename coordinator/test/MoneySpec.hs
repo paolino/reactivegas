@@ -71,7 +71,7 @@ asked = orDie $ run allPresent [(bruno, AskBound "q" (ClosePermission "oil"))] s
 -- | What the server says to an event Anna signs, on no money.
 recorded :: Value -> Either AppRefusal Money
 recorded event =
-    appJudge moneyRules moreThanHalf allPresent anna event noMoney
+    appJudge moneyRules 1000 moreThanHalf allPresent anna event noMoney
 
 spec :: Spec
 spec = do

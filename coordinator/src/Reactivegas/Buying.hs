@@ -8,7 +8,8 @@ Haskell form of the Lean module @Reactivegas.Buying@. The money rules and the
 rules of "Reactivegas.Supply" side by side. They meet in one place: a purchase
 is opened from a producer the members have on their list, what is known of it
 goes when the purchase ends, and in a purchase by an offer an order and its
-pledge are one thing: ordering pledges what the order comes to.
+pledge are one thing: ordering pledges what the order comes to. From the last day
+of a purchase nobody orders or pledges any more; its buyer can move that day later.
 -}
 module Reactivegas.Buying (
     Buying (..),
@@ -19,16 +20,16 @@ module Reactivegas.Buying (
     applyEvent,
 ) where
 
-import Control.Monad (guard, when)
+import Control.Monad (guard, unless, when)
 import Data.Bifunctor (first)
 import Data.Maybe (isJust)
 import Data.Text (Text)
 import KelGroups.App (Change (Removed), Happening (..))
-import KelGroups.GroupView (GroupView)
+import KelGroups.GroupView (GroupView, isMember)
 import KelGroups.Vote.Types (Threshold)
 import Reactivegas.Money (Money, Pledge (pledgeMember), Purchase (accepted), PurchaseId, noMoney, purchaseId, purchases)
 import Reactivegas.Money qualified as Money
-import Reactivegas.Supply (Name, Supply, noSupply)
+import Reactivegas.Supply (Buy (buyBuyer, buyCloses), Name, Supply, noSupply)
 import Reactivegas.Supply qualified as Supply
 
 data Buying = Buying
@@ -45,9 +46,13 @@ data Event
       OfMoney Money.Event
     | OfSupply Supply.Event
     | {- | Open a purchase from a producer, by an offer or not, in answer to a
-      request or not
+      request or not, with its last day to order and the day the goods arrive.
+      Without a last day it is as earlier programs wrote it: read in groups that
+      have it, never written, and not in the model
       -}
-      OpenFrom PurchaseId Name (Maybe Name) (Maybe Name)
+      OpenFrom PurchaseId Name (Maybe Name) (Maybe Name) (Maybe Integer) (Maybe Text)
+    | -- | The buyer moves the last day later, or says one where there was none
+      CloseOn PurchaseId Integer
     | {- | The same as earlier programs wrote it: the buyer accepts their own
       pledge too, and by an offer orders pledge, or are signed apart from the
       pledges as it was at first. Read in groups that have it, never written,
@@ -65,31 +70,64 @@ data Refusal
       OrderInstead
     | -- | The order is already that
       SameOrder
+    | -- | The last day to order has passed
+      OrdersClosed
+    | -- | The day said as the last one has passed already
+      DayPassed
+    | -- | The last day only moves later
+      DayNotLater
     deriving stock (Eq, Ord, Show)
 
--- | What one member's event does, or why it is refused (Lean @fold@).
+{- | What one member's event does, signed at this time, or why it is refused
+(Lean @fold@).
+-}
 applyEvent ::
-    Threshold -> GroupView -> Text -> Event -> Buying -> Either Refusal Buying
-applyEvent threshold view signer event b = case event of
+    Integer -> Threshold -> GroupView -> Text -> Event -> Buying -> Either Refusal Buying
+applyEvent time threshold view signer event b = case event of
     OfMoney (Money.OpenPurchase _) -> Left NoProducerNamed
     OfMoney e -> do
         with <- goesWith e
+        when (late e) (Left OrdersClosed)
         install (paidBy e) b{supply = with (supply b)} <$> ofMoney e
     OfSupply e@(Supply.PlaceOrder c ls) | Just offer <- boundTo c -> do
         s <- first SupplyRefused (Supply.step view signer e (supply b))
+        when (tooLate c) (Left OrdersClosed)
         when (Just ls == orderOf c) (Left SameOrder)
         m <- first MoneyRefused (Money.hold view signer c (Supply.orderCost offer ls) (money b))
         pure (Buying m s)
     OfSupply e -> do
         s <- first SupplyRefused (Supply.step view signer e (supply b))
+        -- in purchases of earlier programs, where an order is signed apart
+        case e of
+            Supply.PlaceOrder c _ -> when (tooLate c) (Left OrdersClosed)
+            _ -> pure ()
         pure b{supply = s}
-    OpenFrom c producer offer request -> open id c producer offer request (isJust offer)
-    OpenBefore c producer offer request bound' -> open (Money.openedBefore c) c producer offer request bound'
+    OpenFrom c producer offer request closes arrives -> do
+        when (maybe False (<= time) closes) (Left DayPassed)
+        open id c producer offer request (isJust offer) closes arrives
+    OpenBefore c producer offer request bound' ->
+        open (Money.openedBefore c) c producer offer request bound' Nothing Nothing
+    CloseOn c closes -> do
+        first SupplyRefused $ do
+            unless (isMember signer view) (Left Supply.SignerNotMember)
+            buy <- maybe (Left Supply.NoSuchBuy) Right (Supply.buyOf c (supply b))
+            unless (buyBuyer buy == signer) (Left Supply.SignerNotBuyer)
+        when (closes <= time) (Left DayPassed)
+        when (maybe False (>= closes) (lastDay c)) (Left DayNotLater)
+        pure b{supply = Supply.onBuy c (\q -> q{buyCloses = Just closes}) (supply b)}
   where
-    open as c producer offer request pledging = do
+    open as c producer offer request pledging closes arrives = do
         first SupplyRefused (Supply.canOpen producer offer request (supply b))
         m <- as <$> ofMoney (Money.OpenPurchase c)
-        pure (Buying m (Supply.opened signer c producer offer request pledging (supply b)))
+        pure (Buying m (Supply.opened signer c producer offer request pledging closes arrives (supply b)))
+    lastDay c = buyCloses =<< Supply.buyOf c (supply b)
+    tooLate = maybe False (<= time) . lastDay
+    -- a member's pledge, and a member's change to their own while it waits: what
+    -- was accepted is the buyer's to correct
+    late = \case
+        Money.MakePledge _ c _ -> tooLate c
+        Money.CorrectPledge u c _ -> tooLate c && signer == u && not (accepts u c)
+        _ -> False
     -- the offer of a purchase where ordering pledges
     boundTo c = do
         buy <- Supply.buyOf c (supply b)

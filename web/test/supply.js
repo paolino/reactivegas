@@ -447,7 +447,7 @@ async (page, people, T, folder) => {
   await back(anna);
   await line(anna, T.purchase.openTitle);
   await type(anna, "purchase", "Pasta di febbraio");
-  await press(anna, T.purchase.openTitle, T.purchase.open, 0, true);
+  await press(anna, T.purchase.openTitle, T.start.next);
   await alert(anna, S.problem.producer);
   await anna.p.locator("select[name=purchase-producer]").selectOption("Iris");
   await anna.p.locator("select[name=purchase-offer]").selectOption("Iris inverno");

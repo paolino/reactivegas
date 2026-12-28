@@ -37,7 +37,7 @@ import KelGroups.GroupView (GroupView)
 import KelGroups.Reading (Reading (..), Shown (..))
 import Reactivegas.Buying (Buying (..), applyChange, applyEvent, nothingYet)
 import Reactivegas.Buying qualified as Buying
-import Reactivegas.Money (Event (OpenPurchase), Money)
+import Reactivegas.Money (Event (OpenPurchase), Money, PurchaseId)
 import Reactivegas.Reading (Seen (Seen, reading, time))
 import Reactivegas.Supply (Supply)
 import Reactivegas.Supply qualified as Supply
@@ -54,6 +54,8 @@ data What
       Did Text Event
     | -- | An event about producers, offers, requests or orders that counted
       Arranged Text Supply.Event
+    | -- | The buyer moved the last day of a purchase
+      Dated Text PurchaseId Integer
 
 data Step = Step
     { at :: Integer
@@ -97,8 +99,9 @@ between at by group counted old new what =
 did' :: Text -> Buying.Event -> What
 did' who = \case
     Buying.OfMoney e -> Did who e
-    Buying.OpenFrom c _ _ _ -> Did who (OpenPurchase c)
+    Buying.OpenFrom c _ _ _ _ _ -> Did who (OpenPurchase c)
     Buying.OpenBefore c _ _ _ _ -> Did who (OpenPurchase c)
+    Buying.CloseOn c closes -> Dated who c closes
     Buying.OfSupply e -> Arranged who e
 
 -- | Oldest first, up to the time the group is read.
@@ -122,7 +125,7 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
             (money3, did) = case (shown, decodeBuyingEvent <$> given) of
                 (Counted, Just (Right event))
                     | Right judged <-
-                        applyEvent (stepThreshold stepped) (stepView stepped) who event money2 ->
+                        applyEvent now (stepThreshold stepped) (stepView stepped) who event money2 ->
                         ( judged
                         , [(took (stepView stepped) money2 judged (did' who event)){signedAs = Just (moveId move)}]
                         )

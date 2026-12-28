@@ -146,7 +146,7 @@ Anna lo apre e ne è referente. I membri impegnano denaro dal loro conto, e Anna
 accetta ogni impegno:
 
 ```console
-$ reactivegas --home anna purchase open oil --from mill
+$ reactivegas --home anna purchase open oil --from mill --until 2027-01-31
 $ reactivegas --home bruno purchase pledge oil 20
 $ reactivegas --home carla purchase pledge oil 30
 $ reactivegas --home anna purchase accept oil bruno
@@ -177,7 +177,7 @@ farlo qualsiasi responsabile. L'impegno di chi non è più tra i membri va alla
 cassa comune.
 
 ```console
-$ reactivegas --home anna purchase open wine --from mill
+$ reactivegas --home anna purchase open wine --from mill --until 2027-01-31
 $ reactivegas --home carla purchase pledge wine 10
 $ reactivegas --home anna purchase accept wine carla
 $ reactivegas --home anna purchase cancel wine
@@ -270,7 +270,7 @@ $ reactivegas request list
 Un responsabile che la raccoglie apre un acquisto che le risponde:
 
 ```console
-$ reactivegas purchase open flour --from mill --for bread
+$ reactivegas purchase open flour --from mill --for bread --until 2027-01-31
 ```
 
 Quando è pagato la richiesta sparisce; se l'acquisto è annullato, la richiesta
@@ -321,7 +321,7 @@ Un responsabile apre un acquisto da quell'offerta, e ogni membro dice quanto
 vuole di ogni bene, con il suo codice:
 
 ```console
-$ reactivegas purchase open spring-order --from mill --by spring
+$ reactivegas purchase open spring-order --from mill --by spring --until 2027-01-31
 $ reactivegas purchase order spring-order flour=2kg eggs=6
 $ reactivegas purchase orders spring-order
 ```
@@ -336,6 +336,17 @@ che cosa vuole ogni membro, poi che cosa chiedere al produttore, cioè quello ch
 accettato e quello che non costa nulla, e nomina chi resta fuori. Il referente
 non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad
 accettarle con `purchase take-orders spring-order`.
+
+`--until` dice l'ultimo giorno per ordinare, o per impegnarsi dove non c'è un'offerta: quel
+giorno è compreso, dove sei tu. Dopo nessuno ordina più, e quello che c'è va avanti.
+`--arrives` dice il giorno in cui arriva la merce, quando si sa. Tutti e due si possono dire
+di nuovo: l'ultimo giorno si sposta solo più avanti.
+
+```console
+$ reactivegas purchase until spring-order 2027-02-07
+$ reactivegas purchase arrives spring-order 2027-02-20
+$ reactivegas purchase arrives spring-order --not-known
+```
 
 Un acquisto con un'offerta aperto con un programma prima di 2.0.0-alpha.7 continua com'era:
 lì un ordine non muove denaro, l'impegno sì, e quando un impegno accettato non è quanto fa

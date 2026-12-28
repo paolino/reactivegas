@@ -53,10 +53,11 @@ import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, mo
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them. In a group that has moved from this
-server nothing is approved any more.
+server nothing is approved any more. The first argument gives the day of an
+instant, where the reader is.
 -}
-report :: Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
-report reader name changes gone seen@Seen{latest = g, money = m, time = now, notCounted, supply} =
+report :: (Integer -> Text) -> Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
+report day reader name changes gone seen@Seen{latest = g, money = m, time = now, notCounted, supply} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -100,7 +101,7 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
     purchase c =
         T.intercalate "\n    " $
             (purchaseId c <> ", opened by " <> them (referente c) <> ": " <> status c)
-                : Listing.purchaseSource listed (purchaseId c)
+                : Listing.purchaseSource now day listed (purchaseId c)
                     <> stillWanted c
                     <> moved c
                     <> [name u <> " " <> money v | Pledge u v <- accepted c]

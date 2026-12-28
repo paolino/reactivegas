@@ -14,6 +14,7 @@ import Data.String as String
 import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
+import Reactivegas.Days.Words as Days
 import Reactivegas.Supply.Words as Supply
 
 type Words =
@@ -74,6 +75,7 @@ type Words =
       }
   , past :: Past.Words
   , supply :: Supply.Words
+  , days :: Days.Words
   , working :: String
   , choose :: String
   , amount :: Number -> String
@@ -1084,6 +1086,10 @@ type Refusals =
   , noOrder :: String
   , ordersStopped :: String
   , ordersOpen :: String
+  , ordersClosed :: String
+  , dayPassed :: String
+  , dayNotLater :: String
+  , sameArrival :: String
   , notAnOffer :: String
   , olderProgram :: String
   }

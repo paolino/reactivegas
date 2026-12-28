@@ -87,6 +87,7 @@
             decides = ../web/test/decides.js;
             typing = ../web/test/typing.js;
             returning = ../web/test/returning.js;
+            closing = ../web/test/closing.js;
             quicker = ../web/test/quicker.js;
             arriving = ../web/test/arriving.js;
             late = ../web/test/late.js;

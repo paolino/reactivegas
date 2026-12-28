@@ -613,7 +613,7 @@ forces :: Person -> Value -> World -> World
 forces p = offers p buyingProgram{version = const (Just anything)}
 
 anything :: AppRules Buying
-anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ s -> Right s}
+anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ _ s -> Right s}
 
 -- | What is signed for the money with this program, whatever an honest one says.
 offers :: Person -> Program Buying -> Value -> World -> World

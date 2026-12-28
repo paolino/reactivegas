@@ -43,7 +43,7 @@ import Data.Char (digitToInt, isControl, isDigit)
 import Data.Functor (($>))
 import Data.Int (Int64)
 import Data.List (nub)
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
@@ -59,13 +59,16 @@ import Reactivegas.Supply qualified as Supply
 encodeBuyingEvent :: Event -> Value
 encodeBuyingEvent = \case
     OfMoney e -> encodeEvent e
-    OpenFrom c producer offer request ->
+    OpenFrom c producer offer request closes arrives ->
         tagged "openPurchase" $
             ["purchase" .= c, "producer" .= producer]
                 <> given "offer" offer
                 <> given "request" request
                 <> given "orders" ("pledge" <$ offer)
                 <> ["own" .= ("accepted" :: Text)]
+                <> number "closes" closes
+                <> given "arrives" arrives
+    CloseOn c closes -> tagged "closeOn" ["purchase" .= c, "closes" .= closes]
     OpenBefore c producer offer request pledging ->
         tagged "openPurchase" $
             ["purchase" .= c, "producer" .= producer]
@@ -100,6 +103,7 @@ encodeBuyingEvent = \case
             tagged "order" ["purchase" .= c, "lines" .= map encodeLine ls]
         Supply.StopOrders c -> tagged "stopOrders" ["purchase" .= c]
         Supply.TakeOrders c -> tagged "takeOrders" ["purchase" .= c]
+        Supply.ArriveOn c arrives -> tagged "arriveOn" (("purchase" .= c) : given "arrives" arrives)
         Supply.CallMe n -> tagged "callMe" ["name" .= n]
         Supply.CallGroup n -> tagged "callGroup" ["name" .= n]
         Supply.ReachMe contacts -> tagged "reachMe" ["contacts" .= map encodeContact contacts]
@@ -120,21 +124,26 @@ ours =
     [
         ( "openPurchase"
         , \o -> do
-            exactlyWith o ["purchase", "producer"] ["offer", "request", "orders", "own"]
+            exactlyWith o ["purchase", "producer"] ["offer", "request", "orders", "own", "closes", "arrives"]
             c <- name o "purchase"
             producer <- o .: "producer"
             offer <- o .:? "offer"
             request <- o .:? "request"
             orders <- o .:? "orders"
             own <- o .:? "own"
+            closes <- o .:? "closes" >>= traverse instant
+            arrives <- day o "arrives"
             pledging <- case (offer, orders :: Maybe Text) of
                 (Just _, Just "pledge") -> pure True
                 (_, Nothing) -> pure False
                 _ -> fail "orders pledge only in a purchase by an offer"
             case own :: Maybe Text of
-                Nothing -> pure (OpenBefore c producer offer request pledging)
+                Nothing
+                    | isJust closes || isJust arrives -> fail "a purchase of an earlier program has no days"
+                    | otherwise -> pure (OpenBefore c producer offer request pledging)
                 Just "accepted"
-                    | pledging == isJust offer -> pure (OpenFrom c producer offer request)
+                    | isNothing closes && isJust arrives -> fail "arrives: without a last day to order"
+                    | pledging == isJust offer -> pure (OpenFrom c producer offer request closes arrives)
                 _ -> fail "whoever opens a purchase accepts their own pledge with it, and orders pledge"
         )
     , supply "proposeProducer" ["producer", "about"] [] $ \o ->
@@ -182,6 +191,14 @@ ours =
         Supply.StopOrders <$> o .: "purchase"
     , supply "takeOrders" ["purchase"] [] $ \o ->
         Supply.TakeOrders <$> o .: "purchase"
+    ,
+        ( "closeOn"
+        , \o -> do
+            exactlyWith o ["purchase", "closes"] []
+            CloseOn <$> o .: "purchase" <*> (o .: "closes" >>= instant)
+        )
+    , supply "arriveOn" ["purchase"] ["arrives"] $ \o ->
+        Supply.ArriveOn <$> o .: "purchase" <*> day o "arrives"
     , supply "callMe" ["name"] [] $ \o -> Supply.CallMe <$> name o "name"
     , supply "callGroup" ["name"] [] $ \o -> Supply.CallGroup <$> name o "name"
     , supply "reachMe" ["contacts"] [] $ \o -> do
@@ -236,6 +253,12 @@ days o = do
     until' <- day o "until"
     when (maybe False (\u -> maybe False (> u) from) until') (fail "until: before from")
     pure (from, until')
+
+-- | An instant in seconds, up to the end of the year 9999.
+instant :: Integer -> Parser Integer
+instant t
+    | t > 0 && t < 253_402_300_800 = pure t
+    | otherwise = fail "closes: not a time"
 
 -- | A day of the calendar as 2026-12-31.
 day :: Object -> Text -> Parser (Maybe Text)
@@ -438,7 +461,7 @@ encodeOffer o = object (("author" .= offerAuthor o) : offerFields o)
 
 -- | What a purchase is of, open or not any more.
 encodeBuy :: Buy -> Value
-encodeBuy Buy{buyPurchase, buyBuyer, buyProducer, buyOffer, buyRequest, buyOrders, buyTaking, buyBound} =
+encodeBuy Buy{buyPurchase, buyBuyer, buyProducer, buyOffer, buyRequest, buyOrders, buyTaking, buyBound, buyCloses, buyArrives} =
     object $
         [ "purchase" .= buyPurchase
         , "buyer" .= buyBuyer
@@ -450,6 +473,8 @@ encodeBuy Buy{buyPurchase, buyBuyer, buyProducer, buyOffer, buyRequest, buyOrder
             <> given "request" buyRequest
             -- not said of the others: what was signed on them stays readable
             <> ["ordersPledge" .= True | buyBound]
+            <> number "closes" buyCloses
+            <> given "arrives" buyArrives
 
 {- | What is known of producers and purchases, for reading by people and pages.
 What each member's order costs is there when the purchase is by an offer.
@@ -518,6 +543,7 @@ supplyRefusalName = \case
     SignerNotMember -> "notAMember"
     NoSuchBuy -> "noSuchPurchase"
     SignerNotBuyer -> "signerNotReferente"
+    SameArrival -> "sameArrival"
     NamerNotAdmin -> "signerNotAdmin"
     r -> case T.pack (show r) of
         t -> T.toLower (T.take 1 t) <> T.drop 1 t
