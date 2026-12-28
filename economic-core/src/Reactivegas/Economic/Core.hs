@@ -41,7 +41,7 @@ data CustodyEvent
       Withdraw Key Integer
     | -- | Move between two admin cash boxes: @from@ loses, the signer gains.
       TransferCassa Key Integer
-    | -- | Credit the signer's cash box and the reserved comune account.
+    | -- | Move from the signer's own account to the reserved comune account.
       Donate Integer
     deriving (Eq, Ord, Show)
 
@@ -114,11 +114,16 @@ step queries state signer event = case event of
                     }
         | otherwise -> Nothing
     Donate amount
-        | adminQuery queries signer && amount > 0 ->
+        | memberQuery queries signer
+            && amount > 0
+            && balance (conti state) signer >= amount ->
             Just
                 state
-                    { conti = bump (conti state) "comune" amount
-                    , casse = bump (casse state) signer amount
+                    { conti =
+                        bump
+                            (bump (conti state) signer (-amount))
+                            "comune"
+                            amount
                     }
         | otherwise -> Nothing
 
