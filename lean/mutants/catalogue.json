@@ -1320,7 +1320,7 @@
       },
       "claimedKills": [
         "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
-        "Reactivegas.Buying.order_spec@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.order_spec",
         "Reactivegas.Buying.paying_spends_the_orders",
         "TraceTests.all_checks_pass",
         "demand_eq_true_of_some",
@@ -4479,7 +4479,8 @@
     {
       "claimedKills": [
         "Reactivegas.Buying.matched_order@Reactivegas.OrderLaws",
-        "Reactivegas.Buying.matched_settled@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.matched_settled@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.the_last_day_is_never_sooner"
       ],
       "guard": null,
       "id": "supply-every-buy-changed",
@@ -4779,7 +4780,8 @@
     {
       "claimedKills": [
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
-        "Reactivegas.Buying.opened_from_the_list"
+        "Reactivegas.Buying.opened_from_the_list",
+        "Reactivegas.Buying.the_last_day_is_never_sooner"
       ],
       "guard": null,
       "id": "supply-opened-forgets-offer",
@@ -4794,7 +4796,9 @@
     {
       "claimedKills": [
         "Reactivegas.Buying.known_only_while_open",
-        "Reactivegas.Buying.matched_settled@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.matched_settled@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.members_do_not_move_it",
+        "Reactivegas.Buying.the_last_day_is_never_sooner"
       ],
       "guard": null,
       "id": "supply-settle-keeps-ended",
@@ -4947,7 +4951,8 @@
     {
       "claimedKills": [
         "Reactivegas.Buying.known_only_while_open",
-        "Reactivegas.Buying.matched_fold"
+        "Reactivegas.Buying.matched_fold",
+        "Reactivegas.Buying.the_last_day_is_never_sooner"
       ],
       "guard": null,
       "id": "buying-install-forgets-the-ended",
@@ -4992,6 +4997,7 @@
     },
     {
       "claimedKills": [
+        "Reactivegas.Buying.arriving_only_says",
         "Reactivegas.Buying.fold_money",
         "Reactivegas.Buying.matched_fold"
       ],
@@ -5311,6 +5317,7 @@
     {
       "claimedKills": [
         "Reactivegas.Buying.matched_hook",
+        "Reactivegas.Buying.members_do_not_move_it",
         "Reactivegas.Supply.votes_keep_purchases"
       ],
       "guard": null,
@@ -5339,7 +5346,7 @@
     },
     {
       "claimedKills": [
-        "Reactivegas.Buying.supply_keeps@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.supply_keeps",
         "Reactivegas.Supply.producers_keep_purchases"
       ],
       "guard": null,
@@ -5424,7 +5431,7 @@
       },
       "claimedKills": [
         "Reactivegas.Buying.fold_money",
-        "Reactivegas.Buying.order_spec@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.order_spec"
       ],
       "note": "an order is pledged without being taken from the account"
     },
@@ -5495,7 +5502,7 @@
       },
       "claimedKills": [
         "Reactivegas.Buying.bound_of@Reactivegas.OrderLaws",
-        "Reactivegas.Buying.buy_of@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.buy_of"
       ],
       "note": "what is known of a purchase is read from another one"
     },
@@ -5869,7 +5876,10 @@
         "before": "        if Supply.canOpen w.supply producer offer request && decide (time < closes)",
         "after": "        if Supply.canOpen w.supply producer offer request"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.matched_fold",
+        "Reactivegas.Buying.opened_from_the_list"
+      ],
       "note": "a purchase opens with a last day that has passed"
     },
     {
@@ -5881,7 +5891,9 @@
         "before": "  GroupView.isMember u view && b.inTime time && b.taking && Supply.linesFit w.supply b.offer lines",
         "after": "  GroupView.isMember u view && b.taking && Supply.linesFit w.supply b.offer lines"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.no_order_after_the_last_day"
+      ],
       "note": "one orders after the last day"
     },
     {
@@ -5893,7 +5905,9 @@
         "before": "  | .pledge _ c _ => tooLate time w.supply c",
         "after": "  | .pledge _ _ _ => false"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.no_pledge_after_the_last_day"
+      ],
       "note": "one pledges after the last day"
     },
     {
@@ -5905,7 +5919,9 @@
         "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
         "after": "  | .correctPledge _ _ _ => false"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.no_change_after_the_last_day"
+      ],
       "note": "one changes or takes back their own pledge after the last day"
     },
     {
@@ -5917,7 +5933,9 @@
         "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
         "after": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u && !hasAccepted w.money c u"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.no_change_after_the_last_day"
+      ],
       "note": "the buyer changes their own order or pledge after the last day"
     },
     {
@@ -5929,8 +5947,22 @@
         "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
         "after": "  | .refusePledge _ _ => false"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.no_refusing_ones_own_after_the_last_day"
+      ],
       "note": "the buyer takes their own back after the last day, refusing it"
+    },
+    {
+      "id": "last-day-stops-refusing",
+      "target": "Reactivegas.Buying.late",
+      "guard": null,
+      "patch": {
+        "line": 133,
+        "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
+        "after": "  | .refusePledge _ c => tooLate time w.supply c"
+      },
+      "claimedKills": [],
+      "note": "the buyer can refuse nobody's pledge after the last day"
     },
     {
       "id": "last-day-brought-sooner",
@@ -5941,7 +5973,10 @@
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.buyer == signer"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.the_last_day_can_move",
+        "Reactivegas.Buying.the_last_day_moves_later"
+      ],
       "note": "the last day is brought sooner"
     },
     {
@@ -5953,7 +5988,9 @@
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.closes.all fun was => decide (was < closes)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.the_last_day_moves_later"
+      ],
       "note": "somebody else moves the last day"
     },
     {
@@ -5965,7 +6002,9 @@
         "before": "  GroupView.isMember signer view && decide (time < closes)",
         "after": "  GroupView.isMember signer view"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.the_last_day_moves_later"
+      ],
       "note": "the last day is moved to one that has passed"
     },
     {
@@ -5977,7 +6016,11 @@
         "before": "          { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } }",
         "after": "          { w with supply := w.supply.onBuy c fun b => { b with closes := none } }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.matched_fold",
+        "Reactivegas.Buying.the_last_day_can_move",
+        "Reactivegas.Buying.the_last_day_moves_later"
+      ],
       "note": "moving the last day takes it away"
     },
     {
@@ -5989,7 +6032,10 @@
         "before": "                  Supply.opened w.supply signer c producer offer request (some closes) arrives }",
         "after": "                  Supply.opened w.supply signer c producer offer request none arrives }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.opened_from_the_list",
+        "Reactivegas.Buying.the_last_day_is_never_sooner"
+      ],
       "note": "a purchase opens and forgets its last day"
     },
     {
@@ -6001,7 +6047,12 @@
         "before": "def Buy.inTime (b : Buy) (time : Nat) : Bool := b.closes.all fun closes => decide (time < closes)",
         "after": "def Buy.inTime (b : Buy) (time : Nat) : Bool := b.closes.all fun closes => decide (time ≤ closes)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.no_change_after_the_last_day",
+        "Reactivegas.Buying.no_order_after_the_last_day",
+        "Reactivegas.Buying.no_pledge_after_the_last_day",
+        "Reactivegas.Buying.no_refusing_ones_own_after_the_last_day"
+      ],
       "note": "one can still order at the instant the purchase closes"
     },
     {
@@ -6013,7 +6064,9 @@
         "before": "          if b.buyer == signer && day != some \"\" && day != b.arrives then",
         "after": "          if day != some \"\" && day != b.arrives then"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.arriving_only_says"
+      ],
       "note": "somebody else says when the goods arrive"
     },
     {
@@ -6025,7 +6078,10 @@
         "before": "            some (s.onBuy purchase fun b => { b with arrives := day })",
         "after": "            some (s.onBuy purchase fun b => { b with arrives := day, orders := [] })"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.arriving_only_says",
+        "Reactivegas.Buying.supply_keeps"
+      ],
       "note": "saying when the goods arrive drops what was ordered"
     },
     {
@@ -6037,7 +6093,10 @@
         "before": "            some (s.onBuy purchase fun b => { b with arrives := day })",
         "after": "            some (s.onBuy purchase fun b => { b with arrives := day, closes := none })"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.arriving_only_says",
+        "Reactivegas.Buying.supply_keeps"
+      ],
       "note": "saying when the goods arrive takes the last day away"
     }
   ]
