@@ -28,6 +28,7 @@ import KelGroups.Server (kelApp)
 import Network.Wai (pathInfo, requestMethod)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssMaxAge, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
+import Network.Wai.Middleware.Gzip (GzipFiles (GzipIgnore, GzipPreCompressed), defaultGzipSettings, gzip, gzipFiles)
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
 import Reactivegas.Limits (largest, upTo)
@@ -108,10 +109,14 @@ serve port listen db web contact written given = do
             door <- openDoor allowed pin
             open <- isOpen door
             handle cannotListen . Warp.runSettings (settings open) . small . onlyWhoReads . copies . ownerSays milliseconds names contact door allowed . asked . sayWhy kels $
-                kelApp access kels (Just (staticApp (pageFiles page)))
+                kelApp access kels (Just (packed (staticApp (pageFiles page))))
   where
     -- A setting left empty is no PIN
     pin = mfilter (not . T.null) (T.strip <$> written)
+    -- The files of the page that were built with a compressed one beside them
+    -- are sent as that: they are what takes long on a phone. What the server
+    -- says of a group is sent as it is
+    packed = gzip defaultGzipSettings{gzipFiles = GzipPreCompressed GzipIgnore}
     -- A browser asks each time whether its copy of the page still holds,
     -- and what says so is the content: every build dates its files alike
     pageFiles page =

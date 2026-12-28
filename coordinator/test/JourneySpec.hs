@@ -1010,6 +1010,21 @@ main = hspec $ do
                 later <- ask holding
                 (status later, Http.responseBody later) `shouldBe` (200, "the new page")
 
+        it "sends the files of the page as they were packed, to whoever can unpack them" $
+            withServer $ \w -> do
+                manager <- Http.newManager Http.defaultManagerSettings
+                writeFile (folderOf w </> "rules.js") "the rules"
+                writeFile (folderOf w </> "rules.js.gz") "the rules, packed"
+                let ask takes = do
+                        to <- Http.parseRequest (address w <> "/rules.js")
+                        r <- Http.httpLbs to{Http.requestHeaders = [("Accept-Encoding", takes)], Http.decompress = const False} manager
+                        let said name = lookup name (Http.responseHeaders r)
+                        pure (Http.responseBody r, said "Content-Encoding", said "Content-Type", said "Cache-Control")
+                packed <- ask "gzip, br"
+                packed `shouldBe` ("the rules, packed", Just "gzip", Just "text/javascript", Just "no-cache")
+                plain <- ask "identity"
+                plain `shouldBe` ("the rules", Nothing, Just "text/javascript", Just "no-cache")
+
         it "listens only where it is told to" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort

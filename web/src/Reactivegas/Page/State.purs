@@ -130,6 +130,9 @@ type State =
   , signed :: Maybe Server.Actor
   -- | The server did not answer the last look for news
   , unanswered :: Boolean
+  -- | The server said that this page is older than it is: it takes nothing from
+  -- | it until another is open
+  , aged :: Boolean
   -- | When this browser last read the group that no longer lets one in, if it
   -- | keeps a copy
   , held :: Maybe Number
@@ -298,6 +301,7 @@ data Action
   | CopyRequest String
   | CloseGroup
   | Refresh
+  | OpenNewest
   -- | Look for news; true when time alone may have changed what is shown
   | Notice Boolean
   | GoTo Part
@@ -640,7 +644,9 @@ speak words = do
   H.modify_ _ { words = words }
 
 failed :: forall o m. Trouble -> Handler o m
-failed t = complain \w -> refused w t
+failed t
+  | t.error == "olderProgram" = H.modify_ _ { aged = true, unanswered = false, trouble = Nothing, said = Nothing }
+  | otherwise = complain \w -> refused w t
 
 complain :: forall o m. (Words -> String) -> Handler o m
 complain why = H.modify_ _ { trouble = Just why, said = Nothing }
@@ -906,7 +912,7 @@ patient = do
 notice :: forall o m. MonadAff m => Boolean -> Handler o m
 notice thorough = do
   before <- H.get
-  unless (before.busy || isJust before.untaken) $ inView >>= traverse_ \entry -> do
+  unless (before.busy || isJust before.untaken || before.aged) $ inView >>= traverse_ \entry -> do
     let this = before.looks + 1
     H.modify_ _ { looks = this }
     let known = if map _.entry before.signed == Just entry then before.signed else Nothing

@@ -65,7 +65,10 @@ group.
 The page outlives its server. The browser keeps the files the page is made of and,
 for each group, every signed action as it last read them, what is written for the
 buying still locked. The server is asked first, always: what is kept is used only
-when it gives nothing, for the page's files, and does not answer, for the group. A
+when it gives nothing, for the page's files, and does not answer, for the group. The
+files are sent compressed, and a release that takes more than a few seconds to arrive
+opens the next time. If the server takes nothing more from the page that is kept, the
+page says so and offers to wait for the whole new release and open it. A
 group shown from the browser's copy is judged by the same rules, and nothing can be
 signed on it. A server that shows less than the browser has does not replace the
 copy until the member chooses to go on with what the server has, and a server that

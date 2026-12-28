@@ -92,7 +92,7 @@ async (page, server, people, T) => {
     check((await settled(bruno)) === 11, what + ": the page is not kept whole");
     await leave();
   };
-  await opened("a release that lacks a file", await server.released("second", "rules.wasm"), first);
+  await opened("a release that lacks a file", await server.released("second", { without: "rules.wasm" }), first);
   await opened("a whole release", await server.released("third"), "third");
   const engine = bruno.p.context().browser().browserType().name();
   if (engine === "chromium") {
@@ -107,6 +107,39 @@ async (page, server, people, T) => {
     await room();
   }
   await opened("a release after it", await server.released("fifth"), "fifth");
+
+  // On a slow line the page that is kept opens in place of the server's, and
+  // that server may take nothing from it any more. That is what is said, not
+  // that it does not answer, and one press brings the new page, however long it
+  // takes; if it does not arrive, that is said too
+  const takesNoOlder = (route) => route.fulfill({
+    status: 400, contentType: "application/json", body: JSON.stringify({ error: "olderProgram", detail: "" }),
+  });
+  await bruno.p.context().route("**/challenges", takesNoOlder);
+  const tooOld = card(bruno, T.aged.title), renewed = tooOld.getByRole("button", { name: T.aged.open, exact: true });
+  const toldOld = async (what) => {
+    await again(bruno);
+    await tooOld.getByText(T.aged.why).waitFor();
+    check((await release(bruno)) === "fifth", what + ": the page is not the one that was kept");
+    check((await own.count()) === 0, what + ": a server that refuses the page is said not to answer");
+    check((await bruno.p.getByRole("alert").count()) === 0, what + ": it is said twice that the page is old");
+  };
+  const partly = await server.released("sixth", { without: "rules.wasm" });
+  await toldOld("a release that lacks a file");
+  await renewed.click();
+  await bruno.p.getByRole("alert").getByText(T.refusals.noAnswer).waitFor();
+  await tooOld.waitFor();
+  await partly();
+  const slowly = await server.released("seventh", { slow: "rules.wasm" });
+  await toldOld("a release that takes long");
+  await renewed.click();
+  await bruno.p.waitForFunction(() => document.querySelector("meta[name=release]")?.content === "seventh", null, { timeout: 30000 });
+  await bruno.p.context().unroute("**/challenges", takesNoOlder);
+  check((await settled(bruno)) === 11, "the page that was asked for is not kept whole");
+  await again(bruno);
+  await own.waitFor();
+  check((await tooOld.count()) === 0, "the new page is said to be old");
+  await slowly();
 
   // the last copy is not removed with one press, and can be put back from what
   // is on show

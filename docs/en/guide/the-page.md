@@ -45,6 +45,11 @@ page down, covers nothing, and stays until you close it, open something else or 
 another button. **working…**, and the line that says the server gives no answer, are
 in the title itself.
 
+After its server was updated, a page left open, or kept by the browser on a slow
+line, can be older than the server. It says **This page is older than the server**:
+nothing you did is lost, and **Open the new page** gets all of it first, then opens it.
+Do not clear the browser's data for this: your identity is there.
+
 The **?** in the title opens the help at the page about what you are looking at.
 **Close the help**, or the back button, goes back to where you were, with what you
 were writing still there. On a wide screen the menu stays beside it. The help has these same pages, in the language of the page,

@@ -81,6 +81,7 @@ blank =
   , loaded: Nothing
   , signed: Nothing
   , unanswered: false
+  , aged: false
   , held: Nothing
   , removingCopy: false
   , looks: 0
@@ -284,6 +285,10 @@ act = case _ of
       liftEffect (Browser.saveFile ("reactivegas-proof-" <> String.take 10 l.group <> ".json") (stringify proof))
     say _.server.proofSaved
   Refresh -> readAgain
+  OpenNewest -> working do
+    liftAff Browser.openNewest
+    -- still this page: the other did not arrive
+    failed { error: "noAnswer", detail: "" }
   SaveCopy -> H.gets _.group >>= traverse_ \group -> do
     copy <- liftAff (Kept.kept group)
     shown <- H.gets (map _.histories <<< _.loaded)
@@ -779,12 +784,15 @@ render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else
           -- what comes by itself has its own line, and moves nothing. A group
           -- shown from the browser's own copy says it itself, on the list
           , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ]
-            else if isJust st.group && (if maybe false _.own st.loaded then st.thing /= [] else st.unanswered) then
+            else if isJust st.group && not st.aged && (if maybe false _.own st.loaded then st.thing /= [] else st.unanswered) then
               HH.span [ cls "late", HP.attr (HH.AttrName "role") "status" ] [ HH.text w.problem.unanswered ]
             else HH.text ""
           ]
       , answers st
       ]
+  -- whatever is on show, this page can do nothing more with it
+  , slot $ if not st.aged then []
+      else [ card w.aged.title [ note w.aged.why, row [ strong st OpenNewest w.aged.open ], note w.aged.slow ] ]
   , HH.div [ HP.prop (HH.PropName "hidden") (isNothing st.help) ]
       [ maybe (HH.text "") (helpPage st) st.help
       -- where there is room the parts stay beside the help, and lead out of it
@@ -1257,7 +1265,7 @@ partsBar st me v here =
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage kept reader l =
   [ slot $ pure $ only st [] $ pure $ HK.div_ $
-      (if l.own then [ Tuple "own" ownCard ] else [])
+      (if l.own && not st.aged then [ Tuple "own" ownCard ] else [])
         <> maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
         <> maybe [] (\question -> [ Tuple "question" (questionCard question) ]) l.question

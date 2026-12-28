@@ -183,6 +183,22 @@ export const ownerLink = () => {
 export const setAddressPart = (part) => () => history.replaceState(null, "", "#" + part);
 export const openAgain = () => location.reload();
 
+// The server's own page, whole, in place of this one, which it no longer takes:
+// what keeps the files gets all of them first, as long as that takes. Where
+// nothing keeps them, or has room for them, the page comes from the server
+// anyway. Said to have failed, if they do not arrive or the browser stops what
+// was getting them.
+export const openNewestImpl = (failed) => () => {
+  const keeper = navigator.serviceWorker?.controller;
+  if (!keeper) return location.reload();
+  const { port1, port2 } = new MessageChannel(), stopped = setTimeout(failed, 150000);
+  port1.onmessage = ({ data }) => {
+    clearTimeout(stopped);
+    data === "broken" ? failed() : location.reload();
+  };
+  keeper.postMessage("newest", [port2]);
+};
+
 // The clipboard is there only over https and on the same computer, and may
 // refuse: say whether the text is on it.
 export const copyImpl = (text) => (done) => () => {

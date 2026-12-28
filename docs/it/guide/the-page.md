@@ -46,6 +46,12 @@ giù la pagina, non copre niente, e resta finché non lo chiudi, apri altro o pr
 altro pulsante. **un momento…**, e la riga che dice che il server non risponde, sono
 nel titolo stesso.
 
+Dopo che il server è stato aggiornato, una pagina rimasta aperta, o tenuta dal
+browser su una linea lenta, può essere più vecchia del server. Dice **Questa pagina è
+più vecchia del server**: niente di quello che hai fatto è perso, e **Apri la pagina
+nuova** prima la prende tutta, poi la apre. Non cancellare per questo i dati del
+browser: la tua identità è lì.
+
 Il **?** nel titolo apre l'aiuto alla pagina che parla di quello che stai guardando.
 **Chiudi l'aiuto**, o il tasto indietro, ti riporta dov'eri, con quello che stavi
 scrivendo ancora lì. Su uno schermo largo il menù resta accanto. L'aiuto ha queste stesse pagine, nella lingua della pagina, e
