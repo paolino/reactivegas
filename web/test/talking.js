@@ -102,11 +102,14 @@ async (page, people, T) => {
   check((await anna.p.locator("p.new:visible").count()) === 0, "what was read is said to be new");
   // Bruno has the answer waiting: he asked
   await again(bruno);
+  await go(bruno, purchases, 1);
+  await line(bruno, "flour");
+  await line(bruno, T.talk.title);
   check((await talked(bruno).count()) === 2, "Bruno does not read the answer");
 
   // The purchase is stopped, and what was said of it stays: also when another of
   // the same name is opened, which begins with nothing said
-  await back(anna);
+  await line(anna, "flour");
   await line(anna, T.why.stop);
   await card(anna, "flour").locator("button.danger:visible").click();
   await said(anna, T.done.cancelled);
