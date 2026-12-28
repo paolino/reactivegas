@@ -444,7 +444,6 @@ start = do
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   showing Browser.Here
   H.gets _.help >>= traverse_ openHelp
-  readForAi
   during true do
     meanwhile
     synced
@@ -453,6 +452,7 @@ start = do
     own <- maybe false _.own <$> H.gets _.loaded
     when own (H.modify_ _ { trouble = Nothing })
     look
+    readForAi
 
 chooseLanguage :: forall o m. MonadAff m => String -> Handler o m
 chooseLanguage code = do
