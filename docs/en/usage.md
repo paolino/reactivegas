@@ -129,6 +129,16 @@ of anything else. What is said is signed and stays:
 $ reactivegas --home carla say "The flour was good" --producer mill
 ```
 
+About a purchase, open or over, they ask and answer the same way, with
+`--purchase`. Everybody reads it, and it changes no order. Each member can also
+write how they are reached outside the group; `contact list` shows it to every
+member, and `contact remove` takes it away, though the group's history keeps it:
+
+```console
+$ reactivegas --home anna contact set phone "+39 000 0000000"
+$ reactivegas --home bruno contact list
+```
+
 ## A purchase
 
 Anna opens it and is its buyer. Members pledge from their accounts, and Anna
@@ -200,11 +210,12 @@ the signed history every member already reads.
 
 ## The common fund
 
-Money given to the group as a whole goes to the common fund. The admins can vote
-to return the same amount of it to every member.
+Money given to the group as a whole goes to the common fund. Each member gives from
+their own account, never more than it holds, and no admin has to do anything. The
+admins can vote to return the same amount of it to every member.
 
 ```console
-$ reactivegas --home anna money donate 6
+$ reactivegas --home carla money donate 6
 $ reactivegas --home anna share ask 2
 $ reactivegas --home anna share vote 2 yes
 $ reactivegas --home bruno share vote 2 yes
@@ -314,6 +325,7 @@ account does not hold it. Ordering again replaces your order, with the differenc
 `--none` takes it away and gives its money back. Whoever opened the purchase accepts or
 refuses each order with `purchase accept` and `purchase refuse`, accepts it again when it
 changed, and takes an accepted one out with `purchase change spring-order 0 --member NAME`.
+Their own order, or pledge, is accepted as they sign it.
 `purchase orders` lists what each member wants, then what to ask the producer for, which is
 what was accepted and what costs nothing, and names who is left out. The buyer takes no
 more changes with

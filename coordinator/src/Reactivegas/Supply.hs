@@ -33,6 +33,7 @@ module Reactivegas.Supply (
     Buy (..),
     About (..),
     Statement (..),
+    Contact (..),
     Event (..),
     Refusal (..),
 
@@ -43,6 +44,8 @@ module Reactivegas.Supply (
     offerNamed,
     requestNamed,
     buyOf,
+    timesOpened,
+    contactsOf,
     isListed,
     counted,
     needed,
@@ -180,6 +183,19 @@ data About
     | AboutProducer Name
     | AboutOffer Name
     | AboutRequest Name
+    | {- | The purchase opened with this name for the so many-th time, open or
+      over: once it is over its name can be used again
+      -}
+      AboutPurchase PurchaseId Integer
+    deriving stock (Eq, Ord, Show)
+
+{- | One way to reach somebody outside the group. Nothing checks that it is
+theirs.
+-}
+data Contact = Contact
+    { contactKind :: Text
+    , contactValue :: Text
+    }
     deriving stock (Eq, Ord, Show)
 
 data Statement = Statement
@@ -200,11 +216,15 @@ data Supply = Supply
     -- ^ What members said they are called
     , groupName :: Maybe Name
     -- ^ What an admin said the group is called
+    , openings :: [PurchaseId]
+    -- ^ The name of every purchase ever opened, once for each time
+    , memberContacts :: [(Text, [Contact])]
+    -- ^ How members say they can be reached
     }
     deriving stock (Eq, Show)
 
 noSupply :: Supply
-noSupply = Supply [] [] [] [] [] [] [] Nothing
+noSupply = Supply [] [] [] [] [] [] [] Nothing [] []
 
 data Event
     = -- | Make a producer known and ask for it to be listed: the signer says yes
@@ -227,6 +247,10 @@ data Event
       CallMe Name
     | -- | What the group is called, said by an admin
       CallGroup Name
+    | {- | How the signer can be reached, in place of what they said before; no
+      contacts takes it away
+      -}
+      ReachMe [Contact]
     deriving stock (Eq, Ord, Show)
 
 data Refusal
@@ -261,6 +285,8 @@ data Refusal
     | SignerNotBuyer
     | -- | Only an admin says what the group is called
       NamerNotAdmin
+    | -- | A contact that does not say what it is, or says nothing
+      ContactEmpty
     deriving stock (Eq, Ord, Show, Enum, Bounded)
 
 -- --------------------------------------------------------
@@ -272,6 +298,13 @@ producerNamed n = find ((== n) . producerName) . producers
 
 offerNamed :: Name -> Supply -> Maybe Offer
 offerNamed n = find ((== n) . offerName) . offers
+
+-- | How many purchases of this name were ever opened: the last is that one.
+timesOpened :: PurchaseId -> Supply -> Integer
+timesOpened c = fromIntegral . length . filter (== c) . openings
+
+contactsOf :: Text -> Supply -> [Contact]
+contactsOf k = fromMaybe [] . lookup k . memberContacts
 
 requestNamed :: Name -> Supply -> Maybe Request
 requestNamed n = find ((== n) . requestName) . requests
@@ -397,6 +430,7 @@ step view signer event s = do
                 AboutProducer n -> isJust (producerNamed n s)
                 AboutOffer n -> isJust (offerNamed n s)
                 AboutRequest n -> isJust (requestNamed n s)
+                AboutPurchase c time -> 0 < time && time <= timesOpened c s
             pure s{statements = statements s <> [Statement signer about words']}
         AddOffer n producer from until' note terms goods -> do
             named n
@@ -472,6 +506,9 @@ step view signer event s = do
             named n
             demand NamerNotAdmin (hasAdmin signer view)
             pure s{groupName = Just n}
+        ReachMe contacts -> do
+            demand ContactEmpty (not (any (\c -> T.null (contactKind c) || T.null (contactValue c)) contacts))
+            pure s{memberContacts = filter ((/= signer) . fst) (memberContacts s) <> [(signer, contacts) | not (null contacts)]}
   where
     newPoll = Poll signer [signer] []
     named n = when (T.null n) (Left NameMissing)
@@ -528,7 +565,10 @@ unordered who c = onBuy c (\q -> q{buyOrders = filter ((/= who) . fst) (buyOrder
 -- | Record what a purchase just opened is of (Lean @opened@).
 opened :: Text -> PurchaseId -> Name -> Maybe Name -> Maybe Name -> Bool -> Supply -> Supply
 opened buyer c producer offer request bound s =
-    taken{buys = buys s <> [Buy c buyer producer offer request [] True bound]}
+    taken
+        { buys = buys s <> [Buy c buyer producer offer request [] True bound]
+        , openings = c : openings s
+        }
   where
     taken = fromMaybe s $ do
         r <- request
@@ -549,8 +589,8 @@ settle stillOpen paid s =
         | maybe False (not . stillOpen) (requestTaken r) = r{requestTaken = Nothing}
         | otherwise = r
 
-{- | Somebody left or was removed: their ballots and wishes go, and so do their
-requests nobody has picked up. Their orders stay with their pledges
+{- | Somebody left or was removed: their ballots, wishes and contacts go, and so
+do their requests nobody has picked up. Their orders stay with their pledges
 (Lean @without@).
 -}
 without :: Text -> Supply -> Supply
@@ -562,6 +602,7 @@ without k s =
             | r <- requests s
             , isJust (requestTaken r) || requestAsker r /= k
             ]
+        , memberContacts = filter ((/= k) . fst) (memberContacts s)
         }
   where
     unvoted poll =

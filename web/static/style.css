@@ -250,3 +250,13 @@ li.good { grid-template-columns: 1fr auto; }
   .manual > aside h2 { margin-top: 0; }
   .manual > div { grid-column: 2; }
 }
+/* questions and answers about a purchase, and how somebody is reached */
+.turn { margin: .5rem 0; padding: .55rem .8rem .65rem; border: 1px solid var(--line); border-radius: .9rem .9rem .9rem .25rem; max-width: 34rem; overflow-wrap: anywhere; }
+.turn.own { margin-left: 2rem; background: var(--tint); border-color: transparent; border-radius: .9rem .9rem .25rem .9rem; }
+.turn b { font-size: .88rem; }
+.turn p { margin: .15rem 0 0; white-space: pre-line; }
+p.new { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 .4rem; color: var(--you); font-size: .88rem; font-weight: 600; }
+p.new::before, p.new::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .4; }
+ul.ways { list-style: none; margin: .4rem 0; padding: 0; overflow-wrap: anywhere; }
+ul.ways li { padding: .3rem 0; }
+ul.ways a { color: var(--act); }

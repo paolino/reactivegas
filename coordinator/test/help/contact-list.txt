@@ -1,0 +1,10 @@
+Usage: reactivegas contact list 
+
+Show how each member says they can be reached
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas contact list

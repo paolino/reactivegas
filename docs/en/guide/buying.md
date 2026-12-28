@@ -59,7 +59,8 @@ holds, and then the page says how much you have and shows no button. To change y
 write other quantities and press **Change the order and pledge**: the difference goes
 back to your account or comes from it. The buyer then accepts your order with its money,
 and accepts it again each time you change it. **Take my order away** gives you all of it
-back, also when it was accepted already.
+back, also when it was accepted already. If you opened the purchase yourself, what you
+order or pledge in it waits for nobody: it is accepted the moment you sign it.
 
 If your request said how much, the quantities are already in the fields and the
 purchase waits for you under **Waiting for you**: when your account holds enough, one press
@@ -119,6 +120,15 @@ stateDiagram-v2
     paid --> [*]
     cancelled --> [*]
 ```
+
+An order cannot say everything. In every purchase, **Questions and answers** is where any
+member asks and anybody answers, before and after it is over: whether the flour is
+stone ground, whether somebody can collect yours too. Everybody in the group reads it,
+with the name of who wrote it, and nothing can be deleted. Nothing written there
+changes an order: to change yours, change your order. Whoever opened the purchase, and
+whoever has ordered or pledged in it, finds in **Purchases** that somebody wrote; they see
+it when they open the page, because nothing is sent to their phone. For what is quicker
+said by voice, the same place says how to reach who opened the purchase, if they wrote it.
 
 Members can pledge until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor

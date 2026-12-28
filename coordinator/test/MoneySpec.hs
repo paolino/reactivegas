@@ -177,10 +177,10 @@ spec = do
                 ]
         it "given to the common fund leave the account of who gives, and no cash box" $ do
             let given = orDie $ run allPresent [(dora, Donate 30)] started
-            Map.lookup dora (accounts given) `shouldBe` Just 70
+            Map.lookup dora (accounts given) `shouldBe` Just 10
             commonFund given `shouldBe` commonFund started + 30
             cashBoxes given `shouldBe` cashBoxes started
-            run allPresent [(dora, Donate 71)] given `shouldBe` Left BalanceTooLow
+            run allPresent [(dora, Donate 11)] given `shouldBe` Left BalanceTooLow
             -- an admin gives as everybody does: out of what they have
             run allPresent [(anna, Donate 1)] started `shouldBe` Left BalanceTooLow
         it "are not optional" $ do

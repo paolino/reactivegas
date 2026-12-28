@@ -1,0 +1,160 @@
+== anna: group show
+Group FGMYU6s5rbnmubAWifKCBxvfwIiBYuUpXGZKoj8rtvv6
+
+Members
+  carla               25.50 €
+  bruno               40.00 € admin holds cash 60.00 €
+  me                  44.00 € admin holds cash 97.50 €
+
+Common fund
+  7.50 €
+
+Purchases
+  wine, opened by you: collecting pledges
+    from mill
+    me 5.00 € (waiting to be accepted)
+  flour, opened by bruno: collecting pledges
+    from mill, by the offer spring
+    2 members have ordered.
+    carla 7.50 €
+    bruno 10.00 € (waiting to be accepted)
+  oil, opened by you: collecting pledges
+    from mill
+    carla 7.00 €
+    me 11.00 €
+
+Offers
+  spring, of mill
+
+Said to the group
+  carla: Good flour
+
+Rules
+  a purchase needs more than 1/2 of the admins who are active or have already voted on it
+  an admin is silent after 14 days without signing
+  a decision that passes only because someone is silent waits 3 days from the first signature after the silence
+
+== anna: money history
+Your account: 44.00 €
+
+day             amount       after  what happened
+2026-12-28     -5.00 €     44.00 €  pledge to wine
+2026-12-28     +1.00 €     49.00 €  pledge to oil changed by you
+2026-12-28    -12.00 €     48.00 €  pledge to oil
+2026-12-28    +60.00 €     60.00 €  deposit, recorded by bruno
+== anna: purchase orders flour
+Orders for flour, from mill, by the offer spring.
+The buyer takes changes.
+carla  7.50 €
+  farina 3kg
+bruno  10.00 €  (waits to be accepted)
+  farina 4kg
+To ask the producer for: farina 3kg
+Total: 7.50 €
+Left out, because no accepted pledge covers it: bruno
+== bruno: group show
+Group FGMYU6s5rbnmubAWifKCBxvfwIiBYuUpXGZKoj8rtvv6
+
+Members
+  carla               25.50 €
+  me                  40.00 € admin holds cash 60.00 €
+  anna                44.00 € admin holds cash 97.50 €
+
+Common fund
+  7.50 €
+
+Purchases
+  wine, opened by anna: collecting pledges
+    from mill
+    anna 5.00 € (waiting to be accepted)
+  flour, opened by you: collecting pledges
+    from mill, by the offer spring
+    2 members have ordered.
+    carla 7.50 €
+    me 10.00 € (waiting to be accepted)
+  oil, opened by anna: collecting pledges
+    from mill
+    carla 7.00 €
+    anna 11.00 €
+
+Offers
+  spring, of mill
+
+Said to the group
+  carla: Good flour
+
+Rules
+  a purchase needs more than 1/2 of the admins who are active or have already voted on it
+  an admin is silent after 14 days without signing
+  a decision that passes only because someone is silent waits 3 days from the first signature after the silence
+
+== bruno: money history
+Your account: 40.00 €
+
+day             amount       after  what happened
+2026-12-28     -5.00 €     40.00 €  pledge to flour changed by you
+2026-12-28     -5.00 €     45.00 €  pledge to flour
+2026-12-28    +50.00 €     50.00 €  deposit, recorded by anna
+== bruno: purchase orders flour
+Orders for flour, from mill, by the offer spring.
+The buyer takes changes.
+carla  7.50 €
+  farina 3kg
+me  10.00 €  (waits to be accepted)
+  farina 4kg
+To ask the producer for: farina 3kg
+Total: 7.50 €
+Left out, because no accepted pledge covers it: me
+== carla: group show
+Group FGMYU6s5rbnmubAWifKCBxvfwIiBYuUpXGZKoj8rtvv6
+
+Members
+  me                  25.50 €
+  bruno               40.00 € admin holds cash 60.00 €
+  anna                44.00 € admin holds cash 97.50 €
+
+Common fund
+  7.50 €
+
+Purchases
+  wine, opened by anna: collecting pledges
+    from mill
+    anna 5.00 € (waiting to be accepted)
+  flour, opened by bruno: collecting pledges
+    from mill, by the offer spring
+    2 members have ordered.
+    me 7.50 €
+    bruno 10.00 € (waiting to be accepted)
+  oil, opened by anna: collecting pledges
+    from mill
+    me 7.00 €
+    anna 11.00 €
+
+Offers
+  spring, of mill
+
+Said to the group
+  me: Good flour
+
+Rules
+  a purchase needs more than 1/2 of the admins who are active or have already voted on it
+  an admin is silent after 14 days without signing
+  a decision that passes only because someone is silent waits 3 days from the first signature after the silence
+
+== carla: money history
+Your account: 25.50 €
+
+day             amount       after  what happened
+2026-12-28     -7.50 €     25.50 €  pledge to flour
+2026-12-28     -7.00 €     33.00 €  pledge to oil
+2026-12-28    +40.00 €     40.00 €  deposit, recorded by anna
+== carla: purchase orders flour
+Orders for flour, from mill, by the offer spring.
+The buyer takes changes.
+me  7.50 €
+  farina 3kg
+bruno  10.00 €  (waits to be accepted)
+  farina 4kg
+To ask the producer for: farina 3kg
+Total: 7.50 €
+Left out, because no accepted pledge covers it: bruno

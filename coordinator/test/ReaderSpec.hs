@@ -177,7 +177,7 @@ spec = describe "what is said to the reader never names them" $ do
             `shouldBe` []
 
     it "the purchases that are over" $
-        naming (purchaseHistory reader name (const "today") past) `shouldBe` []
+        naming (purchaseHistory reader name (const "today") (\_ _ -> []) past) `shouldBe` []
 
     it "speaks to the reader of what they signed, and not then about them" $ do
         let mine = filter ("You, " `T.isPrefixOf`) (map T.strip (concatMap T.lines (report reader name changes False (seenAs (head groups)))))

@@ -1,0 +1,17 @@
+Usage: reactivegas contact set KIND VALUE
+
+Write a way to reach you, for the members of the group
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  What it is: phone, email, Telegram, or anything else
+  argument: KIND
+
+  The number, the address or the name there
+  argument: VALUE
+
+Examples:
+  reactivegas contact set Telegram @anna
+  reactivegas contact set phone "+39 000 0000000"

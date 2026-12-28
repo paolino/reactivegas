@@ -108,7 +108,7 @@ async (page, people, T) => {
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
   await waitingFor(bruno, T.called.title, T.why.nameless);
-  const his = [T.called.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language, T.help.explained, T.help.title];
+  const his = [T.called.title, T.reach.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language, T.help.explained, T.help.title];
   await lists(bruno, ...his);
   // who goes by keyboard, or listens, goes on from the title of what opened,
   // and back in the list from the line it was

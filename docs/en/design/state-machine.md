@@ -50,7 +50,10 @@ a flag `lean:Collection.permitted` that closure permission was granted, and two 
 lists: `lean:Collection.accepted` (money already moved to the collection) and
 `lean:Collection.pending` (offers not yet accepted). A pledge `lean:Pledge` is a bare
 pair of a user and an amount; it carries no product (see "Whom a group buys
-from, and what"). Balances are plain integers. The money a collection holds is the sum
+from, and what"). What the referente pledges in their own collection is accepted as
+they sign it, since nobody else would accept it; everybody else's waits for them
+(`lean:placePledge`, `lean:placePledge_own`,
+`lean:placePledge_other`). Balances are plain integers. The money a collection holds is the sum
 of both lists (`lean:escrowOf`), and across all collections `lean:escrowSum`.
 
 **Balance facts.**
@@ -65,7 +68,8 @@ of both lists (`lean:escrowOf`), and across all collections `lean:escrowSum`.
 - **Stall.** `lean:stalled` holds when the common fund is negative. While stalled,
   `lean:step` refuses `lean:AppEvent.withdraw`, `lean:AppEvent.pledge`, `lean:AppEvent.acceptPledge` and
   `lean:AppEvent.closePurchase`, for as long as the fund is below zero. A donation
-  (`lean:AppEvent.donate`) raises it, and so can a membership change that moves a
+  (`lean:AppEvent.donate`), which any member makes from their own account, raises it, and
+  so can a membership change that moves a
   positive account or a negative cash box into it. No membership action is held
   back: a leave, a removal and a
   revocation succeed with a negative fund. `lean:AppEvent.failPurchase`,
@@ -127,7 +131,7 @@ signer arrives from the fold) and four vote constructors, `lean:AppEvent.openQue
 | `lean:Event.deposit` | `lean:AppEvent.deposit` | credit a member and the signer's cash box |
 | `lean:Event.withdraw` | `lean:AppEvent.withdraw` | debit a member and the signer's cash box |
 | `lean:Event.transferCassa` | `lean:AppEvent.transferCassa` | move cash between two responsabili |
-| `lean:Event.donate` | `lean:AppEvent.donate` | cash arrived for the common fund |
+| `lean:Event.donate` | `lean:AppEvent.donate` | a member gives from their account to the common fund |
 | `lean:Event.backdonate` | `lean:AppEvent.backdonate` | share the common fund equally among members |
 | `lean:Event.pledge` | `lean:AppEvent.pledge` | escrow a member's money in a collection |
 | `lean:Event.acceptPledge` | `lean:AppEvent.acceptPledge` | move a pledge from pending to accepted |
@@ -181,11 +185,11 @@ the role, silent or not.
 | `lean:AppEvent.deposit` | a responsabile; the user is a member other than the signer; amount above zero (`lean:Reactivegas.step_deposit_inv`) |
 | `lean:AppEvent.withdraw` | a responsabile; the user is a member other than the signer; amount above zero; the user's balance covers it; not stalled (`lean:Reactivegas.step_withdraw_inv`) |
 | `lean:AppEvent.transferCassa` | a responsabile; cash comes from a different admin, silent or not; amount above zero (`lean:Reactivegas.step_transferCassa_inv`) |
-| `lean:AppEvent.donate` | a responsabile; amount above zero (`lean:Reactivegas.step_donate_inv`) |
+| `lean:AppEvent.donate` | a member, from their own account; amount above zero; balance covers it (`lean:Reactivegas.step_donate_inv`) |
 | `lean:AppEvent.backdonate` | a responsabile; share above zero; the common fund covers share times member count; the veto callback agrees (`lean:Reactivegas.step_backdonate_inv`); at the root also an unspent positive authorization for exactly that share |
 | `lean:AppEvent.pledge` | **the pledging member** (the signer is the user); the user is a member without a pledge in this collection; amount above zero; balance covers it; not stalled (`lean:step_pledge_inv`, `lean:pledge_signed_by_owner`) |
 | `lean:AppEvent.acceptPledge` | a responsabile who is the collection's referente; the pledge is pending; not stalled (`lean:step_accept_inv`) |
-| `lean:AppEvent.refusePledge` | a responsabile who is the referente; the pledge is pending (`lean:step_refuse_inv`) |
+| `lean:AppEvent.refusePledge` | a responsabile who is the referente; the pledge is pending, or it is the referente's own (`lean:step_refuse_inv`) |
 | `lean:AppEvent.correctPledge` | see below (`lean:step_correct_cases`) |
 | `lean:AppEvent.closePurchase` | a responsabile who is the referente; permission granted; no pending pledge; not stalled (`lean:step_close_inv`) |
 | `lean:AppEvent.failPurchase` | a responsabile who is the referente; no pending pledge (`lean:step_fail_inv`) |
@@ -472,8 +476,10 @@ order (`lean:Reactivegas.Buying.BuyingEvent.order`).
 | offers | what a producer sells: goods with price, tax, measure and box, and the terms | any member adds one; nothing changes it afterwards |
 | requests | what a member needs, from whom, and who joined with how much | any member asks, joins, leaves; who asked takes it back |
 | purchases | the producer, the offer and the request an open purchase is about, and each member's order | the buyer stops and reopens the orders; each member writes their own |
-| statements | what a member said of the group, a producer, an offer or a request | any member; nothing else depends on them |
+| statements | what a member said of the group, a producer, an offer, a request or a purchase | any member; nothing else depends on them |
 | names | what each member says they are called, and what the group is called | each member says their own, an admin says the group's; nothing else depends on them |
+| contacts | how each member can be reached outside the group | each member writes their own; nothing else depends on them |
+| openings | which purchases were opened, and how many times each name was used | opening a purchase |
 
 **What is proved.**
 
@@ -533,6 +539,20 @@ order (`lean:Reactivegas.Buying.BuyingEvent.order`).
   but the name (`lean:Reactivegas.Supply.calling_only_calls`). It proves nothing about who
   somebody is: whoever shows names shows two alike with the first letters of their
   identifiers.
+- A purchase can be talked about from its opening on
+  (`lean:Reactivegas.Supply.opened_is_talked_about`), also when it is paid or cancelled
+  (`lean:Reactivegas.Supply.talked_about_when_over`), and not before
+  (`lean:Reactivegas.Supply.not_talked_about_before`). A name can be used again once its
+  purchase is over, so what is said is of one opening of that name, and stays with it
+  when the name is used again
+  (`lean:Reactivegas.Supply.talked_about_when_others_open`).
+- Every member can write how they are reached, or nothing
+  (`lean:Reactivegas.Supply.can_be_reached`, `lean:Reactivegas.Supply.contacts_taken_away`).
+  What they wrote last counts, and nobody else writes it for them
+  (`lean:Reactivegas.Supply.reached_as_they_say`); it changes nothing else
+  (`lean:Reactivegas.Supply.reaching_only_reaches`). Unlike the name, it goes when they
+  leave (`lean:Reactivegas.Supply.gone_are_not_reached`), though the history keeps it as
+  it keeps everything. Nothing says it is theirs: that is nowhere checked.
 - Nobody writes another member's order (`lean:Reactivegas.Buying.order_is_ones_own`).
 - A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), stays as it was while that purchase is open
   (`lean:Reactivegas.Supply.held_request_untouched`), also when others are opened
@@ -553,12 +573,17 @@ that costs nothing has no pledge. It is refused when the account does not cover 
 difference, when the common fund is below zero and the order adds money, when the buyer
 takes no orders, when the lines do not fit the offer, and when nothing would change.
 Nobody pledges a sum by hand there and no amount is corrected, with one exception: the
-buyer gives an accepted pledge back. Giving it back, like refusing one that waits, takes
+buyer gives an accepted pledge back. The buyer's own order waits for nobody: it is
+accepted as they sign it (`lean:Reactivegas.Buying.own_order_accepted`). Giving it back, like refusing one that waits, takes
 the order away with it. A purchase without an offer takes no orders, and its pledges are
 as they were.
 
 Groups that opened a purchase by an offer before this rule did not write that orders are
-pledges there; the program reads those openings, and the model does not have them.
+pledges there; the program reads those openings, and the model does not have them. The
+same holds for two rules that came later. A purchase opened before the buyer's own pledge
+was accepted at once goes on asking for it until it ends; and a donation signed before
+members gave from their own accounts was cash that an admin had received for the fund,
+and stays that.
 
 **What stays outside.** Boxes, minimums and transport are written in the offer and
 shown; no rule stops a purchase that misses them. What arrived, and prices that

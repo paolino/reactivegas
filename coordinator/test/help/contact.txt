@@ -1,0 +1,18 @@
+Usage: reactivegas contact COMMAND
+
+How members can be reached outside the group
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Available commands:
+  list     Show how each member says they can be reached         
+  set      Write a way to reach you, for the members of the group
+  remove   Take away a way to reach you                          
+
+Examples:
+  reactivegas contact list
+  reactivegas contact set Telegram @anna
+  reactivegas contact set phone "+39 000 0000000"
+  reactivegas contact remove Telegram

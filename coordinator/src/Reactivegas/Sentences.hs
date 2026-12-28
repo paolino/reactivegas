@@ -169,6 +169,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("notYourProposal", "Only the member who proposed this can withdraw it.")
         , ("nothingSaid", "Write something first.")
         , ("nothingToTalkAbout", "What this is about is not in the group. Look again.")
+        , ("contactEmpty", "Say what kind of contact it is, and write it.")
         , ("noGoods", "An offer needs at least one thing to buy.")
         , ("badGood", "Something in this offer has no code, or a price or a quantity that cannot be.")
         , ("codeTwice", "The same code is there twice.")
