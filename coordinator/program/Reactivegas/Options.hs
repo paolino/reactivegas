@@ -20,6 +20,7 @@ module Reactivegas.Options (
     ProducerCommand (..),
     RequestCommand (..),
     OfferCommand (..),
+    ContactCommand (..),
     Quantities,
     Rules (..),
     Majority (..),
@@ -59,6 +60,15 @@ data Command
     | InRequest RequestCommand
     | InOffer OfferCommand
     | Saying About Text
+    | -- | About the purchase opened last with this name
+      SayingOf Text Text
+    | InContact ContactCommand
+    deriving stock (Show)
+
+data ContactCommand
+    = Contacts
+    | SetContact Text Text
+    | RemoveContact Text
     deriving stock (Show)
 
 data ProducerCommand
@@ -220,6 +230,8 @@ optionsParser =
                 , command "request" "Ask for a purchase, and join what others ask" $
                     InRequest <$> requestParser
                 , command "say" "Tell the group what you think" sayParser
+                , command "contact" "How members can be reached outside the group" $
+                    InContact <$> contactParser
                 , command "name" "Say what you are called, or name somebody for yourself" $
                     Name
                         <$> text "MEMBER" "me or group, said to everybody; else a member's identifier or its first letters, named for you alone"
@@ -627,14 +639,28 @@ requestParser =
 
 sayParser :: Parser Command
 sayParser =
-    flip Saying
+    flip ($)
         <$> long' "TEXT" "What you say"
         <*> choice
-            [ AboutProducer <$> named "producer" "NAME" "About this producer"
-            , AboutOffer <$> named "offer" "NAME" "About this offer"
-            , AboutRequest <$> named "request" "NAME" "About this request"
-            , pure AboutGroup
+            [ Saying . AboutProducer <$> named "producer" "NAME" "About this producer"
+            , Saying . AboutOffer <$> named "offer" "NAME" "About this offer"
+            , Saying . AboutRequest <$> named "request" "NAME" "About this request"
+            , SayingOf <$> named "purchase" "NAME" "About this purchase, open or over; it changes no order"
+            , pure (Saying AboutGroup)
             ]
+
+contactParser :: Parser ContactCommand
+contactParser =
+    commands
+        [ command "list" "Show how each member says they can be reached" $
+            pure Contacts
+        , command "set" "Write a way to reach you, for the members of the group" $
+            SetContact
+                <$> oneLine "KIND" "What it is: phone, email, Telegram, or anything else"
+                <*> text "VALUE" "The number, the address or the name there"
+        , command "remove" "Take away a way to reach you" $
+            RemoveContact <$> text "KIND" "What it is, as contact list says it"
+        ]
 
 -- | The name of something new: one line, and not too long to be taken.
 oneLine :: String -> String -> Parser Text

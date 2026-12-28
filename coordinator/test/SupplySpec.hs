@@ -257,6 +257,35 @@ spec = describe "what the group buys, and from whom" $ do
             signs everyone "bruno" (CallGroup "Gas") (run []) `shouldBe` Left (SupplyRefused Supply.NamerNotAdmin)
             fmap (groupName . supply) (signs everyone "anna" (CallGroup "Gas") (run [])) `shouldBe` Right (Just "Gas")
 
+    describe "how people are reached" $ do
+        let phone = Contact "phone" "1"
+            mail = Contact "email" "a@example.org"
+            asked = [signs everyone "bruno" (ReachMe [phone]), signs everyone "dora" (ReachMe [phone, mail])]
+        it "is what each said last, and only of themselves" $ do
+            contactsOf "dora" (supply (run asked)) `shouldBe` [phone, mail]
+            memberContacts (supply (run (asked <> [signs everyone "dora" (ReachMe [mail])]))) `shouldBe` [("bruno", [phone]), ("dora", [mail])]
+        it "can be taken away, and goes with who leaves" $ do
+            memberContacts (supply (run (asked <> [signs everyone "dora" (ReachMe [])]))) `shouldBe` [("bruno", [phone])]
+            memberContacts (without "bruno" (supply (run asked))) `shouldBe` [("dora", [phone, mail])]
+        it "says what it is, and something" $
+            for_ [Contact "" "1", Contact "phone" ""] $ \c ->
+                signs everyone "bruno" (ReachMe [mail, c]) (run []) `shouldBe` Left (SupplyRefused Supply.ContactEmpty)
+
+    describe "what is said of a purchase" $ do
+        let once = opened "anna" "bread" "mill" Nothing Nothing False noSupply
+            over' = settle (const False) (Just "bread") once
+            again = opened "anna" "bread" "mill" Nothing Nothing False over'
+            says n = Supply.step everyone "bruno" (Say (AboutPurchase "bread" n) "Hello")
+        it "is said while it is open and when it is over" $
+            for_ [once, over', again] $ \s ->
+                (map statementAbout . statements <$> says 1 s) `shouldBe` Right [AboutPurchase "bread" 1]
+        it "stays with that one when the name is used again" $ do
+            says 2 over' `shouldBe` Left Supply.NothingToTalkAbout
+            (map statementAbout . statements <$> says 2 again) `shouldBe` Right [AboutPurchase "bread" 2]
+        it "is of a purchase that was opened" $
+            for_ [(0, once), (1, noSupply), (3, again)] $ \(n, s) ->
+                says n s `shouldBe` Left Supply.NothingToTalkAbout
+
     describe "the wire form" $ do
         it "takes a list of six hundred goods, and none too large for a server once locked" $ do
             let written size = encodeBuyingEvent (OfSupply (AddOffer "o" "mill" Nothing Nothing (T.replicate 2000 "\1") noTerms (listOf600 size)))
@@ -304,7 +333,8 @@ genEvent =
                 , ProposeChange <$> word
                 , VoteProducer <$> word <*> elements [Assent, Dissent]
                 , WithdrawProposal <$> word
-                , Say <$> oneof [pure AboutGroup, AboutProducer <$> word, AboutOffer <$> word, AboutRequest <$> word] <*> word
+                , Say <$> oneof [pure AboutGroup, AboutProducer <$> word, AboutOffer <$> word, AboutRequest <$> word, AboutPurchase <$> word <*> amount] <*> word
+                , ReachMe <$> (choose (0, 20) >>= \n -> vectorOf n (Contact <$> word <*> word))
                 , AddOffer <$> word <*> word <*> perhaps (pure "2026-01-02") <*> perhaps (pure "2026-02-03") <*> word <*> terms <*> listOf good
                 , AskFor <$> word <*> word <*> perhaps word <*> word <*> wish
                 , JoinRequest <$> word <*> wish
