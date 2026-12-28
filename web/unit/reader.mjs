@@ -45,7 +45,7 @@ const proposals = [
   .concat(["notMember", "notAdmin", "alreadyAdmin"].flatMap((why, n) =>
     either.map((who, m) => proposal(11 + 2 * n + m, change("grant", who), just(because(why, who))))));
 
-const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "notDone"].flatMap((why) =>
+const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "withdrawn", "notDone"].flatMap((why) =>
   [false, true].flatMap((pointless) =>
     either.map((who) => ({ change: change("remove", who), proposer: who, pointless, why, who: just(who) }))));
 
