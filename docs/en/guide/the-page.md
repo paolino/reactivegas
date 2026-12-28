@@ -98,7 +98,8 @@ A row marked *admins* has buttons that only admins see.
 | vote on a producer | **Producers** | **Yes** or **No** |
 | write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
 | ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
-| start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Open**; or **Open the purchase** in a request |
+| start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Next**: choose the last day to order, then when the goods arrive, and **Open**; or **Open the purchase** in a request |
+| move the last day to order, or say when the goods arrive, as the buyer | **Purchases** | in the purchase, **The last day to order** or **The day the goods arrive**, then **Tell the group** |
 | order, where there is an offer | **Purchases** | in the purchase, **Your order**, how much you want of each thing, then **Order and pledge** |
 | take part in a purchase | **Purchases** | where there is no offer, in the purchase, **Your pledge**, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |

@@ -7,7 +7,7 @@ async (page, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { fromProducer, card, again, idle, person, create, ask, join, close } = people(browser, url, T, problems);
+  const { fromProducer, openIt, card, again, idle, person, create, ask, join, close } = people(browser, url, T, problems);
   const button = (w, title, name) => card(w, title).getByRole("button", { name, exact: true });
   const press = async (w, title, name, nth = 0) => {
     await button(w, title, name).nth(nth).click();
@@ -44,7 +44,7 @@ async (page, loader, sweeping, people, T) => {
   const send = async (w, payload) => {
     const { events, seen } = await signed(w, [payload]);
     check(seen.ok, "refused: " + seen.detail);
-    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "2" }, body: JSON.stringify(events[0]) });
+    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "3" }, body: JSON.stringify(events[0]) });
     check(answer.ok, "not recorded: " + (await answer.text()));
   };
   // The button is there exactly when the rules would take what it sends
@@ -84,7 +84,8 @@ async (page, loader, sweeping, people, T) => {
   const open = async (w, name) => {
     await w.p.locator("input[name=purchase]").fill(name);
     await fromProducer(w);
-    await press(w, T.purchase.openTitle, T.purchase.open);
+    await openIt(w);
+    await idle(w);
   };
   const pledge = async (w, name, amount) => {
     await again(w);

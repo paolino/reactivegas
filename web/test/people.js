@@ -26,8 +26,14 @@
   };
   const press = async (w, title, name, nth = 0, asIs = false) => {
     // a purchase is from a producer, chosen here unless the journey did
-    if (!asIs && title === T.purchase.openTitle && name === T.purchase.open) await fromProducer(w);
-    await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
+    if (!asIs && title === T.purchase.openTitle && name === T.purchase.open) {
+      await fromProducer(w);
+      await openIt(w);
+    } else {
+      await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
+      // from a request, the same two questions come after its button
+      if (name === T.supply.openForIt) await sayDays(w, "request/" + title);
+    }
     await idle(w);
     await unnamed(w);
   };
@@ -35,6 +41,21 @@
   const fromProducer = async (w) => {
     const choice = w.p.locator("select[name=purchase-producer]");
     if ((await choice.inputValue()) === "") await choice.selectOption({ index: 1 });
+  };
+  // A purchase is opened with three questions, one after the other: what it is
+  // of, until when one orders, and when the goods arrive
+  const asks = (w, thing) => w.p.locator(`[data-thing=${JSON.stringify(thing)}]`);
+  const sayDays = async (w, from, { last = T.days.within(7), arrival = T.days.notKnown, sign = true } = {}) => {
+    const until = asks(w, from + "/until"), arrives = asks(w, from + "/until/arrives");
+    await until.getByRole("button", { name: last, exact: true }).click();
+    await until.getByRole("button", { name: T.start.next, exact: true }).click();
+    await arrives.getByRole("button", { name: arrival, exact: true }).click();
+    if (sign) await arrives.getByRole("button", { name: T.purchase.open, exact: true }).click();
+  };
+  const openIt = async (w, days) => {
+    // the questions after it stand inside it
+    await asks(w, "open").getByRole("button", { name: T.start.next, exact: true }).first().click();
+    await sayDays(w, "open", days);
   };
   // Open the group anew, as anybody can, to see what others did: read again
   // where it is, the page would show what was open
@@ -226,5 +247,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
+  return { fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
 }

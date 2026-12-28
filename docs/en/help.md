@@ -266,6 +266,18 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/purchase-take-orders.txt"
 ```
 
+## reactivegas purchase until
+
+```text
+--8<-- "coordinator/test/help/purchase-until.txt"
+```
+
+## reactivegas purchase arrives
+
+```text
+--8<-- "coordinator/test/help/purchase-arrives.txt"
+```
+
 ## reactivegas producer
 
 ```text

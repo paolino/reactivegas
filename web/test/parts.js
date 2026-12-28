@@ -6,7 +6,7 @@
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, door, follow, ask, answer, close, byHand, propose, somebody, line, back } =
+  const { openIt, card, again, idle, press, said, person, door, follow, ask, answer, close, byHand, propose, somebody, line, back } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("parts: " + what);
@@ -181,6 +181,7 @@ async (page, people, T) => {
   await line(anna, T.purchase.openTitle);
   await anna.p.locator("input[name=purchase]").fill("oil");
   await anna.p.locator("select[name=purchase-producer]").selectOption({ index: 1 });
+  await openIt(anna, { sign: false });
   let letGo;
   const held = new Promise((done) => (letGo = done));
   const hold = async (route) => {
@@ -188,7 +189,7 @@ async (page, people, T) => {
     await route.continue();
   };
   await anna.p.route("**/groups/**", hold);
-  await card(anna, T.purchase.openTitle).getByRole("button", { name: T.purchase.open, exact: true }).click();
+  await anna.p.locator("main").getByRole("button", { name: T.purchase.open, exact: true }).locator("visible=true").click();
   await bar(anna).getByRole("button", { name: money, exact: true }).click();
   letGo();
   await said(anna, T.done.opened);

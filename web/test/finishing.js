@@ -6,7 +6,7 @@ async (page, past, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { fromProducer, card, again, idle, person, create, ask, join, close, somebody } = people(browser, url, T, problems);
+  const { fromProducer, openIt, card, again, idle, person, create, ask, join, close, somebody } = people(browser, url, T, problems);
   const press = async (w, where, name) => {
     await where.getByRole("button", { name, exact: true }).first().click();
     await idle(w);
@@ -51,7 +51,7 @@ async (page, past, loader, sweeping, people, T) => {
   await past(gone, "group", "make-admin", dora.id);
 
   await past(gone, "money", "deposit", bea.id, "5");
-  await past(gone, "purchase", "open", "jam", "--from", "Cascina");
+  await past(gone, "purchase", "open", "jam", "--from", "Cascina", "--until", "2099-12-31");
   // counted from the last thing the admin signed: others ask to join between
   const silentFrom = Date.now() + 70000;
 
@@ -188,7 +188,8 @@ async (page, past, loader, sweeping, people, T) => {
   const open = async (name) => {
     await gina.p.locator("input[name=purchase]").fill(name);
     await fromProducer(gina);
-    await press(gina, card(gina, T.purchase.openTitle), T.purchase.open);
+    await openIt(gina);
+    await idle(gina);
     await again(hugo);
   };
   const pledge = async (name, amount) => {

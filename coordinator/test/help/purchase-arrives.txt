@@ -1,0 +1,19 @@
+Usage: reactivegas purchase arrives PURCHASE [DAY | --not-known]
+
+Say what day the goods arrive (who opened it)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+  The day the goods arrive, as 2027-01-31
+  argument: DAY
+
+  It is not known
+  switch: --not-known
+
+Examples:
+  reactivegas purchase arrives flour 2027-02-12

@@ -1659,6 +1659,23 @@
       ]
     },
     {
+      "theorem": "Reactivegas.Buying.arriving_only_says",
+      "class": "KILLED",
+      "killedBy": [
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "arrival-said-by-anybody",
+        "buying-orders-move-money"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.buy_of",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-buy-finds-another"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Buying.fold_money",
       "class": "KILLED",
       "killedBy": [
@@ -1711,7 +1728,9 @@
         "buying-opens-unasked",
         "buying-opens-without-producer",
         "buying-orders-move-money",
-        "buying-pledge-by-hand"
+        "buying-pledge-by-hand",
+        "last-day-already-gone",
+        "last-day-not-kept"
       ]
     },
     {
@@ -1721,6 +1740,14 @@
         "buying-hook-forgets-money",
         "supply-gone-takes-offers",
         "supply-sweep-drops-offers",
+        "supply-sweep-drops-purchases"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.members_do_not_move_it",
+      "class": "KILLED",
+      "killedBy": [
+        "supply-settle-keeps-ended",
         "supply-sweep-drops-purchases"
       ]
     },
@@ -1743,6 +1770,8 @@
         "escrowOf-accepted-only",
         "escrowSum-drops-head",
         "isMember-negated",
+        "last-day-itself-counts",
+        "last-day-order-after",
         "placePledge-accepts-everybody",
         "placePledge-changes-buyer",
         "placePledge-drops-others",
@@ -1758,7 +1787,32 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`) and 12 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`) and 12 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Buying.no_change_after_the_last_day",
+      "class": "KILLED",
+      "killedBy": [
+        "last-day-buyer-excepted",
+        "last-day-change-after",
+        "last-day-itself-counts"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.no_order_after_the_last_day",
+      "class": "KILLED",
+      "killedBy": [
+        "last-day-itself-counts",
+        "last-day-order-after"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.no_pledge_after_the_last_day",
+      "class": "KILLED",
+      "killedBy": [
+        "last-day-itself-counts",
+        "last-day-pledge-after"
+      ]
     },
     {
       "theorem": "Reactivegas.Buying.no_purchase_without_producer",
@@ -1768,10 +1822,20 @@
       ]
     },
     {
+      "theorem": "Reactivegas.Buying.no_refusing_ones_own_after_the_last_day",
+      "class": "KILLED",
+      "killedBy": [
+        "last-day-buyer-refuses-own",
+        "last-day-itself-counts"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Buying.opened_from_the_list",
       "class": "KILLED",
       "killedBy": [
         "buying-opens-unasked",
+        "last-day-already-gone",
+        "last-day-opened-without",
         "supply-opened-forgets-offer",
         "supply-opens-from-anybody"
       ]
@@ -1795,6 +1859,8 @@
         "escrowOf-accepted-only",
         "escrowSum-drops-head",
         "isMember-negated",
+        "last-day-itself-counts",
+        "last-day-order-after",
         "placePledge-accepts-everybody",
         "placePledge-changes-buyer",
         "placePledge-drops-others",
@@ -1810,7 +1876,7 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws` (killed by `sumPledges-drops-head`) and 6 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws` (killed by `sumPledges-drops-head`) and 6 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.order_is_its_pledge",
@@ -1824,6 +1890,9 @@
         "appFoldCore-deny-bypasses-closure",
         "appFoldCore-grant-spends-negative",
         "appFoldCore-open-bound-unbound",
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "arrival-said-by-anybody",
         "assocErase-erases-others",
         "assocErase-keeps",
         "assocInsert-appends",
@@ -1917,6 +1986,19 @@
         "hasAdmin-all",
         "isAdmin-absent-true",
         "isMember-negated",
+        "last-day-already-gone",
+        "last-day-brought-sooner",
+        "last-day-buyer-excepted",
+        "last-day-buyer-refuses-own",
+        "last-day-change-after",
+        "last-day-itself-counts",
+        "last-day-moved-by-anybody",
+        "last-day-moved-to-the-past",
+        "last-day-not-kept",
+        "last-day-opened-without",
+        "last-day-order-after",
+        "last-day-pledge-after",
+        "last-day-stops-refusing",
         "lookupQuestion-misses",
         "memberKeys-empty",
         "ofOption-ok-refuses",
@@ -2051,7 +2133,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.order_is_ones_own",
@@ -2078,6 +2160,8 @@
         "comuneId-renamed",
         "demand-always",
         "isMember-negated",
+        "last-day-itself-counts",
+        "last-day-order-after",
         "placePledge-accepts-everybody",
         "placePledge-changes-buyer",
         "placePledge-drops-others",
@@ -2092,7 +2176,7 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`), `Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`), `Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.order_keeps_solvent",
@@ -2111,6 +2195,8 @@
         "comuneId-renamed",
         "demand-always",
         "isMember-negated",
+        "last-day-itself-counts",
+        "last-day-order-after",
         "placePledge-accepts-everybody",
         "placePledge-changes-buyer",
         "placePledge-drops-others",
@@ -2125,7 +2211,15 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `bal_bump` (killed by `bal-absent-negative`) and 5 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `bal_bump` (killed by `bal-absent-negative`) and 5 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Buying.order_spec",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-order-moves-no-money",
+        "demand-always"
+      ]
     },
     {
       "theorem": "Reactivegas.Buying.ordered_withOrder",
@@ -2169,6 +2263,9 @@
         "appFoldCore-deny-bypasses-closure",
         "appFoldCore-grant-spends-negative",
         "appFoldCore-open-bound-unbound",
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "arrival-said-by-anybody",
         "assocErase-erases-others",
         "assocErase-keeps",
         "assocInsert-appends",
@@ -2263,6 +2360,19 @@
         "hasAdmin-all",
         "isAdmin-absent-true",
         "isMember-negated",
+        "last-day-already-gone",
+        "last-day-brought-sooner",
+        "last-day-buyer-excepted",
+        "last-day-buyer-refuses-own",
+        "last-day-change-after",
+        "last-day-itself-counts",
+        "last-day-moved-by-anybody",
+        "last-day-moved-to-the-past",
+        "last-day-not-kept",
+        "last-day-opened-without",
+        "last-day-order-after",
+        "last-day-pledge-after",
+        "last-day-stops-refusing",
         "lookupQuestion-misses",
         "memberKeys-empty",
         "ofOption-ok-refuses",
@@ -2397,7 +2507,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 27 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 27 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.reached_moneySound",
@@ -2418,6 +2528,9 @@
         "appFoldCore-deny-bypasses-closure",
         "appFoldCore-grant-spends-negative",
         "appFoldCore-open-bound-unbound",
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "arrival-said-by-anybody",
         "assocErase-erases-others",
         "assocErase-keeps",
         "assocInsert-appends",
@@ -2511,6 +2624,19 @@
         "hasAdmin-all",
         "isAdmin-absent-true",
         "isMember-negated",
+        "last-day-already-gone",
+        "last-day-brought-sooner",
+        "last-day-buyer-excepted",
+        "last-day-buyer-refuses-own",
+        "last-day-change-after",
+        "last-day-itself-counts",
+        "last-day-moved-by-anybody",
+        "last-day-moved-to-the-past",
+        "last-day-not-kept",
+        "last-day-opened-without",
+        "last-day-order-after",
+        "last-day-pledge-after",
+        "last-day-stops-refusing",
         "lookupQuestion-misses",
         "memberKeys-empty",
         "ofOption-ok-refuses",
@@ -2645,7 +2771,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.repledged_id",
@@ -2674,10 +2800,60 @@
       "reason": "masked: its proof uses `placePledge_referente` (killed by `placePledge-changes-buyer`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
+      "theorem": "Reactivegas.Buying.same_by",
+      "class": "HELPER",
+      "reason": "statement closure holds no production definition"
+    },
+    {
       "theorem": "Reactivegas.Buying.short_account_cannot_order",
       "class": "KILLED",
       "killedBy": [
         "buying-order-short-account"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.supply_keeps",
+      "class": "KILLED",
+      "killedBy": [
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "supply-take-off-drops-purchases"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.the_buyer_goes_on",
+      "class": "KILLED",
+      "killedBy": [
+        "last-day-stops-refusing"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.the_last_day_can_move",
+      "class": "KILLED",
+      "killedBy": [
+        "last-day-brought-sooner",
+        "last-day-not-kept"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.the_last_day_is_never_sooner",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-install-forgets-the-ended",
+        "last-day-opened-without",
+        "supply-every-buy-changed",
+        "supply-opened-forgets-offer",
+        "supply-settle-keeps-ended"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.the_last_day_moves_later",
+      "class": "KILLED",
+      "killedBy": [
+        "last-day-brought-sooner",
+        "last-day-moved-by-anybody",
+        "last-day-moved-to-the-past",
+        "last-day-not-kept"
       ]
     },
     {
@@ -15035,6 +15211,21 @@
       "reason": "inexpressible: its computed statement closure holds only type declarations (`KelGroups.Key`, `Pledge`) and no production definition with a computational body"
     },
     {
+      "theorem": "Reactivegas.Buying.no_sooner@Reactivegas.LastDay",
+      "class": "HELPER",
+      "reason": "statement closure holds no production definition"
+    },
+    {
+      "theorem": "Reactivegas.Buying.ordering_keeps_days@Reactivegas.LastDay",
+      "class": "OPEN",
+      "attempted": [
+        "buying-order-drops-others",
+        "supply-every-buy-changed"
+      ],
+      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "A step of the proof: writing an order into one purchase changes no last day. It says that whichever purchases `onBuy` changes, so choosing others leaves it true. What an event does to the last day is stated by `the_last_day_moves_later` and `the_last_day_is_never_sooner`, whose mutants are killed."
+    },
+    {
       "theorem": "Reactivegas.bal_of_not_mem_keys@Reactivegas.Mirrors",
       "class": "KILLED",
       "killedBy": [
@@ -15088,13 +15279,6 @@
       "killedBy": [
         "buying-buy-finds-another",
         "buying-isBound-without-an-offer"
-      ]
-    },
-    {
-      "theorem": "Reactivegas.Buying.buy_of@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "buying-buy-finds-another"
       ]
     },
     {
@@ -15224,6 +15408,19 @@
       "reason": "inexpressible: a fact about `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`) and no production definition with a computational body"
     },
     {
+      "theorem": "Reactivegas.Buying.matched_closing@Reactivegas.OrderLaws",
+      "class": "OPEN",
+      "attempted": [
+        "buying-rows-forget-the-waiting",
+        "sumPledges-drops-head",
+        "supply-cost-rounds-down",
+        "supply-every-buy-changed",
+        "supply-last-offer-found"
+      ],
+      "reason": "unconstrained: under none of its 5 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "A step of the induction: a last day is no part of an order, so moving one keeps `Matched` whatever the sums and rows it reads compute, as both sides move together. That an order has its pledge is stated where it is signed, by `order_is_its_pledge`, whose order and pledge mutants are killed in the theorems its proof uses."
+    },
+    {
       "theorem": "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
       "class": "KILLED",
       "killedBy": [
@@ -15276,6 +15473,9 @@
         "appFoldCore-deny-bypasses-closure",
         "appFoldCore-grant-spends-negative",
         "appFoldCore-open-bound-unbound",
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "arrival-said-by-anybody",
         "assocErase-erases-others",
         "assocErase-keeps",
         "assocInsert-appends",
@@ -15356,6 +15556,19 @@
         "hasAdmin-all",
         "isAdmin-absent-true",
         "isMember-negated",
+        "last-day-already-gone",
+        "last-day-brought-sooner",
+        "last-day-buyer-excepted",
+        "last-day-buyer-refuses-own",
+        "last-day-change-after",
+        "last-day-itself-counts",
+        "last-day-moved-by-anybody",
+        "last-day-moved-to-the-past",
+        "last-day-not-kept",
+        "last-day-opened-without",
+        "last-day-order-after",
+        "last-day-pledge-after",
+        "last-day-stops-refusing",
         "lookupQuestion-misses",
         "memberKeys-empty",
         "ofOption-ok-refuses",
@@ -15473,16 +15686,8 @@
         "voteApply-skips-minting",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 203 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "reason": "unconstrained: under none of its 219 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Reads the order case of `fold`: when it succeeds, its result is the result of `order`. `order` stands on both sides as an opaque term, so an edit of its body moves both together. What `order` does is stated by `order_spec`, whose mutant is killed."
-    },
-    {
-      "theorem": "Reactivegas.Buying.order_spec@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "buying-order-moves-no-money",
-        "demand-always"
-      ]
     },
     {
       "theorem": "Reactivegas.Buying.pledged_of_perm@Reactivegas.OrderLaws",
@@ -15547,11 +15752,6 @@
       ]
     },
     {
-      "theorem": "Reactivegas.Buying.same_by@Reactivegas.OrderLaws",
-      "class": "HELPER",
-      "reason": "statement closure holds no production definition"
-    },
-    {
       "theorem": "Reactivegas.Buying.same_collection@Reactivegas.OrderLaws",
       "class": "OPEN",
       "attempted": [],
@@ -15609,13 +15809,6 @@
       "theorem": "Reactivegas.Buying.sum_outside@Reactivegas.OrderLaws",
       "class": "HELPER",
       "reason": "statement closure holds no production definition"
-    },
-    {
-      "theorem": "Reactivegas.Buying.supply_keeps@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "supply-take-off-drops-purchases"
-      ]
     },
     {
       "theorem": "Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws",

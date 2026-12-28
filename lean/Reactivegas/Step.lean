@@ -346,7 +346,7 @@ constructors spend a closure-derived authorization; every other economic
 constructor runs `step`. A question bound to money goes to the admins
 together: one addressed to a single person cannot be bound. -/
 def appFoldCore (auth : BackdonateAuth) :
-    KelGroups.IntegratedAppFold State AppEvent StepError :=
+    KelGroups.TimelessAppFold State AppEvent StepError :=
   fun threshold signer view s e =>
     let θ := threshold.count
     match e with
@@ -374,7 +374,7 @@ def appFoldCore (auth : BackdonateAuth) :
 
 /-- The integrated app fold: payload or rejection, never a group. -/
 def appFold (auth : BackdonateAuth) :
-    KelGroups.IntegratedAppFold State AppEvent StepError :=
+    KelGroups.TimelessAppFold State AppEvent StepError :=
   fun threshold signer view s e =>
     match appFoldCore auth threshold signer view s e with
     | .ok s' => .ok (pruneAuth s')
@@ -485,7 +485,7 @@ def integration (name : KelGroups.Sovereign.Ident → KelGroups.Key)
   skew := skew
   decode := decodeEvent
   initial := State.empty
-  appFold := appFold auth
+  appFold := fun _ => appFold auth
   baseHook := baseHook
 
 /-- The sole Reactivegas production step: `none` exactly when the server refuses

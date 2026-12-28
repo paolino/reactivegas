@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 457 | 2780 |
-| EXCLUDED (generated) | 349 | 2117 |
-| HELPER | 2 | 10 |
-| REQUIRED (authored − HELPER) | 106 | 653 |
-| KILLED | 71 | 448 |
-| OPEN | 35 | 205 |
+| DISCOVERED theorem constants | 457 | 2847 |
+| EXCLUDED (generated) | 349 | 2171 |
+| HELPER | 2 | 11 |
+| REQUIRED (authored − HELPER) | 106 | 665 |
+| KILLED | 71 | 458 |
+| OPEN | 35 | 207 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 71 / 106 here, 448 / 653 over the whole ledger.
+KILLED / REQUIRED: 71 / 106 here, 458 / 665 over the whole ledger.
 
 ## Theorems
 
@@ -195,12 +195,12 @@ emits it, so there is no guard to mutate.
 |---|---|---|---|---|---|
 | `guard-vote-responsabile` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notResponsabile` | `isResponsabile signer view` → `true` | GroupContract.Vote.Validate:60 | 11 |
 | `guard-vote-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:70 | 1 |
-| `guard-app-fold-refusal` | `KelGroups.interpret` |  | `.refused err` → `.applied` | GroupContract.Integration:146 | 15 |
-| `interpret-accepted-not-counted` | `KelGroups.interpret` |  | `state, .applied` → `(told integration s.passed gs.appFold), .unreadable` | GroupContract.Integration:145 | 49 |
-| `reading-shows-refused-as-counted` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.or (some state)` | GroupContract.Reading:44 | 1 |
-| `reading-counts-nothing` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.filter (fun _ => false)` | GroupContract.Reading:44 | 2 |
-| `reading-stops-on-refused` | `KelGroups.reading` |  | `program` → `(fun v => if (List.range chain.length).any (fun i => match chain[i]? with | some a => ((interpret integration (interpretChain integration (chain.take i)) a).2 matches .refused _) | none => false) then none else program v)` | GroupContract.Reading:95 | 3 |
-| `guard-production-integrated` | `KelGroups.admitAction` |  | `none` → `some (gs, .changed)` | GroupContract.Integration:185 | 5 |
+| `guard-app-fold-refusal` | `KelGroups.interpret` |  | `.refused err` → `.applied` | GroupContract.Integration:151 | 15 |
+| `interpret-accepted-not-counted` | `KelGroups.interpret` |  | `state, .applied` → `(told integration s.passed gs.appFold), .unreadable` | GroupContract.Integration:150 | 49 |
+| `reading-shows-refused-as-counted` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.or (some state)` | GroupContract.Reading:45 | 1 |
+| `reading-counts-nothing` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.filter (fun _ => false)` | GroupContract.Reading:45 | 2 |
+| `reading-stops-on-refused` | `KelGroups.reading` |  | `program` → `(fun v => if (List.range chain.length).any (fun i => match chain[i]? with | some a => ((interpret integration (interpretChain integration (chain.take i)) a).2 matches .refused _) | none => false) then none else program v)` | GroupContract.Reading:96 | 3 |
+| `guard-production-integrated` | `KelGroups.admitAction` |  | `none` → `some (gs, .changed)` | GroupContract.Integration:190 | 5 |
 | `setInsert-duplicates` | `KelGroups.setInsert` |  | `values` → `value :: values` | GroupContract.Types:15 | 2 |
 | `assocLookup-misses` | `KelGroups.assocLookup` |  | `some value` → `none` | GroupContract.Types:20 | 54 |
 | `assocErase-keeps` | `KelGroups.assocErase` |  | `` → `(candidate, value) :: ` | GroupContract.Types:25 | 28 |
@@ -225,7 +225,7 @@ emits it, so there is no guard to mutate.
 | `legacyThreshold-floor` | `KelGroups.Vote.legacyThreshold` |  | `(responsabili + 1)` → `responsabili` | GroupContract.Vote.Types:43 | 27 |
 | `guard-renounce-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:77 | 1 |
 | `emptyVoteState-has-question` | `KelGroups.Vote.emptyVoteState` |  | `` → `("q", { kind := .collective, proposer := "p", assents := ["a"], dissents := ["a"] })` | GroupContract.Vote.State:58 | 24 |
-| `groupView-empty` | `KelGroups.groupView` |  | `keyedView integration.name (groupOf integration gs.chain).view` → `{ members := [], adminKeys := [], presentKeys := [] }` | GroupContract.Integration:102 | 34 |
+| `groupView-empty` | `KelGroups.groupView` |  | `keyedView integration.name (groupOf integration gs.chain).view` → `{ members := [], adminKeys := [], presentKeys := [] }` | GroupContract.Integration:107 | 34 |
 | `guard-cast-designee` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notDesignee` | `signer == designee` → `true` | GroupContract.Vote.Validate:69 | 3 |
 | `guard-renounce-proposer` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notProposer` | `signer == question.proposer` → `true` | GroupContract.Vote.Validate:76 | 3 |
 | `renounce-keeps-open` | `KelGroups.Vote.effectedState` |  | `assocErase questionId ` → `` | GroupContract.Vote.Fold:105 | 9 |
@@ -246,8 +246,8 @@ emits it, so there is no guard to mutate.
 | `renounce-forgets-closed` | `KelGroups.Vote.effectedState` |  | `gs.closed` → `([] : List ClosureRecord)` | GroupContract.Vote.Fold:106 | 10 |
 | `assocErase-erases-others` | `KelGroups.assocErase` |  | `=` → `!` | GroupContract.Types:25 | 32 |
 | `assocAdjust-deletes` | `KelGroups.assocAdjust` |  | `(candidate, f value) :: ` → `` | GroupContract.Types:34 | 2 |
-| `applyEvent-app-clears-members` | `KelGroups.interpret` |  | `gs.chain ++ [action` → `[` | GroupContract.Integration:138 | 51 |
-| `groupOf-replays-backwards` | `KelGroups.groupOf` |  | `chain` → `chain.reverse` | GroupContract.Integration:97 | 47 |
+| `applyEvent-app-clears-members` | `KelGroups.interpret` |  | `gs.chain ++ [action` → `[` | GroupContract.Integration:143 | 51 |
+| `groupOf-replays-backwards` | `KelGroups.groupOf` |  | `chain` → `chain.reverse` | GroupContract.Integration:102 | 47 |
 | `counted-only-present` | `KelGroups.Vote.counted` |  | `(view.presentKeys.contains key || hasVoted key question)` → `view.presentKeys.contains key` | GroupContract.Vote.State:92 | 4 |
 | `silent-group-decides` | `KelGroups.Vote.verdictOf` |  | `allSilent view` → `false` | GroupContract.Vote.State:116 | 2 |
 

@@ -5,7 +5,7 @@
 async (page, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { fromProducer, card, again, idle, press, said, visitor, person, create, join, close, onlyHere, keep } =
+  const { fromProducer, openIt, card, again, idle, press, said, visitor, person, create, join, close, onlyHere, keep } =
     people(page.context().browser(), url, T, problems);
 
   // Type, put the cursor between the two, let the page change, type on: the
@@ -62,7 +62,7 @@ async (page, people, T) => {
     await press(anna, T.cash.title, T.cash.deposit);
   }
   for (const name of ["flour", "oil", "wine", "salt", "rice"]) {
-    await card(anna, T.purchase.openTitle).locator("input").fill(name);
+    await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill(name);
     await press(anna, T.purchase.openTitle, T.purchase.open);
   }
     await again(bruno);
@@ -104,11 +104,11 @@ async (page, people, T) => {
   if ((await card(bruno, "salt").count()) !== 0) failed.push("the cancelled purchase is still shown");
 
   // anna types the next purchase's name while the one before is on its way
-  const box = card(anna, T.purchase.openTitle).locator("input");
+  const box = card(anna, T.purchase.openTitle).locator("input[name=purchase]");
   const opening = await holding(anna, "**/groups/*");
   await box.fill("jam");
   await fromProducer(anna);
-  await card(anna, T.purchase.openTitle).getByRole("button", { name: T.purchase.open, exact: true }).click();
+  await openIt(anna);
   await box.fill("figs");
   await opening();
   await card(anna, "jam").waitFor();

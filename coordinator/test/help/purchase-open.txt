@@ -1,4 +1,4 @@
-Usage: reactivegas purchase open PURCHASE --from PRODUCER [--by OFFER] [--for REQUEST]
+Usage: reactivegas purchase open PURCHASE --from PRODUCER [--by OFFER] [--for REQUEST] --until DAY [--arrives DAY]
 
 Open a purchase you will take care of (admins)
 
@@ -18,6 +18,12 @@ Available settings:
   The request it answers
   option: --for REQUEST
 
+  The last day to order, as 2027-01-31
+  option: --until DAY
+
+  The day the goods arrive, if it is known
+  option: --arrives DAY
+
 Examples:
-  reactivegas purchase open oil --from mill
-  reactivegas purchase open flour --from mill --by spring --for bread
+  reactivegas purchase open oil --from mill --until 2027-01-31
+  reactivegas purchase open flour --from mill --by spring --for bread --until 2027-01-31 --arrives 2027-02-10

@@ -7,7 +7,7 @@
 async (page, asking, allow, people, T) => {
   const problems = [];
   const open = page.url();
-  const { card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand, onlyHere, keep } =
+  const { fromProducer, card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand, onlyHere, keep } =
     people(page.context().browser(), new URL(open).origin, T, problems);
   const failed = [];
   const must = async (what, check) => {
@@ -131,11 +131,12 @@ async (page, asking, allow, people, T) => {
   await must("an empty account does not say how money gets there", () => shows(bruno, T.account.title, T.account.putMoney));
 
   // a purchase is called by its name everywhere, so it has one
-  await card(anna, T.purchase.openTitle).locator("input").fill("  ");
-  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("  ");
+  await fromProducer(anna);
+  await press(anna, T.purchase.openTitle, T.start.next);
   await must("a purchase with no name is opened", () =>
     anna.p.getByRole("alert").getByText(T.problem.purchaseName).waitFor());
-  const box = card(anna, T.purchase.openTitle).locator("input");
+  const box = card(anna, T.purchase.openTitle).locator("input[name=purchase]");
   const holds = async (name) => {
     const value = await box.inputValue();
     if (value !== name) throw new Error("the box has «" + value + "»");

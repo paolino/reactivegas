@@ -114,6 +114,8 @@ const view = {
       orders: [...either, carla].map((member) => ({ member, lines })), costs: [...either, carla].map((member) => ({ member, cost: 300 })),
       // opened before ordering pledged
       ordersPledge: nothing,
+      // the last day to order is over in the one somebody else opened
+      closes: just(n === 0 ? 1e12 : 1), arrives: just("2027-01-31"),
     })),
     statements: [{ t: "producer", name: just("farm") }, { t: "offer", name: just("offer0") }, { t: "group", name: nothing },
       { t: "purchase", name: just("wine"), time: just(1) }, { t: "purchase", name: just("bread"), time: just(1) }]
@@ -163,6 +165,7 @@ const later = [
   now({ purchases: each((p) => ({ pending: {}, accepted: Object.fromEntries(Object.keys({ ...p.pending, ...p.accepted }).map((m) => [m, 0])) })) }),
   // the same amounts, for other goods
   now({}, { supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, orders: b.orders.map((o) => ({ ...o, lines: [] })) })) } }),
+
   now({ questions: [] }),
   now({ questions: [], decisions: ["wine-1", "bread-1", "oil-1", "share-1"].map((question) => ({ question, result: "yes", reason: "" })) }),
 ];
@@ -302,7 +305,7 @@ for (const code of ["en", "it"]) {
     .flatMap((part) => every(speaking(code)[part], part + "."))
     // of what is bought, only these say who somebody is
     .concat(["requestOf", "offerBy", "whoOrdered", "acceptedAlready", "acceptedYourOwn", "toVote"].map((word) => "supply." + word))
-    .concat(["talk.reachBuyer"])
+    .concat(["talk.reachBuyer", "days.buyerMoves"])
     .filter((word) => !made.has(word) && !unreachable.includes(word));
   assert.deepEqual(unmade, [], code + ": sentences the check never made");
 }

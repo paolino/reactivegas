@@ -87,6 +87,17 @@ resta fuori è nominato.
 Sotto ogni nome c'è che cosa prende, prima e dopo il pagamento, e **Copia chi prende
 cosa** lo copia per il giorno in cui arriva la roba. **Chiudi gli ordini** ferma l'elenco mentre aspetti la risposta.
 
+**I due giorni di un acquisto.** Chi apre un acquisto dice qual è l'ultimo giorno per
+ordinare, e quando arriva la merce, o che non si sa ancora. Tutti leggono i due giorni
+nell'acquisto. Dopo l'ultimo giorno nessuno può più fare, cambiare o togliere un ordine,
+nemmeno il referente; dove non c'è un'offerta vale lo stesso per gli impegni. Quello che
+c'è già va avanti: il referente accetta, rifiuta, toglie e paga. Chi ha aperto l'acquisto
+può spostare più avanti l'ultimo giorno in **L'ultimo giorno per ordinare**, anche quando
+è passato: allora si ordina di nuovo. Non si sposta mai prima, perché gli altri contano su
+quello che è stato detto. **Il giorno in cui arriva la merce** si può dire, cambiare o
+ritirare quando si vuole. Un acquisto aperto prima che ci fossero questi giorni non ne ha,
+finché il suo referente non li aggiunge negli stessi due posti.
+
 Il referente vede, accanto ad **Accetta** e **Rifiuta**, che cosa c'è in ogni ordine.
 Rifiutarlo restituisce i suoi soldi. Anche un ordine già accettato si può togliere: premi
 la sua riga, poi **Togli l'ordine**, che restituisce i soldi anche lui. In tutti e due i
@@ -136,8 +147,8 @@ ordinato o impegnato, trova in **Acquisti** che qualcuno ha scritto; lo vede qua
 pagina, perché al suo telefono non arriva niente. Per quello che si dice prima a voce, lo
 stesso posto dice come trovare chi ha aperto l'acquisto, se lo ha scritto.
 
-I membri possono impegnare denaro finché l'acquisto non è pagato o annullato. Il
-referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
+I membri possono impegnare denaro fino all'ultimo giorno, o finché l'acquisto non è
+pagato o annullato. Il referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
 attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai
 responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
 indietro, anche quelli in attesa. L'impegno di chi ha lasciato il gruppo va invece

@@ -44,6 +44,7 @@ module Reactivegas.Supply (
     offerNamed,
     requestNamed,
     buyOf,
+    onBuy,
     timesOpened,
     contactsOf,
     isListed,
@@ -175,6 +176,12 @@ data Buy = Buy
     {- ^ Ordering pledges what the order comes to. Only purchases by an offer
     opened by earlier programs are not so: there the two were signed apart
     -}
+    , buyCloses :: Maybe Integer
+    {- ^ The instant from which nobody orders any more. Purchases opened by
+    earlier programs have none until their buyer says one
+    -}
+    , buyArrives :: Maybe Text
+    -- ^ The day the goods arrive, when it is known
     }
     deriving stock (Eq, Ord, Show)
 
@@ -243,6 +250,8 @@ data Event
       PlaceOrder PurchaseId [Line]
     | StopOrders PurchaseId
     | TakeOrders PurchaseId
+    | -- | The buyer says what day the goods arrive, or that it is not known
+      ArriveOn PurchaseId (Maybe Text)
     | -- | What the signer wants to be called
       CallMe Name
     | -- | What the group is called, said by an admin
@@ -283,6 +292,8 @@ data Refusal
     | OrdersStopped
     | OrdersOpen
     | SignerNotBuyer
+    | -- | The goods arrive on that day already
+      SameArrival
     | -- | Only an admin says what the group is called
       NamerNotAdmin
     | -- | A contact that does not say what it is, or says nothing
@@ -499,6 +510,10 @@ step view signer event s = do
             b <- own c
             demand OrdersOpen (not (buyTaking b))
             pure (onBuy c (\q -> q{buyTaking = True}) s)
+        ArriveOn c day -> do
+            b <- own c
+            demand SameArrival (day /= buyArrives b)
+            pure (onBuy c (\q -> q{buyArrives = day}) s)
         CallMe n -> do
             named n
             pure s{memberNames = filter ((/= signer) . fst) (memberNames s) <> [(signer, n)]}
@@ -563,10 +578,11 @@ unordered :: Text -> PurchaseId -> Supply -> Supply
 unordered who c = onBuy c (\q -> q{buyOrders = filter ((/= who) . fst) (buyOrders q)})
 
 -- | Record what a purchase just opened is of (Lean @opened@).
-opened :: Text -> PurchaseId -> Name -> Maybe Name -> Maybe Name -> Bool -> Supply -> Supply
-opened buyer c producer offer request bound s =
+opened ::
+    Text -> PurchaseId -> Name -> Maybe Name -> Maybe Name -> Bool -> Maybe Integer -> Maybe Text -> Supply -> Supply
+opened buyer c producer offer request bound closes arrives s =
     taken
-        { buys = buys s <> [Buy c buyer producer offer request [] True bound]
+        { buys = buys s <> [Buy c buyer producer offer request [] True bound closes arrives]
         , openings = c : openings s
         }
   where

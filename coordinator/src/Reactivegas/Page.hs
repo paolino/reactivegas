@@ -728,16 +728,17 @@ it answers and has not ordered yet, with what it comes to: the page starts
 their order from it. Who has ordered there once, or pledged, has nothing to
 start from: a quantity taken back is not put in the field again.
 -}
-wished :: Text -> Supply -> Money -> [Step] -> Value
-wished reader supply kept steps =
+wished :: Integer -> Text -> Supply -> Money -> [Step] -> Value
+wished time reader supply kept steps =
     object
         [ Key.fromText c
             .= object
                 [ "lines" .= [object ["code" .= Supply.lineCode l, "quantity" .= Supply.lineQuantity l] | l <- ls]
                 , "cost" .= orderCost offer ls
                 ]
-        | Supply.Buy{Supply.buyPurchase = c, Supply.buyOffer, Supply.buyRequest, Supply.buyOrders, Supply.buyTaking} <- Supply.buys supply
+        | Supply.Buy{Supply.buyPurchase = c, Supply.buyOffer, Supply.buyRequest, Supply.buyOrders, Supply.buyTaking, Supply.buyCloses} <- Supply.buys supply
         , buyTaking
+        , maybe True (> time) buyCloses
         , reader `notElem` map fst buyOrders
         , reader `notElem` pledged c
         , not (orderedOnce c)
@@ -777,7 +778,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "money" .= encodeMoney m
                , "supply" .= encodeSupply supply
                , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll (producerName p) poll | p <- producers supply, Just poll <- [producerPoll p]]
-               , "wished" .= wished reader supply m steps
+               , "wished" .= wished time reader supply m steps
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]

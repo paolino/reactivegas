@@ -1,6 +1,7 @@
 -- | A purchase: its pledges, its vote, paying it, and opening one.
 module Reactivegas.Page.Purchases
   ( askVote
+  , asksDays
   , hasScreen
   , newPurchase
   , pay
@@ -29,6 +30,8 @@ import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, questionsOn, seenBy, settled, uneven)
+import Reactivegas.Days (lastDayShort, toCome)
+import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, field, folded, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
@@ -46,9 +49,10 @@ import Reactivegas.Words (Words)
 -- | The line of an open purchase: why it waits for the reader, or how it stands
 -- | with them.
 purchaseLine :: Card -> Purchase -> Entry
-purchaseLine c p = line (purchaseThing p.purchase "") p.purchase said ""
+purchaseLine c p = line (purchaseThing p.purchase "") p.purchase said till
   where
   { me, words: w, view: v } = c
+  till = maybe "" (\t -> if toCome t then w.days.untilShort (lastDayShort w.code t) else w.days.closed) (buy >>= _.closes)
   mine = has me p
   buy = buyOf v p.purchase
   said = case reasons v c.st.talk.read me p of
@@ -72,13 +76,22 @@ hasScreen v me p = case _ of
   "order" -> me /= "" && (isJust offer || pledging /= NotYours || has me p /= 0.0 || isJust (Object.lookup me p.accepted))
   "all" -> isJust offer || not (Object.isEmpty p.accepted && Object.isEmpty p.pending)
   "stop" -> May.close v me p == Offered || May.cancel v me p /= NotYours
+  "until" -> asked
+  "arrives" -> asked
   "talk" -> true
   _ -> false
   where
   buy = buyOf v p.purchase
+  asked = me /= "" && May.owner v me p && isJust buy
   offer = buy >>= _.offer >>= offerOf v
-  -- where an order pledges, there is no pledging beside it
-  pledging = if maybe false pledgedByOrder buy then NotYours else May.pledge v me p
+  -- where an order pledges, there is no pledging beside it; and without a list
+  -- to order from, the last day is that of the pledges
+  pledging = if maybe false pledgedByOrder buy || pledgesOver v p then NotYours else May.pledge v me p
+
+-- | Whether the last day of a purchase is over: then nobody pledges, and nobody
+-- | changes what they have there themselves.
+pledgesOver :: View -> Purchase -> Boolean
+pledgesOver v p = maybe false dayPast (buyOf v p.purchase)
 
 -- | One open purchase: where it stands, what waits for the reader in it, and
 -- | the lines that open the rest, each alone on the screen: one's order, all of
@@ -90,7 +103,7 @@ purchaseCard c p =
     isOwner = May.owner v me p
     -- where an order pledges, there is no pledging beside it
     together = maybe false pledgedByOrder buy
-    pledging = if together then NotYours else May.pledge v me p
+    pledging = if together || pledgesOver v p then NotYours else May.pledge v me p
     accepting = May.accept v me p
     paying = May.pay v me p
     closingIt = May.close v me p
@@ -109,6 +122,7 @@ purchaseCard c p =
     part which = only st (at' which)
     -- what the reader has in it, accepted or not yet
     mine = has me p
+    over = isJust (buy >>= closedWhy c)
     everybody = Array.length (Array.nub (map _.member (maybe [] _.orders buy) <> Object.keys p.pending <> Object.keys (Object.filter (_ /= 0.0) p.accepted)))
     corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
   in
@@ -116,6 +130,7 @@ purchaseCard c p =
       [ only st (at' "") $
       [ slot (map (\why -> HH.p [ cls "why" ] [ HH.text (why w) ]) (reasons v st.talk.read me p))
       , slot (maybe [] (about c) buy)
+      , slot (maybe [] (daysOf c) buy)
       , slot $
           [ note
               ( w.purchase.openedBy (them c p.referente) (w.amount total) <> " "
@@ -123,6 +138,7 @@ purchaseCard c p =
                     if p.permitted || outcome == Just "yes" then w.purchase.votedYes
                     else if not (Array.null questions) then w.purchase.voting
                     else if outcome == Just "no" then w.purchase.votedNo
+                    else if over then ""
                     else w.purchase.collecting
               )
           ]
@@ -148,7 +164,7 @@ purchaseCard c p =
                 <> beforeAccepting c p u a
                 <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursAccepted w'.done.pledgeAccepted u a w') (regarding "acceptPledge" u)) w.purchase.accept ]
                 <>
-                  if isOwner then [ button st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
+                  if isOwner && not (u == me && pledgesOver v p) then [ button st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
                   else []
           )
           (pairs p.pending)
@@ -168,10 +184,11 @@ purchaseCard c p =
             <> instead w [ accepting, paying ]
       , lines st
           ( ( if not (hasScreen v me p "order") then []
-              else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if maybe false (not <<< _.taking) buy && isJust offer then w.supply.ordersClosed else "") (if mine == 0.0 then "" else w.amount mine) ]
+              else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if isJust offer && over then w.days.closed else "") (if mine == 0.0 then "" else w.amount mine) ]
             )
               <> (if not (hasScreen v me p "all") then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody) (w.amount (total + sum (Object.values p.pending))) ])
               <> [ talkLine c (at' "talk") p.purchase time ]
+              <> (if hasScreen v me p "until" then maybe [] (daysLines c) buy else [])
               <> (if hasScreen v me p "stop" then [ line (at' "stop") w.why.stop "" "" ] else [])
           )
       ]
@@ -181,7 +198,8 @@ purchaseCard c p =
       , slot (Array.fromFoldable (orders c p <$> buy <*> offer))
       , HK.div_ $ map
           ( \(Tuple u a) -> Tuple u
-              if isOwner && together then
+              if isOwner && u == me && pledgesOver v p then HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
+              else if isOwner && together then
                 if a == 0.0 then HH.text "" else folded (name u <> ": " <> w.amount a) [ takeOut c p u a ]
               else if isOwner then
                 folded (name u <> ": " <> w.amount a)
@@ -211,7 +229,11 @@ purchaseCard c p =
             byAmount = shownAmountButton st (Still.open who p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge (\x w' -> w'.done.pledged (w'.amount x)) \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a })
           in
             if isJust offer then [ folded w.supply.otherAmount [ byAmount ] ] else [ byAmount ]
-      , slot $ if together then [] else maybe []
+      , slot $ if isNothing offer && pledgesOver v p then
+          maybe [] (\own -> [ HH.p_ [ HH.text (w.purchase.waiting (name me) (w.amount own)) ] ]) (Object.lookup me p.pending)
+            <> map note (Array.fromFoldable (buy >>= closedWhy c))
+        else []
+      , slot $ if together || pledgesOver v p then [] else maybe []
           ( \own -> [ shownAmountButton st (Still.mine who p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine (\x w' -> w'.done.yoursChanged (w'.amount x)) (corrected me) ]
           )
           (Object.lookup me p.pending)
@@ -225,6 +247,8 @@ purchaseCard c p =
       , slot (instead w [ pledging ])
       ]
       , part "talk" (talk c { name: p.purchase, time, buyer: p.referente })
+      , part "until" (if hasScreen v me p "until" then maybe [] (moveLast c) buy else [])
+      , part "arrives" (if hasScreen v me p "arrives" then maybe [] (moveArrival c) buy else [])
       , part "stop" $
           [ HH.p_ [ HH.strong_ [ HH.text w.why.stop ] ] ]
             <> offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
@@ -288,7 +312,8 @@ voting c shown buyer question yes no =
       | otherwise -> [ w.vote.buyerCanCancel (name who) ]
     Nothing -> []
 
--- | Open a purchase from a producer on the list, by an offer if there is one.
+-- | Open a purchase from a producer on the list, by an offer if there is one:
+-- | what it is of, then until when one orders, then when the goods arrive.
 newPurchase :: forall m. Card -> Html m
 newPurchase c = card w.purchase.openTitle
   if Array.null (onTheList c.view) then
@@ -296,22 +321,39 @@ newPurchase c = card w.purchase.openTitle
     , row [ button st (GoTo Producers) w.supply.goPropose ]
     ]
   else
-    [ field st "purchase" w.purchase.name
-    , pick st "purchase-producer" w.supply.fromWhom w.supply.choose (map (\p -> { value: p.producer, label: p.producer }) (onTheList c.view))
-    , slot (offersOf c "purchase-offer" producer)
-    , row [ strongKeyed [ "purchase" ] st opening w.purchase.open ]
+    [ only st [ "open" ]
+        [ field st "purchase" w.purchase.name
+        , pick st "purchase-producer" w.supply.fromWhom w.supply.choose (map (\p -> { value: p.producer, label: p.producer }) (onTheList c.view))
+        , slot (offersOf c "purchase-offer" producer)
+        , row [ strongKeyed [ "purchase" ] st next w.start.next ]
+        ]
+    , only st [ "open", "until" ] (askLast c { stem, orders, next: [ "open", "until", "arrives" ] })
+    , only st [ "open", "until", "arrives" ] (askArrival c { stem, orders, open: w.purchase.open } opening)
     ]
   where
   { st } = c
+  stem = "purchase-"
+  orders = isJust offer
   w = c.words
   itsName = String.trim (typed st "purchase")
   producer = typed st "purchase-producer"
   offer = offerOf c.view (typed st "purchase-offer") >>= \o -> if o.producer == producer then Just o.offer else Nothing
-  opening
+  next
     | itsName == "" = Unwritten _.problem.purchaseName
     | producer == "" = Unwritten _.supply.problem.producer
-    | otherwise = ThenOpen (purchaseThing itsName "") $ SignWritten [ "purchase", "purchase-producer", "purchase-offer" ] _.done.opened
-        (money (opens { purchase: itsName, producer, offer, request: Nothing }))
+    | otherwise = Open [ "open", "until" ]
+  opening x = ThenOpen (purchaseThing itsName "") $ SignWritten ([ "purchase", "purchase-producer", "purchase-offer" ] <> x.keys) _.done.opened
+    (money (opens { purchase: itsName, producer, offer, request: Nothing, closes: x.closes, arrives: x.arrives }))
+
+-- | Whether the questions after the first can be on the screen: what was
+-- | written is gone once the page is read again.
+asksDays :: (String -> String) -> Array String -> Boolean
+asksDays written = case _ of
+  [ "until" ] -> begun
+  [ "until", "arrives" ] -> begun && arriving written "purchase-"
+  _ -> false
+  where
+  begun = String.trim (written "purchase") /= "" && written "purchase-producer" /= ""
 
 askVote :: forall o m. MonadAff m => Still -> String -> Target -> Handler o m
 askVote still stem target = fresh \l -> do

@@ -189,6 +189,10 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("noOrder", "You have no order here.")
         , ("ordersStopped", "The buyer takes no more changes to the orders. Ask them.")
         , ("ordersOpen", "Orders are open already.")
+        , ("ordersClosed", "The last day to order has passed. Whoever opened the purchase can move it later.")
+        , ("dayPassed", "That day has passed already. Choose one that is still to come.")
+        , ("dayNotLater", "The last day can only move later. Choose a later one.")
+        , ("sameArrival", "The goods arrive on that day already.")
         ]
     -- Sent by the group server itself
     server =

@@ -19,9 +19,9 @@ open Reactivegas.Supply (Buy Line Offer orderCost)
 by what happens to the members. -/
 inductive Reached (auth : BackdonateAuth) : Buying → Prop
   | empty : Reached auth Buying.empty
-  | event {w w' : Buying} {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key}
+  | event {time : Nat} {w w' : Buying} {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key}
       {view : GroupView} {event : BuyingEvent} :
-      Reached auth w → fold auth threshold signer view w event = .ok w' → Reached auth w'
+      Reached auth w → fold auth time threshold signer view w event = .ok w' → Reached auth w'
   | change {w : Buying} (change : KelGroups.BaseChange) (pre post : GroupView)
       (threshold : KelGroups.Sovereign.ThresholdRule) :
       Reached auth w → Reached auth (hook change pre post threshold w)
@@ -31,7 +31,7 @@ inductive Reached (auth : BackdonateAuth) : Buying → Prop
 /-- Whose rows a collection holds. -/
 abbrev rowsOf (col : Collection) : List Key := (col.accepted ++ col.pending).map (·.user)
 
-private theorem same_by {α β : Type} (f : α → β) {l : List α} (h : (l.map f).Nodup)
+theorem same_by {α β : Type} (f : α → β) {l : List α} (h : (l.map f).Nodup)
     {a b : α} (ha : a ∈ l) (hb : b ∈ l) (e : f a = f b) : a = b := by
   induction l with
   | nil => cases ha
@@ -605,7 +605,7 @@ theorem matched_empty : Matched Buying.empty :=
   ⟨.nil, (fun _ h => by cases h), .nil, (fun _ h => by cases h), (fun _ h => by cases h),
     fun _ h => by cases h⟩
 
-private theorem buy_of {s : Supply.State} {c : CollId} {b : Buy} (h : s.buy? c = some b) :
+theorem buy_of {s : Supply.State} {c : CollId} {b : Buy} (h : s.buy? c = some b) :
     b ∈ s.buys ∧ b.purchase = c :=
   ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
 
@@ -698,19 +698,30 @@ private theorem matched_settled {w : Buying} (m : Matched w) {money : State}
     · simp [orderCost]
     · exact money' x hx xb key
 
-private theorem supply_keeps {view : GroupView} {s s' : Supply.State} {signer : Key}
+theorem supply_keeps {view : GroupView} {s s' : Supply.State} {signer : Key}
     {event : Supply.Event} (h : Supply.step view s signer event = some s') :
     s'.buys.map (·.purchase) = s.buys.map (·.purchase)
-      ∧ ∀ b' ∈ s'.buys, ∃ b ∈ s.buys, b' = { b with taking := b'.taking } := by
+      ∧ ∀ b' ∈ s'.buys, ∃ b ∈ s.buys, b' = { b with taking := b'.taking, arrives := b'.arrives } := by
   have same : s'.buys = s.buys → s'.buys.map (·.purchase) = s.buys.map (·.purchase)
-      ∧ ∀ b' ∈ s'.buys, ∃ b ∈ s.buys, b' = { b with taking := b'.taking } :=
+      ∧ ∀ b' ∈ s'.buys, ∃ b ∈ s.buys, b' = { b with taking := b'.taking, arrives := b'.arrives } :=
     fun e => ⟨by rw [e], fun b hb => ⟨b, e ▸ hb, rfl⟩⟩
   have flipped : ∀ (c : CollId) (t : Bool),
       (s.onBuy c fun b => { b with taking := t }).buys.map (·.purchase)
           = s.buys.map (·.purchase)
         ∧ ∀ b' ∈ (s.onBuy c fun b => { b with taking := t }).buys,
-            ∃ b ∈ s.buys, b' = { b with taking := b'.taking } := by
+            ∃ b ∈ s.buys, b' = { b with taking := b'.taking, arrives := b'.arrives } := by
     intro c t
+    simp only [Supply.State.onBuy, List.map_map, List.mem_map]
+    refine ⟨List.map_congr_left fun b _ => ?_, ?_⟩
+    · simp only [Function.comp]; split <;> rfl
+    · rintro _ ⟨b, hb, rfl⟩
+      exact ⟨b, hb, by split <;> rfl⟩
+  have came : ∀ (c : CollId) (d : Option String),
+      (s.onBuy c fun b => { b with arrives := d }).buys.map (·.purchase)
+          = s.buys.map (·.purchase)
+        ∧ ∀ b' ∈ (s.onBuy c fun b => { b with arrives := d }).buys,
+            ∃ b ∈ s.buys, b' = { b with taking := b'.taking, arrives := b'.arrives } := by
+    intro c d
     simp only [Supply.State.onBuy, List.map_map, List.mem_map]
     refine ⟨List.map_congr_left fun b _ => ?_, ?_⟩
     · simp only [Function.comp]; split <;> rfl
@@ -728,17 +739,21 @@ private theorem supply_keeps {view : GroupView} {s s' : Supply.State} {signer : 
       simp only at h
       (repeat' split at h) <;> cases h
       exact flipped c true
+    | arriveOn c day =>
+      simp only at h
+      (repeat' split at h) <;> cases h
+      exact came c day
     | _ =>
       simp only at h
       (repeat' split at h) <;> cases h <;> exact same rfl
 
 /-- What one accepted order was, read back. -/
-private theorem order_spec {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
-    {lines : List Line} (h : order view w u c lines = some w') :
+theorem order_spec {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
+    {lines : List Line} (h : order time view w u c lines = some w') :
     ∃ b offer col rest, w.supply.buy? c = some b
       ∧ b.offer.bind w.supply.offer? = some offer
       ∧ pullCollection c w.money.collections = some (col, rest)
-      ∧ mayOrder view w u b lines (pledgedBy u col) (orderCost offer lines) = true
+      ∧ mayOrder time view w u b lines (pledgedBy u col) (orderCost offer lines) = true
       ∧ w' = { money := { w.money with
                   conti := bump w.money.conti u (pledgedBy u col - orderCost offer lines)
                   collections := repledged col u (orderCost offer lines) :: rest }
@@ -752,18 +767,18 @@ private theorem order_spec {view : GroupView} {w w' : Buying} {u : Key} {c : Col
   · assumption
   · cases hd
 
-private theorem order_of_fold {auth : BackdonateAuth}
+private theorem order_of_fold {auth : BackdonateAuth} {time : Nat}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w w' : Buying} {c : CollId} {lines : List Line}
-    (h : fold auth threshold signer view w (.order c lines) = .ok w') :
-    order view w signer c lines = some w' := by
+    (h : fold auth time threshold signer view w (.order c lines) = .ok w') :
+    order time view w signer c lines = some w' := by
   simp only [fold] at h
   split at h
   · next x hx => cases h; exact hx
   · cases h
 
-private theorem matched_order {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
-    {lines : List Line} (m : Matched w) (h : order view w u c lines = some w') :
+private theorem matched_order {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
+    {lines : List Line} (m : Matched w) (h : order time view w u c lines = some w') :
     Matched w' := by
   obtain ⟨b₀, offer, col, rest, hb₀, ho, hc, _, rfl⟩ := order_spec h
   obtain ⟨mem₀, at₀⟩ := buy_of hb₀
@@ -836,10 +851,11 @@ private theorem matched_order {view : GroupView} {w w' : Buying} {u : Key} {c : 
 private theorem matched_opened {auth : BackdonateAuth}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w : Buying} {money : State} {c : CollId} {producer : Supply.Name}
-    {offer request : Option Supply.Name} (m : Matched w)
+    {offer request : Option Supply.Name} {closes : Option Nat} {arrives : Option String}
+    (m : Matched w)
     (can : Supply.canOpen w.supply producer offer request = true)
     (h : appFold auth threshold signer view w.money (.openPurchase c) = .ok money) :
-    Matched ⟨money, Supply.opened w.supply signer c producer offer request⟩ := by
+    Matched ⟨money, Supply.opened w.supply signer c producer offer request closes arrives⟩ := by
   have shape : money.collections = ⟨c, signer, false, [], []⟩ :: w.money.collections
       ∧ ∀ col ∈ w.money.collections, col.id ≠ c := by
     unfold appFold at h
@@ -865,10 +881,10 @@ private theorem matched_opened {auth : BackdonateAuth}
     intro b hb e
     obtain ⟨col, hc, ec, _⟩ := m.held b hb
     exact fresh col hc (ec.trans e)
-  have buys : (Supply.opened w.supply signer c producer offer request).buys
-      = w.supply.buys ++ [(⟨c, signer, producer, offer, request, [], true⟩ : Buy)] := by
+  have buys : (Supply.opened w.supply signer c producer offer request closes arrives).buys
+      = w.supply.buys ++ [(⟨c, signer, producer, offer, request, [], true, closes, arrives⟩ : Buy)] := by
     cases request <;> rfl
-  have offers : ∀ name, (Supply.opened w.supply signer c producer offer request).offer? name
+  have offers : ∀ name, (Supply.opened w.supply signer c producer offer request closes arrives).offer? name
       = w.supply.offer? name := by
     intro name; cases request <;> rfl
   refine ⟨?_, fun col hc => ?_, ?_, fun b hb => ?_, fun b hb => ?_, fun b hb name hn => ?_⟩
@@ -918,9 +934,38 @@ private theorem matched_opened {auth : BackdonateAuth}
       · simp [pledgedBy, sumPledges, Buy.ordered, orderCost]
       · exact absurd e (fresh col hc)
 
-theorem matched_fold {auth : BackdonateAuth} {threshold : KelGroups.Sovereign.ThresholdRule}
+/-- Moving a last day leaves every order with its pledge. -/
+private theorem matched_closing {w : Buying} (m : Matched w) (c : CollId) (closes : Nat) :
+    Matched { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } } := by
+  have came : ∀ b' ∈ (w.supply.onBuy c fun b => { b with closes := some closes }).buys,
+      ∃ b ∈ w.supply.buys, b'.purchase = b.purchase ∧ b'.buyer = b.buyer ∧ b'.offer = b.offer
+        ∧ b'.orders = b.orders := by
+    intro b' hb'
+    simp only [Supply.State.onBuy, List.mem_map] at hb'
+    obtain ⟨b, hb, rfl⟩ := hb'
+    exact ⟨b, hb, by split <;> exact ⟨rfl, rfl, rfl, rfl⟩⟩
+  have same : (w.supply.onBuy c fun b => { b with closes := some closes }).buys.map (·.purchase)
+      = w.supply.buys.map (·.purchase) := by
+    simp only [Supply.State.onBuy, List.map_map]
+    refine List.map_congr_left fun b _ => ?_
+    simp only [Function.comp]
+    split <;> rfl
+  refine ⟨m.numbers, m.rows, same ▸ m.once, fun b' hb' => ?_, fun b' hb' => ?_,
+    fun b' hb' name hn => ?_⟩
+  · obtain ⟨b, hb, _, _, _, e⟩ := came b' hb'
+    rw [e]; exact m.orders b hb
+  · obtain ⟨b, hb, ep, eb, _, _⟩ := came b' hb'
+    rw [ep, eb]; exact m.held b hb
+  · obtain ⟨b, hb, ep, _, eo, e⟩ := came b' hb'
+    rw [eo] at hn
+    obtain ⟨o, ho, paid⟩ := m.paid b hb name hn
+    refine ⟨o, ho, fun y hy ey key => ?_⟩
+    rw [ep] at ey
+    simpa [Buy.ordered, e] using paid y hy ey key
+
+theorem matched_fold {auth : BackdonateAuth} {time : Nat} {threshold : KelGroups.Sovereign.ThresholdRule}
     {signer : Key} {view : GroupView} {w w' : Buying} {event : BuyingEvent}
-    (m : Matched w) (h : fold auth threshold signer view w event = .ok w') : Matched w' := by
+    (m : Matched w) (h : fold auth time threshold signer view w event = .ok w') : Matched w' := by
   cases event with
   | money e =>
     simp only [fold] at h
@@ -931,7 +976,7 @@ theorem matched_fold {auth : BackdonateAuth} {threshold : KelGroups.Sovereign.Th
       · next money hm =>
         cases h
         simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at allowed
-        obtain ⟨noOpen, hand⟩ := allowed
+        obtain ⟨⟨noOpen, hand⟩, _⟩ := allowed
         refine matched_settled m (givenBack e) (carried_money m.numbers hm noOpen ?_ ?_)
         · rintro u c v rfl; exact hand
         · rintro u c v rfl bound
@@ -957,13 +1002,21 @@ theorem matched_fold {auth : BackdonateAuth} {threshold : KelGroups.Sovereign.Th
         exact ⟨o, Supply.offer_found_as_written hs ho, paid⟩
     · cases h
   | order c lines => exact matched_order m (order_of_fold h)
-  | openFrom c producer offer request =>
+  | openFrom c producer offer request closes arrives =>
     simp only [fold] at h
     split at h
     · next can =>
       split at h
-      · next money hm => cases h; exact matched_opened m can hm
+      · next money hm =>
+        cases h
+        simp only [Bool.and_eq_true] at can
+        exact matched_opened m can.1.1 hm
       · cases h
+    · cases h
+  | closeOn c closes =>
+    simp only [fold] at h
+    split at h
+    · cases h; exact matched_closing m c closes
     · cases h
 
 private theorem stripped (r : Key) (cols : List Collection) :
@@ -1033,16 +1086,16 @@ theorem order_is_its_pledge {auth : BackdonateAuth} {w : Buying} (h : Reached au
 
 /-- With less on the account than what the order adds to the pledge, it is
 refused. -/
-theorem short_account_cannot_order {auth : BackdonateAuth}
+theorem short_account_cannot_order {auth : BackdonateAuth} {time : Nat}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w : Buying} {c : CollId} {lines : List Line} {b : Buy} {offer : Offer}
     {col : Collection} {rest : List Collection}
     (hb : w.supply.buy? c = some b) (ho : b.offer.bind w.supply.offer? = some offer)
     (hc : pullCollection c w.money.collections = some (col, rest))
     (short : bal w.money.conti signer < orderCost offer lines - pledgedBy signer col) :
-    fold auth threshold signer view w (.order c lines) = .error StepError.rejected := by
-  have refused : order view w signer c lines = none := by
-    cases h : order view w signer c lines with
+    fold auth time threshold signer view w (.order c lines) = .error StepError.rejected := by
+  have refused : order time view w signer c lines = none := by
+    cases h : order time view w signer c lines with
     | none => rfl
     | some w' =>
       obtain ⟨b', offer', col', rest', hb', ho', hc', may, _⟩ := order_spec h
@@ -1054,10 +1107,10 @@ theorem short_account_cannot_order {auth : BackdonateAuth}
   simp only [fold, refused]
 
 /-- Whoever signs an order changes only their own. -/
-theorem order_is_ones_own {auth : BackdonateAuth}
+theorem order_is_ones_own {auth : BackdonateAuth} {time : Nat}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w w' : Buying} {c : CollId} {lines : List Line}
-    (h : fold auth threshold signer view w (.order c lines) = .ok w') (other : Key)
+    (h : fold auth time threshold signer view w (.order c lines) = .ok w') (other : Key)
     (hne : other ≠ signer) (theirs : List Line) (purchase : CollId) :
     (∃ b ∈ w'.supply.buys, b.purchase = purchase ∧ (other, theirs) ∈ b.orders)
       ↔ ∃ b ∈ w.supply.buys, b.purchase = purchase ∧ (other, theirs) ∈ b.orders := by
@@ -1091,8 +1144,8 @@ theorem order_is_ones_own {auth : BackdonateAuth}
 /-! ## The money's invariants, over the new step -/
 
 /-- An order moves money between an account and a purchase and nowhere else. -/
-theorem order_conserves {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
-    {lines : List Line} (hc : conservation w.money) (h : order view w u c lines = some w') :
+theorem order_conserves {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
+    {lines : List Line} (hc : conservation w.money) (h : order time view w u c lines = some w') :
     conservation w'.money := by
   obtain ⟨_, offer, col, rest, _, _, hp, _, rfl⟩ := order_spec h
   have v0 : (0 : Int) ≤ orderCost offer lines := Int.natCast_nonneg _
@@ -1101,8 +1154,8 @@ theorem order_conserves {view : GroupView} {w w' : Buying} {u : Key} {c : CollId
   rw [bump_sum, escrowSum_cons, escrow_repledged _ _ v0]
   omega
 
-private theorem order_accounts {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
-    {lines : List Line} (h : order view w u c lines = some w') :
+private theorem order_accounts {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
+    {lines : List Line} (h : order time view w u c lines = some w') :
     (∀ k, k ≠ u → bal w'.money.conti k = bal w.money.conti k) ∧ 0 ≤ bal w'.money.conti u
       ∧ ((∀ col ∈ w.money.collections, ∀ p ∈ col.accepted ++ col.pending, 0 ≤ p.amount) →
           ∀ col ∈ w'.money.collections, ∀ p ∈ col.accepted ++ col.pending, 0 ≤ p.amount) := by
@@ -1124,8 +1177,8 @@ private theorem order_accounts {view : GroupView} {w w' : Buying} {u : Key} {c :
     · exact old y (pullCollection_sublist hp y hy) p hr
 
 /-- No member's account goes below zero by an order, and no pledge is below zero. -/
-theorem order_keeps_solvent {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
-    {lines : List Line} (hs : solvent view w.money) (h : order view w u c lines = some w') :
+theorem order_keeps_solvent {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
+    {lines : List Line} (hs : solvent view w.money) (h : order time view w u c lines = some w') :
     solvent view w'.money := by
   obtain ⟨others, own, rows⟩ := order_accounts h
   refine ⟨fun k hk => ?_, rows hs.2⟩
@@ -1133,8 +1186,8 @@ theorem order_keeps_solvent {view : GroupView} {w w' : Buying} {u : Key} {c : Co
   · rw [e]; exact own
   · rw [others k e]; exact hs.1 k hk
 
-theorem moneySound_order {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
-    {lines : List Line} (hs : MoneySound w.money) (h : order view w u c lines = some w') :
+theorem moneySound_order {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
+    {lines : List Line} (hs : MoneySound w.money) (h : order time view w u c lines = some w') :
     MoneySound w'.money := by
   obtain ⟨others, own, rows⟩ := order_accounts h
   refine ⟨order_conserves hs.conserved h, fun k hk => ?_, rows hs.pledges⟩
@@ -1154,7 +1207,8 @@ theorem reached_moneySound {auth : BackdonateAuth} {w : Buying} (h : Reached aut
     | money e => exact moneySound_appFold ih moved
     | supply e => exact moved ▸ ih
     | order c lines => exact moneySound_order ih (order_of_fold ok)
-    | openFrom c producer offer request => exact moneySound_appFold ih moved
+    | openFrom c producer offer request closes arrives => exact moneySound_appFold ih moved
+    | closeOn c closes => exact moved ▸ ih
   | change c pre post threshold _ ih => exact moneySound_baseHook c pre post threshold ih
 
 private theorem unique_of_rows {col : Collection} (h : (rowsOf col).Nodup) :
@@ -1162,9 +1216,9 @@ private theorem unique_of_rows {col : Collection} (h : (rowsOf col).Nodup) :
   fun _ hp _ hq e => same_by _ h hp hq e
 
 /-- An order leaves each member one row. -/
-theorem order_keeps_one_row {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
+theorem order_keeps_one_row {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c : CollId}
     {lines : List Line} (hs : ∀ col ∈ w.money.collections, (rowsOf col).Nodup)
-    (h : order view w u c lines = some w') : allUniquePledges w'.money := by
+    (h : order time view w u c lines = some w') : allUniquePledges w'.money := by
   obtain ⟨_, offer, col, rest, _, _, hp, _, rfl⟩ := order_spec h
   intro y hy
   refine unique_of_rows ?_
@@ -1247,10 +1301,10 @@ private theorem pledges_by_user {l : List Pledge} (n : (l.map (·.user)).Nodup) 
 
 /-- Paying the producer of a purchase by an offer takes from the buyer's cash the
 sum of what the orders cost. -/
-theorem paying_spends_the_orders {auth : BackdonateAuth}
+theorem paying_spends_the_orders {auth : BackdonateAuth} {time : Nat}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w w' : Buying} {c : CollId} {b : Buy} {name : Supply.Name} (h : Reached auth w)
-    (paid : fold auth threshold signer view w (.money (.closePurchase c)) = .ok w')
+    (paid : fold auth time threshold signer view w (.money (.closePurchase c)) = .ok w')
     (hb : w.supply.buy? c = some b) (bound : b.offer = some name) :
     ∃ offer, w.supply.offer? name = some offer ∧ b.buyer = signer
       ∧ bal w'.money.casse signer

@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Days.Words as Days
 import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
@@ -71,6 +72,7 @@ it =
   , choose: "scegli…"
   , past: Past.it
   , supply: Supply.it
+  , days: Days.it
   , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> " €"
   , nobody: "nessuno"
   , you: { them: "te", listed: "tu" }
@@ -1039,6 +1041,10 @@ it =
       , noOrder: "Qui non hai un ordine."
       , ordersStopped: "Il referente non accetta più cambiamenti agli ordini. Parlane con il referente."
       , ordersOpen: "Gli ordini sono già aperti."
+      , ordersClosed: "L'ultimo giorno per ordinare è passato. Chi ha aperto l'acquisto può sceglierne uno più avanti."
+      , dayPassed: "Quel giorno è già passato. Scegline uno più avanti."
+      , dayNotLater: "L'ultimo giorno per ordinare si può solo spostare più avanti."
+      , sameArrival: "L'acquisto dice già così dell'arrivo."
       , notAnOffer: "Non si riesce a leggerla come un'offerta. Incolla tutta la risposta, da { a }. Un listino tiene al massimo 600 prodotti, meno se i nomi sono lunghi."
       , olderProgram: "Questa pagina è più vecchia del server, quindi non è stato firmato niente. Ricaricala, poi rifai quello che stavi facendo."
       }

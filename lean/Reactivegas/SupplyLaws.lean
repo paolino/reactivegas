@@ -571,8 +571,8 @@ theorem others_still_reached {key other : Key} (s : State) (apart : other ≠ ke
 
 /-- A purchase just opened can be talked about, as one more of its name. -/
 theorem opened_is_talked_about (s : State) (buyer : Key) (c : CollId) (producer : Name)
-    (offer request : Option Name) :
-    aboutExists (opened s buyer c producer offer request) (.purchase c (s.openings.count c + 1))
+    (offer request : Option Name) (closes : Option Nat) (arrives : Option String) :
+    aboutExists (opened s buyer c producer offer request closes arrives) (.purchase c (s.openings.count c + 1))
       = true := by
   simp [aboutExists, opened]
 
@@ -596,8 +596,9 @@ theorem talked_about_when_over (stillOpen : CollId → Bool) (paid : Option Coll
     aboutExists (settle stillOpen paid s) (.purchase c time) = aboutExists s (.purchase c time) := rfl
 
 theorem talked_about_when_others_open (s : State) (buyer : Key) (c d : CollId) (producer : Name)
-    (offer request : Option Name) {time : Nat} (there : aboutExists s (.purchase c time) = true) :
-    aboutExists (opened s buyer d producer offer request) (.purchase c time) = true := by
+    (offer request : Option Name) {time : Nat}
+    (closes : Option Nat) (arrives : Option String) (there : aboutExists s (.purchase c time) = true) :
+    aboutExists (opened s buyer d producer offer request closes arrives) (.purchase c time) = true := by
   simp only [aboutExists, Bool.and_eq_true, decide_eq_true_eq, opened, List.count_cons] at there ⊢
   exact ⟨there.1, by omega⟩
 
@@ -605,9 +606,10 @@ theorem talked_about_when_others_open (s : State) (buyer : Key) (c d : CollId) (
 
 /-- Once a purchase is opened for a request, no other can be. -/
 theorem picked_up_once (s : State) (buyer : Key) (c : CollId) (producer : Name)
-    (offer : Option Name) (r : Name) (producer' : Name) (offer' : Option Name) :
-    canOpen (opened s buyer c producer offer (some r)) producer' offer' (some r) = false := by
-  have key : ∀ q, (opened s buyer c producer offer (some r)).request? r = some q →
+    (offer : Option Name) (r : Name) (producer' : Name) (offer' : Option Name)
+    (closes : Option Nat) (arrives : Option String) :
+    canOpen (opened s buyer c producer offer (some r) closes arrives) producer' offer' (some r) = false := by
+  have key : ∀ q, (opened s buyer c producer offer (some r) closes arrives).request? r = some q →
       q.taken = some c := by
     intro q hq
     have hn : q.name = r := by simpa using List.find?_some hq
@@ -617,7 +619,7 @@ theorem picked_up_once (s : State) (buyer : Key) (c : CollId) (producer : Name)
     split at hn <;> rename_i hp
     · simp [hp]
     · exact absurd (by simpa using hn) (by simpa using hp)
-  cases hq : (opened s buyer c producer offer (some r)).request? r with
+  cases hq : (opened s buyer c producer offer (some r) closes arrives).request? r with
   | none => simp [canOpen, hq]
   | some q => simp [canOpen, hq, key q hq]
 
@@ -719,8 +721,8 @@ theorem named_once_step {view : GroupView} {s s' : State} {signer : Key} {event 
       (repeat' split at h) <;> cases h <;> exact inv
 
 /-- And when a purchase opens or ends, and when somebody goes. -/
-theorem named_once_opened {s : State} (inv : RequestsNamedOnce s) (buyer c producer offer request) :
-    RequestsNamedOnce (opened s buyer c producer offer request) := by
+theorem named_once_opened {s : State} (inv : RequestsNamedOnce s) (buyer c producer offer request closes arrives) :
+    RequestsNamedOnce (opened s buyer c producer offer request closes arrives) := by
   cases request with
   | none => exact inv
   | some r =>
@@ -1023,9 +1025,9 @@ theorem used_names_only_grow (s : State) :
     (∀ stillOpen paid, (settle stillOpen paid s).usedRequests = s.usedRequests)
       ∧ (∀ key, (without key s).usedRequests = s.usedRequests)
       ∧ (∀ view, (sweep view s).usedRequests = s.usedRequests)
-      ∧ (∀ buyer c producer offer request,
-          (opened s buyer c producer offer request).usedRequests = s.usedRequests) := by
-  refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ _ _ request => ?_⟩
+      ∧ (∀ buyer c producer offer request closes arrives,
+          (opened s buyer c producer offer request closes arrives).usedRequests = s.usedRequests) := by
+  refine ⟨fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ _ _ request _ _ => ?_⟩
   cases request <;> rfl
 
 /-- And nobody can ask under it again. -/
@@ -1077,10 +1079,12 @@ theorem any_member_joins (view : GroupView) (s : State) (signer : Key) (name wis
 
 /-- A purchase being opened, for another request or for none, leaves a request that is
 held as it was: still held by the purchase that has it. -/
-theorem held_request_survives_opening {auth : BackdonateAuth}
+theorem held_request_survives_opening {auth : BackdonateAuth} {time closes : Nat}
+    {arrives : Option String}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w w' : Buying.Buying} {c : CollId} {producer : Name} {offer request : Option Name}
-    (h : Buying.fold auth threshold signer view w (.openFrom c producer offer request) = .ok w')
+    (h : Buying.fold auth time threshold signer view w
+      (.openFrom c producer offer request closes arrives) = .ok w')
     {name : Name} {r : Request} (there : w.supply.request? name = some r)
     (held : r.taken.isSome = true) : w'.supply.request? name = some r := by
   simp only [Buying.fold] at h
@@ -1102,10 +1106,12 @@ theorem held_request_survives_opening {auth : BackdonateAuth}
 
 /-- An offer is not used up: a purchase opened by it, in answer to a request or not,
 leaves every offer as good for the next purchase as it was. -/
-theorem offer_used_again {auth : BackdonateAuth}
+theorem offer_used_again {auth : BackdonateAuth} {time closes : Nat}
+    {arrives : Option String}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w w' : Buying.Buying} {c : CollId} {producer : Name} {offer request : Option Name}
-    (h : Buying.fold auth threshold signer view w (.openFrom c producer offer request) = .ok w')
+    (h : Buying.fold auth time threshold signer view w
+      (.openFrom c producer offer request closes arrives) = .ok w')
     (producer' : Name) (offer' : Option Name) :
     w'.supply.offers = w.supply.offers
       ∧ canOpen w'.supply producer' offer' none = canOpen w.supply producer' offer' none := by

@@ -97,7 +97,7 @@ async (page, people, T) => {
   const readsLess = async (w, at, says, told) => {
     const less = (route) => {
       const { "reactivegas-reads": here, ...headers } = route.request().headers();
-      check(here === "2", "the page does not say how far it reads");
+      check(here === "3", "the page does not say how far it reads");
       return route.continue({ headers: says === undefined ? headers : { ...headers, "reactivegas-reads": says } });
     };
     await w.p.route(at, less);

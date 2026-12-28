@@ -266,6 +266,18 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/purchase-take-orders.txt"
 ```
 
+## reactivegas purchase until
+
+```text
+--8<-- "coordinator/test/help/purchase-until.txt"
+```
+
+## reactivegas purchase arrives
+
+```text
+--8<-- "coordinator/test/help/purchase-arrives.txt"
+```
+
 ## reactivegas producer
 
 ```text

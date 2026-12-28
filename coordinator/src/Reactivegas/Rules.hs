@@ -34,10 +34,10 @@ buyingRules =
     AppRules
         { appStart = nothingYet
         , appChange = Buying.applyChange
-        , appJudge = \threshold view signer payload b ->
+        , appJudge = \time threshold view signer payload b ->
             case decodeBuyingEvent payload of
                 Left err -> Left (AppRefusal (ownName NotAnEvent) (T.pack err))
-                Right event -> case Buying.applyEvent threshold view signer event b of
+                Right event -> case Buying.applyEvent time threshold view signer event b of
                     Left r -> Left (refusal (named signer event r))
                     Right b' -> Right b'
         }
@@ -50,6 +50,9 @@ buyingRules =
         NoProducerNamed -> "noProducerNamed"
         OrderInstead -> "orderInstead"
         SameOrder -> "sameOrder"
+        OrdersClosed -> "ordersClosed"
+        DayPassed -> "dayPassed"
+        DayNotLater -> "dayNotLater"
 
 -- | The money rules alone, which are compared with the histories of the model.
 moneyRules :: AppRules Money
@@ -57,7 +60,7 @@ moneyRules =
     AppRules
         { appStart = noMoney
         , appChange = applyChange
-        , appJudge = \threshold view signer payload s ->
+        , appJudge = \_ threshold view signer payload s ->
             case decodeEvent payload of
                 Left err -> Left (AppRefusal (ownName NotAnEvent) (T.pack err))
                 Right event -> case applyEvent threshold view signer event s of

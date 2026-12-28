@@ -229,6 +229,11 @@ type Buy =
   -- | Ordering pledges what it comes to: so in every purchase by an offer
   -- | opened since this was the rule
   , ordersPledge :: Maybe Boolean
+  -- | The instant from which nobody orders any more, in seconds; none in a
+  -- | purchase opened before they were said, until its buyer says one
+  , closes :: Maybe Number
+  -- | The day the goods arrive, written 2027-01-31
+  , arrives :: Maybe String
   }
 
 -- | A purchase's name can be used again once it is over: the time says which of

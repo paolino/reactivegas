@@ -578,10 +578,25 @@ accepted as they sign it (`lean:Reactivegas.Buying.own_order_accepted`). Giving 
 the order away with it. A purchase without an offer takes no orders, and its pledges are
 as they were.
 
+**The last day to order.** A purchase has the instant from which nobody orders any more,
+judged against the time its signer wrote in the action. From then on no order is placed,
+changed or taken away, by the buyer neither
+(`lean:Reactivegas.Buying.no_order_after_the_last_day`). Where there is no offer, nobody
+pledges (`lean:Reactivegas.Buying.no_pledge_after_the_last_day`). Nobody changes, takes back
+or refuses what they have there themselves, accepted or not
+(`lean:Reactivegas.Buying.no_change_after_the_last_day`,
+`lean:Reactivegas.Buying.no_refusing_ones_own_after_the_last_day`): the buyer moves the
+day first. What the buyer does with what the others have there goes on
+(`lean:Reactivegas.Buying.the_buyer_goes_on`). Only the buyer moves it, only later
+(`lean:Reactivegas.Buying.the_last_day_moves_later`) and to an instant still to come, also
+once it is over. The day the goods arrive is only said: it changes nothing else
+(`lean:Reactivegas.Buying.arriving_only_says`).
+
 Groups that opened a purchase by an offer before this rule did not write that orders are
 pledges there; the program reads those openings, and the model does not have them. The
-same holds for two rules that came later. A purchase opened before the buyer's own pledge
-was accepted at once goes on asking for it until it ends; and a donation signed before
+same holds for the rules that came later. A purchase opened before the buyer's own pledge
+was accepted at once goes on asking for it until it ends; one opened before there was a
+last day to order has none until its buyer says one; and a donation signed before
 members gave from their own accounts was cash that an admin had received for the fund,
 and stays that.
 

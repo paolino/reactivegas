@@ -46,14 +46,15 @@ import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAcc
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
-import Reactivegas.Page.Purchases (askVote, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
+import Reactivegas.Page.Days (arriving)
+import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
 import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.Help (explained, helpPage)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, typed, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
@@ -833,6 +834,10 @@ render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else
   -- one thing of a part is open, and this is what it was opened from
   inside = paged && st.thing /= []
   outside = case Part.outer st.thing of
+    [ "open" ] -> w.purchase.openTitle
+    [ "over" ] -> w.past.overTitle
+    [ "open", _ ] -> w.days.lastTitle
+    [ _, _, _ ] -> w.days.lastTitle
     [ _, name ] -> name
     _ -> Parts.heading w st.part
   balance = case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of
@@ -1192,9 +1197,13 @@ stands st l thing = thing == [] || case st.part of
   Purchases -> case thing of
     [ "purchase", name ] -> isJust (purchase name)
     [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
-    [ "request", name ] -> Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
+    [ "request", name ] -> request name
+    [ "request", name, "until" ] -> admin && request name && named name
+    [ "request", name, "until", "arrives" ] -> admin && request name && named name && arriving (typed st) ("open " <> name <> " ")
     [ "ask" ] -> me /= ""
     [ "open" ] -> admin
+    [ "open", which ] -> admin && asksDays (typed st) [ which ]
+    [ "open", which, next ] -> admin && asksDays (typed st) [ which, next ]
     [ "over" ] -> true
     [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime v o) == time) v.over
     _ -> false
@@ -1218,6 +1227,8 @@ stands st l thing = thing == [] || case st.part of
     _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "groups" ], [ "copy" ], [ "language" ], [ "explained" ] ]
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
+  request name = Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
+  named name = String.trim (typed st ("open " <> name)) /= ""
   me = maybe "" (\e -> actsAs e.identity l) (Home.entryOf st.server l.group st.home)
   admin = isAdmin v me
   v = l.view
@@ -1302,9 +1313,9 @@ groupPage kept reader l =
                 )
         ]
           <> map (\p -> Tuple ("purchase " <> p.purchase) (outermost st [ "purchase", p.purchase ] (purchaseCard c p))) v.money.purchases
-          <> map (\r -> alone [ "request", r.request ] (requestCard c r)) waited
+          <> map (\r -> let thing = [ "request", r.request ] in Tuple (String.joinWith "\n" thing) (outermost st thing (requestCard c r))) waited
           <> (if me == "" then [] else [ alone [ "ask" ] (askCard c) ])
-          <> (if admin then [ alone [ "open" ] (newPurchase c) ] else [])
+          <> (if admin then [ Tuple "open" (outermost st [ "open" ] (newPurchase c)) ] else [])
           <> [ alone [ "over" ] (Past.purchasesOver (reading c) (\o -> tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime v o)) o.purchase (overTime v o) ] ]) v.over) ]
           <>
             -- only the one that is open: there may be many

@@ -91,7 +91,7 @@ async (page, past, cli, people, T, E) => {
   await deposit(bruno, anna, "40");
   const open = async (w, name) => {
     await follow(w, oil);
-    await card(w, T.purchase.openTitle).locator("input").fill(name);
+    await card(w, T.purchase.openTitle).locator("input[name=purchase]").fill(name);
     await press(w, T.purchase.openTitle, T.purchase.open);
   };
   const pledge = async (w, name, amount) => {
@@ -325,7 +325,7 @@ async (page, past, cli, people, T, E) => {
     none(card(idler, T.account.presentTitle).getByText(T.account.silent), "the sentence"));
 
   // a vote says what it lacks
-  await card(early, T.purchase.openTitle).locator("input").fill("jam");
+  await card(early, T.purchase.openTitle).locator("input[name=purchase]").fill("jam");
   await press(early, T.purchase.openTitle, T.purchase.open);
   await press(early, "jam", T.purchase.ask);
   await follow(idler, `${url}#group=${hushed}`);

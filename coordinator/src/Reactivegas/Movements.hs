@@ -193,6 +193,7 @@ historyFrom steps =
             Arranged who (Supply.PlaceOrder c ls)
                 | Just ls /= (lookup who . buyOrders =<< buyOf c known) -> loose c who sofar
             Arranged _ _ -> sofar
+            Dated{} -> sofar
             Signed _ -> sofar
 
     pledgedIn c who p = purchaseId p == c && who `elem` pledgers p

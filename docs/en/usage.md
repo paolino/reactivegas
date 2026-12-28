@@ -145,7 +145,7 @@ Anna opens it and is its buyer. Members pledge from their accounts, and Anna
 accepts each pledge:
 
 ```console
-$ reactivegas --home anna purchase open oil --from mill
+$ reactivegas --home anna purchase open oil --from mill --until 2027-01-31
 $ reactivegas --home bruno purchase pledge oil 20
 $ reactivegas --home carla purchase pledge oil 30
 $ reactivegas --home anna purchase accept oil bruno
@@ -175,7 +175,7 @@ vote, any admin can. The pledge of somebody who is no longer a member goes to
 the common fund.
 
 ```console
-$ reactivegas --home anna purchase open wine --from mill
+$ reactivegas --home anna purchase open wine --from mill --until 2027-01-31
 $ reactivegas --home carla purchase pledge wine 10
 $ reactivegas --home anna purchase accept wine carla
 $ reactivegas --home anna purchase cancel wine
@@ -267,7 +267,7 @@ $ reactivegas request list
 An admin who picks it up opens a purchase that answers it:
 
 ```console
-$ reactivegas purchase open flour --from mill --for bread
+$ reactivegas purchase open flour --from mill --for bread --until 2027-01-31
 ```
 
 Once it is paid the request is gone; if the purchase is cancelled, the request
@@ -315,7 +315,7 @@ An admin opens a purchase by it, and each member says how much of each good they
 want, by its code:
 
 ```console
-$ reactivegas purchase open spring-order --from mill --by spring
+$ reactivegas purchase open spring-order --from mill --by spring --until 2027-01-31
 $ reactivegas purchase order spring-order flour=2kg eggs=6
 $ reactivegas purchase orders spring-order
 ```
@@ -331,6 +331,17 @@ what was accepted and what costs nothing, and names who is left out. The buyer t
 more changes with
 `purchase stop-orders spring-order`, and takes them again with
 `purchase take-orders spring-order`.
+
+`--until` says the last day to order, or to pledge where there is no offer: that day is
+included, where you are. After it nobody orders any more, and what is there goes on.
+`--arrives` says the day the goods arrive, when it is known. Both can be said again: the
+last day only moves later.
+
+```console
+$ reactivegas purchase until spring-order 2027-02-07
+$ reactivegas purchase arrives spring-order 2027-02-20
+$ reactivegas purchase arrives spring-order --not-known
+```
 
 A purchase by an offer opened with a program before 2.0.0-alpha.7 goes on as it was
 opened: there an order moves no money, the pledge does, and when an accepted pledge is not

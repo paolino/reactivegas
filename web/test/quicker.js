@@ -150,7 +150,7 @@ async (page, past, people, T, E) => {
     await press(w, name, T.purchase.changeMine);
   };
   await read(anna);
-  await card(anna, T.purchase.openTitle).locator("input").fill("oil");
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
 
   // a pledge raised under the buyer
@@ -197,7 +197,7 @@ async (page, past, people, T, E) => {
   // two yes and one no, on a purchase of its own: the no is not a no of the
   // group, and the page says so
   await read(anna);
-  await card(anna, T.purchase.openTitle).locator("input").fill("flour");
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("flour");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await pledge(bruno, "flour", "3");
   await read(anna);
@@ -301,7 +301,7 @@ async (page, past, people, T, E) => {
   // -- One admin silent, one yes and one no: the silent one can still do it --
   const rice = async (w) => follow(w, `${url}#group=${half}`);
   await rice(fay);
-  await card(fay, T.purchase.openTitle).locator("input").fill("rice");
+  await card(fay, T.purchase.openTitle).locator("input[name=purchase]").fill("rice");
   await press(fay, T.purchase.openTitle, T.purchase.open);
   await press(fay, "rice", T.purchase.ask);
   await press(fay, "rice", T.vote.yes);

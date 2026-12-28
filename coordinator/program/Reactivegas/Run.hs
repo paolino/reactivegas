@@ -45,9 +45,9 @@ import Data.Text.Encoding (decodeUtf8')
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
-import Data.Time.Calendar (showGregorian)
-import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime)
-import Data.Time.LocalTime (TimeOfDay (TimeOfDay, todHour, todMin), ZonedTime (zonedTimeToLocalTime), getZonedTime, localDay, localTimeOfDay, utcToLocalZonedTime)
+import Data.Time.Calendar (Day, addDays, showGregorian)
+import Data.Time.Clock.POSIX (getPOSIXTime, posixSecondsToUTCTime, utcTimeToPOSIXSeconds)
+import Data.Time.LocalTime (LocalTime (LocalTime), TimeOfDay (TimeOfDay, todHour, todMin), ZonedTime (zonedTimeToLocalTime), getTimeZone, getZonedTime, localDay, localTimeOfDay, localTimeToUTC, midnight, utc, utcToLocalZonedTime)
 import KelGroups.Address (Address, addressText)
 import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (copyGroup))
@@ -112,7 +112,7 @@ import Reactivegas.Options (
     OfferCommand (CheckOffer, Offers, ShowOffer),
     Options (Options),
     ProducerCommand (..),
-    PurchaseCommand (Accept, Ask, Cancel, Change, Open, Order, Orders, Pay, PurchaseHistory, Refuse, Vote),
+    PurchaseCommand (Accept, Arrives, Ask, Cancel, Change, Open, Order, Orders, Pay, PurchaseHistory, Refuse, Until, Vote),
     Quantities,
     RequestCommand (..),
     Rules (..),
@@ -1536,8 +1536,9 @@ inGroup folder h = \case
                 for_ (wordOfServer seen) (T.putStrLn . (<> "\n"))
                 let self = identity (held (me a))
                     mine = changesOf self (latest seen) (walk (within seen))
+                days <- daysOfPurchases seen
                 mapM_ T.putStrLn $
-                    report self (called with) mine (isJust (moved seen) || isJust (waits seen)) (within seen)
+                    report days self (called with) mine (isJust (moved seen) || isJust (waits seen)) (within seen)
     List' -> listGroups folder h
     GoOn -> do
         (_, a) <- current h
@@ -2496,6 +2497,24 @@ moneyHistory h a whose = do
         [] -> T.putStrLn nothing
         rows -> mapM_ T.putStrLn rows
 
+dayText :: Day -> Text
+dayText = T.pack . showGregorian
+
+-- | The first instant after a day, where the person is.
+endOf :: Day -> IO Integer
+endOf day = do
+    let after = LocalTime (addDays 1 day) midnight
+    -- the hour of the clock is that of the day itself, not of today: asked at
+    -- midnight elsewhere it can be the hour of before a change, so asked again
+    nearly <- getTimeZone (localTimeToUTC utc after)
+    zone <- getTimeZone (localTimeToUTC nearly after)
+    pure (floor (utcTimeToPOSIXSeconds (localTimeToUTC zone after)))
+
+-- | The last day to order of each open purchase.
+daysOfPurchases :: Seen -> IO (Integer -> Text)
+daysOfPurchases seen =
+    daysOf [closes - 1 | Just closes <- map Supply.buyCloses (Supply.buys (Reading.supply (within seen)))]
+
 -- | The day of each of these instants, where the person is.
 daysOf :: [Integer] -> IO (Integer -> Text)
 daysOf instants = do
@@ -2506,13 +2525,23 @@ daysOf instants = do
 
 inPurchase :: Home -> Actor -> PurchaseCommand -> IO ()
 inPurchase h a = \case
-    Open p producer offer request -> do
+    Open p producer offer request until' arrives -> do
+        closes <- endOf until'
         _ <- sign a $ \seen -> do
             let supply = Reading.supply (within seen)
             case Supply.canOpen producer offer request supply of
                 Left r -> stop (refusedBy r (Listing.nextToOpen supply producer r))
-                Right () -> pure (App (encodeBuyingEvent (Buying.OpenFrom p producer offer request)))
-        T.putStrLn ("The purchase " <> p <> " is open for " <> maybe "pledges" (const "orders") offer <> ".")
+                Right () -> pure (App (encodeBuyingEvent (Buying.OpenFrom p producer offer request (Just closes) (dayText <$> arrives))))
+        T.putStrLn ("The purchase " <> p <> " is open for " <> maybe "pledges" (const "orders") offer <> " until " <> dayText until' <> ", that day included.")
+    Until p day -> do
+        closes <- endOf day
+        _ <- sign a $ \seen -> App (encodeBuyingEvent (Buying.CloseOn p closes)) <$ stillOpen a h seen p
+        T.putStrLn ("The last day to order for " <> p <> " is now " <> dayText day <> ".")
+    Arrives p day -> do
+        _ <- supplied a $ \seen -> Supply.ArriveOn p (dayText <$> day) <$ stillOpen a h seen p
+        T.putStrLn $ case day of
+            Just d -> "The goods for " <> p <> " arrive on " <> dayText d <> "."
+            Nothing -> "It is not known when the goods for " <> p <> " arrive."
     Order p quantities -> do
         (event, after) <- supplied a $ \seen -> do
             stillOpen a h seen p
@@ -2547,7 +2576,8 @@ inPurchase h a = \case
     Orders p -> do
         seen <- see a
         stillOpen a h seen p
-        mapM_ T.putStrLn (Listing.ordersShown (listing h a seen) p)
+        days <- daysOfPurchases seen
+        mapM_ T.putStrLn (Listing.ordersShown (Reading.time (within seen)) days (listing h a seen) p)
     Options.StopOrders p -> do
         _ <- supplied a $ \seen -> Supply.StopOrders p <$ stillOpen a h seen p
         T.putStrLn ("No more changes are taken to the orders for " <> p <> ".")

@@ -27,6 +27,7 @@
   decides,
   typing,
   returning,
+  closing,
   quicker,
   arriving,
   late,
@@ -80,6 +81,7 @@ let
     const decides = eval(fs.readFileSync("${decides}", "utf8"));
     const typing = eval(fs.readFileSync("${typing}", "utf8"));
     const returning = eval(fs.readFileSync("${returning}", "utf8"));
+    const closing = eval(fs.readFileSync("${closing}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
     const arriving = eval(fs.readFileSync("${arriving}", "utf8"));
     const late = eval(fs.readFileSync("${late}", "utf8"));
@@ -290,6 +292,7 @@ let
             decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
             typing: async () => typing(await at(open), people, words),
             returning: async () => returning(await at(open), people, words),
+            closing: async () => closing(await at(open), people, words),
             quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
             arriving: async () => arriving(await at(open), people, words),
             late: async () => late(await at(open), people, words),
@@ -323,7 +326,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "naming", "firststeps", "arriving", "late", "parts", "talking", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "naming", "firststeps", "arriving", "late", "parts", "talking", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the
@@ -378,12 +381,12 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    # Half a run takes about 350 s on four processors: the limit is twice that,
-    # to end a run that has stopped going forward and not one on a slower
-    # machine. The other engines are slower, and are run by hand
-    limit=700
-    [ -n "''${PART:-}" ] || limit=1400
-    [ "''${ENGINE:-chromium}" = chromium ] || limit=1800
+    # Half a run takes 400 to 700 s on four processors, by the machine one gets:
+    # the limit is twice that, to end a run that has stopped going forward and
+    # not a slow one. The other engines are slower, and are run by hand
+    limit=1400
+    [ -n "''${PART:-}" ] || limit=2800
+    [ "''${ENGINE:-chromium}" = chromium ] || limit=3600
     timeout "$limit" node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"
   '';

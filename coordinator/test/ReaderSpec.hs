@@ -169,7 +169,7 @@ past =
 spec :: Spec
 spec = describe "what is said to the reader never names them" $ do
     it "the group as a page of text" $
-        naming (concat [report reader name changes gone (seenAs g) | g <- groups, gone <- [False, True]])
+        naming (concat [report (const "") reader name changes gone (seenAs g) | g <- groups, gone <- [False, True]])
             `shouldBe` []
 
     it "the history of an account and of the common fund" $
@@ -180,7 +180,7 @@ spec = describe "what is said to the reader never names them" $ do
         naming (purchaseHistory reader name (const "today") (\_ _ -> []) past) `shouldBe` []
 
     it "speaks to the reader of what they signed, and not then about them" $ do
-        let mine = filter ("You, " `T.isPrefixOf`) (map T.strip (concatMap T.lines (report reader name changes False (seenAs (head groups)))))
+        let mine = filter ("You, " `T.isPrefixOf`) (map T.strip (concatMap T.lines (report (const "") reader name changes False (seenAs (head groups)))))
         map (snd . T.breakOn ": ") mine `shouldBe` [": you saw other accounts"]
         vouched True me "choir" `shouldBe` "This is you, from the group choir (checked)."
 
