@@ -381,12 +381,12 @@ pkgs.writeShellApplication {
       curl --silent --retry 50 --retry-connrefused --retry-delay 1 \
         --output /dev/null "http://127.0.0.1:$at/"
     done
-    # Half a run takes about 350 s on four processors: the limit is twice that,
-    # to end a run that has stopped going forward and not one on a slower
-    # machine. The other engines are slower, and are run by hand
-    limit=700
-    [ -n "''${PART:-}" ] || limit=1400
-    [ "''${ENGINE:-chromium}" = chromium ] || limit=1800
+    # Half a run takes 400 to 700 s on four processors, by the machine one gets:
+    # the limit is twice that, to end a run that has stopped going forward and
+    # not a slow one. The other engines are slower, and are run by hand
+    limit=1400
+    [ -n "''${PART:-}" ] || limit=2800
+    [ "''${ENGINE:-chromium}" = chromium ] || limit=3600
     timeout "$limit" node ${run} "http://127.0.0.1:$port/" "http://127.0.0.1:$((port + 1))/" \
       "$program" "$folder/asked.db" "$folder"
   '';
