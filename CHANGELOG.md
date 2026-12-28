@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.0.0-alpha.9](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.8...v2.0.0-alpha.9) (2026-12-28)
+
+
+### Features
+
+* **web:** a group's page shows one thing at a time ([d0e9810](https://github.com/paolino/reactivegas/commit/d0e9810342b3ffb3c191cb83b813e274528a9c2f))
+* **web:** a group's page shows one thing at a time ([7db9b8f](https://github.com/paolino/reactivegas/commit/7db9b8f204f160c6522a8be3c5dc8ea089297bf2))
+* **web:** the documentation as pages of the page, and a switch for its explanations ([7aa9de8](https://github.com/paolino/reactivegas/commit/7aa9de844193d7ed487ddb4a20d8b8b052e82837))
+* **web:** the documentation inside the page, and explanations that can be hidden ([ef7ba8d](https://github.com/paolino/reactivegas/commit/ef7ba8d54a644b43d48f36e995f042c995ac5fed))
+
+
+### Bug Fixes
+
+* **web:** a lost device's way out without the password of the copy is said again ([e19336c](https://github.com/paolino/reactivegas/commit/e19336c3491540424f94bbdbb6f73296abee93af))
+* **web:** no press leaves an empty page, and passwords do not stay behind ([8d0edb1](https://github.com/paolino/reactivegas/commit/8d0edb132eaeb7663f821f71001e0dc2080b7776))
+* **web:** the help says what the page does, and what is told of one's identity is never hidden ([c588731](https://github.com/paolino/reactivegas/commit/c58873126392f47a356d6deba0119114214ac486))
+
 ## [2.0.0-alpha.8](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.7...v2.0.0-alpha.8) (2026-12-28)
 
 
