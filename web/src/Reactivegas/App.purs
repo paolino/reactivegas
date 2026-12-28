@@ -1165,10 +1165,10 @@ groupPage kept reader l =
       needing (if waits You && not askedByName then [ Tuple "called" (boxed true calledCard) ] else [])
         <> (if waits You || me == "" then [] else [ Tuple "called" (boxed false calledCard) ])
         <>
-          [ Tuple "identity" (yourIdentity false st)
+          [ Tuple "leave" leaveCard
+          , Tuple "identity" (yourIdentity false st)
           , Tuple "groups" (groupsCard st)
           , Tuple "copy" copyCard
-          , Tuple "leave" leaveCard
           , Tuple "language" (card w.language [ language st ])
           ]
   -- somebody who can be added now, from the link they sent
@@ -1368,10 +1368,18 @@ groupPage kept reader l =
       <> [ slot download ]
       <> (if admin then [ move ] else [])
 
-  leaveCard = card w.group.leaveTitle $
+  leaveCard = card w.group.leaveTitle $ whatIAm <>
     ( if l.group == reader then []
       else [ note w.groups.yourIdentifier, HH.code [ cls "mine" ] [ HH.text reader ] ]
     ) <> [ row [ button st CloseGroup w.group.another ], slot leaving ]
+
+  -- what one is here, which the group's own list says of everybody; nothing
+  -- while the page asks not to rely on the group yet
+  whatIAm
+    | not member || isJust v.movedTo || isJust v.waiting || isJust l.question = []
+    | v.admins == [ reader ] = [ HH.p_ [ HH.text w.group.youOnlyAdmin ] ]
+    | admin' = [ HH.p_ [ HH.text w.group.youAdmin ] ]
+    | otherwise = [ HH.p_ [ HH.text (w.group.youMember (String.joinWith ", " (map name v.admins))) ] ]
 
   leaving =
     offered (May.leave v me)

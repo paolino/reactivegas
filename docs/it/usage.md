@@ -199,7 +199,7 @@ La pagina di un gruppo ha cinque parti. La barra in basso porta dall'una all'alt
 | **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **Come ti chiami**, **La tua identità**, **I tuoi gruppi**, **Tu in questo gruppo** (**Un altro gruppo**, **Lascia il gruppo**), **La copia del gruppo**, e la lingua |
+| **Tu** | **Come ti chiami**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, e la lingua |
 
 Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un

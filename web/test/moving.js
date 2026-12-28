@@ -170,10 +170,15 @@ async (page, there, allow, people, T) => {
   // brought on its page, ends the waiting
   await said(bruno, T.done.identityHere);
   await card(bruno, T.elsewhere.waitingTitle).getByText(T.elsewhere.noneSaid).waitFor();
+  // meanwhile nobody is told whom to give their cash to
+  const told = () => card(bruno, T.group.leaveTitle).getByText(T.group.youMember("|").split("|")[0], { exact: false });
+  await card(bruno, T.group.leaveTitle).waitFor();
+  check(await told().count() === 0, "a member of a waiting group is told whom to give their cash to");
   await start(bruno, late);
   await said(bruno, T.done.started);
   await owns(bruno, bruno, 1000);
   await card(bruno, T.elsewhere.waitingTitle).waitFor({ state: "detached" });
+  await told().waitFor({ timeout: 8000 });
   check(await card(bruno, T.moved.title).count() === 0, "the group says it moved where it is");
 
   // who comes after finds it there, and it goes on

@@ -570,6 +570,10 @@ type Words =
       , twice :: Array String -> String
       , leave :: String
       , leaveTitle :: String
+      -- what the reader is in the group; the admins, for who is not one
+      , youAdmin :: String
+      , youOnlyAdmin :: String
+      , youMember :: String -> String
       , leaving :: String -> String
       , leavingCash :: String -> String
       , leavingOwed :: String -> String
