@@ -39,6 +39,7 @@ module Reactivegas.Page.State
   , openHelp
   , passOn
   , readAgain
+  , readForAi
   , refresh
   , reload
   , rename
@@ -418,6 +419,7 @@ start = do
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
   left <- liftEffect Browser.leftAt
+  view <- liftEffect Browser.addressView
   let
     group = if isJust (Invitation.read ("#group=" <> named)) then Just named
       -- the list of the groups was left, and is what one comes back to
@@ -425,7 +427,8 @@ start = do
       else kept
   let
     screen = Manual.unframed <<< _.screen <$> left
-    at = Part.called <<< _.screen =<< screen
+    -- a link, or a bookmark, says what to open as well
+    at = maybe (if group == Just named then Part.called view else Nothing) (Part.called <<< _.screen) screen
   H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin }
   lean <- liftEffect (Browser.load "lean")
   H.modify_ \s -> s { lean = lean == Just "1", help = s.help <|> (_.help =<< screen) }
@@ -441,6 +444,7 @@ start = do
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   showing Browser.Here
   H.gets _.help >>= traverse_ openHelp
+  readForAi
   during true do
     meanwhile
     synced
@@ -483,6 +487,12 @@ goTo part thing = do
   liftEffect (Browser.toTop (if before.part == part then opened before.thing else "") (opened thing))
   where
   opened = String.joinWith "/"
+
+-- | What an AI is told to read offers with. Copying is allowed only straight
+-- | from a press, so it is fetched as soon as the producers are in view.
+readForAi :: forall o m. MonadAff m => Handler o m
+readForAi = H.get >>= \st -> when (st.part == Producers && isNothing st.forAi) $
+  liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
 
 -- | Passwords do not stay in the page.
 clearPasswords :: forall o m. Handler o m

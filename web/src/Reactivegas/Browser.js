@@ -77,11 +77,30 @@ export const now = () => Math.floor(Date.now() / 1000);
 export const addressGroup = () =>
   new URLSearchParams(location.hash.slice(1)).get("group") ?? "";
 
+// What is open in the group is in the address too, so that a link sent to
+// another member opens the same purchase: the names of a screen, parted by `/`.
+// The group's first screen has none, and the help beside it is not said.
+const viewOf = (screen) => {
+  const names = screen.split("\n").slice(screen.startsWith("help\n") ? 2 : 0);
+  if (names.join() === "purchases") return "";
+  const said = names.map((name) => name.replace(/[%/]/g, encodeURIComponent)).join("/");
+  return "&view=" + encodeURIComponent(said).replaceAll("%2F", "/");
+};
+export const addressView = () => {
+  const said = new URLSearchParams(location.hash.slice(1)).get("view") ?? "";
+  try {
+    return said.split("/").map(decodeURIComponent).join("\n");
+  } catch {
+    // cut in the middle of a name
+    return "";
+  }
+};
+
 // Each screen one goes to is an entry of the browser's history, so that its
 // back button, and the phone's, goes to the screen before. An entry says which
 // screen it is of, the one before it, and a number that grows along the history.
 const ofScreen = () => (typeof history.state?.screen === "string" ? history.state : null);
-const addressOf = (group) => (group === "" ? location.pathname : "#group=" + group);
+const addressOf = ({ group, screen }) => (group === "" ? location.pathname : "#group=" + group + viewOf(screen));
 const same = (one, other) => one.group === other.group && one.screen === other.screen;
 // the entry in view, whether the page itself is going back to another, and
 // whether a link was followed in the page and is being opened
@@ -116,7 +135,7 @@ export const showingImpl = (way) => ({ group, screen }) => () => {
   }
   const n = at !== null && !anew ? at.n : Math.max(Date.now(), (entry ?? 0) + 1);
   const before = anew ? { group: at.group, screen: at.screen } : (at?.before ?? null);
-  history[anew ? "pushState" : "replaceState"]({ ...to, n, before }, "", addressOf(group));
+  history[anew ? "pushState" : "replaceState"]({ ...to, n, before }, "", addressOf(to));
   inView(n);
 };
 
@@ -132,7 +151,7 @@ export const wantedImpl = (nothing) => (just) => () => {
 // seem not to work.
 export const reached = ({ group, screen }) => (changed) => () => {
   const { n, before } = ofScreen(), way = Math.sign(n - entry);
-  history.replaceState({ group, screen, n, before }, "", addressOf(group));
+  history.replaceState({ group, screen, n, before }, "", addressOf({ group, screen }));
   inView(n);
   if (!changed) history.go(way);
 };
@@ -146,10 +165,10 @@ export const onTravel = (act) => () =>
   });
 
 // The screen this page was left at, when the browser comes back to it from
-// another page. Opened anew or read again, it begins from its beginning.
+// another page or reads it again. Opened anew, it begins from its beginning.
 export const leftAtImpl = (nothing) => (just) => () => {
   const at = ofScreen();
-  if (at === null || performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return nothing;
+  if (at === null || !["back_forward", "reload"].includes(performance.getEntriesByType("navigation")[0]?.type)) return nothing;
   return just({ group: at.group, screen: at.screen });
 };
 

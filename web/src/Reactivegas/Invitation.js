@@ -27,7 +27,7 @@ export const askingImpl = (page) => (group) => (request) => (who) =>
   page + "#" + written([["group", group], ["request", request], ["who", tidy(who)]]);
 
 // The group comes first: a link cut short loses what follows it
-const known = ["group", "name", "by", "from", "request", "who", "end"];
+const known = ["group", "view", "name", "by", "from", "request", "who", "end"];
 
 // A group, and a member of one, is named by a digest, 44 letters
 const identifier = /^[A-Za-z0-9_-]{44}$/;
@@ -52,7 +52,8 @@ export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
   const parts = new URLSearchParams(fragment.replace(/^#/, ""));
   const group = parts.get("group") ?? "";
   if (!identifier.test(group) || [...parts.keys()].some((key) => !known.includes(key))) return nothing;
-  if ([...parts.keys()].length > 1 && parts.get("end") !== "1") return nothing;
+  // what is open in the group is no more than that: cut, less of it is opened
+  if ([...parts.keys()].some((key) => key !== "group" && key !== "view") && parts.get("end") !== "1") return nothing;
   const name = (key) => {
     const value = parts.get(key) ?? "";
     return value.includes("\uFFFD") ? "" : tidy(value);
@@ -66,7 +67,7 @@ export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
 export const takeImpl = (read) => () => {
   const link = read(location.hash);
   const parts = new URLSearchParams(location.hash.slice(1));
-  if ([...parts.keys()].some((key) => key !== "group")) {
+  if ([...parts.keys()].some((key) => key !== "group" && key !== "view")) {
     const group = parts.get("group") ?? "";
     history.replaceState(null, "", group === "" ? location.pathname : "#group=" + encodeURIComponent(group));
   }

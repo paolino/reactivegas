@@ -58,7 +58,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
@@ -227,10 +227,7 @@ act = case _ of
     -- the parts stand beside the help too, and lead out of it
     H.modify_ _ { help = Nothing }
     goTo part []
-    asked <- H.gets _.forAi
-    -- copying is allowed only straight from a press: it is fetched before
-    when (part == Producers && isNothing asked) $
-      liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
+    readForAi
   CreateIdentity -> createIdentity
   OnlyHere -> clearPasswords *> settled
   StartStep to -> forgetPasswords *> Settings.startStep to
@@ -400,6 +397,7 @@ linked = do
         for_ opened.link \to -> onlyReading do
           current <- H.gets _.group
           when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
+          for_ opened.view \at -> goTo at.part at.thing
           refresh
           look
         arrive opened

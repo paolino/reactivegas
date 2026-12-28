@@ -17,7 +17,9 @@ resta accanto a quello che hai aperto.
 
 Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
-gruppo.
+gruppo. Se ricarichi la pagina, mostra quello che avevi aperto. Lo dice anche
+l'indirizzo: copialo dal browser e mandalo a un altro membro, e a lui si apre lo stesso
+acquisto.
 
 Quello che aspetta te viene per primo nell'elenco, sotto **Tocca a te**, e la sua
 riga dice perché: un impegno a cui rispondere, un voto cominciato, il tuo nome. Un
