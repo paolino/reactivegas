@@ -1,5 +1,42 @@
 # Changelog
 
+## [2.0.0-alpha.10](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.9...v2.0.0-alpha.10) (2026-12-28)
+
+
+### Features
+
+* a purchase has a last day to order and a day the goods arrive ([ab03a23](https://github.com/paolino/reactivegas/commit/ab03a236901aa69f969293f5ec3fc2e3ad6425a0))
+* a purchase is opened with its last day to order and the day it arrives ([8f3c344](https://github.com/paolino/reactivegas/commit/8f3c344c6ad278ab3d5adbacc5026c43042f143b))
+* members give from their account, ask under a purchase and say how to be reached ([1f35987](https://github.com/paolino/reactivegas/commit/1f35987901787f58ef8032deaeeeb2964cac3690))
+* **model:** a purchase has a last day to order, and a day the goods arrive ([a596184](https://github.com/paolino/reactivegas/commit/a5961841b7e2c52d819e1311707831b992cc8bdf))
+* **web:** a producer and each offer open alone, and the page stands in the middle ([89e875f](https://github.com/paolino/reactivegas/commit/89e875ff098638915baf834ce79d896f5cd3eaf7))
+* **web:** help in the page's frame, and a group of one's own for the manager ([6b2d769](https://github.com/paolino/reactivegas/commit/6b2d7693ebe7aceafb2d22ad3c91d5cabbdf1b2f))
+* **web:** reading the page again keeps what was open, and the address says it ([ca752d6](https://github.com/paolino/reactivegas/commit/ca752d65def9609ba158d76c0afeed6a5a35a738))
+* **web:** the help opens in the frame of the other parts, with the menu beside it ([8f8764c](https://github.com/paolino/reactivegas/commit/8f8764cb0520c8d34b4e9bcdd4c51b7a546ac257))
+* **web:** the icon of the first Reactivegas, redrawn ([db1a4c0](https://github.com/paolino/reactivegas/commit/db1a4c014b896263a1c464d0bc08764d3415f0ea))
+* **web:** the view is in the address, and reading the page again keeps it ([d3d7fc7](https://github.com/paolino/reactivegas/commit/d3d7fc7f799d1aa8ed2fdff72bd403d2e3155475))
+* **web:** whoever manages the server starts a group without asking themselves ([7a038d4](https://github.com/paolino/reactivegas/commit/7a038d4da1e482dd916443b479ddcf7342d9815d))
+* whoever made a proposal withdraws it until it takes effect ([49e4669](https://github.com/paolino/reactivegas/commit/49e466900c249712bc4eafade0e4dc598bd3873f))
+
+
+### Bug Fixes
+
+* a page older than its server says so and opens the new one ([61b5a44](https://github.com/paolino/reactivegas/commit/61b5a444a39acf4825a6bb453ea93387aec6049b))
+* a page older than its server says so and opens the new one, and the page arrives compressed ([742dd1c](https://github.com/paolino/reactivegas/commit/742dd1c8dc20113f0ab54303868572bb529f12a4))
+* a page's file is sent whole, and what an older page could not sign is kept and not said to be lost ([7e39478](https://github.com/paolino/reactivegas/commit/7e39478b6cf8d15e7d2e1de47a9bf5ab0919d02a))
+* a proposal is said to be withdrawn only where that was signed ([cd8664e](https://github.com/paolino/reactivegas/commit/cd8664e9d5289c7a0c35e7538e29cd090839e64d))
+* after the last day the buyer's own order stands too, and a request's opening asks again from the start ([0602a5b](https://github.com/paolino/reactivegas/commit/0602a5b6beb61559408294823bbc10b837f8f900))
+* **economic:** a gift moves money from the giver's account, whoever they are ([e52c956](https://github.com/paolino/reactivegas/commit/e52c9565393f06828d524bb9d7f015f41fdba97f))
+* **nix:** the page's folders are written to before they are packed ([e9aab1a](https://github.com/paolino/reactivegas/commit/e9aab1af191a5bc3ccb16497c31ee4b1fdba9595))
+* nor does the buyer take their own back by refusing it after the last day ([cda82c6](https://github.com/paolino/reactivegas/commit/cda82c643a422a7376a3fdebcd3249ede0d061f7))
+* **simulator:** the buyer's own order waits for nobody, in its self-check and its words ([ac75d09](https://github.com/paolino/reactivegas/commit/ac75d092c2bd4a9bba65a3c9abeb10f617325295))
+* **web:** a page older than its server says that what was being done was not signed ([1e48f14](https://github.com/paolino/reactivegas/commit/1e48f14856413f4b0a1ba20ac83311349fface0c))
+* **web:** a producer whose name is another's and their offer's has a screen of their own ([23435b0](https://github.com/paolino/reactivegas/commit/23435b063de9167580a06141885842d93a4bb36d))
+* **web:** an address that names no screen opens the list of its part ([f1c90b1](https://github.com/paolino/reactivegas/commit/f1c90b1e2a609df8614b8b1572ae6ee540fee1d8))
+* **web:** the help stands in the middle too ([63da8e9](https://github.com/paolino/reactivegas/commit/63da8e9d2216f0dafdc0681e4683302a5e2741fa))
+* **web:** the manager's password does not stay in the page, and a failure keeps its reason ([7667257](https://github.com/paolino/reactivegas/commit/76672572a9f19affb2718f33bbea34e36605dbd0))
+* **web:** the way back between the questions has a name, and a purchase that is over collects nothing ([6e3e74a](https://github.com/paolino/reactivegas/commit/6e3e74a5784f6303a3832feca8acf25c4eb9b41f))
+
 ## [2.0.0-alpha.9](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.8...v2.0.0-alpha.9) (2026-12-28)
 
 
