@@ -75,11 +75,27 @@ async (page, people, T) => {
   await line(anna, T.purchase.openTitle);
   await push(anna, T.start.next);
   await alert(anna, T.problem.purchaseName);
-  await anna.p.locator("input[name=purchase]").fill("flour");
-  await anna.p.locator("select[name=purchase-producer]").selectOption("Mulino");
-  await anna.p.locator("select[name=purchase-offer]").selectOption("Inverno");
+  const whatOf = async () => {
+    await anna.p.locator("input[name=purchase]").fill("flour");
+    await anna.p.locator("select[name=purchase-producer]").selectOption("Mulino");
+    await anna.p.locator("select[name=purchase-offer]").selectOption("Inverno");
+    await push(anna, T.start.next);
+    await shows(anna, D.askLast);
+  };
+  await whatOf();
+  // What was answered is not kept when the page is read again: it asks from
+  // the first question, and not the second about a purchase without a name
+  const fromTheFirst = async () => {
+    await anna.p.reload();
+    await anna.p.locator("input[name=purchase]:visible").waitFor();
+    check((await seen(anna, D.askLast).count()) + (await seen(anna, D.askArrival).count()) === 0, "a question about a purchase nobody named");
+    await whatOf();
+  };
+  await fromTheFirst();
+  await push(anna, D.within(3));
   await push(anna, T.start.next);
-  await shows(anna, D.askLast);
+  await shows(anna, D.askArrival);
+  await fromTheFirst();
   check((await seen(anna, D.askArrival).count()) === 0, "two questions on one screen");
   check((await anna.p.locator("[aria-pressed=true]:visible").count()) === 0 && (await calendar(anna).inputValue()) === "", "a day is chosen in advance");
   await push(anna, T.start.next);
