@@ -28,18 +28,24 @@ async (page, people, T) => {
     d.setDate(d.getDate() + n);
     return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x) => String(x).padStart(2, "0")).join("-");
   };
-  const written = (n) => new Date(day(n) + "T12:00:00").toLocaleDateString(T.code === "en" ? "en-GB" : T.code, { weekday: "long", day: "numeric", month: "long" });
+  // The year is said only of another year than the reader's: `on` days from now
+  // and the browser writes it, which has its own commas
+  const written = (n, on = 0) => page.evaluate(([day, code, year]) => new Date(day + "T12:00:00").toLocaleDateString(code, {
+    weekday: "long", day: "numeric", month: "long", ...year,
+  }), [day(n), T.code === "en" ? "en-GB" : T.code, day(n).slice(0, 4) === day(on).slice(0, 4) ? {} : { year: "numeric" }]);
   const calendar = (w) => w.p.locator("input[type=date]:visible");
 
   const anna = await person("anna"), bruno = await person("bruno");
   await create(anna, { producer: null });
+  await go(anna, T.parts.group);
+  await line(anna, T.members.title);
   await join(anna, bruno);
   await go(anna, T.parts.producers);
   await line(anna, S.propose);
   await propose(anna, "Mulino");
   await again(bruno);
   await go(bruno, T.parts.producers);
-  await line(bruno, "Mulino");
+  await bruno.p.locator('[data-opens="vote/Mulino"]:visible').first().click();
   await press(bruno, "Mulino", S.yes);
   // an offer, as an AI writes it
   await again(anna);
@@ -80,7 +86,7 @@ async (page, people, T) => {
   check((await calendar(anna).inputValue()) === day(3), "the calendar does not show the day chosen");
   await push(anna, T.start.next);
   await shows(anna, D.askArrival);
-  await shows(anna, D.until(written(3)));
+  await shows(anna, D.until(await written(3)));
   await push(anna, T.purchase.open);
   await alert(anna, D.chooseArrival);
   // the way back is the question before, with what was answered
@@ -91,14 +97,14 @@ async (page, people, T) => {
   await push(anna, D.notKnown);
   await push(anna, T.purchase.open);
   await said(anna, T.done.opened);
-  await shows(anna, D.until(written(3)));
+  await shows(anna, D.until(await written(3)));
   await shows(anna, D.arrivalUnknown);
 
   // Everybody reads the days; only who opened it says them again
   await again(bruno);
   await go(bruno, T.parts.purchases);
   await line(bruno, "flour");
-  await shows(bruno, D.until(written(3)));
+  await shows(bruno, D.until(await written(3)));
   check((await seen(bruno, D.lastTitle).count()) === 0, "a member can move the last day");
   await line(bruno, S.yourOrder);
   await bruno.p.locator("input[name^='take flour']").or(bruno.p.locator("main section input:visible")).first().fill("2");
@@ -111,10 +117,10 @@ async (page, people, T) => {
   await calendar(anna).fill(day(9));
   await push(anna, D.say);
   await said(anna, D.arrivalSaid);
-  await shows(anna, D.arrives(written(9)));
+  await shows(anna, D.arrives(await written(9)));
 
   await line(anna, D.lastTitle);
-  await shows(anna, D.nowLast(written(3)));
+  await shows(anna, D.nowLast(await written(3)));
   check((await button(anna, D.within(3)).count()) === 0, "a day that is not later is offered");
   await calendar(anna).fill(day(2));
   await push(anna, D.say);
@@ -122,7 +128,7 @@ async (page, people, T) => {
   await push(anna, D.within(7));
   await push(anna, D.say);
   await said(anna, D.lastSaid);
-  await shows(anna, D.until(written(7)));
+  await shows(anna, D.until(await written(7)));
 
   // After the last day there is no field to order with, for the buyer neither:
   // what was ordered is there to read, and who opened it is told what to do
@@ -130,10 +136,10 @@ async (page, people, T) => {
   await go(bruno, T.parts.purchases);
   await bruno.p.clock.setSystemTime(Date.now() + 9 * 86400000);
   await line(bruno, "flour");
-  await shows(bruno, D.over(written(7)));
-  await shows(bruno, D.arrives(written(9)));
+  await shows(bruno, D.over(await written(7, 9)));
+  await shows(bruno, D.arrives(await written(9, 9)));
   await line(bruno, S.yourOrder);
-  await shows(bruno, D.over(written(7)));
+  await shows(bruno, D.over(await written(7, 9)));
   await shows(bruno, "2 kg");
   check((await bruno.p.locator("main input:visible").count()) === 0, "one can order after the last day");
   await go(anna, T.parts.purchases);

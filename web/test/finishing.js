@@ -51,7 +51,7 @@ async (page, past, loader, sweeping, people, T) => {
   await past(gone, "group", "make-admin", dora.id);
 
   await past(gone, "money", "deposit", bea.id, "5");
-  await past(gone, "purchase", "open", "jam", "--from", "Cascina");
+  await past(gone, "purchase", "open", "jam", "--from", "Cascina", "--until", "2099-12-31");
   // counted from the last thing the admin signed: others ask to join between
   const silentFrom = Date.now() + 70000;
 

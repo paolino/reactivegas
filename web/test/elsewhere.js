@@ -61,7 +61,7 @@ async (page, people, T) => {
   await propose(anna, bruno, T.members.revoke);
   await follow(dora, link);
   await approve(dora, T.proposals.revoke(id(bruno)));
-  await card(dora, T.purchase.openTitle).locator("input").fill("wine");
+  await card(dora, T.purchase.openTitle).locator("input[name=purchase]").fill("wine");
   await press(dora, T.purchase.openTitle, T.purchase.open);
   await press(dora, "wine", T.purchase.ask);
   await follow(anna, link);

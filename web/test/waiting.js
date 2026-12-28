@@ -195,7 +195,7 @@ async (page, flood, people, T) => {
   await anna.p.locator("select[name=cash-member]").selectOption(ivo.id);
   await anna.p.locator("input[name=cash]").fill("5");
   await press(anna, T.cash.title, T.cash.deposit);
-  await card(anna, T.purchase.openTitle).locator("input").fill("twine");
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("twine");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   // the note about being in more than once, whatever it says of how often
   const about = T.code === "en" ? "You are in this group" : "Sei in questo gruppo";

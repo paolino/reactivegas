@@ -50,7 +50,7 @@ async (page, people, T) => {
   await arrives(carla, card(carla, T.members.title));
 
   // a purchase, and then a pledge, arrive; the last answer stays on show
-  await card(anna, T.purchase.openTitle).locator("input").fill("oil");
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("oil");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await arrives(bruno, card(bruno, "oil"));
   await card(bruno, "oil").locator("input").first().fill("7");
@@ -87,7 +87,7 @@ async (page, people, T) => {
   check([1, 2].includes(quiet.length) && quiet.every((u) => /\/groups\/[^/]+$/.test(u)), "with nothing new it asked for " + JSON.stringify(quiet));
 
   // under the hands of somebody nothing moves; it comes when they stop
-  await card(anna, T.purchase.openTitle).locator("input").fill("salt");
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("salt");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   for (let i = 0; i < 15; i++) {
     await bruno.p.mouse.wheel(0, i % 2 ? -5 : 5);
@@ -154,7 +154,7 @@ async (page, people, T) => {
   await bruno.p.locator(".busy").waitFor();
   while (!held) await bruno.p.waitForTimeout(50);
   holding = false;
-  await card(anna, T.purchase.openTitle).locator("input").fill("rice");
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("rice");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await bruno.p.clock.runFor(61000);
   await bruno.p.locator(".busy").waitFor({ state: "detached" });
@@ -162,7 +162,7 @@ async (page, people, T) => {
 
   // and also when the clock of the computer is set back
   await bruno.p.clock.setSystemTime(Date.now() - 400000);
-  await card(anna, T.purchase.openTitle).locator("input").fill("soap");
+  await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("soap");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await arrives(bruno, card(bruno, "soap"));
 

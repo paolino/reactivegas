@@ -127,7 +127,7 @@ async (page, people, T) => {
       await unsaid(anna);
       const go = await holding(anna, "**/groups/**");
       try {
-        await card(anna, T.purchase.openTitle).locator("input").fill("oil" + width);
+        await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("oil" + width);
         await anna.p.locator("select[name=purchase-producer]").selectOption({ index: 1 });
         await openIt(anna, { sign: false });
         await stay(below(), async () => {

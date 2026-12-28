@@ -102,7 +102,7 @@ async (page, there, allow, past, cli, later, people, T) => {
 
   // a purchase: voted, then its pledges changed by the buyer
   const open = async (w, name) => {
-    await card(w, T.purchase.openTitle).locator("input").fill(name);
+    await card(w, T.purchase.openTitle).locator("input[name=purchase]").fill(name);
     await press(w, T.purchase.openTitle, T.purchase.open);
   };
   const pledge = async (w, name, amount) => {
@@ -149,7 +149,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const otto = await person("otto");
   await ask(otto, `${url}#group=${hush}`);
   await cli(quiet, "group", "add", otto.id, "--yes");
-  await cli(quiet, "purchase", "open", "jam", "--from", "Cascina");
+  await cli(quiet, "purchase", "open", "jam", "--from", "Cascina", "--until", "2099-12-31");
   await cli(quiet, "purchase", "ask", "jam");
   await cli(quiet, "purchase", "vote", "jam", "yes");
   await otto.p.clock.setSystemTime(Date.now() + 120000);

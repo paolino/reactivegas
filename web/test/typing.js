@@ -62,7 +62,7 @@ async (page, people, T) => {
     await press(anna, T.cash.title, T.cash.deposit);
   }
   for (const name of ["flour", "oil", "wine", "salt", "rice"]) {
-    await card(anna, T.purchase.openTitle).locator("input").fill(name);
+    await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill(name);
     await press(anna, T.purchase.openTitle, T.purchase.open);
   }
     await again(bruno);
@@ -104,7 +104,7 @@ async (page, people, T) => {
   if ((await card(bruno, "salt").count()) !== 0) failed.push("the cancelled purchase is still shown");
 
   // anna types the next purchase's name while the one before is on its way
-  const box = card(anna, T.purchase.openTitle).locator("input");
+  const box = card(anna, T.purchase.openTitle).locator("input[name=purchase]");
   const opening = await holding(anna, "**/groups/*");
   await box.fill("jam");
   await fromProducer(anna);

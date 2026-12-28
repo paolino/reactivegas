@@ -53,7 +53,8 @@
     if (sign) await arrives.getByRole("button", { name: T.purchase.open, exact: true }).click();
   };
   const openIt = async (w, days) => {
-    await asks(w, "open").getByRole("button", { name: T.start.next, exact: true }).click();
+    // the questions after it stand inside it
+    await asks(w, "open").getByRole("button", { name: T.start.next, exact: true }).first().click();
     await sayDays(w, "open", days);
   };
   // Open the group anew, as anybody can, to see what others did: read again
