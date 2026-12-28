@@ -13,7 +13,7 @@ resta accanto a quello che hai aperto.
 | **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **Come ti chiami**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, la lingua, le **Spiegazioni** e l'**Aiuto** |
+| **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, la lingua, le **Spiegazioni** e l'**Aiuto** |
 
 Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
@@ -61,6 +61,13 @@ identificativo; il responsabile che ti ha aggiunto dal tuo link vede il nome con
 hai chiesto di entrare. Puoi cambiarlo quando vuoi, in **Tu**. Un responsabile dice
 allo stesso modo come si chiama il gruppo, sotto **Questo gruppo** in **Gruppo**.
 
+Se vuoi, di' anche come trovarti fuori dalla pagina: in **Tu**, sotto **Come trovarti**,
+scegli il telefono, l'email, WhatsApp, Telegram, Signal o **Altro**, scrivilo e premi
+**Aggiungi**. Lo leggono solo i membri del gruppo, nella tua riga sotto **Membri** e negli
+acquisti che hai aperto. Puoi toglierlo quando vuoi, ma quello vecchio resta nella storia
+del gruppo, dove un membro può ancora trovarlo: scrivi solo quello che daresti a tutti nel
+gruppo, e a chi entrerà dopo. Nessuno controlla che sia davvero tuo.
+
 Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
 una persona. Due persone con lo stesso nome compaiono con alcune lettere del loro
 identificativo tra parentesi, come `Maria (FKgLcp)`, e così chi si fa chiamare "io",
@@ -98,18 +105,20 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
 | togliere un ordine già accettato, da referente | **Acquisti** | nell'acquisto, **Tutti gli ordini**, la riga dell'ordine, poi **Togli l'ordine** |
 | cambiare un impegno già accettato dove non c'è un'offerta, da referente | **Acquisti** | nell'acquisto, **Chi si è impegnato**, la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
+| chiedere o rispondere qualcosa su un acquisto | **Acquisti** | nell'acquisto, **Domande e risposte**, poi **Scrivilo** |
 | mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
 | votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
 | pagare il fornitore, da referente | **Acquisti** | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
 | rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
-| dare alla cassa comune (*responsabili*) | **Soldi** | sotto **Cassa comune**, una cifra e **Registra una donazione** |
+| dare alla cassa comune, dal tuo conto | **Soldi** | sotto **Cassa comune**, una cifra e **Dai alla cassa comune** |
 | dividere parte della cassa comune fra tutti (*responsabili*) | **Soldi** | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
 | proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
 | vedere che cosa ha mosso il tuo denaro | **Soldi** | **Cosa ha mosso il tuo conto**, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | vedere che cosa si è comprato | **Acquisti** | **Acquisti conclusi**: ogni acquisto e quanto ha pagato ciascuno |
 | farti di nuovo aspettare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Ci sono**, sotto **Sei in silenzio** |
 | dire come ti chiami | **Tu** | il tuo nome sotto **Come ti chiami**, poi **Dillo al gruppo** |
+| dire come trovarti | **Tu** | **Come trovarti**, che cos'è, il numero o il nome, poi **Aggiungi** |
 | dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
 | passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
 | entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** |

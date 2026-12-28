@@ -130,6 +130,16 @@ richiesta o di altro. Quello che si dice è firmato e resta:
 $ reactivegas --home carla say "La farina era buona" --producer mill
 ```
 
+Su un acquisto, aperto o concluso, si chiede e si risponde allo stesso modo, con
+`--purchase`. Lo leggono tutti, e non cambia nessun ordine. Ogni membro può anche
+scrivere come trovarlo fuori dal gruppo; `contact list` lo mostra a tutti i membri, e
+`contact remove` lo toglie, anche se la storia del gruppo lo conserva:
+
+```console
+$ reactivegas --home anna contact set phone "+39 000 0000000"
+$ reactivegas --home bruno contact list
+```
+
 ## Un acquisto
 
 Anna lo apre e ne è referente. I membri impegnano denaro dal loro conto, e Anna
@@ -202,11 +212,12 @@ ricava dalla storia firmata che ogni membro legge già.
 
 ## La cassa comune
 
-Il denaro dato al gruppo nel suo insieme va nella cassa comune. I responsabili
-possono votare di restituirne la stessa cifra a ogni membro.
+Il denaro dato al gruppo nel suo insieme va nella cassa comune. Ogni membro dà dal
+proprio conto, mai più di quello che c'è, e nessun responsabile deve fare niente. I
+responsabili possono votare di restituirne la stessa cifra a ogni membro.
 
 ```console
-$ reactivegas --home anna money donate 6
+$ reactivegas --home carla money donate 6
 $ reactivegas --home anna share ask 2
 $ reactivegas --home anna share vote 2 yes
 $ reactivegas --home bruno share vote 2 yes
@@ -319,7 +330,8 @@ Il programma calcola la somma e la impegna insieme all'ordine: se il tuo conto n
 l'ordine è rifiutato. Ordinare di nuovo sostituisce l'ordine, con la differenza, e `--none`
 lo toglie e ne restituisce i soldi. Chi ha aperto l'acquisto accetta o rifiuta ogni ordine
 con `purchase accept` e `purchase refuse`, lo accetta di nuovo quando è cambiato, e ne toglie
-uno accettato con `purchase change spring-order 0 --member NAME`. `purchase orders` elenca
+uno accettato con `purchase change spring-order 0 --member NAME`. Il suo ordine, o il suo
+impegno, è accettato quando lo firma. `purchase orders` elenca
 che cosa vuole ogni membro, poi che cosa chiedere al produttore, cioè quello che è stato
 accettato e quello che non costa nulla, e nomina chi resta fuori. Il referente
 non accetta più modifiche con `purchase stop-orders spring-order`, e torna ad

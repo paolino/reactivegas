@@ -32,6 +32,7 @@ import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
 import Reactivegas.Limits (largest, upTo)
 import Reactivegas.Proof (sayWhy)
+import Reactivegas.Reads (onlyWhoReads)
 import Reactivegas.Request (largestStep)
 import System.Directory (doesFileExist, makeAbsolute)
 import System.Environment (getExecutablePath)
@@ -106,7 +107,7 @@ serve port listen db web contact written given = do
             asked <- onlyFounders contact allowed kels
             door <- openDoor allowed pin
             open <- isOpen door
-            handle cannotListen . Warp.runSettings (settings open) . small . copies . ownerSays milliseconds names contact door allowed . asked . sayWhy kels $
+            handle cannotListen . Warp.runSettings (settings open) . small . onlyWhoReads . copies . ownerSays milliseconds names contact door allowed . asked . sayWhy kels $
                 kelApp access kels (Just (staticApp (pageFiles page)))
   where
     -- A setting left empty is no PIN

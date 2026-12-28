@@ -3,6 +3,7 @@
 module Reactivegas.Page.Producers
   ( endingSaid
   , listCard
+  , producerCard
   , proposeCard
   , voteCard
   ) where
@@ -15,11 +16,9 @@ import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Halogen.HTML.Elements.Keyed as HK
-import Data.Tuple (Tuple(..))
 import Reactivegas.Model (Producer)
-import Reactivegas.Page.Html (Card, Html, explain, button, card, cls, field, longField, note, row, slot, strong, typed, listed, strongKeyed)
-import Reactivegas.Page.Offers (offerRow, writeOffer)
+import Reactivegas.Page.Html (Card, Html, explain, button, card, field, line, lines, longField, note, row, slot, strong, typed, listed, strongKeyed)
+import Reactivegas.Page.Offers (offerLine, writeOffer)
 import Reactivegas.Page.Parts (undecided)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
@@ -73,44 +72,50 @@ voteCard c p = card p.producer $ maybe []
         (money (encodeJson { t: "voteProducer", producer: p.producer, ballot: b }))
     )
 
--- | All the producers known, those on the list first, each opened by its name.
+-- | All the producers known, those on the list first: a line opens one of them.
 listCard :: forall m. Card -> Html m
 listCard c = card w.supply.producers
   [ explain w.supply.producersExplain
   , slot (if Array.null all then [ note w.supply.noProducers ] else [])
-  , HK.div_ (map (\p -> Tuple p.producer (one p)) all)
+  , lines c.st (map (\p -> line [ "producer", p.producer ] p.producer (stands w p) "") all)
+  ]
+  where
+  w = c.words
+  parted = Array.partition _.listed c.view.supply.producers
+  all = parted.yes <> parted.no
+
+-- | Whether one buys from them.
+stands :: Words -> Producer -> String
+stands w p = if isJust p.vote then w.supply.beingVoted else if p.listed then w.supply.listed else w.supply.notListed
+
+-- | One producer, alone: who they are, what they offer, each offer a screen of
+-- | its own, writing one down, and asking for a vote on them.
+producerCard :: forall m. Card -> Producer -> Html m
+producerCard c p = card p.producer
+  [ slot (if isJust p.vote then [ lines st [ line [ "vote", p.producer ] w.supply.beingVoted w.why.producerVoted "" ] ] else [ note (stands w p) ])
+  , slot (map (\e -> note (endingSaid e w)) (Array.filter (\e -> e.producer == p.producer) v.endings))
+  , slot (if p.about == "" then [] else [ HH.p_ [ HH.text p.about ] ])
+  , slot
+      let
+        offers = Array.filter (\o -> o.producer == p.producer) v.supply.offers
+      in
+        if Array.null offers then [] else [ note w.supply.offers, lines st (map (offerLine c) offers) ]
+  , slot (if me == "" then [] else [ writeOffer c p.producer ])
+  -- an open vote has a card of its own, with what is said
+  , slot (if isNothing p.vote then statements c { t: "producer", name: Just p.producer } else [])
+  , slot
+      if me == "" || not (isNothing p.vote) then []
+      else
+        [ row
+            [ button st (ThenTell p.producer (Sign _.supply.proposed (money (encodeJson { t: "proposeChange", producer: p.producer }))))
+                (if p.listed then w.supply.askToRemove else w.supply.askToList)
+            ]
+        ]
   ]
   where
   { st, me } = c
   v = c.view
   w = c.words
-  parted = Array.partition _.listed v.supply.producers
-  all = parted.yes <> parted.no
-  one p = HH.details_
-    [ HH.summary_
-        [ HH.span [ cls "who" ] [ HH.text p.producer ]
-        , HH.span [ cls "note" ]
-            [ HH.text if isJust p.vote then w.supply.beingVoted else if p.listed then w.supply.listed else w.supply.notListed ]
-        ]
-    , slot (map (\e -> note (endingSaid e w)) (Array.filter (\e -> e.producer == p.producer) v.endings))
-    , slot (if p.about == "" then [] else [ HH.p_ [ HH.text p.about ] ])
-    , slot
-        let
-          offers = Array.filter (\o -> o.producer == p.producer) v.supply.offers
-        in
-          if Array.null offers then [] else [ note w.supply.offers ] <> map (offerRow c) offers
-    , slot (if me == "" then [] else [ writeOffer c p.producer ])
-    -- an open vote has a card of its own, with what is said
-    , slot (if isNothing p.vote then statements c { t: "producer", name: Just p.producer } else [])
-    , slot
-        if me == "" || not (isNothing p.vote) then []
-        else
-          [ row
-              [ button st (ThenTell p.producer (Sign _.supply.proposed (money (encodeJson { t: "proposeChange", producer: p.producer }))))
-                  (if p.listed then w.supply.askToRemove else w.supply.askToList)
-              ]
-          ]
-    ]
 
 proposeCard :: forall m. Card -> Html m
 proposeCard c = card w.supply.propose

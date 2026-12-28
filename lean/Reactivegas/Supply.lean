@@ -15,7 +15,9 @@ is `Reactivegas.Buying.BuyingEvent.order`.
   adds one. It never changes and its name is never used again.
 * A **request** asks for a purchase. Other members join it; an admin picks it up.
 * An **order** is how much of each good a member wants from one purchase.
-* A **statement** is a member's words about any of these. It has no effect.
+* A **statement** is a member's words about any of these, or about a purchase, open
+  or over. It has no effect.
+* A member's **contacts** are the ways to reach them outside the group.
 
 `Reactivegas.Buying` joins this to the money.
 -/
@@ -150,6 +152,16 @@ inductive About where
   | producer (name : Name)
   | offer (name : Name)
   | request (name : Name)
+  /-- The purchase opened with this name for the `time`-th time: once it is over
+  its name can be used again, and what was said stays with the one it was about. -/
+  | purchase (name : CollId) (time : Nat)
+deriving DecidableEq, BEq, Repr
+
+/-- One way to reach somebody outside the group: a telephone, a mail address, a name
+elsewhere. Nothing checks that it is theirs. -/
+structure Contact where
+  kind : String
+  value : String
 deriving DecidableEq, BEq, Repr
 
 structure Statement where
@@ -170,9 +182,13 @@ structure State where
   called : List (Key × Name)
   /-- What the admins call the group. -/
   groupName : Option Name
+  /-- The name of every purchase ever opened, once for each time. -/
+  openings : List CollId
+  /-- How the members say they can be reached. -/
+  contacts : List (Key × List Contact)
 deriving DecidableEq, BEq, Repr
 
-def State.empty : State := ⟨[], [], [], [], [], [], [], none⟩
+def State.empty : State := ⟨[], [], [], [], [], [], [], none, [], []⟩
 
 inductive Event where
   /-- Make a producer known and ask for it to be listed; the signer says yes. -/
@@ -198,6 +214,9 @@ inductive Event where
   | callMe (name : Name)
   /-- What the group is called, said by an admin. -/
   | callGroup (name : Name)
+  /-- How the signer can be reached, all of it, in place of what they said before; no
+  contacts takes it away. -/
+  | reachMe (contacts : List Contact)
 deriving DecidableEq, Repr
 
 /-! ## Reading -/
@@ -298,6 +317,11 @@ def aboutExists (s : State) : About → Bool
   | .producer name => (s.producer? name).isSome
   | .offer name => (s.offer? name).isSome
   | .request name => (s.request? name).isSome
+  | .purchase name time => decide (0 < time) && decide (time ≤ s.openings.count name)
+
+/-- Each contact says what it is and what it says. -/
+def contactsWellFormed (contacts : List Contact) : Bool :=
+  contacts.all fun contact => contact.kind != "" && contact.value != ""
 
 /-- What one member's event does, or a refusal. Only a member signs any of them. -/
 def step (view : GroupView) (s : State) (signer : Key) (event : Event) : Option State :=
@@ -383,6 +407,10 @@ def step (view : GroupView) (s : State) (signer : Key) (event : Event) : Option 
   | .callGroup name =>
       if name == "" || !GroupView.isAdmin signer view then none
       else some { s with groupName := some name }
+  | .reachMe contacts =>
+      if !contactsWellFormed contacts then none
+      else some { s with contacts := s.contacts.filter (·.1 != signer)
+        ++ if contacts.isEmpty then [] else [(signer, contacts)] }
 
 /-! ## Purchases, as the money rules open and end them -/
 
@@ -401,8 +429,10 @@ def opened (s : State) (buyer : Key) (purchase : CollId) (producer : Name)
   let taken : State := match request with
     | some r => s.onRequest r fun q => { q with taken := some purchase }
     | none => s
-  { taken with buys := s.buys ++
-      [{ purchase, buyer, producer, offer, request, orders := [], taking := true }] }
+  { taken with
+    buys := s.buys ++
+      [{ purchase, buyer, producer, offer, request, orders := [], taking := true }]
+    openings := purchase :: s.openings }
 
 /-- Follow the purchases that are still open. One that ended by being paid takes
 its request with it; one that ended in any other way leaves its request to be
@@ -418,15 +448,16 @@ def settle (stillOpen : CollId → Bool) (paid : Option CollId) (s : State) : St
 
 /-! ## What happens to the members -/
 
-/-- Somebody left or was removed: their ballots and wishes go, and so do their
-requests nobody has picked up. Their orders stay with their pledges. -/
+/-- Somebody left or was removed: their ballots, wishes and contacts go, and so do
+their requests nobody has picked up. Their orders stay with their pledges. -/
 def without (key : Key) (s : State) : State :=
   { s with
     producers := s.producers.map fun p =>
       { p with poll := p.poll.map fun poll =>
           { poll with yes := poll.yes.filter (· != key), no := poll.no.filter (· != key) } }
     requests := (s.requests.filter fun r => r.taken.isSome || r.asker != key).map fun r =>
-      { r with wishes := r.wishes.filter (·.1 != key) } }
+      { r with wishes := r.wishes.filter (·.1 != key) }
+    contacts := s.contacts.filter (·.1 != key) }
 
 /-- Judge every open vote again: who counts may have changed. -/
 def sweep (view : GroupView) (s : State) : State :=

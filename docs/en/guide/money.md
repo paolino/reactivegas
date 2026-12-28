@@ -33,12 +33,15 @@ taken for the answer to another press.
 
 ## The common fund
 
-Money given to the group as a whole goes to the common fund: an admin writes it under
-**Common fund**, with **Record a donation**. So does what is left on the account of
-somebody who [leaves or is removed](decisions.md#leaving-or-being-removed).
+Any member can give some of their own money to the group as a whole: under **Common
+fund**, write an amount and press **Give to the common fund**. It leaves your account
+at once, no admin has to do anything, and you cannot give more than your account
+holds. What is left on the account of somebody who
+[leaves or is removed](decisions.md#leaving-or-being-removed) goes there too. Nobody
+else can move your money there.
 
 The admins can vote to give the same amount of it back to every member. The page says
 beforehand when that comes to more than the fund holds.
 
 While the common fund is below zero, no new pledge can be made or accepted, no purchase
-can be paid, and no money can be given back. A donation brings it up again.
+can be paid, and no money can be given back. It comes up again when members give to it.

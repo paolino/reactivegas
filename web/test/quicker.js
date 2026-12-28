@@ -256,8 +256,12 @@ async (page, past, people, T, E) => {
 
   // a share past what the common fund holds is said before it is asked
   await read(bruno);
-  await card(bruno, T.fund.title).locator("input[name=donate]").fill("10");
-  await press(bruno, T.fund.title, T.fund.donate);
+  await deposit(anna, carla, "10");
+  await read(carla);
+  await card(carla, T.fund.title).locator("input[name=donate]").fill("10");
+  await press(carla, T.fund.title, T.fund.donate);
+  await said(carla, T.done.donated(T.amount(1000)));
+  await read(bruno);
   await card(bruno, T.fund.title).locator("input[name=share]").fill("3");
   await must("a share above the common fund is asked without a word", () =>
     shows(bruno, T.fund.title, T.fund.tooMuch(T.amount(1200))(T.amount(1000))));

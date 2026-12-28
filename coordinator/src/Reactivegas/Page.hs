@@ -856,6 +856,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
         Deposited -> named "deposit" Nothing Nothing Nothing
         Withdrawn -> named "withdrawal" Nothing Nothing Nothing
         Donated -> named "donation" Nothing Nothing Nothing
+        DonatedCash -> named "cashDonation" Nothing Nothing Nothing
         Shared -> named "share" Nothing Nothing Nothing
         Pledged p -> named "pledge" (Just p) Nothing Nothing
         PledgeChanged p -> named "pledgeChanged" (Just p) Nothing Nothing

@@ -13,7 +13,7 @@ stays beside what you opened.
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
-| **You** | **What you are called**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **Your identity**, **Your groups**, **The copy of the group**, the language, **Explanations** and **Help** |
+| **You** | **What you are called**, **How to reach you**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **Your identity**, **Your groups**, **The copy of the group**, the language, **Explanations** and **Help** |
 
 The back button of your phone, or of the browser, goes to the screen before: the
 part you were in, the group you came from, or the question before when you start a
@@ -60,6 +60,13 @@ your identifier; the admin who added you from your link sees the name you asked
 with. You can change it when you like, in **You**. An admin says what the group is
 called in the same way, under **This group** in **Group**.
 
+If you like, say also how you can be reached outside the page: in **You**, under **How to
+reach you**, choose a phone, an email, WhatsApp, Telegram, Signal or **Other**, write it
+and press **Add**. Only the members of the group read it, in your line under **Members**
+and in the purchases you opened. You can remove it when you like, but the old one stays
+in the group's history, where a member can still find it: write only what you would give
+to everybody in the group, and to who joins later. Nobody checks that it is yours.
+
 Everybody writes their own name and nobody checks it, so a name proves nothing about
 who somebody is. Two people who go by the same name are shown with letters of their
 identifiers in brackets, as in `Maria (FKgLcp)`, and so is somebody who calls
@@ -95,18 +102,20 @@ A row marked *admins* has buttons that only admins see.
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
 | take an accepted order out, as the buyer | **Purchases** | in the purchase, **All the orders**, the line of the order, then **Take the order out** |
 | change an accepted pledge where there is no offer, as the buyer | **Purchases** | in the purchase, **Who pledged**, the line of the pledge, write a **New amount** and **Change this pledge** |
+| ask or answer something about a purchase | **Purchases** | in the purchase, **Questions and answers**, then **Write it** |
 | put a purchase to the vote (*admins*) | **Purchases** | **Ask the admins to vote** |
 | vote (*admins*) | **Purchases** | **Vote yes** or **Vote no** |
 | ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
 | pay the supplier, as the buyer | **Purchases** | **Pay the supplier**, after a yes: the button says how much |
 | give up a purchase | **Purchases** | in the purchase, **Stop this purchase**: the buyer then presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
-| add to the common fund (*admins*) | **Money** | under **Common fund**, an amount and **Record a donation** |
+| give to the common fund, from your account | **Money** | under **Common fund**, an amount and **Give to the common fund** |
 | share part of the common fund among all members (*admins*) | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
 | see what moved your money | **Money** | **What moved your account**, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
 | see what was bought | **Purchases** | **Purchases that are over**: each one, and what each one paid |
 | be waited for again after being silent (*admins*; members only while no admin counts) | **Group** | **I am here**, under **You are silent** |
 | say what you are called | **You** | your name under **What you are called**, then **Tell the group** |
+| say how you can be reached | **You** | **How to reach you**, what it is, the number or the name, then **Add** |
 | say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |
 | go to another of your groups | **You** | **Open** beside it, under **Your groups** |
 | join or start one more group | **You** | **Another group**, under **You in this group** |

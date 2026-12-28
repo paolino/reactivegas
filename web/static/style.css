@@ -54,6 +54,7 @@ h2.part { font-size: .92rem; font-weight: 600; color: var(--soft); margin: 1.2re
 .needs > .lines > button { border-color: var(--you); }
 .needs > .lines small { color: var(--you); }
 section .lines { margin: 1rem 0 0; }
+section div:has(> .lines) + div > details { margin-top: .8rem; border-top: 0; }
 .lines > button[aria-current] { background: var(--tint); }
 .pick { display: none; }
 /* what can be done with one's identity: a line each, and the one that is open
@@ -182,15 +183,19 @@ li.good { grid-template-columns: 1fr auto; }
 }
 @media (min-width: 68rem) {
   html { scroll-padding-bottom: 1rem; }
-  main.barred { max-width: 84rem; margin-left: 12rem; margin-right: auto; padding-bottom: 2rem; }
+  /* the parts, the list and what is open stand together in the middle, however
+     wide the window is */
+  :root { --whole: 86rem; }
+  main.barred { max-width: var(--whole); padding-left: 13.5rem; padding-bottom: 2rem; }
   .barred > header { padding-left: .5rem; }
-  .barred [data-part] > div { grid-template-columns: 24rem minmax(0, 46rem); column-gap: 1.75rem; }
-  nav { inset: 0 auto 0 0; width: 12rem; border-top: 0; border-right: 1px solid var(--line); padding: 1rem .6rem; }
+  .barred [data-part] > div { grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr); column-gap: 1.75rem; }
+  nav { inset: 0 auto 0 max(0px, calc(50% - var(--whole) / 2)); width: 12rem; border-top: 0; border-right: 1px solid var(--line); padding: 1rem .6rem; }
   nav div { grid-template-columns: 1fr; gap: .25rem; }
   nav button { grid-template-columns: 1.5rem 1fr; justify-items: start; align-items: center; gap: .75rem; min-height: 2.9rem; padding: .3rem .8rem; border-radius: .65rem; font-size: 1rem; text-align: left; }
   nav button[aria-current=page] { background: var(--tint); }
   nav .count { position: static; grid-column: 3; }
 }
+@media (min-width: 110rem) { :root { --whole: 104rem; } }
 /* without the sentences that only explain */
 .lean .explain { display: none; }
 .top .ask { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; font-weight: 700; }
@@ -244,9 +249,21 @@ li.good { grid-template-columns: 1fr auto; }
 }
 @media (min-width: 46rem) { main.helping { max-width: 52rem; } .manual article { padding: 1.6rem 2rem 2rem; } }
 @media (min-width: 60rem) {
-  main.helping { max-width: 76rem; }
+  main.helping { max-width: 70.75rem; }
   .manual { display: grid; grid-template-columns: 19rem minmax(0, 48rem); gap: 1.75rem; align-items: start; }
   .manual > aside { grid-column: 1; grid-row: 1; margin-top: 0; position: sticky; top: 5.25rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
   .manual > aside h2 { margin-top: 0; }
   .manual > div { grid-column: 2; }
 }
+/* questions and answers about a purchase, and how somebody is reached */
+.turn { margin: .5rem 0; padding: .55rem .8rem .65rem; border: 1px solid var(--line); border-radius: .9rem .9rem .9rem .25rem; max-width: 34rem; overflow-wrap: anywhere; }
+.turn.own { margin-left: 2rem; background: var(--tint); border-color: transparent; border-radius: .9rem .9rem .25rem .9rem; }
+.turn b { font-size: .88rem; }
+.turn p { margin: .15rem 0 0; white-space: pre-line; }
+p.new { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 .4rem; color: var(--you); font-size: .88rem; font-weight: 600; }
+p.new::before, p.new::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .4; }
+ul.ways { list-style: none; margin: .4rem 0; padding: 0; overflow-wrap: anywhere; }
+ul.ways li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .3rem 0; }
+ul.ways li span { min-width: 0; }
+ul.ways li button { flex: none; }
+ul.ways a { color: var(--act); }

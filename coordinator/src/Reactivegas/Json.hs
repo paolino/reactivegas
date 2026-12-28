@@ -68,7 +68,8 @@ encodeEvent = \case
     Deposit u v -> tagged "deposit" [member u, amount v]
     Withdraw u v -> tagged "withdraw" [member u, amount v]
     TransferCash u v -> tagged "transferCash" ["from" .= u, amount v]
-    Donate v -> tagged "donate" [amount v]
+    Donate v -> tagged "donate" [amount v, "from" .= ("account" :: Text)]
+    DonateCash v -> tagged "donate" [amount v]
     ShareOut v -> tagged "shareOut" [amount v]
     MakePledge u c v -> tagged "pledge" [member u, purchase c, amount v]
     AcceptPledge u c -> tagged "acceptPledge" [member u, purchase c]
@@ -134,7 +135,13 @@ parseEvent = withObject "event" $ \o -> do
             only ["member", "amount"] *> (Withdraw <$> member <*> amount)
         "transferCash" ->
             only ["from", "amount"] *> (TransferCash <$> o .: "from" <*> amount)
-        "donate" -> only ["amount"] *> (Donate <$> amount)
+        "donate"
+            | KeyMap.member "from" o -> do
+                only ["amount", "from"]
+                from <- o .: "from"
+                unless (from == ("account" :: Text)) $ fail "a donation is from the account"
+                Donate <$> amount
+            | otherwise -> only ["amount"] *> (DonateCash <$> amount)
         "shareOut" -> only ["amount"] *> (ShareOut <$> amount)
         "pledge" ->
             only ["member", "purchase", "amount"]
@@ -236,13 +243,15 @@ encodeMoney s@Money{accounts, cashBoxes, purchases, votes, bindings} =
             , "result" .= verdictName (authorizationVerdict a)
             ]
     encodePurchase c =
-        object
+        object $
             [ "purchase" .= purchaseId c
             , "referente" .= referente c
             , "permitted" .= permitted c
             , "accepted" .= pledges (accepted c)
             , "pending" .= pledges (pending c)
             ]
+                -- not said of the others: what was signed on them stays readable
+                <> ["own" .= ("accepted" :: Text) | not (ownWaits c)]
     pledges = Map.fromList . map (\(Pledge u v) -> (u, v))
 
 verdictName :: Verdict -> Text

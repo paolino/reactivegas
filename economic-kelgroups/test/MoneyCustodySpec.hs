@@ -87,11 +87,11 @@ transferSignerFaultQueries =
         { adminQuery = \key -> key /= "2" && adminQuery realQueries key
         }
 
--- | Fault-injected boundary: only the donation signer's admin answer changes.
+-- | Fault-injected boundary: only the donation signer's member answer changes.
 donateSignerFaultQueries :: Queries
 donateSignerFaultQueries =
     realQueries
-        { adminQuery = \key -> key /= "1" && adminQuery realQueries key
+        { memberQuery = \key -> key /= "3" && memberQuery realQueries key
         }
 
 {- | Complete expected result at the comparison boundary: the one refusal,
@@ -235,23 +235,31 @@ transferSpec =
 donateSpec :: Spec
 donateSpec =
     describe "donate" $ do
-        it "credits the signer casse and the comune account" $
-            apply (State [] [] frame) "1" (Donate 10)
-                `shouldBe` Just (State [("comune", 10)] [("1", 10)] frame)
-        it "cures a stalled comune account" $
-            apply (State [("comune", -5)] [] frame) "1" (Donate 10)
-                `shouldBe` Just (State [("comune", 5)] [("1", 10)] frame)
+        it "moves from the signer's account to comune, and no cash box" $
+            apply (State [("3", 12)] [("1", 12)] frame) "3" (Donate 10)
+                `shouldBe` Just
+                    (State [("3", 2), ("comune", 10)] [("1", 12)] frame)
+        it "lets a member give all they have, and cures a stalled comune" $
+            apply (State [("comune", -5), ("3", 10)] [] frame) "3" (Donate 10)
+                `shouldBe` Just (State [("comune", 5), ("3", 0)] [] frame)
+        it "refuses more than the account holds" $
+            apply (State [("3", 9)] [] frame) "3" (Donate 10) `shouldBe` Nothing
+        it "refuses an admin with nothing on their own account" $
+            apply (State [] [("1", 50)] frame) "1" (Donate 10)
+                `shouldBe` Nothing
         it "refuses a zero amount" $
-            apply (State [] [] frame) "1" (Donate 0) `shouldBe` Nothing
+            apply (State [("3", 9)] [] frame) "3" (Donate 0) `shouldBe` Nothing
         it "refuses a negative amount" $
-            apply (State [] [] frame) "1" (Donate (-10)) `shouldBe` Nothing
-        it "refuses a nonadmin signer" $
-            apply (State [] [] frame) "3" (Donate 10) `shouldBe` Nothing
-        it "appends comune rather than normalizing existing entries" $
+            apply (State [("3", 9)] [] frame) "3" (Donate (-10))
+                `shouldBe` Nothing
+        it "refuses a signer who is not a member" $
+            apply (State [("9", 50)] [] frame) "9" (Donate 10)
+                `shouldBe` Nothing
+        it "adds to the existing comune entry" $
             fmap
                 conti
-                (apply (State [("comune", 2)] [] frame) "1" (Donate 3))
-                `shouldBe` Just [("comune", 5)]
+                (apply (State [("comune", 2), ("3", 3)] [] frame) "3" (Donate 3))
+                `shouldBe` Just [("comune", 5), ("3", 0)]
 
 identitySpec :: Spec
 identitySpec =

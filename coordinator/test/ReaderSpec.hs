@@ -98,7 +98,7 @@ money' =
         { accounts = Map.fromList [(reader, 500), (bruno, -500), (carla, 0)]
         , cashBoxes = Map.fromList [(reader, 100), (bruno, -100)]
         , purchases =
-            [ Purchase p buyer False [Pledge reader 100, Pledge bruno 100] [Pledge reader 100, Pledge carla 100]
+            [ Purchase p buyer False [Pledge reader 100, Pledge bruno 100] [Pledge reader 100, Pledge carla 100] True
             | (p, buyer, _, _) <- questions
             ]
         , votes = (votes noMoney){openQuestions = [(p, Question Collective buyer yes no) | (p, buyer, yes, no) <- questions]}
@@ -177,7 +177,7 @@ spec = describe "what is said to the reader never names them" $ do
             `shouldBe` []
 
     it "the purchases that are over" $
-        naming (purchaseHistory reader name (const "today") past) `shouldBe` []
+        naming (purchaseHistory reader name (const "today") (\_ _ -> []) past) `shouldBe` []
 
     it "speaks to the reader of what they signed, and not then about them" $ do
         let mine = filter ("You, " `T.isPrefixOf`) (map T.strip (concatMap T.lines (report reader name changes False (seenAs (head groups)))))

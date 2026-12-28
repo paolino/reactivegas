@@ -31,10 +31,12 @@
  *                                          that spent a positive bound
  *                                          closure (#76) for its collection
  *        no-negative-conto                 every prefix state, L7
- *        comune-donation                   live donate witness: author
- *                                          cassa +v and unique reserved
- *                                          non-member comune +v; member
- *                                          conti unchanged
+ *        comune-donation                   live donate witness: the conto of
+ *                                          the member who gives −v and the
+ *                                          unique reserved non-member comune
+ *                                          +v; casse and the other conti
+ *                                          unchanged; more than the conto
+ *                                          holds refused
  *        comune-backdonation               through the integrated root from
  *                                          a funded comune: refused with no
  *                                          closure bound to w; after a bound
@@ -147,22 +149,24 @@ function assertComuneDonation(mod) {
   const memberKeys = view.members;
   const before = donationBase();
   let r;
-  try { r = mod.attempt(view, clone(before), { tag: 'donate', author: 'anna', v: 90 }); }
+  try { r = mod.attempt(view, clone(before), { tag: 'donate', author: 'carla', v: 90 }); }
   catch (e) { throw new Error(`donate: ${e.message}`); }
   if (!r || r.ok !== true) throw new Error('donate: live witness refused');
   const after = r.state;
   const common = after.conti.filter(([k]) => !memberKeys.includes(k));
-  if (balOf(after.casse, 'anna') - balOf(before.casse, 'anna') !== 90)
-    throw new Error('donate: author cassa delta is not +90');
-  if (totalOf(after.conti) - totalOf(before.conti) !== 90)
-    throw new Error('donate: total conti delta is not +90');
-  if (memberKeys.some(u => balOf(after.conti, u) !== balOf(before.conti, u)))
-    throw new Error('donate: changed a member conto');
+  if (balOf(after.conti, 'carla') - balOf(before.conti, 'carla') !== -90)
+    throw new Error('donate: author conto delta is not −90');
+  if (JSON.stringify(after.casse) !== JSON.stringify(before.casse))
+    throw new Error('donate: changed casse');
+  if (memberKeys.some(u => u !== 'carla' && balOf(after.conti, u) !== balOf(before.conti, u)))
+    throw new Error('donate: changed the conto of another member');
   if (common.length !== 1 || common[0][0] !== COMUNE || common[0][1] !== 90)
     throw new Error('donate: no unique reserved non-member comune conto at +90');
   if (JSON.stringify(after.collections) !== JSON.stringify(before.collections))
     throw new Error('donate: changed collections');
-  return 'donate +90 su cassa autore e conto comune riservato, conti membri invariati';
+  if (mod.attempt(view, clone(before), { tag: 'donate', author: 'carla', v: 101 }).ok !== false)
+    throw new Error('donate: gave more than the conto holds');
+  return 'donate −90 dal conto di chi dona, +90 sul conto comune riservato, casse e altri conti invariati';
 }
 
 /* #76: a backdonation pays only by spending the positive closure of a
@@ -181,7 +185,7 @@ function assertComuneBackdonation(mod) {
   };
   const start = { members: view.members, adminKeys: view.adminKeys,
     appFold: { ...mod.emptyState(), ...donationBase() } };
-  const funded = run(start, 'anna', { donate: { v: 90 } }, 'donate setup');
+  const funded = run(start, 'carla', { donate: { v: 90 } }, 'donate setup');
   if (funded.refused) throw new Error('backdonate: donate setup refused');
   if (!run(funded.gs, 'anna', { backdonate: { w: 10 } }, 'backdonate without closure').refused)
     throw new Error('backdonate: applied with no closure bound to its share (TOY_AUTH alone)');
@@ -263,18 +267,19 @@ function assertCallerIdentity(mod, where) {
   }
   if (bad.length)
     throw new Error(`F-01 ${where}: autore incorporato ≠ firmatario non rifiutato author-mismatch — ${bad.join('; ')}`);
-  const honest = mod.applyIntegrated(agg(), 'anna', { app: { donate: { v: 10 } } });
-  const equal = mod.applyIntegrated(agg(), 'anna', { app: { donate: { author: 'anna', v: 10 } } });
+  // opening a purchase: a responsabile may from the start, with no money
+  const honest = mod.applyIntegrated(agg(), 'anna', { app: { openPurchase: { c: 1 } } });
+  const equal = mod.applyIntegrated(agg(), 'anna', { app: { openPurchase: { author: 'anna', c: 1 } } });
   if (honest.refused || equal.refused ||
       mod.canonAggregate(honest.gs) !== mod.canonAggregate(equal.gs))
     throw new Error(`F-01 ${where}: un autore uguale al firmatario non dà il passo del firmatario`);
   const boot = mod.bootAggregate();
-  const applied = mod.applyIntegrated(boot, 'anna', { app: { donate: { v: 10 } } });
-  const step = ev => ({ input: boot, signer: 'anna', event: { app: { donate: ev } },
+  const applied = mod.applyIntegrated(boot, 'anna', { app: { openPurchase: { c: 1 } } });
+  const step = ev => ({ input: boot, signer: 'anna', event: { app: { openPurchase: ev } },
     result: { tag: 'applied', aggregate: applied.gs, changes: applied.changes } });
   const env = ev => ({ schema: 'reactivegas-integrated.trace', version: 2, initial: boot,
     steps: [step(ev)] });
-  try { mod.verifyIntegratedV1(env({ v: 10 })); }
+  try { mod.verifyIntegratedV1(env({ c: 1 })); }
   catch (e) { throw new Error(`F-01 ${where}: controllo senza autore incorporato non replaya: ${e.message}`); }
   // every replay/verify path: the applied branch, the refused branch of the
   // conformance corpus (a recorded refusal cannot excuse a smuggled author),
@@ -282,10 +287,10 @@ function assertCallerIdentity(mod, where) {
   const refusedEnv = ev => ({ ...env(ev), steps: [{ ...step(ev),
     result: { tag: 'refused', error: 'notAdmitted' } }] });
   const paths = [
-    ['replay di un passo applicato', () => mod.verifyIntegratedV1(env({ author: 'bruno', v: 10 }))],
-    ['replay di un passo rifiutato', () => mod.verifyIntegratedV1(refusedEnv({ author: 'bruno', v: 10 }),
+    ['replay di un passo applicato', () => mod.verifyIntegratedV1(env({ author: 'bruno', c: 1 }))],
+    ['replay di un passo rifiutato', () => mod.verifyIntegratedV1(refusedEnv({ author: 'bruno', c: 1 }),
       { withRefusals: true })],
-    ['cammino di governo', () => mod.verifyGovernedIntegrated(env({ author: 'bruno', v: 10 }))],
+    ['cammino di governo', () => mod.verifyGovernedIntegrated(env({ author: 'bruno', c: 1 }))],
   ];
   for (const [path, run] of paths) {
     let msg = null;
@@ -529,7 +534,7 @@ function selftest(work, mutantCore, bypassCore, unspentCore) {
     },
     {
       name: 'legge di donazione violata (comune non accreditato)',
-      expect: /donate: (author cassa delta is not \+90|no unique reserved non-member comune conto at \+90|total conti delta is not \+90)/,
+      expect: /donate: (author conto delta is not −90|no unique reserved non-member comune conto at \+90)/,
       run: () => {
         try {
           assertComuneDonation({

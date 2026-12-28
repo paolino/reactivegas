@@ -61,7 +61,9 @@ def eventJson : AppEvent → Json
   | .deposit u v => tagged "deposit" [member u, amount v]
   | .withdraw u v => tagged "withdraw" [member u, amount v]
   | .transferCassa f v => tagged "transferCash" [("from", toJson f), amount v]
-  | .donate v => tagged "donate" [amount v]
+  -- As the program writes it: without "from" it is what an admin took in cash,
+  -- which earlier programs had
+  | .donate v => tagged "donate" [amount v, ("from", toJson "account")]
   | .backdonate w => tagged "shareOut" [amount w]
   | .pledge u c v => tagged "pledge" [member u, purchase c, amount v]
   | .acceptPledge u c => tagged "acceptPledge" [member u, purchase c]
@@ -106,7 +108,9 @@ def stateJson (s : State) : Json :=
         , ("referente", toJson c.referente)
         , ("permitted", toJson c.permitted)
         , ("accepted", pledges c.accepted)
-        , ("pending", pledges c.pending) ]).toArray)
+        , ("pending", pledges c.pending)
+        -- in every purchase of the model: a program marks it on those it opens
+        , ("own", toJson "accepted") ]).toArray)
     , ("questions", Json.arr (s.votes.openQuestions.map fun (q, x) => Json.mkObj
         ([ ("question", toJson q)
          , ("proposer", toJson x.proposer)
@@ -315,7 +319,7 @@ def likely (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
   (admins.flatMap fun a =>
       (members.filter (· != a)).flatMap fun u =>
         [.money a (.deposit u 50), .money a (.withdraw u 10)])
-  ++ admins.map (fun a => .money a (.donate 20))
+  ++ members.map (fun u => .money u (.donate 5))
   -- a member without the role asks, a question id is asked about again, a
   -- permission is refused unvoted, a pledge is corrected to below zero
   ++ (members.filter (fun u => !admins.contains u)).map
@@ -561,7 +565,8 @@ def pledged : List (Nat × Move) :=
 
 /-- A yes about the purchase and a yes about a share of 2, neither used. -/
 def approved : List (Nat × Move) :=
-  [ (1, .money "anna" (.donate 50)) ]
+  [ (1, .money "anna" (.deposit "dora" 50))
+  , (1, .money "dora" (.donate 50)) ]
     ++ pledged
     ++ answered "q" (.permission 0) .assent
     ++ answered "s" (.backdonation 2) .assent
@@ -786,9 +791,29 @@ def directed : List Directed :=
         [ (1, .money "anna" (.openBound "share" .collective (.backdonation 0)))
         , (1, .money "anna" (.openBound "share" .collective (.backdonation (-1))))
         , (1, .money "anna" (.openBound "share" .collective (.backdonation 4))) ] }
+  , { shows := "a member gives to the common fund from their own account, no more than it holds"
+    , moves :=
+        [ (1, .money "anna" (.deposit "dora" 20))
+        , (1, .money "dora" (.donate 15))
+        , (1, .money "dora" (.donate 15))
+        , (1, .money "anna" (.donate 1)) ] }
+  , { shows := "what the buyer pledges in their own purchase waits for nobody, and they can take it out"
+    , moves :=
+        [ (1, .money "anna" (.deposit "bruno" 20))
+        , (1, .money "bruno" (.openPurchase 0))
+        , (1, .money "bruno" (.pledge "bruno" 0 12))
+        , (1, .money "bruno" (.acceptPledge "bruno" 0))
+        , (1, .money "carla" (.refusePledge "bruno" 0))
+        , (1, .money "bruno" (.refusePledge "bruno" 0))
+        , (1, .money "bruno" (.pledge "bruno" 0 9))
+        , (1, .money "bruno" (.correctPledge "bruno" 0 8)) ]
+          ++ answered "q" (.permission 0) .assent
+          ++ [ (1, .money "bruno" (.grantPermission 0))
+             , (1, .money "bruno" (.closePurchase 0)) ] }
   , { shows := "only the voted share is paid out, by an admin, once"
     , moves :=
-        [ (1, .money "anna" (.donate 50))
+        [ (1, .money "anna" (.deposit "dora" 50))
+  , (1, .money "dora" (.donate 50))
         , (1, .money "anna" (.openBound "s" .collective (.backdonation 2)))
         , (1, .money "bruno" (.cast "s" .assent))
         , (1, .money "carla" (.cast "s" .assent))
@@ -916,7 +941,7 @@ def directed : List Directed :=
           ++ [ (1, .money "bruno" (.openBound "r" .collective (.permission 0)))
              , (1, .money "bruno" (.openBound "t" .collective (.backdonation 2)))
              , (1, .group "anna" (.propose (.remove 2)))
-             , (1, .group "carla" (.approve 21))
+             , (1, .group "carla" (.approve 22))
              , (1, .money "anna" (.grantPermission 0))
              , (1, .money "anna" (.backdonate 2)) ] }
   , { shows := "a question withdrawn before any vote still lets the purchase be closed"
@@ -943,7 +968,8 @@ def directed : List Directed :=
              , (1, .money "anna" (.closePurchase 0)) ] }
   , { shows := "the last answer about a share counts, and each amount has its own"
     , moves :=
-        [ (1, .money "anna" (.donate 50)) ]
+        [ (1, .money "anna" (.deposit "dora" 50))
+  , (1, .money "dora" (.donate 50)) ]
           ++ answered "s" (.backdonation 2) .assent
           ++ answered "t" (.backdonation 2) .dissent
           ++ answered "u" (.backdonation 3) .assent

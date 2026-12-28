@@ -55,7 +55,7 @@ module Reactivegas.Reading (
 ) where
 
 import Control.Monad (guard)
-import Data.Aeson (Value, object, (.=))
+import Data.Aeson (Value (Object), object, (.=))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Encoding (Encoding, encodingToLazyByteString, list, pair, pairs, text)
 import Data.Aeson.Key qualified as Key
@@ -117,7 +117,7 @@ import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..))
 import Reactivegas.Rules (buyingRules)
-import Reactivegas.Supply (Offer (offerName), Supply (offers, statements))
+import Reactivegas.Supply (Offer (offerName), Supply (memberContacts, offers, statements))
 import Reactivegas.SupplyJson (encodeSupply)
 import Prelude hiding (head)
 
@@ -142,6 +142,11 @@ buyingProgram =
 into what they sign, so it is the same on every machine: keys in order,
 numbers without a fraction. Offers and statements never change, so they are
 there by name and number and signing stays quick.
+
+An action counts only where this comes out as it did for its signer, so what a
+release adds is left out until somebody uses it: else every group made before
+would lose all it holds. The openings follow from the actions before, which
+everybody has, and are left out always.
 -}
 fingerprint :: Buying -> Text
 fingerprint (Buying money supply) = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
@@ -153,10 +158,15 @@ fingerprint (Buying money supply) = computeSaid (LB.toStrict (encodingToLazyByte
                 .= [ (purchaseId p, map one (accepted p), map one (pending p))
                    | p <- purchases money
                    ]
-            , "supply" .= encodeSupply supply{offers = [], statements = []}
+            , "supply" .= asSigned (encodeSupply supply{offers = [], statements = []})
             , "offers" .= map offerName (offers supply)
             , "statements" .= length (statements supply)
             ]
+    asSigned = \case
+        Object o ->
+            Object . KeyMap.delete "openings" $
+                if null (memberContacts supply) then KeyMap.delete "contacts" o else o
+        v -> v
     one Pledge{pledgeMember, pledgeAmount} = (pledgeMember, pledgeAmount)
 
 canonical :: Value -> Encoding

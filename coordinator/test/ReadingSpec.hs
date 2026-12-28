@@ -294,7 +294,7 @@ spec = describe "a group read by its members" $ do
         fmap chosen (changed anna proposed) `shouldBe` Right []
         fmap chosen (changed anna chose) `shouldBe` Right [idOf bruno]
         fmap chosen (changed bruno chose) `shouldBe` Right [idOf bruno]
-        fmap chosen (changed bruno (signs bruno (Donate 1) chose))
+        fmap chosen (changed bruno (signs bruno (OpenPurchase "rice") chose))
             `shouldBe` Right []
 
     it "tells who did not count when a vote passed" $ do
@@ -310,8 +310,8 @@ spec = describe "a group read by its members" $ do
         let two = put anna (Approve (end proposed)) proposed
             proposed = put anna (Propose (Grant (idOf bruno))) pledged
             voted = signs anna (CastBallot "q" Assent) (signs anna (AskBound "q" (ClosePermission "oil")) two)
-            meanwhile = signs anna (Donate 1) voted{count = count voted + 50000}
-            after = signs anna (Donate 1) meanwhile{count = count meanwhile + 40000}
+            meanwhile = signs anna (OpenPurchase "rice") voted{count = count voted + 50000}
+            after = signs anna (OpenPurchase "salt") meanwhile{count = count meanwhile + 40000}
         fmap (Map.lookup "oil" . votedWithout) (changed anna meanwhile) `shouldBe` Right Nothing
         fmap (Map.lookup "oil" . votedWithout) (changed anna after) `shouldBe` Right (Just [idOf bruno])
 
@@ -378,7 +378,7 @@ spec = describe "a group read by its members" $ do
     busy =
         signs bruno (MakePledge (idOf bruno) "oil" 300)
             . signs anna (OpenPurchase "oil")
-            . signs anna (Donate 100)
+            . signs anna (DonateCash 100)
             $ signs anna (Deposit (idOf bruno) 700) together
     moneyOf who = fmap money . sees who
     changed who = fmap (\seen -> changesOf (idOf who) (latest seen) (walk seen)) . sees who

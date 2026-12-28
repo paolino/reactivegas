@@ -20,6 +20,41 @@ type Words =
   { code :: String
   , own :: String
   , language :: String
+  , talk ::
+      { title :: String
+      , none :: String
+      , write :: String
+      , tooLong :: String
+      , stays :: String
+      , send :: String
+      , done :: String
+      , fromHere :: String
+      , new :: Int -> String
+      , waiting :: Int -> String
+      , over :: String -> String
+      , reachBuyer :: String -> String
+      }
+  , reach ::
+      { tooLong :: String
+      , title :: String
+      , what :: String
+      , none :: String
+      , choose :: String
+      , phone :: String
+      , email :: String
+      , other :: String
+      , which :: String
+      , number :: String
+      , address :: String
+      , name :: String
+      , write :: String
+      , add :: String
+      , remove :: String -> String
+      , takeAway :: String
+      , stays :: String
+      , told :: String
+      , taken :: String
+      }
   , help ::
       { title :: String
       , about :: String
@@ -456,6 +491,7 @@ type Words =
   , fund ::
       { title :: String
       , donate :: String
+      , fromYours :: String -> String
       , each :: String
       , voteOn :: String -> String
       , saidYes :: String -> String
@@ -1026,6 +1062,7 @@ type Refusals =
   , notYourProposal :: String
   , nothingSaid :: String
   , nothingToTalkAbout :: String
+  , contactEmpty :: String
   , noGoods :: String
   , badGood :: String
   , codeTwice :: String
@@ -1044,6 +1081,7 @@ type Refusals =
   , ordersStopped :: String
   , ordersOpen :: String
   , notAnOffer :: String
+  , olderProgram :: String
   }
 
 -- | What the page says of a refusal.

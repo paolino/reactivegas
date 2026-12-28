@@ -15,6 +15,41 @@ it =
   { code: "it"
   , own: "Italiano"
   , language: "Lingua"
+  , talk:
+      { title: "Domande e risposte"
+      , none: "Nessuno ha ancora scritto niente."
+      , write: "Una domanda, o una risposta"
+      , tooLong: "Supera le 2000 lettere. Scrivilo in due o più messaggi."
+      , stays: "Lo leggono tutti nel gruppo, con il tuo nome, e non si può cancellare. Non cambia nessun ordine: per cambiare il tuo, vai al tuo ordine."
+      , send: "Scrivilo"
+      , done: "Scritto. Chi ha parte in questo acquisto lo vede la prossima volta che apre la pagina."
+      , fromHere: "Nuovi"
+      , new: \n -> if n == 1 then "1 messaggio nuovo" else show n <> " messaggi nuovi"
+      , waiting: \n -> if n == 1 then "Qualcuno ha scritto qualcosa in proposito." else show n <> " messaggi nuovi in proposito."
+      , over: \names -> "Qualcuno ha scritto a proposito di " <> names <> "."
+      , reachBuyer: \who -> "Come trovare " <> who <> ":"
+      }
+  , reach:
+      { tooLong: "È troppo lungo: al massimo 80 lettere per dire che cos'è, e 200 per il contatto."
+      , title: "Come trovarti"
+      , what: "Per quello che si dice prima in un altro modo. Decidi tu: nessuno deve scrivere niente."
+      , none: "Non hai scritto niente: il gruppo può scriverti solo qui."
+      , choose: "Che cosa vuoi aggiungere?"
+      , phone: "Telefono"
+      , email: "Email"
+      , other: "Altro"
+      , which: "Che cos'è"
+      , number: "Numero, con il prefisso del paese"
+      , address: "Indirizzo"
+      , name: "Il tuo nome o numero lì"
+      , write: "Scrivilo"
+      , add: "Aggiungi"
+      , remove: \kind -> "Togli " <> kind
+      , takeAway: "Togli"
+      , stays: "Lo leggono solo i membri del gruppo, anche chi arriva dopo. Puoi cambiarlo o toglierlo quando vuoi, ma quello vecchio resta nella storia del gruppo, dove un membro può ancora trovarlo."
+      , told: "Ora i membri del gruppo possono leggerlo."
+      , taken: "Tolto."
+      }
   , help:
       { title: "Aiuto"
       , about: "Che cos'è Reactivegas, e come si fa ogni cosa."
@@ -435,7 +470,8 @@ it =
       }
   , fund:
       { title: "Cassa comune"
-      , donate: "Registra una donazione"
+      , donate: "Dai alla cassa comune"
+      , fromYours: \mine -> "Escono subito dal tuo conto, dove hai " <> mine <> ", e sono di tutto il gruppo."
       , each: "Restituisci a ogni membro"
       , voteOn: \amount -> "Voto: restituire " <> amount <> " a ogni membro"
       , saidYes: \amount -> "Il voto ha detto sì a " <> amount <> " a testa."
@@ -527,7 +563,7 @@ it =
       , alreadyAdmin: \name -> name <> " è già responsabile."
       , alreadyAdminYou: "Sei già responsabile."
       , notDone: "Non si è potuto fare."
-      , byDonation: "I contanti consegnati dopo si registrano come donazione alla cassa comune."
+      , byDonation: "Se poi i contanti vengono restituiti, un responsabile li registra sul conto di un membro, e quel membro li dà alla cassa comune."
       , chosen: \name -> name <> " ora è responsabile, per scelta dei membri."
       , chosenYou: "I membri ti hanno scelto come responsabile."
       }
@@ -583,8 +619,8 @@ it =
       , fundNegative: "Si aspetta una donazione: la cassa comune è sotto zero."
       , fundShort: \total -> "La cassa comune ha meno di " <> total <> ", quanto serve per darli a ogni membro."
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
-      , emptyAccount: "Il tuo conto è vuoto: dai dei contanti a un responsabile prima di impegnare."
-      , emptyAccountAdmin: "Il tuo conto è vuoto: dai dei contanti a un altro responsabile, che li registra, prima di impegnare."
+      , emptyAccount: "Il tuo conto è vuoto: prima dai dei contanti a un responsabile."
+      , emptyAccountAdmin: "Il tuo conto è vuoto: prima dai dei contanti a un altro responsabile, che li registra."
       , emptyAccountOnlyAdmin: "Il tuo conto è vuoto, e nessuno registra i propri contanti. Sei l'unico responsabile: nomina responsabile un membro (in Gruppo: la sua riga sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte) e dai i contanti a quella persona."
       , nobodyElse: "Non c'è nessun altro da cui prendere contanti o a cui darli: prima aggiungi un membro."
       , nothingHeld: "Nessun altro membro ha denaro sul conto: non ci sono contanti da restituire."
@@ -625,7 +661,7 @@ it =
       , deposited: \a who -> "Registrati " <> a <> " di " <> who <> "."
       , withdrawn: \a who -> "Registrati " <> a <> " ridati a " <> who <> "."
       , collected: \a who -> "Presi in consegna " <> a <> " da " <> who <> "."
-      , donated: \a -> "Aggiunti alla cassa comune: " <> a <> "."
+      , donated: \a -> a <> " dati alla cassa comune dal tuo conto."
       , shared: "Restituiti a ogni membro."
       , approved: "Approvato."
       , present: "Conti di nuovo."
@@ -981,6 +1017,7 @@ it =
       , notYourProposal: "Può ritirarla solo chi l'ha proposta."
       , nothingSaid: "Scrivi prima qualcosa."
       , nothingToTalkAbout: "Quello di cui parli non è più nel gruppo."
+      , contactEmpty: "Di' che contatto è, e scrivilo."
       , noGoods: "In un'offerta ci vuole almeno un articolo."
       , badGood: "In questa offerta c'è un articolo senza codice, o con un prezzo o una quantità impossibile."
       , codeTwice: "Lo stesso articolo c'è due volte."
@@ -999,6 +1036,7 @@ it =
       , ordersStopped: "Il referente non accetta più cambiamenti agli ordini. Parlane con il referente."
       , ordersOpen: "Gli ordini sono già aperti."
       , notAnOffer: "Non si riesce a leggerla come un'offerta. Incolla tutta la risposta, da { a }. Un listino tiene al massimo 600 prodotti, meno se i nomi sono lunghi."
+      , olderProgram: "Questa pagina è più vecchia del server, quindi non è stato firmato niente. Ricaricala, poi rifai quello che stavi facendo."
       }
   }
   where

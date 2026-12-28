@@ -103,6 +103,7 @@ import Reactivegas.Move qualified as Move
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Options (
     Command (..),
+    ContactCommand (..),
     FounderCommand (..),
     GroupCommand (AcceptServer, ChangeRules, ChooseAdmin, Come, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
@@ -128,7 +129,7 @@ import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
 import Reactivegas.ServerWord (Broken (..), Worth (..), broken, worth)
 import Reactivegas.Supply qualified as Supply
-import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, largestName, readOffered, supplyRefusalName)
+import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, largestContact, largestName, mostContacts, readOffered, supplyRefusalName)
 import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walk)
 import System.Directory (createDirectoryIfMissing, doesFileExist, doesPathExist, removeFile, renameFile)
@@ -178,7 +179,9 @@ run (Options folder' command) = do
         -- a file is read with no group and no identity
         InOffer (CheckOffer path) -> checkOffer path
         InOffer c -> known folder >>= current >>= \(h, a) -> inOffer h a c
-        Saying about words' -> known folder >>= current >>= \(_, a) -> saying a about words'
+        Saying about words' -> known folder >>= current >>= \(_, a) -> saying a (const (pure about)) words'
+        SayingOf c words' -> known folder >>= current >>= \(_, a) -> saying a (lastNamed c) words'
+        InContact c -> known folder >>= current >>= \(h, a) -> inContact h a c
 
 inFounders :: FilePath -> FounderCommand -> IO ()
 inFounders db c = do
@@ -2455,7 +2458,7 @@ moving h a c = do
         Options.Deposit who v -> euros v <> " deposited by " <> who <> "."
         Options.Withdraw who v -> euros v <> " given back to " <> who <> "."
         Options.Collect who v -> euros v <> " collected from " <> who <> "."
-        Options.Donate v -> euros v <> " added to the common fund."
+        Options.Donate v -> euros v <> " given to the common fund from your account."
         MoneyHistory _ -> ""
 
 moneyHistory :: Home -> Actor -> Whose -> IO ()
@@ -2612,7 +2615,7 @@ inPurchase h a = \case
         seen <- see a
         let past = Movements.history (within seen)
         days <- daysOf (map Movements.overAt (Movements.over past))
-        case purchaseHistory own (called (heard seen h)) days past of
+        case purchaseHistory own (called (heard seen h)) days (\c n -> Listing.said (listing h a seen) (Supply.AboutPurchase c n)) past of
             [] -> T.putStrLn "No purchase is over yet."
             rows -> mapM_ T.putStrLn rows
   where
@@ -2790,10 +2793,42 @@ checkOffer path = do
 today :: IO Text
 today = T.pack . showGregorian . localDay . zonedTimeToLocalTime <$> getZonedTime
 
-saying :: Actor -> Supply.About -> Text -> IO ()
+saying :: Actor -> (Seen -> IO Supply.About) -> Text -> IO ()
 saying a about words' = do
-    _ <- supplied a (const (pure (Supply.Say about words')))
+    _ <- supplied a (fmap (`Supply.Say` words') . about)
     T.putStrLn "You said it. Everybody in the group reads it, and it stays."
+
+-- | The purchase opened last with this name, open or over.
+lastNamed :: Text -> Seen -> IO Supply.About
+lastNamed c seen = case Supply.timesOpened c (Reading.supply (within seen)) of
+    0 -> stop ("No purchase was ever called " <> c <> ". See: reactivegas group show, or reactivegas purchase history")
+    n -> pure (Supply.AboutPurchase c n)
+
+{- | How the signer is reached is signed whole each time: one kind is put in, or
+taken away, beside the others.
+-}
+inContact :: Home -> Actor -> ContactCommand -> IO ()
+inContact h a = \case
+    Contacts -> see a >>= mapM_ T.putStrLn . Listing.contactList . listing h a
+    SetContact kind written -> do
+        let value = T.strip written
+        when (T.length value > largestContact || T.any isControl value) $
+            stop ("A contact is one line of at most " <> T.pack (show largestContact) <> " letters.")
+        reach $ \mine -> do
+            when (length (others kind mine) >= mostContacts) $
+                stop ("You can write at most " <> T.pack (show mostContacts) <> " contacts.")
+            pure (others kind mine <> [Supply.Contact kind value])
+        T.putStrLn (kind <> ": " <> value <> ". The members of the group read it now. If you change it, the old one stays in the group's history.")
+    RemoveContact kind -> do
+        reach $ \mine -> do
+            when (length (others kind mine) == length mine) $
+                stop ("You have no contact called " <> kind <> ". See: reactivegas contact list")
+            pure (others kind mine)
+        T.putStrLn (kind <> " is taken away. It stays in the group's history, where members can still find it.")
+  where
+    others kind = filter ((/= kind) . Supply.contactKind)
+    reach change = supplied a $ \seen ->
+        Supply.ReachMe <$> change (Supply.contactsOf (identity (held (me a))) (Reading.supply (within seen)))
 
 holds :: Target -> Verdict -> Seen -> Bool
 holds target verdict seen =

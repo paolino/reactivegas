@@ -15,6 +15,41 @@ en =
   { code: "en"
   , own: "English"
   , language: "Language"
+  , talk:
+      { title: "Questions and answers"
+      , none: "Nobody has written anything yet."
+      , write: "A question, or an answer"
+      , tooLong: "This is longer than 2000 letters. Write it in two or more messages."
+      , stays: "Everybody in the group reads it, with your name, and it cannot be deleted. It changes no order: to change yours, go to your order."
+      , send: "Write it"
+      , done: "Written. Whoever has a part in this purchase sees it the next time they open the page."
+      , fromHere: "New"
+      , new: \n -> if n == 1 then "1 new message" else show n <> " new messages"
+      , waiting: \n -> if n == 1 then "Somebody wrote about it." else show n <> " new messages about it."
+      , over: \names -> "Somebody wrote about " <> names <> "."
+      , reachBuyer: \who -> "How to reach " <> who <> ":"
+      }
+  , reach:
+      { tooLong: "This is too long: 80 letters at most for what it is, and 200 for the contact."
+      , title: "How to reach you"
+      , what: "For what is quicker said another way. It is all up to you: nobody has to write anything."
+      , none: "You have written nothing: the group can only write to you here."
+      , choose: "What do you want to add?"
+      , phone: "Phone"
+      , email: "Email"
+      , other: "Other"
+      , which: "What it is"
+      , number: "Number, with the country's prefix"
+      , address: "Address"
+      , name: "Your name or number there"
+      , write: "Write it"
+      , add: "Add"
+      , remove: \kind -> "Remove " <> kind
+      , takeAway: "Remove"
+      , stays: "Only the members of the group read it, those who come later too. You can change or remove it when you like, but the old one stays in the group's history, where a member can still find it."
+      , told: "The members of the group can read it now."
+      , taken: "Taken away."
+      }
   , help:
       { title: "Help"
       , about: "What Reactivegas is, and how to do each thing."
@@ -430,7 +465,8 @@ en =
       }
   , fund:
       { title: "Common fund"
-      , donate: "Record a donation"
+      , donate: "Give to the common fund"
+      , fromYours: \mine -> "It leaves your account at once, where you have " <> mine <> ", and belongs to the whole group."
       , each: "Return to each member"
       , voteOn: \amount -> "Vote: return " <> amount <> " to each member"
       , saidYes: \amount -> "The vote said yes to " <> amount <> " each."
@@ -522,7 +558,7 @@ en =
       , alreadyAdmin: \name -> name <> " is an admin already."
       , alreadyAdminYou: "You are an admin already."
       , notDone: "It could not be done."
-      , byDonation: "Cash handed back afterwards is recorded as a donation to the common fund."
+      , byDonation: "If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund."
       , chosen: \name -> name <> " has been chosen as an admin."
       , chosenYou: "You have been chosen as an admin."
       }
@@ -578,8 +614,8 @@ en =
       , fundNegative: "This waits for a donation: the common fund is negative."
       , fundShort: \total -> "The common fund holds less than " <> total <> ", which this takes for every member."
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
-      , emptyAccount: "Your account is empty: give an admin some cash before you pledge."
-      , emptyAccountAdmin: "Your account is empty: give some cash to another admin, who records it, before you pledge."
+      , emptyAccount: "Your account is empty: first give some cash to an admin."
+      , emptyAccountAdmin: "Your account is empty: first give some cash to another admin, who records it."
       , emptyAccountOnlyAdmin: "Your account is empty, and nobody records their own cash. You are the only admin: make a member an admin (in Group: their line under Members, press Propose as admin, then Approve under Proposals) and give your cash to that person."
       , nobodyElse: "There is nobody else to take cash from or give it to: add a member first."
       , nothingHeld: "No other member has money on their account, so there is no cash to give back."
@@ -620,7 +656,7 @@ en =
       , deposited: \a who -> "Recorded " <> a <> " from " <> who <> "."
       , withdrawn: \a who -> "Recorded " <> a <> " given back to " <> who <> "."
       , collected: \a who -> "Collected " <> a <> " from " <> who <> "."
-      , donated: \a -> a <> " added to the common fund."
+      , donated: \a -> a <> " given to the common fund from your account."
       , shared: "Returned to every member."
       , approved: "Approved."
       , present: "You are counted again."
@@ -976,6 +1012,7 @@ en =
       , notYourProposal: "Only the member who proposed this can withdraw it."
       , nothingSaid: "Write something first."
       , nothingToTalkAbout: "What this is about is no longer in the group."
+      , contactEmpty: "Say what kind of contact it is, and write it."
       , noGoods: "An offer needs at least one thing to buy."
       , badGood: "Something in this offer has no code, or a price or a quantity that cannot be."
       , codeTwice: "The same thing is there twice."
@@ -994,6 +1031,7 @@ en =
       , ordersStopped: "The buyer takes no more changes to the orders. Ask them."
       , ordersOpen: "Orders are open already."
       , notAnOffer: "This cannot be read as an offer. Paste the whole answer, from { to }. A list holds 600 goods at most, fewer if their names are long."
+      , olderProgram: "This page is older than the server, so nothing was signed. Reload it, then do this again."
       }
   }
   where

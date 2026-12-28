@@ -173,8 +173,16 @@ spec = do
                 [ run allPresent [(anna, moved amount)] noMoney
                     `shouldBe` Left AmountNotPositive
                 | amount <- [-5, 0]
-                , moved <- [Withdraw bruno, Deposit bruno]
+                , moved <- [Withdraw bruno, Deposit bruno, Donate]
                 ]
+        it "given to the common fund leave the account of who gives, and no cash box" $ do
+            let given = orDie $ run allPresent [(dora, Donate 30)] started
+            Map.lookup dora (accounts given) `shouldBe` Just 10
+            commonFund given `shouldBe` commonFund started + 30
+            cashBoxes given `shouldBe` cashBoxes started
+            run allPresent [(dora, Donate 11)] given `shouldBe` Left BalanceTooLow
+            -- an admin gives as everybody does: out of what they have
+            run allPresent [(anna, Donate 1)] started `shouldBe` Left BalanceTooLow
         it "are not optional" $ do
             let lacking = case encodeEvent (Withdraw bruno 10) of
                     Object o -> Object (KeyMap.delete "amount" o)
@@ -190,7 +198,8 @@ spec = do
                     orDie $
                         run
                             allPresent
-                            [ (anna, Donate 100)
+                            [ (anna, Deposit bruno 100)
+                            , (bruno, Donate 100)
                             , (bruno, AskBound "s" (EqualShare 2))
                             , (anna, CastBallot "s" Assent)
                             , (carla, CastBallot "s" Assent)
@@ -338,7 +347,7 @@ genMove (World ms as _ s) =
     voters = as
     plausible =
         [Signed a (Deposit u 50) | a <- voters, u <- ms, a /= u]
-            <> [Signed a (Donate 20) | a <- voters]
+            <> [Signed u (Donate 20) | u <- ms]
             <> [ Signed a (OpenPurchase c)
                | a <- voters
                , c <- ["oil", "flour"]
@@ -393,6 +402,7 @@ genEvent =
         , Withdraw <$> who <*> amount
         , TransferCash <$> who <*> amount
         , Donate <$> amount
+        , DonateCash <$> amount
         , ShareOut <$> chooseInteger (1, 5)
         , MakePledge <$> who <*> genPurchase <*> amount
         , AcceptPledge <$> who <*> genPurchase

@@ -20,6 +20,9 @@ module Reactivegas.Listing (
     ordersShown,
     unevenShown,
     purchaseSource,
+    said,
+    saidOfOpen,
+    contactList,
     news,
     voteState,
     lineWords,
@@ -122,6 +125,15 @@ said r about = case [s | s <- statements (supply r), statementAbout s == about] 
     some ->
         "Said:"
             : indented [called r (statementAuthor s) <> ": " <> statementText s | s <- some]
+
+-- | What was said of an open purchase: the last opened with its name.
+saidOfOpen :: Reading -> PurchaseId -> [Text]
+saidOfOpen r c = said r (AboutPurchase c (timesOpened c (supply r)))
+
+contactList :: Reading -> [Text]
+contactList r = case memberContacts (supply r) of
+    [] -> ["Nobody has said how they can be reached. Say how with: reactivegas contact set KIND VALUE"]
+    some -> concat [called r k : indented [contactKind c <> ": " <> contactValue c | c <- cs] | (k, cs) <- some]
 
 -- --------------------------------------------------------
 -- Producers
@@ -364,6 +376,7 @@ ordersShown r c = case buyOf c (supply r) of
                             ]
                             <> asking offer orders
                 <> unevenShown r c
+                <> saidOfOpen r c
   where
     instead b cost pledged
         | pledged == cost = ""
@@ -476,12 +489,14 @@ next s event refusal = case refusal of
     OrdersOpen -> Nothing
     SignerNotBuyer -> onPurchase (\c -> "reactivegas purchase orders " <> quoted c)
     NamerNotAdmin -> Nothing
+    ContactEmpty -> Just "reactivegas contact set KIND VALUE"
   where
     listOf = \case
         AddOffer{} -> "reactivegas offer list"
         AskFor{} -> "reactivegas request list"
         Say (AboutOffer _) _ -> "reactivegas offer list"
         Say (AboutRequest _) _ -> "reactivegas request list"
+        Say (AboutPurchase _ _) _ -> "reactivegas group show"
         _ -> "reactivegas producer list"
     onProducer f =
         f <$> case event of

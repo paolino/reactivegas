@@ -82,6 +82,7 @@ import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Reading (Seen (latest), seeGroup, unreadable)
 import Reactivegas.Reading qualified as Reading
+import Reactivegas.Reads (readsHeader)
 import Reactivegas.Sentences (sentenceFor)
 import Reactivegas.ServerWord (Signed (..))
 import Reactivegas.Whole (placeOf)
@@ -128,7 +129,7 @@ request Server{manager, base} session path body = do
         let held =
                 plain
                     { requestHeaders =
-                        [("Authorization", "Bearer " <> TE.encodeUtf8 s) | Just s <- [session]]
+                        readsHeader : [("Authorization", "Bearer " <> TE.encodeUtf8 s) | Just s <- [session]]
                     }
         flip httpLbs manager $ case body of
             Nothing -> held

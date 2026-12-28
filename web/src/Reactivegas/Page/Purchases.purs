@@ -28,12 +28,13 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Settled, Target, View, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, questionsOn, seenBy, settled, uneven)
+import Reactivegas.Model (Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, questionsOn, seenBy, settled, uneven)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, field, folded, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Parts (reasons)
 import Reactivegas.Page.Requests (offersOf, opens)
+import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.State (Action(..), Handler, complain, fresh, inView, money, signUnless)
 import Reactivegas.Server (Loaded)
 
@@ -50,7 +51,7 @@ purchaseLine c p = line (purchaseThing p.purchase "") p.purchase said ""
   { me, words: w, view: v } = c
   mine = has me p
   buy = buyOf v p.purchase
-  said = case reasons v me p of
+  said = case reasons v c.st.talk.read me p of
     [] -> w.why.openedBy (them c p.referente) <> if me == "" then "" else " " <> standing
     some -> String.joinWith " " (map (_ $ w) some)
   standing
@@ -71,6 +72,7 @@ hasScreen v me p = case _ of
   "order" -> me /= "" && (isJust offer || pledging /= NotYours || has me p /= 0.0 || isJust (Object.lookup me p.accepted))
   "all" -> isJust offer || not (Object.isEmpty p.accepted && Object.isEmpty p.pending)
   "stop" -> May.close v me p == Offered || May.cancel v me p /= NotYours
+  "talk" -> true
   _ -> false
   where
   buy = buyOf v p.purchase
@@ -103,6 +105,7 @@ purchaseCard c p =
     event t = money (encodeJson { t, purchase: p.purchase })
     regarding t u = money (encodeJson { t, member: u, purchase: p.purchase })
     at' = purchaseThing p.purchase
+    time = boughtTime v p.purchase
     part which = only st (at' which)
     -- what the reader has in it, accepted or not yet
     mine = has me p
@@ -111,7 +114,7 @@ purchaseCard c p =
   in
     card p.purchase
       [ only st (at' "") $
-      [ slot (map (\why -> HH.p [ cls "why" ] [ HH.text (why w) ]) (reasons v me p))
+      [ slot (map (\why -> HH.p [ cls "why" ] [ HH.text (why w) ]) (reasons v st.talk.read me p))
       , slot (maybe [] (about c) buy)
       , slot $
           [ note
@@ -168,6 +171,7 @@ purchaseCard c p =
               else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if maybe false (not <<< _.taking) buy && isJust offer then w.supply.ordersClosed else "") (if mine == 0.0 then "" else w.amount mine) ]
             )
               <> (if not (hasScreen v me p "all") then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody) (w.amount (total + sum (Object.values p.pending))) ])
+              <> [ talkLine c (at' "talk") p.purchase time ]
               <> (if hasScreen v me p "stop" then [ line (at' "stop") w.why.stop "" "" ] else [])
           )
       ]
@@ -220,6 +224,7 @@ purchaseCard c p =
           _ -> []
       , slot (instead w [ pledging ])
       ]
+      , part "talk" (talk c { name: p.purchase, time, buyer: p.referente })
       , part "stop" $
           [ HH.p_ [ HH.strong_ [ HH.text w.why.stop ] ] ]
             <> offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]

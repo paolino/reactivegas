@@ -4,7 +4,7 @@ module Reactivegas.Page.Help (explained, helpPage) where
 
 import Prelude
 
-import Data.Maybe (Maybe(..), isJust, maybe)
+import Data.Maybe (Maybe(..), maybe)
 import Foreign.Object as Object
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
@@ -18,7 +18,7 @@ import Reactivegas.Page.State (Action(..), State)
 -- | where there is room.
 helpPage :: forall m. State -> String -> Html m
 helpPage st at = case Object.lookup st.words.code st.manual of
-  Nothing -> HH.section_ [ note (if isJust st.trouble then w.unread else w.reading) ]
+  Nothing -> HH.section_ [ note (if st.manualUnread then w.unread else w.reading) ]
   Just pages -> maybe (HH.section_ [ note w.unread ]) (shown pages) (Manual.leaf at pages)
   where
   w = st.words.help

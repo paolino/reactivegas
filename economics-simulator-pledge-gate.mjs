@@ -295,8 +295,10 @@ function installInPage() {
           }
         };
         push('pledge', 0, [...new Set([1, b])].filter(v => v >= 1));
+        // an accepted pledge brought to zero stays a row of zero, and zero again
+        // is all that is left to say of it when the account holds nothing
         if (row) push('correctPledge', row.amount,
-          [...new Set([0, 1, row.amount - 1, row.amount + 1, row.amount + b])].filter(v => v >= 0 && v !== row.amount));
+          [...new Set([0, 1, row.amount - 1, row.amount + 1, row.amount + b])].filter(v => v === 0 || (v > 0 && v !== row.amount)));
       }
     }
     return rows;

@@ -384,7 +384,7 @@ en =
   , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
   , waitsForYou: "Your order waits for you to accept it, above."
   , acceptedBy: \buyer -> buyer <> " accepted your order. If you change it, it has to be accepted again."
-  , acceptedByYou: "You accepted your own order. If you change it, accept it again."
+  , acceptedByYou: "You opened this purchase, and your order is accepted."
   , takenOutBy: \buyer -> buyer <> " took your order out and gave your money back."
   , refusedBy: \buyer -> buyer <> " refused your order: your money is back on your account."
   , takeOut: \amount -> "Take the order out, and give back " <> amount
@@ -615,7 +615,7 @@ it =
   , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."
   , waitsForYou: "Il tuo ordine aspetta che tu lo accetti, qui sopra."
   , acceptedBy: \buyer -> buyer <> " ha accettato il tuo ordine. Se lo cambi, va accettato di nuovo."
-  , acceptedByYou: "Hai accettato il tuo ordine. Se lo cambi, accettalo di nuovo."
+  , acceptedByYou: "L'acquisto l'hai aperto tu, e il tuo ordine è accettato."
   , takenOutBy: \buyer -> buyer <> " ha tolto il tuo ordine e ti ha restituito i soldi."
   , refusedBy: \buyer -> buyer <> " ha rifiutato il tuo ordine: i soldi sono di nuovo sul tuo conto."
   , takeOut: \amount -> "Togli l'ordine e restituisci " <> amount

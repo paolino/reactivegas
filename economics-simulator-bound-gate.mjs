@@ -553,7 +553,7 @@ async function stallJourney(L, b, url) {
     ${HOME} return JSON.stringify(seen); })()`));
   if (!await drive(L, row, 'preparazione', ev,
     `await __rgAddNamed('Bruno'); await __rgAddNamed('Carla');` + ELECT('bruno', 'anna') +
-    DEPOSIT('bruno', 'carla', 30) +
+    DEPOSIT('bruno', 'carla', 30) + DEPOSIT('anna', 'carla', 30) +
     C('#gtasks [data-task="departure"]') + CHIP('bruno') + CHIP('anna') + APPROVE('bruno'))) return;
   const under = await state();
   L.ok(row, bal(under, 'comune') === -30, `il comune dopo l'uscita è ${bal(under, 'comune')}, atteso -30`);
@@ -561,7 +561,7 @@ async function stallJourney(L, b, url) {
   L.ok(row, refused.off && refused.text.includes('STALL'),
     `con il comune sotto zero il prelievo è offerto: ${JSON.stringify(refused)}`);
   if (!await drive(L, row, 'donazione', ev,
-    HOME + C('#gtasks [data-task="donate"]') + CHIP('anna') + 'await __rgAmount(30);')) return;
+    HOME + C('#gtasks [data-task="donate"]') + CHIP('carla') + 'await __rgAmount(30);')) return;
   const cured = await state();
   L.ok(row, cured.last && bal(cured, 'comune') === 0, `dopo la donazione il comune è ${bal(cured, 'comune')}`);
   const again = await offered();

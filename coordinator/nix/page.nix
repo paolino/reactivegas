@@ -45,6 +45,8 @@ let
         node ${web}/unit/rules.mjs output
         node ${web}/unit/silence.mjs output
         node ${web}/unit/words.mjs output
+        node ${web}/unit/contacts.mjs output
+        node ${web}/unit/reads.mjs ${../program/Reactivegas/Reads.hs}
         touch $out
       '';
 in

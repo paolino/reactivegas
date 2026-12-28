@@ -139,6 +139,7 @@ happened r m = case m.what of
   "deposit" -> w.deposit by
   "withdrawal" -> w.withdrawal by
   "donation" -> w.donation by
+  "cashDonation" -> w.cashDonation by
   "share" -> w.shared by
   "pledge" -> w.pledge purchase
   "pledgeChanged" -> w.changed purchase by

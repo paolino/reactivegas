@@ -4,9 +4,12 @@
 // is heard on its way, so it has more time the longer it is, for a line of two
 // kilobytes a second.
 const SILENCE = 60000;
+// Up to where this page reads, as the server asks of whoever signs or reads a
+// group there (Reactivegas.Reads): it goes up in both places together.
+const READS = "1";
 export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
   // named only of what is sent: another server answers a plain question alone
-  const headers = body === "" ? {} : { "Content-Type": "application/json" };
+  const headers = body === "" ? {} : { "Content-Type": "application/json", "Reactivegas-Reads": READS };
   if (session !== "") headers.Authorization = "Bearer " + session;
   const silent = new AbortController();
   let timer;

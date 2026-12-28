@@ -167,6 +167,14 @@ written digests t = fromMaybe t (lookup t theirs)
         [(n, Signing.idOf q) | (n, q) <- people]
             <> zip [T.pack ("m" <> show n) | n <- [0 :: Int ..]] digests
 
+{- | An event of the money as the program signs it now: a purchase is opened from
+a producer, and its buyer's own pledges wait for nobody.
+-}
+asSignedNow :: Value -> Value
+asSignedNow given = case Signing.fromTheMill given of
+    Object o | KeyMap.member "producer" o -> Object (KeyMap.insert "own" "accepted" o)
+    v -> v
+
 -- | The group after each step, every action signed by its signer.
 signed :: [Step] -> [Signing.World]
 signed = go [] (Signing.with (map snd people) Signing.withTheMill)
@@ -178,7 +186,7 @@ signed = go [] (Signing.with (map snd people) Signing.withTheMill)
             here = Signing.signingAt time w
             next = case Group.decodePayload named of
                 Left err -> error err
-                Right (Group.App given) -> Signing.forces p (Signing.fromTheMill given) here
+                Right (Group.App given) -> Signing.forces p (asSignedNow given) here
                 Right payload -> Signing.put p payload here
          in next : go (digests <> [Signing.lastAction next]) next rest
 
@@ -209,7 +217,7 @@ toSign :: Seen -> [Step] -> [Signed]
 toSign seen history =
     [ case Group.decodePayload (renamed (written digests) move) of
         Left err -> error err
-        Right (Group.App given) -> (signer, time, Group.Present, Just (Signing.fromTheMill given))
+        Right (Group.App given) -> (signer, time, Group.Present, Just (asSignedNow given))
         Right payload -> (signer, time, payload, Nothing)
     | Step{signer, time, move} <- history
     ]
@@ -362,7 +370,7 @@ spec = describe "the histories judged by the Lean model" $ do
         reasons \\ Set.toList seen `shouldBe` []
         Set.toList seen \\ reasons `shouldBe` []
     it "hold a directed history for each case they name" $
-        length [() | Step{shows' = Just _} <- steps] `shouldBe` 38
+        length [() | Step{shows' = Just _} <- steps] `shouldBe` 40
     it "meet each situation the group's rules bring" $ do
         let seen =
                 Map.fromListWith

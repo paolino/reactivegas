@@ -1,0 +1,13 @@
+Usage: reactivegas contact remove KIND
+
+Take away a way to reach you
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  What it is, as contact list says it
+  argument: KIND
+
+Examples:
+  reactivegas contact remove Telegram

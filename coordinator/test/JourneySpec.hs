@@ -58,6 +58,7 @@ import Test.Hspec
 
 main :: IO ()
 main = hspec $ do
+    earlierGroups
     arrivals
     describe "a buying group" $ do
         it "elects, collects, pledges, votes, buys and refunds" $ withServer $ \w -> do
@@ -207,6 +208,16 @@ main = hspec $ do
             says w "anna" ["money", "deposit", "carla", "10"] "deposited"
             says w "anna" ["purchase", "open", "flour", "--from", "mill", "--by", "spring"] "open for orders"
             says w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "farina 1.5kg, eggs 6, 3.85 €."
+            -- the purchase is talked about, also once it is over, and who
+            -- reads it finds how to reach who opened it
+            says w "bruno" ["say", "Is it stone ground?", "--purchase", "flour"] "You said it."
+            says w "carla" ["purchase", "orders", "flour"] "bruno: Is it stone ground?"
+            refuses w "bruno" ["say", "And this?", "--purchase", "rice"] "rice"
+            says w "anna" ["contact", "set", "phone", "+39 000 0000000"] ""
+            says w "anna" ["contact", "set", "Telegram", "@anna"] ""
+            says w "carla" ["contact", "list"] "+39 000 0000000"
+            says w "anna" ["contact", "remove", "phone"] ""
+            output w "carla" ["contact", "list"] >>= (`shouldSatisfy` \t -> "@anna" `isInfixOf` t && not ("+39 000" `isInfixOf` t))
             refuses w "bruno" ["purchase", "order", "flour", "eggs=1kg"] "eggs is counted in pieces"
             refuses w "bruno" ["purchase", "order", "flour", "milk=1l"] "Next: reactivegas offer show spring"
             says w "bruno" ["money", "history"] "6.15 €"
@@ -735,7 +746,8 @@ main = hspec $ do
             [_, _, (_, carla)] <- start w "anna" ["bruno", "carla"]
             -- by the group rules and by the money rules
             refuses w "bruno" ["group", "add", carla, "--yes"] "Only an admin can do this. Ask one. (notAnAdmin)"
-            refuses w "bruno" ["money", "donate", "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
+            refuses w "bruno" ["money", "withdraw", carla, "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
+            refuses w "bruno" ["money", "donate", "1"] "(balanceTooLow)"
             says w "anna" ["money", "deposit", "bruno", "50"] "50.00 € deposited"
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
@@ -772,14 +784,15 @@ main = hspec $ do
             says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: you."
             says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
             says w "anna" ["group", "show"] "You can cancel the purchase."
-            says w "anna" ["money", "donate", "1"] "1.00 € added"
+            says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
+            says w "bruno" ["money", "donate", "1"] "1.00 € given to the common fund from your account."
             says w "anna" ["share", "ask", "3"] "That is 9.00 € in all, and the common fund holds 1.00 €."
             -- how a former admin's notes come back, before anybody approves
             says w "anna" ["group", "make-admin", "carla"] "Proposed."
             proposal <- proposalOf w "make carla an admin"
             says w "bruno" ["group", "approve", proposal] "Approved."
             says w "anna" ["group", "remove", "bruno"] "Proposed."
-            says w "anna" ["group", "show"] "Cash handed back afterwards is recorded as a donation to the common fund."
+            says w "anna" ["group", "show"] "If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund."
 
         it "says how long members have to approve an election, or that they have none, once a group is made or its rules changed" $ withServer $ \w -> do
             let never = "With these periods an election never takes effect"
@@ -1268,7 +1281,7 @@ main = hspec $ do
             says w "anna" ["purchase", "change", "flour", "3", "--member", "bruno"] "3.00"
             says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
             says w "anna" ["money", "withdraw", "bruno", "1"] "given back"
-            says w "anna" ["money", "donate", "7"] "common fund"
+            says w "carla" ["money", "donate", "7"] "common fund"
             says w "anna" ["group", "remove", "carla", "--yes"] "Proposed and approved."
 
             -- latest first, without the day, and they add up to the account
@@ -1287,10 +1300,10 @@ main = hspec $ do
             -- the same, with who asks spoken to
             rows other `shouldBe` map (unwords . map (\x -> if x == "anna" then "you" else x) . words) (rows own)
             fund <- output w "bruno" ["money", "history", "--fund"]
-            take 1 (lines fund) `shouldBe` ["The common fund: 17.00 €"]
+            take 1 (lines fund) `shouldBe` ["The common fund: 10.00 €"]
             rows fund
-                `shouldBe` [ "+10.00 € 17.00 € the account of carla, who was removed from the group"
-                           , "+7.00 € 7.00 € donation, recorded by anna"
+                `shouldBe` [ "+3.00 € 10.00 € the account of carla, who was removed from the group"
+                           , "+7.00 € 7.00 € given to the common fund by carla"
                            ]
             over <- output w "bruno" ["purchase", "history"]
             map (unwords . words . withoutDay) (lines over)
@@ -1303,7 +1316,8 @@ main = hspec $ do
             gone <- output w "anna" ["money", "history", "carla"]
             take 1 (lines gone) `shouldBe` ["The account of carla: 0.00 €"]
             rows gone
-                `shouldBe` [ "-10.00 € 0.00 € to the common fund, on being removed from the group"
+                `shouldBe` [ "-3.00 € 0.00 € to the common fund, on being removed from the group"
+                           , "-7.00 € 3.00 € given to the common fund by carla"
                            , "+10.00 € 10.00 € deposit, recorded by you"
                            ]
 
@@ -1374,13 +1388,14 @@ main = hspec $ do
                 `shouldSatisfy` ("The purchases you opened are cancelled and their pledges returned: wine." `isInfixOf`)
 
         it "reports what its own leaving did, not what else happened meanwhile" $ withServer $ \w -> do
-            _ <- start w "anna" ["bruno", "carla"]
+            _ <- start w "anna" ["bruno", "carla", "dora"]
             says w "anna" ["money", "deposit", "bruno", "12.50"] "12.50 € deposited"
             says w "anna" ["money", "deposit", "carla", "3"] "3.00 € deposited"
+            says w "anna" ["money", "deposit", "dora", "14.50"] "14.50 € deposited"
             -- A donation is recorded just before the leaving is received, and
             -- just after
             for_ [(True, "bruno", "12.50"), (False, "carla", "3.00")] $ \(early, who, own) ->
-                beside w "/actions" early (says w "anna" ["money", "donate", "7.25"] "7.25 € added") $ \there ->
+                beside w "/actions" early (says w "dora" ["money", "donate", "7.25"] "7.25 € given") $ \there ->
                     movedTo w who there $
                         says w who ["group", "leave"] (own <> " € from your account went to the common fund.")
 
@@ -1397,7 +1412,7 @@ main = hspec $ do
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "anna" ["new-key"] "replaced"
-            says w "anna" ["money", "donate", "2"] "2.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
 
         it "follows its owner to another computer, and back after a new key" $ withServer $ \w -> do
             [anna, _] <- start w "anna" ["bruno"]
@@ -1414,9 +1429,9 @@ main = hspec $ do
             stopped (typed w "phone" "a b c" ["new-key"]) "your key was not replaced"
             says w "phone" ["money", "deposit", "bruno", "3"] "3.00 € deposited by bruno"
             done (commandWith "anna\na b c\n" w "phone" ["new-key"]) "replaced"
-            refuses w "anna" ["money", "donate", "2"] "replaced on another computer"
+            refuses w "anna" ["say", "Hello"] "replaced on another computer"
             done (typed w "anna" "a b c" (["identity", "download", "anna"] <> serverOf w)) here
-            says w "anna" ["money", "donate", "2"] "2.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
             -- Another password: the old one opens nothing, and is not put back
             done (typed w "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
             stopped (typed w "tablet" "a b c" (["identity", "download", "anna"] <> serverOf w)) "no copy"
@@ -1714,7 +1729,7 @@ main = hspec $ do
             results <- mapM (const (takeMVar finished)) atOnce
             [err | (code, _, err) <- results, code /= ExitSuccess] `shouldBe` []
             says w "anna" ["new-key"] "replaced"
-            says w "anna" ["money", "donate", "1"] "1.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
 
         it "finishes a join that did not reach the server" $ withServer $ \w -> do
             _ <- start w "anna" []
@@ -2304,12 +2319,14 @@ main = hspec $ do
             says w "anna" ["group", "show"] "silent after 1 day 1 hour 1 minute without signing"
             says w "anna" ["group", "show"] "waits 1 day 1 minute from the first signature"
 
-        it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
+        it "refuses a request that is too large, or of a program that reads less, and goes on" $ withServer $ \w -> do
             manager <- Http.newManager Http.defaultManagerSettings
-            let answered path body = do
+            let answeredTo says' path body = do
                     req <- Http.parseRequest (address w <> path)
-                    res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body} manager
+                    let headers = [("Reactivegas-Reads", said) | said <- says']
+                    res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
+                answered = answeredTo ["1"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -2321,8 +2338,14 @@ main = hspec $ do
                 (large, said) <- answered path (send (of' (most + 1)))
                 (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
                 -- at the limit it is read, and is no signed action
-                (read', _) <- answered path (send (of' most))
-                read' `shouldBe` 400
+                (read', why) <- answered path (send (of' most))
+                (read', "notDecodable" `isInfixOf` LB.unpack why) `shouldBe` (400, True)
+            -- Who reads less than the server signs nothing there and opens
+            -- nothing: it is told with a refusal its own version has words for
+            for_ [("/actions", "notAGroupAction"), ("/sessions", "badQuery")] $ \(path, before) ->
+                for_ [([], before), (["0"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
+                    (code, why) <- answeredTo says' path (Http.RequestBodyLBS "{}")
+                    (code, ("\"" <> refusal <> "\"") `isInfixOf` LB.unpack why) `shouldBe` (400, True)
             _ <- start w "anna" []
             pure ()
 
@@ -3098,6 +3121,46 @@ arrivals = describe "a group its admins brought to another server" $ do
             says w "dora" ["group", "follow", "--yes"] "You go on with this group"
             says w "dora" ["group", "present"] "taking part"
 
+{- | Groups that earlier versions made. What a member signs counts only where
+the state comes out as they saw it, so one name changed in what tells a state
+from another takes from a group everything it holds. Such a folder is written
+once, by the version it is of, and never written again: where its test fails,
+it is the program that is wrong.
+-}
+earlierGroups :: Spec
+earlierGroups = describe "a group made by an earlier version" $ do
+    versions <- runIO (sort <$> listDirectory "test/kept")
+    for_ versions $ \of' -> it ("is read as " <> of' <> " read it") $
+        withSystemTempDirectory "reactivegas" $ \folder -> do
+            let recorded = "test/kept" </> of'
+            Just (Object made) <- decodeFileStrict (recorded </> "made.json")
+            Just (String at) <- pure (KeyMap.lookup "at" made)
+            Just (String group) <- pure (KeyMap.lookup "group" made)
+            Just (Object homes) <- pure (KeyMap.lookup "homes" made)
+            copyFile (recorded </> "server.data") (folder </> "group.db")
+            port <- freePort
+            for_ (KeyMap.toList homes) $ \(who, home) -> do
+                Object parts <- pure home
+                let written name = T.writeFile name . T.replace at (T.pack ("http://127.0.0.1:" <> show port)) . T.decodeUtf8 . LB.toStrict . encode
+                    own = folder </> Key.toString who
+                createDirectoryIfMissing True (own </> "seen")
+                for_ (KeyMap.lookup "identity" parts) $ written (own </> "identity.json")
+                for_ (KeyMap.lookup "seen" parts) $ written (own </> "seen" </> T.unpack group <> ".json")
+            reads' <- lines <$> readFile (recorded </> "reads.txt")
+            -- soon after it was made: with time its admins would be silent
+            Just (String day) <- pure (KeyMap.lookup "day" made)
+            servingLater ("@" <> T.unpack day <> " 12:00:00") [] port folder $ \w ->
+                for_ (pieces reads') $ \(who, asked, said) ->
+                    (asked,) . lines <$> output w who (words asked) `shouldReturn` (asked, said)
+  where
+    -- == anna: group show, and then what it said
+    pieces = \case
+        [] -> []
+        l : more ->
+            let (said, others) = break ("== " `isPrefixOf`) more
+                (who, asked) = break (== ':') (drop 3 l)
+             in (who, drop 2 asked, said) : pieces others
+
 filled :: Spec
 filled = describe "with a limit that a stranger has filled" $ do
     it "sign-in challenges: the oldest makes room, and members go on" $ withServer $ \w -> do
@@ -3258,7 +3321,7 @@ filled = describe "with a limit that a stranger has filled" $ do
         (taken', refused) <- filling (leaveList at (Just bruno))
         refused `shouldBe` (409, "tooManyOwnLists")
         taken' `shouldSatisfy` (<= 50)
-        says w "anna" ["money", "donate", "1"] "1.00 € added"
+        says w "anna" ["say", "Hello"] "You said it."
 
     it "the history of who was removed takes a hundred changes more, until added again" $
         withServer $ \w -> do
@@ -3275,7 +3338,7 @@ filled = describe "with a limit that a stranger has filled" $ do
             says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
             later <- again bruno 100
             (fst <$> replaceKey at later) `shouldReturn` (409, "tooManyAfterRemoval")
-            says w "anna" ["money", "donate", "1"] "1.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
             says w "anna" ["group", "add", theirs, "--yes"] "is a member"
             _ <- again later 101
             pure ()

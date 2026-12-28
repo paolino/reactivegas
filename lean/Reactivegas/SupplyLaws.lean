@@ -427,7 +427,7 @@ theorem offering_only_offers {view : GroupView} {s s' : State} {signer : Key}
   (repeat' split at h) <;> cases h
   rfl
 
-theorem lookup_of_others (l : List (Key × Name)) {signer key : Key} (e : key ≠ signer) :
+theorem lookup_of_others {α : Type} (l : List (Key × α)) {signer key : Key} (e : key ≠ signer) :
     (l.filter (·.1 != signer)).lookup key = l.lookup key := by
   induction l with
   | nil => rfl
@@ -439,7 +439,7 @@ theorem lookup_of_others (l : List (Key × Name)) {signer key : Key} (e : key �
       simp [List.lookup_cons, apart, ih]
     · simp [ek, List.lookup_cons, ih]
 
-theorem lookup_once_gone (l : List (Key × Name)) (key : Key) :
+theorem lookup_once_gone {α : Type} (l : List (Key × α)) (key : Key) :
     (l.filter (·.1 != key)).lookup key = none := by
   simp only [List.lookup_eq_none_iff, List.mem_filter, bne_iff_ne, ne_eq, and_imp]
   intro p _ other same
@@ -503,6 +503,103 @@ theorem group_called_by_admins {view : GroupView} {s s' : State} {signer : Key} 
     | _ =>
       simp only at h
       (repeat' split at h) <;> cases h <;> exact absurd rfl moved
+
+/-! ## How the members can be reached -/
+
+/-- Every member can say how they are reached, and it is what the others then read. -/
+theorem can_be_reached {view : GroupView} (s : State) {signer : Key} {contacts : List Contact}
+    (member : GroupView.isMember signer view = true) (some_ : contacts ≠ [])
+    (written : contactsWellFormed contacts = true) :
+    ∃ s', step view s signer (.reachMe contacts) = some s'
+      ∧ s'.contacts.lookup signer = some contacts := by
+  refine ⟨{ s with contacts := s.contacts.filter (·.1 != signer) ++ [(signer, contacts)] }, ?_, ?_⟩
+  · simp [step, member, written, some_]
+  · simp [List.lookup_append, lookup_once_gone]
+
+/-- A member can always take their contacts away, and then nobody reads any. -/
+theorem contacts_taken_away {view : GroupView} (s : State) {signer : Key}
+    (member : GroupView.isMember signer view = true) :
+    ∃ s', step view s signer (.reachMe []) = some s' ∧ s'.contacts.lookup signer = none := by
+  refine ⟨{ s with contacts := s.contacts.filter (·.1 != signer) }, ?_, ?_⟩
+  · simp [step, member, contactsWellFormed]
+  · exact lookup_once_gone _ _
+
+/-- How a member is reached is what they said last, and nobody else says it. -/
+theorem reached_as_they_say {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (h : step view s signer event = some s') (key : Key)
+    (moved : s'.contacts.lookup key ≠ s.contacts.lookup key) :
+    key = signer ∧ ∃ contacts, event = .reachMe contacts
+      ∧ (s'.contacts.lookup key).getD [] = contacts := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event with
+    | reachMe contacts =>
+      simp only at h
+      split at h
+      · cases h
+      · cases h
+        by_cases e : key = signer
+        · subst e
+          refine ⟨rfl, contacts, rfl, ?_⟩
+          cases contacts <;> simp [List.lookup_append, lookup_once_gone]
+        · exfalso; apply moved
+          have apart : (key == signer) = false := beq_false_of_ne e
+          cases contacts <;>
+            simp [List.lookup_append, lookup_of_others _ e, List.lookup_cons, apart]
+    | _ =>
+      simp only at h
+      (repeat' split at h) <;> cases h <;> first | exact absurd rfl moved | (simp at moved)
+
+/-- Saying how one is reached does nothing else. -/
+theorem reaching_only_reaches {view : GroupView} {s s' : State} {signer : Key}
+    {contacts : List Contact} (h : step view s signer (.reachMe contacts) = some s') :
+    s' = { s with contacts := s'.contacts } := by
+  simp only [step] at h
+  (repeat' split at h) <;> cases h <;> rfl
+
+/-- Nobody reads any more how to reach somebody who has left. -/
+theorem gone_are_not_reached (key : Key) (s : State) :
+    (without key s).contacts.lookup key = none := lookup_once_gone _ _
+
+/-- Somebody leaving takes nobody else's contacts away. -/
+theorem others_still_reached {key other : Key} (s : State) (apart : other ≠ key) :
+    (without key s).contacts.lookup other = s.contacts.lookup other :=
+  lookup_of_others _ apart
+
+/-! ## What is said about a purchase -/
+
+/-- A purchase just opened can be talked about, as one more of its name. -/
+theorem opened_is_talked_about (s : State) (buyer : Key) (c : CollId) (producer : Name)
+    (offer request : Option Name) :
+    aboutExists (opened s buyer c producer offer request) (.purchase c (s.openings.count c + 1))
+      = true := by
+  simp [aboutExists, opened]
+
+/-- Nothing was said about it before: what is there is about earlier ones. -/
+theorem not_talked_about_before (s : State) (c : CollId) :
+    aboutExists s (.purchase c (s.openings.count c + 1)) = false := by
+  simp [aboutExists]
+
+/-- Once a purchase was opened it can always be talked about, whatever is signed
+after, also when it is over and when its name is used again. -/
+theorem talked_about_after {view : GroupView} {s s' : State} {signer : Key} {event : Event}
+    (h : step view s signer event = some s') {c : CollId} {time : Nat} :
+    aboutExists s' (.purchase c time) = aboutExists s (.purchase c time) := by
+  unfold step at h
+  split at h
+  · cases h
+  · cases event <;> simp only at h <;> (repeat' split at h) <;> cases h <;> rfl
+
+theorem talked_about_when_over (stillOpen : CollId → Bool) (paid : Option CollId) (s : State)
+    (c : CollId) (time : Nat) :
+    aboutExists (settle stillOpen paid s) (.purchase c time) = aboutExists s (.purchase c time) := rfl
+
+theorem talked_about_when_others_open (s : State) (buyer : Key) (c d : CollId) (producer : Name)
+    (offer request : Option Name) {time : Nat} (there : aboutExists s (.purchase c time) = true) :
+    aboutExists (opened s buyer d producer offer request) (.purchase c time) = true := by
+  simp only [aboutExists, Bool.and_eq_true, decide_eq_true_eq, opened, List.count_cons] at there ⊢
+  exact ⟨there.1, by omega⟩
 
 /-! ## A request, followed by its name -/
 

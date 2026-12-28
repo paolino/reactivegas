@@ -55,7 +55,12 @@ async (page, people, T) => {
   await line(anna, T.supply.propose);
   await cards(anna, T.supply.propose);
   await propose(anna, "Cascina");
-  // done, it goes back to the list, and says so there
+  // done, it goes back to the list, and says so there; a line of it opens the
+  // producer alone
+  await cards(anna, T.supply.producers);
+  await line(anna, "Cascina");
+  await cards(anna, "Cascina");
+  await back(anna);
   await cards(anna, T.supply.producers);
 
   // She adds Bruno
@@ -108,7 +113,7 @@ async (page, people, T) => {
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
   await waitingFor(bruno, T.called.title, T.why.nameless);
-  const his = [T.called.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language, T.help.explained, T.help.title];
+  const his = [T.called.title, T.reach.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language, T.help.explained, T.help.title];
   await lists(bruno, ...his);
   // who goes by keyboard, or listens, goes on from the title of what opened,
   // and back in the list from the line it was
@@ -227,7 +232,7 @@ async (page, people, T) => {
 
   // Where there is room, on a tablet upright or on its side and on a computer,
   // what is opened stands beside its list, and nothing is wider than the screen
-  for (const [width, height] of [[768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
+  for (const [width, height] of [[768, 1024], [1024, 768], [1440, 900], [1920, 1080], [2560, 1300]]) {
     await anna.p.setViewportSize({ width, height });
     const at = width + " by " + height;
     for (const [part, waiting] of [[purchases, 1], [producers], [money], [group], [you, 1]]) {
@@ -235,11 +240,16 @@ async (page, people, T) => {
       await anna.p.locator(".pick:visible").getByText(T.parts.pick, { exact: true }).waitFor();
       const name = await anna.p.locator(".lines > button:visible b").first().innerText();
       await line(anna, name);
-      const [over, list, one, used] = await anna.p.evaluate(() => {
+      const [over, list, one, used, aside] = await anna.p.evaluate(() => {
         const shown = (what) => [...document.querySelectorAll(what)].find((e) => e.getClientRects().length).getBoundingClientRect();
         const list = shown(".lines"), one = shown('[data-part] [data-thing]:not([data-thing=""]):not([hidden]) section');
-        return [document.documentElement.scrollWidth - innerWidth, [list.left, list.right], [one.left, one.right], (one.right - list.left) / innerWidth];
+        // the parts, the list and what is open stand in the middle: the same is
+        // left on one side and on the other
+        const nav = document.querySelector("nav").getBoundingClientRect(), main = document.querySelector("main").getBoundingClientRect();
+        const left = nav.width < innerWidth / 2 ? nav.left : main.left, room = document.documentElement.clientWidth;
+        return [document.documentElement.scrollWidth - innerWidth, [list.left, list.right], [one.left, one.right], (one.right - list.left) / innerWidth, left - (room - main.right)];
       });
+      check(Math.abs(aside) <= 2, `on ${at} ${part} is ${Math.round(aside)} pixels out of the middle`);
       check(over <= 0, part + " is wider than a screen of " + at);
       check(list[1] <= one[0], `on ${at} in ${part} the list ends at ${list[1]} and what is opened begins at ${one[0]}`);
       if (width < 1500) check(used > 0.7, `on ${at} in ${part} only ${Math.round(used * 100)}% of the width is used`);

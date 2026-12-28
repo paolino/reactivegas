@@ -116,8 +116,12 @@ async (page, people, T) => {
     await anna.p.setViewportSize({ width, height });
     await reads(anna, "index");
   }
-  const [list, text] = await anna.p.evaluate(() => ["aside", "article"].map((e) => document.querySelector(".manual " + e).getBoundingClientRect().left));
+  const [list, text, aside] = await anna.p.evaluate(() => {
+    const [list, text] = ["aside", "article"].map((e) => document.querySelector(".manual " + e).getBoundingClientRect());
+    return [list.left, text.left, list.left - (document.documentElement.clientWidth - text.right)];
+  });
   check(list < text, "on a computer the list of the pages is not beside the page");
+  check(Math.abs(aside) <= 2, `on a computer the help is ${Math.round(aside)} pixels out of the middle`);
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

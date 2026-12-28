@@ -50,10 +50,11 @@ assent (`permitted`) *and* zero pending pledges. -/
 def permissionToClose (col : Collection) : Prop :=
   col.permitted ∧ col.pending = []
 
-/-- **L3 Escrow at pledge**: user `u` currently has `v` held in the
-pending pledges of `col`. -/
+/-- **L3 Escrow at pledge**: user `u` currently has `v` held in `col`: among the
+pending pledges, or among the accepted ones when `col` is their own purchase. -/
 def escrowHeld (col : Collection) (u : KelGroups.Key) (v : Int) : Prop :=
-  ∃ pend, splitUser u col.pending = some (v, pend)
+  (∃ pend, splitUser u col.pending = some (v, pend)) ∨
+    ∃ acc, splitUser u col.accepted = some (v, acc)
 
 /-- **L1 Governance enacts**: after enacting the removal of `u`, no open
 question (collection) is left with `u` as referente. Discharged by the
@@ -68,7 +69,8 @@ def doubleEntry (s s' : State) (a u : KelGroups.Key) (v : Int) : Prop :=
   bal s'.conti u = bal s.conti u + v ∧ bal s'.casse a = bal s.casse a + v
 
 /-- **AUTH**: every declaration is signed by a current responsabile of
-the canonical view, except the two a member signs for their own pledge:
+the canonical view, except what a member signs for themself: a donation is
+signed by the member whose account it leaves,
 a pledge is signed by its owner, and a correction by its owner or a
 responsabile (the referente, once the pledge is accepted). Exhaustive over
 the fourteen-constructor `Event` vocabulary, which no longer contains a
@@ -77,11 +79,12 @@ def authorizedStep (view : KelGroups.GroupView) (_s : State) (e : Event)
     (_s' : State) : Prop :=
   match e with
   | .openPurchase a _ | .grantPermission a _
-  | .denyPermission a _ | .donate a _ | .backdonate a _
+  | .denyPermission a _ | .backdonate a _
   | .deposit a _ _ | .withdraw a _ _ | .transferCassa a _ _
   | .acceptPledge a _ _ | .refusePledge a _ _
   | .closePurchase a _ | .failPurchase a _ =>
     isResponsabile view a
+  | .donate a _ => KelGroups.GroupView.isMember a view = true
   | .pledge a u _ _ => a = u
   | .correctPledge a u _ _ => isResponsabile view a = true ∨ a = u
 

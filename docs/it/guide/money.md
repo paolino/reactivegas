@@ -33,13 +33,16 @@ sia preso per la risposta a un altro.
 
 ## La cassa comune
 
-I soldi dati al gruppo intero vanno nella cassa comune: un responsabile li scrive sotto
-**Cassa comune**, con **Registra una donazione**. Ci va anche quello che resta sul conto
-di chi [se ne va o è tolto](decisions.md#andarsene-o-essere-tolti).
+Ogni membro può dare un po' dei propri soldi al gruppo intero: sotto **Cassa comune**
+scrivi una cifra e premi **Dai alla cassa comune**. Escono subito dal tuo conto,
+nessun responsabile deve fare niente, e non puoi dare più di quanto hai sul conto. Ci
+va anche quello che resta sul conto di chi
+[se ne va o è tolto](decisions.md#andarsene-o-essere-tolti). Nessun altro può spostarci
+i tuoi soldi.
 
 I responsabili possono votare di restituirne la stessa cifra a ogni membro. La pagina
 dice prima se in tutto fa più di quanto c'è nella cassa.
 
 Finché la cassa comune è sotto zero, nessun impegno nuovo si può fare o accettare,
-nessun acquisto si può pagare e nessun denaro si può restituire. Una donazione la
-riporta su.
+nessun acquisto si può pagare e nessun denaro si può restituire. Torna su quando i
+membri le danno qualcosa.

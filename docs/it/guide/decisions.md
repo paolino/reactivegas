@@ -91,9 +91,9 @@ scrivere yes, a meno di dare `--yes`.
   con `money collect`. Se invece ha pagato di tasca sua, quel credito resta alla
   cassa comune: prima di lasciare il ruolo si faccia consegnare i contanti da un
   altro responsabile.
-- I contanti che un responsabile consegna dopo aver lasciato il ruolo si
-  registrano come donazione: chi li riceve li scrive sotto **Cassa comune**,
-  **Registra una donazione**, oppure usa `money donate`.
+- Se chi ha lasciato il ruolo consegna quei contanti più tardi, il responsabile che
+  li riceve li registra sul conto di un membro, e quel membro li dà alla cassa
+  comune: **Dai alla cassa comune**, oppure `money donate`.
 - Finché la cassa comune è sotto zero non si possono fare né accettare impegni
   nuovi, pagare acquisti o restituire denaro a un membro. Un impegno già fatto si
   può ancora cambiare, anche al rialzo. Si possono ancora registrare contanti,

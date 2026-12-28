@@ -6,6 +6,7 @@ module Reactivegas.Page.Parts
   , deciding
   , heading
   , needsMe
+  , overTalked
   , reasons
   , undecided
   , waiting
@@ -18,11 +19,13 @@ import Data.Maybe (isJust, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
+import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Producer, Purchase, Question, View, buyOf, closing, isAdmin, pledgedByOrder, questionsOn, saysCalled, uneven)
+import Reactivegas.Model (Producer, Purchase, Question, View, boughtTime, buyOf, closing, isAdmin, overTime, pledgedByOrder, questionsOn, saysCalled, talkedOf, uneven, unread)
 import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Past as Past
 import Reactivegas.Words (Words)
 
 heading :: Words -> Part -> String
@@ -33,22 +36,42 @@ heading w = case _ of
   Group -> w.parts.group
   You -> w.parts.you
 
-needsMe :: View -> String -> Purchase -> Boolean
-needsMe v me p = not (Array.null (reasons v me p))
+needsMe :: View -> Object Int -> String -> Purchase -> Boolean
+needsMe v seen me p = not (Array.null (reasons v seen me p))
 
 -- | Why a purchase waits for its reader: to vote on it, to answer an order or a
 -- | pledge, to put right one whose order changed since, to pay, or to order what
--- | they asked for.
-reasons :: View -> String -> Purchase -> Array (Words -> String)
-reasons v me p = Array.concat
+-- | they asked for; and to read what others wrote, for who has a part in it.
+reasons :: View -> Object Int -> String -> Purchase -> Array (Words -> String)
+reasons v seen me p = Array.concat
   [ if Array.any (unvoted v me) (questionsOn v (closing p.purchase)) then [ _.why.vote ] else []
   , if May.accept v me p == Offered then [ \w -> (if byOrder then w.why.orders else w.why.pledges) (Object.size p.pending) ] else []
   , if May.owner v me p && not (Array.null (uneven v p)) then [ _.why.uneven ] else []
   , if May.pay v me p == Offered then [ _.why.pay ] else []
   , if me /= "" && Object.member p.purchase v.wished then [ _.why.wished ] else []
+  , if within && news > 0 then [ \w -> w.talk.waiting news ] else []
   ]
   where
+  time = boughtTime v p.purchase
+  news = unread v seen me p.purchase time
+  within = me /= "" &&
+    ( p.referente == me || Object.member me p.accepted || Object.member me p.pending
+        || maybe false (Array.any (\o -> o.member == me) <<< _.orders) (buyOf v p.purchase)
+        || wrote v me p.purchase time
+    )
   byOrder = maybe false pledgedByOrder (buyOf v p.purchase)
+
+wrote :: View -> String -> String -> Int -> Boolean
+wrote v me name time = Array.any (\s -> s.author == me) (talkedOf v name time)
+
+-- | The purchases that are over, where somebody wrote something this reader has
+-- | not read, and they had a part in it.
+overTalked :: View -> Object Int -> String -> Array Past.Over
+overTalked v seen me = if me == "" then [] else Array.filter one v.over
+  where
+  one o = let time = overTime v o in
+    unread v seen me o.purchase time > 0
+      && (o.buyer == me || Array.any (\s -> s.member == me) o.shares || wrote v me o.purchase time)
 
 -- | A producer the members vote on, and this one has not.
 undecided :: String -> Producer -> Boolean
@@ -59,9 +82,9 @@ unvoted :: View -> String -> Question -> Boolean
 unvoted v me q = isAdmin v me && not (Array.elem me q.yes) && not (Array.elem me q.no)
 
 -- | How many things in a part wait for the reader; nobody is named by "".
-waiting :: View -> String -> Part -> Int
-waiting v me = case _ of
-  Purchases -> count (needsMe v me) v.money.purchases
+waiting :: View -> Object Int -> String -> Part -> Int
+waiting v seen me = case _ of
+  Purchases -> count (needsMe v seen me) v.money.purchases + min 1 (Array.length (overTalked v seen me))
   Producers -> count (undecided me) v.supply.producers
   Money -> count (\q -> map _.t q.target == pure "share" && unvoted v me q) v.money.questions
   Group -> deciding v me + if absent v me then 1 else 0

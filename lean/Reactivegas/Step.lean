@@ -66,6 +66,13 @@ closure-derived authorization bound to that exact share `w`; this callback is
 consulted after it, can only refuse, and supplies neither provenance nor `w`. -/
 abbrev BackdonateAuth := State → Int → Bool
 
+/-- Put a new pledge in its purchase. What the buyer pledges in their own
+purchase is accepted at once, as nobody else could accept it; what anybody else
+pledges waits for the buyer. -/
+def placePledge (col : Collection) (u : KelGroups.Key) (v : Int) : Collection :=
+  if col.referente = u then { col with accepted := ⟨u, v⟩ :: col.accepted }
+  else { col with pending := ⟨u, v⟩ :: col.pending }
+
 /-- The rejecting transition of the integrated economic machine. -/
 def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
     (e : AppEvent) (auth : BackdonateAuth) : Option State :=
@@ -104,10 +111,10 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
       some { s with casse := bump (bump s.casse f (-v)) signer v }
     else none
   | .donate v =>
-    if isResponsabile view signer && decide (0 < v) then
+    if KelGroups.GroupView.isMember signer view && decide (0 < v)
+        && decide (bal s.conti signer ≥ v) then
       some { s with
-        casse := bump s.casse signer v,
-        conti := bump s.conti comuneId v }
+        conti := bump (bump s.conti signer (-v)) comuneId v }
     else none
   | .backdonate w =>
     let members := memberKeys view
@@ -127,7 +134,7 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
       && !(decide (stalled s)))
     pure { s with
       conti := bump s.conti u (-v),
-      collections := { col with pending := ⟨u, v⟩ :: col.pending } :: rest }
+      collections := placePledge col u v :: rest }
   | .acceptPledge u c => do
     let (col, rest) ← pullCollection c s.collections
     let (v, pend') ← splitUser u col.pending
@@ -137,11 +144,19 @@ def step (view : KelGroups.GroupView) (s : State) (signer : KelGroups.Key)
       { col with pending := pend', accepted := ⟨u, v⟩ :: col.accepted } :: rest }
   | .refusePledge u c => do
     let (col, rest) ← pullCollection c s.collections
-    let (v, pend') ← splitUser u col.pending
-    demand (isResponsabile view signer && col.referente == signer)
-    pure { s with
-      conti := bump s.conti (payee view u) v,
-      collections := { col with pending := pend' } :: rest }
+    match splitUser u col.pending with
+    | some (v, pend') => do
+      demand (isResponsabile view signer && col.referente == signer)
+      pure { s with
+        conti := bump s.conti (payee view u) v,
+        collections := { col with pending := pend' } :: rest }
+    | none => do
+      -- the buyer takes their own pledge out, which waited for nobody
+      let (v, acc') ← splitUser u col.accepted
+      demand (isResponsabile view signer && col.referente == signer && signer == u)
+      pure { s with
+        conti := bump s.conti (payee view u) v,
+        collections := { col with accepted := acc' } :: rest }
   | .correctPledge u c v' => do
     let (col, rest) ← pullCollection c s.collections
     match splitUser u col.accepted with

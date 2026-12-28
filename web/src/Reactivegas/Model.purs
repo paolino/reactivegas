@@ -50,6 +50,12 @@ module Reactivegas.Model
   , Buy
   , About
   , Statement
+  , Contact
+  , boughtTime
+  , overTime
+  , talkKey
+  , talkedOf
+  , unread
   , buyOf
   , costOf
   , covered
@@ -225,7 +231,12 @@ type Buy =
   , ordersPledge :: Maybe Boolean
   }
 
-type About = { t :: String, name :: Maybe String }
+-- | A purchase's name can be used again once it is over: the time says which of
+-- | them it is, from 1.
+type About = { t :: String, name :: Maybe String, time :: Maybe Int }
+
+-- | One way to reach somebody outside the group.
+type Contact = { kind :: String, value :: String }
 
 type Statement = { author :: String, about :: About, text :: String }
 
@@ -310,6 +321,10 @@ type View =
       , statements :: Array Statement
       , called :: Array { member :: String, name :: String }
       , groupName :: Maybe String
+      -- | How members say they can be reached
+      , contacts :: Array { member :: String, ways :: Array Contact }
+      -- | How many times a purchase of this name was opened
+      , openings :: Array { purchase :: String, times :: Int }
       }
   -- | How the latest vote on a producer ended, with none open since
   , endings :: Array { producer :: String, listed :: Boolean, carried :: Boolean, yes :: Int, no :: Int }
@@ -552,3 +567,25 @@ covered v p who = maybe false (Array.elem who) (Object.lookup p.purchase v.cover
 -- | What this member ordered in this purchase.
 ordered :: Buy -> String -> Array Line
 ordered b me = maybe [] _.lines (Array.find (\o -> o.member == me) b.orders)
+
+-- | Which of the purchases of this name is the open one: the last.
+boughtTime :: View -> String -> Int
+boughtTime v name = maybe 1 _.times (Array.find (\o -> o.purchase == name) v.supply.openings)
+
+-- | Which of the purchases of its name one that is over was.
+overTime :: View -> Past.Over -> Int
+overTime v o = 1 + Array.length (Array.filter (\x -> x.purchase == o.purchase && x.time < o.time) v.over)
+
+-- | What was written about a purchase, oldest first.
+talkedOf :: View -> String -> Int -> Array Statement
+talkedOf v name time = Array.filter (\s -> s.about == { t: "purchase", name: Just name, time: Just time }) v.supply.statements
+
+talkKey :: String -> Int -> String
+talkKey name time = show time <> " " <> name
+
+-- | What others wrote there since this browser last showed it.
+unread :: View -> Object Int -> String -> String -> Int -> Int
+unread v seen me name time =
+  Array.length (Array.filter (\s -> s.author /= me) (Array.drop (at' (talkKey name time)) (talkedOf v name time)))
+  where
+  at' k = fromMaybe 0 (Object.lookup k seen)

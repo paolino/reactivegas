@@ -1,7 +1,7 @@
 -- | The five parts of a group's page, and the one thing opened in a part. A
 -- | part begins with the list of what is in it; opening a line of the list
 -- | shows that thing alone.
-module Reactivegas.Page.Part (Part(..), Thing, called, key, outer, purchaseThing, screen) where
+module Reactivegas.Page.Part (Part(..), Thing, called, key, offerThing, outer, purchaseThing, screen, talkOver) where
 
 import Prelude
 
@@ -30,8 +30,17 @@ type Thing = Array String
 purchaseThing :: String -> String -> Thing
 purchaseThing purchase which = [ "purchase", purchase ] <> if which == "" then [] else [ which ]
 
+-- | What was written about a purchase that is over: which one of its name.
+talkOver :: String -> Int -> Thing
+talkOver purchase time = [ "talk", purchase, show time ]
+
+-- | An offer, opened from its producer.
+offerThing :: String -> String -> Thing
+offerThing producer offer = [ "producer", producer, offer ]
+
 -- | Where one goes back to from here.
 outer :: Thing -> Thing
+outer [ "talk", _, _ ] = [ "over" ]
 outer thing = if Array.length thing > 2 then Array.take 2 thing else []
 
 -- | The name of a screen in the browser's history. A name is one line, so the

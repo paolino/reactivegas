@@ -104,23 +104,24 @@ transferControl =
                 <> " mutant=Nothing oracle-rejection=yes"
             )
 
--- donate: real credits the signer cash box and cures the negative comune
--- account; mutating the admin query refuses, rejected by the same oracle.
+-- donate: real moves from the signer's account and cures the negative comune
+-- account; mutating the member query refuses, rejected by the same oracle.
 donateControl :: Spec
 donateControl =
-    it "donate: admin-query fault" $ do
-        let start = State [("comune", -5)] [] frame
+    it "donate: member-query fault" $ do
+        let start = State [("comune", -5), ("3", 10)] [] frame
             witness = Donate 10
-            baseline = step realQueries start "1" witness
-            mutant = step donateSignerFaultQueries start "1" witness
-        baseline `shouldBe` Just (State [("comune", 5)] [("1", 10)] frame)
-        oracle (Applied [("comune", 5)] [("1", 10)] frame) baseline `shouldBe` True
+            given = [("comune", 5), ("3", 0)]
+            baseline = step realQueries start "3" witness
+            mutant = step donateSignerFaultQueries start "3" witness
+        baseline `shouldBe` Just (State given [] frame)
+        oracle (Applied given [] frame) baseline `shouldBe` True
         mutant `shouldBe` Nothing
-        oracle (Applied [("comune", 5)] [("1", 10)] frame) mutant `shouldBe` False
+        oracle (Applied given [] frame) mutant `shouldBe` False
         putStrLn
-            ( "CONTROL arm=donate guard=adminQuery(signer)"
-                <> " mutation=adminQuery(1):=False;others=unchanged"
-                <> " witness=donate 10 by admin 1 over comune -5"
-                <> " baseline=Just(State [(comune,5)] [(1,10)] frame)"
+            ( "CONTROL arm=donate guard=memberQuery(signer)"
+                <> " mutation=memberQuery(3):=False;others=unchanged"
+                <> " witness=donate 10 by member 3 over comune -5"
+                <> " baseline=Just(State [(comune,5),(3,0)] [] frame)"
                 <> " mutant=Nothing oracle-rejection=yes"
             )

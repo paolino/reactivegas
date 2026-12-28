@@ -27,6 +27,8 @@ module Reactivegas.SupplyJson (
     supplyRefusalName,
     largestName,
     largestText,
+    largestContact,
+    mostContacts,
     mostGoods,
     largestGoods,
 ) where
@@ -40,6 +42,8 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Char (digitToInt, isControl, isDigit)
 import Data.Functor (($>))
 import Data.Int (Int64)
+import Data.List (nub)
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
@@ -61,10 +65,13 @@ encodeBuyingEvent = \case
                 <> given "offer" offer
                 <> given "request" request
                 <> given "orders" ("pledge" <$ offer)
-    OpenApart c producer offer request ->
+                <> ["own" .= ("accepted" :: Text)]
+    OpenBefore c producer offer request pledging ->
         tagged "openPurchase" $
-            ["purchase" .= c, "producer" .= producer, "offer" .= offer]
+            ["purchase" .= c, "producer" .= producer]
+                <> given "offer" offer
                 <> given "request" request
+                <> ["orders" .= ("pledge" :: Text) | pledging]
     OfSupply e -> case e of
         Supply.ProposeProducer n about ->
             tagged "proposeProducer" ["producer" .= n, "about" .= about]
@@ -95,6 +102,7 @@ encodeBuyingEvent = \case
         Supply.TakeOrders c -> tagged "takeOrders" ["purchase" .= c]
         Supply.CallMe n -> tagged "callMe" ["name" .= n]
         Supply.CallGroup n -> tagged "callGroup" ["name" .= n]
+        Supply.ReachMe contacts -> tagged "reachMe" ["contacts" .= map encodeContact contacts]
 
 given :: Text -> Maybe Text -> [Pair]
 given k = maybe [] (\v -> [Key.fromText k .= v])
@@ -112,17 +120,22 @@ ours =
     [
         ( "openPurchase"
         , \o -> do
-            exactlyWith o ["purchase", "producer"] ["offer", "request", "orders"]
+            exactlyWith o ["purchase", "producer"] ["offer", "request", "orders", "own"]
             c <- name o "purchase"
             producer <- o .: "producer"
             offer <- o .:? "offer"
             request <- o .:? "request"
             orders <- o .:? "orders"
-            case (offer, orders :: Maybe Text) of
-                (Just _, Just "pledge") -> pure (OpenFrom c producer offer request)
-                (Just by, Nothing) -> pure (OpenApart c producer by request)
-                (Nothing, Nothing) -> pure (OpenFrom c producer Nothing request)
+            own <- o .:? "own"
+            pledging <- case (offer, orders :: Maybe Text) of
+                (Just _, Just "pledge") -> pure True
+                (_, Nothing) -> pure False
                 _ -> fail "orders pledge only in a purchase by an offer"
+            case own :: Maybe Text of
+                Nothing -> pure (OpenBefore c producer offer request pledging)
+                Just "accepted"
+                    | pledging == isJust offer -> pure (OpenFrom c producer offer request)
+                _ -> fail "whoever opens a purchase accepts their own pledge with it, and orders pledge"
         )
     , supply "proposeProducer" ["producer", "about"] [] $ \o ->
         Supply.ProposeProducer <$> name o "producer" <*> text o "about"
@@ -171,6 +184,10 @@ ours =
         Supply.TakeOrders <$> o .: "purchase"
     , supply "callMe" ["name"] [] $ \o -> Supply.CallMe <$> name o "name"
     , supply "callGroup" ["name"] [] $ \o -> Supply.CallGroup <$> name o "name"
+    , supply "reachMe" ["contacts"] [] $ \o -> do
+        contacts <- o .: "contacts"
+        when (length contacts > mostContacts) $ fail "contacts: too many"
+        Supply.ReachMe <$> traverse parseContact contacts
     ]
   where
     supply t fields optional p =
@@ -180,10 +197,12 @@ ours =
 -- The parts
 -- --------------------------------------------------------
 
-largestName, largestText, mostGoods :: Int
+largestName, largestText, mostGoods, largestContact, mostContacts :: Int
 largestName = 80
 largestText = 2000
 mostGoods = 600
+largestContact = 200
+mostContacts = 20
 
 {- | The bytes all the goods of an offer can take. Locked they grow by a third,
 and with what else is signed they still fit in what a server takes of one
@@ -194,9 +213,12 @@ largestGoods = 180_000
 
 -- | What names something: one line, without spaces around it.
 name :: Object -> Text -> Parser Text
-name o k = do
+name = line largestName
+
+line :: Int -> Object -> Text -> Parser Text
+line largest o k = do
     t <- o .: Key.fromText k
-    when (T.length t > largestName) $ fail (T.unpack k <> ": too long")
+    when (T.length t > largest) $ fail (T.unpack k <> ": too long")
     when (T.strip t /= t || T.any isControl t) $
         fail (T.unpack k <> ": spaces around it, or more than a line")
     pure t
@@ -241,6 +263,7 @@ encodeAbout = \case
     AboutProducer n -> tagged "producer" ["name" .= n]
     AboutOffer n -> tagged "offer" ["name" .= n]
     AboutRequest n -> tagged "request" ["name" .= n]
+    AboutPurchase c time -> tagged "purchase" ["name" .= c, "time" .= time]
 
 parseAbout :: Value -> Parser About
 parseAbout = withObject "about" $ \o -> do
@@ -250,7 +273,16 @@ parseAbout = withObject "about" $ \o -> do
         "producer" -> exactly o ["name"] *> (AboutProducer <$> o .: "name")
         "offer" -> exactly o ["name"] *> (AboutOffer <$> o .: "name")
         "request" -> exactly o ["name"] *> (AboutRequest <$> o .: "name")
+        "purchase" -> exactly o ["name", "time"] *> (AboutPurchase <$> o .: "name" <*> (o .: "time" >>= natural))
         other -> fail ("unknown subject " <> show other)
+
+encodeContact :: Contact -> Value
+encodeContact Contact{contactKind, contactValue} =
+    object ["kind" .= contactKind, "value" .= contactValue]
+
+parseContact :: Value -> Parser Contact
+parseContact = withObject "contact" $ \o ->
+    plain o ["kind", "value"] [] *> (Contact <$> name o "kind" <*> line largestContact o "value")
 
 encodeLine :: Line -> Value
 encodeLine Line{lineCode, lineQuantity} =
@@ -431,6 +463,8 @@ encodeSupply s =
         , "buys" .= map buy (buys s)
         , "statements" .= map statement (statements s)
         , "called" .= [object ["member" .= k, "name" .= n] | (k, n) <- memberNames s]
+        , "contacts" .= [object ["member" .= k, "ways" .= map encodeContact cs] | (k, cs) <- memberContacts s]
+        , "openings" .= [object ["purchase" .= c, "times" .= timesOpened c s] | c <- nub (openings s)]
         ]
             <> given "groupName" (groupName s)
   where

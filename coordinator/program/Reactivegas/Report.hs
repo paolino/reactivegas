@@ -21,6 +21,7 @@ module Reactivegas.Report (
     vouched,
 ) where
 
+import Data.List (genericLength)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
 import Data.Text (Text)
@@ -107,6 +108,7 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
                        | Pledge u v <- pending c
                        ]
                     <> Listing.unevenShown listed (purchaseId c)
+                    <> Listing.saidOfOpen listed (purchaseId c)
     stillWanted c
         | permitted c || Positive `elem` answersOn c = []
         | otherwise = maybe [] (wanted (Just (referente c))) (open (ClosePermission (purchaseId c)))
@@ -369,7 +371,7 @@ afterwards reader name g m = \case
                 else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> ", it is taken out of the common fund. Another admin should take it over first."
             | cash > 0
             ]
-                <> ["Cash handed back afterwards is recorded as a donation to the common fund." | cash > 0]
+                <> ["If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund." | cash > 0]
                 <> [ if yours
                         then "You paid " <> money (negate cash) <> " from your own pocket for the group: " <> ifYou <> ", it stays in the common fund."
                         else name x <> " paid " <> money (negate cash) <> " from their own pocket for the group: " <> forThem <> ", it stays in the common fund."
@@ -468,7 +470,8 @@ accountHistory reader name day k h = case rows of
             | theirs -> pledgesGone <> " back: " <> p <> " was cancelled" <> cancelled why <> notHere
         Deposited -> "deposit" <> recorded
         Withdrawn -> "cash given back" <> recorded
-        Donated -> "donation" <> recorded
+        Donated -> "given to the common fund" <> by' " by "
+        DonatedCash -> "donation" <> recorded
         Shared -> "share of the common fund" <> recorded
         Pledged p -> "pledge to " <> p
         PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
@@ -510,14 +513,17 @@ accountHistory reader name day k h = case rows of
         NotAdminAnyMore -> "are no admin any more"
 
 -- | The purchases that are over, latest first, with what each one paid.
-purchaseHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> History -> [Text]
-purchaseHistory reader name day h = concatMap purchase (reverse (over h))
+purchaseHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> (Text -> Integer -> [Text]) -> History -> [Text]
+purchaseHistory reader name day said h = concatMap purchase (reverse (zip (over h) times))
   where
-    purchase Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund} =
+    -- a name can be used again once its purchase is over
+    times = [1 + genericLength (filter ((== overPurchase o) . overPurchase) (take n (over h))) | (n, o) <- zip [0 ..] (over h)]
+    purchase (Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund}, time) =
         (overPurchase <> ", " <> ended <> " on " <> day overAt)
             : [ "  " <> name u <> " " <> money v <> returned u
               | Pledge u v <- shares
               ]
+                <> map ("  " <>) (said overPurchase time)
       where
         ended = case outcome of
             Movements.Paid -> "bought by " <> them boughtBy <> ": paid " <> money (sum (map pledgeAmount shares))

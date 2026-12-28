@@ -12,7 +12,7 @@ import KelGroups.Reading (Program (..))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (..))
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
-import Reactivegas.Buying (Event (OpenApart, OpenFrom))
+import Reactivegas.Buying (Event (OpenBefore, OpenFrom))
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Money
 import Reactivegas.Movements
@@ -38,6 +38,8 @@ spec = describe "what moved the money" $ do
                        ]
         lines' (idOf carla) h
             `shouldBe` [ (Deposited, 1000, 1000)
+                       , (Deposited, 700, 1700)
+                       , (Donated, -700, 1000)
                        , (AccountToFund (idOf carla) RemovedFromGroup, -1000, 0)
                        ]
         lines' commonFundKey h
@@ -80,7 +82,7 @@ spec = describe "what moved the money" $ do
         gone waitingOne `shouldBe` []
         gone past `shouldBe` map (,Nothing) due'
         -- and the same once somebody has signed after it
-        gone (signs anna (Donate 1) past) `shouldBe` gone past
+        gone (signs anna (Deposit (idOf bruno) 1) past) `shouldBe` gone past
 
     it "knows which accepted pledges are not what the order comes to" $ do
         let bread = [Supply.Line "bread" 2]
@@ -99,7 +101,7 @@ spec = describe "what moved the money" $ do
             nothing = orders [] fewer
             is cost pledge = [("oil", idOf bruno, cost, pledge)]
             correct v = signs anna (CorrectPledge (idOf bruno) "oil" v)
-            again = put anna (App (encodeBuyingEvent (OpenApart "oil" "mill" "loaves" Nothing)))
+            again = put anna (App (encodeBuyingEvent (OpenBefore "oil" "mill" (Just "loaves") Nothing False)))
         changed' (orders [Supply.Line "bread" 3] pledged) `shouldBe` []
         covers pledged `shouldBe` [[]]
         changed' taken `shouldBe` []
@@ -261,7 +263,8 @@ season =
         . signs bruno (MakePledge (idOf bruno) "flour" 200)
         . signs anna (OpenPurchase "flour")
         . signs anna (Withdraw (idOf bruno) 100)
-        . signs anna (Donate 700)
+        . signs carla (Donate 700)
+        . signs anna (Deposit (idOf carla) 700)
         . signs anna (ClosePurchase "oil")
         . signs anna (GrantPermission "oil")
         . signs anna (CastBallot "q1" Assent)
@@ -276,7 +279,7 @@ season =
 pay for it.
 -}
 offered :: World
-offered = byOffer (OpenApart "oil" "mill" "loaves" Nothing)
+offered = byOffer (OpenBefore "oil" "mill" (Just "loaves") Nothing False)
 
 -- | The same, where ordering is pledging.
 ordering :: World
@@ -374,15 +377,16 @@ plausible Seen{money = m, latest = g} =
         | idOf p `elem` admins (groupRoster g) =
             [Deposit u 500 | u <- ids, u /= idOf p]
                 <> [Withdraw u 100 | u <- ids, u /= idOf p]
-                <> [Donate 200, ShareOut 10, AskBound (free "s") (EqualShare 10)]
+                <> [ShareOut 10, AskBound (free "s") (EqualShare 10)]
                 <> [OpenPurchase c | c <- ["oil", "flour"]]
                 <> concatMap (buying p) (purchases m)
                 <> [CastBallot q b | (q, _) <- openQuestions (votes m), b <- [Assent, Assent, Dissent]]
                 <> pledging p
         | otherwise = pledging p
     pledging p =
-        [MakePledge (idOf p) c 120 | Purchase{purchaseId = c} <- purchases m]
-            <> [CorrectPledge (idOf p) c v | Purchase{purchaseId = c} <- purchases m, v <- [0, 70]]
+        Donate 90
+            : [MakePledge (idOf p) c 120 | Purchase{purchaseId = c} <- purchases m]
+                <> [CorrectPledge (idOf p) c v | Purchase{purchaseId = c} <- purchases m, v <- [0, 70]]
     buying p Purchase{purchaseId = c, referente, permitted, accepted, pending}
         | referente /= idOf p = []
         | otherwise =

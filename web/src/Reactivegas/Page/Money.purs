@@ -117,9 +117,16 @@ fundCard c = card w.fund.title $
   , explain w.fund.whose
   ]
     <>
+      ( if May.give v me == Offered then
+          [ amountButton st "donate" w.fund.donate (\given said -> said.done.donated (said.amount given)) \a -> money (encodeJson { t: "donate", from: "account", amount: a })
+          , note (w.fund.fromYours (w.amount (at me v.money.accounts)))
+          ]
+        else []
+      )
+    <> instead w [ May.give v me ]
+    <>
       ( if admin then
-          [ amountButton st "donate" w.fund.donate (\given said -> said.done.donated (said.amount given)) \a -> money (encodeJson { t: "donate", amount: a })
-          , row [ field st "share" w.fund.each, shareButton c ]
+          [ row [ field st "share" w.fund.each, shareButton c ]
           ] <> tooMuch c
         else []
       )

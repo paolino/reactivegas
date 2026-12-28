@@ -7,11 +7,11 @@ Available settings:
   switch: -h|--help
 
 Available commands:
-  deposit    Record cash a member gave you (admins)                   
-  withdraw   Record cash you gave back to a member (admins)           
-  collect    Record cash another admin handed over to you (admins)    
-  donate     Record cash given to the common fund through you (admins)
-  history    What moved your account, latest first                    
+  deposit    Record cash a member gave you (admins)               
+  withdraw   Record cash you gave back to a member (admins)       
+  collect    Record cash another admin handed over to you (admins)
+  donate     Give money from your account to the common fund      
+  history    What moved your account, latest first                
 
 Examples:
   reactivegas money deposit bruno 50

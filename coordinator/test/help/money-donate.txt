@@ -1,6 +1,6 @@
 Usage: reactivegas money donate AMOUNT
 
-Record cash given to the common fund through you (admins)
+Give money from your account to the common fund
 
 Available settings:
   Show this help text

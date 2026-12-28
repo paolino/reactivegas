@@ -36,6 +36,8 @@ async (page, people, T, folder) => {
     if (!(await fold.evaluate((d) => d.open))) await fold.locator("> summary").click();
     return fold;
   };
+  // The vote on a producer stands above the list, whose lines have its name too
+  const vote = (w, name) => w.p.locator(`.lines > button[data-opens="vote/${name}"]:visible`).first().click();
   // What is typed of a quantity is kept under its form and its good, two things
   const of = (stem, code) => JSON.stringify([stem, code]);
   const type = (w, name, text) => w.p.locator(`[name=${JSON.stringify(name)}]`).fill(text);
@@ -57,6 +59,10 @@ async (page, people, T, folder) => {
   await propose(anna, "Cascina Verde", "Verdure, a 5 km. Ci siamo stati.");
   await said(anna, S.ended.listed("Cascina Verde")("1")("0"));
   await shows(anna, S.producers, S.listed);
+  // one whose name is that of Iris and of an offer of theirs, one after the other
+  await line(anna, S.propose);
+  await propose(anna, "Iris Iris inverno", "Altri, dallo stesso nome.");
+  await said(anna, S.ended.listed("Iris Iris inverno")("1")("0"));
 
   // Bruno and Carla come in; Anna records Bruno's cash, and Carla has none
   await go(anna, T.parts.group);
@@ -76,14 +82,14 @@ async (page, people, T, folder) => {
   await go(bruno, producers);
   await line(bruno, S.propose);
   await propose(bruno, "Iris", "Pasta e farine biologiche");
-  await line(bruno, "Iris");
+  await vote(bruno, "Iris");
   await shows(bruno, "Iris", S.voteToList);
   await shows(bruno, "Iris", S.missing(1));
   await again(anna);
   await waits(anna, producers, 1);
   await go(anna, producers);
   await seen(anna, "what waits in the producers");
-  await line(anna, "Iris");
+  await vote(anna, "Iris");
   await seen(anna, "a vote on a producer");
   // what is said has a name, and decides nothing
   await unfold(anna, "Iris", S.say);
@@ -94,26 +100,26 @@ async (page, people, T, folder) => {
   await waits(anna, producers, 1);
   await press(anna, "Iris", S.yes);
   await said(anna, S.ended.listed("Iris")("2")("0"));
-  await card(anna, "Iris").waitFor({ state: "detached" });
+  await anna.p.locator('[data-thing="vote/Iris"]').waitFor({ state: "detached" });
 
   // Carla writes down what Iris offers, from the answer of an AI
   await again(carla);
   await go(carla, producers);
-  await unfold(carla, S.producers, "Iris");
-  await unfold(carla, S.producers, S.addOffer);
-  await unfold(carla, S.producers, S.withAi);
-  const copy = card(carla, S.producers).getByRole("button", { name: S.copyForAi, exact: true });
+  await line(carla, "Iris");
+  await unfold(carla, "Iris", S.addOffer);
+  await unfold(carla, "Iris", S.withAi);
+  const copy = card(carla, "Iris").getByRole("button", { name: S.copyForAi, exact: true });
   check((await copy.count()) === 1, "the instructions for the AI are not there to be copied");
   await seen(carla, "adding an offer");
-  await press(carla, S.producers, S.readPaste);
+  await press(carla, "Iris", S.readPaste);
   await alert(carla, S.problem.paste);
   // the example in the instructions is an offer the page takes
   const told = await (await carla.p.request.get(new URL(page.url()).origin + "/offer-for-ai.txt")).text();
   await type(carla, "offer-paste Iris", told.slice(told.indexOf("\n{") + 1, told.indexOf("\n}\n") + 2));
-  await press(carla, S.producers, S.readPaste);
-  await shows(carla, S.producers, "Oranges, Tarocco");
-  await press(carla, S.producers, S.startAgain);
-  await unfold(carla, S.producers, S.withAi);
+  await press(carla, "Iris", S.readPaste);
+  await shows(carla, "Iris", "Oranges, Tarocco");
+  await press(carla, "Iris", S.startAgain);
+  await unfold(carla, "Iris", S.withAi);
   const offer = {
     note: "Listino di gennaio",
     until: "2027-02-28",
@@ -125,50 +131,73 @@ async (page, people, T, folder) => {
   };
   // a list whose days have gone by is said to be so before it is signed
   await type(carla, "offer-paste Iris", JSON.stringify({ ...offer, until: "2020-01-31" }));
-  await press(carla, S.producers, S.readPaste);
-  await shows(carla, S.producers, S.daysOver);
-  await press(carla, S.producers, S.startAgain);
-  await unfold(carla, S.producers, S.withAi);
+  await press(carla, "Iris", S.readPaste);
+  await shows(carla, "Iris", S.daysOver);
+  await press(carla, "Iris", S.startAgain);
+  await unfold(carla, "Iris", S.withAi);
   // a long price list: looked through by name, and signing it is never far
   const long = Array.from({ length: 600 }, (_, n) => ({ code: "c" + n, title: "Cosa numero " + n, measure: "piece", price: 100, per: 1, tax: 400 }));
   await type(carla, "offer-paste Iris", JSON.stringify({ ...offer, goods: long }));
-  await press(carla, S.producers, S.readPaste);
-  await shows(carla, S.producers, S.howMany(600));
+  await press(carla, "Iris", S.readPaste);
+  await shows(carla, "Iris", S.howMany(600));
   check((await carla.p.locator("li.good:visible").count()) < 60, "a list of 600 is shown whole");
   await type(carla, "find new Iris", "numero 577");
-  await shows(carla, S.producers, "Cosa numero 577");
+  await shows(carla, "Iris", "Cosa numero 577");
   check((await carla.p.locator("li.good:visible").count()) === 1, "looking for one thing shows others");
-  await press(carla, S.producers, S.startAgain);
-  await unfold(carla, S.producers, S.withAi);
+  await press(carla, "Iris", S.startAgain);
+  await unfold(carla, "Iris", S.withAi);
   await type(carla, "offer-paste Iris", "Ecco: " + JSON.stringify({ ...offer, goods: [{ ...offer.goods[0], price: 1.5 }] }));
-  await press(carla, S.producers, S.readPaste);
+  await press(carla, "Iris", S.readPaste);
   await alert(carla, S.notRead);
   await type(carla, "offer-paste Iris", "Ecco l'offerta:\n```json\n" + JSON.stringify(offer, null, 2) + "\n```\nControlla i prezzi.");
-  await press(carla, S.producers, S.readPaste);
-  await shows(carla, S.producers, S.understood);
+  await press(carla, "Iris", S.readPaste);
+  await shows(carla, "Iris", S.understood);
   // the price as people pay it, tax and all
-  await shows(carla, S.producers, T.amount(104) + ", " + S.boxOf("12"));
-  await shows(carla, S.producers, T.amount(156) + " / kg");
-  await shows(carla, S.producers, S.howMany(2));
+  await shows(carla, "Iris", T.amount(104) + ", " + S.boxOf("12"));
+  await shows(carla, "Iris", T.amount(156) + " / kg");
+  await shows(carla, "Iris", S.howMany(2));
   // and one more by hand
-  await unfold(carla, S.producers, S.byHand);
+  await unfold(carla, "Iris", S.byHand);
   await type(carla, "good-title Iris", "Olio extravergine 1 l");
-  await press(carla, S.producers, S.addGood);
+  await press(carla, "Iris", S.addGood);
   await alert(carla, S.problem.price);
   await type(carla, "good-price Iris", "10");
   await carla.p.locator('select[name="good-per Iris"]').selectOption("piece");
   await type(carla, "good-tax Iris", "4");
   // the price written is the one without the tax
   await carla.p.locator('select[name="good-taxin Iris"]').selectOption("out");
-  await press(carla, S.producers, S.addGood);
-  await shows(carla, S.producers, "Olio extravergine 1 l");
+  await press(carla, "Iris", S.addGood);
+  await shows(carla, "Iris", "Olio extravergine 1 l");
   await seen(carla, "an offer to check");
-  await press(carla, S.producers, S.signOffer);
+  await press(carla, "Iris", S.signOffer);
   await alert(carla, S.problem.offerName);
   await type(carla, "offer-name Iris", "Iris inverno");
-  await press(carla, S.producers, S.signOffer);
+  await press(carla, "Iris", S.signOffer);
   await said(carla, S.offerAdded);
   await seen(carla, "the offer added");
+  // it opens alone, with all that is in it
+  await line(carla, "Iris inverno");
+  await shows(carla, "Iris inverno", "Spaghetti 500 g");
+  await shows(carla, "Iris inverno", "Listino di gennaio");
+  await seen(carla, "an offer to read");
+  await back(carla);
+  await shows(carla, "Iris", S.offers);
+  // and the one whose name is made of theirs stands apart from both
+  const apart = async (w, title) => {
+    const seen = await w.p.locator("section:visible > h2").allInnerTexts();
+    check(seen.length === 1 && seen[0] === title, `${title} is opened, and there are ${seen.join(", ")}`);
+  };
+  await apart(carla, "Iris");
+  await back(carla);
+  await line(carla, "Iris Iris inverno");
+  await apart(carla, "Iris Iris inverno");
+  await shows(carla, "Iris Iris inverno", "Altri, dallo stesso nome.");
+  check((await card(carla, "Iris Iris inverno").getByText("Spaghetti 500 g").count()) === 0, "a producer shows the offer of another");
+  await back(carla);
+  await line(carla, "Iris");
+  await line(carla, "Iris inverno");
+  await apart(carla, "Iris inverno");
+  await back(carla);
 
   // Bruno asks for it, saying how much he wants
   await again(bruno);

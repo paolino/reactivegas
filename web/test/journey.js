@@ -176,7 +176,7 @@ async (page, people, T) => {
 
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
   const result = { bruno: await balance(bruno), carla: await balance(carla), anna: await balance(anna), problems };
-  const want = { bruno: T.amount(3000), carla: T.amount(7050), anna: T.amount(0) };
+  const want = { bruno: T.amount(2500), carla: T.amount(7050), anna: T.amount(0) };
   for (const w of [anna, bruno, carla]) await noEnglish(w);
   for (const k of Object.keys(want)) if (result[k] !== want[k]) throw new Error(JSON.stringify(result));
 

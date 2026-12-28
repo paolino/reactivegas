@@ -18,6 +18,7 @@ module Reactivegas.May
   , deposit
   , giveBack
   , returnShare
+  , give
   , leave
   , elect
   ) where
@@ -66,6 +67,14 @@ pledge :: View -> String -> Purchase -> Offer
 pledge v me p
   | not (Array.elem me v.members) || Object.member me p.accepted || Object.member me p.pending = NotYours
   | v.money.stalled = Lacking FundNegative
+  | at me v.money.accounts <= 0.0 = Lacking (emptied v me)
+  | otherwise = Offered
+
+-- | A member gives to the common fund, out of their own account, also while it
+-- | is negative.
+give :: View -> String -> Offer
+give v me
+  | not (Array.elem me v.members) = NotYours
   | at me v.money.accounts <= 0.0 = Lacking (emptied v me)
   | otherwise = Offered
 
