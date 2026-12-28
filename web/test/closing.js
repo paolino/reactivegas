@@ -117,7 +117,7 @@ async (page, people, T) => {
   await push(anna, T.start.next);
   await shows(anna, D.askArrival);
   await outside(anna, D.lastTitle);
-  await shows(anna, D.until(await written(3), true));
+  await shows(anna, D.until(await written(3))(true));
   await push(anna, T.purchase.open);
   await alert(anna, D.chooseArrival);
   // the way back is the question before, with what was answered
@@ -128,7 +128,7 @@ async (page, people, T) => {
   await push(anna, D.notKnown);
   await push(anna, T.purchase.open);
   await said(anna, T.done.opened);
-  await shows(anna, D.until(await written(3), true));
+  await shows(anna, D.until(await written(3))(true));
   await shows(anna, D.arrivalUnknown);
 
   // Nor is the second question asked about a request once the page was read
@@ -167,6 +167,7 @@ async (page, people, T) => {
   await said(anna, S.orderedPledged(T.amount(156)));
   await back(anna);
   await line(anna, S.overview);
+  await anna.p.locator("main summary:visible", { hasText: T.amount(156) }).click(short);
   await shows(anna, S.takeOut(T.amount(156)));
   await back(anna);
 
@@ -174,7 +175,7 @@ async (page, people, T) => {
   await again(bruno);
   await go(bruno, T.parts.purchases);
   await line(bruno, "flour");
-  await shows(bruno, D.until(await written(3), true));
+  await shows(bruno, D.until(await written(3))(true));
   check((await seen(bruno, D.lastTitle).count()) === 0, "a member can move the last day");
   await line(bruno, S.yourOrder);
   await bruno.p.locator("input[name^='take flour']").or(bruno.p.locator("main section input:visible")).first().fill("2");
@@ -198,7 +199,7 @@ async (page, people, T) => {
   await push(anna, D.within(7));
   await push(anna, D.say);
   await said(anna, D.lastSaid);
-  await shows(anna, D.until(await written(7), true));
+  await shows(anna, D.until(await written(7))(true));
 
   // After the last day there is no field to order with, for the buyer neither:
   // what was ordered is there to read, and who opened it is told what to do
@@ -219,7 +220,7 @@ async (page, people, T) => {
   // what the buyer ordered stands like everybody's
   await line(anna, S.overview);
   await shows(anna, T.amount(156));
-  check((await seen(anna, S.takeOut(T.amount(156))).count()) === 0, "the buyer can take their own order out after the last day");
+  check((await anna.p.getByText(S.takeOut(T.amount(156))).count()) + (await anna.p.locator("main summary:visible", { hasText: T.amount(156) }).count()) === 0, "the buyer can take their own order out after the last day");
   await back(anna);
   check((await seen(anna, T.purchase.collecting).count()) === 0, "a purchase that is over still collects");
 
