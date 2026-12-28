@@ -94,29 +94,28 @@ async (page, people, T) => {
   // A page left open while the server was replaced reads less than the server:
   // it is told to reload, neither signs nor reads there, and nothing is
   // recorded. One from before pages said how far they read says nothing of it
-  const readsLess = async (w, says, action, session) => {
+  const readsLess = async (w, at, says, told) => {
     const less = (route) => {
       const { "reactivegas-reads": here, ...headers } = route.request().headers();
       check(here === "1", "the page does not say how far it reads");
       return route.continue({ headers: says === undefined ? headers : { ...headers, "reactivegas-reads": says } });
     };
-    await w.p.route("**/actions", less);
-    await w.p.route("**/sessions", less);
+    await w.p.route(at, less);
     await w.p.locator("textarea:visible").fill("Lost?");
     await w.p.getByRole("button", { name: T.talk.send, exact: true }).locator("visible=true").click();
-    await w.p.getByRole("alert").getByText(action).waitFor();
-    await w.p.reload();
-    await w.p.getByText(session).locator("visible=true").first().waitFor();
-    await w.p.unroute("**/actions", less);
-    await w.p.unroute("**/sessions", less);
+    await w.p.getByRole("alert").getByText(told).waitFor();
+    await w.p.unroute(at, less);
     await again(w);
     await go(w, purchases);
     await line(w, "flour");
     await line(w, T.talk.title);
     check((await talked(w).count()) === 1, "who reads less than the server had something recorded");
   };
-  await readsLess(bruno, undefined, T.refusals.notAGroupAction, T.refusals.badQuery);
-  await readsLess(bruno, "0", T.refusals.olderProgram, T.refusals.olderProgram);
+  await readsLess(bruno, "**/sessions", undefined, T.refusals.badQuery);
+  await readsLess(bruno, "**/actions", undefined, T.refusals.notAGroupAction);
+  await readsLess(bruno, "**/actions", "0", T.refusals.olderProgram);
+  // the browser notes each refusal by itself
+  for (let i = problems.length; i--; ) if (/^bruno: .*status of 400/.test(problems[i])) problems.splice(i, 1);
   await again(carla);
   check((await bar(carla).getByRole("button", { name: purchases, exact: true }).count()) === 1, "a question waits for who has no part in the purchase");
   await entry(carla, "flour").click();

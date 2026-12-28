@@ -4176,6 +4176,7 @@ function renderCollection() {
         ${regimeTag('accepted')}<span class="amt">${esc(eur(p.amount))}</span>
         <span class="inline-acts">
           <button type="button" class="mini" data-act="correct" data-u="${p.user}" title=".correctPledge">correggi</button>
+          ${p.user === ref ? `<button type="button" class="mini no" data-act="refuse" data-u="${p.user}" title=".refusePledge">ritira</button>` : ''}
         </span></div>`).join('')}</div>` : ''}
     <div class="sect">chiusura</div>
     <div class="tasks">
@@ -4319,7 +4320,8 @@ function renderPledge() {
     <div class="tasks">
       ${pend ? `<button type="button" class="task" data-act="accept" data-u="${pu}" title=".acceptPledge"${stalled(state) ? ' disabled' : ''}>Accetta${stalled(state) ? ' <span class="gb">STALL</span>' : ''}</button>
         <button type="button" class="task" data-act="refuse" data-u="${pu}" title=".refusePledge">Rifiuta e rimborsa</button>`
-      : `<button type="button" class="task" data-act="correct" data-u="${pu}" title=".correctPledge">Correggi importo</button>`}
+      : `<button type="button" class="task" data-act="correct" data-u="${pu}" title=".correctPledge">Correggi importo</button>
+        ${pu === col.referente ? `<button type="button" class="task" data-act="refuse" data-u="${pu}" title=".refusePledge">Ritira il proprio impegno</button>` : ''}`}
     </div>
   </div>`;
 }

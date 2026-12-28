@@ -321,8 +321,7 @@ async function runJourney(b, url, nonce) {
     await __rgClick('#view [data-task="pledge"]');
     await __rgClick('#pop .chip[data-id="bruno"]');
     await __rgClick('#pop .chip[data-id="bruno"]');
-    await __rgAmount(40);
-    await __rgClick('#refpanel [data-act="accept"][data-u="bruno"]');`);
+    await __rgAmount(40);`);
 
   // ------ guardie: after meeting a real refusal ----------------------------
   await step(b, s, snaps, 'guardie.appear', `
