@@ -19,9 +19,9 @@ You need your phone's browser and nothing else.
    shows it as **your money**.
 6. When an admin has opened a purchase, it is in **Purchases**. Where it has a list
    of things, write how much you want of each and press **Order and pledge**. Where
-   it has none, write an amount and press **Pledge**. (**Order without pledging**
-   means your money is not enough yet: give some more, then press **Order and
-   pledge**.)
+   it has none, write an amount and press **Pledge**. The money leaves your account
+   at once and is set aside. When it is not enough the page says so: order less, or
+   first give some more cash to an admin.
 7. That is your part. The admin who opened the purchase accepts your pledge, the
    admins vote, and that admin pays the supplier. You then find it under
    **Purchases that are over**; the goods are handed over in person.

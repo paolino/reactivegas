@@ -5,8 +5,8 @@ it is whose.
 
 | It is called | What it is | Where you see it |
 | --- | --- | --- |
-| **your money** | what the group owes you: what you gave, less what you spent | at the top of the page, and in **Money** |
-| a **pledge** | the part of it set aside for a purchase that is not paid yet | in the purchase |
+| **your money** | what you can use now: what you gave, less what you spent and what you have pledged | at the top of the page, and in **Money** |
+| a **pledge** | money taken from your account and set aside for a purchase that is not paid yet. If the purchase is stopped, it comes back | in the purchase |
 | the **group's cash** | what an admin holds in their hands for the others | in **Money** |
 | the **common fund** | what belongs to the group as a whole, and to no one member | in **Money** |
 

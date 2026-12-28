@@ -27,14 +27,14 @@ ogni momento chi ne ha quanti, e per chi.
 
 ## Su che cosa puoi contare
 
-- **Nessuno cambia i conti da solo.** Ogni cosa è firmata da chi la fa e resta
+- **Nessuno cambia i conti di nascosto.** Ogni cosa è firmata da chi la fa e resta
   scritta. Ogni telefono rifà i conti per proprio conto, e rifiuta una storia che non
   torna.
 - **Quello che compri riguarda il gruppo.** Cifre e acquisti sono chiusi a chiave, e
   li aprono solo i membri. Chi tiene il server vede chi sono i membri, e non il denaro.
 - **Nessun ordine senza i suoi soldi.** Non puoi ordinare più di quanto hai sul conto,
   così nessuno si trova a pagare per un altro.
-- **Il gruppo non si blocca mai.** Se un responsabile sparisce, dopo il tempo scelto dal
+- **Il gruppo va avanti.** Se un responsabile sparisce, dopo il tempo scelto dal
   gruppo gli altri vanno avanti senza; se spariscono tutti, i membri ne scelgono uno nuovo.
 - **Non siete legati a un server.** Il gruppo può andarsene con tutta la sua storia,
   anche se chi tiene il server non aiuta.

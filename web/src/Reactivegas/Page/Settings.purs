@@ -412,7 +412,7 @@ nextQuestion = do
 startOffer :: forall m. State -> Boolean -> Html m
 startOffer st asked = card w.entrance.startTitle
   ( (if asked then [ HH.p_ [ HH.text w.start.yes ] ] else [])
-      <> [ note w.start.left, note w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
+      <> [ explain w.start.left, explain w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
   )
   where
   w = st.words
@@ -486,7 +486,7 @@ rulesCard st v may = card w.rules.title $
   proposed = answers st here
   -- others changed the rules while somebody chooses here
   moved = here.current /= Just v.rules.config
-  form = [ note w.rules.voted ] <> questions st here <>
+  form = [ explain w.rules.voted ] <> questions st here <>
     [ slot if moved then [ note w.changed.rules ] else []
     , slot case proposed of
         Just c | proposed /= here.current || moved ->
