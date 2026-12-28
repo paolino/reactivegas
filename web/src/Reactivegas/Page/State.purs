@@ -26,12 +26,15 @@ module Reactivegas.Page.State
   , input
   , keep
   , learnNames
+  , keptAs
   , look
+  , lookForFounding
   , madeBefore
   , lookForCopy
   , lookForStandings
   , money
   , notice
+  , ofOwner
   , onlyReading
   , openHelp
   , passOn
@@ -215,7 +218,9 @@ type State =
 
 -- | How a group is created on this server: by anybody, or by those who asked
 -- | at an address and were allowed; and the identity that would found it.
-type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry }
+-- | `manages` is for who runs the server, in the browser they do it from: they
+-- | have nobody to ask.
+type Founding = { contact :: Maybe String, allowed :: Boolean, founder :: Entry, manages :: Boolean }
 
 -- | The owner's page: who asks for a group, if a link said it; what the server
 -- | says of its owner; whether this browser spoke with that key before; and who
@@ -234,6 +239,8 @@ type OwnersServer = { key :: Maybe String, open :: Boolean, worn :: Boolean, onR
 data OwnerAct
   = TakeOver
   | Allow String
+  -- | Allow this identity of one's own, and start its group
+  | StartOwn String
   | AllowWritten
   | Disallow String
   | ShowAllowed
@@ -480,7 +487,7 @@ goTo part thing = do
 -- | Passwords do not stay in the page.
 clearPasswords :: forall o m. Handler o m
 clearPasswords = H.modify_ \s -> s
-  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password", "shown identity-password", "shown identity-again", "shown open-password" ] }
+  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password", "owner-password", "shown identity-password", "shown identity-again", "shown open-password", "shown owner-password" ] }
 
 -- | Nor when one goes elsewhere, and what could be done with them is shut.
 forgetPasswords :: forall o m. Handler o m
@@ -1072,7 +1079,24 @@ mayFound :: Entry -> Aff (Either Trouble Founding)
 mayFound entry =
   map (_ >>= parsed) (request (Browser.get "/new-groups")) >>>= \(how :: { contact :: Maybe String }) ->
     map (_ >>= parsed) (request (Browser.get ("/new-groups/" <> entry.identity))) >>>= \(may :: { allowed :: Boolean }) ->
-      pure (Right { contact: how.contact, allowed: may.allowed, founder: entry })
+      pure (Right { contact: how.contact, allowed: may.allowed, founder: entry, manages: false })
+
+-- | What the server says of its owner.
+ofOwner :: Aff (Either Trouble OwnersServer)
+ofOwner = map (_ >>= parsed) (request (Browser.get "/owner"))
+
+-- | Under what name this browser keeps the public half of the owner's key, once
+-- | it spoke with it: that is how it knows to be the one.
+keptAs :: String
+keptAs = "owner-key"
+
+-- | Whether who asks for a group here is who gives them. Only a browser that
+-- | spoke with the owner's key asks the server whose it is now.
+managed :: Founding -> Aff Founding
+managed f = liftEffect (Browser.load keptAs) >>= case _ of
+  Just key | isJust f.contact && not f.allowed ->
+    ofOwner <#> either (const f) (\server -> f { manages = server.key == Just key })
+  _ -> pure f
 
 -- | Whether a field is one of those of the request for a group.
 inRequest :: String -> Boolean
@@ -1122,7 +1146,7 @@ lookForFounding = do
               -- is not one to ask with. One never tried here is not asked about,
               -- which takes a while: the list of one's groups would have it
               if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
-                H.modify_ _ { founding = Just f }
+                offered f
               else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
                 -- in the list, and not let in: the group it made is there, and
                 -- it can ask for no other
@@ -1132,11 +1156,12 @@ lookForFounding = do
                   when (t.error == "notAMember") do
                     liftEffect (Home.forget entry)
                     void reload
-                  H.modify_ _ { founding = Just f }
+                  offered f
                 Right l -> madeBefore entry l *> lookForFounding
           )
           r
   where
+  offered f = liftAff (managed f) >>= \g -> H.modify_ _ { founding = Just g }
   firstOf ask from = case Array.uncons from of
     Nothing -> pure Nothing
     Just { head, tail } -> ask head >>= if _ then pure (Just head) else firstOf ask tail

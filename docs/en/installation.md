@@ -207,7 +207,8 @@ no more than anybody else, and you cannot read them unless you are a member.
 
 ### Allow a group
 
-Everybody else finds a form in the page, **Ask for a new group**. They write the
+For a group of your own there is nothing to write: in that browser the page asks for
+your manager password and begins. Everybody else finds a form in the page, **Ask for a new group**. They write the
 group's name, who they are, the history of the group, where it is and why they
 want to switch. The page then opens an email to you from their own mail program;
 the server does not see it. The email says which page to come back to, and ends with

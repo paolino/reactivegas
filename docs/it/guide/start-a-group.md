@@ -49,6 +49,10 @@ Dove il server dà un gruppo solo su richiesta, trovi **Chiedi un nuovo gruppo**
    browser aveva già chiesto con un'altra identità, le tiene tutte e due e usa
    quella che ha il sì.
 
+Se il server lo gestisci tu, non devi chiedere a nessuno. Nel browser in cui ne sei
+diventato il [gestore](../installation.md#become-its-manager), la pagina ti chiede la
+password di gestore invece dell'email e passa alle domande: una volta per ogni gruppo.
+
 ## Una domanda alla volta
 
 Premi **Comincia**. Ogni schermata chiede una cosa, dice perché, fa un esempio e ha

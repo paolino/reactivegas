@@ -15,7 +15,7 @@ module Reactivegas.Page.Parts
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (isJust, maybe)
+import Data.Maybe (Maybe(..), isJust, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
@@ -103,13 +103,13 @@ absent :: View -> String -> Boolean
 absent v me = Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdmins)
 
 -- | The bar at the bottom: where one is, and where something waits.
-bar :: forall w i. Words -> Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i
+bar :: forall w i. Words -> Maybe Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i
 bar w here howMany go = HH.nav [ said "aria-label" w.parts.title ]
   [ HH.div_ (map one [ Purchases, Producers, Money, Group, You ]) ]
   where
   one part = HH.button
     ( [ HE.onClick (const (go part)) ]
-        <> (if part == here then [ said "aria-current" "page" ] else [])
+        <> (if Just part == here then [ said "aria-current" "page" ] else [])
         <> (if howMany part == 0 then [] else [ said "aria-label" (heading w part <> ", " <> w.parts.waiting (howMany part)) ])
     )
     [ drawing part

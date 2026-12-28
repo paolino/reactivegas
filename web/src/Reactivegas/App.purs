@@ -224,6 +224,8 @@ act = case _ of
     -- whoever went elsewhere meanwhile stays there
     when (isNothing st.trouble && st.group == from.group && st.part == from.part && st.thing == from.thing) (goTo st.part thing)
   GoTo part -> do
+    -- the parts stand beside the help too, and lead out of it
+    H.modify_ _ { help = Nothing }
     goTo part []
     asked <- H.gets _.forAi
     -- copying is allowed only straight from a press: it is fetched before
@@ -759,7 +761,7 @@ createGroup = do
 -- ----------------------------------------------------------
 
 render :: forall m. State -> Html m
-render st = HH.main [ cls (String.joinWith " " ((if paged && isNothing st.help then [ "barred" ] else []) <> (if st.lean then [ "lean" ] else []) <> (if isJust st.help then [ "helping" ] else []))) ]
+render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else []) <> (if st.lean then [ "lean" ] else []) <> (if isJust st.help then [ "helping" ] else []))) ]
   [ HH.header_ if isJust st.help then
       [ HH.div [ cls "top" ]
           [ slot [ HH.button [ cls "back", HE.onClick (const CloseHelp) ] [ HH.text ("‹ " <> w.help.close) ] ]
@@ -784,7 +786,13 @@ render st = HH.main [ cls (String.joinWith " " ((if paged && isNothing st.help t
           ]
       , answers st
       ]
-  , HH.div [ HP.prop (HH.PropName "hidden") (isNothing st.help) ] [ maybe (HH.text "") (helpPage st) st.help ]
+  , HH.div [ HP.prop (HH.PropName "hidden") (isNothing st.help) ]
+      [ maybe (HH.text "") (helpPage st) st.help
+      -- where there is room the parts stay beside the help, and lead out of it
+      , case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of
+          Just l, Just entry | isJust st.help -> partsBar st (actsAs entry.identity l) l.view Nothing
+          _, _ -> HH.text ""
+      ]
   -- it stays as it was under the help, with what was written in it
   , HH.div [ HP.prop (HH.PropName "hidden") (isJust st.help) ] $
       if isJust st.owner then maybe [] (\o -> [ Owner.page st o ]) st.owner
@@ -991,6 +999,7 @@ entrance st =
     Just { contact: Just _, allowed: true } -> true
     _ -> false
   founding = case st.founding of
+    Just { contact: Just _, allowed: false, manages: true, founder: who } -> [ Owner.startOwn st who.identity ]
     Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
     Just { contact } -> [ Settings.startOffer st (isJust contact) ]
     Nothing -> []
@@ -1034,7 +1043,7 @@ noGroups st = Array.null (Home.here st.server st.home) && Array.all (eq st.serve
 groupsCard :: forall m. State -> Html m
 groupsCard st = card w.groups.title
   if Array.null mine && Array.null elsewhere then [ note w.groups.none ]
-  else (map elsewhereRow elsewhere <> _) $ map
+  else (\rows -> map elsewhereRow elsewhere <> rows <> more) $ map
     ( \e -> row
         [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
         , if isJust st.loaded && st.group == Just e.group then HH.span [ cls "note" ] [ HH.text w.groups.here ]
@@ -1046,6 +1055,8 @@ groupsCard st = card w.groups.title
     mine
   where
   w = st.words
+  -- where one's groups are is where one looks for a new one
+  more = if isNothing st.group then [] else [ row [ button st CloseGroup w.group.another ] ]
   -- a group once, as the identity taken for it
   mine = Array.mapMaybe (\group -> Home.entryOf st.server group st.home) (Array.nub (map _.group (Home.here st.server st.home)))
   elsewhere = Array.nubBy (comparing _.group)
@@ -1217,6 +1228,13 @@ actsAs reader l =
 nameAsked :: State -> View -> String -> Boolean
 nameAsked st v me = Parts.waiting v st.talk.read me You > 0 && isJust (st.joining >>= _.who)
 
+-- | The parts of the group, with how much waits in each for who reads it.
+partsBar :: forall m. State -> String -> View -> Maybe Part -> Html m
+partsBar st me v here =
+  Parts.bar st.words here (\p -> Parts.waiting v st.talk.read me p + if p == Group && asked then 1 else 0) GoTo
+  where
+  asked = isAdmin v me && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
+
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage kept reader l =
   [ slot $ pure $ only st [] $ pure $ HK.div_ $
@@ -1242,7 +1260,7 @@ groupPage kept reader l =
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
   , HK.div_ $ map (\p -> Tuple (Part.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Part.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p <> [ pick ]) ]))
           [ Purchases, Producers, Money, Group, You ]
-  , Parts.bar w st.part (\p -> Parts.waiting v st.talk.read me p + if p == Group && asks then 1 else 0) GoTo
+  , partsBar st me v (Just st.part)
   ]
   where
   hidden = HP.prop (HH.PropName "hidden") :: forall r i. Boolean -> HP.IProp r i
@@ -1391,7 +1409,6 @@ groupPage kept reader l =
     some -> [ HH.div [ cls "needs" ] [ HH.h2 [ cls "part" ] [ HH.text w.parts.needsYou ], lines st some ] ]
 
   -- somebody who can be added now, from the link they sent
-  asks = admin && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
   waits p = Parts.waiting v st.talk.read me p > 0
   askedByName = nameAsked st v me
   deciding = Parts.deciding v me > 0

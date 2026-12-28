@@ -115,6 +115,58 @@ async (page, strange, visitor, server, pin, T) => {
   await visitor.getByRole("button", { name: T.parts.group, exact: true }).waitFor();
   // the group is still told its name, which the page keeps too
   await visitor.locator(".busy").waitFor({ state: "detached" });
+  // Whoever manages the server has nobody to ask for a group of their own: the
+  // password, and the questions begin
+  await page.goto(server.url);
+  await heading(page, T.entrance.startTitle).waitFor();
+  await page.getByText(W.ownGroup, { exact: true }).waitFor();
+  check((await heading(page, T.letter.title).count()) === 0, "the manager is asked for an email to themselves");
+  await press(page, T.start.begin);
+  await alert(page, W.writePassword);
+  await write(page, "owner-password", "not this one");
+  await press(page, T.start.begin);
+  await alert(page, W.wrongPassword);
+  check((await page.locator("[name=new-group]").count()) === 0, "a group begins without the password");
+  await write(page, "owner-password", password);
+  await press(page, T.start.begin);
+  await page.locator("[name=new-group]").fill("Salina");
+  await press(page, T.start.next);
+  for (const [question, answer] of [
+    [T.settings.needs, T.settings.moreThanHalf], [T.settings.silence, T.day(14)], [T.settings.wait, T.day(3)],
+  ]) {
+    await page.getByRole("group", { name: question, exact: true }).getByRole("button", { name: answer, exact: true }).click();
+    await press(page, T.start.next);
+  }
+  await press(page, T.entrance.create);
+  // the line may carry how many things wait there
+  const you = page.getByRole("navigation", { name: T.parts.title, exact: true }).locator("button", { hasText: T.parts.you });
+  await you.waitFor();
+  await page.locator(".busy").waitFor({ state: "detached" });
+  // one yes for one group: the next one asks for the password again, and is
+  // found where one's groups are
+  await you.click();
+  await page.locator(".lines > button:visible").filter({ hasText: T.groups.title }).click();
+  await press(page, T.group.another);
+  await page.getByText(W.ownGroup, { exact: true }).waitFor();
+  // a password that could not be used is not left there for whoever comes next
+  await write(page, "owner-password", password);
+  await page.route("**/owner", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await press(page, T.start.begin);
+  await page.getByRole("alert").waitFor();
+  await page.unroute("**/owner");
+  await page.getByRole("button", { name: T.entrance.open, exact: true }).first().click();
+  await you.click();
+  await page.locator(".lines > button:visible").filter({ hasText: T.groups.title }).click();
+  await press(page, T.group.another);
+  check((await page.locator("[name=owner-password]").inputValue()) === "", "the manager's password stays in the page");
+  // the yes is recorded and what follows it is lost: it is not said to be missing
+  await write(page, "owner-password", password);
+  await page.route("**/new-groups**", (route) => route.abort());
+  await press(page, T.start.begin);
+  await page.getByRole("alert").waitFor();
+  check((await page.getByText(T.letter.notYet).count()) === 0, "the manager is told to ask the manager");
+  await page.unroute("**/new-groups**");
+  await page.goto(server.url + "/#owner");
   // The names a person gave are theirs: the link of another's email, opened by
   // mistake, leaves them as they are
   const names = () => visitor.evaluate(() => JSON.parse(localStorage.getItem("names")));
@@ -127,7 +179,12 @@ async (page, strange, visitor, server, pin, T) => {
   await page.reload();
   await write(page, "owner-password", password);
   await press(page, W.show);
-  await page.getByText(W.created).waitFor();
+  await page.getByText(W.created).first().waitFor();
+  // the manager's own yes, given above and not used, can be taken back; used ones cannot
+  check((await page.getByRole("button", { name: W.disallow }).count()) === 1, "not only the yes that was not used can be taken back");
+  await write(page, "owner-password", password);
+  await page.getByRole("button", { name: W.disallow }).click();
+  await status(page, W.disallowed);
   check((await page.getByRole("button", { name: W.disallow }).count()) === 0, "a used yes can be taken back");
 
   // Started again with the same PIN it takes none; with a new one, whoever has

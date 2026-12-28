@@ -182,7 +182,7 @@ $ sudo systemctl daemon-reload
 $ sudo systemctl restart reactivegas
 ```
 
-### Diventarne il gestore
+### Diventarne il gestore { #become-its-manager }
 
 1. Apri l'indirizzo del tuo server con `/#owner` in fondo, per esempio
    `https://gas.example.org/#owner`, nel browser che userai per questo.
@@ -208,7 +208,8 @@ degli altri, e non puoi leggerli se non ne sei un membro.
 
 ### Autorizzare un gruppo
 
-Gli altri trovano nella pagina un modulo, **Chiedi un nuovo gruppo**. Scrivono il nome
+Per un gruppo tuo non c'è niente da scrivere: in quel browser la pagina ti chiede la
+password di gestore e comincia. Gli altri trovano nella pagina un modulo, **Chiedi un nuovo gruppo**. Scrivono il nome
 del gruppo, chi sono, la sua storia, dove si trova e perché vogliono passare a
 questo sistema. La pagina apre allora un'email per te dal loro programma di posta:
 il server non la vede. L'email dice a quale pagina tornare e finisce con un link per te

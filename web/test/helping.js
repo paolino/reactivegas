@@ -58,6 +58,14 @@ async (page, people, T) => {
   await linked.p.locator("select[name=language]").selectOption(other);
   const theirs = (await (await fetch(new URL("/help/" + other + ".json", page.url()))).json()).find((p) => p.name === "guide/money");
   await linked.p.locator(".manual h1:visible").getByText(theirs.title, { exact: true }).waitFor();
+  // on a computer its list is beside it, and both stand in the middle
+  await linked.p.setViewportSize({ width: 1440, height: 900 });
+  const [list, text, aside] = await linked.p.evaluate(() => {
+    const [list, text] = ["aside", "article"].map((e) => document.querySelector(".manual " + e).getBoundingClientRect());
+    return [list.left, text.left, list.left - (document.documentElement.clientWidth - text.right)];
+  });
+  check(list < text, "on a computer the list of the pages is not beside the page");
+  check(Math.abs(aside) <= 2, `on a computer the help is ${Math.round(aside)} pixels out of the middle`);
 
   // In a group the question mark opens what is about the thing in view, and one
   // comes back to it with what was being written
@@ -116,12 +124,29 @@ async (page, people, T) => {
     await anna.p.setViewportSize({ width, height });
     await reads(anna, "index");
   }
-  const [list, text, aside] = await anna.p.evaluate(() => {
-    const [list, text] = ["aside", "article"].map((e) => document.querySelector(".manual " + e).getBoundingClientRect());
-    return [list.left, text.left, list.left - (document.documentElement.clientWidth - text.right)];
-  });
-  check(list < text, "on a computer the list of the pages is not beside the page");
-  check(Math.abs(aside) <= 2, `on a computer the help is ${Math.round(aside)} pixels out of the middle`);
+
+
+  // It stands in the frame of the other parts, on a tablet and on a computer:
+  // the same menu, the list where the lists are, and what is read where what is
+  // opened is. A press on a part leaves it for that part
+  for (const [width, height] of [[820, 1180], [1440, 900], [2560, 1300]]) {
+    await anna.p.setViewportSize({ width, height });
+    const at = width + " by " + height;
+    const places = (list, one) => anna.p.evaluate(([list, one]) => {
+      const shown = (what) => [...document.querySelectorAll(what)].find((e) => e.getClientRects().length).getBoundingClientRect();
+      return [shown("nav").left, shown("nav").width, shown(list).left, shown(one).left, shown(one).right].map(Math.round);
+    }, [list, one]);
+    const helped = await places(".manual aside .lines", ".manual article");
+    await go(T.parts.producers);
+    await card(anna, T.supply.producers).waitFor();
+    check(!(await anna.p.locator(".manual").isVisible()), "the help stays over the part that was pressed, on " + at);
+    await line(anna, T.supply.propose);
+    const others = await places('[data-part]:not([hidden]) [data-thing=""] section', '[data-part]:not([hidden]) [data-thing="propose"]');
+    check(JSON.stringify(helped) === JSON.stringify(others), `on ${at} the help is at ${helped}, and the parts at ${others}`);
+    await go(T.parts.you);
+    await line(anna, T.help.title);
+    await reads(anna, "index");
+  }
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

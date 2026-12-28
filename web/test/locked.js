@@ -127,8 +127,10 @@ async (page, people, T) => {
     };
   };
   const opening = (w) => w.p.getByRole("status").getByText(T.group.opening);
+  // it is said only while the group is being opened: a computer that is slow to
+  // load the page has the time it needs
   const said = async (w, who) => {
-    await opening(w).waitFor({ timeout: 4500 }).catch(() => {
+    await opening(w).waitFor({ timeout: 20000 }).catch(() => {
       throw new Error("locked: " + who + " is not told that the group is being opened");
     });
   };

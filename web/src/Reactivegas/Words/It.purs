@@ -331,6 +331,7 @@ it =
       , waiting: "può creare un gruppo"
       , disallow: "Togli"
       , toGroups: "Vai ai tuoi gruppi"
+      , ownGroup: "Questo server lo gestisci tu, quindi non devi chiedere a nessuno. Scrivi la tua password di gestore, poi rispondi a qualche domanda sul gruppo."
       , writePin: "Scrivi il PIN con cui hai avviato il server."
       , writePassword: "Scrivi la tua password di gestore."
       , writeIdentifier: "Scrivi l'identificativo di chi vuoi autorizzare."
