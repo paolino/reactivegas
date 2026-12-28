@@ -60,7 +60,7 @@ inductive Event where
   | pledge (author user : KelGroups.Key) (c : CollId) (v : Int)
   /-- Referente consent: move the pledge from pending to accepted. -/
   | acceptPledge (author user : KelGroups.Key) (c : CollId)
-  /-- Referente refusal: refund the pending pledge. -/
+  /-- Referente refusal: refund a pledge that waits, or the referente's own, which waits for nobody. -/
   | refusePledge (author user : KelGroups.Key) (c : CollId)
   /-- Correction: the owner of a pending pledge (zero withdraws it), the referente of an accepted one. -/
   | correctPledge (author user : KelGroups.Key) (c : CollId) (v : Int)

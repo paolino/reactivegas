@@ -301,7 +301,10 @@ theorem step_accept_inv {s s' : State} {a u : KelGroups.Key} {c : CollId}
   · simp only [pure, Option.some.injEq] at hx
     exact hx.symm
 
-theorem step_refuse_inv {s s' : State} {a u : KelGroups.Key} {c : CollId}
+/-- A successful refusal is in exactly one of two regimes: the pledge of `u` waits
+and the buyer refuses it, or nothing of `u` waits and `u` is the buyer, who takes
+their own accepted pledge out. -/
+theorem step_refuse_cases {s s' : State} {a u : KelGroups.Key} {c : CollId}
     (hstep : stepEvent view s (.refusePledge a u c) auth = some s') :
     (∃ col rest v pend',
       pullCollection c s.collections = some (col, rest) ∧
@@ -338,6 +341,25 @@ theorem step_refuse_inv {s s' : State} {a u : KelGroups.Key} {c : CollId}
     · exact demand_eq_true_of_some hdem
     · simp only [pure, Option.some.injEq] at hx
       exact hx.symm
+
+/-- Inversion of a successful refusal of a pledge that waits (the regime the
+hypothesis `hpend` names): the buyer refuses it, and the whole of it goes back. -/
+theorem step_refuse_inv {s s' : State} {a u : KelGroups.Key} {c : CollId}
+    (hpend : ∀ col rest, pullCollection c s.collections = some (col, rest) →
+      ∃ w, splitUser u col.pending = some w)
+    (hstep : stepEvent view s (.refusePledge a u c) auth = some s') :
+    ∃ col rest v pend',
+      pullCollection c s.collections = some (col, rest) ∧
+      splitUser u col.pending = some (v, pend') ∧
+      (isResponsabile view a && col.referente == a) = true ∧
+      s' = { s with
+        conti := bump s.conti (payee view u) v,
+        collections := { col with pending := pend' } :: rest } := by
+  rcases step_refuse_cases hstep with h | ⟨col, rest, _, _, hpull, hsp, _⟩
+  · exact h
+  · obtain ⟨w, hw⟩ := hpend col rest hpull
+    rw [hsp] at hw
+    cases hw
 
 /-- A successful correction is in exactly one of two regimes, decided by the
 accepted list first: the pledge of `u` is accepted (the referente corrects it),
@@ -634,7 +656,7 @@ theorem conservation_preserved {s s' : State} {e : Event}
     simp only [escrowOf, sumPledges] at hps ⊢
     omega
   | refusePledge a u c =>
-    rcases step_refuse_inv hstep with
+    rcases step_refuse_cases hstep with
       ⟨col, rest, v, pend', hpull, hspl, _, hs'⟩ | ⟨col, rest, v, acc', hpull, _, hspl, _, hs'⟩ <;>
     · subst hs'
       simp only [conservation] at hcon ⊢
@@ -745,7 +767,7 @@ theorem step_authorized {s s' : State} {e : Event} (h : stepEvent view s e auth 
     obtain ⟨_, _, _, _, _, _, hg, _, _⟩ := step_accept_inv h
     exact (auth_referente_guard_inv hg).1
   | refusePledge a u c =>
-    rcases step_refuse_inv h with
+    rcases step_refuse_cases h with
       ⟨_, _, _, _, _, _, hg, _⟩ | ⟨_, _, _, _, _, _, _, hg, _⟩
     · exact (auth_referente_guard_inv hg).1
     · exact (auth_referente_guard_inv (bool_and_left hg)).1
@@ -1187,7 +1209,7 @@ private theorem credit_pledges_step {s s' : State} {e : Event}
           (List.mem_append.mpr (Or.inr (splitUser_sublist hspl p hm)))
     · exact hamt c0 (pullCollection_sublist hpull c0 hc0) p hp
   | refusePledge a u c =>
-    rcases step_refuse_inv hstep with
+    rcases step_refuse_cases hstep with
       ⟨col, rest, v, pend', hpull, hspl, _, hs'⟩ | ⟨col, rest, v, acc', hpull, _, hspl, _, hs'⟩
     · obtain ⟨q, hq, -, hqa⟩ := splitUser_amount hspl
       have hv : 0 ≤ v := by

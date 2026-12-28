@@ -135,7 +135,7 @@ signer arrives from the fold) and four vote constructors, `lean:AppEvent.openQue
 | `lean:Event.backdonate` | `lean:AppEvent.backdonate` | share the common fund equally among members |
 | `lean:Event.pledge` | `lean:AppEvent.pledge` | escrow a member's money in a collection |
 | `lean:Event.acceptPledge` | `lean:AppEvent.acceptPledge` | move a pledge from pending to accepted |
-| `lean:Event.refusePledge` | `lean:AppEvent.refusePledge` | refund a pending pledge |
+| `lean:Event.refusePledge` | `lean:AppEvent.refusePledge` | refund a pledge: one that waits, or the referente's own |
 | `lean:Event.correctPledge` | `lean:AppEvent.correctPledge` | change or withdraw a pledge |
 | `lean:Event.closePurchase` | `lean:AppEvent.closePurchase` | spend the referente's cash box, dissolve the collection |
 | `lean:Event.failPurchase` | `lean:AppEvent.failPurchase` | refund every pledge, dissolve the collection |

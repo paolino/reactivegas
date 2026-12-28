@@ -45,7 +45,7 @@ talk c about =
               w.talk.send
           ]
       ]
-  , HH.div_ $ if about.buyer == me || Array.null (contactsOf c.view about.buyer) then [] else
+  , HH.div_ $ if about.buyer == c.reader || Array.null (contactsOf c.view about.buyer) then [] else
       [ note (w.talk.reachBuyer (name about.buyer)) ] <> reached c about.buyer
   ]
   where
