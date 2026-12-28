@@ -196,7 +196,7 @@
         "after": "      demand (isResponsabile view signer && true)"
       },
       "claimedKills": [
-        "step_refuse_inv"
+        "step_refuse_cases"
       ],
       "note": "refusePledge stops requiring the referente"
     },
@@ -540,6 +540,7 @@
         "Reactivegas.Composition.bal_refundAll",
         "TraceTests.all_checks_pass",
         "conservation_preserved",
+        "placePledge_escrow",
         "refundAll_sum",
         "splitUser_sum_lemma@Reactivegas.State",
         "sumPledges_append",
@@ -656,6 +657,7 @@
         "Reactivegas.Composition.denyByClosure_refunds",
         "Reactivegas.moneySound_denyByClosure",
         "conservation_preserved",
+        "placePledge_escrow",
         "stripCollections_sum"
       ],
       "note": "escrow ignores pending pledges"
@@ -983,6 +985,7 @@
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
+        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
         "Reactivegas.Composition.retention_arms_reachable",
         "Reactivegas.Lifecycle.deferred_mutant_closes_later",
@@ -1007,6 +1010,7 @@
         "Reactivegas.Lifecycle.r2_holds",
         "Reactivegas.Lifecycle.v3_holds",
         "Reactivegas.Supply.counted_iff",
+        "Reactivegas.appFold_books",
         "Reactivegas.base_change_can_close_without_ballot",
         "Reactivegas.base_recompute_reachable_holds",
         "Reactivegas.canonical_economy_holds",
@@ -1027,6 +1031,7 @@
         "Reactivegas.integrated_theorem_witness_holds",
         "Reactivegas.isMember_keyed@Reactivegas.Departed",
         "Reactivegas.member_accounts_never_negative",
+        "Reactivegas.moneySound_appFold",
         "Reactivegas.step_books",
         "Reactivegas.sweep_idempotent_mutant_caught",
         "Reactivegas.sweep_idempotent_witness",
@@ -1520,6 +1525,7 @@
         "after": "def sumBal (m : List (KelGroups.Key × Int)) : Int := ((m.map Prod.snd).drop 1).sum"
       },
       "claimedKills": [
+        "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.integrated_theorem_witness_holds",
         "Reactivegas.sumBal_split@Reactivegas.Departed",
         "bump_sum",
@@ -5388,10 +5394,7 @@
         "after": "    accepted := col.accepted"
       },
       "claimedKills": [
-        "Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws",
-        "Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws",
-        "Reactivegas.Buying.pledged_repledged",
-        "Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws"
       ],
       "note": "an order leaves the accepted pledge where it was"
     },
@@ -5524,7 +5527,11 @@
         "before": "    if KelGroups.GroupView.isMember signer view && decide (0 < v)",
         "after": "    if true && decide (0 < v)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.step_books",
+        "Reactivegas.step_donate_inv",
+        "step_authorized"
+      ],
       "note": "somebody who is no member gives to the common fund"
     },
     {
@@ -5536,7 +5543,10 @@
         "before": "        && decide (bal s.conti signer ≥ v) then",
         "after": "        && true then"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.step_donate_inv",
+        "credit_pledges_step@Reactivegas.Invariants"
+      ],
       "note": "a member gives more than their account holds"
     },
     {
@@ -5548,7 +5558,14 @@
         "before": "        conti := bump (bump s.conti signer (-v)) comuneId v }",
         "after": "        conti := bump s.conti comuneId v }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.canonical_economy_holds",
+        "Reactivegas.step_books",
+        "Reactivegas.step_donate_inv",
+        "TraceTests.all_checks_pass",
+        "conservation_preserved",
+        "credit_pledges_step@Reactivegas.Invariants"
+      ],
       "note": "what is given to the common fund leaves no account"
     },
     {
@@ -5560,7 +5577,12 @@
         "before": "  if col.referente = u then { col with accepted := ⟨u, v⟩ :: col.accepted }",
         "after": "  if col.referente = u then { col with pending := ⟨u, v⟩ :: col.pending }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.own_order_accepted",
+        "placePledge_own",
+        "placePledge_rows",
+        "pledge_escrow_debit"
+      ],
       "note": "what the buyer pledges in their own purchase waits for them"
     },
     {
@@ -5572,7 +5594,17 @@
         "before": "  else { col with pending := ⟨u, v⟩ :: col.pending }",
         "after": "  else { col with accepted := ⟨u, v⟩ :: col.accepted }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
+        "CompositionTests.l7_renounce_reachable",
+        "CompositionTests.l7c_predicate_on_mint_mutant",
+        "TraceTests.all_checks_pass",
+        "placePledge_other",
+        "placePledge_rows",
+        "pledge_escrow_debit"
+      ],
       "note": "a pledge is accepted before the buyer says so"
     },
     {
@@ -5584,7 +5616,16 @@
         "before": "  else { col with pending := ⟨u, v⟩ :: col.pending }",
         "after": "  else { col with referente := u, pending := ⟨u, v⟩ :: col.pending }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
+        "CompositionTests.l7_renounce_reachable",
+        "CompositionTests.l7c_predicate_on_mint_mutant",
+        "Reactivegas.integrated_theorem_witness_holds",
+        "TraceTests.all_checks_pass",
+        "placePledge_referente"
+      ],
       "note": "who pledges becomes the buyer"
     },
     {
@@ -5596,7 +5637,15 @@
         "before": "  else { col with pending := ⟨u, v⟩ :: col.pending }",
         "after": "  else { col with id := col.id + 1, pending := ⟨u, v⟩ :: col.pending }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
+        "CompositionTests.l7_renounce_reachable",
+        "CompositionTests.l7c_predicate_on_mint_mutant",
+        "TraceTests.all_checks_pass",
+        "placePledge_id"
+      ],
       "note": "a pledge changes the name of the purchase"
     },
     {
@@ -5608,7 +5657,12 @@
         "before": "  else { col with pending := ⟨u, v⟩ :: col.pending }",
         "after": "  else { col with pending := [⟨u, v⟩] }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "placePledge_escrow",
+        "placePledge_other",
+        "placePledge_rows",
+        "pledge_escrow_debit"
+      ],
       "note": "a new pledge takes away those that wait"
     },
     {
@@ -5620,7 +5674,9 @@
         "before": "      demand (isResponsabile view signer && col.referente == signer && signer == u)",
         "after": "      demand (isResponsabile view signer && col.referente == signer)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "step_refuse_cases"
+      ],
       "note": "the buyer takes out somebody else's accepted pledge by refusing it"
     },
     {
@@ -5632,7 +5688,10 @@
         "before": "        collections := { col with accepted := acc' } :: rest }",
         "after": "        collections := col :: rest }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "step_refuse_cases"
+      ],
       "note": "the buyer gets their own pledge back and it stays"
     },
     {
@@ -5644,7 +5703,11 @@
         "before": "      if !contactsWellFormed contacts then none",
         "after": "      if !contactsWellFormed contacts || !GroupView.isAdmin signer view then none"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.admins_have_no_more_say",
+        "Reactivegas.Supply.can_be_reached",
+        "Reactivegas.Supply.contacts_taken_away"
+      ],
       "note": "a member who is no admin cannot say how they are reached"
     },
     {
@@ -5656,7 +5719,11 @@
         "before": "      else some { s with contacts := s.contacts.filter (·.1 != signer)",
         "after": "      else some { s with contacts := s.contacts.filter (fun _ => false)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.can_be_reached",
+        "Reactivegas.Supply.contacts_taken_away",
+        "Reactivegas.Supply.reached_as_they_say"
+      ],
       "note": "a member who writes their contacts takes away the others'"
     },
     {
@@ -5668,7 +5735,12 @@
         "before": "      else some { s with contacts := s.contacts.filter (·.1 != signer)",
         "after": "      else some { s with statements := [], contacts := s.contacts.filter (·.1 != signer)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.can_be_reached",
+        "Reactivegas.Supply.contacts_taken_away",
+        "Reactivegas.Supply.reaching_only_reaches",
+        "Reactivegas.Supply.statements_stay"
+      ],
       "note": "writing how one is reached drops what was said"
     },
     {
@@ -5680,7 +5752,9 @@
         "before": "        ++ if contacts.isEmpty then [] else [(signer, contacts)] }",
         "after": "        ++ [(signer, contacts)] }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.contacts_taken_away"
+      ],
       "note": "a member who takes their contacts away still has a row"
     },
     {
@@ -5692,7 +5766,10 @@
         "before": "    contacts := s.contacts.filter (·.1 != key) }",
         "after": "    contacts := s.contacts }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.gone_are_not_reached",
+        "Reactivegas.Supply.others_still_reached"
+      ],
       "note": "the contacts of somebody who left are still read"
     },
     {
@@ -5704,7 +5781,10 @@
         "before": "    contacts := s.contacts.filter (·.1 != key) }",
         "after": "    contacts := [] }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.gone_are_not_reached",
+        "Reactivegas.Supply.others_still_reached"
+      ],
       "note": "somebody leaving takes everybody's contacts away"
     },
     {
@@ -5716,7 +5796,9 @@
         "before": "    openings := purchase :: s.openings }",
         "after": "    openings := s.openings }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.opened_is_talked_about"
+      ],
       "note": "a purchase just opened cannot be talked about"
     },
     {
@@ -5728,7 +5810,10 @@
         "before": "    openings := purchase :: s.openings }",
         "after": "    openings := [purchase] }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.opened_is_talked_about",
+        "Reactivegas.Supply.talked_about_when_others_open"
+      ],
       "note": "opening a purchase ends what is said of the others"
     },
     {
@@ -5740,7 +5825,9 @@
         "before": "  | .purchase name time => decide (0 < time) && decide (time ≤ s.openings.count name)",
         "after": "  | .purchase name time => decide (0 < time) && decide (time ≤ s.openings.count name + 1)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.not_talked_about_before"
+      ],
       "note": "a purchase nobody has opened yet is talked about"
     },
     {
@@ -5752,7 +5839,11 @@
         "before": "      else some { s with called := s.called.filter (·.1 != signer) ++ [(signer, name)] }",
         "after": "      else some { s with openings := [], called := s.called.filter (·.1 != signer) ++ [(signer, name)] }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.calling_only_calls",
+        "Reactivegas.Supply.can_be_called",
+        "Reactivegas.Supply.talked_about_after"
+      ],
       "note": "saying what one is called ends what is said of purchases"
     },
     {
@@ -5764,7 +5855,9 @@
         "before": "    buys := s.buys.filter fun b => stillOpen b.purchase",
         "after": "    openings := [], buys := s.buys.filter fun b => stillOpen b.purchase"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Supply.talked_about_when_over"
+      ],
       "note": "a purchase that is over cannot be talked about"
     }
   ]

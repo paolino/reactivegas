@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 457 | 2704 |
-| EXCLUDED (generated) | 349 | 2064 |
+| DISCOVERED theorem constants | 457 | 2780 |
+| EXCLUDED (generated) | 349 | 2117 |
 | HELPER | 2 | 10 |
-| REQUIRED (authored − HELPER) | 106 | 630 |
-| KILLED | 71 | 429 |
-| OPEN | 35 | 201 |
+| REQUIRED (authored − HELPER) | 106 | 653 |
+| KILLED | 71 | 448 |
+| OPEN | 35 | 205 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 71 / 106 here, 429 / 630 over the whole ledger.
+KILLED / REQUIRED: 71 / 106 here, 448 / 653 over the whole ledger.
 
 ## Theorems
 
@@ -210,7 +210,7 @@ emits it, so there is no guard to mutate.
 | `isAdmin-absent-true` | `KelGroups.GroupView.isAdmin` |  | `view.presentKeys.contains key && hasAdmin key view` → `!isMember key view || (view.presentKeys.contains key && hasAdmin key view)` | GroupContract.View:39 | 3 |
 | `admins-non-admins` | `KelGroups.GroupView.admins` |  | `view.adminKeys.filter (fun key => isMember key view` → `view.members.filter (fun key => !view.adminKeys.contains key` | GroupContract.View:43 | 3 |
 | `assocInsert-appends` | `KelGroups.assocInsert` |  | `assocErase key ` → `` | GroupContract.Types:29 | 29 |
-| `view-lookupMember-misses` | `KelGroups.GroupView.isMember` |  | `view.members.contains key` → `false` | GroupContract.View:30 | 55 |
+| `view-lookupMember-misses` | `KelGroups.GroupView.isMember` |  | `view.members.contains key` → `false` | GroupContract.View:30 | 58 |
 | `adminCount-counts-all` | `KelGroups.GroupView.adminCount` |  | `(admins view).length` → `view.members.length` | GroupContract.View:50 | 1 |
 | `franchise-empty` | `KelGroups.Vote.franchise` |  | `GroupView.admins view` → `[]` | GroupContract.Vote.State:67 | 2 |
 | `vote-isResponsabile-true` | `KelGroups.Vote.isResponsabile` |  | `GroupView.isAdmin key view` → `true` | GroupContract.Vote.State:74 | 14 |
