@@ -129,6 +129,7 @@ To take something back:
 | To | Where | Press |
 | --- | --- | --- |
 | withdraw a producer you proposed | the vote, in **Producers** | **Withdraw the proposal** |
+| withdraw a proposal you made to the admins | **Group**, under **Proposals** | **Withdraw the proposal** |
 | change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
 | leave a request you joined | the request | **I do not want it any more** |
 | take back a request you made | the request | **Take the request back** |

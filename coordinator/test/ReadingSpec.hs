@@ -47,7 +47,7 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8)
 import KelGroups.App (AppRules (..))
-import KelGroups.Group (Action (locking), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor, chainActions)
+import KelGroups.Group (Action (locking), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (Add, App, Approve, Genesis, Leave, Present, Propose), ThresholdRule (..), actionAnchor, chainActions)
 import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
 import KelGroups.Kel.Codec (encodeSignedEvent)
 import KelGroups.Reading (Fresh, Program (..), Reading (..), checkTag, write)

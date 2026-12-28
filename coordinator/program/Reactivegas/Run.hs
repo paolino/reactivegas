@@ -1602,6 +1602,14 @@ inGroup folder h = \case
             pure (Group.Approve (Group.proposalId p))
         T.putStrLn "Approved."
         mapM_ (waiting a) seen
+    Options.WithdrawChange which -> do
+        (_, a) <- current h
+        _ <- sign a $ \seen -> do
+            p <- pick seen which
+            when (Group.proposer p /= my a) $
+                stop (sentenceFor "notProposer" "")
+            pure (Group.Withdraw (Group.proposalId p))
+        T.putStrLn "Withdrawn: it changes nothing."
     Options.Present -> do
         (_, a) <- current h
         seen <- sign a (const (pure Group.Present))

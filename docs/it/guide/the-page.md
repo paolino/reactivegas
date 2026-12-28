@@ -131,6 +131,7 @@ Per tornare indietro:
 | Per | Dove | Premi |
 | --- | --- | --- |
 | ritirare un produttore che hai proposto | il voto, in **Produttori** | **Ritira la proposta** |
+| ritirare una proposta che hai fatto ai responsabili | **Gruppo**, sotto **Proposte** | **Ritira la proposta** |
 | cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
 | uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |

@@ -568,6 +568,30 @@ main = hspec $ do
             says w "anna" ["group", "show"] "Waits for the approval of carla, bruno."
             says w "bruno" ["group", "show"] "Waits for your approval and that of carla."
 
+        it "lets whoever proposed withdraw it, also when approved, and nobody else" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla", "dora", "ezio"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            for_ ["carla", "dora"] $ \who -> do
+                says w "anna" ["group", "make-admin", who] "Proposed."
+                proposalOf w ("make " <> who <> " an admin") >>= \p -> do
+                    says w "bruno" ["group", "approve", p] "Approved."
+                    when (who == "dora") $ says w "carla" ["group", "approve", p] "Approved."
+            says w "anna" ["group", "make-admin", "ezio"] "Proposed."
+            mistake <- proposalOf w "make ezio an admin"
+            says w "bruno" ["group", "approve", mistake] "Approved."
+            refuses w "bruno" ["group", "withdraw", mistake] "Only whoever made this proposal can withdraw it."
+            refuses w "ezio" ["group", "withdraw", mistake] "Only whoever made this proposal can withdraw it."
+            says w "anna" ["group", "withdraw", mistake] "Withdrawn: it changes nothing."
+            says w "carla" ["group", "show"] "Stopped: make ezio an admin, proposed by anna. anna withdrew it."
+            says w "anna" ["group", "show"] "You withdrew it."
+            refuses w "carla" ["group", "approve", mistake] ""
+            -- proposed again it starts with no approval: one is not enough
+            says w "anna" ["group", "make-admin", "ezio"] "Proposed."
+            again <- proposalOf w "make ezio an admin"
+            again `shouldNotBe` mistake
+            says w "carla" ["group", "approve", again] "Approved."
+            says w "carla" ["group", "show"] "Waits for the approval of"
+
         it "waits for nobody's approval in a group that has moved" $ withServer $ \w -> withServer $ \other -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
@@ -2326,7 +2350,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["1"]
+                answered = answeredTo ["2"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -2343,7 +2367,7 @@ main = hspec $ do
             -- Who reads less than the server signs nothing there and opens
             -- nothing: it is told with a refusal its own version has words for
             for_ [("/actions", "notAGroupAction"), ("/sessions", "badQuery")] $ \(path, before) ->
-                for_ [([], before), (["0"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
+                for_ [([], before), (["1"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
                     (code, why) <- answeredTo says' path (Http.RequestBodyLBS "{}")
                     (code, ("\"" <> refusal <> "\"") `isInfixOf` LB.unpack why) `shouldBe` (400, True)
             _ <- start w "anna" []

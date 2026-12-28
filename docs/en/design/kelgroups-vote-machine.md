@@ -53,6 +53,7 @@ action passes the group rules (`lean:KelGroups.Sovereign.membershipOk`,
 | `lean:KelGroups.Sovereign.Payload.add` | an admin | the identity is not a member and was made for this group | a member |
 | `lean:KelGroups.Sovereign.Payload.propose` | an admin, or any member for an election | the change makes sense on the group as it stands | an open proposal |
 | `lean:KelGroups.Sovereign.Payload.approve` | someone with a say who has not approved it | the proposal is open | one approval more |
+| `lean:KelGroups.Sovereign.Payload.withdraw` | whoever proposed it, and nobody else | the proposal is open | the proposal is gone, whoever had approved it |
 | `lean:KelGroups.Sovereign.Payload.leave` | the member who leaves | they are not the last admin of a group with other members | leaves both lists |
 | `lean:KelGroups.Sovereign.Payload.present` | a member | nothing further | a sign of presence |
 | `lean:KelGroups.Sovereign.Payload.app` | a member | the application's rules accept it | the application's own data |

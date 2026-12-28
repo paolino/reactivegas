@@ -96,6 +96,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("noSuchProposal", "This proposal is no longer open. Look with: reactivegas group show")
         , ("alreadyApproved", "You have approved this already. It waits for the others.")
         , ("ownProposal", "You cannot approve your own proposal while others can. Ask another to approve it.")
+        , ("notProposer", "Only whoever made this proposal can withdraw it.")
         , ("adminPresent", "An admin is active: a new one is chosen only when all are silent. Ask that admin.")
         , ("candidateSilent", "This member has been silent. Ask them to run: reactivegas group present, or choose another.")
         , ("madeForAnotherGroup", "This request was made for another group. Ask the person to ask again, for this one.")

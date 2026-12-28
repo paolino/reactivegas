@@ -19,6 +19,7 @@ Available commands:
   choose-admin    Propose a new admin when every admin is silent (members vote)                      
   change-rules    Propose new majority, silence and waiting times (admins vote)                      
   approve         Approve another admin's proposal (your own if alone)                               
+  withdraw        Withdraw your own proposal, whoever has approved it                                
   present         Sign that you are still taking part                                                
   leave           Leave the group: your account goes to the common fund                              
   go-on           Sign again after the server lost actions you had seen                              
@@ -44,6 +45,7 @@ Examples:
   reactivegas group choose-admin carla
   reactivegas group change-rules --majority at-least-2/3 --silence 30d --wait 7d
   reactivegas group approve FHwg0645wu
+  reactivegas group withdraw FHwg0645wu
   reactivegas group present
   reactivegas group leave
   reactivegas group go-on

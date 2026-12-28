@@ -1,0 +1,13 @@
+Usage: reactivegas group withdraw PROPOSAL
+
+Withdraw your own proposal, whoever has approved it
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The proposal's identifier, or its first letters
+  argument: PROPOSAL
+
+Examples:
+  reactivegas group withdraw FHwg0645wu

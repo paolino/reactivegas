@@ -7,7 +7,7 @@ import Data.Maybe (fromJust)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRules (..))
-import KelGroups.Group (Group (..), Mutation (..), Payload (..), Proposal (..), Roster (..))
+import KelGroups.Group (Group (..), Mutation (..), Payload (Add, App, Approve, Leave, Propose), Proposal (..), Roster (..))
 import KelGroups.Reading (Program (..))
 import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (..))

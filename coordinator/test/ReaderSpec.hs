@@ -123,7 +123,7 @@ changes =
             , by <- either'
             , m <- [Remove x, Grant x, Revoke x, Elect x]
             , why' <-
-                [ProposerGone x, ProposerNotAdmin x, AdminCounts x, NotDone]
+                [ProposerGone x, ProposerNotAdmin x, AdminCounts x, WithdrawnBy x, NotDone]
                     <> map Pointless [NotAMemberAnyMore x, NotAnAdminAnyMore x, AnAdminAlready x]
             ]
         , chosen = either'

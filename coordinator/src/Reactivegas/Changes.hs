@@ -55,6 +55,8 @@ data Why
       ProposerNotAdmin Text
     | -- | A choice of a new admin ends when an admin counts again
       AdminCounts Text
+    | -- | Its proposer withdrew it
+      WithdrawnBy Text
     | -- | It could change nothing any more
       Pointless Moot
     | NotDone
@@ -146,9 +148,12 @@ changesOf reader now steps = since end Nothing now noted
         | Elect _ <- mutation
         , counted@(first : _) <- presentAdmins new =
             Just (AdminCounts (maybe first (\b -> if b `elem` counted then b else first) by))
-        | Elect _ <- mutation = Just NotDone
+        | Elect _ <- mutation = Just theirs
         | proposer `notElem` admins' new = Just (ProposerNotAdmin proposer)
-        | otherwise = Just NotDone
+        | otherwise = Just theirs
+      where
+        -- it can still be decided and its proposer signed: they withdrew it
+        theirs = if by == Just proposer then WithdrawnBy proposer else NotDone
     tookEffect g = \case
         Remove x -> x `notElem` members' g
         Grant x -> x `elem` admins' g

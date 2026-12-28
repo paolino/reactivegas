@@ -228,6 +228,9 @@ report reader name changes gone seen@Seen{latest = g, money = m, time = now, not
         AdminCounts x
             | x == reader -> halted "You, an admin, count again"
             | otherwise -> halted (name x <> ", an admin, counts again")
+        WithdrawnBy x
+            | x == reader -> halted "You withdrew it"
+            | otherwise -> halted (name x <> " withdrew it")
         NotDone -> halted "It could not be done"
       where
         halted because = "Stopped: " <> describe reader name goneMutation <> ", proposed by " <> them goneProposer <> ". " <> because <> "."

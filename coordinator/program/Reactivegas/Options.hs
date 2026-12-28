@@ -126,6 +126,7 @@ data GroupCommand
     | ChooseAdmin Text
     | ChangeRules Rules
     | Approve Text Bool
+    | WithdrawChange Text
     | Present
     | -- | Without asking again, when pledges stay behind
       LeaveGroup Bool
@@ -423,6 +424,8 @@ groupParser =
             Approve
                 <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
                 <*> unasked "Do not ask when your approval decides and something is lost"
+        , command "withdraw" "Withdraw your own proposal, whoever has approved it" $
+            WithdrawChange <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
         , command "present" "Sign that you are still taking part" $ pure Present
         , command "leave" "Leave the group: your account goes to the common fund" $
             LeaveGroup

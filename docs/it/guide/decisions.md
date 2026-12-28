@@ -31,8 +31,13 @@ ha fatto quella che non ha avuto effetto.
 - Una proposta che avrà effetto col tempo dice quando. Non aspetta nessuno.
 - Una proposta su qualcuno che non è più nel gruppo dice che approvarla non cambia
   niente.
-- Di una proposta che si ferma, per esempio perché chi l'ha fatta non è più
-  responsabile, o che non cambia niente, lo si dice finché non firmi di nuovo
+- Chi ha fatto una proposta può ritirarla finché non ha effetto, anche se altri
+  l'hanno approvata: **Ritira la proposta**, sotto **Proposte**, oppure
+  `group withdraw`. Nessun altro può. Non cambia niente, e la stessa proposta fatta
+  di nuovo riparte senza approvazioni. Una a cui nessuno risponde resta aperta fino
+  ad allora.
+- Di una proposta che si ferma, per esempio perché chi l'ha fatta l'ha ritirata o non
+  è più responsabile, o che non cambia niente, lo si dice finché non firmi di nuovo
   qualcosa.
 - Un cambiamento delle regole si dice allo stesso modo, e così chi i membri hanno
   scelto come responsabile.

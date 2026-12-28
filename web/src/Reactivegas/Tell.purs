@@ -99,6 +99,7 @@ stopped w names reader s =
     "notAdmin" -> if yours then w.proposals.notAdminYou else w.proposals.notAdmin who
     "alreadyAdmin" -> if yours then w.proposals.alreadyAdminYou else w.proposals.alreadyAdmin who
     "adminCounts" -> if yours then w.proposals.adminCountsYou else w.proposals.adminCounts who
+    "withdrawn" -> if yours then w.proposals.withdrawnYou else w.proposals.withdrawn who
     _ -> w.proposals.notDone
 
 -- | A proposed change as a phrase, to this reader.

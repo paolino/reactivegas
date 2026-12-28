@@ -110,6 +110,7 @@ examples =
     , (["group", "choose-admin"], ["carla"])
     , (["group", "change-rules"], ["--majority", "at-least-2/3", "--silence", "30d", "--wait", "7d"])
     , (["group", "approve"], ["FHwg0645wu"])
+    , (["group", "withdraw"], ["FHwg0645wu"])
     , (["group", "present"], [])
     , (["group", "leave"], [])
     , (["group", "go-on"], [])

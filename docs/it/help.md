@@ -92,6 +92,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/group-approve.txt"
 ```
 
+## reactivegas group withdraw
+
+```text
+--8<-- "coordinator/test/help/group-withdraw.txt"
+```
+
 ## reactivegas group present
 
 ```text
