@@ -386,7 +386,7 @@ plausible Seen{money = m, latest = g} =
     pledging p =
         Donate 90
             : [MakePledge (idOf p) c 120 | Purchase{purchaseId = c} <- purchases m]
-            <> [CorrectPledge (idOf p) c v | Purchase{purchaseId = c} <- purchases m, v <- [0, 70]]
+                <> [CorrectPledge (idOf p) c v | Purchase{purchaseId = c} <- purchases m, v <- [0, 70]]
     buying p Purchase{purchaseId = c, referente, permitted, accepted, pending}
         | referente /= idOf p = []
         | otherwise =

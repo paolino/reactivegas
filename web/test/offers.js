@@ -273,7 +273,7 @@ async (page, loader, sweeping, people, T) => {
     await open(dee, "salt");
     await again(eli);
     check(!(await offered(eli, "salt", T.purchase.pledge, app({ t: "pledge", member: eli.id, purchase: "salt", amount: 1 }))), "pledge from nothing");
-    same(await eli.p.getByText(T.missing.emptyAccount).count(), 1, "why nothing can be pledged");
+    same(await card(eli, "salt").getByText(T.missing.emptyAccount).count(), 1, "why nothing can be pledged");
   };
 
   // somebody who left with a pledge waiting is offered nothing about it

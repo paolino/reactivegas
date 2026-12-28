@@ -124,6 +124,7 @@ blank =
   , talk: { group: Nothing, read: Object.empty, opened: Nothing }
   , help: Nothing
   , manual: Object.empty
+  , manualUnread: false
   , lean: false
   }
 
@@ -1278,7 +1279,8 @@ groupPage kept reader l =
           <> (if admin then [ alone [ "open" ] (newPurchase c) ] else [])
           <> [ alone [ "over" ] (Past.purchasesOver (reading c) (\o -> tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime v o)) o.purchase (overTime v o) ] ]) v.over) ]
           <>
-            ( v.over <#> \o -> let time = overTime v o in
+            -- only the one that is open: there may be many
+            ( Array.filter (\o -> st.thing == Part.talkOver o.purchase (overTime v o)) v.over <#> \o -> let time = overTime v o in
                 alone (Part.talkOver o.purchase time) (card o.purchase (talk c { name: o.purchase, time, buyer: o.buyer }))
             )
     Producers ->

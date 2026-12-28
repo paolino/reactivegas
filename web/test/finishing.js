@@ -62,7 +62,7 @@ async (page, past, loader, sweeping, people, T) => {
   // what is there is given by a member, out of their account
   await dina.p.locator("select[name=cash-member]").selectOption(elio.id);
   await dina.p.locator("input[name=cash]").fill("10");
-  await press(dina, T.cash.title, T.cash.deposit);
+  await press(dina, card(dina, T.cash.title), T.cash.deposit);
   await said(dina, somebody(T.done.deposited(T.amount(1000))));
   await again(elio);
   await elio.p.locator("input[name=donate]").fill("10");

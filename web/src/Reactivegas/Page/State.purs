@@ -207,6 +207,8 @@ type State =
   -- | The page of the help that is open, and its pages in the languages read
   , help :: Maybe String
   , manual :: Object (Array Manual.Leaf)
+  -- | The pages of the help could not be read, the last time they were asked for
+  , manualUnread :: Boolean
   -- | Without the sentences that only explain
   , lean :: Boolean
   }
@@ -454,13 +456,14 @@ openHelp at = do
   H.modify_ _ { help = Just at }
   liftEffect (Browser.toSection (Manual.section at))
   { words, manual } <- H.get
-  unless (Object.member words.code manual) $
+  unless (Object.member words.code manual) do
+    H.modify_ _ { manualUnread = false }
     liftAff (request (Browser.get ("/help/" <> words.code <> ".json"))) >>= \read -> case read of
-      Left t -> failed t
+      Left t -> H.modify_ _ { manualUnread = true } *> failed t
       Right text -> case Manual.leaves text of
-        Nothing -> complain _.help.unread
+        Nothing -> H.modify_ _ { manualUnread = true } *> complain _.help.unread
         Just pages -> do
-          H.modify_ \s -> s { manual = Object.insert words.code pages s.manual }
+          H.modify_ \s -> s { manual = Object.insert words.code pages s.manual, manualUnread = false }
           still <- H.gets _.help
           when (still == Just at) (liftEffect (Browser.toSection (Manual.section at)))
 

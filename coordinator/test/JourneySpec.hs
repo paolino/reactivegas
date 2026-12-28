@@ -1317,7 +1317,7 @@ main = hspec $ do
             take 1 (lines gone) `shouldBe` ["The account of carla: 0.00 €"]
             rows gone
                 `shouldBe` [ "-3.00 € 0.00 € to the common fund, on being removed from the group"
-                           , "-7.00 € 3.00 € given to the common fund"
+                           , "-7.00 € 3.00 € given to the common fund by carla"
                            , "+10.00 € 10.00 € deposit, recorded by you"
                            ]
 
