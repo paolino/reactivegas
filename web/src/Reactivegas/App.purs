@@ -834,6 +834,10 @@ render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else
   -- one thing of a part is open, and this is what it was opened from
   inside = paged && st.thing /= []
   outside = case Part.outer st.thing of
+    [ "open" ] -> w.purchase.openTitle
+    [ "over" ] -> w.past.overTitle
+    [ "open", _ ] -> w.days.lastTitle
+    [ _, _, _ ] -> w.days.lastTitle
     [ _, name ] -> name
     _ -> Parts.heading w st.part
   balance = case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of

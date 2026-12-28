@@ -121,6 +121,7 @@ purchaseCard c p =
     part which = only st (at' which)
     -- what the reader has in it, accepted or not yet
     mine = has me p
+    over = isJust (buy >>= closedWhy c)
     everybody = Array.length (Array.nub (map _.member (maybe [] _.orders buy) <> Object.keys p.pending <> Object.keys (Object.filter (_ /= 0.0) p.accepted)))
     corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
   in
@@ -136,6 +137,7 @@ purchaseCard c p =
                     if p.permitted || outcome == Just "yes" then w.purchase.votedYes
                     else if not (Array.null questions) then w.purchase.voting
                     else if outcome == Just "no" then w.purchase.votedNo
+                    else if over then ""
                     else w.purchase.collecting
               )
           ]
@@ -181,7 +183,7 @@ purchaseCard c p =
             <> instead w [ accepting, paying ]
       , lines st
           ( ( if not (hasScreen v me p "order") then []
-              else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if isJust offer then fromMaybe "" (buy >>= closedWhy c) else "") (if mine == 0.0 then "" else w.amount mine) ]
+              else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if isJust offer && over then w.days.closed else "") (if mine == 0.0 then "" else w.amount mine) ]
             )
               <> (if not (hasScreen v me p "all") then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody) (w.amount (total + sum (Object.values p.pending))) ])
               <> [ talkLine c (at' "talk") p.purchase time ]

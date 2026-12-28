@@ -26,7 +26,7 @@ async (page, url, loader, T) => {
     const group = new URLSearchParams(new URL(w.p.url()).hash.slice(1)).get("group");
     const { identity, tag } = kept.entries.find((e) => e.group === group);
     const post = async (path, body) =>
-      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "2" }, body: JSON.stringify(body) })).json();
+      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "3" }, body: JSON.stringify(body) })).json();
     const { challenge } = await post("/challenges", {});
     const { ok } = await rules({
       ask: "prove", secrets: kept.secrets, tag, host: new URL(url).host, reader: identity, challenge, attempt: 0,
@@ -95,7 +95,9 @@ async (page, url, loader, T) => {
   // Buttons that sign nothing, and cards that are not the group's
   const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
     T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
-    T.supply.copyList, T.newAdmin.understood, T.join.openLink];
+    T.supply.copyList, T.newAdmin.understood, T.join.openLink,
+    // on to the next question about a purchase to open
+    T.start.next, T.supply.openForIt];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it
@@ -134,7 +136,9 @@ async (page, url, loader, T) => {
           : ["purchase", "request", "producer"].includes(name) ? "zz" : null;
       for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
         const name = await input.getAttribute("name");
-        if (!name.startsWith("name-")) await input.fill(filling(name, await input.inputValue()) ?? (name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "move" ? "gas.example.org" : "0.01"));
+        // a day still to come, and later than any said
+        if ((await input.getAttribute("type")) === "date") await input.fill("2099-01-31");
+        else if (!name.startsWith("name-")) await input.fill(filling(name, await input.inputValue()) ?? (name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "move" ? "gas.example.org" : "0.01"));
       }
       if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
       // a change of the rules is offered only once an answer differs

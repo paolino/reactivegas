@@ -33,6 +33,11 @@ async (page, people, T) => {
   const written = (n, on = 0) => page.evaluate(([day, code, year]) => new Date(day + "T12:00:00").toLocaleDateString(code, {
     weekday: "long", day: "numeric", month: "long", ...year,
   }), [day(n), T.code === "en" ? "en-GB" : T.code, day(n).slice(0, 4) === day(on).slice(0, 4) ? {} : { year: "numeric" }]);
+  // The button above says where it goes back to
+  const outside = async (w, title) => {
+    const says = await w.p.locator("header .back").innerText();
+    check(says.includes(title), "the way back is called " + says);
+  };
   const calendar = (w) => w.p.locator("input[type=date]:visible");
 
   const anna = await person("anna"), bruno = await person("bruno");
@@ -84,8 +89,10 @@ async (page, people, T) => {
   await alert(anna, D.gone);
   await push(anna, D.within(3));
   check((await calendar(anna).inputValue()) === day(3), "the calendar does not show the day chosen");
+  await outside(anna, T.purchase.openTitle);
   await push(anna, T.start.next);
   await shows(anna, D.askArrival);
+  await outside(anna, D.lastTitle);
   await shows(anna, D.until(await written(3)));
   await push(anna, T.purchase.open);
   await alert(anna, D.chooseArrival);
@@ -146,6 +153,7 @@ async (page, people, T) => {
   await anna.p.clock.setSystemTime(Date.now() + 9 * 86400000);
   await line(anna, "flour");
   await shows(anna, D.youMove);
+  check((await seen(anna, T.purchase.collecting).count()) === 0, "a purchase that is over still collects");
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();
