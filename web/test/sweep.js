@@ -148,8 +148,9 @@ async (page, url, loader, T) => {
         const card = button.closest("section")?.querySelector("h2, h3")?.textContent ?? "";
         const label = button.textContent;
         // an answer to one of the three questions signs nothing;
-        // the bar and one's money on top only go from part to part
-        if (button.closest("nav, header")) return [];
+        // the bar and one's money on top only go from part to part, and a line
+        // opens what it names
+        if (button.closest("nav, header, [data-opens]")) return [];
         if (button.disabled || button.hasAttribute("aria-pressed") || local.includes(label) || elsewhere.includes(card)) return [];
         const key = card + ", " + label;
         seen[key] = (seen[key] ?? 0) + 1;

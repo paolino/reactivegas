@@ -22,7 +22,11 @@ async (page, loader, sweeping, people, T) => {
     if (!ok) throw new Error(what);
   };
   const same = (got, want, what) => check(got === want, `${what}: ${got}, not ${want}`);
-  const says = async (w, title, text, what) => same(await card(w, title).getByText(text).count(), 1, what);
+  // said once on each screen that needs it, and on one at least
+  const says = async (w, title, text, what) => {
+    const screens = await card(w, title).getByText(text).evaluateAll((all) => all.map((one) => one.closest("[data-thing]")?.dataset.thing ?? ""));
+    check(screens.length > 0 && new Set(screens).size === screens.length, `${what}: said ${screens.length} times, on "${screens.join('", "')}"`);
+  };
 
   const groupOf = async (admin, ...others) => {
     await create(admin);
