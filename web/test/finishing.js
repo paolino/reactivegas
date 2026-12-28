@@ -146,7 +146,17 @@ async (page, past, loader, sweeping, people, T) => {
   await copyRequest(fede);
   await said(fede, T.done.requestCopied);
   same(await fede.p.evaluate(() => window.taken), request, "what the clipboard took");
-  if (readsBack) same(await fede.p.evaluate(() => navigator.clipboard.readText()), request, "the clipboard");
+  if (readsBack) {
+    // the journeys of one language share a browser, and it has one clipboard:
+    // another of them may have copied since, and then this one copies again
+    const read = () => fede.p.evaluate(() => navigator.clipboard.readText());
+    let there = await read();
+    for (let more = 5; there !== request && more > 0; more--) {
+      await copyRequest(fede);
+      there = await read();
+    }
+    same(there, request, "the clipboard");
+  }
   for (const [how, clipboard] of [
     ["absent", () => Object.defineProperty(navigator, "clipboard", { value: undefined })],
     ["refusing", () => (navigator.clipboard.writeText = () => Promise.reject(new Error("no")))],
