@@ -1,6 +1,7 @@
 -- | A purchase: its pledges, its vote, paying it, and opening one.
 module Reactivegas.Page.Purchases
   ( askVote
+  , hasScreen
   , newPurchase
   , pay
   , payable
@@ -27,7 +28,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Settled, Target, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, questionsOn, seenBy, settled, uneven)
+import Reactivegas.Model (Purchase, Settled, Target, View, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, questionsOn, seenBy, settled, uneven)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, field, folded, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
@@ -47,10 +48,35 @@ purchaseLine :: Card -> Purchase -> Entry
 purchaseLine c p = line (purchaseThing p.purchase "") p.purchase said ""
   where
   { me, words: w, view: v } = c
-  mine = fromMaybe 0.0 (Object.lookup me p.pending) + fromMaybe 0.0 (Object.lookup me p.accepted)
+  mine = has me p
+  buy = buyOf v p.purchase
   said = case reasons v me p of
-    [] -> w.why.openedBy (them c p.referente) <> if me == "" then "" else " " <> if mine == 0.0 then w.why.notOrdered else w.why.ordered (w.amount mine)
+    [] -> w.why.openedBy (them c p.referente) <> if me == "" then "" else " " <> standing
     some -> String.joinWith " " (map (_ $ w) some)
+  standing
+    | mine /= 0.0 = (if maybe false pledgedByOrder buy then w.why.ordered else w.why.pledged) (w.amount mine)
+    -- of what costs nothing, or not pledged yet
+    | maybe false (\b -> not (Array.null (ordered b me))) buy = w.why.haveOrdered
+    | isJust (buy >>= _.offer) = w.why.notOrdered
+    | otherwise = w.why.notPledged
+
+-- | What a member has in a purchase, accepted or not yet.
+has :: String -> Purchase -> Number
+has me p = fromMaybe 0.0 (Object.lookup me p.pending) + fromMaybe 0.0 (Object.lookup me p.accepted)
+
+-- | Whether a purchase has this screen for who reads it: their order or pledge,
+-- | everybody's, and stopping it.
+hasScreen :: View -> String -> Purchase -> String -> Boolean
+hasScreen v me p = case _ of
+  "order" -> me /= "" && (isJust offer || pledging /= NotYours || has me p /= 0.0 || isJust (Object.lookup me p.accepted))
+  "all" -> isJust offer || not (Object.isEmpty p.accepted && Object.isEmpty p.pending)
+  "stop" -> May.close v me p == Offered || May.cancel v me p /= NotYours
+  _ -> false
+  where
+  buy = buyOf v p.purchase
+  offer = buy >>= _.offer >>= offerOf v
+  -- where an order pledges, there is no pledging beside it
+  pledging = if maybe false pledgedByOrder buy then NotYours else May.pledge v me p
 
 -- | One open purchase: where it stands, what waits for the reader in it, and
 -- | the lines that open the rest, each alone on the screen: one's order, all of
@@ -79,7 +105,7 @@ purchaseCard c p =
     at' = purchaseThing p.purchase
     part which = only st (at' which)
     -- what the reader has in it, accepted or not yet
-    mine = fromMaybe 0.0 (Object.lookup me p.pending) + fromMaybe 0.0 (Object.lookup me p.accepted)
+    mine = has me p
     everybody = Array.length (Array.nub (map _.member (maybe [] _.orders buy) <> Object.keys p.pending <> Object.keys (Object.filter (_ /= 0.0) p.accepted)))
     corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
   in
@@ -138,11 +164,11 @@ purchaseCard c p =
             <> offered paying [ if not (Array.null (uneven v p)) then note w.supply.settleFirst else row [ strong st (Pay p (settled v p)) (w.purchase.pay (w.amount total)) ] ]
             <> instead w [ accepting, paying ]
       , lines st
-          ( ( if me == "" || isNothing offer && pledging == NotYours && mine == 0.0 && isNothing (Object.lookup me p.accepted) then []
+          ( ( if not (hasScreen v me p "order") then []
               else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if maybe false (not <<< _.taking) buy && isJust offer then w.supply.ordersClosed else "") (if mine == 0.0 then "" else w.amount mine) ]
             )
-              <> (if isNothing offer && Object.isEmpty p.accepted && Object.isEmpty p.pending then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody) (w.amount (total + sum (Object.values p.pending))) ])
-              <> (if closingIt == Offered || cancelling /= NotYours then [ line (at' "stop") w.why.stop "" "" ] else [])
+              <> (if not (hasScreen v me p "all") then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody) (w.amount (total + sum (Object.values p.pending))) ])
+              <> (if hasScreen v me p "stop" then [ line (at' "stop") w.why.stop "" "" ] else [])
           )
       ]
       , part "all" $

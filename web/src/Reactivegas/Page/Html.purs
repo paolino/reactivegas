@@ -25,6 +25,7 @@ module Reactivegas.Page.Html
   , only
   , outermost
   , password
+  , passwordInUse
   , pick
   , reading
   , row
@@ -89,20 +90,27 @@ field st key label = HH.label_
   , HH.input
       [ HP.value (fromMaybe "" (Object.lookup key st.inputs))
       , HP.name key
-      , completes key
+      , completes (filledWith key)
       , HE.onValueInput (Type key)
       ]
   ]
 
 password :: forall m. State -> String -> String -> Html m
-password st key label = HH.div [ cls "secret" ]
+password st key = secret st key (filledWith key)
+
+-- | A password that was chosen before: none is suggested for it.
+passwordInUse :: forall m. State -> String -> String -> Html m
+passwordInUse st key = secret st key "current-password"
+
+secret :: forall m. State -> String -> String -> String -> Html m
+secret st key filled label = HH.div [ cls "secret" ]
   [ HH.label_
       [ HH.span_ [ HH.text label ]
       , HH.input
           [ HP.type_ (if onShow st key then HP.InputText else HP.InputPassword)
           , HP.value (fromMaybe "" (Object.lookup key st.inputs))
           , HP.name key
-          , completes key
+          , completes filled
           , HP.attr (HH.AttrName "autocapitalize") "none"
           , HP.attr (HH.AttrName "spellcheck") "false"
           , HE.onValueInput (Type key)
@@ -122,7 +130,10 @@ onShow st key = Object.lookup ("shown " <> key) st.inputs == Just "1"
 
 -- | What a field is for, said to who keeps names and passwords for the person.
 completes :: forall r i. String -> HP.IProp r i
-completes key = HP.attr (HH.AttrName "autocomplete")
+completes = HP.attr (HH.AttrName "autocomplete")
+
+filledWith :: String -> String
+filledWith key =
   if Array.elem key [ "identity-name", "open-name" ] then "username"
   else if Array.elem key [ "identity-password", "identity-again", "owner-new", "owner-again" ] then "new-password"
   else if Array.elem key [ "open-password", "owner-password" ] then "current-password"
@@ -196,7 +207,7 @@ lines st = case _ of
   [] -> HH.text ""
   some -> HK.div [ cls "lines" ] $ some <#> \l -> Tuple (String.joinWith "\n" l.opens) $
     HH.button
-      ( [ HE.onClick (const (Open l.opens)) ]
+      ( [ HE.onClick (const (Open l.opens)), HP.attr (HH.AttrName "data-opens") (String.joinWith "/" l.opens) ]
           <> if l.opens /= [] && Array.take (Array.length l.opens) st.thing == l.opens then [ HP.attr (HH.AttrName "aria-current") "true" ] else []
       )
       [ HH.span_ [ HH.b_ [ HH.text l.title ], if l.why == "" then HH.text "" else HH.small_ [ HH.text l.why ] ]

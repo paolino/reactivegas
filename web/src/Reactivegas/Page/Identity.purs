@@ -5,7 +5,6 @@ module Reactivegas.Page.Identity
   , createIdentity
   , deleteCopy
   , firstStep
-  , clearPasswords
   , leaveCopy
   , newKey
   , openCopy
@@ -49,10 +48,10 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, slot, shutCard, strong, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, passwordInUse, row, slot, shutCard, strong, keyed, strongKeyed)
 import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Settings (choice)
-import Reactivegas.Page.State (Action(..), Handler, State, busily, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
+import Reactivegas.Page.State (Action(..), Handler, State, busily, clearPasswords, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
 import Reactivegas.Talk ((>>>=))
@@ -268,9 +267,10 @@ yourIdentity shut st = whole
       , door "lost" w.identity.lost ""
           [ note w.identity.replaceHow
           , HH.form_ $
-              ( if there then
-                  [ note w.identity.replaceCopy, field st "identity-name" w.identity.nameOfCopy, password st "identity-password" w.identity.itsPassword ]
-                else []
+              -- another browser may have left one that this page has not heard of
+              ( if st.copied == Just false then []
+                else
+                  [ note (if there then w.identity.replaceCopy else w.identity.replaceMaybeCopy), field st "identity-name" w.identity.nameOfCopy, passwordInUse st "identity-password" w.identity.itsPassword ]
               ) <> [ row [ button st NewKey w.identity.replace ] ]
           ]
       , door "bring" w.identity.replaced "" (bring st)
@@ -363,7 +363,9 @@ newKey = do
       there <- liftAff $ Carry.opener name secret >>>= \by -> map (by <$ _) (Carry.thereIs by)
       case there of
         Right by -> replaceKeys spare (Just { entry, by })
-        Left { error: "noCopy" } -> complain _.problem.copyNeedsKey
+        Left { error: "noCopy" } -> do
+          H.modify_ _ { copied = Just true }
+          complain _.problem.copyNeedsKey
         Left t -> failed t
 
 -- | The new secret is kept, here and in the copy, before anything is
@@ -447,10 +449,6 @@ keeping which = do
   clearPasswords
   H.modify_ \s -> s { inputs = Object.insert "keeping" which s.inputs }
 
--- | Passwords do not stay in the page.
-clearPasswords :: forall o m. Handler o m
-clearPasswords = H.modify_ \s -> s
-  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password", "shown identity-password", "shown identity-again", "shown open-password" ] }
 
 -- | Keep here what a file or a copy has, and note where its secrets are.
 keepHere :: forall o m. MonadAff m => (Array String -> Effect Unit) -> Kept -> Handler o m

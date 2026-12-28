@@ -332,7 +332,24 @@ export const whileSeen = (look) => () => {
   });
 };
 
-export const toTop = () => scrollTo(0, 0);
+export const toTop = (was) => (is) => () => {
+  scrollTo(0, 0);
+  if (was === is) return;
+  const seen = (all) => [...document.querySelectorAll(all)].find((e) => e.getClientRects().length > 0);
+  if (was.startsWith(is === "" ? "" : is + "/")) {
+    // as far back as the line that leads there
+    const line = [...document.querySelectorAll(".lines > button")]
+      .find((b) => b.getClientRects().length > 0 && b.dataset.opens !== is && (was === b.dataset.opens || was.startsWith(b.dataset.opens + "/")));
+    if (line) line.focus();
+    return;
+  }
+  const screen = seen(`[data-thing="${CSS.escape(is)}"]`);
+  const title = screen?.querySelector("h2, strong");
+  if (title) {
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
+};
 
 // Not when it is the browser that goes back to a screen: that is no link. The
 // owner's page has shown none, and is left for one by opening the page anew.

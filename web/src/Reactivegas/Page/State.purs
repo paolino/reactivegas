@@ -12,10 +12,12 @@ module Reactivegas.Page.State
   , canStart
   , chooseGroup
   , chooseLanguage
+  , clearPasswords
   , busily
   , complain
   , copy
   , failed
+  , forgetPasswords
   , forgetSent
   , fresh
   , goTo
@@ -424,8 +426,24 @@ chooseLanguage code = do
 
 goTo :: forall o m. MonadAff m => Part -> Part.Thing -> Handler o m
 goTo part thing = do
+  before <- H.get
+  -- what was written there is not left in the page
+  when (before.part /= part || before.thing /= thing) forgetPasswords
   H.modify_ _ { part = part, thing = thing }
-  liftEffect Browser.toTop
+  liftEffect (Browser.toTop (if before.part == part then opened before.thing else "") (opened thing))
+  where
+  opened = String.joinWith "/"
+
+-- | Passwords do not stay in the page.
+clearPasswords :: forall o m. Handler o m
+clearPasswords = H.modify_ \s -> s
+  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password", "shown identity-password", "shown identity-again", "shown open-password" ] }
+
+-- | Nor when one goes elsewhere, and what could be done with them is shut.
+forgetPasswords :: forall o m. Handler o m
+forgetPasswords = do
+  clearPasswords
+  H.modify_ \s -> s { inputs = Object.delete "keeping" s.inputs }
 
 -- | What a person asks for who wants to see what the server has now.
 readAgain :: forall o m. MonadAff m => Handler o m
@@ -699,6 +717,7 @@ showing way = H.get >>= \st -> when (isNothing st.owner) $ liftEffect $ Browser.
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id)
+  forgetPasswords
   -- whom to be recognised by was chosen for the group left
   H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
   -- its address is that of the page from now, also if it is slow to come

@@ -206,7 +206,7 @@ part you were in, the group you came from, or the question before when you start
 group.
 
 What waits for you comes first in the list, under **Waiting for you**, and its line
-says why: a pledge to answer, a vote that has started, your name. The reason is there
+says why: a pledge to answer, a vote that has started, your name. A purchase says it
 again when you open it. The bar shows on each part how many things wait there:
 
 - in **Purchases**, a purchase that waits for your vote, your answer to a pledge or
@@ -432,21 +432,21 @@ A row marked *admins* has buttons that only admins see.
 | write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
 | ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
 | start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Open**; or **Open the purchase** in a request |
-| order, where there is an offer | **Purchases** | in the purchase, how much you want of each thing, then **Order and pledge** |
-| take part in a purchase | **Purchases** | where there is no offer, in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
+| order, where there is an offer | **Purchases** | in the purchase, **Your order**, how much you want of each thing, then **Order and pledge** |
+| take part in a purchase | **Purchases** | where there is no offer, in the purchase, **Your pledge**, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
-| take an accepted order out, as the buyer | **Purchases** | in the purchase, press the line of the order, then **Take the order out** |
-| change an accepted pledge where there is no offer, as the buyer | **Purchases** | in the purchase, press the line of the pledge, write a **New amount** and **Change this pledge** |
+| take an accepted order out, as the buyer | **Purchases** | in the purchase, **All the orders**, the line of the order, then **Take the order out** |
+| change an accepted pledge where there is no offer, as the buyer | **Purchases** | in the purchase, **Who pledged**, the line of the pledge, write a **New amount** and **Change this pledge** |
 | put a purchase to the vote (*admins*) | **Purchases** | **Ask the admins to vote** |
 | vote (*admins*) | **Purchases** | **Vote yes** or **Vote no** |
 | ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
 | pay the supplier, as the buyer | **Purchases** | **Pay the supplier**, after a yes: the button says how much |
-| give up a purchase | **Purchases** | the buyer presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
+| give up a purchase | **Purchases** | in the purchase, **Stop this purchase**: the buyer then presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
 | add to the common fund (*admins*) | **Money** | under **Common fund**, an amount and **Record a donation** |
 | share part of the common fund among all members (*admins*) | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
 | propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
-| see what moved your money | **Money** | nothing: **What moved your account** lists it, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
-| see what was bought | **Purchases** | nothing: **Purchases that are over** lists each one and what each one paid |
+| see what moved your money | **Money** | **What moved your account**, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
+| see what was bought | **Purchases** | **Purchases that are over**: each one, and what each one paid |
 | be waited for again after being silent (*admins*; members only while no admin counts) | **Group** | **I am here**, under **You are silent** |
 | say what you are called | **You** | your name under **What you are called**, then **Tell the group** |
 | say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |

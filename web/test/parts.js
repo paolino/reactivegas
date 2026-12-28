@@ -6,7 +6,7 @@
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, ask, answer, close, byHand, propose, somebody, line, back } =
+  const { card, again, idle, press, said, person, door, follow, ask, answer, close, byHand, propose, somebody, line, back } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("parts: " + what);
@@ -110,11 +110,29 @@ async (page, people, T) => {
   await waitingFor(bruno, T.called.title, T.why.nameless);
   const his = [T.called.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language];
   await lists(bruno, ...his);
+  // who goes by keyboard, or listens, goes on from the title of what opened,
+  // and back in the list from the line it was
+  const at = (w) => w.p.evaluate(() => document.activeElement?.querySelector("b")?.textContent ?? document.activeElement?.textContent);
   for (const name of his) {
     await line(bruno, name);
     await cards(bruno, name);
+    check((await at(bruno)) === name, `${name} opened, one goes on from ${await at(bruno)}`);
     await back(bruno);
+    check((await at(bruno)) === name, `back from ${name}, one goes on from ${await at(bruno)}`);
   }
+  // A password on show is not left there by who goes elsewhere
+  await line(bruno, T.identity.title);
+  await door(bruno.p, T.first.file);
+  await bruno.p.locator("input[name=identity-password]").fill("parola della nonna");
+  await bruno.p.getByRole("button", { name: T.identity.show, exact: true }).first().click();
+  check((await bruno.p.locator("input[name=identity-password]").getAttribute("type")) === "text", "a password cannot be read");
+  await go(bruno, money);
+  await go(bruno, you, 1);
+  await line(bruno, T.identity.title);
+  await door(bruno.p, T.first.file);
+  const left = bruno.p.locator("input[name=identity-password]");
+  check((await left.inputValue()) === "" && (await left.getAttribute("type")) === "password", "a password is still there after going elsewhere");
+  await go(bruno, purchases);
 
   // His pledge waits for Anna: the bar says so in every part, and the purchase
   // comes first, until she accepts it
@@ -151,6 +169,48 @@ async (page, people, T) => {
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
   await bar(anna).getByRole("button", { name: group, exact: true }).waitFor();
+
+  // An answer that comes late takes nobody away from where they went meanwhile
+  await go(anna, purchases, 1);
+  await line(anna, T.purchase.openTitle);
+  await anna.p.locator("input[name=purchase]").fill("oil");
+  await anna.p.locator("select[name=purchase-producer]").selectOption({ index: 1 });
+  let letGo;
+  const held = new Promise((done) => (letGo = done));
+  const hold = async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  };
+  await anna.p.route("**/groups/**", hold);
+  await card(anna, T.purchase.openTitle).getByRole("button", { name: T.purchase.open, exact: true }).click();
+  await bar(anna).getByRole("button", { name: money, exact: true }).click();
+  letGo();
+  await said(anna, T.done.opened);
+  await cards(anna, T.account.title);
+  await anna.p.unroute("**/groups/**", hold);
+
+  // Carla gave her name when she asked: it is ready for her to tell the group,
+  // on top of what she sees, and is asked for nowhere else
+  const carla = await person("carla");
+  await follow(carla, link);
+  await carla.p.locator("input[name=your-name]").fill("Carla");
+  await press(carla, T.invite.invited, T.invite.ask);
+  const hers = await card(carla, T.invite.waiting).locator("code.request").textContent();
+  await go(anna, group);
+  await line(anna, T.members.title);
+  await byHand(anna);
+  await anna.p.locator("input[name=add]").fill(hers);
+  await press(anna, T.members.title, T.members.add);
+  await press(anna, T.members.title, T.adding.add);
+  await said(anna, T.done.added);
+  await press(carla, T.invite.waiting, T.group.readAgain);
+  await go(carla, you, 1);
+  await cards(carla, T.called.title);
+  await lists(carla, ...his.slice(1));
+  await press(carla, T.called.title, T.called.save);
+  await said(carla, T.done.called);
+  await go(carla, you);
+  await lists(carla, ...his);
 
   // Nothing is wider than a phone, and the bar covers no last line
   for (const w of [anna, bruno]) for (const part of [producers, money, group, you, purchases]) {

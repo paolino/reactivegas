@@ -10,7 +10,14 @@
   const there = (w, title) => (parted ? w.p.getByRole("navigation", { name: T.parts.title }) : card(w, title));
   // For a moment after an answer the page takes no press: a click waits for it
   // by itself, and a journey presses with nothing else
-  const idle = (w) => w.p.locator(".busy").waitFor({ state: "detached" });
+  const idle = async (w) => {
+    await w.p.locator(".busy").waitFor({ state: "detached" });
+    // one thing at a time, and never none: no press leaves an empty page
+    if (parted && !opened && (await w.p.evaluate(() => {
+      const seen = (what) => [...document.querySelectorAll(what)].some((e) => e.getClientRects().length > 0);
+      return seen("nav") && !seen("main section, main .lines");
+    }))) problems.push(w.name + " is left on an empty page, under " + (await w.p.locator("header").innerText()));
+  };
   // What is said after a press is said to who pressed: it never names them, and
   // the page calls them "me"
   const unnamed = async (w) => {
@@ -217,5 +224,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, line, back, onlyHere, close, somebody };
+  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
 }

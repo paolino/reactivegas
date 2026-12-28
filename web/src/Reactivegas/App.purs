@@ -45,17 +45,17 @@ import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAcc
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
-import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard, purchaseLine)
+import Reactivegas.Page.Purchases (askVote, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
 import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
-import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity, clearPasswords)
+import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Model (View, at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
@@ -136,7 +136,7 @@ handleAction action = do
   before <- H.get
   act action *> matchCaption *> meetInviter
   -- what was open can be gone: a purchase is paid, somebody is let in
-  H.modify_ \s -> if maybe true (\l -> stands s l.view s.thing) s.loaded then s else s { thing = [] }
+  H.modify_ standing
   showing case action of
     CloseGroup -> Browser.Backward
     Outward -> Browser.Backward
@@ -195,9 +195,11 @@ act = case _ of
   Open thing -> H.gets _.part >>= \part -> goTo part thing
   Outward -> H.get >>= \st -> goTo st.part (Part.outer st.thing)
   ThenOpen thing first -> do
+    from <- H.get
     act first
     st <- H.get
-    when (isNothing st.trouble) (goTo st.part thing)
+    -- whoever went elsewhere meanwhile stays there
+    when (isNothing st.trouble && st.group == from.group && st.part == from.part && st.thing == from.thing) (goTo st.part thing)
   GoTo part -> do
     goTo part []
     asked <- H.gets _.forAi
@@ -350,6 +352,7 @@ act = case _ of
 leaveGroup :: forall o m. MonadAff m => Handler o m
 leaveGroup = do
   liftEffect (Browser.save "group" "")
+  forgetPasswords
   H.modify_ \s -> s { group = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | Open what a link followed in the page says.
@@ -405,7 +408,7 @@ travelled = do
         there = if canStart st && Settings.answering st then to.screen else ""
       when (isJust st.group) leaveGroup
       reached { group: "", screen: there } (isJust st.group || there /= now)
-      liftEffect Browser.toTop
+      liftEffect (Browser.toTop "" "")
       when (Settings.step st /= there) (Settings.startStep there)
       when (isJust st.group) (onlyReading look)
   where
@@ -732,9 +735,9 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
           , if paged then HH.h1 [ cls "group-name" ] [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] else HH.h1_ [ HH.text "Reactivegas" ]
           , if paged then balance else language st
           -- what comes by itself has its own line, and moves nothing. A group
-          -- shown from the browser's own copy says it itself
+          -- shown from the browser's own copy says it itself, on the list
           , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ]
-            else if st.unanswered && isJust st.group && not (maybe false _.own st.loaded) then
+            else if isJust st.group && (if maybe false _.own st.loaded then st.thing /= [] else st.unanswered) then
               HH.span [ cls "late", HP.attr (HH.AttrName "role") "status" ] [ HH.text w.problem.unanswered ]
             else HH.text ""
           ]
@@ -1096,18 +1099,48 @@ letter st me address = card w.letter.title $
            ]
     )
 
--- | Whether what is open is still there to be shown.
-stands :: State -> View -> Part.Thing -> Boolean
-stands st v = case _ of
-  [ "purchase", name ] -> purchase name
-  [ "purchase", name, _ ] -> purchase name
+-- | What is open can be gone: then one is back where it was opened from.
+standing :: State -> State
+standing st = case st.loaded of
+  Just l | not (stands st l st.thing) -> standing st { thing = Part.outer st.thing }
+  _ -> st
+
+-- | Whether what is open is still drawn for who reads the page: nothing is left
+-- | open on an empty screen.
+stands :: State -> Loaded -> Part.Thing -> Boolean
+stands st l = case _ of
+  [ "purchase", name ] -> isJust (purchase name)
+  [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
   [ "request", name ] -> Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
   [ "vote", name ] -> Array.any (\p -> p.producer == name && isJust p.vote) v.supply.producers
-  [ "asker" ] -> isJust st.asked && isJust st.adding
+  [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
   [ "notCounted" ] -> not (Array.null v.notCounted)
+  [ "absent" ] -> Parts.absent v me
+  [ "open" ] -> admin
+  [ "cash" ] -> admin
+  [ "ask" ] -> me /= ""
+  [ "propose" ] -> me /= ""
+  [ "called" ] -> me /= "" && not (nameAsked st v me)
   _ -> true
   where
-  purchase name = Array.any (\p -> p.purchase == name) v.money.purchases
+  purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
+  me = maybe "" (\e -> actsAs e.identity l) (Home.entryOf st.server l.group st.home)
+  admin = isAdmin v me
+  v = l.view
+
+-- | Who the cards of a group are drawn for. Who is no member signs nothing here,
+-- | and nobody does once the group has moved, or while its server does not
+-- | answer: then they are drawn for nobody.
+actsAs :: String -> Loaded -> String
+actsAs reader l =
+  if Array.elem reader v.members && isNothing v.movedTo && isNothing v.waiting && isNothing l.question && not l.own then reader else ""
+  where
+  v = l.view
+
+-- | They gave a name when they asked to join, and the group has not heard it: it
+-- | is asked on top of every part.
+nameAsked :: State -> View -> String -> Boolean
+nameAsked st v me = Parts.waiting v me You > 0 && isJust (st.joining >>= _.who)
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage kept reader l =
@@ -1231,7 +1264,7 @@ groupPage kept reader l =
         called' why = line [ "called" ] w.called.title why (fromMaybe "" (saysCalled v me))
       in
         [ list "you" $
-            needing (if waits You then [ called' w.why.nameless ] else [])
+            needing (if waits You && not askedByName then [ called' w.why.nameless ] else [])
               <>
                 [ lines st
                     ( (if waits You || me == "" then [] else [ called' "" ])
@@ -1267,19 +1300,14 @@ groupPage kept reader l =
   -- somebody who can be added now, from the link they sent
   asks = admin && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
   waits p = Parts.waiting v me p > 0
-  -- they gave a name when they asked to join, and the group has not heard it
-  askedByName = waits You && isJust (st.joining >>= _.who)
+  askedByName = nameAsked st v me
   deciding = Parts.deciding v me > 0
 
   st = kept { names = seenBy reader kept.names }
   v = l.view
   w = st.words
   name = called st.names
-  member = Array.elem reader v.members
-  -- Who is no member signs nothing here, and nobody does once the group has
-  -- moved, or while its server does not answer: every card below is drawn for
-  -- nobody
-  me = if member && isNothing v.movedTo && isNothing v.waiting && isNothing l.question && not l.own then reader else ""
+  me = actsAs reader l
   -- an admin of a group that waits signs that alone, whatever else holds
   admin' = Array.elem reader v.admins
   admin = isAdmin v me
@@ -1464,7 +1492,7 @@ groupPage kept reader l =
   -- what one is here, which the group's own list says of everybody; nothing
   -- while the page asks not to rely on the group yet
   whatIAm
-    | not member || isJust v.movedTo || isJust v.waiting || isJust l.question = []
+    | not (Array.elem reader v.members) || isJust v.movedTo || isJust v.waiting || isJust l.question = []
     | v.admins == [ reader ] = [ HH.p_ [ HH.text w.group.youOnlyAdmin ] ]
     | admin' = [ HH.p_ [ HH.text w.group.youAdmin ] ]
     | otherwise = [ HH.p_ [ HH.text (w.group.youMember (String.joinWith ", " (map name v.admins))) ] ]

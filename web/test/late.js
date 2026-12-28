@@ -195,7 +195,7 @@ async (page, people, T) => {
     const [words, save] = await Promise.all([identity().locator("code").first().boundingBox(short), named(identity(), T.identity.leaveCopy).boundingBox(short)]);
     check(words.y + words.height <= save.y, "the words stand below the button that locks with them");
     const beside = await identity().locator(".either").innerText(short);
-    check(/nobody can recover|nessuno può recuperarl/i.test(beside), "beside the words nothing says that nobody can recover them: " + beside);
+    check(/nobody can give them back|nessuno può ridartele/i.test(beside), "beside the words nothing says that nobody can recover them: " + beside);
   });
 
   // -- Somebody let in while their page is open ------------------------------

@@ -103,6 +103,8 @@ label.button:focus-within { outline: 3px solid var(--act); outline-offset: 2px; 
 a { color: var(--act); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+/* the title of a screen that was just opened */
+[tabindex="-1"]:focus { outline: none; }
 code { display: block; overflow-wrap: anywhere; background: var(--ground); border-radius: .5rem; padding: .5rem; font-size: .85rem; }
 details { border-top: 1px solid var(--line); padding: .5rem 0; }
 .row + details, div + details, .row + div > details { margin-top: .8rem; }

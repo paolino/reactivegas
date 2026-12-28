@@ -165,6 +165,7 @@ type Words =
       , lost :: String
       , replaceHow :: String
       , replaceCopy :: String
+      , replaceMaybeCopy :: String
       , replace :: String
       , replaced :: String
       , bring :: String
@@ -798,6 +799,9 @@ type Words =
       , openedBy :: String -> String
       , ordered :: String -> String
       , notOrdered :: String
+      , haveOrdered :: String
+      , pledged :: String -> String
+      , notPledged :: String
       , yourPledge :: String
       , pledgesTitle :: String
       , people :: Int -> String
