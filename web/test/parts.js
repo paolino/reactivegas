@@ -1,10 +1,12 @@
 // A group in five parts, one in view at a time: the bar goes from one to
-// another, and says where something waits for the person who reads. Everybody
+// another, and says where something waits for the person who reads. A part
+// begins with a list, each line of it opens one thing alone, and what waits
+// comes first and says why. With more room the two stand side by side. Everybody
 // here sees the page as it is on a phone. Run with a page of a browser that has
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, ask, answer, close, byHand, propose, somebody } =
+  const { card, again, idle, press, said, person, ask, answer, close, byHand, propose, somebody, line, back } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("parts: " + what);
@@ -23,6 +25,15 @@ async (page, people, T) => {
     const seen = await w.p.locator("section:visible > h2").allInnerTexts();
     check(JSON.stringify([...seen].sort()) === JSON.stringify([...titles].sort()), `${w.name} sees ${seen.join(", ")}`);
   };
+  // Exactly these lines, in this order; the first ones wait for who reads
+  const lists = async (w, ...names) => {
+    const shown = w.p.locator(".lines > button:visible b");
+    await shown.first().waitFor();
+    const seen = await shown.allInnerTexts();
+    check(JSON.stringify(seen) === JSON.stringify(names), `${w.name} has the lines ${seen.join(", ")}`);
+  };
+  const waitingFor = (w, name, why) =>
+    w.p.locator(".needs .lines > button:visible").filter({ has: w.p.locator("b").getByText(name, { exact: true }) }).getByText(why, { exact: true }).waitFor();
   const { purchases, producers, money, group, you } = T.parts;
 
   // Anna starts a group and is in it, before its purchases
@@ -33,48 +44,77 @@ async (page, people, T) => {
   await bar(anna).waitFor();
   const link = anna.p.url();
   // alone, she is shown first how to call the others
-  await cards(anna, T.invite.alone, T.purchase.openTitle, T.supply.askFor, T.past.overTitle);
+  await cards(anna, T.invite.alone);
+  await lists(anna, T.supply.askFor, T.purchase.openTitle, T.past.overTitle);
 
   // A purchase is from a producer: the page leads to where one is proposed
+  await line(anna, T.supply.askFor);
+  await cards(anna, T.supply.askFor);
   await press(anna, T.supply.askFor, T.supply.goPropose);
-  await cards(anna, T.supply.producers, T.supply.propose);
+  await cards(anna, T.supply.producers);
+  await line(anna, T.supply.propose);
+  await cards(anna, T.supply.propose);
   await propose(anna, "Cascina");
+  // done, it goes back to the list, and says so there
+  await cards(anna, T.supply.producers);
 
   // She adds Bruno
   const request = await ask(bruno, link);
   await go(anna, group);
+  await lists(anna, T.members.title, T.proposals.title, T.supply.saidGroup, T.rules.title, T.group.title);
+  await line(anna, T.members.title);
   await byHand(anna);
   await anna.p.locator("input[name=add]").fill(request);
   await press(anna, T.members.title, T.members.add);
   await press(anna, T.members.title, T.adding.add);
   await said(anna, T.done.added);
-  await cards(anna, T.members.title, T.proposals.title, T.supply.saidGroup, T.rules.title, T.group.title);
+  await cards(anna, T.members.title);
+  for (const name of [T.proposals.title, T.supply.saidGroup, T.rules.title, T.group.title]) {
+    await back(anna);
+    await line(anna, name);
+    await cards(anna, name);
+  }
 
   // records his cash, and opens a purchase
   await go(anna, money);
-  await cards(anna, T.account.title, T.cash.title, T.fund.title, T.past.title);
+  await cards(anna, T.account.title);
+  await lists(anna, T.cash.title, T.fund.title, T.past.title);
+  await line(anna, T.cash.title);
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("50");
   await press(anna, T.cash.title, T.cash.deposit);
   await said(anna, somebody((name) => T.done.deposited(T.amount(5000))(name)));
   await go(anna, purchases);
+  await line(anna, T.purchase.openTitle);
   await anna.p.locator("input[name=purchase]").fill("flour");
   await press(anna, T.purchase.openTitle, T.purchase.open);
+  // it is on show at once, and said to be open
   await said(anna, T.done.opened);
+  await cards(anna, "flour");
 
   // Bruno opens nothing and records no cash. What he has is on top, and leads
   // to his money
   await press(bruno, T.invite.waiting, T.group.readAgain);
-  await cards(bruno, "flour", T.supply.askFor, T.past.overTitle);
+  await lists(bruno, "flour", T.supply.askFor, T.past.overTitle);
   await bruno.p.getByRole("button", { name: T.parts.yourMoney }).click();
-  await cards(bruno, T.account.title, T.fund.title, T.past.title);
+  await cards(bruno, T.account.title);
+  await lists(bruno, T.fund.title, T.past.title);
   await go(bruno, purchases);
+  await line(bruno, "flour");
+  await line(bruno, T.why.yourPledge);
   await bruno.p.locator("input[name=pledge-flour]").fill("20");
   await press(bruno, "flour", T.purchase.pledge);
   await said(bruno, T.done.pledged(T.amount(2000)));
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
-  await cards(bruno, T.called.title, T.identity.title, T.groups.title, T.kept.cardTitle, T.group.leaveTitle, T.language);
+  await waitingFor(bruno, T.called.title, T.why.nameless);
+  const his = [T.called.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language];
+  await lists(bruno, ...his);
+  for (const name of his) {
+    await line(bruno, name);
+    await cards(bruno, name);
+    await back(bruno);
+  }
 
   // His pledge waits for Anna: the bar says so in every part, and the purchase
   // comes first, until she accepts it
@@ -82,21 +122,32 @@ async (page, people, T) => {
   await go(anna, money);
   await go(anna, purchases, 1);
   await anna.p.getByRole("heading", { name: T.parts.needsYou, exact: true }).waitFor();
+  await waitingFor(anna, "flour", T.why.pledges(1));
+  await line(anna, "flour");
+  // opened, it still says why it waits
+  await card(anna, "flour").getByText(T.why.pledges(1), { exact: true }).waitFor();
   await press(anna, "flour", T.purchase.accept);
   await said(anna, somebody((name) => T.done.pledgeAccepted(T.amount(2000))(name)));
 
   // She asks for the vote, which waits for her too
   await press(anna, "flour", T.purchase.ask);
   await bar(anna).getByRole("button", { name: called(purchases, 1), exact: true }).waitFor();
+  await back(anna);
+  await waitingFor(anna, "flour", T.why.vote);
+  await line(anna, "flour");
   await press(anna, "flour", T.vote.yes);
   await said(anna, T.done.votedYes);
 
   // A proposal waits in the part of the group
   await go(anna, group);
+  await line(anna, T.members.title);
   await card(anna, T.members.title).locator("details").filter({ hasText: bruno.id.slice(0, 8) }).locator("summary").click();
   await press(anna, T.members.title, T.members.grant);
   await bar(anna).getByRole("button", { name: called(group, 1), exact: true }).waitFor();
-  check((await anna.p.locator("section:visible > h2").first().innerText()) === T.proposals.title, "what waits is not first");
+  await back(anna);
+  await waitingFor(anna, T.proposals.title, T.parts.waiting(1));
+  check((await anna.p.locator(".lines > button:visible b").first().innerText()) === T.proposals.title, "what waits is not first");
+  await line(anna, T.proposals.title);
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
   await bar(anna).getByRole("button", { name: group, exact: true }).waitFor();
@@ -106,11 +157,32 @@ async (page, people, T) => {
     await bar(w).getByRole("button", { name: new RegExp("^" + part) }).click();
     const [over, hidden] = await w.p.evaluate(() => {
       scrollTo(0, document.body.scrollHeight);
-      const last = [...document.querySelectorAll("section")].filter((s) => s.offsetParent).pop();
+      const last = [...document.querySelectorAll("section, .lines")].filter((s) => s.offsetParent).pop();
       return [document.documentElement.scrollWidth - innerWidth, last.getBoundingClientRect().bottom - document.querySelector("nav").getBoundingClientRect().top];
     });
     check(over <= 0, part + " is wider than the phone");
     check(hidden <= 0, "the bar covers the end of " + part);
+  }
+
+  // Where there is room, on a tablet upright or on its side and on a computer,
+  // what is opened stands beside its list, and nothing is wider than the screen
+  for (const [width, height] of [[768, 1024], [1024, 768], [1440, 900], [1920, 1080]]) {
+    await anna.p.setViewportSize({ width, height });
+    const at = width + " by " + height;
+    for (const [part, waiting] of [[purchases, 1], [producers], [money], [group], [you, 1]]) {
+      await go(anna, part, waiting);
+      await anna.p.locator(".pick:visible").getByText(T.parts.pick, { exact: true }).waitFor();
+      const name = await anna.p.locator(".lines > button:visible b").first().innerText();
+      await line(anna, name);
+      const [over, list, one, used] = await anna.p.evaluate(() => {
+        const shown = (what) => [...document.querySelectorAll(what)].find((e) => e.getClientRects().length).getBoundingClientRect();
+        const list = shown(".lines"), one = shown('[data-part] [data-thing]:not([data-thing=""]):not([hidden]) section');
+        return [document.documentElement.scrollWidth - innerWidth, [list.left, list.right], [one.left, one.right], (one.right - list.left) / innerWidth];
+      });
+      check(over <= 0, part + " is wider than a screen of " + at);
+      check(list[1] <= one[0], `on ${at} in ${part} the list ends at ${list[1]} and what is opened begins at ${one[0]}`);
+      if (width < 1500) check(used > 0.7, `on ${at} in ${part} only ${Math.round(used * 100)}% of the width is used`);
+    }
   }
 
   if (problems.length) throw new Error(JSON.stringify(problems));

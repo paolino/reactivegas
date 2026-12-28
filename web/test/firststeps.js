@@ -4,8 +4,8 @@
 // Run with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, said, visitor, person, answer, propose, choose: answerWith, onlyHere, close, unshut } =
-    people(page.context().browser(), page.url(), T, problems, { parted: true });
+  const { card, idle, press, said, visitor, person, answer, propose, choose: answerWith, onlyHere, close, unshut, keep, line, back } =
+    people(page.context().browser(), page.url(), T, problems, { parted: true, opened: true });
   const url = page.url().replace(/#.*/, "").replace(/\/$/, "");
   const short = { timeout: 4000 };
   const step = async (what, run) => {
@@ -236,8 +236,11 @@ async (page, people, T) => {
   await step("18: the message says whose and how much", async () => {
     await recorded().waitFor(short);
   });
-  await step("28: a green message goes after a while", async () => {
-    await anna.p.getByRole("status").filter({ hasText: /\S/ }).first().waitFor({ state: "hidden", timeout: 75000 });
+  await step("28: a green message stays to be read, and goes when it is closed", async () => {
+    await anna.p.waitForTimeout(3000);
+    await recorded().waitFor(short);
+    await anna.p.locator(".told").getByRole("button", { name: T.parts.close, exact: true }).click(short);
+    await recorded().waitFor({ state: "detached", ...short });
   });
 
   await step("7: where an offer is chosen, its days are said to be over", async () => {
@@ -369,6 +372,8 @@ async (page, people, T) => {
   });
   await step("Enter in a password field saves what was written, and suggests nothing over it", async () => {
     await go(anna, T.parts.you);
+    await line(anna, T.identity.title);
+    await keep(anna, T.first.file);
     const one = anna.p.locator("input[name=identity-password]"), again = anna.p.locator("input[name=identity-again]");
     await one.fill("a password long enough", short);
     await again.fill("a password long enough", short);

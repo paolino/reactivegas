@@ -213,25 +213,6 @@ export const setLanguage = (code) => () => {
 };
 
 
-export const letAnswersGo = () => {
-  // each where it was last written in: what changes in one brings back no other
-  const from = new WeakMap();
-  const boxes = () => document.querySelectorAll(".answers, .news");
-  new MutationObserver((changes) => {
-    for (const { target } of changes) {
-      const box = (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest(".answers, .news");
-      if (!box) continue;
-      box.classList.remove("passed");
-      // read now: a scroll made just before the answer is reported after it
-      from.set(box, scrollY);
-    }
-  }).observe(document.body, { childList: true, characterData: true, subtree: true });
-  addEventListener("scroll", () => {
-    for (const box of boxes())
-      if (Math.abs(scrollY - (from.get(box) ?? 0)) > 80) box.classList.add("passed");
-  }, { passive: true });
-};
-
 // The page is drawn again around somebody who is typing. Where that moves the
 // field with the cursor, the browser drops the cursor: it is given back, and
 // stays at the same point of what is typed. Where somebody pressed elsewhere,
@@ -251,6 +232,9 @@ export const keepCursor = () => {
 // pressed in, that says it answers that field. Where no button says so, nothing
 // happens, nor while the hand holds something down
 export const enterPresses = () => {
+  // a form is there for who keeps passwords for the person: its buttons do
+  // everything, and nothing is sent
+  document.addEventListener("submit", (e) => e.preventDefault());
   document.addEventListener("keydown", (e) => {
     const field = e.target;
     if (e.key !== "Enter" || e.repeat || holding || e.isComposing || !(field instanceof HTMLInputElement)) return;

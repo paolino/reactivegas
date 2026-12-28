@@ -45,19 +45,19 @@ import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAcc
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
-import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
-import Reactivegas.Page.Requests (askCard, requestCard)
+import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard, purchaseLine)
+import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
-import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, welcome, firstStep, settled, yourIdentity, clearPasswords)
+import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity, clearPasswords)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, listed, longField, note, offered, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, shutCard, slot, strong, thereLink, keyed, strongKeyed)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
 import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, complain, copy, failed, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
-import Reactivegas.Model (at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
+import Reactivegas.Model (View, at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
@@ -80,6 +80,7 @@ blank =
   , looks: 0
   , heard: 0
   , part: Purchases
+  , thing: []
   , outside: false
   , untaken: Nothing
   , readBefore: Nothing
@@ -89,7 +90,7 @@ blank =
   , adding: Nothing
   , joining: Nothing
   , nameless: false
-  , turn: 0
+
   , knownAdmin: []
   , asked: Nothing
   , shown: Nothing
@@ -131,23 +132,18 @@ app = H.mkComponent
 handleAction :: forall o m. MonadAff m => Action -> Handler o m
 handleAction action = do
   -- the answer to the last button goes when the next one is pressed
-  when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing, turn = s.turn + 1 }
+  when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing }
   before <- H.get
   act action *> matchCaption *> meetInviter
+  -- what was open can be gone: a purchase is paid, somebody is let in
+  H.modify_ \s -> if maybe true (\l -> stands s l.view s.thing) s.loaded then s else s { thing = [] }
   showing case action of
     CloseGroup -> Browser.Backward
+    Outward -> Browser.Backward
     StartStep _ | Settings.begun before -> Browser.Backward
     Linked -> Browser.Here
     _ | pressed action -> Browser.Onward
     _ -> Browser.Here
-  -- and a message that says it was done goes by itself after a while
-  turn <- H.gets _.turn
-  when (pressed action) $ void $ H.fork do
-    liftAff (delay (Milliseconds 60000.0))
-    H.modify_ \now ->
-      if now.turn /= turn then now
-      -- what says that something could not be done stays
-      else now { said = Nothing, noted = if map _.refused now.noted == Just false then Nothing else now.noted }
   where
   pressed = case _ of
     Start -> false
@@ -195,8 +191,15 @@ act = case _ of
     when (Settings.asksTime key) (Settings.askElectionTime key)
   FileChosen -> pure unit
   Notice thorough -> notice thorough
+  Hush -> pure unit
+  Open thing -> H.gets _.part >>= \part -> goTo part thing
+  Outward -> H.get >>= \st -> goTo st.part (Part.outer st.thing)
+  ThenOpen thing first -> do
+    act first
+    st <- H.get
+    when (isNothing st.trouble) (goTo st.part thing)
   GoTo part -> do
-    goTo part
+    goTo part []
     asked <- H.gets _.forAi
     -- copying is allowed only straight from a press: it is fetched before
     when (part == Producers && isNothing asked) $
@@ -222,7 +225,7 @@ act = case _ of
       for_ (st.loaded >>= \l -> Array.find (\e -> e.producer == producer) l.view.endings) \e -> say (endingSaid e)
   NewKey -> working newKey
   SuggestPassword -> suggestPassword
-  OwnPassword -> clearPasswords
+  Keeping which -> keeping which
   SaveFile -> saveFile
   LeaveCopy -> leaveCopy
   DeleteCopy -> deleteCopy
@@ -384,13 +387,13 @@ travelled = do
   -- the owner's page and the others share nothing
   if isJust st.owner then liftEffect Browser.openAgain
   else liftEffect Browser.wanted >>= traverse_ \to -> case Part.called to.screen of
-    Just part | st.group == Just to.group -> do
-      goTo part
-      reached to (part /= st.part)
+    Just at | st.group == Just to.group -> do
+      goTo at.part at.thing
+      reached to (at.part /= st.part || at.thing /= st.thing)
     _ | st.busy && not st.reading -> liftAff (delay (Milliseconds 50.0)) *> travelled
-    Just part -> telling st $ onlyReading do
+    Just at -> telling st $ onlyReading do
       chooseGroup to.group
-      goTo part
+      goTo at.part at.thing
       reached to true
       refresh
       look
@@ -723,19 +726,20 @@ createGroup = do
 
 render :: forall m. State -> Html m
 render st = HH.main (if paged then [ cls "barred" ] else []) $
-  [ news st
-  , HH.header_
-      [ if paged then HH.h1 [ cls "group-name" ] [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] else HH.h1_ [ HH.text "Reactivegas" ]
-      , if paged then balance else language st
+  [ HH.header_
+      [ HH.div [ cls "top" ]
+          [ slot if inside then [ HH.button [ cls "back", HE.onClick (const Outward) ] [ HH.text ("‹ " <> outside) ] ] else []
+          , if paged then HH.h1 [ cls "group-name" ] [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] else HH.h1_ [ HH.text "Reactivegas" ]
+          , if paged then balance else language st
+          -- what comes by itself has its own line, and moves nothing. A group
+          -- shown from the browser's own copy says it itself
+          , if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ]
+            else if st.unanswered && isJust st.group && not (maybe false _.own st.loaded) then
+              HH.span [ cls "late", HP.attr (HH.AttrName "role") "status" ] [ HH.text w.problem.unanswered ]
+            else HH.text ""
+          ]
+      , answers st
       ]
-  , HH.div [ cls "answers" ]
-      ( maybe [] (\t -> [ HH.p [ cls "trouble", HP.attr (HH.AttrName "role") "alert" ] [ HH.text (t w) ] ]) st.trouble
-          <> maybe [] (\t -> if t w == "" then [] else [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text (t w) ] ]) st.said
-          <>
-            if st.busy && isNothing st.loaded && isJust st.opening && st.opening == st.group then
-              [ HH.p [ cls "said", HP.attr (HH.AttrName "role") "status" ] [ HH.text w.group.opening ] ]
-            else []
-      )
   ]
     <>
       if isJust st.owner then maybe [] (\o -> [ Owner.page st o ]) st.owner
@@ -768,8 +772,13 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   alone = inNoGroup st
   -- The page of a group is in view, with its parts
   paged = isJust st.loaded && isJust (st.group >>= \g -> Home.entryOf st.server g st.home)
+  -- one thing of a part is open, and this is what it was opened from
+  inside = paged && st.thing /= []
+  outside = case Part.outer st.thing of
+    [ _, name ] -> name
+    _ -> Parts.heading w st.part
   balance = case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of
-    Just l, Just entry | st.part == Purchases ->
+    Just l, Just entry | not inside && st.part /= Money ->
       HH.button [ cls "balance", HE.onClick (const (GoTo Money)) ]
         [ HH.text (w.amount (at entry.identity l.view.money.accounts)), HH.small_ [ HH.text w.parts.yourMoney ] ]
     _, _ -> HH.text ""
@@ -779,23 +788,30 @@ render st = HH.main (if paged then [ cls "barred" ] else []) $
   asker = askerCard st { members: [], namesakes: const [], admin: false }
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
 
--- | What comes by itself, or a moment after a press: it has a place of its own,
--- | which is there also when empty, so that nothing moves as it comes and goes.
-news :: forall m. State -> Html m
-news st = HH.div [ cls (if stays then "news stays" else "news") ]
-  [ if st.busy then HH.span [ cls "busy" ] [ HH.text w.working ]
-    else case st.noted of
-      Just n -> said (if n.refused then "alert" else "status") (if n.refused then "trouble" else "said") (n.what w)
-      Nothing
-        -- a group shown from the browser's own copy says it itself
-        | st.unanswered && isJust st.group && not (maybe false _.own st.loaded) -> said "status" "note" w.problem.unanswered
-        | otherwise -> HH.text ""
-  ]
+-- | All that the page has to say, in the one place it says it: under the title,
+-- | in view wherever the person has scrolled to, until they close it or press
+-- | something else.
+answers :: forall m. State -> Html m
+answers st = HH.div [ cls "answers" ] $
+  maybe [] (\t -> told "alert" "trouble" (t w)) st.trouble
+    <> maybe [] (\t -> told "status" "said" (t w)) st.said
+    <> maybe [] (\n -> if n.refused then told "alert" "trouble" (n.what w) else told "status" "said" (n.what w)) (if st.busy then Nothing else st.noted)
+    <>
+      ( if st.busy && isNothing st.loaded && isJust st.opening && st.opening == st.group then
+          [ said "status" "said" w.group.opening ]
+        else []
+      )
   where
   w = st.words
-  -- what answers a press stays in view where the person has scrolled to
-  stays = isJust st.noted && not st.busy
   said role kind text = HH.p [ cls kind, HP.attr (HH.AttrName "role") role ] [ HH.text text ]
+  told role kind text =
+    if text == "" then []
+    else
+      [ HH.div [ cls ("told " <> kind) ]
+          [ HH.p [ HP.attr (HH.AttrName "role") role ] [ HH.text text ]
+          , HH.button [ HE.onClick (const Hush), HP.attr (HH.AttrName "aria-label") w.parts.close ] [ HH.text "×" ]
+          ]
+      ]
 
 -- | Who is a member of the group in view under two identifiers or more is told,
 -- | with what a removal does. It is read from the group on show, so it comes and
@@ -1080,9 +1096,22 @@ letter st me address = card w.letter.title $
            ]
     )
 
+-- | Whether what is open is still there to be shown.
+stands :: State -> View -> Part.Thing -> Boolean
+stands st v = case _ of
+  [ "purchase", name ] -> purchase name
+  [ "purchase", name, _ ] -> purchase name
+  [ "request", name ] -> Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
+  [ "vote", name ] -> Array.any (\p -> p.producer == name && isJust p.vote) v.supply.producers
+  [ "asker" ] -> isJust st.asked && isJust st.adding
+  [ "notCounted" ] -> not (Array.null v.notCounted)
+  _ -> true
+  where
+  purchase name = Array.any (\p -> p.purchase == name) v.money.purchases
+
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage kept reader l =
-  [ HK.div_ $
+  [ slot $ pure $ only st [] $ pure $ HK.div_ $
       (if l.own then [ Tuple "own" ownCard ] else [])
         <> maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
@@ -1103,85 +1132,144 @@ groupPage kept reader l =
         <> (if admin && not l.own && me /= l.group && not (Array.elem adminHere st.knownAdmin) then [ Tuple "newAdmin" newAdminCard ] else [])
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
-        <> map (\p -> Tuple (Part.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Part.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p) ]))
+  , HK.div_ $ map (\p -> Tuple (Part.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Part.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p <> [ pick ]) ]))
           [ Purchases, Producers, Money, Group, You ]
   , Parts.bar w st.part (\p -> Parts.waiting v me p + if p == Group && asks then 1 else 0) GoTo
   ]
   where
   hidden = HP.prop (HH.PropName "hidden") :: forall r i. Boolean -> HP.IProp r i
 
-  -- What waits for the reader comes first, under a title that says so
+  -- where there is room beside the list, before anything is opened
+  pick = Tuple "pick" (HH.p [ cls "pick", hidden (st.thing /= []) ] [ HH.text w.parts.pick ])
+
+  -- A part begins with the list of what is in it: what waits for the reader
+  -- first, and why. A line opens one thing, alone on the screen.
   inPart = case _ of
     Purchases ->
       let
         shared = Array.partition (Parts.needsMe v me) v.money.purchases
         waited = Array.filter (isNothing <<< _.purchase) v.supply.requests
-        requests =
-          if Array.null waited then []
-          else [ Tuple "requests" (HH.h2 [ cls "part" ] [ HH.text w.supply.requests ]) ]
-            <> map (\r -> Tuple ("request " <> r.request) (requestCard c r)) waited
-        one p = Tuple ("purchase " <> p.purchase)
-          (boxed (Parts.needsMe v me p) (purchaseCard c p))
       in
-        -- alone, there is nobody to buy with yet
-        (if admin && v.members == [ me ] then [ Tuple "alone" (card w.invite.alone ([ note w.invite.aloneWhy ] <> inviting c)) ] else [])
-          <> needing (map one shared.yes)
-          <> [ Tuple "empty" (slot (instead w (Array.take 1 (Array.filter May.empty (map (May.pledge v me) v.money.purchases))))) ]
-          <> map one shared.no
-          <> (if Array.null v.money.purchases then [ Tuple "nothing" (note w.parts.nothingOpen) ] else [])
-          <> requests
-          <> (if me == "" then [] else [ Tuple "ask" (askCard c) ])
-          <> (if admin then [ Tuple "open" (newPurchase c) ] else [])
-          <> [ Tuple "over" (Past.purchasesOver (reading c) (tookIt c) v.over) ]
+        [ list "purchases" $
+            -- alone, there is nobody to buy with yet
+            (if admin && v.members == [ me ] then [ card w.invite.alone ([ note w.invite.aloneWhy ] <> inviting c) ] else [])
+              <> needing (map (purchaseLine c) shared.yes)
+              <> titled w.parts.openNow (map (purchaseLine c) shared.no)
+              <> (if Array.null v.money.purchases then [ note w.parts.nothingOpen ] else [])
+              <> titled w.supply.requests (map (requestLine c) waited)
+              <> titled w.parts.more
+                ( (if me == "" then [] else [ line [ "ask" ] w.supply.askFor "" "" ])
+                    <> (if admin then [ line [ "open" ] w.purchase.openTitle "" "" ] else [])
+                    <> [ line [ "over" ] w.past.overTitle "" (show (Array.length v.over)) ]
+                )
+        ]
+          <> map (\p -> Tuple ("purchase " <> p.purchase) (outermost st [ "purchase", p.purchase ] (purchaseCard c p))) v.money.purchases
+          <> map (\r -> alone [ "request", r.request ] (requestCard c r)) waited
+          <> (if me == "" then [] else [ alone [ "ask" ] (askCard c) ])
+          <> (if admin then [ alone [ "open" ] (newPurchase c) ] else [])
+          <> [ alone [ "over" ] (Past.purchasesOver (reading c) (tookIt c) v.over) ]
     Producers ->
       let
-        open = Array.partition (Parts.undecided me) (Array.filter (isJust <<< _.vote) v.supply.producers)
+        voted = Array.partition (Parts.undecided me) (Array.filter (isJust <<< _.vote) v.supply.producers)
         -- another vote is another card: its buttons are new ones
         opened p = maybe "" _.opened (Object.lookup p.producer v.producerVotes)
-        one p = Tuple ("vote " <> opened p <> " " <> p.producer) (boxed (Parts.undecided me p) (voteCard c p))
+        vote why p = line [ "vote", p.producer ] p.producer why ""
       in
-        needing (map one open.yes)
-          <> map one open.no
-          <> [ Tuple "producers" (listCard c) ]
-          <> (if me == "" then [] else [ Tuple "propose" (proposeCard c) ])
+        [ list "votes" $
+            needing (map (vote w.why.producerVote) voted.yes)
+              <> [ lines st (map (vote w.why.producerVoted) voted.no) ]
+        ]
+          <> map (\p -> Tuple ("vote " <> opened p <> " " <> p.producer) (only st [ "vote", p.producer ] [ voteCard c p ])) (voted.yes <> voted.no)
+          <> [ Tuple "producers" (only st [] [ listCard c ]) ]
+          <> (if me == "" then [] else [ list "more" [ lines st [ line [ "propose" ] w.supply.propose "" "" ] ], alone [ "propose" ] (proposeCard c) ])
     Money ->
-      needing (if waits Money then [ Tuple "fund" (boxed (waits Money) (fundCard c)) ] else [])
-        <> [ Tuple "me" (myAccount c) ]
-        <> (if admin then [ Tuple "cash" (cashCard c) ] else [])
-        <> (if waits Money then [] else [ Tuple "fund" (boxed (waits Money) (fundCard c)) ])
-        <> [ Tuple "movements" (Past.movements (reading c) reader v.movements) ]
+      let
+        fund why = line [ "fund" ] w.fund.title why (w.amount v.money.commonFund)
+      in
+        [ list "waits" (needing (if waits Money then [ fund w.why.vote ] else []))
+        , Tuple "me" (only st [] [ myAccount c ])
+        , list "more"
+            [ lines st
+                ( (if admin then [ line [ "cash" ] w.cash.title "" "" ] else [])
+                    <> (if waits Money then [] else [ fund "" ])
+                    <> [ line [ "moves" ] w.past.title "" "" ]
+                )
+            ]
+        ]
+          <> (if admin then [ alone [ "cash" ] (cashCard c) ] else [])
+          <> [ alone [ "fund" ] (fundCard c), alone [ "moves" ] (Past.movements (reading c) reader v.movements) ]
     Group ->
-      needing
-        ( (if isNothing v.movedTo then map (Tuple "asker" <<< boxed true) (askerCard st { members: v.members, namesakes: namesakes v st.names, admin }) else [])
-            <> (if Parts.absent v me then [ Tuple "absent" (boxed true absentCard) ] else [])
-            <> (if deciding then [ Tuple "proposals" (boxed deciding (decisionsCard c)) ] else [])
-        )
-        <> [ Tuple "members" (membersCard c) ]
-        <> (if deciding then [] else [ Tuple "proposals" (boxed deciding (decisionsCard c)) ])
-        <> (if Array.null v.notCounted then [] else [ Tuple "notCounted" (notCountedCard c) ])
-        <> [ Tuple "said" (card w.supply.saidGroup (statements c { t: "group", name: Nothing })) ]
-        <> [ Tuple "rules" (Settings.rulesCard st v (admin && isNothing v.movedTo)), Tuple "group" groupCard ]
+      let
+        asker = if isNothing v.movedTo then askerCard st { members: v.members, namesakes: namesakes v st.names, admin } else []
+        absent = Parts.absent v me
+        proposals why = line [ "proposals" ] w.proposals.title why (show (Array.length v.proposals))
+      in
+        [ list "group" $
+            needing
+              ( (if Array.null asker then [] else [ line [ "asker" ] w.adding.who w.why.asks "" ])
+                  <> (if absent then [ line [ "absent" ] w.account.presentTitle "" "" ] else [])
+                  <> (if deciding then [ proposals (w.parts.waiting (Parts.deciding v me)) ] else [])
+              )
+              <>
+                [ lines st
+                    ( [ line [ "members" ] w.members.title "" (show (Array.length v.members)) ]
+                        <> (if deciding then [] else [ proposals "" ])
+                        <> (if Array.null v.notCounted then [] else [ line [ "notCounted" ] w.unproven.title "" (show (Array.length v.notCounted)) ])
+                        <> [ line [ "said" ] w.supply.saidGroup "" (show (Array.length (Array.filter (\s -> s.about.t == "group") v.supply.statements))) ]
+                        <> [ line [ "rules" ] w.rules.title "" "", line [ "group" ] w.group.title "" "" ]
+                    )
+                ]
+        ]
+          <> map (alone [ "asker" ]) asker
+          <> (if absent then [ alone [ "absent" ] absentCard ] else [])
+          <> [ alone [ "members" ] (membersCard c), alone [ "proposals" ] (decisionsCard c) ]
+          <> (if Array.null v.notCounted then [] else [ alone [ "notCounted" ] (notCountedCard c) ])
+          <> [ alone [ "said" ] (card w.supply.saidGroup (statements c { t: "group", name: Nothing })) ]
+          <> [ alone [ "rules" ] (Settings.rulesCard st v (admin && isNothing v.movedTo)), alone [ "group" ] groupCard ]
     You ->
-      needing (if waits You && not askedByName then [ Tuple "called" (boxed true calledCard) ] else [])
-        <> (if waits You || me == "" then [] else [ Tuple "called" (boxed false calledCard) ])
-        <>
-          [ Tuple "leave" leaveCard
-          , Tuple "identity" (yourIdentity false st)
-          , Tuple "groups" (groupsCard st)
-          , Tuple "copy" copyCard
-          , Tuple "language" (card w.language [ language st ])
-          ]
+      let
+        called' why = line [ "called" ] w.called.title why (fromMaybe "" (saysCalled v me))
+      in
+        [ list "you" $
+            needing (if waits You then [ called' w.why.nameless ] else [])
+              <>
+                [ lines st
+                    ( (if waits You || me == "" then [] else [ called' "" ])
+                        <>
+                          [ line [ "identity" ] w.identity.title (if keptElsewhere st then "" else w.identity.onlyHereShort) ""
+                          , line [ "leave" ] w.group.leaveTitle "" ""
+                          , line [ "groups" ] w.groups.title "" ""
+                          , line [ "copy" ] w.kept.cardTitle "" ""
+                          , line [ "language" ] w.language "" ""
+                          ]
+                    )
+                ]
+        ]
+          <> (if me == "" || askedByName then [] else [ alone [ "called" ] calledCard ])
+          <>
+            [ alone [ "leave" ] leaveCard
+            , alone [ "identity" ] (yourIdentity false st)
+            , alone [ "groups" ] (groupsCard st)
+            , alone [ "copy" ] copyCard
+            , alone [ "language" ] (card w.language [ language st ])
+            ]
+
+  -- the list of a part, and the things in it, can have the same name
+  list name = Tuple ("list " <> name) <<< only st []
+  alone thing one = Tuple (String.joinWith " " thing) (only st thing [ one ])
+  titled title = case _ of
+    [] -> []
+    some -> [ HH.h2 [ cls "part" ] [ HH.text title ], lines st some ]
+  needing = case _ of
+    [] -> []
+    some -> [ HH.div [ cls "needs" ] [ HH.h2 [ cls "part" ] [ HH.text w.parts.needsYou ], lines st some ] ]
+
   -- somebody who can be added now, from the link they sent
   asks = admin && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
-  -- always in a box, so that a card which starts or stops waiting is the same
-  boxed yes one = HH.div [ cls (if yes then "needs" else "") ] [ one ]
   waits p = Parts.waiting v me p > 0
   -- they gave a name when they asked to join, and the group has not heard it
   askedByName = waits You && isJust (st.joining >>= _.who)
   deciding = Parts.deciding v me > 0
-  needing cards =
-    if Array.null cards then [ Tuple "needs" (slot []) ]
-    else [ Tuple "needs" (HH.h2 [ cls "part" ] [ HH.text w.parts.needsYou ]) ] <> cards
 
   st = kept { names = seenBy reader kept.names }
   v = l.view

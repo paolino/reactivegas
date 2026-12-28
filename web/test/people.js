@@ -1,7 +1,7 @@
 // The people of the journeys, each in a browser of their own, and how one of
 // them comes into a group: they ask to join it, and an admin adds them after
 // seeing who asks. `problems` collects what a page should never say.
-(browser, url, T, problems, { arriving = false, parted = false, lasting = false } = {}) => {
+(browser, url, T, problems, { arriving = false, parted = false, opened = false, lasting = false } = {}) => {
   const contexts = [];
   // who has asked is told first what is left to do, and then that they wait
   const named = (title) => (title === T.invite.waiting ? new RegExp("^(" + T.invite.waiting + "|" + T.invite.oneStep + ")$") : title);
@@ -51,13 +51,16 @@
     // The journey moves this clock forward, and a server takes no action from
     // the future: it begins a little in the past
     if (arriving) await context.clock.install({ time: Date.now() - 200000 });
-    // The page shows a group in five parts, one at a time. Only the journey
-    // about them goes from part to part: the others see all five together
-    if (!parted) await context.addInitScript(() => {
+    // The page shows a group in five parts, one at a time, and of a part its
+    // list or the one thing that was opened. The journeys about them go as a
+    // person does; `opened` ones go from part to part, with everything in a
+    // part open; the others see all of the group together
+    const together = parted ? (opened ? "[data-thing][hidden]" : "") : "[data-part][hidden], [data-thing][hidden]";
+    if (together) await context.addInitScript((together) => {
       const all = new CSSStyleSheet();
-      all.replaceSync("[data-part][hidden] { display: block !important }");
+      all.replaceSync(together + " { display: block !important }");
       document.adoptedStyleSheets = [all];
-    });
+    }, together);
     context.setDefaultTimeout(8000);
     const p = await context.newPage();
     // refusals the page expects show here too, and what WebKit says of the rules
@@ -99,6 +102,28 @@
     await card(w, title).waitFor();
     const line = card(w, title).locator(":scope > details:only-child:not([open]) > summary");
     if (await line.count()) await line.click();
+  };
+
+  // What can be done with one's identity is a line each, of which one is open.
+  // This one: a name and a password, a file, a lost device, one from elsewhere
+  const door = async (p, name) => {
+    const line = p.locator(".doors > button").filter({ has: p.locator("b", { hasText: name }) });
+    if ((await line.getAttribute("aria-expanded")) !== "true") await line.click();
+  };
+  const keep = async (w, name) => {
+    await unshut(w);
+    await door(w.p, name);
+  };
+
+  // Press a line of a list, which opens one thing alone
+  const line = async (w, name) => {
+    await w.p.locator(".lines > button:visible").filter({ has: w.p.locator("b").getByText(name, { exact: true }) }).click();
+    await idle(w);
+  };
+  // And back to the list by the button above
+  const back = async (w) => {
+    await w.p.locator("header .back").click();
+    await idle(w);
   };
 
   // The first screen of a new identity, passed with it kept only here
@@ -192,5 +217,5 @@
     for (const context of contexts) await context.close();
   };
 
-  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, onlyHere, close, somebody };
+  return { fromProducer, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, line, back, onlyHere, close, somebody };
 }

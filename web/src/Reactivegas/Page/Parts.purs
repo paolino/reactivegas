@@ -6,6 +6,7 @@ module Reactivegas.Page.Parts
   , deciding
   , heading
   , needsMe
+  , reasons
   , undecided
   , waiting
   ) where
@@ -20,7 +21,7 @@ import Halogen.HTML.Properties as HP
 import Foreign.Object as Object
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Producer, Purchase, Question, View, closing, isAdmin, questionsOn, saysCalled, uneven)
+import Reactivegas.Model (Producer, Purchase, Question, View, buyOf, closing, isAdmin, pledgedByOrder, questionsOn, saysCalled, uneven)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Words (Words)
 
@@ -32,15 +33,22 @@ heading w = case _ of
   Group -> w.parts.group
   You -> w.parts.you
 
--- | A purchase needs its reader to vote on it, to answer a pledge, to put right
--- | one whose order changed since, to pay, or to order what they asked for.
 needsMe :: View -> String -> Purchase -> Boolean
-needsMe v me p =
-  Array.any (unvoted v me) (questionsOn v (closing p.purchase))
-    || May.accept v me p == Offered
-    || (May.owner v me p && not (Array.null (uneven v p)))
-    || May.pay v me p == Offered
-    || (me /= "" && Object.member p.purchase v.wished)
+needsMe v me p = not (Array.null (reasons v me p))
+
+-- | Why a purchase waits for its reader: to vote on it, to answer an order or a
+-- | pledge, to put right one whose order changed since, to pay, or to order what
+-- | they asked for.
+reasons :: View -> String -> Purchase -> Array (Words -> String)
+reasons v me p = Array.concat
+  [ if Array.any (unvoted v me) (questionsOn v (closing p.purchase)) then [ _.why.vote ] else []
+  , if May.accept v me p == Offered then [ \w -> (if byOrder then w.why.orders else w.why.pledges) (Object.size p.pending) ] else []
+  , if May.owner v me p && not (Array.null (uneven v p)) then [ _.why.uneven ] else []
+  , if May.pay v me p == Offered then [ _.why.pay ] else []
+  , if me /= "" && Object.member p.purchase v.wished then [ _.why.wished ] else []
+  ]
+  where
+  byOrder = maybe false pledgedByOrder (buyOf v p.purchase)
 
 -- | A producer the members vote on, and this one has not.
 undecided :: String -> Producer -> Boolean

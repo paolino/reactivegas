@@ -7,7 +7,7 @@
 // gathered.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, person, create, ask, add, join, close } =
+  const { keep, card, idle, press, person, create, ask, add, join, close } =
     people(page.context().browser(), page.url(), T, problems, { arriving: true });
   const must = async (what, look) => {
     try {
@@ -77,7 +77,7 @@ async (page, people, T) => {
   const below = () => [
     named(card(anna, T.purchase.openTitle), T.purchase.open),
     named(card(anna, T.group.title), T.group.copyIdentifier),
-    named(card(anna, T.identity.title), T.identity.saveFile),
+    anna.p.locator(".doors > button").first(),
   ];
 
   // -- A server that falls silent, and answers again -------------------------
@@ -91,8 +91,8 @@ async (page, people, T) => {
   await must("the note of a silent server does not fit where it stands, on the narrowest phone", async () => {
     await anna.p.setViewportSize({ width: 320, height: 700 });
     const cut = await unanswered.evaluate((said) => {
-      const place = said.closest(".news") ?? said;
-      return place.scrollHeight - place.clientHeight;
+      const at = said.getBoundingClientRect(), bar = said.closest(".top").getBoundingClientRect();
+      return Math.max(bar.left - at.left, at.right - bar.right, at.bottom - bar.bottom, at.height - 20);
     }, null, short);
     check(cut <= 0, cut + " px of it are cut off");
     await anna.p.setViewportSize({ width: 390, height: 844 });
@@ -141,19 +141,31 @@ async (page, people, T) => {
     });
   }
 
-  // -- What is said after copying, or sending a link --------------------------
-  await unsaid(anna);
-  await must("what is said of a copy moves what is about to be pressed", () =>
-    stay(below(), async () => {
-      await named(card(anna, T.group.title), T.group.copyIdentifier).click(short);
-      await anna.p.getByRole("status").getByText(T.done.groupCopied).waitFor(short);
-    }));
-  await unsaid(anna);
-  await must("what is said of a link sent moves what is about to be pressed", () =>
-    stay(below(), async () => {
-      await named(card(anna, T.members.title), T.invite.somebody).click(short);
-      await anna.p.getByRole("status").getByText(T.invite.sent).waitFor(short);
-    }));
+  // -- What answers a press ---------------------------------------------------
+  // It has one place, under the title, wherever the page was scrolled to. It
+  // covers nothing: what was read is still there, below it
+  await must("what is said of a copy covers what was being read, or is somewhere else", async () => {
+    await unsaid(anna);
+    const copy = named(card(anna, T.group.title), T.group.copyIdentifier);
+    await copy.evaluate((e) => e.scrollIntoView({ block: "center" }), null, short);
+    await copy.click(short);
+    const told = anna.p.getByRole("status").getByText(T.done.groupCopied);
+    await told.waitFor(short);
+    const at = await told.evaluate((e) => [document.querySelector(".top").getBoundingClientRect().bottom, e.closest(".told").getBoundingClientRect().top]);
+    check(Math.abs(at[0] - at[1]) <= 1, "the title ends at " + at[0] + " and it begins at " + at[1]);
+    // at the top of the page, where nothing is above to give way
+    await anna.p.evaluate(() => scrollTo(0, 0));
+    const over = await anna.p.evaluate(() => {
+      const first = [...document.querySelectorAll("main section, .lines")].find((e) => e.getClientRects().length);
+      return document.querySelector("header").getBoundingClientRect().bottom - first.getBoundingClientRect().top;
+    });
+    check(over <= 0, "it covers " + over + " px of the first card");
+  });
+  await must("what is said of a link sent has another place", async () => {
+    await unsaid(anna);
+    await named(card(anna, T.members.title), T.invite.somebody).click(short);
+    await anna.p.locator("header .told").getByRole("status").getByText(T.invite.sent).waitFor(short);
+  });
 
   // -- What has a place of its own hides nothing, and brings nothing back ------
   await must("what was said of a copy keeps the note of a silent server away", async () => {
@@ -167,33 +179,20 @@ async (page, people, T) => {
       await anna.p.unroute("**/groups/**", silent);
     }
   });
-  await must("the note of a silent server brings back an answer scrolled past", async () => {
-    await unsaid(anna);
-    await card(anna, T.purchase.openTitle).locator("input").fill("salt");
-    await press(anna, T.purchase.openTitle, T.purchase.open);
-    const answers = anna.p.locator(".answers");
-    await anna.p.evaluate(() => scrollBy(0, 400));
-    await anna.p.locator(".answers.passed").waitFor({ state: "attached", ...short });
-    await anna.p.route("**/groups/**", silent);
-    try {
-      await until(anna, unanswered);
-      check(await answers.evaluate((e) => e.classList.contains("passed")), "it is in view again");
-    } finally {
-      await anna.p.unroute("**/groups/**", silent);
-    }
-  });
+
 
   // -- A password the page suggests -------------------------------------------
   const identity = () => card(anna, T.identity.title);
   await unsaid(anna);
+  await keep(anna, T.first.copy);
   await must("the suggested password moves what is about to be pressed", async () => {
-    await stay([named(identity(), T.identity.saveFile), named(identity(), T.identity.leaveCopy)], async () => {
+    await stay([named(identity(), T.identity.suggest), named(identity(), T.identity.leaveCopy)], async () => {
       await named(identity(), T.identity.suggest).click(short);
       await identity().getByText(T.identity.writeDown).waitFor(short);
     });
     const six = await identity().locator("code").first().innerText(short);
     check(six.split(" ").length === 6, "the words on show are " + JSON.stringify(six));
-    const [words, save] = await Promise.all([identity().locator("code").first().boundingBox(short), named(identity(), T.identity.saveFile).boundingBox(short)]);
+    const [words, save] = await Promise.all([identity().locator("code").first().boundingBox(short), named(identity(), T.identity.leaveCopy).boundingBox(short)]);
     check(words.y + words.height <= save.y, "the words stand below the button that locks with them");
     const beside = await identity().locator(".either").innerText(short);
     check(/nobody can recover|nessuno può recuperarl/i.test(beside), "beside the words nothing says that nobody can recover them: " + beside);

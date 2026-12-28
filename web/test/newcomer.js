@@ -7,7 +7,7 @@
 async (page, asking, allow, people, T) => {
   const problems = [];
   const open = page.url();
-  const { card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand, onlyHere, unshut } =
+  const { card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand, onlyHere, keep } =
     people(page.context().browser(), new URL(open).origin, T, problems);
   const failed = [];
   const must = async (what, check) => {
@@ -93,13 +93,15 @@ async (page, asking, allow, people, T) => {
   await must("a refusal is off the screen", () => onScreen(anna, anna.p.getByRole("alert").getByText(T.problem.amount)));
   await low("1");
   await must("what went well is off the screen", () => onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated(T.amount(100)))));
-  // and it does not stay over what is read next
-  await must("the answer stays over the page after scrolling on", async () => {
+  // it stays in its place, under the title, until it is closed
+  await must("the answer has no place of its own after scrolling on, or cannot be closed", async () => {
     await anna.p.evaluate(() => scrollBy(0, 300));
-    // a browser tells of a scroll when it next draws, which can take a while
-    await anna.p.locator(".answers.passed").waitFor({ timeout: 5000 }).catch(() => {});
-    const bottom = await anna.p.getByRole("status").evaluate((e) => Math.round(e.getBoundingClientRect().bottom));
-    if (bottom > 0) throw new Error("its end is " + bottom + " down the screen");
+    await onScreen(anna, anna.p.getByRole("status").getByText(T.done.donated(T.amount(100))));
+    const [title, at] = await anna.p.evaluate(() =>
+      [".top", ".answers"].map((name) => Math.round(document.querySelector(name).getBoundingClientRect().top)));
+    if (title !== 0 || at < 40 || at > 100) throw new Error("the title is at " + title + " and the answer at " + at);
+    await anna.p.locator(".told").getByRole("button", { name: T.parts.close, exact: true }).click();
+    await anna.p.getByRole("status").getByText(T.done.donated(T.amount(100))).waitFor({ state: "detached" });
   });
   // however much there is to say
   await low("1");
@@ -280,7 +282,7 @@ async (page, asking, allow, people, T) => {
   const ida = await person("ida");
   await ask(ida, link);
   const [saved] = await (async () => {
-    await unshut(ida);
+    await keep(ida, T.first.file);
     for (const name of ["identity-password", "identity-again"])
       await card(ida, T.identity.title).locator(`input[name=${name}]`).fill("parola della nonna");
     return Promise.all([ida.p.waitForEvent("download"), press(ida, T.identity.title, T.identity.saveFile)]);
@@ -399,7 +401,7 @@ async (page, asking, allow, people, T) => {
   // Who left it from another phone, before this one ever showed it, is told so
   // once and then starts another
   const ugo = await unheard("ugo");
-  await unshut(ugo);
+  await keep(ugo, T.first.file);
   for (const name of ["identity-password", "identity-again"])
     await card(ugo, T.identity.title).locator(`input[name=${name}]`).fill("parola dello zio");
   const [taken] = await Promise.all([ugo.p.waitForEvent("download"), press(ugo, T.identity.title, T.identity.saveFile)]);
@@ -496,7 +498,7 @@ async (page, asking, allow, people, T) => {
   // opened again at the address of another group: the list is brought up to
   // date, and nothing looks at what became of the creation
   await reopen(nino, root + "#group=" + used);
-  await unshut(nino);
+  await keep(nino, T.first.file);
   for (const name of ["identity-password", "identity-again"])
     await card(nino, T.identity.title).locator(`input[name=${name}]`).fill("parola del nonno");
   const [ninos] = await Promise.all([nino.p.waitForEvent("download"), press(nino, T.identity.title, T.identity.saveFile)]);

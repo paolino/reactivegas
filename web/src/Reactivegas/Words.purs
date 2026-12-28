@@ -145,12 +145,17 @@ type Words =
       -- the same, on the card's one line when it is shut
       , onlyHereShort :: String
       , adminWhy :: String
-      , choose :: String
       , about :: String
       , password :: String
       , again :: String
       , writeDown :: String
-      , ownPassword :: String
+      , show :: String
+      , hide :: String
+      , showIt :: String
+      , hideIt :: String
+      , safe :: String
+      , fileSaved :: String
+      , fileNotSaved :: String
       , suggest :: String
       , saveFile :: String
       , copyName :: String
@@ -773,6 +778,30 @@ type Words =
       , needsYou :: String
       , yourMoney :: String
       , nothingOpen :: String
+      , openNow :: String
+      , more :: String
+      , close :: String
+      , pick :: String
+      }
+  -- why something is in a list, or how it stands
+  , why ::
+      { vote :: String
+      , orders :: Int -> String
+      , pledges :: Int -> String
+      , uneven :: String
+      , pay :: String
+      , wished :: String
+      , producerVote :: String
+      , producerVoted :: String
+      , nameless :: String
+      , asks :: String
+      , openedBy :: String -> String
+      , ordered :: String -> String
+      , notOrdered :: String
+      , yourPledge :: String
+      , pledgesTitle :: String
+      , people :: Int -> String
+      , stop :: String
       }
   , problem ::
       { copyName :: String

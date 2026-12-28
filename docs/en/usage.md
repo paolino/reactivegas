@@ -117,12 +117,15 @@ First you make your identity and choose how to keep it; only then comes the grou
    whoever has it acts as you (**Your identity** says more of it). In each group you
    are in it has a separate identifier: a long code that stands for you there,
    until you say what you are called.
-2. Choose how to keep it. Nothing of a group is asked yet.
-   - **In a file**: choose a password and press **Save to a file**.
-   - **On the server**: give the copy a name and a password, and press **Leave a
-     copy on the server**.
-   - **Only here**: press **Go on, keeping it only here**. If the browser loses it,
-     it is gone, and nobody can give it back. You can still save it later, under
+2. Choose how you want to have it back on another phone, or if this browser forgets
+   it. Nothing of a group is asked yet.
+   - **With a name and a password**: write both and press **Leave a copy on the
+     server**. If your phone or browser keeps passwords for you, it offers to keep
+     these. **Show** lets you read what you are writing, and **Suggest a password**
+     writes six words for you.
+   - **With a file**: choose a password and press **Save to a file**.
+   - **I will see to it later**: press **Go on**. If the browser loses it before you
+     do, it is gone, and nobody can give it back. You find it in **You**, under
      **Your identity**.
 
 The page remembers that you chose, and does not ask again. If you close it before
@@ -183,7 +186,12 @@ only one, **Purchases** starts with **Invite the others**.
 
 ### The page of a group
 
-The page of a group has five parts. The bar at the bottom goes from one to another.
+The page of a group has five parts. The bar goes from one to another: it is at the
+bottom of a phone or a tablet, and on the left of a computer's screen.
+
+A part is a list, and each line of it opens one thing alone. The button at the top
+left, with the name of the list, goes back to it. On a tablet or a computer the list
+stays beside what you opened.
 
 | Part | What is there |
 | --- | --- |
@@ -197,8 +205,9 @@ The back button of your phone, or of the browser, goes to the screen before: the
 part you were in, the group you came from, or the question before when you start a
 group.
 
-What waits for you comes first in its part, under **Needs you**, and the bar shows
-on each part how many things wait there:
+What waits for you comes first in the list, under **Waiting for you**, and its line
+says why: a pledge to answer, a vote that has started, your name. The reason is there
+again when you open it. The bar shows on each part how many things wait there:
 
 - in **Purchases**, a purchase that waits for your vote, your answer to a pledge or
   your payment;
@@ -211,11 +220,14 @@ on each part how many things wait there:
 
 The page updates itself: it looks every twenty seconds while you have it in view,
 and when you come back to it. It waits while you are touching the page, so that
-nothing moves under your finger, and says so if the server does not answer. That
-line, **working…** and what is said of a link copied or sent have their own place
-at the top, so that nothing moves as they come and go. Where
-it cannot show the group yet, such as while you wait to be added, **Read again**
-looks at once.
+nothing moves under your finger. Where it cannot show the group yet, such as while
+you wait to be added, **Read again** looks at once.
+
+What the page answers when you press something is always in the same place, right
+under the title: green when it was done, red when it was not, with why. It pushes the
+page down, covers nothing, and stays until you close it, open something else or press
+another button. **working…**, and the line that says the server gives no answer, are
+in the title itself.
 
 Say once what you are called: in **You**, under **What you are called**, write your
 name and press **Tell the group**. If you gave a name when you asked to join, it is
@@ -302,7 +314,7 @@ and accepts it again each time you change it. **Take my order away** gives you a
 back, also when it was accepted already.
 
 If your request said how much, the quantities are already in the fields and the
-purchase waits for you under **Needs you**: when your account holds enough, one press
+purchase waits for you under **Waiting for you**: when your account holds enough, one press
 orders and pledges.
 
 The purchase says what the offer asks of a whole order: least order, boxes,
@@ -919,8 +931,7 @@ balances, open purchases, votes and admins. With the commands `group follow` doe
 In the page, a browser keeps your identity for one address only. On the old page,
 first save it to a file, in **You** under **Your identity**. Then follow the old
 page's link to
-the new address, and open the file there with **Open a file or the copy on the
-server**: on the first page it is under **I already have an identity**. A copy of your identity left on the old server stays there: leave a new one
+the new address, and open the file there with **Bring here the identity I have elsewhere**: on the first page it is under **I already have an identity**. A copy of your identity left on the old server stays there: leave a new one
 on the new server.
 
 Until the group has been started there, the new address says that the group is not on
@@ -1339,20 +1350,21 @@ acting.
 
 The same identity can be used from several computers and browsers. How is your
 choice, and you can change it at any time. In the page everything is in **You**,
-under **Your identity**; the commands do the same, and open what the page wrote.
+under **Your identity**, one line for each thing you can do; the commands do the
+same, and open what the page wrote.
 
 | Where | How, in the page | How, with commands | What it risks |
 |---|---|---|---|
 | only here | nothing to do | nothing to do | lost with this browser or computer |
-| in a file | **Save to a file** | `identity save FILE` | whoever has the file can try passwords on it |
-| on the server | **Leave a copy on the server** | `identity upload NAME` | whoever gets the server's data can try passwords on it |
+| in a file | **With a file**, then **Save to a file** | `identity save FILE` | whoever has the file can try passwords on it |
+| on the server | **With a name and a password**, then **Leave a copy on the server** | `identity upload NAME` | whoever gets the server's data can try passwords on it |
 
 The file and the copy are locked with a password before they leave your computer. The
 server cannot open the copy. But passwords can be tried on both for as long as
 somebody likes, without you knowing. A short password is found. Several random words
 are not, and the page can suggest six. Nobody can recover a password you forget.
 
-Elsewhere, open it with **Open a file or the copy on the server**, on the first
+Elsewhere, open it with **Bring here the identity I have elsewhere**, on the first
 page under **I already have an identity**, or with the commands. If the identity you
 had is not there, it may be in another browser: messaging and mail apps often open
 pages in a browser of their own.

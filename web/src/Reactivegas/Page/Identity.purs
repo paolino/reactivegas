@@ -13,7 +13,9 @@ module Reactivegas.Page.Identity
   , saveFile
   , settled
   , suggestPassword
+  , keeping
   , welcome
+  , keptElsewhere
   , yourIdentity
   ) where
 
@@ -48,6 +50,7 @@ import Reactivegas.Home as Home
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
 import Reactivegas.Page.Html (Html, button, card, cls, danger, field, folded, note, password, row, slot, shutCard, strong, keyed, strongKeyed)
+import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Settings (choice)
 import Reactivegas.Page.State (Action(..), Handler, State, busily, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
@@ -71,14 +74,14 @@ createIdentity = busily do
 settled :: forall o m. MonadAff m => Handler o m
 settled = do
   liftEffect (Browser.save "choosing" "")
-  H.modify_ \s -> s { choosing = false }
+  H.modify_ \s -> s { choosing = false, inputs = Object.delete "keeping" s.inputs }
 
 suggestPassword :: forall o m. MonadAff m => Handler o m
 suggestPassword = do
   words <- liftAff (attempt Browser.sixWords)
   case words of
     Left e -> failed { error: "noAnswer", detail: message e }
-    Right w -> H.modify_ \s -> s { inputs = Object.insert "suggested" w (Object.insert "identity-again" w (Object.insert "identity-password" w s.inputs)) }
+    Right w -> H.modify_ \s -> s { inputs = Object.insert "suggested" w (Object.insert "shown identity-password" "1" (Object.insert "identity-password" w s.inputs)) }
 
 saveFile :: forall o m. MonadAff m => Handler o m
 saveFile = working $ withPassword \secret -> do
@@ -95,9 +98,8 @@ saveFile = working $ withPassword \secret -> do
       liftAff (Carry.lock secret what) >>= case _ of
         Left t -> failed t
         Right text -> do
-          let name = maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries)
           liftEffect do
-            Browser.saveFile ("reactivegas-" <> name <> ".json") text
+            Browser.saveFile (fileName home) text
             Home.addFiled home.secrets
           void reload
           clearPasswords
@@ -182,14 +184,10 @@ firstStep st = card w.first.title
   , HH.p_ [ HH.text w.first.how ]
   , HH.div
       [ cls "choices", HP.attr (HH.AttrName "role") "group", HP.attr (HH.AttrName "aria-label") w.first.how ]
-      [ way "file" w.first.file, way "copy" w.first.copy, way "here" w.first.here ]
+      [ way "copy" w.first.copy, way "file" w.first.file, way "here" w.first.here ]
   , slot case chosen of
-      Just "file" ->
-        [ note w.first.fileWhat ] <> passwords w.first.locked st
-          <> [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-password", "identity-again" ] st SaveFile w.identity.saveFile ] ]
-      Just "copy" ->
-        [ note w.first.copyWhat, field st "identity-name" w.identity.copyName ] <> passwords w.first.locked st
-          <> [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-name", "identity-password", "identity-again" ] st LeaveCopy w.identity.leaveCopy ] ]
+      Just "file" -> [ inFile st ]
+      Just "copy" -> [ onServer st w.identity.leaveCopy ]
       Just "here" ->
         -- it only notes what was chosen: what is still being looked up does not hold it back
         [ note w.first.risk, row [ HH.button [ cls "strong", HE.onClick (const OnlyHere) ] [ HH.text w.first.goOn ] ] ]
@@ -201,72 +199,111 @@ firstStep st = card w.first.title
   chosen = Object.lookup "keeping" st.inputs
   way name label = choice (chosen == Just name) "keeping" name label
 
--- | A password, written twice, or the words the page suggests for one.
-passwords :: forall m. String -> State -> Array (Html m)
-passwords choose st =
-  -- The words the page suggests take the place of the two fields, which are
-  -- larger than they are: until then nothing stands empty, and then the buttons
-  -- that lock with them do not move
-  [ HH.div [ cls "either" ]
-      [ HH.div [ cls (if isJust suggested then "away" else "") ]
-          [ note choose
-          , password st "identity-password" w.identity.password
-          , password st "identity-again" w.identity.again
-          ]
-      -- out of the way of a finger while it holds nothing: it lies over the fields
-      , HH.div [ cls (if isJust suggested then "" else "away") ] case suggested of
-          Just six ->
-            [ note w.identity.writeDown
-            , HH.code_ [ HH.text six ]
-            , row [ button st OwnPassword w.identity.ownPassword ]
-            ]
-          Nothing -> []
+-- | Saving to a file. Who keeps passwords for the person is told what this one
+-- | is of: the name of the file.
+inFile :: forall m. State -> Html m
+inFile st = HH.form_ $
+  [ note w.first.fileWhat
+  , HH.input
+      [ HP.name "file-name", HP.value (fileName st.home), HP.readOnly true, HP.tabIndex (-1), cls "unseen"
+      , HP.attr (HH.AttrName "autocomplete") "username", HP.attr (HH.AttrName "aria-hidden") "true"
       ]
-  ]
+  ] <> passwords st
+    <> [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-password", "identity-again" ] st SaveFile w.identity.saveFile ] ]
   where
   w = st.words
+
+-- | Leaving a copy on the server: a name and a password, the name first.
+onServer :: forall m. State -> String -> Html m
+onServer st label = HH.form_ $
+  [ note w.first.copyWhat, field st "identity-name" w.identity.copyName ] <> passwords st
+    <> [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-name", "identity-password", "identity-again" ] st LeaveCopy label ] ]
+  where
+  w = st.words
+
+-- | What the file with one's identity is called.
+fileName :: Home.Home -> String
+fileName home = "reactivegas-" <> maybe "identity" (String.take 10 <<< _.identity) (Array.head home.entries) <> ".json"
+
+-- | A password to choose. It is written twice, unless it is on show: then who
+-- | writes it can read it.
+passwords :: forall m. State -> Array (Html m)
+passwords st =
+  [ password st "identity-password" w.identity.password
+  ] <> case suggested of
+    -- the words take the place of what was there, which is as large: the
+    -- buttons under them do not move
+    Just six | onShow ->
+      [ HH.div [ cls "either" ]
+          [ HH.div [ cls "away" ] again
+          , HH.div_ [ note w.identity.writeDown, HH.code_ [ HH.text six ] ]
+          ]
+      ]
+    _ | onShow -> [ note w.first.locked ]
+    _ -> [ HH.div [ cls "either" ] [ HH.div_ again, HH.div_ [] ] ]
+  where
+  w = st.words
+  again = [ password st "identity-again" w.identity.again, note w.first.locked ]
+  onShow = Html.onShow st "identity-password"
   suggested = case Object.lookup "suggested" st.inputs of
     Just six | Just six == Object.lookup "identity-password" st.inputs -> Just six
     _ -> Nothing
 
--- | Where one's identity is, and the ways to have it elsewhere. Each is the
--- | person's choice: the page says what it risks.
+-- | Where one's identity is, and one line for each thing that can be done with
+-- | it: one of them is open at a time, and nothing is asked before.
 yourIdentity :: forall m. Boolean -> State -> Html m
-yourIdentity shut st = whole $
-  [ HH.p_
-      [ HH.text case st.copied of
-          Just true -> w.identity.copyThere
-          Just false -> w.identity.copyNotThere
-          Nothing -> w.identity.copyUnknown
+yourIdentity shut st = whole
+  [ HH.p_ [ HH.text w.identity.secret ]
+  , HH.p_ [ HH.text (if kept then w.identity.safe else w.identity.onlyHere) ]
+  , HH.div [ cls "doors" ] $ Array.concat
+      [ door "copy" w.first.copy
+          ( case st.copied of
+              Just true -> w.identity.copyThere
+              Just false -> w.identity.copyNotThere
+              Nothing -> w.identity.copyUnknown
+          )
+          $ [ onServer st (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
+              <> if there then [ row [ danger st DeleteCopy w.identity.deleteCopy ] ] else []
+      , door "file" w.first.file (if filed then w.identity.fileSaved else if admin then w.identity.adminWhy else w.identity.fileNotSaved) [ inFile st ]
+      , door "lost" w.identity.lost ""
+          [ note w.identity.replaceHow
+          , HH.form_ $
+              ( if there then
+                  [ note w.identity.replaceCopy, field st "identity-name" w.identity.nameOfCopy, password st "identity-password" w.identity.itsPassword ]
+                else []
+              ) <> [ row [ button st NewKey w.identity.replace ] ]
+          ]
+      , door "bring" w.identity.replaced "" (bring st)
       ]
-  , note w.identity.secret
-  , if kept then HH.text "" else note w.identity.onlyHere
-  , slot (if admin then [ note w.identity.adminWhy ] else [])
-  , folded w.identity.about
-      ([ note w.identity.whereIt, note w.identity.lockedHow ] <> if kept then [] else [ note w.identity.mayLose ])
-  ] <> passwords w.identity.choose st <>
-    [ row [ button st SuggestPassword w.identity.suggest, strongKeyed [ "identity-password", "identity-again" ] st SaveFile w.identity.saveFile ]
-    , field st "identity-name" w.identity.copyName
-    , row $
-        [ keyed [ "identity-name" ] st LeaveCopy (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
-          <> if there then [ danger st DeleteCopy w.identity.deleteCopy ] else []
-    , folded w.identity.lost
-        [ note (w.identity.replaceHow <> if there then w.identity.replaceCopy else "")
-        , row [ button st NewKey w.identity.replace ]
-        ]
-    , folded w.identity.replaced (bring st)
-    ]
+  , folded w.identity.about [ note w.identity.whereIt, note w.identity.lockedHow, note w.identity.mayLose ]
+  ]
   where
   w = st.words
   -- shut, the line says it when the identity is nowhere else
   whole =
     if shut then shutCard w.identity.title (if kept then [] else [ HH.span [ cls "note" ] [ HH.text w.identity.onlyHereShort ] ])
     else card w.identity.title
+  open = Object.lookup "keeping" st.inputs
+  door name title why inside =
+    [ HH.button
+        [ HP.type_ HP.ButtonButton
+        , HP.attr (HH.AttrName "aria-expanded") (show (open == Just name))
+        , HE.onClick (const (Keeping (if open == Just name then "" else name)))
+        ]
+        [ HH.span_ [ HH.b_ [ HH.text title ], if why == "" then HH.text "" else HH.small_ [ HH.text why ] ] ]
+    , HH.div [ cls "behind" ] (if open == Just name then inside else [])
+    ]
   there = st.copied == Just true
+  filed = Array.all (_ `Array.elem` st.home.filed) st.home.secrets
   admin = st.loaded # maybe false \l ->
     Array.any (\e -> e.group == l.group && Array.elem e.identity l.view.admins) st.home.entries
-  kept = Array.all elsewhere st.home.secrets
-  -- a copy since deleted, here or in another browser, holds nothing
+  kept = keptElsewhere st
+
+-- | Every secret of this browser is also in a file or in a copy on the server. A
+-- | copy since deleted, here or in another browser, holds nothing.
+keptElsewhere :: State -> Boolean
+keptElsewhere st = Array.all elsewhere st.home.secrets
+  where
   elsewhere secret =
     Array.elem secret st.home.filed
       || st.copied /= Just false && Array.elem secret st.home.copied
@@ -274,9 +311,10 @@ yourIdentity shut st = whole $
 -- | Opening a file or the copy on the server.
 bring :: forall m. State -> Array (Html m)
 bring st =
+  [ HH.form_
   [ note w.identity.bring
-  , password st "open-password" w.identity.itsPassword
   , field st "open-name" w.identity.nameOfCopy
+  , password st "open-password" w.identity.itsPassword
   , row [ keyed [ "open-password", "open-name" ] st OpenCopy w.identity.openCopy ]
   -- the browser's own file control speaks the browser's language: it is kept
   -- for the keyboard and the file chooser, out of sight
@@ -288,7 +326,7 @@ bring st =
       , HH.span [ cls "note" ] [ HH.text (fromMaybe w.identity.noFile st.chosen) ]
       ]
   , row [ button st OpenFile w.identity.openFile ]
-  ]
+  ] ]
   where
   w = st.words
 
@@ -398,14 +436,21 @@ withPassword :: forall o m. (String -> Handler o m) -> Handler o m
 withPassword go = do
   one <- input "identity-password"
   two <- input "identity-again"
+  read <- input "shown identity-password"
   if one == "" then complain _.problem.writePassword
-  else if one /= two then complain _.problem.differentPasswords
+  else if read == "" && one /= two then complain _.problem.differentPasswords
   else go one
+
+-- | Open one of the lines about one's identity, with nothing written in it yet.
+keeping :: forall o m. String -> Handler o m
+keeping which = do
+  clearPasswords
+  H.modify_ \s -> s { inputs = Object.insert "keeping" which s.inputs }
 
 -- | Passwords do not stay in the page.
 clearPasswords :: forall o m. Handler o m
 clearPasswords = H.modify_ \s -> s
-  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password" ] }
+  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password", "shown identity-password", "shown identity-again", "shown open-password" ] }
 
 -- | Keep here what a file or a copy has, and note where its secrets are.
 keepHere :: forall o m. MonadAff m => (Array String -> Effect Unit) -> Kept -> Handler o m

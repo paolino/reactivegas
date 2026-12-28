@@ -130,8 +130,9 @@ type State =
   -- | when the server was last heard: one that gives up later says nothing
   , looks :: Int
   , heard :: Int
-  -- | The part of the group's page in view
+  -- | The part of the group's page in view, and what is open in it
   , part :: Part
+  , thing :: Part.Thing
   -- | The server says this person does not read the group in view
   , outside :: Boolean
   -- | Why this server takes none of one's keys for the group in view, in its
@@ -150,9 +151,7 @@ type State =
   , joining :: Maybe Joining
   -- | Asked to join once with no name, and told: the next press goes on
   , nameless :: Boolean
-  -- | How many buttons were pressed: a message goes by itself only if no
-  -- | other came after it
-  , turn :: Int
+
   -- | Where one was told of being an admin, by group and identity
   , knownAdmin :: Array String
   -- | The request link last opened, to add who it is about
@@ -279,6 +278,14 @@ data Action
   -- | Look for news; true when time alone may have changed what is shown
   | Notice Boolean
   | GoTo Part
+  -- | Open one thing of the part in view, alone on the screen
+  | Open Part.Thing
+  -- | Back to what it was opened from
+  | Outward
+  -- | Do this, and if it was done show this thing
+  | ThenOpen Part.Thing Action
+  -- | Take away what is said
+  | Hush
   | GoOn
   | SaveProof Json
   | NameMember String
@@ -341,8 +348,8 @@ data Action
   -- | Go on with a group that is not simply the one the person knew
   | GoThere
   | SuggestPassword
-  -- | Write one's own password after all
-  | OwnPassword
+  -- | Open one of the lines about one's identity
+  | Keeping String
   | SaveFile
   | LeaveCopy
   | DeleteCopy
@@ -361,7 +368,7 @@ prepare = do
   chosen <- liftEffect (Browser.load "language")
   browsers <- liftEffect Browser.language
   speak (speaking (fromMaybe browsers chosen))
-  liftEffect Browser.letAnswersGo
+
   liftEffect Browser.keepCursor
   liftEffect Browser.enterPresses
   { emitter, listener } <- liftEffect HS.create
@@ -388,7 +395,8 @@ start = do
       -- the list of the groups was left, and is what one comes back to
       else if isJust left then Nothing
       else kept
-  H.modify_ \s -> s { group = group, part = fromMaybe s.part (Part.called <<< _.screen =<< left), knownAdmin = fromMaybe [] knownAdmin }
+  let at = Part.called <<< _.screen =<< left
+  H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
   -- what was written in a request for a group, and not yet answered
   letter <- stored "letter"
@@ -414,9 +422,9 @@ chooseLanguage code = do
   liftEffect (Browser.save "language" code)
   speak (speaking code)
 
-goTo :: forall o m. MonadAff m => Part -> Handler o m
-goTo part = do
-  H.modify_ _ { part = part }
+goTo :: forall o m. MonadAff m => Part -> Part.Thing -> Handler o m
+goTo part thing = do
+  H.modify_ _ { part = part, thing = thing }
   liftEffect Browser.toTop
 
 -- | What a person asks for who wants to see what the server has now.
@@ -685,14 +693,14 @@ canStart st = case st.founding of
 -- | it again. The page of who runs the server is one screen, at its address.
 showing :: forall o m. MonadAff m => Browser.Way -> Handler o m
 showing way = H.get >>= \st -> when (isNothing st.owner) $ liftEffect $ Browser.showing way case st.group of
-  Just group -> { group, screen: Part.key st.part }
+  Just group -> { group, screen: Part.screen st.part st.thing }
   Nothing -> { group: "", screen: if canStart st then fromMaybe "" (Object.lookup "start step" st.inputs) else "" }
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
   liftEffect (Browser.save "group" id)
   -- whom to be recognised by was chosen for the group left
-  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
   -- its address is that of the page from now, also if it is slow to come
   showing Browser.Onward
 

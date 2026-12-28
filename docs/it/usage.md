@@ -123,12 +123,15 @@ Prima crei la tua identità e scegli come conservarla; solo dopo viene il gruppo
    quel browser: chi lo ha agisce al tuo posto (in **La tua identità** c'è il resto).
    In ogni gruppo di cui fai parte ha un identificativo diverso: un codice lungo che
    lì sta per te, finché non dici come ti chiami.
-2. Scegli come conservarla. Del gruppo non ti si chiede ancora niente.
-   - **In un file**: scegli una password e premi **Salva in un file**.
-   - **Sul server**: dai alla copia un nome e una password, e premi **Lascia una
-     copia sul server**.
-   - **Solo qui**: premi **Avanti, tenendola solo qui**. Se il browser la perde, è
-     persa, e nessuno può ridartela. Potrai ancora salvarla dopo, in **La tua
+2. Scegli come vuoi ritrovarla su un altro telefono, o se questo browser la
+   dimentica. Del gruppo non ti si chiede ancora niente.
+   - **Con un nome e una password**: scrivili e premi **Lascia una copia sul
+     server**. Se il telefono o il browser tiene le password per te, si offre di
+     tenere queste. **Mostra** ti fa leggere quello che scrivi, e **Suggerisci una
+     password** scrive sei parole al posto tuo.
+   - **Con un file**: scegli una password e premi **Salva in un file**.
+   - **Ci penso dopo**: premi **Avanti**. Se il browser la perde prima che tu lo
+     faccia, è persa, e nessuno può ridartela. La trovi in **Tu**, sotto **La tua
      identità**.
 
 La pagina si ricorda che hai scelto e non lo chiede più. Se la chiudi prima di
@@ -191,7 +194,12 @@ La pagina dice che il gruppo è creato. Ora invita gli altri (vedi [Far entrare 
 
 ### La pagina di un gruppo
 
-La pagina di un gruppo ha cinque parti. La barra in basso porta dall'una all'altra.
+La pagina di un gruppo ha cinque parti. La barra porta dall'una all'altra: è in basso
+su un telefono o un tablet, e a sinistra sullo schermo di un computer.
+
+Ogni parte è un elenco, e ogni riga apre una cosa sola. Il pulsante in alto a
+sinistra, con il nome dell'elenco, ci riporta. Su un tablet o un computer l'elenco
+resta accanto a quello che hai aperto.
 
 | Parte | Che cosa c'è |
 | --- | --- |
@@ -205,8 +213,10 @@ Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
 gruppo.
 
-Quello che aspetta te viene per primo nella sua parte, sotto **Tocca a te**, e la
-barra mostra su ogni parte quante cose aspettano lì:
+Quello che aspetta te viene per primo nell'elenco, sotto **Tocca a te**, e la sua
+riga dice perché: un impegno a cui rispondere, un voto cominciato, il tuo nome. Il
+motivo c'è ancora quando la apri. La barra mostra su ogni parte quante cose aspettano
+lì:
 
 - in **Acquisti**, un acquisto che aspetta il tuo voto, la tua risposta a un impegno
   o il tuo pagamento;
@@ -219,10 +229,14 @@ barra mostra su ogni parte quante cose aspettano lì:
 
 La pagina si aggiorna da sola: guarda ogni venti secondi finché la tieni in vista, e
 quando ci torni. Aspetta mentre la stai toccando, così nulla si sposta sotto il
-dito, e avvisa se il server non risponde. Quell'avviso, **un momento…** e quello che
-viene detto di un link copiato o mandato hanno un posto loro in cima, così nulla si
-sposta quando compaiono o spariscono. Dove non può ancora mostrare il gruppo,
-per esempio mentre aspetti di essere aggiunto, **Rileggi** guarda subito.
+dito. Dove non può ancora mostrare il gruppo, per esempio mentre aspetti di essere
+aggiunto, **Rileggi** guarda subito.
+
+Quello che la pagina risponde quando premi qualcosa è sempre nello stesso posto,
+subito sotto il titolo: verde se è fatto, rosso se non lo è, con il perché. Spinge in
+giù la pagina, non copre niente, e resta finché non lo chiudi, apri altro o premi un
+altro pulsante. **un momento…**, e la riga che dice che il server non risponde, sono
+nel titolo stesso.
 
 Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
 e premi **Dillo al gruppo**. Se hai dato un nome quando hai chiesto di entrare, è già
@@ -943,8 +957,7 @@ aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
 
 Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
 pagina prima salvala in un file, in **Tu** sotto **La tua identità**. Poi segui il collegamento
-della vecchia pagina fino al nuovo indirizzo e apri là il file con **Apri un file o
-la copia sul server**: sulla prima pagina sta sotto **Ho già un'identità**. Una copia della tua identità lasciata sul vecchio server resta
+della vecchia pagina fino al nuovo indirizzo e apri là il file con **Porta qui l'identità che ho altrove**: sulla prima pagina sta sotto **Ho già un'identità**. Una copia della tua identità lasciata sul vecchio server resta
 là: lasciane una nuova sul nuovo server.
 
 Finché il gruppo non è ripartito là, il nuovo indirizzo dice che il gruppo non è su
@@ -1377,14 +1390,14 @@ può togliere finché continua ad agire.
 ### La tua identità in più posti { #la-tua-identita-in-piu-posti }
 
 La stessa identità si può usare da più computer e browser. Il modo lo scegli tu, e
-puoi cambiarlo quando vuoi. Nella pagina è tutto in **Tu**, sotto **La tua identità**; i comandi
-fanno lo stesso, e aprono quello che ha scritto la pagina.
+puoi cambiarlo quando vuoi. Nella pagina è tutto in **Tu**, sotto **La tua identità**, una riga per ogni cosa che
+puoi fare; i comandi fanno lo stesso, e aprono quello che ha scritto la pagina.
 
 | Dove | Come, nella pagina | Come, con i comandi | Che cosa rischi |
 |---|---|---|---|
 | solo qui | niente da fare | niente da fare | si perde con questo browser o computer |
-| in un file | **Salva in un file** | `identity save FILE` | chi ha il file può provarci delle password |
-| sul server | **Lascia una copia sul server** | `identity upload NAME` | chi ottiene i dati del server può provarci delle password |
+| in un file | **Con un file**, poi **Salva in un file** | `identity save FILE` | chi ha il file può provarci delle password |
+| sul server | **Con un nome e una password**, poi **Lascia una copia sul server** | `identity upload NAME` | chi ottiene i dati del server può provarci delle password |
 
 Il file e la copia vengono chiusi con una password prima di lasciare il tuo computer.
 Il server non può aprire la copia. Però su entrambi si possono provare password
@@ -1392,7 +1405,7 @@ quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parol
 caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
 dimentichi.
 
-Altrove, aprila con **Apri un file o la copia sul server**, sulla prima pagina sotto
+Altrove, aprila con **Porta qui l'identità che ho altrove**, sulla prima pagina sotto
 **Ho già un'identità**, oppure con i comandi:
 
 ```console
