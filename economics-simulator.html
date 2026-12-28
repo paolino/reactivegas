@@ -3065,7 +3065,7 @@ const TEACH_ITEMS = {
     cond: () => true,   // arrival exception: gated only by the learned flag
   },
   impegno: {
-    text: 'Hai dei soldi da parte per un acquisto: sono già usciti dal conto e restano lì finché il referente decide. Se l’impegno viene rifiutato o l’acquisto non va in porto, tornano sul conto; se nel frattempo non sei più tra i membri, vanno al fondo comune.',
+    text: 'Hai dei soldi da parte per un acquisto: sono già usciti dal conto e restano lì finché l’acquisto non si conclude. Se l’impegno viene rifiutato o l’acquisto non va in porto, tornano sul conto; se nel frattempo non sei più tra i membri, vanno al fondo comune.',
     claims: ['impegno-escrow'],
     cond: () => state.collections.some(c => escrowOf(c) > 0),
   },
@@ -5346,12 +5346,15 @@ async function selftest() {
   expect(pledgeBtn.innerText.includes('COVERED (L7)'), 'badge COVERED (L7) assente');
   await click('#crumbs [data-crumb="0"]');
 
-  // collection flow: referente queue exists only here; accept Bruno's pledge
+  // collection flow: referente queue exists only here; Bruno opened the
+  // purchase, so what he put in is accepted already and waits for nobody
   await click('[data-key="pile:1"]');
   expect(here() === 'collection', "click sull'acquisto non lo apre");
   expect(document.getElementById('refpanel'), 'coda referente assente');
-  await click('#refpanel [data-act="accept"]');
-  expect(lastEntry().innerText.includes("accetta l'impegno di Bruno"), 'accettazione non registrata');
+  expect(!document.querySelector('#refpanel [data-act="accept"]'),
+    'al referente si chiede di accettare il proprio impegno');
+  expect(document.querySelector('#refpanel [data-act="refuse"][data-u="bruno"]'),
+    'il referente non può ritirare il proprio impegno');
   invOk();
 
   // NO direct-permission bypass: the grant task is spent until a delibera,
