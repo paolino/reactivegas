@@ -12,7 +12,7 @@ module SupplySpec (spec) where
 import Data.Aeson (Value (Object), encode, object, (.=))
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString.Lazy qualified as LB
-import Data.Either (isLeft, isRight)
+import Data.Either (fromRight, isLeft, isRight)
 import Data.Foldable (for_)
 import Data.List (find, foldl', partition)
 import Data.Maybe (isJust, isNothing)
@@ -139,8 +139,79 @@ spec = describe "what the group buys, and from whom" $ do
             free cancelled `shouldBe` True
             buys (supply cancelled) `shouldBe` []
 
+    describe "an order and its pledge" $ do
+        let deposits who v = applyEvent half everyone "anna" (OfMoney (Money.Deposit who v))
+            withMoney = listed <> [offered, deposits "dora" 1000, deposits "bruno" 100, opens "anna" "bread" (Just "spring") Nothing]
+            order who ls = signs everyone who (PlaceOrder "bread" ls)
+            money' who e = applyEvent half everyone who (OfMoney e)
+            accepts who = money' "anna" (Money.AcceptPledge who "bread")
+            row who b =
+                [ (kind, Money.pledgeAmount p)
+                | c <- Money.purchases (money b)
+                , (kind, ps) <- [("accepted" :: Text, Money.accepted c), ("waits", Money.pending c)]
+                , p <- ps
+                , Money.pledgeMember p == who
+                ]
+            has who = Money.balance who . Money.accounts . money
+            orderOf who b = lookup who . buyOrders =<< buyOf "bread" (supply b)
+            pieces n = [Line "p" n]
+
+        it "are one thing: ordering pledges what it comes to" $ do
+            let b = run (withMoney <> [order "dora" (pieces 2)])
+            row "dora" b `shouldBe` [("waits", 198)]
+            has "dora" b `shouldBe` 802
+
+        it "change together, and what was accepted is accepted again" $ do
+            let more = run (withMoney <> [order "dora" (pieces 2), accepts "dora", order "dora" (pieces 3)])
+                less = run (withMoney <> [order "dora" (pieces 2), accepts "dora", order "dora" (pieces 1)])
+            row "dora" more `shouldBe` [("waits", 296)]
+            has "dora" more `shouldBe` 704
+            row "dora" less `shouldBe` [("waits", 99)]
+            has "dora" less `shouldBe` 901
+
+        it "go together" $ do
+            let none = run (withMoney <> [order "dora" (pieces 2), order "dora" []])
+                refused = run (withMoney <> [order "dora" (pieces 2), money' "anna" (Money.RefusePledge "dora" "bread")])
+                out = run (withMoney <> [order "dora" (pieces 2), accepts "dora", money' "anna" (Money.CorrectPledge "dora" "bread" 0)])
+            for_ [none, refused, out] $ \b -> do
+                orderOf "dora" b `shouldBe` Nothing
+                has "dora" b `shouldBe` 1000
+                sum (map snd (row "dora" b)) `shouldBe` 0
+
+        it "are refused together when the money is not there" $ do
+            order "bruno" (pieces 2) (run withMoney) `shouldBe` Left (MoneyRefused Money.BalanceTooLow)
+            -- what is pledged already counts towards the order that replaces it
+            let one = run (withMoney <> [order "bruno" (pieces 1)])
+            has "bruno" one `shouldBe` 1
+            order "bruno" (pieces 2) one `shouldBe` Left (MoneyRefused Money.BalanceTooLow)
+            order "bruno" (pieces 1) one `shouldBe` Left SameOrder
+
+        it "cannot be signed apart" $ do
+            let b = run (withMoney <> [order "dora" (pieces 2), accepts "dora", order "bruno" (pieces 1)])
+            money' "carla" (Money.MakePledge "carla" "bread" 5) b `shouldBe` Left OrderInstead
+            money' "bruno" (Money.CorrectPledge "bruno" "bread" 50) b `shouldBe` Left OrderInstead
+            money' "bruno" (Money.CorrectPledge "bruno" "bread" 0) b `shouldBe` Left OrderInstead
+            money' "anna" (Money.CorrectPledge "dora" "bread" 150) b `shouldBe` Left OrderInstead
+            -- one's own accepted order is taken out by whoever opened the purchase
+            money' "dora" (Money.CorrectPledge "dora" "bread" 0) b `shouldBe` Left (MoneyRefused Money.SignerNotAdmin)
+
+        it "are apart where nothing is ordered from an offer" $ do
+            let plain = run (listed <> [deposits "dora" 1000, opens "anna" "bread" Nothing Nothing])
+            fmap (row "dora") (money' "dora" (Money.MakePledge "dora" "bread" 5) plain) `shouldBe` Right [("waits", 5)]
+
+        it "are always the same amount, whatever is signed" $
+            withMaxSuccess 300 $
+                forAllBlind (listOf (oneof [(\who n -> order who [Line "p" n | n > 0]) <$> elements people <*> choose (0, 12), accepts <$> elements people, money' "anna" . (`Money.RefusePledge` "bread") <$> elements people, (\who v -> money' "anna" (Money.CorrectPledge who "bread" v)) <$> elements people <*> choose (0, 300)])) $
+                    \steps ->
+                        let b = foldl' (\s step -> fromRight s (step s)) (run withMoney) steps
+                         in conjoin
+                                [ sum (map snd (row who b)) === maybe 0 (\ls -> maybe 0 (`orderCost` ls) (offerNamed "spring" (supply b))) (orderOf who b)
+                                    .&&. counterexample "nobody goes below nothing" (has who b >= 0)
+                                | who <- people
+                                ]
+
     describe "orders" $ do
-        let open = listed <> [offered, opens "anna" "bread" (Just "spring") Nothing]
+        let open = listed <> [offered, applyEvent half everyone "anna" (OpenApart "bread" "mill" "spring" Nothing)]
             order who ls = signs everyone who (PlaceOrder "bread" ls)
             costOf who b = do
                 buy <- find ((== "bread") . buyPurchase) (buys (supply b))
@@ -225,6 +296,7 @@ genEvent :: Gen Reactivegas.Buying.Event
 genEvent =
     oneof
         [ OpenFrom <$> word <*> word <*> perhaps word <*> perhaps word
+        , OpenApart <$> word <*> word <*> word <*> perhaps word
         , pure (OfMoney (Money.Donate 5))
         , OfSupply
             <$> oneof

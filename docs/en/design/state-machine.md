@@ -463,7 +463,8 @@ is not modelled.
 The money does not know what is bought. Beside it the model keeps a second state,
 `lean:Reactivegas.Supply.State`: producers, offers, requests, what is known of
 each open purchase, and what members said. `lean:Reactivegas.Buying.Buying` is the two together, and
-an event is either one of the money or one of these.
+an event is either one of the money or one of these. The one of these that moves money is the
+order (`lean:Reactivegas.Buying.BuyingEvent.order`).
 
 | Kept | What it is | Who changes it |
 | --- | --- | --- |
@@ -476,10 +477,29 @@ an event is either one of the money or one of these.
 
 **What is proved.**
 
-- The money is left alone: an event that is not of the money leaves every account,
-  cash box, pledge and vote on a purchase as it was, and one that is of the money
-  does to them what it did before (`lean:Reactivegas.Buying.fold_money`, and
-  `lean:Reactivegas.Buying.hook_money` for somebody leaving).
+- What moves the money: an event about producers, offers, requests or whether orders
+  are taken leaves every account, cash box, pledge and vote on a purchase as it was;
+  one that is of the money does to them what the money rules say; and an order moves
+  only the signer's account and their own pledge on that purchase
+  (`lean:Reactivegas.Buying.fold_money`, and `lean:Reactivegas.Buying.hook_money` for
+  somebody leaving).
+- In every state the members can reach, on every open purchase by an offer each has
+  pledged what their order comes to, and nothing without one
+  (`lean:Reactivegas.Buying.order_is_its_pledge`). Those states are
+  `lean:Reactivegas.Buying.Reached`, and a group's history gives no other
+  (`lean:Reactivegas.Buying.history_reached`). Somebody who leaves or is removed keeps
+  order and pledge, as before.
+- With less on the account than the difference, the order is refused
+  (`lean:Reactivegas.Buying.short_account_cannot_order`).
+- Paying the producer takes from the buyer's cash what the orders cost
+  (`lean:Reactivegas.Buying.paying_spends_the_orders`).
+- An order keeps what holds of the money: nothing is made or lost
+  (`lean:Reactivegas.Buying.order_conserves`), no member's account and no pledge goes
+  below zero (`lean:Reactivegas.Buying.order_keeps_solvent`), and each member has one
+  pledge on a purchase (`lean:Reactivegas.Buying.order_keeps_one_row`, and in every
+  reached state `lean:Reactivegas.Buying.reached_one_row`). The money of every reached
+  state is sound (`lean:Reactivegas.Buying.moneySound_order`,
+  `lean:Reactivegas.Buying.reached_moneySound`).
 - A purchase is opened only from a producer on the list
   (`lean:Reactivegas.Buying.opened_from_the_list`,
   `lean:Reactivegas.Buying.no_purchase_without_producer`). The list is looked at then and
@@ -513,7 +533,7 @@ an event is either one of the money or one of these.
   but the name (`lean:Reactivegas.Supply.calling_only_calls`). It proves nothing about who
   somebody is: whoever shows names shows two alike with the first letters of their
   identifiers.
-- Nobody writes another member's order (`lean:Reactivegas.Supply.order_is_ones_own`).
+- Nobody writes another member's order (`lean:Reactivegas.Buying.order_is_ones_own`).
 - A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), stays as it was while that purchase is open
   (`lean:Reactivegas.Supply.held_request_untouched`), also when others are opened
   (`lean:Reactivegas.Supply.held_request_survives_opening`), is there again
@@ -524,10 +544,21 @@ an event is either one of the money or one of these.
 - What a quantity costs is the price times the quantity, to the nearest cent
   (`lean:Reactivegas.Supply.cost_is_nearest`).
 
-**An order and a pledge are two things.** An order says how much of what; a pledge
-says how much money. The page works the pledge out from the order and signs both, one
-after the other, but the model ties neither to the other: goods arrive short, prices
-move, and the buyer corrects the pledge as before.
+**An order and its pledge are one thing.** In a purchase opened by an offer, ordering is
+one signed action. It puts the member's whole order in place of the one before and moves
+the difference between what it comes to and what they had pledged there, from their
+account to the purchase or back. The pledge waits for the buyer, who accepts it again
+after every change. No lines takes the order away and gives the money back, and an order
+that costs nothing has no pledge. It is refused when the account does not cover the
+difference, when the common fund is below zero and the order adds money, when the buyer
+takes no orders, when the lines do not fit the offer, and when nothing would change.
+Nobody pledges a sum by hand there and no amount is corrected, with one exception: the
+buyer gives an accepted pledge back. Giving it back, like refusing one that waits, takes
+the order away with it. A purchase without an offer takes no orders, and its pledges are
+as they were.
+
+Groups that opened a purchase by an offer before this rule did not write that orders are
+pledges there; the program reads those openings, and the model does not have them.
 
 **What stays outside.** Boxes, minimums and transport are written in the offer and
 shown; no rule stops a purchase that misses them. What arrived, and prices that

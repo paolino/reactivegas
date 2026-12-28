@@ -30,7 +30,7 @@ module Reactivegas.Listing (
 
 import Data.Char (isAlphaNum)
 import Data.List (find, nub, partition)
-import Data.Maybe (isNothing)
+import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.GroupView (GroupView)
@@ -87,7 +87,7 @@ unevenShown r c = concatMap shown (maybe [] uneven (askedIn r c))
                 : [ "Put it right with: "
                         <> change k unevenCost
                         <> if unevenPledged > 0 && unevenPledged < unevenCost
-                            then ", once the account holds it, or the order is made smaller."
+                            then ", once the account holds it, or the order is made smaller. Or leave the order out with: " <> change k 0
                             else ", or leave it so with: " <> change k unevenPledged
                   | buyer == self r
                   ]
@@ -357,7 +357,7 @@ ordersShown r c = case buyOf c (supply r) of
                     [] -> ["Nobody has ordered yet."]
                     orders ->
                         concat
-                            [ [ called r k <> "  " <> money (orderCost offer ls) <> instead (orderCost offer ls) (pledgedTo r c k)
+                            [ [ called r k <> "  " <> money (orderCost offer ls) <> instead b (orderCost offer ls) (pledgedTo r c k)
                               , "  " <> lineWords (Just offer) ls
                               ]
                             | (k, ls) <- orders
@@ -365,8 +365,9 @@ ordersShown r c = case buyOf c (supply r) of
                             <> asking offer orders
                 <> unevenShown r c
   where
-    instead cost pledged
+    instead b cost pledged
         | pledged == cost = ""
+        | buyBound b = "  (waits to be accepted)"
         | otherwise = "  (accepted pledge " <> money pledged <> ")"
     asking offer orders =
         let (paidFor, left) = partition ((`elem` maybe [] covered (askedIn r c)) . fst) orders
@@ -456,7 +457,9 @@ next s event refusal = case refusal of
     OfferOfAnother -> Just "reactivegas offer list"
     NoSuchRequest -> Just "reactivegas request list"
     RequestTaken -> case taken of
-        Just c -> Just ("reactivegas purchase orders " <> quoted c <> ", or reactivegas purchase pledge " <> quoted c <> " AMOUNT")
+        Just c
+            | isJust (buyOf c s >>= buyOffer) -> Just ("reactivegas purchase orders " <> quoted c <> ", or reactivegas purchase order " <> quoted c <> " CODE=QUANTITY")
+            | otherwise -> Just ("reactivegas purchase pledge " <> quoted c <> " AMOUNT")
         Nothing -> Just "reactivegas request list"
     RequestOfAnother -> Just "reactivegas request list"
     NotYourRequest -> onRequest (\n -> "reactivegas request leave " <> quoted n)

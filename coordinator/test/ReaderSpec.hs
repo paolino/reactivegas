@@ -116,7 +116,7 @@ changes =
     Changes
         { votedTotals = Map.fromList [("1", 500)]
         , votedWithout = Map.fromList [("1", [reader, bruno]), ("2", [reader])]
-        , pledgesChanged = [PledgeChange "1" by 100 200 | by <- either']
+        , pledgesChanged = [PledgeChange "1" by 100 200 False | by <- either']
         , stopped =
             [ Gone m by why'
             | x <- either'

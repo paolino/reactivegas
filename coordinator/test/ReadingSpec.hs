@@ -256,9 +256,18 @@ spec = describe "a group read by its members" $ do
             raised = signs anna (CorrectPledge (idOf bruno) "oil" 400) voted
         fmap (Map.lookup "oil" . votedTotals) (changed anna raised) `shouldBe` Right (Just 300)
         fmap pledgesChanged (changed bruno raised)
-            `shouldBe` Right [PledgeChange "oil" (idOf anna) 300 400]
+            `shouldBe` Right [PledgeChange "oil" (idOf anna) 300 400 False]
         -- the buyer changed nothing of their own
         fmap pledgesChanged (changed anna raised) `shouldBe` Right []
+        -- a pledge refused is said to whoever made it, and to nobody else
+        let oats = signs bruno (MakePledge (idOf bruno) "oats" 5) (signs anna (OpenPurchase "oats") pledged)
+            refused = signs anna (RefusePledge (idOf bruno) "oats") oats
+        fmap pledgesChanged (changed bruno refused) `shouldBe` Right [PledgeChange "oats" (idOf anna) 5 0 True]
+        fmap pledgesChanged (changed anna refused) `shouldBe` Right []
+        -- who left meanwhile and came back is told of nothing older: that
+        -- money went to the common fund
+        let gone = signs anna (RefusePledge (idOf bruno) "oats") (put bruno Leave oats)
+        fmap pledgesChanged (changed bruno (put anna (Add (idOf bruno)) gone)) `shouldBe` Right []
         -- and the member has seen it once they sign again
         fmap pledgesChanged (changed bruno (signs bruno (MakePledge (idOf bruno) "rice" 1) (signs anna (OpenPurchase "rice") raised)))
             `shouldBe` Right []

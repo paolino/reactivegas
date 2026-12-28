@@ -183,7 +183,7 @@ main = hspec $ do
             says w "bruno" ["offer", "check", jars] "olio  olio  10.00 € each with 4% tax"
             says w "bruno" ["offer", "add", "jars", "--from", "mill", jars] "The offer jars is added."
             says w "anna" ["money", "deposit", "bruno", "300"] "deposited"
-            says w "anna" ["purchase", "open", "jars", "--from", "mill", "--by", "jars"] "open for pledges"
+            says w "anna" ["purchase", "open", "jars", "--from", "mill", "--by", "jars"] "open for orders"
             says w "bruno" ["purchase", "order", "jars", "miele=1.5kg", "noci=15000", "olio=10"] "264.99 €"
 
         it "orders from an offer read from a file, stops the orders and pays" $ withServer $ \w -> do
@@ -205,45 +205,46 @@ main = hspec $ do
 
             says w "anna" ["money", "deposit", "bruno", "10"] "deposited"
             says w "anna" ["money", "deposit", "carla", "10"] "deposited"
-            says w "anna" ["purchase", "open", "flour", "--from", "mill", "--by", "spring"] "open for pledges"
+            says w "anna" ["purchase", "open", "flour", "--from", "mill", "--by", "spring"] "open for orders"
             says w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "farina 1.5kg, eggs 6, 3.85 €."
             refuses w "bruno" ["purchase", "order", "flour", "eggs=1kg"] "eggs is counted in pieces"
             refuses w "bruno" ["purchase", "order", "flour", "milk=1l"] "Next: reactivegas offer show spring"
-            says w "carla" ["purchase", "order", "flour", "farina=500g"] "reactivegas purchase pledge flour 0.62"
+            says w "bruno" ["money", "history"] "6.15 €"
+            refuses w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "sameOrder"
+            says w "carla" ["purchase", "order", "flour", "farina=500g"] "This money is pledged now, and anna accepts it with your order."
             says w "anna" ["purchase", "orders", "flour"] "Nothing to ask the producer for yet."
-            says w "anna" ["purchase", "orders", "flour"] "bruno  3.85 €  (accepted pledge 0.00 €)"
+            says w "anna" ["purchase", "orders", "flour"] "bruno  3.85 €  (waits to be accepted)"
+            -- the money and the order are not signed apart
+            refuses w "carla" ["purchase", "pledge", "flour", "1"] "orderInstead"
+            refuses w "carla" ["purchase", "change", "flour", "0"] "orderInstead"
+            -- nobody orders more than their account holds
+            refuses w "carla" ["purchase", "order", "flour", "farina=100kg"] "balanceTooLow"
+            says w "anna" ["purchase", "orders", "flour"] "carla  0.62 €"
             refuses w "bruno" ["purchase", "stop-orders", "flour"] "signerNotReferente"
             says w "anna" ["purchase", "stop-orders", "flour"] "No more changes"
             refuses w "bruno" ["purchase", "order", "flour", "eggs=1"] "ordersStopped"
             says w "anna" ["purchase", "take-orders", "flour"] "are taken again"
-            says w "carla" ["purchase", "order", "flour", "--none"] "is taken away"
-            says w "anna" ["purchase", "stop-orders", "flour"] "No more changes"
-            says w "bruno" ["purchase", "pledge", "flour", "3.85"] "pledged"
+            says w "carla" ["purchase", "order", "flour", "--none"] "What it came to is on your account again."
+            says w "carla" ["money", "history"] "10.00 €"
+            says w "carla" ["purchase", "order", "flour", "farina=500g"] "0.62 €"
             says w "anna" ["purchase", "accept", "flour", "bruno"] "accepted"
-            -- only what an accepted pledge covers is asked of the producer
-            says w "anna" ["purchase", "take-orders", "flour"] "are taken again"
-            says w "carla" ["purchase", "order", "flour", "farina=500g"] "reactivegas purchase pledge flour 0.62"
+            -- only what was accepted is asked of the producer
             says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 1.5kg, eggs 6"
             says w "anna" ["purchase", "orders", "flour"] "Total: 3.85 €"
             says w "anna" ["purchase", "orders", "flour"] "Left out, because no accepted pledge covers it: carla"
-            -- a pledge that is not what the order comes to is told, and nothing
-            -- is paid before its buyer says what it should be
-            says w "carla" ["purchase", "pledge", "flour", "0.50"] "pledged"
             says w "anna" ["purchase", "accept", "flour", "carla"] "accepted"
-            says w "anna" ["group", "show"] "carla: the order comes to 0.62 €, and 0.50 € are pledged."
-            says w "carla" ["purchase", "orders", "flour"] "Your order comes to 0.62 €, and 0.50 € are pledged."
+            -- an order changed after it was accepted is accepted again
+            says w "carla" ["purchase", "order", "flour", "farina=1kg"] "accepts it with your order"
+            says w "anna" ["purchase", "orders", "flour"] "carla  1.25 €  (waits to be accepted)"
+            says w "anna" ["purchase", "accept", "flour", "carla"] "accepted"
+            -- whoever opened it can give the money back: the order goes with it
+            says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00 €"
+            says w "bruno" ["money", "history"] "10.00 €"
             says w "anna" ["purchase", "ask", "flour"] "can vote now"
             says w "anna" ["purchase", "vote", "flour", "yes"] "said yes"
-            refuses w "anna" ["purchase", "pay", "flour"] "Put it right with: reactivegas purchase change flour 0.62 --member carla, once the account holds it"
-            says w "bruno" ["purchase", "order", "flour", "--none"] "is taken away"
-            refuses w "anna" ["purchase", "pay", "flour"] "bruno orders nothing, and has 3.85 € pledged."
-            says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00 €"
-            -- less than the order cannot be left so
-            says w "anna" ["purchase", "change", "flour", "0.50", "--member", "carla"] "is now 0.50 €"
-            refuses w "anna" ["purchase", "pay", "flour"] "Nothing is paid."
-            says w "anna" ["purchase", "change", "flour", "0.62", "--member", "carla"] "is now 0.62 €"
-            says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 500g"
+            says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 1kg"
             says w "anna" ["purchase", "pay", "flour"] "paid"
+            says w "carla" ["money", "history"] "8.75 €"
 
         it "reads an offer as it was answered, and says when its days are over" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]

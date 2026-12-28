@@ -25,16 +25,16 @@ Modules outside every half's namespace are counted and listed here: `KelTraceDri
 
 | | Reactivegas modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 2066 | 2523 |
-| EXCLUDED (generated) | 1593 | 1942 |
-| HELPER | 5 | 7 |
-| REQUIRED (authored − HELPER) | 468 | 574 |
-| KILLED | 327 | 398 |
-| OPEN | 141 | 176 |
+| DISCOVERED theorem constants | 2247 | 2704 |
+| EXCLUDED (generated) | 1715 | 2064 |
+| HELPER | 8 | 10 |
+| REQUIRED (authored − HELPER) | 524 | 630 |
+| KILLED | 358 | 429 |
+| OPEN | 166 | 201 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 327 / 468 here, 398 / 574 over the whole ledger.
+KILLED / REQUIRED: 358 / 524 here, 429 / 630 over the whole ledger.
 
 ## Theorems
 
@@ -42,7 +42,7 @@ KILLED / REQUIRED: 327 / 468 here, 398 / 574 over the whole ledger.
 
 | theorem | class | evidence |
 |---|---|---|
-| `Reactivegas.Buying.fold_money` | KILLED | killed by `buying-orders-move-money` |
+| `Reactivegas.Buying.fold_money` | KILLED | killed by `buying-order-moves-no-money`, `buying-orders-move-money` |
 | `Reactivegas.Buying.hook_money` | KILLED | killed by `buying-hook-forgets-money` |
 | `Reactivegas.Buying.known_only_while_open` | KILLED | killed by `buying-install-forgets-the-ended`, `supply-settle-keeps-ended` |
 | `Reactivegas.Buying.no_purchase_without_producer` | KILLED | killed by `buying-opens-without-producer` |
@@ -452,6 +452,71 @@ KILLED / REQUIRED: 327 / 468 here, 398 / 574 over the whole ledger.
 | `uniquePledges_pt@Reactivegas.Mirrors` | KILLED | killed by `pledge-no-decidable-eq` |
 | `view_mem_of_isMember` | KILLED | killed by `isMember-negated` |
 
+### `Reactivegas.OrderLaws`
+
+| theorem | class | evidence |
+|---|---|---|
+| `Reactivegas.Buying.apart@Reactivegas.OrderLaws` | OPEN | attempted `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`. masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`), `pullCollection_id_lemma@Reactivegas.State` (killed by `pullCollection-ignores-id`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` | KILLED | killed by `buying-buy-finds-another`, `buying-isBound-without-an-offer` |
+| `Reactivegas.Buying.buy_of@Reactivegas.OrderLaws` | KILLED | killed by `buying-buy-finds-another` |
+| `Reactivegas.Buying.carried_less@Reactivegas.OrderLaws` | OPEN | attempted `buying-rows-forget-the-waiting`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `sumPledges-drops-head`. masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`), `pullCollection_sublist_lemma@Reactivegas.State` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` | KILLED | killed by `appFold-skips-prune`, `appFoldCore-deny-bypasses-closure`, `buying-refused-keeps-order`, `buying-rows-forget-the-waiting`, `correctPledge-pending-zero-keeps-row`, `correctPledge-without-row-succeeds`, `demand-always`, `denyByClosure-keeps-collection`, `guard-ofoption-refusal`, `guard-spend-no-authorization`, `guard-vote-apply-refusal`, `guard-vote-responsabile`, `ofOption-ok-refuses`, `pruneAuth-drops-collections`, `spendThen-effect-failure-passes`, `vote-isResponsabile-true` |
+| `Reactivegas.Buying.carried_one@Reactivegas.OrderLaws` | OPEN | attempted `buying-rows-forget-the-waiting`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `sumPledges-drops-head`. masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`), `pullCollection_id_lemma@Reactivegas.State` (killed by `pullCollection-ignores-id`), `pullCollection_mem_lemma@Reactivegas.Invariants` (killed by `pullCollection-returns-modified`), `pullCollection_sublist_lemma@Reactivegas.State` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.carried_same@Reactivegas.OrderLaws` | OPEN | attempted `buying-rows-forget-the-waiting`, `sumPledges-drops-head`. unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** Reflexivity: a list of purchases is carried over into itself. Each purchase is compared with the same purchase, so an edit of `rowsOf` or `sumPledges` moves both sides together. What an event does change is stated by `carried_money`, whose mutants are killed. |
+| `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` | KILLED | killed by `buying-order-keeps-accepted`, `escrowOf-accepted-only`, `sumPledges-drops-head` |
+| `Reactivegas.Buying.filter_gone@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about `List.filter`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Pledge`) and no production definition with a computational body |
+| `Reactivegas.Buying.filter_other@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about `List.filter`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Pledge`) and no production definition with a computational body |
+| `Reactivegas.Buying.history_reached` | KILLED | killed by `interpret-accepted-not-counted` |
+| `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` | KILLED | killed by `cleanup-departure-no-windup`, `pruneAuth-drops-collections`, `windUpAdmin-keeps-collections` |
+| `Reactivegas.Buying.isOpen_spec@Reactivegas.OrderLaws` | KILLED | killed by `buying-isOpen-finds-another` |
+| `Reactivegas.Buying.kept_rows@Reactivegas.OrderLaws` | KILLED | killed by `buying-rows-forget-the-waiting` |
+| `Reactivegas.Buying.keys_withOrder@Reactivegas.OrderLaws` | KILLED | killed by `buying-order-drops-others` |
+| `Reactivegas.Buying.lookup_of_mem@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`) and no production definition with a computational body |
+| `Reactivegas.Buying.lookup_without_other@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`) and no production definition with a computational body |
+| `Reactivegas.Buying.lookup_without_self@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about `List.lookup`; its computed statement closure holds only type declarations (`KelGroups.Key`) and no production definition with a computational body |
+| `Reactivegas.Buying.matched_empty` | OPEN | attempted `buying-rows-forget-the-waiting`, `emptyVoteState-has-question`, `sumPledges-drops-head`, `supply-cost-rounds-down`, `supply-last-offer-found`, `supply-starts-with-a-request`, `supply-starts-with-two-ballots`. unconstrained: under none of its 7 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The start of the induction: with no purchase and no order every clause speaks of the rows of an empty list, so it holds whatever the definitions it reads compute. What `Matched` demands is stated where a signed event is taken, by `order_is_its_pledge`, whose order and pledge mutants are killed in the theorems its proof uses. |
+| `Reactivegas.Buying.matched_fold` | KILLED | killed by `buying-install-forgets-the-ended`, `buying-opens-unasked`, `buying-opens-without-producer`, `buying-orders-move-money`, `buying-pledge-by-hand` |
+| `Reactivegas.Buying.matched_hook` | KILLED | killed by `buying-hook-forgets-money`, `supply-gone-takes-offers`, `supply-sweep-drops-offers`, `supply-sweep-drops-purchases` |
+| `Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws` | KILLED | killed by `appFold-skips-prune`, `guard-ofoption-refusal`, `guard-openPurchase-fresh-id`, `ofOption-ok-refuses`, `pruneAuth-drops-collections`, `supply-opened-drops-offers`, `supply-opened-forgets-offer` |
+| `Reactivegas.Buying.matched_order@Reactivegas.OrderLaws` | KILLED | killed by `supply-every-buy-changed` |
+| `Reactivegas.Buying.matched_settled@Reactivegas.OrderLaws` | KILLED | killed by `supply-every-buy-changed`, `supply-settle-drops-offers`, `supply-settle-keeps-ended` |
+| `Reactivegas.Buying.moneySound_order` | OPEN | attempted `bal-absent-negative`, `bal-reads-plus-one`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `comuneBal-offset`, `comuneId-renamed`, `demand-always`, `escrowOf-accepted-only`, `escrowSum-drops-head`, `isMember-negated`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `sumBal-drops-first`, `sumPledges-drops-head`, `supply-cost-rounds-down`, `supply-every-buy-changed`, `supply-last-offer-found`, `view-lookupMember-misses`. masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `bal_bump` (killed by `bal-absent-negative`) and 9 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.none_of_absent@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about `List.filter`; its computed statement closure holds only type declarations (`KelGroups.Key`, `Pledge`) and no production definition with a computational body |
+| `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` | KILLED | killed by `buying-order-keeps-accepted`, `buying-order-short-account` |
+| `Reactivegas.Buying.order_conserves` | OPEN | attempted `bal-absent-negative`, `bal-reads-plus-one`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `comuneBal-offset`, `comuneId-renamed`, `demand-always`, `escrowOf-accepted-only`, `escrowSum-drops-head`, `isMember-negated`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `sumBal-drops-first`, `sumPledges-drops-head`, `supply-cost-rounds-down`, `supply-every-buy-changed`, `supply-last-offer-found`, `view-lookupMember-misses`. masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `bump_sum` (killed by `bump-adds-a-second-row`), `escrowSum_cons` (killed by `escrowSum-drops-head`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.order_is_its_pledge` | OPEN | attempted `absorbConto-keeps`, `admins-non-admins`, `appFold-skips-prune`, `appFoldCore-backdonate-other-share`, `appFoldCore-backdonate-spends-negative`, `appFoldCore-deny-bypasses-closure`, `appFoldCore-grant-spends-negative`, `appFoldCore-open-bound-unbound`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `bal-absent-negative`, `bal-reads-plus-one`, `baseHook-departure-drops-silently`, `baseHook-no-departure-closure`, `baseHook-no-minting`, `baseHook-no-prune`, `baseHook-no-sweep`, `bindable-any-collection`, `bindable-nonpositive-share`, `bindable-reuses-closed-id`, `bindable-reuses-open-id`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-hook-forgets-money`, `buying-install-forgets-the-ended`, `buying-isBound-without-an-offer`, `buying-isOpen-finds-another`, `buying-opens-unasked`, `buying-opens-without-producer`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `buying-orders-move-money`, `buying-pledge-by-hand`, `buying-refused-keeps-order`, `cleanup-departure-no-windup`, `closeProposer-cause-tally`, `closeProposer-closes-positive`, `closeProposer-forgets-closed`, `closeProposer-keeps-open`, `closeProposer-records-all`, `closureCause-always-tally`, `comuneBal-offset`, `comuneId-renamed`, `correctPledge-pending-zero-keeps-row`, `correctPledge-without-row-succeeds`, `counted-only-present`, `demand-always`, `denyByClosure-keeps-authorization`, `denyByClosure-keeps-collection`, `denyByClosure-positive-verdict`, `denyByClosure-skips-refund`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `given-back-amount-lost`, `guard-acceptPledge-referente`, `guard-acceptPledge-stalled`, `guard-backdonate-affordable`, `guard-cast-designee`, `guard-closePurchase-permitted`, `guard-closePurchase-stalled`, `guard-correctPledge-pending-nonnegative`, `guard-correctPledge-pending-owner`, `guard-correctPledge-pending-solvent`, `guard-correctPledge-referente`, `guard-correctPledge-solvent`, `guard-deny-responsabile`, `guard-denyPermission-auth`, `guard-deposit-nonnegative`, `guard-donate-positive`, `guard-failPurchase-no-pending`, `guard-grantPermission-auth`, `guard-ofoption-refusal`, `guard-open-bound-bindable`, `guard-openPurchase-fresh-id`, `guard-pledge-funded`, `guard-pledge-owner`, `guard-pledge-stalled`, `guard-refusePledge-referente`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-spend-no-authorization`, `guard-transferCassa-positive`, `guard-vote-apply-refusal`, `guard-vote-question-exists`, `guard-vote-responsabile`, `guard-withdraw-funded`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `memberKeys-empty`, `ofOption-ok-refuses`, `payee-keeps-strangers`, `placeBallot-keeps-dissent`, `pruneAuth-drops-collections`, `pruneAuth-keeps-authorizations`, `pruneAuth-keeps-bindings`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `pullLive-drops-skipped`, `pullLive-ignores-target`, `pullLive-ignores-verdict`, `refundAll-refunds-nothing`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `setting-change-clears-accounts`, `silent-group-decides`, `spendThen-effect-failure-passes`, `spendThen-keeps-authorization`, `splitUser-keeps-pledge`, `splitUser-matches-other-users`, `step-grant-writes-authorization`, `stripCollections-drops-pending`, `stripCollections-keeps-modified`, `stripCollections-keeps-referente`, `sumPledges-drops-head`, `supersede-keeps-earlier-answer`, `supply-any-member-calls-the-group`, `supply-anybody-signs`, `supply-anybody-withdraws`, `supply-called-drops-others`, `supply-called-silences`, `supply-cast-drops-others`, `supply-cast-keeps-no`, `supply-cast-keeps-yes`, `supply-cast-loses-no`, `supply-cost-rounds-down`, `supply-decided-by-nobody`, `supply-every-buy-changed`, `supply-every-producer-changed`, `supply-every-request-changed`, `supply-gone-is-nameless`, `supply-gone-still-ask`, `supply-gone-still-vote`, `supply-gone-takes-offers`, `supply-half-is-enough`, `supply-half-no-goes-on`, `supply-held-request-joined`, `supply-held-request-left`, `supply-held-request-taken-back`, `supply-judge-drops-no`, `supply-judge-renames`, `supply-last-offer-found`, `supply-last-producer-found`, `supply-last-request-found`, `supply-offer-of-nobody`, `supply-offers-replaced`, `supply-only-admins-ask`, `supply-only-admins-join`, `supply-only-admins-offer`, `supply-only-admins-propose`, `supply-only-admins-speak`, `supply-only-admins-vote`, `supply-opened-drops-offers`, `supply-opened-forgets-names`, `supply-opened-forgets-offer`, `supply-opened-leaves-request-free`, `supply-opens-from-anybody`, `supply-opens-held-request`, `supply-producer-made-twice`, `supply-proposer-says-both`, `supply-proposer-says-nothing`, `supply-request-changed-turns`, `supply-request-name-forgotten`, `supply-request-name-reused`, `supply-settle-drops-offers`, `supply-settle-frees-held`, `supply-settle-keeps-ended`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees`, `supply-silent-voter-dropped`, `supply-starts-with-a-request`, `supply-starts-with-two-ballots`, `supply-statements-replaced`, `supply-sweep-doubles-ballots`, `supply-sweep-drops-offers`, `supply-sweep-drops-purchases`, `supply-take-back-keeps`, `supply-take-off-drops-purchases`, `supply-taken-back-frees-name`, `supply-yes-moves-nothing`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `syncAuth-keeps-closed-bindings`, `syncAuth-mints-assent`, `syncAuth-mints-nothing`, `syncAuth-reminting`, `targetPresent-permission-always`, `targetPresent-share-never`, `unvoted-answer-replaces`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`, `voteApply-skips-minting`, `windUpAdmin-keeps-cassa`, `windUpAdmin-keeps-collections`, `withdrawal-counts-as-a-vote`. masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 21 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.order_is_ones_own` | KILLED | killed by `buying-order-drops-others` |
+| `Reactivegas.Buying.order_keeps_one_row` | OPEN | attempted `bal-absent-negative`, `bal-reads-plus-one`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `buying-rows-forget-the-waiting`, `comuneBal-offset`, `comuneId-renamed`, `demand-always`, `isMember-negated`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `sumPledges-drops-head`, `supply-cost-rounds-down`, `supply-every-buy-changed`, `supply-last-offer-found`, `view-lookupMember-misses`. masked: its proof uses `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`), `pullCollection_mem_lemma@Reactivegas.Invariants` (killed by `pullCollection-returns-modified`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.order_keeps_solvent` | OPEN | attempted `bal-absent-negative`, `bal-reads-plus-one`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `comuneBal-offset`, `comuneId-renamed`, `demand-always`, `isMember-negated`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `sumPledges-drops-head`, `supply-cost-rounds-down`, `supply-every-buy-changed`, `supply-last-offer-found`, `view-lookupMember-misses`. masked: its proof uses `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` (killed by `buying-order-moves-no-money`), `bal_bump` (killed by `bal-absent-negative`), `bal_bump_ne_lemma@Reactivegas.Invariants` (killed by `bump-adds-a-second-row`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.order_of_fold@Reactivegas.OrderLaws` | OPEN | attempted `admins-non-admins`, `appFold-skips-prune`, `appFoldCore-backdonate-other-share`, `appFoldCore-backdonate-spends-negative`, `appFoldCore-deny-bypasses-closure`, `appFoldCore-grant-spends-negative`, `appFoldCore-open-bound-unbound`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `bal-absent-negative`, `bal-reads-plus-one`, `bindable-any-collection`, `bindable-nonpositive-share`, `bindable-reuses-closed-id`, `bindable-reuses-open-id`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-install-forgets-the-ended`, `buying-isBound-without-an-offer`, `buying-isOpen-finds-another`, `buying-opens-unasked`, `buying-opens-without-producer`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `buying-orders-move-money`, `buying-pledge-by-hand`, `buying-refused-keeps-order`, `closureCause-always-tally`, `comuneBal-offset`, `comuneId-renamed`, `correctPledge-pending-zero-keeps-row`, `correctPledge-without-row-succeeds`, `counted-only-present`, `demand-always`, `denyByClosure-keeps-authorization`, `denyByClosure-keeps-collection`, `denyByClosure-positive-verdict`, `denyByClosure-skips-refund`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `franchise-empty`, `given-back-amount-lost`, `guard-acceptPledge-referente`, `guard-acceptPledge-stalled`, `guard-backdonate-affordable`, `guard-cast-designee`, `guard-closePurchase-permitted`, `guard-closePurchase-stalled`, `guard-correctPledge-pending-nonnegative`, `guard-correctPledge-pending-owner`, `guard-correctPledge-pending-solvent`, `guard-correctPledge-referente`, `guard-correctPledge-solvent`, `guard-deny-responsabile`, `guard-denyPermission-auth`, `guard-deposit-nonnegative`, `guard-donate-positive`, `guard-failPurchase-no-pending`, `guard-grantPermission-auth`, `guard-ofoption-refusal`, `guard-open-bound-bindable`, `guard-openPurchase-fresh-id`, `guard-pledge-funded`, `guard-pledge-owner`, `guard-pledge-stalled`, `guard-refusePledge-referente`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-spend-no-authorization`, `guard-transferCassa-positive`, `guard-vote-apply-refusal`, `guard-vote-question-exists`, `guard-vote-responsabile`, `guard-withdraw-funded`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `memberKeys-empty`, `ofOption-ok-refuses`, `payee-keeps-strangers`, `placeBallot-keeps-dissent`, `pruneAuth-drops-collections`, `pruneAuth-keeps-authorizations`, `pruneAuth-keeps-bindings`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `pullLive-drops-skipped`, `pullLive-ignores-target`, `pullLive-ignores-verdict`, `refundAll-refunds-nothing`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `silent-group-decides`, `spendThen-effect-failure-passes`, `spendThen-keeps-authorization`, `splitUser-keeps-pledge`, `splitUser-matches-other-users`, `step-grant-writes-authorization`, `sumPledges-drops-head`, `supersede-keeps-earlier-answer`, `supply-any-member-calls-the-group`, `supply-anybody-signs`, `supply-anybody-withdraws`, `supply-called-drops-others`, `supply-called-silences`, `supply-cast-drops-others`, `supply-cast-keeps-no`, `supply-cast-keeps-yes`, `supply-cast-loses-no`, `supply-cost-rounds-down`, `supply-decided-by-nobody`, `supply-every-buy-changed`, `supply-every-producer-changed`, `supply-every-request-changed`, `supply-half-is-enough`, `supply-half-no-goes-on`, `supply-held-request-joined`, `supply-held-request-left`, `supply-held-request-taken-back`, `supply-judge-drops-no`, `supply-judge-renames`, `supply-last-offer-found`, `supply-last-producer-found`, `supply-last-request-found`, `supply-offer-of-nobody`, `supply-offers-replaced`, `supply-only-admins-ask`, `supply-only-admins-join`, `supply-only-admins-offer`, `supply-only-admins-propose`, `supply-only-admins-speak`, `supply-only-admins-vote`, `supply-opened-drops-offers`, `supply-opened-forgets-names`, `supply-opened-forgets-offer`, `supply-opened-leaves-request-free`, `supply-opens-from-anybody`, `supply-opens-held-request`, `supply-producer-made-twice`, `supply-proposer-says-both`, `supply-proposer-says-nothing`, `supply-request-changed-turns`, `supply-request-name-forgotten`, `supply-request-name-reused`, `supply-settle-drops-offers`, `supply-settle-frees-held`, `supply-settle-keeps-ended`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees`, `supply-silent-voter-dropped`, `supply-statements-replaced`, `supply-take-back-keeps`, `supply-take-off-drops-purchases`, `supply-taken-back-frees-name`, `supply-yes-moves-nothing`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `syncAuth-keeps-closed-bindings`, `syncAuth-mints-assent`, `syncAuth-mints-nothing`, `syncAuth-reminting`, `targetPresent-permission-always`, `targetPresent-share-never`, `unvoted-answer-replaces`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`, `voteApply-skips-minting`, `withdrawal-counts-as-a-vote`. unconstrained: under none of its 184 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** Reads the order case of `fold`: when it succeeds, its result is the result of `order`. `order` stands on both sides as an opaque term, so an edit of its body moves both together. What `order` does is stated by `order_spec`, whose mutant is killed. |
+| `Reactivegas.Buying.order_spec@Reactivegas.OrderLaws` | KILLED | killed by `buying-order-moves-no-money`, `demand-always` |
+| `Reactivegas.Buying.ordered_withOrder` | KILLED | killed by `buying-order-drops-others` |
+| `Reactivegas.Buying.paying_spends_the_orders` | KILLED | killed by `demand-always`, `guard-ofoption-refusal`, `ofOption-ok-refuses` |
+| `Reactivegas.Buying.pledged_of_perm@Reactivegas.OrderLaws` | OPEN | attempted `sumPledges-drops-head`. masked: its proof uses `Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws` (killed by `sumPledges-drops-head`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.pledged_repledged` | KILLED | killed by `buying-order-keeps-accepted`, `sumPledges-drops-head` |
+| `Reactivegas.Buying.pledges_by_user@Reactivegas.OrderLaws` | KILLED | killed by `sumPledges-drops-head` |
+| `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` | KILLED | killed by `pullCollection-keeps-collection`, `pullCollection-returns-modified` |
+| `Reactivegas.Buying.reached_matched` | OPEN | attempted `absorbConto-keeps`, `admins-non-admins`, `appFold-skips-prune`, `appFoldCore-backdonate-other-share`, `appFoldCore-backdonate-spends-negative`, `appFoldCore-deny-bypasses-closure`, `appFoldCore-grant-spends-negative`, `appFoldCore-open-bound-unbound`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `bal-absent-negative`, `bal-reads-plus-one`, `baseHook-departure-drops-silently`, `baseHook-no-departure-closure`, `baseHook-no-minting`, `baseHook-no-prune`, `baseHook-no-sweep`, `bindable-any-collection`, `bindable-nonpositive-share`, `bindable-reuses-closed-id`, `bindable-reuses-open-id`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-hook-forgets-money`, `buying-install-forgets-the-ended`, `buying-isBound-without-an-offer`, `buying-isOpen-finds-another`, `buying-opens-unasked`, `buying-opens-without-producer`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `buying-orders-move-money`, `buying-pledge-by-hand`, `buying-refused-keeps-order`, `buying-rows-forget-the-waiting`, `cleanup-departure-no-windup`, `closeProposer-cause-tally`, `closeProposer-closes-positive`, `closeProposer-forgets-closed`, `closeProposer-keeps-open`, `closeProposer-records-all`, `closureCause-always-tally`, `comuneBal-offset`, `comuneId-renamed`, `correctPledge-pending-zero-keeps-row`, `correctPledge-without-row-succeeds`, `counted-only-present`, `demand-always`, `denyByClosure-keeps-authorization`, `denyByClosure-keeps-collection`, `denyByClosure-positive-verdict`, `denyByClosure-skips-refund`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `given-back-amount-lost`, `guard-acceptPledge-referente`, `guard-acceptPledge-stalled`, `guard-backdonate-affordable`, `guard-cast-designee`, `guard-closePurchase-permitted`, `guard-closePurchase-stalled`, `guard-correctPledge-pending-nonnegative`, `guard-correctPledge-pending-owner`, `guard-correctPledge-pending-solvent`, `guard-correctPledge-referente`, `guard-correctPledge-solvent`, `guard-deny-responsabile`, `guard-denyPermission-auth`, `guard-deposit-nonnegative`, `guard-donate-positive`, `guard-failPurchase-no-pending`, `guard-grantPermission-auth`, `guard-ofoption-refusal`, `guard-open-bound-bindable`, `guard-openPurchase-fresh-id`, `guard-pledge-funded`, `guard-pledge-owner`, `guard-pledge-stalled`, `guard-refusePledge-referente`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-spend-no-authorization`, `guard-transferCassa-positive`, `guard-vote-apply-refusal`, `guard-vote-question-exists`, `guard-vote-responsabile`, `guard-withdraw-funded`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `memberKeys-empty`, `ofOption-ok-refuses`, `payee-keeps-strangers`, `placeBallot-keeps-dissent`, `pruneAuth-drops-collections`, `pruneAuth-keeps-authorizations`, `pruneAuth-keeps-bindings`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `pullLive-drops-skipped`, `pullLive-ignores-target`, `pullLive-ignores-verdict`, `refundAll-refunds-nothing`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `setting-change-clears-accounts`, `silent-group-decides`, `spendThen-effect-failure-passes`, `spendThen-keeps-authorization`, `splitUser-keeps-pledge`, `splitUser-matches-other-users`, `step-grant-writes-authorization`, `stripCollections-drops-pending`, `stripCollections-keeps-modified`, `stripCollections-keeps-referente`, `sumPledges-drops-head`, `supersede-keeps-earlier-answer`, `supply-any-member-calls-the-group`, `supply-anybody-signs`, `supply-anybody-withdraws`, `supply-called-drops-others`, `supply-called-silences`, `supply-cast-drops-others`, `supply-cast-keeps-no`, `supply-cast-keeps-yes`, `supply-cast-loses-no`, `supply-cost-rounds-down`, `supply-decided-by-nobody`, `supply-every-buy-changed`, `supply-every-producer-changed`, `supply-every-request-changed`, `supply-gone-is-nameless`, `supply-gone-still-ask`, `supply-gone-still-vote`, `supply-gone-takes-offers`, `supply-half-is-enough`, `supply-half-no-goes-on`, `supply-held-request-joined`, `supply-held-request-left`, `supply-held-request-taken-back`, `supply-judge-drops-no`, `supply-judge-renames`, `supply-last-offer-found`, `supply-last-producer-found`, `supply-last-request-found`, `supply-offer-of-nobody`, `supply-offers-replaced`, `supply-only-admins-ask`, `supply-only-admins-join`, `supply-only-admins-offer`, `supply-only-admins-propose`, `supply-only-admins-speak`, `supply-only-admins-vote`, `supply-opened-drops-offers`, `supply-opened-forgets-names`, `supply-opened-forgets-offer`, `supply-opened-leaves-request-free`, `supply-opens-from-anybody`, `supply-opens-held-request`, `supply-producer-made-twice`, `supply-proposer-says-both`, `supply-proposer-says-nothing`, `supply-request-changed-turns`, `supply-request-name-forgotten`, `supply-request-name-reused`, `supply-settle-drops-offers`, `supply-settle-frees-held`, `supply-settle-keeps-ended`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees`, `supply-silent-voter-dropped`, `supply-starts-with-a-request`, `supply-starts-with-two-ballots`, `supply-statements-replaced`, `supply-sweep-doubles-ballots`, `supply-sweep-drops-offers`, `supply-sweep-drops-purchases`, `supply-take-back-keeps`, `supply-take-off-drops-purchases`, `supply-taken-back-frees-name`, `supply-yes-moves-nothing`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `syncAuth-keeps-closed-bindings`, `syncAuth-mints-assent`, `syncAuth-mints-nothing`, `syncAuth-reminting`, `targetPresent-permission-always`, `targetPresent-share-never`, `unvoted-answer-replaces`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`, `voteApply-skips-minting`, `windUpAdmin-keeps-cassa`, `windUpAdmin-keeps-collections`, `withdrawal-counts-as-a-vote`. masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 23 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.reached_moneySound` | KILLED | killed by `buying-hook-forgets-money` |
+| `Reactivegas.Buying.reached_one_row` | OPEN | attempted `absorbConto-keeps`, `admins-non-admins`, `appFold-skips-prune`, `appFoldCore-backdonate-other-share`, `appFoldCore-backdonate-spends-negative`, `appFoldCore-deny-bypasses-closure`, `appFoldCore-grant-spends-negative`, `appFoldCore-open-bound-unbound`, `assocErase-erases-others`, `assocErase-keeps`, `assocInsert-appends`, `assocLookup-misses`, `bal-absent-negative`, `bal-reads-plus-one`, `baseHook-departure-drops-silently`, `baseHook-no-departure-closure`, `baseHook-no-minting`, `baseHook-no-prune`, `baseHook-no-sweep`, `bindable-any-collection`, `bindable-nonpositive-share`, `bindable-reuses-closed-id`, `bindable-reuses-open-id`, `bump-adds-a-second-row`, `bump-subtracts`, `buying-buy-finds-another`, `buying-hook-forgets-money`, `buying-install-forgets-the-ended`, `buying-isBound-without-an-offer`, `buying-isOpen-finds-another`, `buying-opens-unasked`, `buying-opens-without-producer`, `buying-order-drops-others`, `buying-order-keeps-accepted`, `buying-order-moves-no-money`, `buying-order-short-account`, `buying-orders-move-money`, `buying-pledge-by-hand`, `buying-refused-keeps-order`, `cleanup-departure-no-windup`, `closeProposer-cause-tally`, `closeProposer-closes-positive`, `closeProposer-forgets-closed`, `closeProposer-keeps-open`, `closeProposer-records-all`, `closureCause-always-tally`, `comuneBal-offset`, `comuneId-renamed`, `correctPledge-pending-zero-keeps-row`, `correctPledge-without-row-succeeds`, `counted-only-present`, `demand-always`, `denyByClosure-keeps-authorization`, `denyByClosure-keeps-collection`, `denyByClosure-positive-verdict`, `denyByClosure-skips-refund`, `effectedState-cast-drops-others`, `effectedState-open-drops-others`, `effectedState-reopens`, `emptyVoteState-has-question`, `franchise-empty`, `given-back-amount-lost`, `guard-acceptPledge-referente`, `guard-acceptPledge-stalled`, `guard-backdonate-affordable`, `guard-cast-designee`, `guard-closePurchase-permitted`, `guard-closePurchase-stalled`, `guard-correctPledge-pending-nonnegative`, `guard-correctPledge-pending-owner`, `guard-correctPledge-pending-solvent`, `guard-correctPledge-referente`, `guard-correctPledge-solvent`, `guard-deny-responsabile`, `guard-denyPermission-auth`, `guard-deposit-nonnegative`, `guard-donate-positive`, `guard-failPurchase-no-pending`, `guard-grantPermission-auth`, `guard-ofoption-refusal`, `guard-open-bound-bindable`, `guard-openPurchase-fresh-id`, `guard-pledge-funded`, `guard-pledge-owner`, `guard-pledge-stalled`, `guard-refusePledge-referente`, `guard-renounce-proposer`, `guard-renounce-question-exists`, `guard-spend-no-authorization`, `guard-transferCassa-positive`, `guard-vote-apply-refusal`, `guard-vote-question-exists`, `guard-vote-responsabile`, `guard-withdraw-funded`, `hasAdmin-all`, `isAdmin-absent-true`, `isMember-negated`, `lookupQuestion-misses`, `memberKeys-empty`, `ofOption-ok-refuses`, `payee-keeps-strangers`, `placeBallot-keeps-dissent`, `pruneAuth-drops-collections`, `pruneAuth-keeps-authorizations`, `pruneAuth-keeps-bindings`, `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`, `pullLive-drops-skipped`, `pullLive-ignores-target`, `pullLive-ignores-verdict`, `refundAll-refunds-nothing`, `renounce-cause-tally`, `renounce-closes-positive`, `renounce-discards-record`, `renounce-forgets-closed`, `renounce-keeps-open`, `setInsert-duplicates`, `setting-change-clears-accounts`, `silent-group-decides`, `spendThen-effect-failure-passes`, `spendThen-keeps-authorization`, `splitUser-keeps-pledge`, `splitUser-matches-other-users`, `step-grant-writes-authorization`, `stripCollections-drops-pending`, `stripCollections-keeps-modified`, `stripCollections-keeps-referente`, `sumPledges-drops-head`, `supersede-keeps-earlier-answer`, `supply-any-member-calls-the-group`, `supply-anybody-signs`, `supply-anybody-withdraws`, `supply-called-drops-others`, `supply-called-silences`, `supply-cast-drops-others`, `supply-cast-keeps-no`, `supply-cast-keeps-yes`, `supply-cast-loses-no`, `supply-cost-rounds-down`, `supply-decided-by-nobody`, `supply-every-buy-changed`, `supply-every-producer-changed`, `supply-every-request-changed`, `supply-gone-is-nameless`, `supply-gone-still-ask`, `supply-gone-still-vote`, `supply-gone-takes-offers`, `supply-half-is-enough`, `supply-half-no-goes-on`, `supply-held-request-joined`, `supply-held-request-left`, `supply-held-request-taken-back`, `supply-judge-drops-no`, `supply-judge-renames`, `supply-last-offer-found`, `supply-last-producer-found`, `supply-last-request-found`, `supply-offer-of-nobody`, `supply-offers-replaced`, `supply-only-admins-ask`, `supply-only-admins-join`, `supply-only-admins-offer`, `supply-only-admins-propose`, `supply-only-admins-speak`, `supply-only-admins-vote`, `supply-opened-drops-offers`, `supply-opened-forgets-names`, `supply-opened-forgets-offer`, `supply-opened-leaves-request-free`, `supply-opens-from-anybody`, `supply-opens-held-request`, `supply-producer-made-twice`, `supply-proposer-says-both`, `supply-proposer-says-nothing`, `supply-request-changed-turns`, `supply-request-name-forgotten`, `supply-request-name-reused`, `supply-settle-drops-offers`, `supply-settle-frees-held`, `supply-settle-keeps-ended`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees`, `supply-silent-voter-dropped`, `supply-starts-with-a-request`, `supply-starts-with-two-ballots`, `supply-statements-replaced`, `supply-sweep-doubles-ballots`, `supply-sweep-drops-offers`, `supply-sweep-drops-purchases`, `supply-take-back-keeps`, `supply-take-off-drops-purchases`, `supply-taken-back-frees-name`, `supply-yes-moves-nothing`, `sweepClosures-discards-records`, `sweepClosures-keeps-open`, `sweepStep-cause-tally`, `sweepStep-open-arm-closes`, `syncAuth-keeps-closed-bindings`, `syncAuth-mints-assent`, `syncAuth-mints-nothing`, `syncAuth-reminting`, `targetPresent-permission-always`, `targetPresent-share-never`, `unvoted-answer-replaces`, `verdict-collective-strict`, `verdict-permission-ignores-dissent`, `view-lookupMember-misses`, `vote-isResponsabile-true`, `voteApply-skips-minting`, `windUpAdmin-keeps-cassa`, `windUpAdmin-keeps-collections`, `withdrawal-counts-as-a-vote`. masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 21 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.rest_ids@Reactivegas.OrderLaws` | OPEN | attempted `pullCollection-ignores-id`, `pullCollection-keeps-collection`, `pullCollection-returns-modified`. masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `Reactivegas.Buying.row_changed@Reactivegas.OrderLaws` | KILLED | killed by `buying-rows-forget-the-waiting`, `sumPledges-drops-head` |
+| `Reactivegas.Buying.row_off@Reactivegas.OrderLaws` | KILLED | killed by `buying-rows-forget-the-waiting` |
+| `Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws` | KILLED | killed by `buying-order-keeps-accepted`, `buying-rows-forget-the-waiting` |
+| `Reactivegas.Buying.same_by@Reactivegas.OrderLaws` | HELPER | statement closure holds no production definition |
+| `Reactivegas.Buying.same_collection@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about lists of collections; its computed statement closure holds only type declarations (`CollId`, `Collection`, `KelGroups.Key`, `Pledge`) and no production definition with a computational body |
+| `Reactivegas.Buying.short_account_cannot_order` | KILLED | killed by `buying-order-short-account` |
+| `Reactivegas.Buying.splitUser_perm@Reactivegas.OrderLaws` | KILLED | killed by `splitUser-keeps-pledge`, `splitUser-matches-other-users` |
+| `Reactivegas.Buying.stripped@Reactivegas.OrderLaws` | KILLED | killed by `stripCollections-keeps-modified` |
+| `Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws` | KILLED | killed by `sumPledges-drops-head` |
+| `Reactivegas.Buying.sumPledges_without@Reactivegas.OrderLaws` | OPEN | attempted `sumPledges-drops-head`. unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The sum of the pledges splits between one member's and the others'. It holds of any sum over the rows, so dropping the head of `sumPledges` drops it on both sides. The value of `sumPledges` is stated by the escrow laws, which that mutant kills. |
+| `Reactivegas.Buying.sum_either@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about the sum of a list; its computed statement closure holds only type declarations (`KelGroups.Key`) and no production definition with a computational body |
+| `Reactivegas.Buying.sum_nothing@Reactivegas.OrderLaws` | OPEN | inexpressible: a fact about the sum of a list; its computed statement closure holds only type declarations (`KelGroups.Key`) and no production definition with a computational body |
+| `Reactivegas.Buying.sum_of_perm@Reactivegas.OrderLaws` | HELPER | statement closure holds no production definition |
+| `Reactivegas.Buying.sum_outside@Reactivegas.OrderLaws` | HELPER | statement closure holds no production definition |
+| `Reactivegas.Buying.supply_keeps@Reactivegas.OrderLaws` | KILLED | killed by `supply-take-off-drops-purchases` |
+| `Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws` | KILLED | killed by `buying-rows-forget-the-waiting` |
+
 ### `Reactivegas.State`
 
 | theorem | class | evidence |
@@ -544,7 +609,6 @@ KILLED / REQUIRED: 327 / 468 here, 398 / 574 over the whole ledger.
 | `Reactivegas.Supply.one_per_member_step` | KILLED | killed by `isMember-negated`, `supply-anybody-signs`, `supply-last-producer-found`, `supply-only-admins-vote` |
 | `Reactivegas.Supply.one_per_member_sweep` | KILLED | killed by `supply-sweep-doubles-ballots` |
 | `Reactivegas.Supply.open_fair@Reactivegas.SupplyLaws` | KILLED | killed by `supply-proposer-says-both` |
-| `Reactivegas.Supply.order_is_ones_own` | KILLED | killed by `supply-order-drops-others` |
 | `Reactivegas.Supply.paid_request_goes` | KILLED | killed by `supply-settle-frees-held`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees` |
 | `Reactivegas.Supply.paid_request_is_gone` | KILLED | killed by `supply-last-request-found`, `supply-settle-frees-held`, `supply-settle-keeps-paid-request`, `supply-settle-never-frees` |
 | `Reactivegas.Supply.picked_up_once` | KILLED | killed by `supply-last-request-found`, `supply-opened-leaves-request-free`, `supply-opens-held-request`, `supply-request-changed-turns` |
@@ -616,7 +680,7 @@ emits it, so there is no guard to mutate.
 
 | constructor | emitted by | guard mutants | kills | outcome |
 |---|---|---|---|---|
-| `GuardId.openPurchase` | `guardOf`, `stepDetailed` | `guard-openPurchase-fresh-id` | 1 | KILLS |
+| `GuardId.openPurchase` | `guardOf`, `stepDetailed` | `guard-openPurchase-fresh-id` | 2 | KILLS |
 | `GuardId.grantPermission` | `guardOf`, `stepDetailed` | `guard-grantPermission-auth` | 1 | KILLS |
 | `GuardId.denyPermission` | `guardOf`, `stepDetailed` | `guard-denyPermission-auth` | 1 | KILLS |
 | `GuardId.deposit` | `guardOf`, `stepDetailed` | `guard-deposit-nonnegative` | 2 | KILLS |
@@ -630,14 +694,14 @@ emits it, so there is no guard to mutate.
 | `GuardId.correctPledge` | `guardOf`, `stepDetailed` | `guard-correctPledge-solvent`, `guard-correctPledge-referente`, `guard-correctPledge-pending-owner`, `guard-correctPledge-pending-solvent`, `guard-correctPledge-pending-nonnegative` | 3 | KILLS |
 | `GuardId.closePurchase` | `guardOf`, `stepDetailed` | `guard-closePurchase-permitted`, `guard-closePurchase-stalled` | 2 | KILLS |
 | `GuardId.failPurchase` | `guardOf`, `stepDetailed` | `guard-failPurchase-no-pending` | 1 | KILLS |
-| `StepError.rejected` | `Reactivegas.Buying.fold`, `Reactivegas.appFoldCore`, `Reactivegas.ofOption`, `Reactivegas.spendThen`, `Reactivegas.voteApply`, `Reactivegas.voteApplyDuplicate` | `guard-vote-apply-refusal`, `guard-spend-no-authorization`, `guard-ofoption-refusal`, `guard-deny-responsabile`, `guard-open-bound-bindable` | 24 | KILLS |
+| `StepError.rejected` | `Reactivegas.Buying.fold`, `Reactivegas.appFoldCore`, `Reactivegas.ofOption`, `Reactivegas.spendThen`, `Reactivegas.voteApply`, `Reactivegas.voteApplyDuplicate` | `guard-vote-apply-refusal`, `guard-spend-no-authorization`, `guard-ofoption-refusal`, `guard-deny-responsabile`, `guard-open-bound-bindable` | 27 | KILLS |
 
 ## Mutants
 
 | mutant | target | guard | edit | line | kills |
 |---|---|---|---|---|---|
 | `decoy-findCollection-alpha` (decoy) | `findCollection` |  | `x => x.id` → `y => y.id` | Reactivegas.Step:28 | 0 |
-| `guard-openPurchase-fresh-id` | `step` | `GuardId.openPurchase` | `!(s.collections.any (fun x => x.id == c))` → `true` | Reactivegas.Step:75 | 1 |
+| `guard-openPurchase-fresh-id` | `step` | `GuardId.openPurchase` | `!(s.collections.any (fun x => x.id == c))` → `true` | Reactivegas.Step:75 | 2 |
 | `guard-grantPermission-auth` | `step` | `GuardId.grantPermission` | `(isResponsabile view signer)` → `true` | Reactivegas.Step:80 | 1 |
 | `guard-denyPermission-auth` | `step` | `GuardId.denyPermission` | `(isResponsabile view signer)` → `true` | Reactivegas.Step:84 | 1 |
 | `guard-deposit-nonnegative` | `step` | `GuardId.deposit` | `decide (0 < v)` → `true` | Reactivegas.Step:90 | 2 |
@@ -654,20 +718,20 @@ emits it, so there is no guard to mutate.
 | `guard-closePurchase-permitted` | `step` | `GuardId.closePurchase` | `col.permitted` → `true` | Reactivegas.Step:164 | 2 |
 | `guard-closePurchase-stalled` | `step` | `GuardId.closePurchase` | `!(decide (stalled s))` → `true` | Reactivegas.Step:164 | 1 |
 | `guard-failPurchase-no-pending` | `step` | `GuardId.failPurchase` | `col.pending.isEmpty` → `true` | Reactivegas.Step:171 | 1 |
-| `guard-vote-apply-refusal` | `Reactivegas.voteApply` | `StepError.rejected` | `.error StepError.rejected` → `.ok s` | Reactivegas.Step:325 | 18 |
+| `guard-vote-apply-refusal` | `Reactivegas.voteApply` | `StepError.rejected` | `.error StepError.rejected` → `.ok s` | Reactivegas.Step:325 | 19 |
 | `bal-reads-plus-one` | `bal` |  | `` → `+ 1 ` | Reactivegas.State:46 | 6 |
 | `bump-subtracts` | `bump` |  | `+` → `-` | Reactivegas.State:69 | 8 |
-| `sumPledges-drops-head` | `sumPledges` |  | `p.amount + ` → `` | Reactivegas.State:77 | 8 |
-| `splitUser-keeps-pledge` | `splitUser` |  | `` → `p :: ` | Reactivegas.State:92 | 6 |
+| `sumPledges-drops-head` | `sumPledges` |  | `p.amount + ` → `` | Reactivegas.State:77 | 13 |
+| `splitUser-keeps-pledge` | `splitUser` |  | `` → `p :: ` | Reactivegas.State:92 | 7 |
 | `refundAll-refunds-nothing` | `refundAll` |  | `p.amount` → `0` | Reactivegas.State:99 | 7 |
-| `pullCollection-keeps-collection` | `pullCollection` |  | `` → `x :: ` | Reactivegas.State:110 | 7 |
+| `pullCollection-keeps-collection` | `pullCollection` |  | `` → `x :: ` | Reactivegas.State:110 | 8 |
 | `stripCollections-drops-pending` | `stripCollections` |  | `c.pending ++ ` → `` | Reactivegas.State:134 | 3 |
 | `comuneBal-offset` | `comuneBal` |  | `` → ` + 1` | Reactivegas.State:51 | 4 |
-| `escrowOf-accepted-only` | `escrowOf` |  | ` + sumPledges c.pending` → `` | Reactivegas.State:80 | 5 |
-| `demand-always` | `demand` |  | `none` → `some ()` | Reactivegas.Step:24 | 3 |
+| `escrowOf-accepted-only` | `escrowOf` |  | ` + sumPledges c.pending` → `` | Reactivegas.State:80 | 6 |
+| `demand-always` | `demand` |  | `none` → `some ()` | Reactivegas.Step:24 | 6 |
 | `memberKeys-empty` | `memberKeys` |  | `view.members` → `[]` | Reactivegas.Step:36 | 2 |
 | `stepEvent-withdraw-as-deposit` | `stepEvent` |  | `.withdraw` → `.deposit` | Reactivegas.Step:193 | 6 |
-| `cleanup-departure-no-windup` | `Reactivegas.economicCleanup` |  | `if KelGroups.GroupView.hasAdmin key pre then windUpAdmin pre s key else ` → `` | Reactivegas.Step:401 | 7 |
+| `cleanup-departure-no-windup` | `Reactivegas.economicCleanup` |  | `if KelGroups.GroupView.hasAdmin key pre then windUpAdmin pre s key else ` → `` | Reactivegas.Step:401 | 8 |
 | `absorbConto-keeps` | `Reactivegas.absorbConto` |  | `(bump s.conti key (-(bal s.conti key)))` → `s.conti` | Reactivegas.Step:375 | 3 |
 | `windUpAdmin-keeps-cassa` | `Reactivegas.windUpAdmin` |  | `bump s.casse key (-(bal s.casse key))` → `s.casse` | Reactivegas.Step:385 | 2 |
 | `baseHook-no-sweep` | `Reactivegas.baseHook` |  | `KelGroups.Vote.sweepClosures threshold.count post` → `id` | Reactivegas.Step:451 | 20 |
@@ -679,12 +743,12 @@ emits it, so there is no guard to mutate.
 | `pledge-no-decidable-eq` | `instDecidableEqPledge` |  | `DecidableEq` → `Hashable` | Reactivegas.Types:28 | 4 |
 | `baseHook-no-departure-closure` | `Reactivegas.departedVotes` |  | `KelGroups.Vote.closeProposerQuestions key ` → `` | Reactivegas.Step:432 | 14 |
 | `spendThen-keeps-authorization` | `Reactivegas.spendThen` |  | `{ s with live := rest }` → `s` | Reactivegas.Step:230 | 2 |
-| `spendThen-effect-failure-passes` | `Reactivegas.spendThen` |  | `.error StepError.rejected` → `.ok s` | Reactivegas.Step:232 | 4 |
-| `guard-spend-no-authorization` | `Reactivegas.spendThen` | `StepError.rejected` | `.error StepError.rejected` → `.ok s` | Reactivegas.Step:228 | 4 |
+| `spendThen-effect-failure-passes` | `Reactivegas.spendThen` |  | `.error StepError.rejected` → `.ok s` | Reactivegas.Step:232 | 5 |
+| `guard-spend-no-authorization` | `Reactivegas.spendThen` | `StepError.rejected` | `.error StepError.rejected` → `.ok s` | Reactivegas.Step:228 | 5 |
 | `denyByClosure-positive-verdict` | `Reactivegas.denyByClosure` |  | `.negative` → `.positive` | Reactivegas.Step:243 | 4 |
 | `denyByClosure-skips-refund` | `Reactivegas.denyByClosure` |  | `refundAll s.conti (toPayees view (col.accepted ++ col.pending))` → `s.conti` | Reactivegas.Step:251 | 5 |
 | `denyByClosure-keeps-authorization` | `Reactivegas.denyByClosure` |  | `rest` → `s.live` | Reactivegas.Step:250 | 2 |
-| `denyByClosure-keeps-collection` | `Reactivegas.denyByClosure` |  | `cs` → `s.collections` | Reactivegas.Step:252 | 5 |
+| `denyByClosure-keeps-collection` | `Reactivegas.denyByClosure` |  | `cs` → `s.collections` | Reactivegas.Step:252 | 6 |
 | `bindable-reuses-open-id` | `Reactivegas.bindable` |  | `(KelGroups.Vote.lookupQuestion qid s.votes).isNone` → `true` | Reactivegas.Step:258 | 0 |
 | `bindable-reuses-closed-id` | `Reactivegas.bindable` |  | `!(s.votes.closed.any (fun r => r.questionId == qid))` → `true` | Reactivegas.Step:259 | 0 |
 | `bindable-any-collection` | `Reactivegas.bindable` |  | `s.collections.any (fun col => col.id == c)` → `true` | Reactivegas.Step:261 | 0 |
@@ -700,8 +764,8 @@ emits it, so there is no guard to mutate.
 | `targetPresent-share-never` | `Reactivegas.targetPresent` |  | `true` → `false` | Reactivegas.Step:308 | 1 |
 | `pruneAuth-keeps-bindings` | `Reactivegas.pruneAuth` |  | `s.bindings.filter (fun b => targetPresent s b.2)` → `s.bindings` | Reactivegas.Step:314 | 4 |
 | `pruneAuth-keeps-authorizations` | `Reactivegas.pruneAuth` |  | `s.live.filter (fun a => targetPresent s a.target)` → `s.live` | Reactivegas.Step:315 | 8 |
-| `ofOption-ok-refuses` | `Reactivegas.ofOption` |  | `s => .ok s` → `_ => .error StepError.rejected` | Reactivegas.Step:220 | 11 |
-| `guard-ofoption-refusal` | `Reactivegas.ofOption` | `StepError.rejected` | `.error StepError.rejected` → `.ok State.empty` | Reactivegas.Step:221 | 4 |
+| `ofOption-ok-refuses` | `Reactivegas.ofOption` |  | `s => .ok s` → `_ => .error StepError.rejected` | Reactivegas.Step:220 | 14 |
+| `guard-ofoption-refusal` | `Reactivegas.ofOption` | `StepError.rejected` | `.error StepError.rejected` → `.ok State.empty` | Reactivegas.Step:221 | 7 |
 | `voteApply-skips-minting` | `Reactivegas.voteApply` |  | `(syncAuth s votes)` → `{ s with votes }` | Reactivegas.Step:326 | 12 |
 | `appFoldCore-grant-spends-negative` | `Reactivegas.appFoldCore` |  | `.positive` → `.negative` | Reactivegas.Step:347 | 2 |
 | `appFoldCore-backdonate-spends-negative` | `Reactivegas.appFoldCore` |  | `.positive` → `.negative` | Reactivegas.Step:353 | 3 |
@@ -709,7 +773,7 @@ emits it, so there is no guard to mutate.
 | `guard-deny-responsabile` | `Reactivegas.appFoldCore` | `StepError.rejected` | `isResponsabile view signer` → `true` | Reactivegas.Step:350 | 0 |
 | `guard-open-bound-bindable` | `Reactivegas.appFoldCore` | `StepError.rejected` | `bindable s qid target && ` → `` | Reactivegas.Step:342 | 0 |
 | `appFoldCore-open-bound-unbound` | `Reactivegas.appFoldCore` |  | `(qid, target) :: ` → `` | Reactivegas.Step:343 | 12 |
-| `appFold-skips-prune` | `Reactivegas.appFold` |  | `(pruneAuth s')` → `s'` | Reactivegas.Step:365 | 7 |
+| `appFold-skips-prune` | `Reactivegas.appFold` |  | `(pruneAuth s')` → `s'` | Reactivegas.Step:365 | 9 |
 | `baseHook-no-minting` | `Reactivegas.baseHook` |  | `syncAuth` → `(fun s v => { s with votes := v })` | Reactivegas.Step:450 | 10 |
 | `baseHook-no-prune` | `Reactivegas.baseHook` |  | `pruneAuth` → `id` | Reactivegas.Step:450 | 8 |
 | `pullLive-ignores-verdict` | `pullLive` |  | `∧ a.verdict = verdict ` → `` | Reactivegas.State:120 | 2 |
@@ -717,7 +781,7 @@ emits it, so there is no guard to mutate.
 | `pullLive-drops-skipped` | `pullLive` |  | `a :: ` → `` | Reactivegas.State:122 | 2 |
 | `liveBacked-ignores-verdict` | `Reactivegas.Composition.liveBacked` |  | ` ∧ r.verdict = a.verdict` → `` | Reactivegas.CompositionRoot:403 | 1 |
 | `liveBacked-some-backed` | `Reactivegas.Composition.liveBacked` |  | `s.live.all` → `s.live.any` | Reactivegas.CompositionRoot:402 | 2 |
-| `appFoldCore-deny-bypasses-closure` | `Reactivegas.appFoldCore` |  | `denyByClosure view s c` → `step view s signer (.denyPermission c) auth` | Reactivegas.Step:350 | 10 |
+| `appFoldCore-deny-bypasses-closure` | `Reactivegas.appFoldCore` |  | `denyByClosure view s c` → `step view s signer (.denyPermission c) auth` | Reactivegas.Step:350 | 11 |
 | `step-grant-writes-authorization` | `step` |  | `` → `live := [], ` | Reactivegas.Step:81 | 2 |
 | `bindingsAt-drops-held` | `Reactivegas.Composition.bindingsAt` |  | `(q, target) :: s.bindings` → `[(q, target)]` | Reactivegas.CompositionRefund:49 | 5 |
 | `closesNegativeBound-drops-presence` | `Reactivegas.Composition.closesNegativeBound` |  | `targetPresent post (.permission c)` → `true` | Reactivegas.CompositionRefund:120 | 3 |
@@ -726,13 +790,13 @@ emits it, so there is no guard to mutate.
 | `baseHook-departure-drops-silently` | `Reactivegas.departedVotes` |  | `KelGroups.Vote.closeProposerQuestions key (quietVotes key pre votes)` → `{ votes with openQuestions := votes.openQuestions.filter (fun e => e.2.proposer != key) }` | Reactivegas.Step:432 | 14 |
 | `bal-absent-negative` | `bal` |  | `0` → `-1` | Reactivegas.State:45 | 11 |
 | `escrowSum-drops-head` | `escrowSum` |  | `.sum` → `.tail.sum` | Reactivegas.State:83 | 1 |
-| `splitUser-matches-other-users` | `splitUser` |  | `=` → `≠` | Reactivegas.State:92 | 10 |
+| `splitUser-matches-other-users` | `splitUser` |  | `=` → `≠` | Reactivegas.State:92 | 11 |
 | `pullCollection-ignores-id` | `pullCollection` |  | `c` → `x.id` | Reactivegas.State:110 | 7 |
-| `pullCollection-returns-modified` | `pullCollection` |  | `x` → `{ x with pending := [] }` | Reactivegas.State:110 | 9 |
+| `pullCollection-returns-modified` | `pullCollection` |  | `x` → `{ x with pending := [] }` | Reactivegas.State:110 | 10 |
 | `stripCollections-keeps-referente` | `stripCollections` |  | `=` → `≠` | Reactivegas.State:134 | 7 |
-| `stripCollections-keeps-modified` | `stripCollections` |  | `c` → `{ c with pending := [] }` | Reactivegas.State:135 | 5 |
-| `windUpAdmin-keeps-collections` | `Reactivegas.windUpAdmin` |  | `rest` → `s.collections` | Reactivegas.Step:386 | 5 |
-| `pruneAuth-drops-collections` | `Reactivegas.pruneAuth` |  | `` → `, collections := []` | Reactivegas.Step:315 | 12 |
+| `stripCollections-keeps-modified` | `stripCollections` |  | `c` → `{ c with pending := [] }` | Reactivegas.State:135 | 6 |
+| `windUpAdmin-keeps-collections` | `Reactivegas.windUpAdmin` |  | `rest` → `s.collections` | Reactivegas.Step:386 | 6 |
+| `pruneAuth-drops-collections` | `Reactivegas.pruneAuth` |  | `` → `, collections := []` | Reactivegas.Step:315 | 15 |
 | `appVerdictAllows-open-allowed` | `Reactivegas.Composition.appVerdictAllows` |  | `false` → `true` | Reactivegas.Composition:88 | 1 |
 | `stepDetailed-applies-old-state` | `stepDetailed` |  | `s' => .applied s'` → `_ => .applied s` | Reactivegas.Trace:103 | 4 |
 | `guard-pledge-owner` | `step` | `GuardId.pledge` | `signer == u` → `isResponsabile view signer` | Reactivegas.Step:123 | 9 |
@@ -740,8 +804,8 @@ emits it, so there is no guard to mutate.
 | `guard-correctPledge-pending-owner` | `step` | `GuardId.correctPledge` | `signer == u` → `true` | Reactivegas.Step:156 | 2 |
 | `guard-correctPledge-pending-solvent` | `step` | `GuardId.correctPledge` | `decide (bal s.conti u + (v - v') ≥ 0)` → `true` | Reactivegas.Step:156 | 1 |
 | `guard-correctPledge-pending-nonnegative` | `step` | `GuardId.correctPledge` | `decide (0 ≤ v')` → `true` | Reactivegas.Step:156 | 1 |
-| `correctPledge-pending-zero-keeps-row` | `step` |  | `if v' = 0 then pend' else ` → `` | Reactivegas.Step:160 | 3 |
-| `correctPledge-without-row-succeeds` | `step` |  | `← splitUser u col.pending` → `:= (splitUser u col.pending).getD (0, [])` | Reactivegas.Step:155 | 6 |
+| `correctPledge-pending-zero-keeps-row` | `step` |  | `if v' = 0 then pend' else ` → `` | Reactivegas.Step:160 | 4 |
+| `correctPledge-without-row-succeeds` | `step` |  | `← splitUser u col.pending` → `:= (splitUser u col.pending).getD (0, [])` | Reactivegas.Step:155 | 7 |
 | `finitehistory-genesis-accepts-any-output` | `Reactivegas.genesisRefusal` |  | `gs = { chain := [], appFold := State.empty }` → `true` | Reactivegas.FiniteHistory:122 | 1 |
 | `finitehistory-genesis-accepts-refused-boot` | `Reactivegas.genesisRefusal` |  | `gs = { chain := [], appFold := State.empty }` → `gs.appFold = State.empty` | Reactivegas.FiniteHistory:122 | 1 |
 | `finitehistory-step-ignores-accepted-flag` | `Reactivegas.storedRefusal` |  | `accepted && !st.accepted` → `false` | Reactivegas.FiniteHistory:129 | 1 |
@@ -778,78 +842,87 @@ emits it, so there is no guard to mutate.
 | `setting-change-clears-accounts` | `Reactivegas.economicCleanup` |  | `s` → `{ s with conti := [] }` | Reactivegas.Step:407 | 4 |
 | `bump-adds-a-second-row` | `bump` |  | `` → `(k, v) :: ` | Reactivegas.State:69 | 5 |
 | `given-back-amount-lost` | `toPayees` |  | `` → `, amount := 0` | Reactivegas.Step:45 | 7 |
-| `supply-silent-voter-dropped` | `Reactivegas.Supply.counted` |  | ` || poll.voted key` → `` | Reactivegas.Supply:246 | 2 |
-| `supply-half-is-enough` | `Reactivegas.Supply.needed` |  | ` + 1` → `` | Reactivegas.Supply:249 | 1 |
-| `supply-cast-keeps-no` | `Reactivegas.Supply.Poll.cast` |  | `poll.no.filter (· != key)` → `poll.no` | Reactivegas.Supply:254 | 3 |
-| `supply-cast-keeps-yes` | `Reactivegas.Supply.Poll.cast` |  | `poll.yes.filter (· != key)` → `poll.yes` | Reactivegas.Supply:253 | 3 |
-| `supply-cast-loses-no` | `Reactivegas.Supply.Poll.cast` |  | `:= key :: no ` → `` | Reactivegas.Supply:257 | 3 |
-| `supply-decided-by-nobody` | `Reactivegas.Supply.someonePresent` |  | `view.members.any (view.presentKeys.contains ·)` → `!view.members.isEmpty` | Reactivegas.Supply:261 | 0 |
-| `supply-yes-moves-nothing` | `Reactivegas.Supply.judge` |  | `listed := !p.listed, ` → `` | Reactivegas.Supply:272 | 2 |
-| `supply-judge-renames` | `Reactivegas.Supply.judge` |  | `` → `name := "", ` | Reactivegas.Supply:272 | 3 |
-| `supply-half-no-goes-on` | `Reactivegas.Supply.judge` |  | `≤` → `<` | Reactivegas.Supply:273 | 2 |
-| `supply-every-producer-changed` | `Reactivegas.Supply.State.onProducer` |  | `` → `|| true ` | Reactivegas.Supply:278 | 1 |
-| `supply-every-request-changed` | `Reactivegas.Supply.State.onRequest` |  | `` → `|| true ` | Reactivegas.Supply:281 | 2 |
-| `supply-every-buy-changed` | `Reactivegas.Supply.State.onBuy` |  | `` → `|| true ` | Reactivegas.Supply:284 | 0 |
-| `supply-proposer-says-nothing` | `Reactivegas.Supply.openPoll` |  | `signer` → `` | Reactivegas.Supply:286 | 1 |
-| `supply-proposer-says-both` | `Reactivegas.Supply.openPoll` |  | `` → `signer` | Reactivegas.Supply:286 | 1 |
-| `supply-anybody-signs` | `Reactivegas.Supply.step` |  | `` → `&& false ` | Reactivegas.Supply:298 | 1 |
-| `supply-producer-made-twice` | `Reactivegas.Supply.step` |  | `|| (s.producer? name).isSome ` → `` | Reactivegas.Supply:301 | 1 |
-| `supply-anybody-withdraws` | `Reactivegas.Supply.step` |  | `` → `|| true ` | Reactivegas.Supply:319 | 0 |
-| `supply-statements-replaced` | `Reactivegas.Supply.step` |  | `s.statements ++ ` → `` | Reactivegas.Supply:325 | 2 |
-| `supply-offers-replaced` | `Reactivegas.Supply.step` |  | `s.offers` → `[]` | Reactivegas.Supply:329 | 3 |
-| `supply-offer-of-nobody` | `Reactivegas.Supply.step` |  | ` || (s.producer? producer).isNone` → `` | Reactivegas.Supply:327 | 0 |
-| `supply-request-name-reused` | `Reactivegas.Supply.step` |  | `s.usedRequests.contains name || ` → `` | Reactivegas.Supply:332 | 2 |
-| `supply-request-name-forgotten` | `Reactivegas.Supply.step` |  | `name :: ` → `` | Reactivegas.Supply:336 | 1 |
-| `supply-held-request-joined` | `Reactivegas.Supply.step` |  | `r.taken.isSome || ` → `` | Reactivegas.Supply:343 | 1 |
-| `supply-held-request-left` | `Reactivegas.Supply.step` |  | `r.taken.isSome || r.asker` → `r.asker` | Reactivegas.Supply:350 | 1 |
-| `supply-held-request-taken-back` | `Reactivegas.Supply.step` |  | `r.taken.isSome || r.asker` → `r.asker` | Reactivegas.Supply:357 | 1 |
-| `supply-take-back-keeps` | `Reactivegas.Supply.step` |  | `{ s with requests := s.requests.filter (·.name != name) }` → `s` | Reactivegas.Supply:358 | 2 |
-| `supply-order-drops-others` | `Reactivegas.Supply.step` |  | `b.orders.filter (·.1 != signer)` → `[]` | Reactivegas.Supply:366 | 1 |
-| `supply-called-drops-others` | `Reactivegas.Supply.step` |  | `s.called.filter (·.1 != signer) ++ ` → `` | Reactivegas.Supply:385 | 2 |
-| `supply-any-member-calls-the-group` | `Reactivegas.Supply.step` |  | `|| !GroupView.isAdmin signer view ` → `` | Reactivegas.Supply:387 | 1 |
-| `supply-opens-from-anybody` | `Reactivegas.Supply.canOpen` |  | `s.isListed producer` → `true` | Reactivegas.Supply:396 | 1 |
-| `supply-opens-held-request` | `Reactivegas.Supply.canOpen` |  | ` && q.taken.isNone` → `` | Reactivegas.Supply:399 | 2 |
-| `supply-opened-leaves-request-free` | `Reactivegas.Supply.opened` |  | `{ q with taken := some purchase }` → `q` | Reactivegas.Supply:405 | 1 |
-| `supply-opened-forgets-offer` | `Reactivegas.Supply.opened` |  | `` → ` := none` | Reactivegas.Supply:408 | 1 |
-| `supply-settle-keeps-ended` | `Reactivegas.Supply.settle` |  | `s.buys.filter fun b => stillOpen b.purchase` → `s.buys` | Reactivegas.Supply:415 | 1 |
-| `supply-settle-keeps-paid-request` | `Reactivegas.Supply.settle` |  | `` → ` && false` | Reactivegas.Supply:417 | 3 |
-| `supply-settle-never-frees` | `Reactivegas.Supply.settle` |  | `c => if stillOpen c then r else { r with taken := none }` → `_ => r` | Reactivegas.Supply:419 | 5 |
-| `supply-gone-still-vote` | `Reactivegas.Supply.without` |  | `yes := poll.yes.filter (· != key), ` → `` | Reactivegas.Supply:430 | 1 |
-| `supply-gone-still-ask` | `Reactivegas.Supply.without` |  | `(s.requests.filter fun r => r.taken.isSome || r.asker != key).map` → `s.requests.map` | Reactivegas.Supply:431 | 1 |
-| `supply-sweep-drops-offers` | `Reactivegas.Supply.sweep` |  | `` → `, offers := []` | Reactivegas.Supply:436 | 1 |
-| `supply-cost-rounds-down` | `Reactivegas.Supply.cost` |  | `(2 * over + under) / (2 * under)` → `over / under` | Reactivegas.Supply:106 | 1 |
-| `supply-last-offer-found` | `Reactivegas.Supply.State.offer?` |  | `s.offers.find` → `s.offers.reverse.find` | Reactivegas.Supply:211 | 1 |
-| `supply-last-request-found` | `Reactivegas.Supply.State.request?` |  | `s.requests.find` → `s.requests.reverse.find` | Reactivegas.Supply:214 | 4 |
-| `supply-last-producer-found` | `Reactivegas.Supply.State.producer?` |  | `s.producers.find` → `s.producers.reverse.find` | Reactivegas.Supply:208 | 3 |
-| `buying-install-forgets-the-ended` | `Reactivegas.Buying.install` |  | `Supply.settle (isOpen money) paid ` → `` | Reactivegas.Buying:48 | 1 |
-| `buying-opens-without-producer` | `Reactivegas.Buying.fold` |  | `` → `&& false ` | Reactivegas.Buying:55 | 1 |
-| `buying-opens-unasked` | `Reactivegas.Buying.fold` |  | `` → `|| true ` | Reactivegas.Buying:64 | 2 |
-| `buying-orders-move-money` | `Reactivegas.Buying.fold` |  | `w with` → `money := State.empty,` | Reactivegas.Buying:61 | 1 |
-| `buying-hook-forgets-money` | `Reactivegas.Buying.hook` |  | `` → ` := w.money` | Reactivegas.Buying:83 | 1 |
-| `supply-check-allows-two-ballots` | `Reactivegas.Supply.onePerMemberB` |  | `decide (poll.yes ++ poll.no).Nodup && ` → `` | Reactivegas.SupplyLaws:210 | 1 |
-| `supply-check-allows-two-names` | `Reactivegas.Supply.requestsNamedOnceB` |  | `decide (s.requests.map (·.name)).Nodup` → `true` | Reactivegas.SupplyLaws:579 | 1 |
-| `supply-starts-with-a-request` | `Reactivegas.Supply.State.empty` |  | `` → `⟨"r", "a", "p", none, "", [], none⟩` | Reactivegas.Supply:174 | 1 |
-| `supply-starts-with-two-ballots` | `Reactivegas.Supply.State.empty` |  | `` → `⟨"p", "", false, some ⟨"a", ["a", "a"], []⟩⟩` | Reactivegas.Supply:174 | 1 |
-| `supply-only-admins-speak` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:324 | 2 |
-| `supply-only-admins-ask` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:334 | 2 |
-| `supply-only-admins-join` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:343 | 2 |
-| `supply-only-admins-offer` | `Reactivegas.Supply.step` |  | `` → `!GroupView.isAdmin signer view || ` | Reactivegas.Supply:327 | 2 |
-| `supply-only-admins-propose` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:301 | 3 |
-| `supply-only-admins-vote` | `Reactivegas.Supply.step` |  | `` → ` if !GroupView.isAdmin signer view then none else` | Reactivegas.Supply:310 | 4 |
-| `supply-called-silences` | `Reactivegas.Supply.step` |  | `` → `statements := [], ` | Reactivegas.Supply:385 | 3 |
-| `supply-cast-drops-others` | `Reactivegas.Supply.Poll.cast` |  | `key :: yes` → `[key]` | Reactivegas.Supply:256 | 2 |
-| `supply-gone-is-nameless` | `Reactivegas.Supply.without` |  | `` → `called := s.called.filter (·.1 != key), ` | Reactivegas.Supply:428 | 1 |
-| `supply-gone-takes-offers` | `Reactivegas.Supply.without` |  | `` → `offers := s.offers.filter (·.author != key), ` | Reactivegas.Supply:428 | 1 |
-| `supply-settle-frees-held` | `Reactivegas.Supply.settle` |  | `c => if stillOpen c then r else` → `_ =>` | Reactivegas.Supply:419 | 5 |
-| `supply-settle-drops-offers` | `Reactivegas.Supply.settle` |  | `` → `offers := [], ` | Reactivegas.Supply:415 | 1 |
-| `supply-opened-forgets-names` | `Reactivegas.Supply.opened` |  | `` → `usedRequests := [], ` | Reactivegas.Supply:407 | 2 |
-| `supply-opened-drops-offers` | `Reactivegas.Supply.opened` |  | `` → `offers := [], ` | Reactivegas.Supply:407 | 1 |
-| `supply-sweep-doubles-ballots` | `Reactivegas.Supply.sweep` |  | `(judge view)` → `fun p => { judge view p with poll := (judge view p).poll.map fun q => { q with yes := q.yes ++ q.yes } }` | Reactivegas.Supply:436 | 2 |
-| `supply-sweep-drops-purchases` | `Reactivegas.Supply.sweep` |  | `` → `buys := [], ` | Reactivegas.Supply:436 | 1 |
-| `supply-judge-drops-no` | `Reactivegas.Supply.judge` |  | `p` → `{ p with poll := some { poll with no := [] } }` | Reactivegas.Supply:274 | 1 |
-| `supply-take-off-drops-purchases` | `Reactivegas.Supply.step` |  | `(s.onProducer name fun p => { p with poll := none })` → `{ (s.onProducer name fun p => { p with poll := none }) with buys := [] }` | Reactivegas.Supply:320 | 1 |
-| `supply-taken-back-frees-name` | `Reactivegas.Supply.step` |  | `` → `usedRequests := s.usedRequests.filter (· != name), ` | Reactivegas.Supply:358 | 2 |
-| `supply-request-changed-turns` | `Reactivegas.Supply.State.onRequest` |  | `s.requests.map fun r => if r.name == name then f r else r` → `(s.requests.map fun r => if r.name == name then f r else r).reverse` | Reactivegas.Supply:281 | 4 |
+| `supply-silent-voter-dropped` | `Reactivegas.Supply.counted` |  | ` || poll.voted key` → `` | Reactivegas.Supply:244 | 2 |
+| `supply-half-is-enough` | `Reactivegas.Supply.needed` |  | ` + 1` → `` | Reactivegas.Supply:247 | 1 |
+| `supply-cast-keeps-no` | `Reactivegas.Supply.Poll.cast` |  | `poll.no.filter (· != key)` → `poll.no` | Reactivegas.Supply:252 | 3 |
+| `supply-cast-keeps-yes` | `Reactivegas.Supply.Poll.cast` |  | `poll.yes.filter (· != key)` → `poll.yes` | Reactivegas.Supply:251 | 3 |
+| `supply-cast-loses-no` | `Reactivegas.Supply.Poll.cast` |  | `:= key :: no ` → `` | Reactivegas.Supply:255 | 3 |
+| `supply-decided-by-nobody` | `Reactivegas.Supply.someonePresent` |  | `view.members.any (view.presentKeys.contains ·)` → `!view.members.isEmpty` | Reactivegas.Supply:259 | 0 |
+| `supply-yes-moves-nothing` | `Reactivegas.Supply.judge` |  | `listed := !p.listed, ` → `` | Reactivegas.Supply:270 | 2 |
+| `supply-judge-renames` | `Reactivegas.Supply.judge` |  | `` → `name := "", ` | Reactivegas.Supply:270 | 3 |
+| `supply-half-no-goes-on` | `Reactivegas.Supply.judge` |  | `≤` → `<` | Reactivegas.Supply:271 | 2 |
+| `supply-every-producer-changed` | `Reactivegas.Supply.State.onProducer` |  | `` → `|| true ` | Reactivegas.Supply:276 | 1 |
+| `supply-every-request-changed` | `Reactivegas.Supply.State.onRequest` |  | `` → `|| true ` | Reactivegas.Supply:279 | 2 |
+| `supply-every-buy-changed` | `Reactivegas.Supply.State.onBuy` |  | `` → `|| true ` | Reactivegas.Supply:282 | 2 |
+| `supply-proposer-says-nothing` | `Reactivegas.Supply.openPoll` |  | `signer` → `` | Reactivegas.Supply:292 | 1 |
+| `supply-proposer-says-both` | `Reactivegas.Supply.openPoll` |  | `` → `signer` | Reactivegas.Supply:292 | 1 |
+| `supply-anybody-signs` | `Reactivegas.Supply.step` |  | `` → `&& false ` | Reactivegas.Supply:304 | 1 |
+| `supply-producer-made-twice` | `Reactivegas.Supply.step` |  | `|| (s.producer? name).isSome ` → `` | Reactivegas.Supply:307 | 1 |
+| `supply-anybody-withdraws` | `Reactivegas.Supply.step` |  | `` → `|| true ` | Reactivegas.Supply:325 | 0 |
+| `supply-statements-replaced` | `Reactivegas.Supply.step` |  | `s.statements ++ ` → `` | Reactivegas.Supply:331 | 2 |
+| `supply-offers-replaced` | `Reactivegas.Supply.step` |  | `s.offers` → `[]` | Reactivegas.Supply:335 | 3 |
+| `supply-offer-of-nobody` | `Reactivegas.Supply.step` |  | ` || (s.producer? producer).isNone` → `` | Reactivegas.Supply:333 | 0 |
+| `supply-request-name-reused` | `Reactivegas.Supply.step` |  | `s.usedRequests.contains name || ` → `` | Reactivegas.Supply:338 | 2 |
+| `supply-request-name-forgotten` | `Reactivegas.Supply.step` |  | `name :: ` → `` | Reactivegas.Supply:342 | 1 |
+| `supply-held-request-joined` | `Reactivegas.Supply.step` |  | `r.taken.isSome || ` → `` | Reactivegas.Supply:349 | 1 |
+| `supply-held-request-left` | `Reactivegas.Supply.step` |  | `r.taken.isSome || r.asker` → `r.asker` | Reactivegas.Supply:356 | 1 |
+| `supply-held-request-taken-back` | `Reactivegas.Supply.step` |  | `r.taken.isSome || r.asker` → `r.asker` | Reactivegas.Supply:363 | 1 |
+| `supply-take-back-keeps` | `Reactivegas.Supply.step` |  | `{ s with requests := s.requests.filter (·.name != name) }` → `s` | Reactivegas.Supply:364 | 2 |
+| `buying-order-drops-others` | `Reactivegas.Supply.Buy.withOrder` |  | `b.orders.filter (·.1 != key)` → `[]` | Reactivegas.Supply:289 | 3 |
+| `supply-called-drops-others` | `Reactivegas.Supply.step` |  | `s.called.filter (·.1 != signer) ++ ` → `` | Reactivegas.Supply:382 | 2 |
+| `supply-any-member-calls-the-group` | `Reactivegas.Supply.step` |  | `|| !GroupView.isAdmin signer view ` → `` | Reactivegas.Supply:384 | 1 |
+| `supply-opens-from-anybody` | `Reactivegas.Supply.canOpen` |  | `s.isListed producer` → `true` | Reactivegas.Supply:393 | 1 |
+| `supply-opens-held-request` | `Reactivegas.Supply.canOpen` |  | ` && q.taken.isNone` → `` | Reactivegas.Supply:396 | 2 |
+| `supply-opened-leaves-request-free` | `Reactivegas.Supply.opened` |  | `{ q with taken := some purchase }` → `q` | Reactivegas.Supply:402 | 1 |
+| `supply-opened-forgets-offer` | `Reactivegas.Supply.opened` |  | `` → ` := none` | Reactivegas.Supply:405 | 2 |
+| `supply-settle-keeps-ended` | `Reactivegas.Supply.settle` |  | `s.buys.filter fun b => stillOpen b.purchase` → `s.buys` | Reactivegas.Supply:412 | 2 |
+| `supply-settle-keeps-paid-request` | `Reactivegas.Supply.settle` |  | `` → ` && false` | Reactivegas.Supply:414 | 3 |
+| `supply-settle-never-frees` | `Reactivegas.Supply.settle` |  | `c => if stillOpen c then r else { r with taken := none }` → `_ => r` | Reactivegas.Supply:416 | 5 |
+| `supply-gone-still-vote` | `Reactivegas.Supply.without` |  | `yes := poll.yes.filter (· != key), ` → `` | Reactivegas.Supply:427 | 1 |
+| `supply-gone-still-ask` | `Reactivegas.Supply.without` |  | `(s.requests.filter fun r => r.taken.isSome || r.asker != key).map` → `s.requests.map` | Reactivegas.Supply:428 | 1 |
+| `supply-sweep-drops-offers` | `Reactivegas.Supply.sweep` |  | `` → `, offers := []` | Reactivegas.Supply:433 | 2 |
+| `supply-cost-rounds-down` | `Reactivegas.Supply.cost` |  | `(2 * over + under) / (2 * under)` → `over / under` | Reactivegas.Supply:107 | 1 |
+| `supply-last-offer-found` | `Reactivegas.Supply.State.offer?` |  | `s.offers.find` → `s.offers.reverse.find` | Reactivegas.Supply:209 | 1 |
+| `supply-last-request-found` | `Reactivegas.Supply.State.request?` |  | `s.requests.find` → `s.requests.reverse.find` | Reactivegas.Supply:212 | 4 |
+| `supply-last-producer-found` | `Reactivegas.Supply.State.producer?` |  | `s.producers.find` → `s.producers.reverse.find` | Reactivegas.Supply:206 | 3 |
+| `buying-install-forgets-the-ended` | `Reactivegas.Buying.install` |  | `Supply.settle (isOpen money) paid ` → `` | Reactivegas.Buying:56 | 2 |
+| `buying-opens-without-producer` | `Reactivegas.Buying.fold` |  | `opensPurchase e || ` → `` | Reactivegas.Buying:126 | 2 |
+| `buying-opens-unasked` | `Reactivegas.Buying.fold` |  | `` → `|| true ` | Reactivegas.Buying:140 | 3 |
+| `buying-orders-move-money` | `Reactivegas.Buying.fold` |  | `w with` → `money := State.empty,` | Reactivegas.Buying:133 | 2 |
+| `buying-hook-forgets-money` | `Reactivegas.Buying.hook` |  | `` → ` := w.money` | Reactivegas.Buying:159 | 3 |
+| `supply-check-allows-two-ballots` | `Reactivegas.Supply.onePerMemberB` |  | `decide (poll.yes ++ poll.no).Nodup && ` → `` | Reactivegas.SupplyLaws:176 | 1 |
+| `supply-check-allows-two-names` | `Reactivegas.Supply.requestsNamedOnceB` |  | `decide (s.requests.map (·.name)).Nodup` → `true` | Reactivegas.SupplyLaws:545 | 1 |
+| `supply-starts-with-a-request` | `Reactivegas.Supply.State.empty` |  | `` → `⟨"r", "a", "p", none, "", [], none⟩` | Reactivegas.Supply:175 | 1 |
+| `supply-starts-with-two-ballots` | `Reactivegas.Supply.State.empty` |  | `` → `⟨"p", "", false, some ⟨"a", ["a", "a"], []⟩⟩` | Reactivegas.Supply:175 | 1 |
+| `supply-only-admins-speak` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:330 | 2 |
+| `supply-only-admins-ask` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:340 | 2 |
+| `supply-only-admins-join` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:349 | 2 |
+| `supply-only-admins-offer` | `Reactivegas.Supply.step` |  | `` → `!GroupView.isAdmin signer view || ` | Reactivegas.Supply:333 | 2 |
+| `supply-only-admins-propose` | `Reactivegas.Supply.step` |  | `` → `|| !GroupView.isAdmin signer view ` | Reactivegas.Supply:307 | 3 |
+| `supply-only-admins-vote` | `Reactivegas.Supply.step` |  | `` → ` if !GroupView.isAdmin signer view then none else` | Reactivegas.Supply:316 | 4 |
+| `supply-called-silences` | `Reactivegas.Supply.step` |  | `` → `statements := [], ` | Reactivegas.Supply:382 | 3 |
+| `supply-cast-drops-others` | `Reactivegas.Supply.Poll.cast` |  | `key :: yes` → `[key]` | Reactivegas.Supply:254 | 2 |
+| `supply-gone-is-nameless` | `Reactivegas.Supply.without` |  | `` → `called := s.called.filter (·.1 != key), ` | Reactivegas.Supply:425 | 1 |
+| `supply-gone-takes-offers` | `Reactivegas.Supply.without` |  | `` → `offers := s.offers.filter (·.author != key), ` | Reactivegas.Supply:425 | 2 |
+| `supply-settle-frees-held` | `Reactivegas.Supply.settle` |  | `c => if stillOpen c then r else` → `_ =>` | Reactivegas.Supply:416 | 5 |
+| `supply-settle-drops-offers` | `Reactivegas.Supply.settle` |  | `` → `offers := [], ` | Reactivegas.Supply:412 | 2 |
+| `supply-opened-forgets-names` | `Reactivegas.Supply.opened` |  | `` → `usedRequests := [], ` | Reactivegas.Supply:404 | 2 |
+| `supply-opened-drops-offers` | `Reactivegas.Supply.opened` |  | `` → `offers := [], ` | Reactivegas.Supply:404 | 2 |
+| `supply-sweep-doubles-ballots` | `Reactivegas.Supply.sweep` |  | `(judge view)` → `fun p => { judge view p with poll := (judge view p).poll.map fun q => { q with yes := q.yes ++ q.yes } }` | Reactivegas.Supply:433 | 2 |
+| `supply-sweep-drops-purchases` | `Reactivegas.Supply.sweep` |  | `` → `buys := [], ` | Reactivegas.Supply:433 | 2 |
+| `supply-judge-drops-no` | `Reactivegas.Supply.judge` |  | `p` → `{ p with poll := some { poll with no := [] } }` | Reactivegas.Supply:272 | 1 |
+| `supply-take-off-drops-purchases` | `Reactivegas.Supply.step` |  | `(s.onProducer name fun p => { p with poll := none })` → `{ (s.onProducer name fun p => { p with poll := none }) with buys := [] }` | Reactivegas.Supply:326 | 2 |
+| `supply-taken-back-frees-name` | `Reactivegas.Supply.step` |  | `` → `usedRequests := s.usedRequests.filter (· != name), ` | Reactivegas.Supply:364 | 2 |
+| `supply-request-changed-turns` | `Reactivegas.Supply.State.onRequest` |  | `s.requests.map fun r => if r.name == name then f r else r` → `(s.requests.map fun r => if r.name == name then f r else r).reverse` | Reactivegas.Supply:279 | 4 |
+| `buying-order-keeps-accepted` | `Reactivegas.Buying.repledged` |  | `col.accepted.filter (·.user != u)` → `col.accepted` | Reactivegas.Buying:71 | 4 |
+| `buying-order-short-account` | `Reactivegas.Buying.mayOrder` |  | `decide (0 ≤ bal w.money.conti u + had - v)` → `true` | Reactivegas.Buying:82 | 2 |
+| `buying-order-moves-no-money` | `Reactivegas.Buying.order` |  | ` - v` → `` | Reactivegas.Buying:96 | 2 |
+| `buying-pledge-by-hand` | `Reactivegas.Buying.byHand` |  | `c _ => isBound w.supply c` → `_ _ => false` | Reactivegas.Buying:107 | 1 |
+| `buying-refused-keeps-order` | `Reactivegas.Buying.givenBack` |  | `u c => some (u, c)` → `_ _ => none` | Reactivegas.Buying:113 | 1 |
+| `buying-isOpen-finds-another` | `Reactivegas.Buying.isOpen` |  | `=` → `!` | Reactivegas.Buying:52 | 1 |
+| `buying-isBound-without-an-offer` | `Reactivegas.Buying.isBound` |  | `·.offer.isSome` → `·.offer.isNone` | Reactivegas.Buying:61 | 1 |
+| `buying-buy-finds-another` | `Reactivegas.Supply.State.buy?` |  | `=` → `!` | Reactivegas.Supply:215 | 2 |
+| `buying-rows-forget-the-waiting` | `Reactivegas.Buying.rowsOf` |  | `(col.accepted ++ col.pending).map` → `col.accepted.map` | Reactivegas.OrderLaws:32 | 6 |
 
 ## Limits
 
@@ -889,7 +962,7 @@ What a row here does not establish.
 
 Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem` command, produced it: the environment records no source declaration range of its own for it (equation, injectivity, sizeOf, auxiliary-proof and simp lemmas), or it is a structure projection (a `Prop` field of a structure); every other theorem constant is AUTHORED.
 
-<details><summary>1593 identities</summary>
+<details><summary>1715 identities</summary>
 
 - `AppEvent.acceptPledge.inj`
 - `AppEvent.acceptPledge.injEq`
@@ -1045,29 +1118,37 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.interpret.match_1.eq_1@Reactivegas.CompositionRoot`
 - `KelGroups.interpret.match_1.eq_1@Reactivegas.Departed`
 - `KelGroups.interpret.match_1.eq_1@Reactivegas.Invariants`
+- `KelGroups.interpret.match_1.eq_1@Reactivegas.OrderLaws`
 - `KelGroups.interpret.match_1.eq_2@Reactivegas.CompositionRefund`
 - `KelGroups.interpret.match_1.eq_2@Reactivegas.CompositionRoot`
 - `KelGroups.interpret.match_1.eq_2@Reactivegas.Departed`
 - `KelGroups.interpret.match_1.eq_2@Reactivegas.Invariants`
+- `KelGroups.interpret.match_1.eq_2@Reactivegas.OrderLaws`
 - `KelGroups.interpret.match_3.eq_1@Reactivegas.CompositionRefund`
 - `KelGroups.interpret.match_3.eq_1@Reactivegas.CompositionRoot`
 - `KelGroups.interpret.match_3.eq_1@Reactivegas.Departed`
 - `KelGroups.interpret.match_3.eq_1@Reactivegas.Invariants`
+- `KelGroups.interpret.match_3.eq_1@Reactivegas.OrderLaws`
 - `KelGroups.interpret.match_3.eq_2@Reactivegas.CompositionRefund`
 - `KelGroups.interpret.match_3.eq_2@Reactivegas.CompositionRoot`
 - `KelGroups.interpret.match_3.eq_2@Reactivegas.Departed`
 - `KelGroups.interpret.match_3.eq_2@Reactivegas.Invariants`
+- `KelGroups.interpret.match_3.eq_2@Reactivegas.OrderLaws`
 - `KelGroups.interpret.match_5.eq_1@Reactivegas.Departed`
 - `KelGroups.interpret.match_5.eq_1@Reactivegas.Invariants`
+- `KelGroups.interpret.match_5.eq_1@Reactivegas.OrderLaws`
 - `KelGroups.interpret.match_5.eq_2@Reactivegas.Departed`
 - `KelGroups.interpret.match_5.eq_2@Reactivegas.Invariants`
+- `KelGroups.interpret.match_5.eq_2@Reactivegas.OrderLaws`
 - `KelGroups.keyedView.eq_1`
 - `KelTraceDriverV1.Seed.mk.inj`
 - `KelTraceDriverV1.Seed.mk.injEq`
 - `KelTraceDriverV1.Seed.mk.sizeOf_spec`
 - `List.filter.match_1.eq_1@Reactivegas.CompositionRefund`
+- `List.filter.match_1.eq_1@Reactivegas.OrderLaws`
 - `List.filter.match_1.eq_1@Reactivegas.SupplyLaws`
 - `List.filter.match_1.eq_2@Reactivegas.CompositionRefund`
+- `List.filter.match_1.eq_2@Reactivegas.OrderLaws`
 - `List.filter.match_1.eq_2@Reactivegas.SupplyLaws`
 - `LiveAuth.mk.inj`
 - `LiveAuth.mk.injEq`
@@ -1099,18 +1180,59 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Buying.BuyingEvent.openFrom.inj`
 - `Reactivegas.Buying.BuyingEvent.openFrom.injEq`
 - `Reactivegas.Buying.BuyingEvent.openFrom.sizeOf_spec`
+- `Reactivegas.Buying.BuyingEvent.order.inj`
+- `Reactivegas.Buying.BuyingEvent.order.injEq`
+- `Reactivegas.Buying.BuyingEvent.order.sizeOf_spec`
 - `Reactivegas.Buying.BuyingEvent.supply.inj`
 - `Reactivegas.Buying.BuyingEvent.supply.injEq`
 - `Reactivegas.Buying.BuyingEvent.supply.sizeOf_spec`
+- `Reactivegas.Buying.Matched.held`
+- `Reactivegas.Buying.Matched.numbers`
+- `Reactivegas.Buying.Matched.once`
+- `Reactivegas.Buying.Matched.orders`
+- `Reactivegas.Buying.Matched.paid`
+- `Reactivegas.Buying.Matched.rows`
+- `Reactivegas.Buying.Reached.brecOn`
+- `Reactivegas.Buying.byHand.eq_1`
+- `Reactivegas.Buying.byHand.eq_2`
+- `Reactivegas.Buying.byHand.eq_3`
+- `Reactivegas.Buying.byHand.match_1.eq_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.byHand.match_1.eq_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.byHand.match_1.eq_3@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.carried_money._simp_1_11@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.carried_money._simp_1_12@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.carried_money._simp_1_4@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.dropOrder.eq_1`
+- `Reactivegas.Buying.dropOrder.eq_2`
+- `Reactivegas.Buying.dropOrder.match_1.eq_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.dropOrder.match_1.eq_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.escrow_repledged._proof_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.escrow_repledged._proof_1_4@Reactivegas.OrderLaws`
 - `Reactivegas.Buying.fold.eq_1`
 - `Reactivegas.Buying.fold.eq_2`
 - `Reactivegas.Buying.fold.eq_3`
+- `Reactivegas.Buying.fold.eq_4`
 - `Reactivegas.Buying.fold.match_1.eq_1@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_1.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.Buying.fold.match_1.eq_1@Reactivegas.SupplyLaws`
 - `Reactivegas.Buying.fold.match_1.eq_2@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.Buying.fold.match_1.eq_2@Reactivegas.SupplyLaws`
 - `Reactivegas.Buying.fold.match_3.eq_1@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_3.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.Buying.fold.match_3.eq_2@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_3.eq_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.fold.match_5.eq_1@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_5.eq_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.fold.match_5.eq_2@Reactivegas.Buying`
+- `Reactivegas.Buying.fold.match_5.eq_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.fold_money._simp_1_10`
+- `Reactivegas.Buying.givenBack.eq_1`
+- `Reactivegas.Buying.givenBack.eq_2`
+- `Reactivegas.Buying.givenBack.eq_3`
+- `Reactivegas.Buying.givenBack.match_1.eq_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.givenBack.match_1.eq_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.givenBack.match_1.eq_3@Reactivegas.OrderLaws`
 - `Reactivegas.Buying.instDecidableEqBuying.decEq._proof_1`
 - `Reactivegas.Buying.instDecidableEqBuying.decEq._proof_2`
 - `Reactivegas.Buying.instDecidableEqBuying.decEq._proof_3`
@@ -1121,7 +1243,16 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_13`
 - `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_14`
 - `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_15`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_16`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_17`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_18`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_19`
 - `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_2`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_20`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_21`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_22`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_23`
+- `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_24`
 - `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_3`
 - `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_4`
 - `Reactivegas.Buying.instDecidableEqBuyingEvent.decEq._proof_5`
@@ -1132,9 +1263,52 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Buying.instReprBuyingEvent.repr.match_1.eq_1@Reactivegas.Buying`
 - `Reactivegas.Buying.instReprBuyingEvent.repr.match_1.eq_2@Reactivegas.Buying`
 - `Reactivegas.Buying.instReprBuyingEvent.repr.match_1.eq_3@Reactivegas.Buying`
-- `Reactivegas.Buying.moneyEvent.eq_1`
-- `Reactivegas.Buying.moneyEvent.eq_2`
-- `Reactivegas.Buying.moneyEvent.eq_3`
+- `Reactivegas.Buying.instReprBuyingEvent.repr.match_1.eq_4@Reactivegas.Buying`
+- `Reactivegas.Buying.keys_withOrder._simp_1_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.keys_withOrder._simp_1_3@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.lookup_of_mem._simp_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.lookup_without_self._simp_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.lookup_without_self._simp_1_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.lookup_without_self._simp_1_3@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.lookup_without_self._simp_1_4@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.matched_fold._simp_1_2`
+- `Reactivegas.Buying.matched_fold._simp_1_7`
+- `Reactivegas.Buying.matched_opened._simp_1_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.matched_opened._simp_1_3@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.matched_opened._simp_1_4@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.matched_order._simp_1_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.matched_settled._simp_1_5@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.mayOrder.eq_1`
+- `Reactivegas.Buying.none_of_absent._simp_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.order.eq_1`
+- `Reactivegas.Buying.order_accounts._proof_1_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.order_accounts._proof_1_6@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.order_accounts._simp_1_4@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.order_accounts._simp_1_5@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.order_conserves._proof_1_1`
+- `Reactivegas.Buying.order_is_ones_own._simp_1_2`
+- `Reactivegas.Buying.order_is_ones_own._simp_1_3`
+- `Reactivegas.Buying.order_is_ones_own._simp_1_5`
+- `Reactivegas.Buying.order_spec._simp_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.paying_spends_the_orders._proof_1_6`
+- `Reactivegas.Buying.paying_spends_the_orders._simp_1_2`
+- `Reactivegas.Buying.paying_spends_the_orders._simp_1_3`
+- `Reactivegas.Buying.paying_spends_the_orders._simp_1_4`
+- `Reactivegas.Buying.paying_spends_the_orders._simp_1_9`
+- `Reactivegas.Buying.pledgedBy.eq_1`
+- `Reactivegas.Buying.pledged_repledged._proof_1_3`
+- `Reactivegas.Buying.repledged.eq_1`
+- `Reactivegas.Buying.rows_repledged._simp_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.rows_repledged._simp_1_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.rows_repledged._simp_1_3@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.rows_repledged._simp_1_4@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.rows_repledged._simp_1_5@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.short_account_cannot_order._proof_1_2`
+- `Reactivegas.Buying.sumPledges_perm._proof_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.sumPledges_without._proof_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.sumPledges_without._proof_1_2@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.sum_of_perm._proof_1_1@Reactivegas.OrderLaws`
+- `Reactivegas.Buying.supply_keeps._simp_1_2@Reactivegas.OrderLaws`
 - `Reactivegas.Composition.Route.appDecided.sizeOf_spec`
 - `Reactivegas.Composition.Route.direct.sizeOf_spec`
 - `Reactivegas.Composition.Route.ofNat_ctorIdx`
@@ -1285,6 +1459,8 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Supply.Buy.mk.inj`
 - `Reactivegas.Supply.Buy.mk.injEq`
 - `Reactivegas.Supply.Buy.mk.sizeOf_spec`
+- `Reactivegas.Supply.Buy.ordered.eq_1`
+- `Reactivegas.Supply.Buy.withOrder.eq_1`
 - `Reactivegas.Supply.Event.addOffer.inj`
 - `Reactivegas.Supply.Event.addOffer.injEq`
 - `Reactivegas.Supply.Event.addOffer.sizeOf_spec`
@@ -1300,9 +1476,6 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Supply.Event.leave.inj`
 - `Reactivegas.Supply.Event.leave.injEq`
 - `Reactivegas.Supply.Event.leave.sizeOf_spec`
-- `Reactivegas.Supply.Event.order.inj`
-- `Reactivegas.Supply.Event.order.injEq`
-- `Reactivegas.Supply.Event.order.sizeOf_spec`
 - `Reactivegas.Supply.Event.proposeChange.inj`
 - `Reactivegas.Supply.Event.proposeChange.injEq`
 - `Reactivegas.Supply.Event.proposeChange.sizeOf_spec`
@@ -1459,9 +1632,6 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_41`
 - `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_42`
 - `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_43`
-- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_44`
-- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_45`
-- `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_46`
 - `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_5`
 - `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_6`
 - `Reactivegas.Supply.instDecidableEqEvent.decEq._proof_7`
@@ -1532,7 +1702,6 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Supply.instReprEvent.repr.match_1.eq_12@Reactivegas.SupplyLaws`
 - `Reactivegas.Supply.instReprEvent.repr.match_1.eq_13@Reactivegas.SupplyLaws`
 - `Reactivegas.Supply.instReprEvent.repr.match_1.eq_14@Reactivegas.SupplyLaws`
-- `Reactivegas.Supply.instReprEvent.repr.match_1.eq_15@Reactivegas.SupplyLaws`
 - `Reactivegas.Supply.instReprEvent.repr.match_1.eq_1@Reactivegas.SupplyLaws`
 - `Reactivegas.Supply.instReprEvent.repr.match_1.eq_2@Reactivegas.SupplyLaws`
 - `Reactivegas.Supply.instReprEvent.repr.match_1.eq_3@Reactivegas.SupplyLaws`
@@ -1577,7 +1746,9 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Supply.opened.eq_2`
 - `Reactivegas.Supply.opened.match_1.eq_1@Reactivegas.Buying`
 - `Reactivegas.Supply.opened.match_1.eq_2@Reactivegas.Buying`
-- `Reactivegas.Supply.order_is_ones_own._simp_1_19`
+- `Reactivegas.Supply.orderCost.eq_1`
+- `Reactivegas.Supply.orderCost.match_1.eq_1@Reactivegas.OrderLaws`
+- `Reactivegas.Supply.orderCost.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.paid_request_goes._simp_1_2`
 - `Reactivegas.Supply.paid_request_goes._simp_1_3`
 - `Reactivegas.Supply.paid_request_is_gone._simp_1_2`
@@ -1599,7 +1770,6 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Supply.step.eq_12`
 - `Reactivegas.Supply.step.eq_13`
 - `Reactivegas.Supply.step.eq_14`
-- `Reactivegas.Supply.step.eq_15`
 - `Reactivegas.Supply.step.eq_2`
 - `Reactivegas.Supply.step.eq_3`
 - `Reactivegas.Supply.step.eq_4`
@@ -1608,13 +1778,21 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.Supply.step.eq_7`
 - `Reactivegas.Supply.step.eq_8`
 - `Reactivegas.Supply.step.eq_9`
+- `Reactivegas.Supply.step.match_1.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_1.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_1.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_3.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_3.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_3.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_3.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_5.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_5.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_5.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_5.eq_2@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_7.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_7.eq_1@Reactivegas.SupplyLaws`
+- `Reactivegas.Supply.step.match_7.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.Supply.step.match_7.eq_2@Reactivegas.SupplyLaws`
 - `Reactivegas.Supply.sweep.eq_1`
 - `Reactivegas.Supply.tally.eq_1`
@@ -1652,10 +1830,12 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.appFold.match_1.eq_1@Reactivegas.CompositionRoot`
 - `Reactivegas.appFold.match_1.eq_1@Reactivegas.Departed`
 - `Reactivegas.appFold.match_1.eq_1@Reactivegas.Invariants`
+- `Reactivegas.appFold.match_1.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.appFold.match_1.eq_2@Reactivegas.CompositionRetention`
 - `Reactivegas.appFold.match_1.eq_2@Reactivegas.CompositionRoot`
 - `Reactivegas.appFold.match_1.eq_2@Reactivegas.Departed`
 - `Reactivegas.appFold.match_1.eq_2@Reactivegas.Invariants`
+- `Reactivegas.appFold.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.appFoldCore.eq_1`
 - `Reactivegas.appFoldCore.eq_10`
 - `Reactivegas.appFoldCore.eq_11`
@@ -1705,9 +1885,11 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.denyByClosure.match_1.eq_1@Reactivegas.CompositionRoot`
 - `Reactivegas.denyByClosure.match_1.eq_1@Reactivegas.Departed`
 - `Reactivegas.denyByClosure.match_1.eq_1@Reactivegas.Invariants`
+- `Reactivegas.denyByClosure.match_1.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.denyByClosure.match_1.eq_2@Reactivegas.CompositionRoot`
 - `Reactivegas.denyByClosure.match_1.eq_2@Reactivegas.Departed`
 - `Reactivegas.denyByClosure.match_1.eq_2@Reactivegas.Invariants`
+- `Reactivegas.denyByClosure.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.departedVotes.eq_1`
 - `Reactivegas.departedVotes.eq_2`
 - `Reactivegas.departedVotes.eq_3`
@@ -1909,9 +2091,11 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.ofOption.match_1.eq_1@Reactivegas.CompositionRoot`
 - `Reactivegas.ofOption.match_1.eq_1@Reactivegas.Departed`
 - `Reactivegas.ofOption.match_1.eq_1@Reactivegas.Invariants`
+- `Reactivegas.ofOption.match_1.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.ofOption.match_1.eq_2@Reactivegas.CompositionRoot`
 - `Reactivegas.ofOption.match_1.eq_2@Reactivegas.Departed`
 - `Reactivegas.ofOption.match_1.eq_2@Reactivegas.Invariants`
+- `Reactivegas.ofOption.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.packField.eq_1`
 - `Reactivegas.packField.eq_2`
 - `Reactivegas.packField.eq_def`
@@ -1922,6 +2106,7 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.packFields.eq_def`
 - `Reactivegas.packFields.match_1.eq_1@Reactivegas.EventData`
 - `Reactivegas.packFields.match_1.eq_2@Reactivegas.EventData`
+- `Reactivegas.pruneAuth.eq_1`
 - `Reactivegas.readEvent.eq_1`
 - `Reactivegas.readEvent.eq_10`
 - `Reactivegas.readEvent.eq_11`
@@ -1987,9 +2172,11 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.spendThen.match_1.eq_1@Reactivegas.CompositionRoot`
 - `Reactivegas.spendThen.match_1.eq_1@Reactivegas.Departed`
 - `Reactivegas.spendThen.match_1.eq_1@Reactivegas.Invariants`
+- `Reactivegas.spendThen.match_1.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.spendThen.match_1.eq_2@Reactivegas.CompositionRoot`
 - `Reactivegas.spendThen.match_1.eq_2@Reactivegas.Departed`
 - `Reactivegas.spendThen.match_1.eq_2@Reactivegas.Invariants`
+- `Reactivegas.spendThen.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.stepPairs.eq_1`
 - `Reactivegas.stepPairs.eq_2`
 - `Reactivegas.stepPairs.eq_def`
@@ -2081,11 +2268,13 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `Reactivegas.voteApply.match_1.eq_1@Reactivegas.CompositionRoot`
 - `Reactivegas.voteApply.match_1.eq_1@Reactivegas.Departed`
 - `Reactivegas.voteApply.match_1.eq_1@Reactivegas.Invariants`
+- `Reactivegas.voteApply.match_1.eq_1@Reactivegas.OrderLaws`
 - `Reactivegas.voteApply.match_1.eq_2@Reactivegas.CompositionRefund`
 - `Reactivegas.voteApply.match_1.eq_2@Reactivegas.CompositionRetention`
 - `Reactivegas.voteApply.match_1.eq_2@Reactivegas.CompositionRoot`
 - `Reactivegas.voteApply.match_1.eq_2@Reactivegas.Departed`
 - `Reactivegas.voteApply.match_1.eq_2@Reactivegas.Invariants`
+- `Reactivegas.voteApply.match_1.eq_2@Reactivegas.OrderLaws`
 - `Reactivegas.windUpAdmin.eq_1`
 - `Reactivegas.writerStepsRefusal.eq_def`
 - `Reactivegas.writerStepsRefusal_production._simp_1_2`
@@ -2368,7 +2557,9 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `pullCollection.eq_1`
 - `pullCollection.eq_2`
 - `pullCollection.eq_def`
+- `pullCollection.match_1.eq_1@Reactivegas.OrderLaws`
 - `pullCollection.match_1.eq_1@Reactivegas.State`
+- `pullCollection.match_1.eq_2@Reactivegas.OrderLaws`
 - `pullCollection.match_1.eq_2@Reactivegas.State`
 - `pullCollection.match_3.eq_1@Reactivegas.State`
 - `pullCollection.match_3.eq_2@Reactivegas.State`
@@ -2392,7 +2583,9 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `splitUser.eq_1`
 - `splitUser.eq_2`
 - `splitUser.eq_def`
+- `splitUser.match_1.eq_1@Reactivegas.OrderLaws`
 - `splitUser.match_1.eq_1@Reactivegas.State`
+- `splitUser.match_1.eq_2@Reactivegas.OrderLaws`
 - `splitUser.match_1.eq_2@Reactivegas.State`
 - `splitUser_sum_lemma._proof_1_7@Reactivegas.State`
 - `step.eq_1`
@@ -2416,9 +2609,11 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `step.match_5.eq_1@Reactivegas.CompositionRoot`
 - `step.match_5.eq_1@Reactivegas.Departed`
 - `step.match_5.eq_1@Reactivegas.Invariants`
+- `step.match_5.eq_1@Reactivegas.OrderLaws`
 - `step.match_5.eq_2@Reactivegas.CompositionRoot`
 - `step.match_5.eq_2@Reactivegas.Departed`
 - `step.match_5.eq_2@Reactivegas.Invariants`
+- `step.match_5.eq_2@Reactivegas.OrderLaws`
 - `step.match_7.eq_10@Reactivegas.Invariants`
 - `step.match_7.eq_11@Reactivegas.Invariants`
 - `step.match_7.eq_12@Reactivegas.Invariants`

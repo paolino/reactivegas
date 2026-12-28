@@ -260,7 +260,8 @@ There are three ways to a purchase, and a group can use them all:
   and what is bought with it is agreed elsewhere.
 - **By an offer.** Somebody writes down once what the producer sells, and at what
   price. From then on each member writes how much they want of each thing; the page
-  works out what it comes to, and one button orders and pledges it.
+  works out what it comes to, and one button orders and pledges it: nobody can order
+  more than their account holds.
 - **From a request.** Any member writes what they need under **Ask for something**,
   and can choose **By which offer** and how much of each thing. Others press **I want it too**. An admin who takes it on presses **Open the
   purchase** and becomes its buyer, choosing the offer there if the request names
@@ -292,13 +293,13 @@ removes a thing, **Start again** drops them all. Then write **Name of the offer*
 press **Add the offer**: until then nothing is saved. An offer past its last day
 says so: "Its days are over: ask the producer if these prices still hold."
 
-In a purchase by an offer, an order and a pledge are two things, and **Order and
-pledge** does both (**Change the order and pledge** while your pledge waits). When
-your account holds less than the order comes to, the button is **Order without
-pledging**: the order is recorded and no money moves; once there is enough, press
-**Order and pledge**. After the buyer has accepted your pledge, **Order** changes the
-order only: the pledge stays, and only the buyer can change it. The purchase is then
-under the buyer's **Needs you**, with one button that puts the pledge right.
+In a purchase by an offer, an order and its pledge are one thing. **Order and pledge**
+takes what the order comes to from your account; you cannot order more than your account
+holds, and then the page says how much you have and shows no button. To change your mind,
+write other quantities and press **Change the order and pledge**: the difference goes
+back to your account or comes from it. The buyer then accepts your order with its money,
+and accepts it again each time you change it. **Take my order away** gives you all of it
+back, also when it was accepted already.
 
 If your request said how much, the quantities are already in the fields and the
 purchase waits for you under **Needs you**: when your account holds enough, one press
@@ -308,32 +309,26 @@ The purchase says what the offer asks of a whole order: least order, boxes,
 delivery. Once some order is covered by an accepted pledge, it compares what would
 go to the producer now: how much is short of the least order, then how much is
 missing for free delivery, or that delivery is free. The charge is said only where
-it would be paid. Nothing is added to what you pay: to share the delivery, agree on
-it and change your pledges. An offer
+it would be paid. Nothing is added to what you pay: how to share the
+delivery is for you to agree on. An offer
 past its last day is said to be over where you choose it and in the purchase. Under
 a quantity in kilos or litres sold in boxes the page says what part of a box it is.
 
 **All the orders** adds up what is to be asked of the producer, says how many boxes it
 makes and how much is missing to the next one, and copies it for your message to the
-producer. Asked for are the orders an accepted pledge covers, those that cost
-nothing, and those the buyer chose to ask for although less is pledged; who is left
-out is named. Under each name is what they take, before and after paying, and **Copy who
+producer. Asked for are the orders the buyer accepted and those that cost
+nothing; who is left out is named. Under each name is what they take, before and after paying, and **Copy who
 takes what** copies it for the day the goods arrive. **Take no more orders** closes the list while you wait for the answer.
 
-A pledge the buyer gave back is said to have been given back: only the buyer can take
-a new one, so ask them.
+The buyer sees, beside **Accept** and **Refuse**, what each order is of. Refusing one
+gives its money back. An order already accepted can be taken out too: press its line, then
+**Take the order out**, which gives the money back too. Either way whoever had ordered is
+told, and can order again. Nothing is paid while an order waits to be accepted, or when one
+changes while you are about to pay: the page then asks you to read them again.
 
-Paying spends the pledges, not the orders. The producer is asked for an order only
-when a pledge you accepted covers it, or the order costs nothing, and the page names
-whose is left out. When an accepted pledge is not what the order comes to, the purchase
-says so under **Needs you**. One button makes the pledge what the order comes to, if the
-account holds enough, or gives it back when nothing is ordered. More than the order can
-stay pledged: **Keep** spends it too, for instance because you share the delivery out.
-Less cannot, because somebody would pay the rest outside the group's books: put money in
-that member's account first, or they make the order smaller. When the pledge is zero there
-is **Leave the order out**: the producer is not asked for that order, and that member pays
-nothing. Nothing is paid until each is settled, or when a pledge or an order changes while
-you are about to pay: the page then asks you to read them again.
+A purchase by an offer opened before version 2.0.0-alpha.7 goes on as it was opened:
+there the order and the pledge are signed apart, and the page says when they differ and
+what to press.
 
 Under a producer, an offer or a request any member can **Say something about it**, and
 on the **Notice board** in **Group** can **Write to everybody**. What is said stays
@@ -426,9 +421,10 @@ A row marked *admins* has buttons that only admins see.
 | ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
 | start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Open**; or **Open the purchase** in a request |
 | order, where there is an offer | **Purchases** | in the purchase, how much you want of each thing, then **Order and pledge** |
-| take part in a purchase | **Purchases** | in the purchase, an amount and **Pledge** (where there is an offer, under **Pledge another amount**); **Change my pledge (0 withdraws it)** while it waits |
+| take part in a purchase | **Purchases** | where there is no offer, in the purchase, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
-| change an accepted pledge, as the buyer | **Purchases** | in the purchase, press the line of the pledge, write a **New amount** and **Change this pledge** |
+| take an accepted order out, as the buyer | **Purchases** | in the purchase, press the line of the order, then **Take the order out** |
+| change an accepted pledge where there is no offer, as the buyer | **Purchases** | in the purchase, press the line of the pledge, write a **New amount** and **Change this pledge** |
 | put a purchase to the vote (*admins*) | **Purchases** | **Ask the admins to vote** |
 | vote (*admins*) | **Purchases** | **Vote yes** or **Vote no** |
 | ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
@@ -457,8 +453,8 @@ To take something back:
 | change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
 | leave a request you joined | the request | **I do not want it any more** |
 | take back a request you made | the request | **Take the request back** |
-| withdraw a pledge still waiting | the purchase | 0, then **Change my pledge (0 withdraws it)** |
-| remove your order, and a pledge still waiting with it | the purchase | empty every quantity, then **Take my order away** |
+| withdraw a pledge still waiting, where there is no offer | the purchase | 0, then **Change my pledge (0 withdraws it)** |
+| remove your order, and have its money back | the purchase | empty every quantity, then **Take my order away** |
 | open orders again, as the buyer | **All the orders**, in the purchase | **Take orders again** |
 
 The page says what changed without you, and `group show` says the first three of
@@ -466,8 +462,8 @@ these too:
 
 - When pledges change after the admins started voting, the purchase shows the total
   they voted on beside the present one.
-- When the buyer changes your pledge, the purchase says who did, from what to what,
-  until you do something in the group.
+- When the buyer changes your pledge or refuses it, the purchase says who did, from
+  what to what, until you do something in the group.
 - When a vote passes because an admin had been silent too long to count, the
   purchase names them.
 - A proposal you cannot approve says whose approval it waits for.
@@ -802,20 +798,20 @@ $ reactivegas purchase order spring-order flour=2kg eggs=6
 $ reactivegas purchase orders spring-order
 ```
 
-The program works out the sum and prints the command that pledges it: an order
-moves no money, the pledge does. `purchase orders` lists what each member wants, then
-what to ask the producer for, which is what accepted pledges cover, what costs
-nothing and what the buyer chose to ask for although less is pledged, and names who
-is left out. Ordering again replaces your order, and
-`--none` takes it away; a pledge already made is changed with
-`purchase change`. The buyer takes no more changes with
+The program works out the sum and pledges it with the order: it is refused when your
+account does not hold it. Ordering again replaces your order, with the difference, and
+`--none` takes it away and gives its money back. Whoever opened the purchase accepts or
+refuses each order with `purchase accept` and `purchase refuse`, accepts it again when it
+changed, and takes an accepted one out with `purchase change spring-order 0 --member NAME`.
+`purchase orders` lists what each member wants, then what to ask the producer for, which is
+what was accepted and what costs nothing, and names who is left out. The buyer takes no
+more changes with
 `purchase stop-orders spring-order`, and takes them again with
 `purchase take-orders spring-order`.
 
-Paying spends the pledges, not the orders. When an accepted pledge is not what the
-order comes to, `purchase orders` and `group show` say so, and `purchase pay` pays
-nothing until the buyer has settled it with `purchase change`: with what the order
-comes to, or, when it is more than that, with the same amount again to leave it as it is.
+A purchase by an offer opened with a program before 2.0.0-alpha.7 goes on as it was
+opened: there an order moves no money, the pledge does, and when an accepted pledge is not
+what the order comes to, `purchase orders` and `group show` say so and what settles it.
 
 ## One person, many groups
 

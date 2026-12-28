@@ -43,7 +43,7 @@ import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCa
 import Reactivegas.Page.Joining (anotherGroup, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
-import Reactivegas.Page.Orders (order, tookIt)
+import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, newPurchase, pay, purchaseCard)
 import Reactivegas.Page.Requests (askCard, requestCard)
@@ -324,6 +324,7 @@ act = case _ of
   SignWritten keys done payload -> signWritten keys done payload
   Quantity stem goods now written -> quantityTyped stem goods now written
   Order purchase pledging -> order purchase pledging
+  OrderPledging purchase shown -> orderShown purchase shown
   ReadOffer producer -> working (readOffer producer)
   AddGood producer -> addGood producer
   RemoveGood producer code -> removeGood producer code
@@ -360,12 +361,13 @@ linked = do
     liftEffect Browser.opening
     opened <- liftEffect readLink
     remember opened
-    for_ opened.link \to -> telling st $ onlyReading do
-      current <- H.gets _.group
-      when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
-      refresh
-      look
-    arrive opened
+    telling st do
+      for_ opened.link \to -> onlyReading do
+        current <- H.gets _.group
+        when (current /= Just (groupOf to)) (chooseGroup (groupOf to))
+        refresh
+        look
+      arrive opened
 
 -- | What was said or refused before going there is said there.
 telling :: forall o m. State -> Handler o m -> Handler o m

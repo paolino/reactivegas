@@ -192,8 +192,9 @@ type State =
   , chosenGroup :: Maybe String
   -- | The offers being written, by the producer each is of
   , drafts :: Object Offered
-  -- | What each order being written costs, by its fields
-  , costs :: Object Number
+  -- | What each order being written costs, by its fields, with the lines it is
+  -- | the cost of: of other lines it says nothing
+  , costs :: Object { lines :: Array Line, cost :: Number }
   -- | What to tell an AI that reads a price list, once the server gave it
   , forAi :: Maybe String
   }
@@ -305,6 +306,9 @@ data Action
   | Quantity String (Array Good) (Array Line) (Object String)
   -- | One's order in this purchase, and the pledge for it if asked
   | Order Purchase Boolean
+  -- | The order the fields say, with its money: over the order that was there
+  -- | when the button was drawn, for the amount the button said
+  | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number }
   -- | Read the pasted answer as an offer of this producer
   | ReadOffer String
   | AddGood String

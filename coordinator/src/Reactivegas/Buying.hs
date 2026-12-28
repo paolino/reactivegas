@@ -6,8 +6,9 @@ License     : BSD-3-Clause
 
 Haskell form of the Lean module @Reactivegas.Buying@. The money rules and the
 rules of "Reactivegas.Supply" side by side. They meet in one place: a purchase
-is opened from a producer the members have on their list, and what is known of
-it goes when the purchase ends.
+is opened from a producer the members have on their list, what is known of it
+goes when the purchase ends, and in a purchase by an offer an order and its
+pledge are one thing: ordering pledges what the order comes to.
 -}
 module Reactivegas.Buying (
     Buying (..),
@@ -18,12 +19,14 @@ module Reactivegas.Buying (
     applyEvent,
 ) where
 
+import Control.Monad (guard, when)
 import Data.Bifunctor (first)
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import KelGroups.App (Change (Removed), Happening (..))
 import KelGroups.GroupView (GroupView)
 import KelGroups.Vote.Types (Threshold)
-import Reactivegas.Money (Money, PurchaseId, noMoney, purchaseId, purchases)
+import Reactivegas.Money (Money, Pledge (pledgeMember), Purchase (accepted), PurchaseId, noMoney, purchaseId, purchases)
 import Reactivegas.Money qualified as Money
 import Reactivegas.Supply (Name, Supply, noSupply)
 import Reactivegas.Supply qualified as Supply
@@ -45,6 +48,11 @@ data Event
       request or not
       -}
       OpenFrom PurchaseId Name (Maybe Name) (Maybe Name)
+    | {- | The same by an offer, as earlier programs wrote it: orders and pledges
+      are signed apart. Read in groups that have it, never written, and not in
+      the model
+      -}
+      OpenApart PurchaseId Name Name (Maybe Name)
     deriving stock (Eq, Ord, Show)
 
 data Refusal
@@ -52,6 +60,10 @@ data Refusal
     | SupplyRefused Supply.Refusal
     | -- | A purchase was opened without saying from whom
       NoProducerNamed
+    | -- | Money is pledged to this purchase by ordering
+      OrderInstead
+    | -- | The order is already that
+      SameOrder
     deriving stock (Eq, Ord, Show)
 
 -- | What one member's event does, or why it is refused (Lean @fold@).
@@ -59,15 +71,43 @@ applyEvent ::
     Threshold -> GroupView -> Text -> Event -> Buying -> Either Refusal Buying
 applyEvent threshold view signer event b = case event of
     OfMoney (Money.OpenPurchase _) -> Left NoProducerNamed
-    OfMoney e -> install (paidBy e) b <$> ofMoney e
+    OfMoney e -> do
+        with <- goesWith e
+        install (paidBy e) b{supply = with (supply b)} <$> ofMoney e
+    OfSupply e@(Supply.PlaceOrder c ls) | Just offer <- boundTo c -> do
+        s <- first SupplyRefused (Supply.step view signer e (supply b))
+        when (Just ls == orderOf c) (Left SameOrder)
+        m <- first MoneyRefused (Money.hold view signer c (Supply.orderCost offer ls) (money b))
+        pure (Buying m s)
     OfSupply e -> do
         s <- first SupplyRefused (Supply.step view signer e (supply b))
         pure b{supply = s}
-    OpenFrom c producer offer request -> do
+    OpenFrom c producer offer request -> open c producer offer request (isJust offer)
+    OpenApart c producer offer request -> open c producer (Just offer) request False
+  where
+    open c producer offer request bound = do
         first SupplyRefused (Supply.canOpen producer offer request (supply b))
         m <- ofMoney (Money.OpenPurchase c)
-        pure (Buying m (Supply.opened signer c producer offer request (supply b)))
-  where
+        pure (Buying m (Supply.opened signer c producer offer request bound (supply b)))
+    -- the offer of a purchase where ordering pledges
+    boundTo c = do
+        buy <- Supply.buyOf c (supply b)
+        guard (Supply.buyBound buy)
+        (`Supply.offerNamed` supply b) =<< Supply.buyOffer buy
+    orderOf c = lookup signer . Supply.buyOrders =<< Supply.buyOf c (supply b)
+    -- there an order goes with its money, and no money comes without an order
+    goesWith = \case
+        Money.MakePledge _ c _ | bound c -> Left OrderInstead
+        Money.CorrectPledge u c v
+            | bound c -> if v == 0 && accepts u c then Right (Supply.unordered u c) else Left OrderInstead
+        Money.RefusePledge u c | bound c -> Right (Supply.unordered u c)
+        _ -> Right id
+    bound = isJust . boundTo
+    accepts u c =
+        or
+            [ purchaseId p == c && any ((== u) . pledgeMember) (accepted p)
+            | p <- purchases (money b)
+            ]
     ofMoney e = first MoneyRefused (Money.applyEvent threshold view signer e (money b))
     paidBy = \case
         Money.ClosePurchase c -> Just c

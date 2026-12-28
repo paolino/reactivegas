@@ -140,6 +140,24 @@ type Words =
   , orderAndPledge :: String -> String
   , orderAndChange :: String -> String
   , orderOnly :: String
+  -- where ordering is pledging
+  , orderPledges :: String
+  , cannotOrder :: String -> String -> String
+  , moreCash :: String
+  , moreCashAdmin :: String
+  , moreCashOnlyAdmin :: String
+  , comesTo :: String -> String
+  , orderAgain :: String
+  , waitsFor :: String -> String
+  , waitsForYou :: String
+  , acceptedBy :: String -> String
+  , acceptedByYou :: String
+  , takenOutBy :: String -> String
+  , refusedBy :: String -> String
+  , takeOut :: String -> String
+  , tookOut :: String -> String -> String
+  , tookOutYours :: String -> String
+  , orderBack :: String
   , otherAmount :: String
   , wanted :: String
   , beingVoted :: String
@@ -356,6 +374,23 @@ en =
   , orderAndPledge: \amount -> "Order and pledge " <> amount
   , orderAndChange: \amount -> "Change the order and pledge " <> amount
   , orderOnly: "Order without pledging"
+  , orderPledges: "Ordering pledges the money at once: nobody can order more than their account holds."
+  , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> "."
+  , moreCash: "Order less, or first give an admin more cash for your account."
+  , moreCashAdmin: "Order less, or first give more cash to another admin, who records it on your account."
+  , moreCashOnlyAdmin: "Order less. To put in more cash you need another admin, because nobody records their own: propose a member as admin in Group, under Members."
+  , comesTo: \amount -> "This order comes to " <> amount <> ". Nothing was signed: look at it, then order."
+  , orderAgain: "You can order again."
+  , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
+  , waitsForYou: "Your order waits for you to accept it, above."
+  , acceptedBy: \buyer -> buyer <> " accepted your order. If you change it, it has to be accepted again."
+  , acceptedByYou: "You accepted your own order. If you change it, accept it again."
+  , takenOutBy: \buyer -> buyer <> " took your order out and gave your money back."
+  , refusedBy: \buyer -> buyer <> " refused your order: your money is back on your account."
+  , takeOut: \amount -> "Take the order out, and give back " <> amount
+  , tookOut: \name amount -> "The order of " <> name <> " is taken out: the " <> amount <> " are not in the purchase any more."
+  , tookOutYours: \amount -> "Your order is taken out, and " <> amount <> " are on your account again."
+  , orderBack: "Your order is taken away, and its money is on your account again."
   , otherAmount: "Pledge another amount"
   , wanted: "What was asked for"
   , beingVoted: "being voted"
@@ -379,7 +414,7 @@ en =
       , boxes: \least now -> "At least " <> least <> " boxes: " <> now <> " full now."
       , freeFrom: \a -> "Free delivery from " <> a <> " without tax."
       , delivery: \a -> "Delivery costs " <> a <> " without tax, and is not in what each one pays."
-      , share: "To share the delivery, agree on it and change your pledges."
+      , share: "The delivery is not in what you pay here: agree among yourselves on how to share it."
       , reached: "Reached."
       , notReached: "Not reached."
       }
@@ -415,7 +450,7 @@ en =
   , leaveOut: "Leave the order out"
   , leftOutSo: "The producer is not asked for this order."
   , settleFirst: "Before paying, settle every pledge that is not what its order comes to."
-  , accountShort: "The account does not hold the rest: put money in it first, or make the order smaller."
+  , accountShort: "The account does not hold the rest: put money in it first, make the order smaller, or leave the order out: then what is pledged goes back to the account."
   , noOrderPledged: \buyer pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: " <> buyer <> " has to give them back."
   , noOrderPledgedOwn: \pledged -> "Your order is taken away, but the " <> pledged <> " you pledged are still there: give them back to yourself in this purchase."
   , orderedPledgeStays: \buyer pledged -> "Your order is recorded. Your pledge is still " <> pledged <> ": " <> buyer <> " has to change it."
@@ -570,6 +605,23 @@ it =
   , orderAndPledge: \amount -> "Ordina e impegna " <> amount
   , orderAndChange: \amount -> "Cambia l'ordine e impegna " <> amount
   , orderOnly: "Ordina senza impegnare"
+  , orderPledges: "Chi ordina impegna subito i soldi: nessuno può ordinare più di quello che ha sul conto."
+  , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> "."
+  , moreCash: "Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto."
+  , moreCashAdmin: "Ordina di meno, o dai prima altri contanti a un altro responsabile, che li registra sul tuo conto."
+  , moreCashOnlyAdmin: "Ordina di meno. Per mettere altri contanti serve un altro responsabile, perché nessuno registra i propri: proponi un membro come responsabile in Gruppo, sotto Membri."
+  , comesTo: \amount -> "Questo ordine fa " <> amount <> ". Non è stato firmato nulla: guardalo, poi ordina."
+  , orderAgain: "Puoi ordinare di nuovo."
+  , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."
+  , waitsForYou: "Il tuo ordine aspetta che tu lo accetti, qui sopra."
+  , acceptedBy: \buyer -> buyer <> " ha accettato il tuo ordine. Se lo cambi, va accettato di nuovo."
+  , acceptedByYou: "Hai accettato il tuo ordine. Se lo cambi, accettalo di nuovo."
+  , takenOutBy: \buyer -> buyer <> " ha tolto il tuo ordine e ti ha restituito i soldi."
+  , refusedBy: \buyer -> buyer <> " ha rifiutato il tuo ordine: i soldi sono di nuovo sul tuo conto."
+  , takeOut: \amount -> "Togli l'ordine e restituisci " <> amount
+  , tookOut: \name amount -> "L'ordine di " <> name <> " è tolto: i " <> amount <> " non sono più nell'acquisto."
+  , tookOutYours: \amount -> "Il tuo ordine è tolto, e " <> amount <> " sono di nuovo sul tuo conto."
+  , orderBack: "Il tuo ordine è tolto, e i suoi soldi sono di nuovo sul tuo conto."
   , otherAmount: "Impegna un'altra cifra"
   , wanted: "Cosa era stato chiesto"
   , beingVoted: "si sta votando"
@@ -593,7 +645,7 @@ it =
       , boxes: \least now -> "Almeno " <> least <> " cartoni: adesso ne sono pieni " <> now <> "."
       , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
       , delivery: \a -> "Il trasporto costa " <> a <> " senza IVA, e non è in quello che paga ciascuno."
-      , share: "Per dividere il trasporto, mettetevi d'accordo e cambiate i vostri impegni."
+      , share: "Il trasporto non è in quello che pagate qui: mettetevi d'accordo su come dividerlo."
       , reached: "Raggiunto."
       , notReached: "Non raggiunto."
       }
@@ -629,7 +681,7 @@ it =
   , leaveOut: "Lascia fuori l'ordine"
   , leftOutSo: "Quest'ordine non si chiede al produttore."
   , settleFirst: "Prima di pagare, sistema ogni impegno che non è quanto fa il suo ordine."
-  , accountShort: "Il conto non basta per il resto: prima va versato, oppure si riduce l'ordine."
+  , accountShort: "Il conto non basta per il resto: prima va versato, oppure si riduce l'ordine, oppure si lascia fuori: allora quello che è impegnato torna sul conto."
   , noOrderPledged: \buyer pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: " <> buyer <> " deve restituirteli."
   , noOrderPledgedOwn: \pledged -> "Il tuo ordine è tolto, ma i " <> pledged <> " che hai impegnato ci sono ancora: restituisciteli in questo acquisto."
   , orderedPledgeStays: \buyer pledged -> "Il tuo ordine è registrato. Il tuo impegno è ancora " <> pledged <> ": " <> buyer <> " deve cambiarlo."

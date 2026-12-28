@@ -2501,14 +2501,19 @@ inPurchase h a = \case
             case Supply.canOpen producer offer request supply of
                 Left r -> stop (refusedBy r (Listing.nextToOpen supply producer r))
                 Right () -> pure (App (encodeBuyingEvent (Buying.OpenFrom p producer offer request)))
-        T.putStrLn ("The purchase " <> p <> " is open for pledges.")
+        T.putStrLn ("The purchase " <> p <> " is open for " <> maybe "pledges" (const "orders") offer <> ".")
     Order p quantities -> do
         (event, after) <- supplied a $ \seen -> do
             stillOpen a h seen p
             let supply = Reading.supply (within seen)
             Supply.PlaceOrder p <$> linesFor (Supply.buyOf p supply >>= Supply.buyOffer) supply quantities
         case event of
-            Supply.PlaceOrder _ [] -> T.putStrLn ("Your order for " <> p <> " is taken away. Your pledge stays as it is.")
+            Supply.PlaceOrder _ [] -> for_ after $ \seen ->
+                T.putStrLn $
+                    "Your order for "
+                        <> p
+                        <> " is taken away. "
+                        <> if boundIn seen p then "What it came to is on your account again." else "Your pledge stays as it is."
             Supply.PlaceOrder _ ls -> for_ after $ \seen -> do
                 let supply = Reading.supply (within seen)
                     taken = Supply.buyOf p supply >>= Supply.buyOffer >>= (`Supply.offerNamed` supply)
@@ -2522,9 +2527,11 @@ inPurchase h a = \case
                         ]
                 T.putStrLn ("Your order for " <> p <> ": " <> Listing.lineWords taken ls <> ", " <> euros cost <> ".")
                 T.putStrLn $
-                    if null pledged
-                        then "Pledge it with: reactivegas purchase pledge " <> Listing.quoted p <> " " <> asTyped cost
-                        else "Your pledge is not changed by it: reactivegas purchase change " <> Listing.quoted p <> " " <> asTyped cost
+                    if
+                        | boundIn seen p, cost == 0 -> "It costs nothing."
+                        | boundIn seen p -> "This money is pledged now, and " <> maybe "" (accepting h own seen) (Supply.buyOf p supply) <> " it with your order."
+                        | null pledged -> "Pledge it with: reactivegas purchase pledge " <> Listing.quoted p <> " " <> asTyped cost
+                        | otherwise -> "Your pledge is not changed by it: reactivegas purchase change " <> Listing.quoted p <> " " <> asTyped cost
             _ -> pure ()
     Orders p -> do
         seen <- see a
@@ -2611,6 +2618,10 @@ inPurchase h a = \case
   where
     own = identity (held (me a))
     did e = () <$ event' a (const (pure e))
+    boundIn seen p = maybe False Supply.buyBound (Supply.buyOf p (Reading.supply (within seen)))
+    accepting h' me' seen b
+        | Supply.buyBuyer b == me' = "you accept"
+        | otherwise = called (heard seen h') (Supply.buyBuyer b) <> " accepts"
     opened p = see a >>= \seen -> stillOpen a h seen p
     -- paying spends the pledges, not the orders
     right p seen =

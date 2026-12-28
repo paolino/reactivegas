@@ -47,7 +47,7 @@ identity**. If you run the group, send this page to the people you invite.
 | A member | propose a producer to buy from, and vote on one | half of the members who are active or have already voted say no, and the list stays as it was |
 | A member | write down a producer's offer from their price list | it cannot be read as an offer |
 | A member | ask for something, or join what somebody asked | no purchase can be opened while its producer is not on the list |
-| A member | order from an offer and pledge what it comes to | your account does not hold enough: you can still order |
+| A member | order from an offer and pledge what it comes to | your account does not hold enough: order less |
 | An admin | record the cash a member gives you, or give back | you cannot do it on your own account: another admin records yours |
 | The admin who opened a purchase (the *buyer*) | accept the pledges, ask for a vote, pay the supplier | the admins have not said yes, or a pledge is still waiting for your answer |
 | An admin | bring in a member, or with the others remove one or make one an admin | the proposal waits for the other admins |

@@ -8,6 +8,11 @@ The money rules of `Reactivegas.Step` and the rules of `Reactivegas.Supply`, sid
 side. They meet in one place: a purchase is opened from a producer the members have
 on their list, and what is known of it goes when the purchase ends.
 
+A purchase opened by an offer is *bound*: there a member's order and their pledge
+are one thing. The order is signed once and moves what it comes to from their
+account to the purchase, and money given back takes the order with it. A purchase
+without an offer takes no orders, and its pledges are the money rules' alone.
+
 The reading of an event is a parameter: the wire form belongs to the program.
 -/
 
@@ -26,6 +31,9 @@ inductive BuyingEvent where
   /-- Any event of the money rules but the opening of a purchase. -/
   | money (event : AppEvent)
   | supply (event : Supply.Event)
+  /-- The signer's whole order from a bound purchase, in place of the one before,
+  with its money; no lines takes it away. -/
+  | order (purchase : CollId) (lines : List Supply.Line)
   /-- Open a purchase from a producer, by an offer or not, in answer to a request
   or not. -/
   | openFrom (purchase : CollId) (producer : Supply.Name)
@@ -47,18 +55,86 @@ def isOpen (s : State) (c : CollId) : Bool := s.collections.any (·.id == c)
 def install (w : Buying) (money : State) (paid : Option CollId) : Buying :=
   { money, supply := Supply.settle (isOpen money) paid w.supply }
 
+/-! ## An order and its pledge -/
+
+/-- Is the purchase one opened by an offer? -/
+def isBound (s : Supply.State) (c : CollId) : Bool := (s.buy? c).any (·.offer.isSome)
+
+/-- What `u` has pledged on a collection, accepted or waiting. -/
+def pledgedBy (u : Key) (col : Collection) : Int :=
+  sumPledges ((col.accepted ++ col.pending).filter (·.user == u))
+
+/-- The collection with `v` of `u`'s money waiting, in place of whatever of theirs
+was on it. An order that costs nothing has no row. -/
+def repledged (col : Collection) (u : Key) (v : Int) : Collection :=
+  { col with
+    accepted := col.accepted.filter (·.user != u)
+    pending := (if 0 < v then [⟨u, v⟩] else []) ++ col.pending.filter (·.user != u) }
+
+/-- May `u` have these lines as their order from what is known of a purchase, when
+they have `had` pledged on it and the lines come to `v`? -/
+def mayOrder (view : GroupView) (w : Buying) (u : Key) (b : Supply.Buy)
+    (lines : List Supply.Line) (had v : Int) : Bool :=
+  GroupView.isMember u view && b.taking && Supply.linesFit w.supply b.offer lines
+    && !(lines.isEmpty && !b.orders.any (·.1 == u))
+    && decide (b.orders.lookup u ≠ some lines)
+    && !(decide (stalled w.money) && decide (had < v))
+    && decide (0 ≤ bal w.money.conti u + had - v)
+
+/-- One signed order: the order is put in place of the one before, and the
+difference between what it comes to and what was pledged moves between the
+signer's account and the purchase. What is pledged waits for the buyer. -/
+def order (view : GroupView) (w : Buying) (u : Key) (c : CollId)
+    (lines : List Supply.Line) : Option Buying := do
+  let b ← w.supply.buy? c
+  let offer ← b.offer.bind w.supply.offer?
+  let (col, rest) ← pullCollection c w.money.collections
+  let v : Int := Supply.orderCost offer lines
+  demand (mayOrder view w u b lines (pledgedBy u col) v)
+  pure
+    { money := { w.money with
+        conti := bump w.money.conti u (pledgedBy u col - v)
+        collections := repledged col u v :: rest }
+      supply := w.supply.onBuy c fun b => b.withOrder u lines }
+
+/-- Has `u` an accepted pledge on the collection? -/
+def hasAccepted (s : State) (c : CollId) (u : Key) : Bool :=
+  s.collections.any fun col => col.id == c && col.accepted.any (·.user == u)
+
+/-- The money events a bound purchase refuses: pledging, and correcting a pledge,
+but for giving an accepted one back. -/
+def byHand (w : Buying) : AppEvent → Bool
+  | .pledge _ c _ => isBound w.supply c
+  | .correctPledge u c v => isBound w.supply c && !(v == 0 && hasAccepted w.money c u)
+  | _ => false
+
+/-- Whose order goes with the money an event gives back. -/
+def givenBack : AppEvent → Option (Key × CollId)
+  | .refusePledge u c => some (u, c)
+  | .correctPledge u c v => if v = 0 then some (u, c) else none
+  | _ => none
+
+def dropOrder (s : Supply.State) : Option (Key × CollId) → Supply.State
+  | some (u, c) => s.onBuy c fun b => b.withOrder u []
+  | none => s
+
 def fold (auth : BackdonateAuth) :
     KelGroups.IntegratedAppFold Buying BuyingEvent StepError :=
   fun threshold signer view w event =>
     match event with
     | .money e =>
-        if opensPurchase e then .error StepError.rejected
+        if opensPurchase e || byHand w e then .error StepError.rejected
         else match appFold auth threshold signer view w.money e with
-          | .ok money => .ok (install w money (pays e))
+          | .ok money => .ok
+              (install { w with supply := dropOrder w.supply (givenBack e) } money (pays e))
           | .error err => .error err
     | .supply e =>
         match Supply.step view w.supply signer e with
         | some supply => .ok { w with supply }
+        | none => .error StepError.rejected
+    | .order c lines =>
+        match order view w signer c lines with
+        | some w' => .ok w'
         | none => .error StepError.rejected
     | .openFrom c producer offer request =>
         if Supply.canOpen w.supply producer offer request then
@@ -94,37 +170,52 @@ def integration (name : KelGroups.Sovereign.Ident → Key) (auth : BackdonateAut
   appFold := fold auth
   baseHook := hook
 
-/-! ## The money is the money rules' alone -/
+/-! ## What moves the money -/
 
-/-- What an event asks of the money rules. -/
-def moneyEvent : BuyingEvent → Option AppEvent
-  | .money e => some e
-  | .supply _ => none
-  | .openFrom c _ _ _ => some (.openPurchase c)
-
-/-- An accepted event moves the money exactly as the money rules say, and one about
-producers, offers, requests or orders does not touch it. -/
+/-- An accepted event moves the money exactly as the money rules say; one about
+producers, offers, requests or whether orders are taken does not touch it; and an
+order moves only what the signer has pledged on that purchase, against their own
+account. -/
 theorem fold_money {auth : BackdonateAuth} {threshold : KelGroups.Sovereign.ThresholdRule}
     {signer : Key} {view : GroupView} {w w' : Buying} {event : BuyingEvent}
     (h : fold auth threshold signer view w event = .ok w') :
-    match moneyEvent event with
-    | some e => appFold auth threshold signer view w.money e = .ok w'.money
-    | none => w'.money = w.money := by
+    match event with
+    | .money e => appFold auth threshold signer view w.money e = .ok w'.money
+    | .openFrom c _ _ _ =>
+        appFold auth threshold signer view w.money (.openPurchase c) = .ok w'.money
+    | .supply _ => w'.money = w.money
+    | .order c lines => ∃ b offer col rest,
+        w.supply.buy? c = some b ∧ b.offer.bind w.supply.offer? = some offer
+          ∧ pullCollection c w.money.collections = some (col, rest)
+          ∧ w'.money = { w.money with
+              conti := bump w.money.conti signer
+                (pledgedBy signer col - Supply.orderCost offer lines)
+              collections := repledged col signer (Supply.orderCost offer lines) :: rest } := by
   cases event with
   | money e =>
-    simp only [fold, moneyEvent] at h ⊢
+    simp only [fold] at h
     split at h
     · cases h
     · split at h
       · next hm => cases h; exact hm
       · cases h
   | supply e =>
-    simp only [fold, moneyEvent] at h ⊢
+    simp only [fold] at h
     split at h
     · cases h; rfl
     · cases h
+  | order c lines =>
+    simp only [fold] at h
+    split at h
+    · next x hx =>
+      cases h
+      simp only [order, Option.bind_eq_bind, Option.bind_eq_some_iff] at hx
+      obtain ⟨b, hb, offer, ho, ⟨col, rest⟩, hc, _, _, hx⟩ := hx
+      cases hx
+      exact ⟨b, offer, col, rest, hb, Option.bind_eq_some_iff.mpr ho, hc, rfl⟩
+    · cases h
   | openFrom c producer offer request =>
-    simp only [fold, moneyEvent] at h ⊢
+    simp only [fold] at h
     split at h
     · split at h
       · next hm => cases h; exact hm

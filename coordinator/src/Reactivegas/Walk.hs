@@ -95,6 +95,7 @@ did' :: Text -> Buying.Event -> What
 did' who = \case
     Buying.OfMoney e -> Did who e
     Buying.OpenFrom c _ _ _ -> Did who (OpenPurchase c)
+    Buying.OpenApart c _ _ _ -> Did who (OpenPurchase c)
     Buying.OfSupply e -> Arranged who e
 
 -- | Oldest first, up to the time the group is read.

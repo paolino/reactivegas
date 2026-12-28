@@ -384,6 +384,7 @@ type Words =
       -- who changed it, from what, to what
       , changedYours :: String -> String -> String -> String
       , changedOwn :: String -> String -> String
+      , refusedYours :: String -> String -> String
       -- the admins who did not count
       , votedWithout :: String -> String
       -- the reader among them, and the others if any
@@ -456,6 +457,9 @@ type Words =
       -- whose order, what it came to on the button, and what it does now
       , order :: String -> String -> String -> String
       , yourOrder :: String -> String -> String
+      -- the goods of an order are others than those read
+      , orderNow :: String -> String
+      , yourOrderNow :: String
       -- the accepted pledges now, and what the button showed
       , total :: String -> String -> String
       -- who holds the cash, what the button showed, and what they hold now
@@ -957,6 +961,8 @@ type Refusals =
 
   -- producers, offers, requests and orders
   , noProducerNamed :: String
+  , orderInstead :: String
+  , sameOrder :: String
   , nameMissing :: String
   , nameUsed :: String
   , noSuchProducer :: String

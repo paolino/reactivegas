@@ -141,7 +141,7 @@ quantityTyped stem goods now written = do
       after <- H.get
       when (hush (linesOf after.inputs stem goods now) == Just wanted) case r of
         Right json | Right (cents :: Number) <- decoded json ->
-          H.modify_ \s -> s { costs = Object.insert stem cents s.costs }
+          H.modify_ \s -> s { costs = Object.insert stem { lines: wanted, cost: cents } s.costs }
         _ -> pure unit
 
 -- ----------------------------------------------------------

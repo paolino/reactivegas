@@ -54,6 +54,7 @@ module Reactivegas.Model
   , costOf
   , covered
   , offerOf
+  , pledgedByOrder
   , onTheList
   , ordered
   ) where
@@ -219,6 +220,9 @@ type Buy =
   , costs :: Array { member :: String, cost :: Number }
   , offer :: Maybe String
   , request :: Maybe String
+  -- | Ordering pledges what it comes to: so in every purchase by an offer
+  -- | opened since this was the rule
+  , ordersPledge :: Maybe Boolean
   }
 
 type About = { t :: String, name :: Maybe String }
@@ -262,8 +266,9 @@ type View =
   , votedTotals :: Object Number
   -- | The admins who did not count when a purchase's vote passed
   , votedWithout :: Object (Array String)
-  -- | The reader's pledges another changed since the reader last signed
-  , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number }
+  -- | The reader's pledges another changed or refused since the reader last
+  -- | signed
+  , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number, refused :: Boolean }
   -- | The proposals that ended without effect since the reader last signed
   , stopped :: Array Stopped
   -- | Who the members chose as an admin since the reader last signed
@@ -505,6 +510,10 @@ departure v me = fromMaybe { account: 0.0, cash: 0.0, purchases: [], pledged: []
 -- | What this purchase is of.
 buyOf :: View -> String -> Maybe Buy
 buyOf v p = Array.find (\b -> b.purchase == p) v.supply.buys
+
+-- | An order and its pledge are one thing in this purchase.
+pledgedByOrder :: Buy -> Boolean
+pledgedByOrder b = b.ordersPledge == Just true
 
 offerOf :: View -> String -> Maybe Offering
 offerOf v o = Array.find (\x -> x.offer == o) v.supply.offers

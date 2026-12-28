@@ -36,12 +36,14 @@ import Reactivegas.Money
 import Reactivegas.Waiting (Moot, moot)
 import Reactivegas.Walk
 
--- | A pledge that somebody else changed.
+-- | A pledge that somebody else changed or refused.
 data PledgeChange = PledgeChange
     { purchase :: PurchaseId
     , changedBy :: Text
     , was :: Integer
     , became :: Integer
+    , refused :: Bool
+    -- ^ It was waiting, and was not accepted
     }
     deriving stock (Eq, Show)
 
@@ -110,7 +112,7 @@ changesOf reader now steps = since end Nothing now noted
         -- whoever has just come in is told of nothing older
         | reader `notElem` members' old
         , reader `elem` members' new =
-            sofar{stopped = [], chosen = [], rulesChanged = False}
+            sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
         | otherwise =
             sofar
                 { stopped = stopped sofar <> ended old by new
@@ -176,7 +178,12 @@ changesOf reader now steps = since end Nothing now noted
             , Just old <- pledgeOn p u money
             , -- a buyer can also leave it as it is, for the order it is for
               old /= v ->
-                (asked, found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old v]})
+                (asked, found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old v False]})
+        RefusePledge u p
+            | u == reader
+            , who /= reader
+            , Just old <- pledgeOn p u money ->
+                (asked, found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old 0 True]})
         _ -> (asked, found)
 
     forget p found =

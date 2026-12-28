@@ -3,6 +3,7 @@
 module Reactivegas.Page.Requests
   ( askCard
   , offersOf
+  , opens
   , requestCard
   , wishesOf
   ) where
@@ -11,6 +12,7 @@ import Prelude
 
 import Control.Alt ((<|>))
 
+import Data.Argonaut.Core (Json)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (Either(..))
@@ -83,7 +85,11 @@ requestCard c r = card r.request
   opening
     | String.trim itsName == "" = Unwritten _.problem.purchaseName
     | otherwise = SignWritten [ nameKey, offerKey ] _.done.opened
-        (money (bare (encodeJson { t: "openPurchase", purchase: String.trim itsName, producer: r.producer, offer: r.offer <|> map _.offer picked, request: r.request })))
+        (money (opens { purchase: String.trim itsName, producer: r.producer, offer: r.offer <|> map _.offer picked, request: Just r.request }))
+
+-- | The opening of a purchase. By an offer, ordering pledges what it comes to.
+opens :: { purchase :: String, producer :: String, offer :: Maybe String, request :: Maybe String } -> Json
+opens x = bare (encodeJson { t: "openPurchase", purchase: x.purchase, producer: x.producer, offer: x.offer, request: x.request, orders: "pledge" <$ x.offer })
 
 -- | What each of them wants.
 wishesOf :: forall m. Card -> Request -> Array (Html m)
@@ -169,7 +175,9 @@ askCard c = card w.supply.askFor
 offersOf :: forall m. Card -> String -> String -> Array (Html m)
 offersOf c key producer =
   if Array.null theirs then []
-  else [ pick c.st key w.supply.whichOffer w.supply.noOffer (map named theirs) ]
+  else
+    [ pick c.st key w.supply.whichOffer w.supply.noOffer (map named theirs) ]
+      <> if key /= "request-offer" && typed c.st key /= "" then [ note w.supply.orderPledges ] else []
   where
   w = c.words
   theirs = Array.filter (\o -> o.producer == producer) c.view.supply.offers

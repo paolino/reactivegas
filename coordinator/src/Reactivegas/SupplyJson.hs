@@ -60,6 +60,11 @@ encodeBuyingEvent = \case
             ["purchase" .= c, "producer" .= producer]
                 <> given "offer" offer
                 <> given "request" request
+                <> given "orders" ("pledge" <$ offer)
+    OpenApart c producer offer request ->
+        tagged "openPurchase" $
+            ["purchase" .= c, "producer" .= producer, "offer" .= offer]
+                <> given "request" request
     OfSupply e -> case e of
         Supply.ProposeProducer n about ->
             tagged "proposeProducer" ["producer" .= n, "about" .= about]
@@ -107,12 +112,17 @@ ours =
     [
         ( "openPurchase"
         , \o -> do
-            exactlyWith o ["purchase", "producer"] ["offer", "request"]
-            OpenFrom
-                <$> name o "purchase"
-                <*> o .: "producer"
-                <*> o .:? "offer"
-                <*> o .:? "request"
+            exactlyWith o ["purchase", "producer"] ["offer", "request", "orders"]
+            c <- name o "purchase"
+            producer <- o .: "producer"
+            offer <- o .:? "offer"
+            request <- o .:? "request"
+            orders <- o .:? "orders"
+            case (offer, orders :: Maybe Text) of
+                (Just _, Just "pledge") -> pure (OpenFrom c producer offer request)
+                (Just by, Nothing) -> pure (OpenApart c producer by request)
+                (Nothing, Nothing) -> pure (OpenFrom c producer Nothing request)
+                _ -> fail "orders pledge only in a purchase by an offer"
         )
     , supply "proposeProducer" ["producer", "about"] [] $ \o ->
         Supply.ProposeProducer <$> name o "producer" <*> text o "about"
@@ -396,7 +406,7 @@ encodeOffer o = object (("author" .= offerAuthor o) : offerFields o)
 
 -- | What a purchase is of, open or not any more.
 encodeBuy :: Buy -> Value
-encodeBuy Buy{buyPurchase, buyBuyer, buyProducer, buyOffer, buyRequest, buyOrders, buyTaking} =
+encodeBuy Buy{buyPurchase, buyBuyer, buyProducer, buyOffer, buyRequest, buyOrders, buyTaking, buyBound} =
     object $
         [ "purchase" .= buyPurchase
         , "buyer" .= buyBuyer
@@ -406,6 +416,8 @@ encodeBuy Buy{buyPurchase, buyBuyer, buyProducer, buyOffer, buyRequest, buyOrder
         ]
             <> given "offer" buyOffer
             <> given "request" buyRequest
+            -- not said of the others: what was signed on them stays readable
+            <> ["ordersPledge" .= True | buyBound]
 
 {- | What is known of producers and purchases, for reading by people and pages.
 What each member's order costs is there when the purchase is by an offer.
