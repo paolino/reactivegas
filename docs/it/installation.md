@@ -149,7 +149,7 @@ server {
 All'esterno devono essere aperte solo le porte di nginx, 80 e 443.
 
 Poi apri `https://gas.example.org` in un browser: c'è la pagina web, e puoi
-[creare un gruppo](usage.md#creare-un-gruppo). L'indirizzo è quello che serve ai
+[creare un gruppo](guide/start-a-group.md). L'indirizzo è quello che serve ai
 membri.
 
 Il limite dice quanto in fretta può chiedere un indirizzo: 300 richieste insieme,
@@ -200,7 +200,7 @@ nessuna parte. Se la dimentichi, o perdi il browser, avvia il server con **un PI
 nuovo** e rifai i due passi: i gruppi restano, e il browser di prima non può più
 autorizzare nessuno. Una copia di sicurezza ripristinata riporta chi gestiva il server
 quando fu fatta, e dimentica i PIN usati dopo: avvialo con uno nuovo. L'identità che crea la chiave è quella di quel browser: con [il
-suo file o la sua copia](usage.md#la-tua-identita-in-piu-posti) e la stessa password
+suo file o la sua copia](guide/identity.md) e la stessa password
 gestisci il server anche da un altro browser.
 
 È un potere su chi può creare un gruppo sul tuo server. Dentro i gruppi non ne hai più
@@ -237,7 +237,7 @@ chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla.
 il programma non manda rifiuti, quindi rispondi tu alla loro email. Un permesso
 usato non si può ritirare: il programma non ha un comando che tolga un gruppo.
 
-Un gruppo che [si sposta sul tuo server](usage.md#spostare-un-gruppo-su-un-altro-server) viene
+Un gruppo che [si sposta sul tuo server](guide/server.md#spostare-un-gruppo-su-un-altro-server) viene
 accolto allo stesso modo: ti mandano l'identificativo del gruppo, lo autorizzi, e poi
 scelgono il suo file nella pagina o lo seguono con il comando. Un gruppo il cui vecchio
 server non c'è più e che i responsabili non hanno spostato riparte solo con
@@ -271,7 +271,7 @@ password né chiavi private, e ciò che i membri scrivono sul denaro vi è chius
 chi li possiede può leggere chi sono i membri e i responsabili e chi ha firmato
 quando, ma non le cifre né gli acquisti, e non può firmare al posto di un membro.
 Il server non può leggere nemmeno le
-[copie delle identità](usage.md#la-tua-identita-in-piu-posti), ma chi ha
+[copie delle identità](guide/identity.md), ma chi ha
 `gruppo.db.copies` può provarci delle password: custodisci le copie di sicurezza
 come si custodiscono le chiavi. Un certificato si può ottenere di nuovo.
 
@@ -306,7 +306,7 @@ Ciò che è stato firmato dopo non c'è, e va firmato di nuovo: di' ai membri da
 giorno. Chi era stato aggiunto dopo va aggiunto di nuovo, e i permessi di creare un
 gruppo vanno dati di nuovo. Ai membri che avevano visto quello che manca lo dicono
 la loro pagina e il loro comando: vedi
-[Quando mancano delle azioni](usage.md#when-actions-are-missing).
+[Quando mancano delle azioni](guide/server.md#when-actions-are-missing).
 
 ```console
 $ sudo systemctl stop reactivegas

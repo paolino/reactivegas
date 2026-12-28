@@ -9,7 +9,7 @@
 // of the page.
 async (page, [old, fresh, forged], people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, create, join, close, unshut } =
+  const { card, again, idle, press, said, person, create, join, close, unshut, keep } =
     people(page.context().browser(), old.url, T, problems, { lasting: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("leaving: " + what);
@@ -47,7 +47,7 @@ async (page, [old, fresh, forged], people, T) => {
     card(w, title).locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   const password = "six words for a file of mine";
   const saveIdentity = async (w) => {
-    await unshut(w);
+    await keep(w, T.first.file);
     await w.p.locator("input[name=identity-password]").fill(password);
     await w.p.locator("input[name=identity-again]").fill(password);
     return file(w, T.identity.title, T.identity.saveFile);
@@ -101,7 +101,7 @@ async (page, [old, fresh, forged], people, T) => {
 
   await again(dora);
   await again(carla);
-  check((await settled(bruno)) === 9 && (await settled(dora)) === 9, "the page is not kept whole");
+  check((await settled(bruno)) === 11 && (await settled(dora)) === 11, "the page is not kept whole");
   await again(anna);
   await card(anna, T.identity.title).getByText(T.identity.adminWhy).waitFor();
   check((await card(dora, T.identity.title).getByText(T.identity.adminWhy).count()) === 0, "a member who is no admin is told what admins do");

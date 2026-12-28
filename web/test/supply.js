@@ -8,7 +8,7 @@
 async (page, people, T, folder) => {
   const problems = [];
   const S = T.supply;
-  const { card, again, idle, press, said, person, create, ask, add, admitted, close, propose } =
+  const { card, again, idle, press, said, person, create, ask, add, admitted, close, propose, line, back } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("supply: " + what);
@@ -28,7 +28,7 @@ async (page, people, T, folder) => {
   const waits = (w, part, n) => bar(w).getByRole("button", { name: part + ", " + T.parts.waiting(n), exact: true }).waitFor();
   // nobody has said a name: each is shown by the first of their identifier
   const short = (w) => w.id.slice(0, 10);
-  const shows = (w, title, text) => card(w, title).getByText(text, { exact: false }).first().waitFor();
+  const shows = (w, title, text) => card(w, title).getByText(text, { exact: false }).locator("visible=true").first().waitFor();
   const alert = (w, text) => w.p.getByRole("alert").getByText(text, { exact: false }).waitFor();
   // Open what is folded under this title inside a card
   const unfold = async (w, title, name) => {
@@ -46,9 +46,11 @@ async (page, people, T, folder) => {
   // Alone, Anna is told that a purchase needs a producer, and led there
   const link = await create(anna, { producer: null });
   await go(anna, purchases);
+  await line(anna, T.purchase.openTitle);
   await shows(anna, T.purchase.openTitle, S.needsProducer);
   await seen(anna, "no producer yet");
   await press(anna, T.purchase.openTitle, S.goPropose);
+  await line(anna, S.propose);
   await press(anna, S.propose, S.proposeIt);
   await alert(anna, S.problem.name);
   // her own yes is all the yes there are: it is on the list at once
@@ -58,11 +60,13 @@ async (page, people, T, folder) => {
 
   // Bruno and Carla come in; Anna records Bruno's cash, and Carla has none
   await go(anna, T.parts.group);
+  await line(anna, T.members.title);
   for (const w of [bruno, carla]) {
     await add(anna, await ask(w, link), T.adding.noIntroduction);
     await admitted(w);
   }
   await go(anna, money);
+  await line(anna, T.cash.title);
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await type(anna, "cash", "50");
   await press(anna, T.cash.title, T.cash.deposit);
@@ -70,12 +74,16 @@ async (page, people, T, folder) => {
   // Bruno, who is no admin, proposes a producer: two of the three decide
   await again(bruno);
   await go(bruno, producers);
+  await line(bruno, S.propose);
   await propose(bruno, "Iris", "Pasta e farine biologiche");
+  await line(bruno, "Iris");
   await shows(bruno, "Iris", S.voteToList);
   await shows(bruno, "Iris", S.missing(1));
   await again(anna);
   await waits(anna, producers, 1);
   await go(anna, producers);
+  await seen(anna, "what waits in the producers");
+  await line(anna, "Iris");
   await seen(anna, "a vote on a producer");
   // what is said has a name, and decides nothing
   await unfold(anna, "Iris", S.say);
@@ -165,6 +173,7 @@ async (page, people, T, folder) => {
   // Bruno asks for it, saying how much he wants
   await again(bruno);
   await go(bruno, purchases);
+  await line(bruno, S.askFor);
   await type(bruno, "request", "Pasta per gennaio");
   await press(bruno, S.askFor, S.askIt);
   await alert(bruno, S.problem.producer);
@@ -181,6 +190,7 @@ async (page, people, T, folder) => {
   // Carla wants some too, changes her mind about how much, and Anna opens it
   await again(carla);
   await go(carla, purchases);
+  await line(carla, "Pasta per gennaio");
   await shows(carla, "Pasta per gennaio", T.code === "it" ? "Farina di grano duro 2,5 kg" : "Farina di grano duro 2.5 kg");
   await type(carla, of("wish Pasta per gennaio", "1204"), "x");
   await press(carla, "Pasta per gennaio", S.joinIt);
@@ -191,20 +201,29 @@ async (page, people, T, folder) => {
   await shows(carla, "Pasta per gennaio", S.alsoWant(2));
   await again(anna);
   await go(anna, purchases);
+  await line(anna, "Pasta per gennaio");
   await seen(anna, "a request to pick up");
   check((await card(anna, "Pasta per gennaio").locator('[name="open Pasta per gennaio"]').inputValue()) === "Pasta per gennaio", "the purchase is not called like the request");
   await press(anna, "Pasta per gennaio", S.openForIt);
   await said(anna, T.done.opened);
   await shows(anna, "Pasta per gennaio", S.fromBy("Iris")("Iris inverno"));
 
+  // The purchase, and what is opened in it: the reader's order, or all of them
+  const open = async (w, which) => {
+    await go(w, purchases);
+    await line(w, "Pasta per gennaio");
+    if (which) await line(w, which);
+  };
   // Bruno orders what he asked for, and pledges what it comes to: 6 at 1.04
   // and two and a half kilos at 1.56
   await again(bruno);
-  await go(bruno, purchases);
+  await open(bruno);
   const title = "Pasta per gennaio";
   const kilos = T.code === "it" ? "2,5 kg" : "2.5 kg";
   const absent = async (w, name, why) => check((await card(w, title).getByRole("button", { name, exact: true }).count()) === 0, why);
   // it is in the fields already, and waits for him
+  await shows(bruno, title, T.why.wished);
+  await line(bruno, S.yourOrder);
   await shows(bruno, title, S.total(T.amount(1014)));
   await seen(bruno, "an order");
   await press(bruno, title, S.orderAndPledge(T.amount(1014)));
@@ -226,7 +245,7 @@ async (page, people, T, folder) => {
 
   // Carla's account is empty: she cannot order, and is told why
   await again(carla);
-  await go(carla, purchases);
+  await open(carla, S.yourOrder);
   await type(carla, of(`take ${title}`, "1204"), "9");
   await shows(carla, title, S.cannotOrder(T.amount(0))(T.amount(936)));
   await absent(carla, S.orderAndPledge(T.amount(936)), "who has no money can order");
@@ -236,11 +255,12 @@ async (page, people, T, folder) => {
   // Anna records what Carla gave her
   await again(anna);
   await go(anna, money);
+  await line(anna, T.cash.title);
   await anna.p.locator("select[name=cash-member]").selectOption(carla.id);
   await type(anna, "cash", "20");
   await press(anna, T.cash.title, T.cash.deposit);
   await again(carla);
-  await go(carla, purchases);
+  await open(carla, S.yourOrder);
   await type(carla, of(`take ${title}`, "1204"), "9");
   await press(carla, title, S.orderAndPledge(T.amount(936)));
   await said(carla, S.orderedPledged(T.amount(936)));
@@ -250,6 +270,7 @@ async (page, people, T, folder) => {
   await again(anna);
   await waits(anna, purchases, 1);
   await go(anna, purchases);
+  await open(anna);
   await absent(anna, S.copyList, "orders nobody has accepted can be copied for the producer");
   const order = (w) => card(anna, title).locator(".row", { hasText: T.purchase.waiting(short(w))("|").split("|")[0] });
   const theirs = (w, name) => order(w).getByRole("button", { name, exact: true });
@@ -258,7 +279,7 @@ async (page, people, T, folder) => {
   await theirs(bruno, T.purchase.accept).click();
   await said(anna, T.done.pledgeAccepted(T.amount(1222))(short(bruno)));
   // Bruno's is asked for; Carla's is not, and is said to be left out
-  await unfold(anna, title, S.overview);
+  await line(anna, S.overview);
   await shows(anna, title, S.firstBox("4"));
   await shows(anna, title, S.leftOut(short(carla)));
   await shows(anna, title, S.against.ordered(T.amount(2158))(T.amount(2075)));
@@ -279,7 +300,7 @@ async (page, people, T, folder) => {
 
   // Bruno wants less after that: his money follows, and Anna accepts it again
   await again(bruno);
-  await go(bruno, purchases);
+  await open(bruno, S.yourOrder);
   await shows(bruno, title, S.acceptedBy(short(anna)));
   await seen(bruno, "an accepted order");
   await type(bruno, of(`take ${title}`, "1204"), "7");
@@ -294,18 +315,18 @@ async (page, people, T, folder) => {
   await seen(bruno, "an order taken away");
   await go(bruno, money);
   await bruno.p.getByText(T.amount(5000), { exact: false }).first().waitFor();
-  await go(bruno, purchases);
+  await open(bruno, S.yourOrder);
   await type(bruno, of(`take ${title}`, "1204"), "8");
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));
   await press(bruno, title, S.orderAndPledge(T.amount(1222)));
   await said(bruno, S.orderedPledged(T.amount(1222)));
   await again(carla);
-  await go(carla, purchases);
+  await open(carla, S.yourOrder);
   await type(carla, of(`take ${title}`, "1204"), "10");
   await press(carla, title, S.orderAndChange(T.amount(1040)));
   await said(carla, S.orderedPledged(T.amount(1040)));
   await again(anna);
-  await go(anna, purchases);
+  await open(anna);
   await theirs(bruno, T.purchase.accept).click();
   await said(anna, T.done.pledgeAccepted(T.amount(1222))(short(bruno)));
   // Carla orders something else that comes to the same: Anna answers the order
@@ -323,14 +344,15 @@ async (page, people, T, folder) => {
   await said(anna, T.done.pledgeRefused(T.amount(1040))(short(carla)));
   await absent(anna, T.purchase.accept, "a refused order waits still");
   await again(carla);
-  await go(carla, purchases);
+  await open(carla, S.yourOrder);
   await shows(carla, title, S.refusedBy(short(anna)));
   // and an accepted one can be taken out by whoever opened the purchase
+  await line(anna, S.overview);
   await unfold(anna, title, short(bruno));
   await seen(anna, "an accepted order to take out");
   // meanwhile Bruno has written another quantity, and not pressed yet
   await again(bruno);
-  await go(bruno, purchases);
+  await open(bruno, S.yourOrder);
   await type(bruno, of(`take ${title}`, "1204"), "9");
   await shows(bruno, title, S.total(T.amount(1326)));
   await press(anna, title, S.takeOut(T.amount(1222)));
@@ -344,52 +366,57 @@ async (page, people, T, folder) => {
   await press(bruno, title, S.orderAndPledge(T.amount(1326)));
   await said(bruno, S.orderedPledged(T.amount(1326)));
   await again(anna);
-  await go(anna, purchases);
+  await open(anna);
   await press(anna, title, T.purchase.accept);
   await said(anna, T.done.pledgeAccepted(T.amount(1326))(short(bruno)));
 
-  await unfold(anna, title, S.overview);
+  await line(anna, S.overview);
   await press(anna, title, S.stop);
   await said(anna, S.stopped);
   await again(carla);
-  await go(carla, purchases);
+  await open(carla, S.yourOrder);
   await shows(carla, title, S.ordersClosed);
   check((await carla.p.locator(`[name=${JSON.stringify(of(`take ${title}`, "1204"))}]`).count()) === 0, "a closed order can be written");
   // who has no order is offered nothing that does nothing
   await absent(anna, S.order, "ordering is offered when no orders are taken");
 
   // voted and paid as every purchase
+  await back(anna);
   await press(anna, title, T.purchase.ask);
   await press(anna, title, T.vote.yes);
   await seen(anna, "before paying");
   // an order changed after she read it, and before she pays, is not paid for
-  await unfold(anna, title, S.overview);
+  await line(anna, S.overview);
   await press(anna, title, S.take);
   await said(anna, S.taking);
   await again(bruno);
-  await go(bruno, purchases);
+  await open(bruno, S.yourOrder);
   await type(bruno, of(`take ${title}`, "1204"), "10");
   await again(anna);
-  await go(anna, purchases);
+  await open(anna);
   await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await said(bruno, S.orderedPledged(T.amount(1430)));
   await press(anna, title, T.purchase.pay(T.amount(1326)));
   await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
   await again(anna);
-  await go(anna, purchases);
+  await open(anna);
   await press(anna, title, T.purchase.accept);
   await said(anna, T.done.pledgeAccepted(T.amount(1430))(short(bruno)));
   await press(anna, title, T.purchase.pay(T.amount(1430)));
   await said(anna, T.done.paid(T.amount(1430)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");
   // when the goods arrive, who takes what is there for everybody
+  await line(anna, T.past.overTitle);
   await shows(anna, T.past.overTitle, "10 × Spaghetti 500 g");
   await seen(anna, "who takes what");
   await again(bruno);
   await go(bruno, purchases);
+  await line(bruno, T.past.overTitle);
   await shows(bruno, T.past.overTitle, "10 × Spaghetti 500 g");
 
   // the same offer again, without a request
+  await back(anna);
+  await line(anna, T.purchase.openTitle);
   await type(anna, "purchase", "Pasta di febbraio");
   await press(anna, T.purchase.openTitle, T.purchase.open, 0, true);
   await alert(anna, S.problem.producer);
@@ -400,10 +427,15 @@ async (page, people, T, folder) => {
   await said(anna, T.done.opened);
   await seen(anna, "opened by an offer");
   // and one from a producer with nothing written down: amounts, as ever
+  await back(anna);
+  await line(anna, T.purchase.openTitle);
   await type(anna, "purchase", "Verdura");
   await anna.p.locator("select[name=purchase-producer]").selectOption("Cascina Verde");
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await again(bruno);
+  await go(bruno, purchases);
+  await line(bruno, "Verdura");
+  await line(bruno, T.why.yourPledge);
   await type(bruno, "pledge-Verdura", "5");
   await press(bruno, "Verdura", T.purchase.pledge);
   await said(bruno, T.done.pledged(T.amount(500)));

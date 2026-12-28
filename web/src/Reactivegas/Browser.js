@@ -213,25 +213,6 @@ export const setLanguage = (code) => () => {
 };
 
 
-export const letAnswersGo = () => {
-  // each where it was last written in: what changes in one brings back no other
-  const from = new WeakMap();
-  const boxes = () => document.querySelectorAll(".answers, .news");
-  new MutationObserver((changes) => {
-    for (const { target } of changes) {
-      const box = (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest(".answers, .news");
-      if (!box) continue;
-      box.classList.remove("passed");
-      // read now: a scroll made just before the answer is reported after it
-      from.set(box, scrollY);
-    }
-  }).observe(document.body, { childList: true, characterData: true, subtree: true });
-  addEventListener("scroll", () => {
-    for (const box of boxes())
-      if (Math.abs(scrollY - (from.get(box) ?? 0)) > 80) box.classList.add("passed");
-  }, { passive: true });
-};
-
 // The page is drawn again around somebody who is typing. Where that moves the
 // field with the cursor, the browser drops the cursor: it is given back, and
 // stays at the same point of what is typed. Where somebody pressed elsewhere,
@@ -251,6 +232,9 @@ export const keepCursor = () => {
 // pressed in, that says it answers that field. Where no button says so, nothing
 // happens, nor while the hand holds something down
 export const enterPresses = () => {
+  // a form is there for who keeps passwords for the person: its buttons do
+  // everything, and nothing is sent
+  document.addEventListener("submit", (e) => e.preventDefault());
   document.addEventListener("keydown", (e) => {
     const field = e.target;
     if (e.key !== "Enter" || e.repeat || holding || e.isComposing || !(field instanceof HTMLInputElement)) return;
@@ -348,7 +332,24 @@ export const whileSeen = (look) => () => {
   });
 };
 
-export const toTop = () => scrollTo(0, 0);
+export const toTop = (was) => (is) => () => {
+  scrollTo(0, 0);
+  if (was === is) return;
+  const seen = (all) => [...document.querySelectorAll(all)].find((e) => e.getClientRects().length > 0);
+  if (was.startsWith(is === "" ? "" : is + "/")) {
+    // as far back as the line that leads there
+    const line = [...document.querySelectorAll(".lines > button")]
+      .find((b) => b.getClientRects().length > 0 && b.dataset.opens !== is && (was === b.dataset.opens || was.startsWith(b.dataset.opens + "/")));
+    if (line) line.focus();
+    return;
+  }
+  const screen = seen(`[data-thing="${CSS.escape(is)}"]`);
+  const title = screen?.querySelector("h2, strong");
+  if (title) {
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
+};
 
 // Not when it is the browser that goes back to a screen: that is no link. The
 // owner's page has shown none, and is left for one by opening the page anew.
@@ -358,3 +359,22 @@ export const onAddress = (act) => () => addEventListener("hashchange", () => {
 });
 // It is opened now: until then its address is left as it is, to be read.
 export const opening = () => { linked = true; };
+
+export const toSection = (section) => () => {
+  const pages = document.querySelector(".manual");
+  const there = section && pages?.querySelector("#" + CSS.escape(section));
+  if (there) there.scrollIntoView();
+  else scrollTo(0, 0);
+  const title = there || pages?.querySelector("h1");
+  if (title) {
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
+};
+export const helpTarget = (event) => () => {
+  const link = event.target.closest?.("a[data-help]");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return "";
+  event.preventDefault();
+  return link.dataset.help;
+};
+export const helpAsked = () => (/^#help=([\w/-]+(?::[\w-]+)?)$/.exec(location.hash)?.[1] ?? "").replace(":", "#");

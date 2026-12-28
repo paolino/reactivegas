@@ -8,7 +8,7 @@
 // page of a browser that has opened the server's address.
 async (page, flood, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close, unshut } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close, keep } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -19,15 +19,14 @@ async (page, flood, people, T) => {
   const carla = await person("carla"), erin = await person("erin");
   const carlas = await ask(carla, link);
   const erins = await ask(erin, link);
-  await unshut(carla);
-  await card(carla, T.identity.title).locator("details:not([open]) > summary", { hasText: T.identity.lost }).click();
+  await keep(carla, T.identity.lost);
   await press(carla, T.identity.title, T.identity.replace);
   await said(carla, T.done.keyReplaced);
   // Three more save their identity while they wait; one of them says who they
   // are from a group of their own
   const password = "parola della nonna";
   const save = async (w) => {
-    await unshut(w);
+    await keep(w, T.first.file);
     for (const name of ["identity-password", "identity-again"])
       await card(w, T.identity.title).locator(`input[name=${name}]`).fill(password);
     const [file] = await Promise.all([w.p.waitForEvent("download"), press(w, T.identity.title, T.identity.saveFile)]);
@@ -131,16 +130,16 @@ async (page, flood, people, T) => {
       if (r.method() === "POST" && r.url().endsWith("/lists")) signed.push(Boolean(r.headers().authorization));
     });
     await again(laptop);
-    await card(laptop, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
-    const locked = async () => {
+    const locked = async (line) => {
+      await keep(laptop, line);
       await field(laptop, "identity-name", "hana " + T.code);
       await field(laptop, "identity-password", password);
-      await field(laptop, "identity-again", password);
     };
-    await locked();
+    await locked(T.first.copy);
+    await field(laptop, "identity-again", password);
     await press(laptop, T.identity.title, T.identity.leaveCopy);
     await said(laptop, T.done.copyLeft);
-    await locked();
+    await locked(T.identity.lost);
     await press(laptop, T.identity.title, T.identity.replace);
     await said(laptop, T.done.keyReplaced);
     check(signed.length > 0 && signed.every(Boolean), "the list was written as nobody: " + signed);
@@ -251,7 +250,7 @@ async (page, flood, people, T) => {
   await again(leasPhone);
   await leasPhone.p.route(lists, cut);
   await lea.p.unroute(lists, cut);
-  await card(leasPhone, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+  await keep(leasPhone, T.identity.lost);
   await press(leasPhone, T.identity.title, T.identity.replace);
   await said(leasPhone, T.done.keyReplaced);
   await again(lea);
@@ -272,7 +271,7 @@ async (page, flood, people, T) => {
   await must("a new key is said to be everywhere when the member's was not replaced", async () => {
     await again(lea);
     if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.groups.askTitle);
-    await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await keep(lea, T.identity.lost);
     await press(lea, T.identity.title, T.identity.replace);
     await lea.p.getByRole("alert").getByText(leasPhone.id.slice(0, 10)).waitFor({ timeout: 3000 });
     check((await lea.p.getByRole("status").getByText(T.done.keyReplaced).count()) === 0, "said to be replaced everywhere");
@@ -283,7 +282,7 @@ async (page, flood, people, T) => {
   await add(anna, leasOwn, T.adding.noIntroduction);
   await must("a key that stays old beside one removed is not named, or is to be tried again", async () => {
     await again(lea);
-    await card(lea, T.identity.title).locator("details").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+    await keep(lea, T.identity.lost);
     await press(lea, T.identity.title, T.identity.replace);
     const alert = lea.p.getByRole("alert");
     await alert.waitFor({ timeout: 3000 });

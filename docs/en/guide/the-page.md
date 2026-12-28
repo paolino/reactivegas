@@ -1,0 +1,199 @@
+# The page, screen by screen
+
+The page of a group has five parts. The bar goes from one to another: it is at the
+bottom of a phone or a tablet, and on the left of a computer's screen.
+
+A part is a list, and each line of it opens one thing alone. The button at the top
+left, with the name of the list, goes back to it. On a tablet or a computer the list
+stays beside what you opened.
+
+| Part | What is there |
+| --- | --- |
+| **Purchases** | the open purchases, **What members ask for**, **Ask for something**, **Open a purchase** for an admin, and **Purchases that are over**. At the top is your money: press it to go to **Money** |
+| **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
+| **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
+| **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
+| **You** | **What you are called**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **Your identity**, **Your groups**, **The copy of the group**, the language, **Explanations** and **Help** |
+
+The back button of your phone, or of the browser, goes to the screen before: the
+part you were in, the group you came from, or the question before when you start a
+group.
+
+What waits for you comes first in the list, under **Waiting for you**, and its line
+says why: a pledge to answer, a vote that has started, your name. A purchase says it
+again when you open it. The bar shows on each part how many things wait there:
+
+- in **Purchases**, a purchase that waits for your vote, your answer to a pledge or
+  your payment;
+- in **Producers**, your vote on a producer;
+- in **Money**, your vote on sharing the common fund;
+- in **Group**, a proposal to approve, or **You are silent** with the button
+  **I am here**: for an admin who has been silent, and for a member only while no
+  admin counts;
+- in **You**, your name, until you have said it.
+
+The page updates itself: it looks every twenty seconds while you have it in view,
+and when you come back to it. It waits while you are touching the page, so that
+nothing moves under your finger. Where it cannot show the group yet, such as while
+you wait to be added, **Read again** looks at once.
+
+What the page answers when you press something is always in the same place, right
+under the title: green when it was done, red when it was not, with why. It pushes the
+page down, covers nothing, and stays until you close it, open something else or press
+another button. **working…**, and the line that says the server gives no answer, are
+in the title itself.
+
+The **?** in the title opens the help at the page about what you are looking at.
+**Close the help**, or the back button, goes back to where you were, with what you
+were writing still there. The help has these same pages, in the language of the page,
+and works also when the server does not answer.
+
+Short sentences beside the buttons say what they are for. Once you know the page, in
+**You**, under **Explanations**, press **Hide them**: this browser remembers it.
+Warnings about your money or your identity stay in any case.
+
+Say once what you are called: in **You**, under **What you are called**, write your
+name and press **Tell the group**. If you gave a name when you asked to join, it is
+already written there, and stays at the top of every part until you say it. Everybody
+in the group then sees you by it. Until you do, the others see the first letters of
+your identifier; the admin who added you from your link sees the name you asked
+with. You can change it when you like, in **You**. An admin says what the group is
+called in the same way, under **This group** in **Group**.
+
+Everybody writes their own name and nobody checks it, so a name proves nothing about
+who somebody is. Two people who go by the same name are shown with letters of their
+identifiers in brackets, as in `Maria (FKgLcp)`, and so is somebody who calls
+themselves "me", "you", "io" or "tu". An admin is told before adding a second one.
+If you would rather see somebody by a name of your own, press their line under **Members**, write it and press **Save**: only you see
+it, and it stays whatever they call themselves later. Who is not an admin can do the
+same with the name of the group, under **This group**.
+
+If the page closed before the group showed, open it again. A group that was made is
+listed under **Your groups**: press **Open**. Where anybody may start a group,
+pressing **Create the group** again opens that same group, whatever you choose this
+time, and says the rules it has. Where a new group needs a permission, the page
+says at once that the group was made, and its letter asks for a new one. After you
+have seen the group, **Create the group** starts another.
+
+## What you press
+
+A row marked *admins* has buttons that only admins see.
+
+| To | Part | Press |
+| --- | --- | --- |
+| make a member an admin (*admins*) | **Group** | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
+| record cash a member gave you (*admins*) | **Money** | choose the member under **Record cash**, write the amount, **They gave me cash** |
+| give a member money back (*admins*) | **Money** | the same, then **I gave them cash back** |
+| take over cash another admin holds (*admins*) | **Money** | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
+| propose a producer | **Producers** | its name under **Propose a producer**, then **Propose it** |
+| vote on a producer | **Producers** | **Yes** or **No** |
+| write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
+| ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
+| start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Open**; or **Open the purchase** in a request |
+| order, where there is an offer | **Purchases** | in the purchase, **Your order**, how much you want of each thing, then **Order and pledge** |
+| take part in a purchase | **Purchases** | where there is no offer, in the purchase, **Your pledge**, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
+| answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
+| take an accepted order out, as the buyer | **Purchases** | in the purchase, **All the orders**, the line of the order, then **Take the order out** |
+| change an accepted pledge where there is no offer, as the buyer | **Purchases** | in the purchase, **Who pledged**, the line of the pledge, write a **New amount** and **Change this pledge** |
+| put a purchase to the vote (*admins*) | **Purchases** | **Ask the admins to vote** |
+| vote (*admins*) | **Purchases** | **Vote yes** or **Vote no** |
+| ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
+| pay the supplier, as the buyer | **Purchases** | **Pay the supplier**, after a yes: the button says how much |
+| give up a purchase | **Purchases** | in the purchase, **Stop this purchase**: the buyer then presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
+| add to the common fund (*admins*) | **Money** | under **Common fund**, an amount and **Record a donation** |
+| share part of the common fund among all members (*admins*) | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
+| propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
+| see what moved your money | **Money** | **What moved your account**, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
+| see what was bought | **Purchases** | **Purchases that are over**: each one, and what each one paid |
+| be waited for again after being silent (*admins*; members only while no admin counts) | **Group** | **I am here**, under **You are silent** |
+| say what you are called | **You** | your name under **What you are called**, then **Tell the group** |
+| say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |
+| go to another of your groups | **You** | **Open** beside it, under **Your groups** |
+| join or start one more group | **You** | **Another group**, under **You in this group** |
+| leave the group | **You** | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](decisions.md#leaving-or-being-removed)) |
+
+Amounts are written like `12.50` or `12,50`, with the € sign before or after if you
+like.
+
+To take something back:
+
+| To | Where | Press |
+| --- | --- | --- |
+| withdraw a producer you proposed | the vote, in **Producers** | **Withdraw the proposal** |
+| change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
+| leave a request you joined | the request | **I do not want it any more** |
+| take back a request you made | the request | **Take the request back** |
+| withdraw a pledge still waiting, where there is no offer | the purchase | 0, then **Change my pledge (0 withdraws it)** |
+| remove your order, and have its money back | the purchase | empty every quantity, then **Take my order away** |
+| open orders again, as the buyer | **All the orders**, in the purchase | **Take orders again** |
+
+The page says what changed without you, and `group show` says the first three of
+these too:
+
+- When pledges change after the admins started voting, the purchase shows the total
+  they voted on beside the present one.
+- When the buyer changes your pledge or refuses it, the purchase says who did, from
+  what to what, until you do something in the group.
+- When a vote passes because an admin had been silent too long to count, the
+  purchase names them.
+- A proposal you cannot approve says whose approval it waits for.
+
+Others may act while you read. **Accept**, **Refuse**, a change to a pledge, a
+vote, **Pay the supplier**, closing or cancelling a purchase and taking over cash
+read the group again first. If what the button showed is not so any more, such as
+the amount of a pledge or the total, nothing is signed: the page shows the group
+as it is and says what changed, and who paid or closed it.
+
+If you write more cash than an admin holds and press **They handed me the group's
+cash**, the page says both figures and records it only after **Record it
+anyway**.
+
+Your secret is in that browser, for that address. Clearing the browser's data loses
+it, and an admin of each group then has to add your new identifier. See [your identity
+in more than one place](identity.md) to avoid that, and to
+use the page from other browsers.
+
+A browser can also lose it by itself: Safari deletes what a page stored after seven
+days of using Safari without opening it. Until you have saved a file or left a copy on
+the server, the page says so under **Your identity**, in **You**.
+
+## Who reads the group
+
+Only the members of a group can read it. Whoever is not one, or no longer is, is
+given nothing by the server. What is written about money is locked, so whoever
+runs the server cannot read it either: they see who the members and admins are,
+the proposals about members and rules, and who signed when (see
+[who reads what](../design/program.md#who-reads-what)).
+
+What is locked stays locked also against a large quantum computer, which would
+break one of the two locks on the group's key and not the other. Signing is not
+protected in that way (see [who reads what](../design/program.md#who-reads-what)).
+
+A new member reads first **You are in**: the group, and what to do next. They read
+everything from the start. Until a member other than the two of you signs something,
+**Money** has, folded, **So far only Anna has signed what you see**, and `group show`
+says it to begin with: "What you see here comes from Anna alone, until somebody else
+signs something." The whole history was handed to you by the one who let you in, and
+nobody else has confirmed it yet. In a group of two it stays.
+
+Who becomes an admin is told on top of the page what they can do now: **You are an
+admin now**, until they press **Understood**.
+
+## With the web page
+
+The page speaks English or Italian, after the language of the browser; the choice
+at the top changes it (in a group it is under **You**), and stays in that browser.
+
+The page needs Safari 16.4 or later (on an iPhone, iOS 16.4), Chrome 91 or
+later, or Firefox 89 or later; an older browser is told so.
+
+Open the server's address in a browser. On the computer that runs
+`reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
+For somebody new the first page has two ways in: **Make my identity**, and **I have an invitation**,
+where you can paste the link you were sent. Somebody who had an identity finds
+**I already have an identity** below. The keyboard's key to go on presses the
+button that belongs to the field you are writing in. Where a field has two ways to
+go, such as cash given or taken back, the key does nothing: press the one you mean.
+If news arrives while a finger or a key is still down on a button, nothing is
+pressed: read what is there now and press again.
+

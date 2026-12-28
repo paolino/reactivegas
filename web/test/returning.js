@@ -3,7 +3,7 @@
 // with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, person, visitor, create, choose, follow, close } =
+  const { card, idle, press, person, visitor, create, choose, follow, close, line, back: outward } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const short = { timeout: 4000 };
   const step = async (what, run) => {
@@ -79,6 +79,28 @@ async (page, people, T) => {
     await onward();
     await inPart(T.parts.producers);
   });
+  await step("what is opened in a part, and what is opened in it", async () => {
+    await go(T.parts.you);
+    await line(anna, T.identity.title);
+    await back();
+    await card(anna, T.identity.title).waitFor({ state: "hidden", ...short });
+    await onward();
+    await card(anna, T.identity.title).waitFor(short);
+    // the page's own way back is the same one
+    await outward(anna);
+    await inPart(T.parts.you);
+    await card(anna, T.identity.title).waitFor({ state: "hidden", ...short });
+    await go(T.parts.producers);
+    await line(anna, T.supply.propose);
+    await go(T.parts.money);
+    await back();
+    await card(anna, T.supply.propose).waitFor(short);
+    await back();
+    await card(anna, T.supply.producers).waitFor(short);
+    await back();
+    await inPart(T.parts.you);
+    await go(T.parts.producers);
+  });
   await step("back twice without waiting", async () => {
     await go(T.parts.group);
     await go(T.parts.you);
@@ -105,6 +127,7 @@ async (page, people, T) => {
   await step("from one group to another and back", async () => {
     await follow(anna, first);
     await go(T.parts.you);
+    await line(anna, T.group.leaveTitle);
     await press(anna, T.group.leaveTitle, T.group.another);
     await entrance();
     await back();
@@ -121,6 +144,7 @@ async (page, people, T) => {
   // From the last group in view to the list, and into the first one again
   const list = async () => {
     await go(T.parts.you);
+    await line(anna, T.group.leaveTitle);
     await press(anna, T.group.leaveTitle, T.group.another);
     await entrance();
   };
@@ -158,9 +182,11 @@ async (page, people, T) => {
     await bar.waitFor(short);
     await idle(anna);
     await go(T.parts.you);
+    await line(anna, T.called.title);
     await p.locator("input[name=own-name]").fill("Anna");
     const lose = await holding((r) => r.method() === "POST", (route) => route.fulfill({ status: 502, body: "" }));
     await p.getByRole("button", { name: T.called.save, exact: true }).click();
+    await back();
     await back();
     await back();
     await lose();
@@ -179,10 +205,12 @@ async (page, people, T) => {
     await bar.waitFor(short);
     await idle(anna);
     await go(T.parts.you);
+    await line(anna, T.called.title);
     await p.locator("input[name=own-name]").fill("Anna");
     const sign = await holding((r) => r.method() === "POST", (route) => route.fallback());
     await p.getByRole("button", { name: T.called.save, exact: true }).click();
     await read(() => p.waitForTimeout(700));
+    await back();
     await back();
     await back();
     await p.waitForTimeout(500);
@@ -196,6 +224,7 @@ async (page, people, T) => {
     await group("Cascina").waitFor(short);
     await idle(anna);
     await go(T.parts.you);
+    await line(anna, T.called.title);
     await p.locator("input[name=own-name]").fill("Anna");
     const lose = await holding((r) => r.method() === "POST", (route) => route.fulfill({ status: 502, body: "" }));
     await p.getByRole("button", { name: T.called.save, exact: true }).click();

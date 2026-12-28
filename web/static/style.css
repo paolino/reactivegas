@@ -14,11 +14,23 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+html { scroll-padding: 5rem 0 calc(var(--bar) + 1rem); }
 main { max-width: 34rem; margin: 0 auto; padding: 0 1rem 1rem; }
+[hidden] { display: none !important; }
 /* the bar stands over the end of the page: what is under it can be reached */
 main.barred { padding-bottom: calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom)); }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .6rem; }
-header select { width: auto; margin-left: auto; }
+/* where one is, and under it the only place where the page says something: both
+   stay in view */
+header { position: sticky; top: 0; z-index: 3; margin: 0 -1rem 1rem; background: var(--card); border-bottom: 1px solid var(--line); }
+.top { position: relative; display: flex; align-items: center; gap: .75rem; min-height: 4.25rem; padding: .35rem 1rem 1.05rem; }
+.top > div:empty { display: none; }
+.top h1 { flex: 1 1 0; min-width: 0; margin: 0; }
+.top select { width: auto; }
+.top .back { border: 0; padding: 0; font-weight: 600; max-width: 12rem; text-align: left; overflow-wrap: anywhere; }
+.top .back { min-width: 2.75rem; }
+.top > div:has(.back) + h1 { font-size: 1rem; font-weight: 500; color: var(--soft); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .busy, .top .late { position: absolute; right: 1rem; bottom: .05rem; font-size: .74rem; line-height: 1rem; }
+.top .late { color: var(--bad); }
 header .balance { display: grid; justify-items: end; gap: 0; margin-left: auto; padding: .25rem .8rem; font-weight: 650; line-height: 1.25; }
 header .balance small { font-weight: 400; color: var(--soft); }
 h1 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 .5rem; overflow-wrap: anywhere; }
@@ -27,12 +39,48 @@ p { margin: .35rem 0; overflow-wrap: anywhere; }
 section { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem; margin: 0 0 .85rem; }
 /* what waits for the person who reads */
 .needs > section { border-color: var(--you); background: var(--you-paper); }
-h2.part { font-size: .84rem; color: var(--you); text-transform: uppercase; letter-spacing: .05em; margin: .4rem 0 .5rem; }
+h2.part { font-size: .92rem; font-weight: 600; color: var(--soft); margin: 1.2rem 0 .4rem; }
+.needs > h2.part { color: var(--you); margin-top: 0; }
+/* a list: each line opens one thing, and says why it is there */
+.lines { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; overflow: hidden; margin: 0 0 .85rem; }
+.lines > button { display: grid; grid-template-columns: minmax(0, 1fr) auto .6rem; align-items: center; gap: 0 .75rem; width: 100%; min-height: 3.5rem; padding: .6rem 1rem; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--ink); font-weight: 400; text-align: left; }
+.lines > button:first-child { border-top: 0; }
+.lines > button:focus-visible { outline-offset: -3px; }
+.lines > button::after { content: ""; width: .5rem; height: .5rem; border: solid var(--soft); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.lines b { font-weight: 600; overflow-wrap: anywhere; }
+.lines small { display: block; color: var(--soft); font-size: .92rem; }
+.lines .aside { color: var(--soft); font-variant-numeric: tabular-nums; }
+.needs > .lines { border-color: var(--you); background: var(--you-paper); }
+.needs > .lines > button { border-color: var(--you); }
+.needs > .lines small { color: var(--you); }
+section .lines { margin: 1rem 0 0; }
+.lines > button[aria-current] { background: var(--tint); }
+.pick { display: none; }
+/* what can be done with one's identity: a line each, and the one that is open
+   shows what it asks */
+.doors { border-top: 1px solid var(--line); margin-top: .8rem; }
+.doors > button { display: grid; grid-template-columns: minmax(0, 1fr) .6rem; align-items: center; gap: 0 .75rem; width: 100%; min-height: 3.25rem; padding: .5rem 0; border: 0; border-radius: 0; color: var(--ink); font-weight: 400; text-align: left; }
+.doors > button::after { content: ""; width: .5rem; height: .5rem; border: solid var(--soft); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.doors > button[aria-expanded=true]::after { transform: rotate(135deg); }
+.doors b { font-weight: 600; }
+.doors small { display: block; color: var(--soft); font-size: .92rem; }
+.behind { border-bottom: 1px solid var(--line); }
+.behind:last-child { border-bottom: 0; }
+.behind:not(:empty) { padding-bottom: 1rem; }
+div:has(> .row) + div > details { margin-top: .8rem; }
+/* a password, and beside its name the way to read it */
+.secret { position: relative; margin-top: .6rem; }
+.secret > button { position: absolute; top: -.7rem; right: 0; border: 0; padding: 0 .2rem; font-size: .92rem; }
+.secret > label { margin-top: 0; }
+p.why { background: var(--you-paper); color: var(--you); border-radius: .6rem; padding: .6rem .8rem; margin: 0 0 .6rem; }
 .note, .busy { color: var(--soft); font-size: .92rem; }
 .big { font-size: 2.3rem; line-height: 1.15; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 0; }
-.answers { position: sticky; top: .5rem; z-index: 1; max-height: 33vh; overflow-y: auto; }
-/* scrolled past: it stays where it stood, at the top of the page */
-.answers.passed { position: static; max-height: none; }
+.answers { max-height: 33vh; overflow-y: auto; }
+.answers > * { margin: 0; border-radius: 0; padding: .6rem 1rem; }
+.told { display: flex; align-items: center; gap: .5rem; }
+.answers > .told { padding: .2rem .25rem .2rem 1rem; }
+.told > p { flex: 1; margin: .35rem 0; }
+.told > button { border: 0; padding: 0; min-width: 2.75rem; font-size: 1.4rem; color: inherit; }
 .trouble, .said { padding: .6rem .8rem; border-radius: .6rem; }
 .trouble { background: var(--bad-paper); color: var(--bad); }
 .said { background: var(--good-paper); }
@@ -55,6 +103,8 @@ label.button:focus-within { outline: 3px solid var(--act); outline-offset: 2px; 
 a { color: var(--act); }
 button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+/* the title of a screen that was just opened */
+[tabindex="-1"]:focus { outline: none; }
 code { display: block; overflow-wrap: anywhere; background: var(--ground); border-radius: .5rem; padding: .5rem; font-size: .85rem; }
 details { border-top: 1px solid var(--line); padding: .5rem 0; }
 .row + details, div + details, .row + div > details { margin-top: .8rem; }
@@ -67,14 +117,7 @@ details[open] > summary::after { transform: rotate(135deg); }
 summary .who { font-weight: 600; overflow-wrap: anywhere; }
 summary .note { grid-column: 1 / -1; }
 .proposal { border-top: 1px solid var(--line); padding: .5rem 0; }
-.group-name { font-size: 1.3rem; margin: 0 0 .6rem; }
-/* two small lines that are always there, for what comes by itself */
-.news { display: flex; align-items: center; justify-content: flex-end; height: 2rem; }
-.news > * { margin: 0; font-size: .8rem; line-height: 1rem; }
-.news > p { flex: 1; }
-.news > .said, .news > .trouble { padding: 0 .5rem; }
-.news.stays { position: sticky; top: 0; z-index: 3; background: var(--ground); }
-.news.stays.passed { position: static; }
+.group-name { font-size: 1.2rem; }
 /* the steps still to take, said in order */
 .road { color: var(--soft); font-size: .92rem; margin: .35rem 0; padding-left: 1.3rem; }
 /* one of two things in one place, as large as the larger */
@@ -123,3 +166,87 @@ nav .count { position: absolute; top: .25rem; left: calc(50% + .5rem); min-width
 label.good input { text-align: right; font-variant-numeric: tabular-nums; }
 .goods { list-style: none; padding: 0; margin: .5rem 0 0; border-bottom: 1px solid var(--line); }
 li.good { grid-template-columns: 1fr auto; }
+/* with more room than a phone's, what is opened stands beside its list. First
+   a tablet, then a computer, where the five parts go to the side too */
+@media (min-width: 46rem) {
+  main { max-width: 40rem; }
+  main:not(.barred) > header { background: var(--ground); border-bottom-color: transparent; }
+  main.barred { max-width: 64rem; padding-left: 1.5rem; padding-right: 1.5rem; }
+  .barred > header { margin: 0 -1.5rem 1.25rem; }
+  nav div { max-width: 44rem; }
+  .barred [data-thing=""][hidden] { display: block !important; }
+  .barred [data-part] > div { display: grid; grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); grid-template-rows: repeat(5, auto) 1fr; column-gap: 1.25rem; align-items: start; }
+  .barred [data-part] > div > * { grid-column: 2; grid-row: 1 / -1; }
+  .barred [data-part] > div > [data-thing=""] { grid-column: 1; grid-row: auto; }
+  .pick { display: block; margin: 0; padding: 3rem 1.5rem; border: 1px dashed var(--line); border-radius: .9rem; color: var(--soft); text-align: center; }
+}
+@media (min-width: 68rem) {
+  html { scroll-padding-bottom: 1rem; }
+  main.barred { max-width: 84rem; margin-left: 12rem; margin-right: auto; padding-bottom: 2rem; }
+  .barred > header { padding-left: .5rem; }
+  .barred [data-part] > div { grid-template-columns: 24rem minmax(0, 46rem); column-gap: 1.75rem; }
+  nav { inset: 0 auto 0 0; width: 12rem; border-top: 0; border-right: 1px solid var(--line); padding: 1rem .6rem; }
+  nav div { grid-template-columns: 1fr; gap: .25rem; }
+  nav button { grid-template-columns: 1.5rem 1fr; justify-items: start; align-items: center; gap: .75rem; min-height: 2.9rem; padding: .3rem .8rem; border-radius: .65rem; font-size: 1rem; text-align: left; }
+  nav button[aria-current=page] { background: var(--tint); }
+  nav .count { position: static; grid-column: 3; }
+}
+/* without the sentences that only explain */
+.lean .explain { display: none; }
+.top .ask { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; font-weight: 700; }
+/* the help: the documentation, a page at a time, and all the pages after it, or
+   beside it where there is room */
+.manual > div, .manual > aside { min-width: 0; }
+.manual article { background: var(--card); border: 1px solid var(--line); border-radius: .9rem; padding: 1.1rem 1.1rem 1.3rem; overflow-wrap: break-word; }
+.manual h1 { font-size: 1.6rem; margin-bottom: .75rem; }
+.manual h2 { font-size: 1.22rem; margin: 1.8rem 0 .5rem; }
+.manual h3 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
+.manual h4 { margin: 1.1rem 0 .3rem; }
+.manual :is(h1, h2, h3, h4) { scroll-margin-top: 5rem; }
+.manual p, .manual li { line-height: 1.6; }
+.manual ol, .manual ul { padding-left: 1.35rem; }
+.manual li { margin: .35rem 0; }
+.manual li::marker { color: var(--act); font-weight: 650; }
+.manual a { color: var(--act); font-weight: 550; }
+.manual pre { overflow-x: auto; background: var(--ground); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem .8rem; font-size: .86rem; line-height: 1.45; }
+.manual :not(pre) > code { display: inline; padding: .05rem .3rem; background: var(--ground); border-radius: .3rem; font-size: .9em; overflow-wrap: anywhere; }
+.manual pre code { display: block; padding: 0; background: none; white-space: pre; }
+.manual .table { overflow-x: auto; margin: .8rem 0; }
+.manual table { border-collapse: collapse; width: 100%; min-width: 30rem; font-size: .94rem; }
+.manual th, .manual td { text-align: left; vertical-align: top; padding: .5rem .7rem .5rem 0; border-top: 1px solid var(--line); overflow-wrap: normal; }
+.manual thead th { border-top: 0; color: var(--soft); font-size: .84rem; }
+/* the drawings take the colours of the page, light or dark */
+.manual figure { margin: 1rem 0; overflow-x: auto; text-align: center; }
+.manual figure svg { height: auto; }
+.manual figure foreignObject { overflow: visible; }
+/* a strip that only repeats the steps under it fits where it is */
+.manual figure:has(+ ol) svg { min-width: 0 !important; }
+.manual figure :is(.node, .statediagram-state) :is(rect, path, polygon, circle, .basic) { fill: var(--tint) !important; stroke: var(--act) !important; }
+.manual figure :is(.nodeLabel, .edgeLabel, .label, span, p, text) { color: var(--ink) !important; fill: var(--ink) !important; }
+.manual figure :is(.edgeLabel, .edgeLabel p, .labelBkg) { background: var(--card) !important; }
+.manual figure :is(.flowchart-link, .transition) { stroke: var(--soft) !important; }
+.manual figure marker path { fill: var(--soft) !important; stroke: var(--soft) !important; }
+.manual .next { display: grid; width: 100%; margin: .9rem 0 0; padding: .75rem 1rem; text-align: left; border-radius: .9rem; }
+.manual .next small { color: var(--soft); font-weight: 450; }
+.manual aside { margin-top: 1.5rem; }
+.manual aside > section { margin-top: 1rem; }
+/* on a phone a row of a table is a list, and nothing runs off the side */
+@media (max-width: 45.99rem) {
+  .manual pre, .manual pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .manual table { min-width: 0; display: block; }
+  .manual thead { display: none; }
+  .manual tbody, .manual td { display: block; }
+  .manual tr { display: block; padding: .6rem 0; border-top: 1px solid var(--line); }
+  .manual td { padding: .15rem 0; border: 0; }
+  .manual td:empty { display: none; }
+  .manual td:not([data-head=""])::before { content: attr(data-head); display: block; color: var(--soft); font-size: .8rem; }
+  .manual h1 ~ figure:has(+ ol) { display: none; }
+}
+@media (min-width: 46rem) { main.helping { max-width: 52rem; } .manual article { padding: 1.6rem 2rem 2rem; } }
+@media (min-width: 60rem) {
+  main.helping { max-width: 76rem; }
+  .manual { display: grid; grid-template-columns: 19rem minmax(0, 48rem); gap: 1.75rem; align-items: start; }
+  .manual > aside { grid-column: 1; grid-row: 1; margin-top: 0; position: sticky; top: 5.25rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
+  .manual > aside h2 { margin-top: 0; }
+  .manual > div { grid-column: 2; }
+}

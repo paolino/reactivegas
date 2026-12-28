@@ -6,7 +6,7 @@
 async (page, people, T) => {
   const problems = [], failed = [];
   const { card, again, idle, press, said, visitor, person, ask, answer, close } =
-    people(page.context().browser(), page.url(), T, problems, { arriving: true, parted: true });
+    people(page.context().browser(), page.url(), T, problems, { arriving: true, parted: true, opened: true });
   const must = async (what, promise) => {
     try {
       await promise();

@@ -8,7 +8,7 @@
 // and the words of the page.
 async (page, [old, fresh, further, rescue], people, T) => {
   const problems = [], failed = [];
-  const { card, again, idle, press, said, visitor, person, create, join, close, askToJoin, add, admitted, unshut } =
+  const { card, again, idle, press, said, visitor, person, create, join, close, askToJoin, add, admitted, unshut, keep } =
     people(page.context().browser(), old.url, T, problems, { lasting: true });
   const must = async (what, look) => {
     try {
@@ -30,7 +30,7 @@ async (page, [old, fresh, further, rescue], people, T) => {
   const given = (name, buffer) => ({ name, mimeType: "application/json", buffer });
   const password = "six words for a file of mine";
   const saveIdentity = async (w) => {
-    await unshut(w);
+    await keep(w, T.first.file);
     await w.p.locator("input[name=identity-password]").fill(password);
     await w.p.locator("input[name=identity-again]").fill(password);
     return file(w, T.identity.title, T.identity.saveFile);

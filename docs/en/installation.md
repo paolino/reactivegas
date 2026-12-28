@@ -147,7 +147,7 @@ server {
 Nothing but nginx's ports, 80 and 443, needs to be open to the outside.
 
 Then open `https://gas.example.org` in a browser: you have the web page, and can
-[start a group](usage.md#start-a-group). The address is what members need.
+[start a group](guide/start-a-group.md). The address is what members need.
 
 The limit says how fast one address may ask: 300 requests at once, then 10 a
 second. Keep it that large or larger. Reading the page of a group asks for every
@@ -199,7 +199,7 @@ again: the groups stay, and the earlier browser can allow nobody any more. A res
 backup brings back who managed the server when it was made, and forgets the PINs used
 since: start it with a new one. The
 identity that makes the key is the one of that browser: with [its file or its
-copy](usage.md#your-identity-in-more-than-one-place) and the same password you manage the
+copy](guide/identity.md) and the same password you manage the
 server from another browser too.
 
 It is a power over who can create a group on your server. Inside the groups you have
@@ -236,7 +236,7 @@ notice nothing.
 program sends no refusal, so answer their email yourself. A permission that was
 used cannot be taken back: the program has no command that removes a group.
 
-A group that [moves to your server](usage.md#moving-a-group-to-another-server) is let
+A group that [moves to your server](guide/server.md#moving-a-group-to-another-server) is let
 in the same way: they send you the identifier of the group, you allow it, and then
 they choose its file in the page or follow it with the command. A group whose old
 server is gone and whose admins did not move it starts only with
@@ -271,7 +271,7 @@ The first three are what a backup copies. The files hold no passwords and no
 private keys, and what members write about money is locked in them: whoever has
 them can read who the members and admins are and who signed when, but not the
 amounts or the purchases, and cannot sign for a member. The server cannot read
-the [copies of identities](usage.md#your-identity-in-more-than-one-place)
+the [copies of identities](guide/identity.md)
 either, but whoever has `group.db.copies` can try passwords on them: keep backups
 as you would keep keys. A certificate can be obtained again.
 
@@ -304,7 +304,7 @@ A backup holds what was signed up to the moment it was made. What was signed
 afterwards is not in it, and is signed again: tell members from which day.
 Members added afterwards are added again, and permissions to create a group are
 given again. Members who had seen what is missing are told so by their own page
-or command: see [When actions are missing](usage.md#when-actions-are-missing).
+or command: see [When actions are missing](guide/server.md#when-actions-are-missing).
 
 ```console
 $ sudo systemctl stop reactivegas

@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody } = people(browser, url, T, problems);
+  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody, keep, line } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -39,8 +39,7 @@ async (page, people, T) => {
   };
     // folded away until it is needed
   const replace = async (w) => {
-    const part = card(w, T.identity.title).locator("details:not([open]) > summary", { hasText: T.identity.lost });
-    if (await part.count()) await part.click();
+    await keep(w, T.identity.lost);
     await press(w, T.identity.title, T.identity.replace);
   };
   const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
@@ -140,6 +139,7 @@ async (page, people, T) => {
   await lost.p.getByRole("button", { name: T.parts.money, exact: true }).click();
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
+  await line(lost, T.fund.title);
   await lost.p.locator("input[name=donate]").fill("9");
   await press(lost, T.fund.title, T.fund.donate);
   await refused(lost, T.refusals.notProven);
@@ -157,7 +157,7 @@ async (page, people, T) => {
     await goOn;
     await route.fulfill({ response });
   });
-  await card(slow, T.identity.title).getByText(T.identity.lost).click();
+  await keep(slow, T.identity.lost);
   await card(slow, T.identity.title).getByRole("button", { name: T.identity.replace }).click();
   await hasRead;
   await replace(bruno);

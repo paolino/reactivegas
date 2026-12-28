@@ -26,6 +26,11 @@ async (first, allow, T, own, shots) => {
   };
   const gone = (locator) => locator.waitFor({ state: "hidden", timeout: 2000 });
   const seen = (locator) => locator.waitFor({ state: "visible", timeout: 2000 });
+  // what can be done with one's identity is a line each, of which one is open
+  const door = async (p, name) => {
+    const line = p.locator(".doors > button").filter({ has: p.locator("b", { hasText: name }) });
+    if ((await line.getAttribute("aria-expanded")) !== "true") await line.click();
+  };
   // A card shut to its one line, with the line that opens it
   const shut = (b, title) => b.card(title).locator(":scope > details:only-child:not([open]) > summary");
   const openUp = async (b, title) => {
@@ -34,6 +39,8 @@ async (first, allow, T, own, shots) => {
   };
   // The words for a password take no room until there are some, and then
   // nothing above them moves
+  // a line of a list, which opens one thing alone
+  const line = (b, name) => b.page.locator(".lines > button:visible").filter({ has: b.page.locator("b").getByText(name, { exact: true }) }).click();
   const noGap = async (b, under) => {
     const above = await b.page.getByText(under, { exact: true }).boundingBox();
     const field = b.page.locator("input[name=identity-password]");
@@ -51,11 +58,13 @@ async (first, allow, T, own, shots) => {
     // a part of a pixel is only how the browser adds the scroll to the place
     const moved = (await place()) - was;
     check(Math.abs(moved) < 1, `the suggested words moved the button under them by ${moved}`);
-    // and one's own can still be chosen
-    await b.press(T.identity.ownPassword);
+    // they are in the field, to be read, and one's own can still be written
+    check((await field.inputValue()) === (await words.innerText()), "the field does not have the suggested words");
+    check((await field.getAttribute("type")) === "text", "the suggested words cannot be read in their field");
+    await field.fill("");
     await gone(words);
-    await seen(field);
-    check((await field.inputValue()) === "", "the suggested words are still there");
+    await b.press(T.identity.hide);
+    await seen(b.page.locator("input[name=identity-again]"));
   };
   // A browser that has nothing: a new one, or one that was emptied
   const opened = async (at = address) => {
@@ -213,6 +222,7 @@ async (first, allow, T, own, shots) => {
       seen(b.page.getByRole("status").getByText(T.done.groupStarted)));
     await shot("13-created");
     await b.press(T.parts.group);
+    await line(b, T.members.title);
     await b.heading(T.members.title).waitFor();
     if (name) await b.page.getByRole("heading", { level: 1, name, exact: true }).waitFor();
     await shot("13-group");
@@ -265,7 +275,7 @@ async (first, allow, T, own, shots) => {
   await identityAlone(b);
   check((await b.secrets()) === 1, "coming back made another identity");
   await b.press(T.first.file);
-  await wanted("no empty gap on the identity screen", () => noGap(b, T.first.locked));
+  await wanted("no empty gap on the identity screen", () => noGap(b, T.first.fileWhat));
   const file = await keepInFile(b);
   await b.heading(T.letter.title).waitFor();
   check((await b.heading(T.first.title).count()) === 0, "still asked how to keep it");
@@ -351,6 +361,7 @@ async (first, allow, T, own, shots) => {
 
   // the badge says that the name is still to be told
   await b.page.getByRole("button", { name: new RegExp("^" + T.parts.you) }).click();
+  await line(b, T.group.leaveTitle);
   await b.press(T.group.another);
   await b.heading(T.letter.title).waitFor();
   check((await b.heading(T.entrance.startTitle).count()) === 0, "a second group is offered");
@@ -393,7 +404,8 @@ async (first, allow, T, own, shots) => {
     seen(shut(b, T.identity.title).getByText(T.identity.onlyHereShort)));
   await wanted("an identity card shut while in no group", async () => {
     await openUp(b, T.identity.title);
-    await wanted("no empty gap in the identity card", () => noGap(b, T.identity.choose));
+    await door(b.page, T.first.file);
+    await wanted("no empty gap in the identity card", () => noGap(b, T.first.fileWhat));
   });
   check((await b.identifier()) === alone && (await b.secrets()) === 1, "another identity after coming back");
   await b.close();
@@ -414,6 +426,7 @@ async (first, allow, T, own, shots) => {
   await b.heading(T.entrance.startTitle).waitFor();
   await openUp(b, T.identity.title);
   await b.card(T.identity.title).getByText(T.identity.copyNotThere).waitFor();
+  await door(b.page, T.first.copy);
   await b.fill("identity-name", name);
   for (const field of ["identity-password", "identity-again"]) await b.fill(field, password);
   await b.press(T.identity.leaveCopy);

@@ -25,6 +25,11 @@ async (first, allow, disallow, T, own) => {
     const line = p.locator("details:not([open]) > summary").filter({ hasText: title });
     if (await line.count()) await line.first().click();
   };
+  // what can be done with one's identity is a line each, of which one is open
+  const door = async (p, name) => {
+    const line = p.locator(".doors > button").filter({ has: p.locator("b", { hasText: name }) });
+    if ((await line.getAttribute("aria-expanded")) !== "true") await line.click();
+  };
   const identifier = async (p) =>
     (await p.locator("section").filter({ has: heading(p, T.letter.title) }).locator(":scope > code").innerText()).trim();
   // the first screen, with the identity kept in a file: the answer is the file
@@ -46,7 +51,8 @@ async (first, allow, disallow, T, own) => {
   const openFile = async (p, file) => {
     await unfold(p, T.identity.title);
     await unfold(p, T.join.already);
-    await unfold(p, T.identity.replaced);
+    if (await p.locator(".doors").isVisible()) await door(p, T.identity.replaced);
+    else await unfold(p, T.identity.replaced);
     await p.locator("input[name=open-file]").setInputFiles(file);
     await p.locator("input[name=open-password]").fill(password);
     await press(p, T.identity.openFile);
@@ -91,6 +97,7 @@ async (first, allow, disallow, T, own) => {
   check((await identifier(phone)) === mine, "the identity asked with gave its place to the one opened");
   // a file saved now has both
   await unfold(phone, T.identity.title);
+  await door(phone, T.first.file);
   const both = await opened();
   await openFile(both, await saveFile(phone));
   check((await identifier(both)) === mine, "the file brings another identity than the one in use");
@@ -214,11 +221,12 @@ async (first, allow, disallow, T, own) => {
     for (const [name, text] of Object.entries(fields)) await p.locator(`input[name=${name}]`).fill(text);
   };
   const locked = { "identity-name": "molo " + T.code, "identity-password": password, "identity-again": password };
+  await door(copied, T.first.copy);
   await opener(copied, locked);
   await press(copied, T.identity.leaveCopy);
   await said(copied, T.done.copyLeft);
-  await opener(copied, locked);
-  await unfold(copied, T.identity.lost);
+  await door(copied, T.identity.lost);
+  await opener(copied, { "identity-name": locked["identity-name"], "identity-password": password });
   await press(copied, T.identity.replace);
   await said(copied, T.done.keyReplaced);
   await copied.context().close();
@@ -242,7 +250,7 @@ async (first, allow, disallow, T, own) => {
     await p.locator("main section").nth(1).waitFor();
     if (replaced) {
       await unfold(p, T.identity.title);
-      await unfold(p, T.identity.lost);
+      await door(p, T.identity.lost);
       await press(p, T.identity.replace);
       await said(p, T.done.keyReplaced);
     }

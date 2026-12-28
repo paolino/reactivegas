@@ -2,11 +2,13 @@
 module Reactivegas.Page.Html
   ( Card
   , Html
+  , Entry
   , amountButton
   , button
   , card
   , cls
   , danger
+  , explain
   , field
   , folded
   , instead
@@ -14,11 +16,17 @@ module Reactivegas.Page.Html
   , pressedBy
   , strongKeyed
   , lacking
+  , line
+  , lines
   , listed
   , longField
   , note
   , offered
+  , onShow
+  , only
+  , outermost
   , password
+  , passwordInUse
   , pick
   , reading
   , row
@@ -39,15 +47,18 @@ import Data.Argonaut.Core (Json)
 import Data.Array as Array
 import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
+import Data.Tuple (Tuple(..))
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
+import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (View, offerOf)
+import Reactivegas.Page.Part (Thing)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
 import Reactivegas.Still (Still)
@@ -80,20 +91,54 @@ field st key label = HH.label_
   , HH.input
       [ HP.value (fromMaybe "" (Object.lookup key st.inputs))
       , HP.name key
+      , completes (filledWith key)
       , HE.onValueInput (Type key)
       ]
   ]
 
 password :: forall m. State -> String -> String -> Html m
-password st key label = HH.label_
-  [ HH.span_ [ HH.text label ]
-  , HH.input
-      [ HP.type_ HP.InputPassword
-      , HP.value (fromMaybe "" (Object.lookup key st.inputs))
-      , HP.name key
-      , HE.onValueInput (Type key)
+password st key = secret st key (filledWith key)
+
+-- | A password that was chosen before: none is suggested for it.
+passwordInUse :: forall m. State -> String -> String -> Html m
+passwordInUse st key = secret st key "current-password"
+
+secret :: forall m. State -> String -> String -> String -> Html m
+secret st key filled label = HH.div [ cls "secret" ]
+  [ HH.label_
+      [ HH.span_ [ HH.text label ]
+      , HH.input
+          [ HP.type_ (if onShow st key then HP.InputText else HP.InputPassword)
+          , HP.value (fromMaybe "" (Object.lookup key st.inputs))
+          , HP.name key
+          , completes filled
+          , HP.attr (HH.AttrName "autocapitalize") "none"
+          , HP.attr (HH.AttrName "spellcheck") "false"
+          , HE.onValueInput (Type key)
+          ]
       ]
+  , HH.button
+      [ HP.type_ HP.ButtonButton
+      , HP.attr (HH.AttrName "aria-label") (if onShow st key then st.words.identity.hide else st.words.identity.show)
+      , HE.onClick (const (Type ("shown " <> key) (if onShow st key then "" else "1")))
+      ]
+      [ HH.text (if onShow st key then st.words.identity.hideIt else st.words.identity.showIt) ]
   ]
+
+-- | Whether the person chose to read what they write in this password's field.
+onShow :: State -> String -> Boolean
+onShow st key = Object.lookup ("shown " <> key) st.inputs == Just "1"
+
+-- | What a field is for, said to who keeps names and passwords for the person.
+completes :: forall r i. String -> HP.IProp r i
+completes = HP.attr (HH.AttrName "autocomplete")
+
+filledWith :: String -> String
+filledWith key =
+  if Array.elem key [ "identity-name", "open-name" ] then "username"
+  else if Array.elem key [ "identity-password", "identity-again", "owner-new", "owner-again" ] then "new-password"
+  else if Array.elem key [ "open-password", "owner-password" ] then "current-password"
+  else "on"
 
 longField :: forall m. State -> String -> String -> Html m
 longField st key label = HH.label_
@@ -108,7 +153,7 @@ longField st key label = HH.label_
 
 button :: forall m. State -> Action -> String -> Html m
 button st action label =
-  HH.button [ HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+  HH.button [ HP.type_ HP.ButtonButton, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
 
 -- | What says of a button that the keyboard's key presses it, in these fields
 -- | and in no other: where no button names a field, the key does nothing there.
@@ -148,8 +193,44 @@ card title rows = HH.section_ ([ HH.h2_ [ HH.text title ] ] <> rows)
 note :: forall m. String -> Html m
 note text = HH.p [ cls "note" ] [ HH.text text ]
 
+-- | What only explains: who knows the page can have it without. What may cost
+-- | money or an identity, and what says how things stand, is a `note`.
+explain :: forall m. String -> Html m
+explain text = HH.p [ cls "note explain" ] [ HH.text text ]
+
 row :: forall m. Array (Html m) -> Html m
 row = HH.div [ cls "row" ]
+
+-- | A line of a list opens one thing, alone on the screen: what it is, why it is
+-- | there or how it stands, and a figure.
+type Entry = { opens :: Thing, title :: String, why :: String, aside :: String }
+
+line :: Thing -> String -> String -> String -> Entry
+line opens title why aside = { opens, title, why, aside }
+
+lines :: forall m. State -> Array Entry -> Html m
+lines st = case _ of
+  [] -> HH.text ""
+  some -> HK.div [ cls "lines" ] $ some <#> \l -> Tuple (String.joinWith "\n" l.opens) $
+    HH.button
+      ( [ HE.onClick (const (Open l.opens)), HP.attr (HH.AttrName "data-opens") (String.joinWith "/" l.opens) ]
+          <> if l.opens /= [] && Array.take (Array.length l.opens) st.thing == l.opens then [ HP.attr (HH.AttrName "aria-current") "true" ] else []
+      )
+      [ HH.span_ [ HH.b_ [ HH.text l.title ], if l.why == "" then HH.text "" else HH.small_ [ HH.text l.why ] ]
+      , HH.span [ cls "aside" ] [ HH.text l.aside ]
+      ]
+
+-- | There only while this thing is what is open: the empty one is the list a
+-- | part begins with.
+only :: forall m. State -> Thing -> Array (Html m) -> Html m
+only st thing = HH.div [ HP.attr (HH.AttrName "data-thing") (String.joinWith "/" thing), hiddenWhen (st.thing /= thing) ]
+
+-- | There while this thing is open, or anything opened in it.
+outermost :: forall m. State -> Thing -> Html m -> Html m
+outermost st thing one = HH.div [ HP.attr (HH.AttrName "data-thing") (String.joinWith "/" thing), hiddenWhen (Array.take (Array.length thing) st.thing /= thing) ] [ one ]
+
+hiddenWhen :: forall r i. Boolean -> HP.IProp r i
+hiddenWhen = HP.prop (HH.PropName "hidden")
 
 -- | What is needed rarely: only its title shows until it is opened.
 folded :: forall m. String -> Array (Html m) -> Html m
