@@ -1,10 +1,13 @@
--- | The five parts of a group's page.
-module Reactivegas.Page.Part (Part(..), called, key) where
+-- | The five parts of a group's page, and the one thing opened in a part. A
+-- | part begins with the list of what is in it; opening a line of the list
+-- | shows that thing alone.
+module Reactivegas.Page.Part (Part(..), Thing, called, key, outer, purchaseThing, screen) where
 
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (Maybe)
+import Data.Maybe (Maybe(..))
+import Data.String as String
 
 data Part = Purchases | Producers | Money | Group | You
 
@@ -19,6 +22,25 @@ key = case _ of
   Group -> "group"
   You -> "you"
 
--- | The part with this name.
-called :: String -> Maybe Part
-called name = Array.find (\p -> key p == name) [ Purchases, Producers, Money, Group, You ]
+-- | What is open in a part, from the outside in: nothing is the list itself, a
+-- | purchase is `[ "purchase", its name ]`, and the reader's order in it one more.
+type Thing = Array String
+
+-- | A purchase opened from the list, or one of its own screens.
+purchaseThing :: String -> String -> Thing
+purchaseThing purchase which = [ "purchase", purchase ] <> if which == "" then [] else [ which ]
+
+-- | Where one goes back to from here.
+outer :: Thing -> Thing
+outer thing = if Array.length thing > 2 then Array.take 2 thing else []
+
+-- | The name of a screen in the browser's history. A name is one line, so the
+-- | end of a line parts them.
+screen :: Part -> Thing -> String
+screen part thing = String.joinWith "\n" (Array.cons (key part) thing)
+
+-- | The screen with this name.
+called :: String -> Maybe { part :: Part, thing :: Thing }
+called name = case Array.uncons (String.split (String.Pattern "\n") name) of
+  Just { head, tail } -> { part: _, thing: tail } <$> Array.find (\p -> key p == head) [ Purchases, Producers, Money, Group, You ]
+  Nothing -> Nothing

@@ -5,6 +5,7 @@ module Reactivegas.Page.Requests
   , offersOf
   , opens
   , requestCard
+  , requestLine
   , wishesOf
   ) where
 
@@ -21,13 +22,19 @@ import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
 import Reactivegas.Model (Line, Offering, Request, offerOf)
-import Reactivegas.Page.Html (Card, Html, button, card, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, Entry, line, button, card, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
-import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Past (dayOver)
 import Reactivegas.Supply (bare, portion, quantityKey)
+
+-- | The line of a request: who asked, and how many want it.
+requestLine :: Card -> Request -> Entry
+requestLine c r = line [ "request", r.request ] r.request (w.supply.requestOf (them c r.asker) r.producer) (w.why.people (Array.length r.wishes))
+  where
+  w = c.words
 
 -- | One request nobody has opened a purchase for.
 requestCard :: forall m. Card -> Request -> Html m
@@ -84,7 +91,7 @@ requestCard c r = card r.request
   itsName = fromMaybe r.request (Object.lookup nameKey st.inputs)
   opening
     | String.trim itsName == "" = Unwritten _.problem.purchaseName
-    | otherwise = SignWritten [ nameKey, offerKey ] _.done.opened
+    | otherwise = ThenOpen (purchaseThing (String.trim itsName) "") $ SignWritten [ nameKey, offerKey ] _.done.opened
         (money (opens { purchase: String.trim itsName, producer: r.producer, offer: r.offer <|> map _.offer picked, request: Just r.request }))
 
 -- | The opening of a purchase. By an offer, ordering pledges what it comes to.
@@ -154,7 +161,7 @@ askCard c = card w.supply.askFor
     | producer == "" = Unwritten _.supply.problem.producer
     | otherwise = case wishLines c "request-wish" offer [] of
         Left why -> Unwritten why
-        Right some -> SignWritten
+        Right some -> ThenOpen [] $ SignWritten
           ([ "request", "request-producer", "request-offer", "request-wish", "request-text" ] <> map (\l -> "request-wish " <> l.code) some)
           _.supply.asked
           ( money

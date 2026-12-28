@@ -26,7 +26,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Home as Home
-import Reactivegas.Page.Html (Html, card, cls, danger, field, folded, keyed, note, password, row, slot, strongKeyed)
+import Reactivegas.Page.Html (Html, card, cls, danger, field, folded, keyed, note, onShow, password, row, slot, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, Owner, OwnerAct(..), OwnersServer, State, complain, failed, input, reload, say, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
@@ -65,9 +65,11 @@ does = case _ of
     pin <- String.trim <$> input "owner-pin"
     one <- input "owner-new"
     two <- input "owner-again"
+    shown <- H.gets (flip onShow "owner-new")
     if pin == "" then complain _.owner.writePin
     else if one == "" then complain _.problem.writePassword
-    else if one /= two then complain _.problem.differentPasswords
+    -- one that was read while it was written is not asked for twice
+    else if not shown && one /= two then complain _.problem.differentPasswords
     else do
       home <- reload
       when (Array.null home.secrets) do
@@ -139,7 +141,7 @@ tell act about secret done = do
               }
           )
           s.owner
-      , inputs = Array.foldr Object.delete s.inputs [ "owner-pin", "owner-new", "owner-again", "owner-password" ]
+      , inputs = Array.foldr Object.delete s.inputs (Array.concatMap (\key -> [ key, "shown " <> key ]) [ "owner-pin", "owner-new", "owner-again", "owner-password" ])
       }
   signed :: Array String -> Maybe String -> Aff (Either Trouble { key :: String, sent :: Json })
   signed secrets key = do
@@ -193,7 +195,7 @@ takeOver st explain =
   , password st "owner-pin" w.owner.pin
   , note w.owner.choose
   , password st "owner-new" w.identity.password
-  , password st "owner-again" w.identity.again
+  , if onShow st "owner-new" then HH.text "" else password st "owner-again" w.identity.again
   , row [ strongKeyed [ "owner-pin", "owner-new", "owner-again" ] st (OwnerDoes TakeOver) w.owner.takeOver ]
   , note w.owner.ifLost
   ]

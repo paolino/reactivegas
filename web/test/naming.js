@@ -22,7 +22,7 @@ async (page, people, T) => {
     await w.p.locator("input[name=own-name]").fill(name);
     await press(w, T.called.title, T.called.save);
   };
-  const waits = (w) => w.p.locator(".needs").filter({ has: w.p.getByRole("heading", { name: T.called.title, exact: true }) }).count();
+  const waits = (w) => w.p.locator(".needs .lines > button").filter({ has: w.p.locator("b").getByText(T.called.title, { exact: true }) }).count();
   const badge = (w) => w.p.getByRole("navigation", { name: T.parts.title }).getByRole("button", { name: new RegExp("^" + T.parts.you) }).innerText();
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");

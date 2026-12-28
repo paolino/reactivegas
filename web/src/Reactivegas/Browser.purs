@@ -39,7 +39,7 @@ module Reactivegas.Browser
   , sixWords
   , language
   , setLanguage
-  , letAnswersGo
+
   , keepCursor
   , enterPresses
   , follow
@@ -191,9 +191,6 @@ load key = do
   v <- loadImpl key
   pure if v == "" then Nothing else Just v
 
--- | An answer is pinned in view where the person stands, and let go once they
--- | scroll on.
-foreign import letAnswersGo :: Effect Unit
 
 -- | The field being typed in keeps the cursor when the page is drawn again.
 foreign import keepCursor :: Effect Unit
@@ -215,8 +212,10 @@ foreign import settle :: Effect Unit
 -- | Look again as soon as nobody is busy with the page.
 foreign import soon :: Effect Unit
 
--- | Another part of the page is seen from its beginning.
-foreign import toTop :: Effect Unit
+-- | Another screen is seen from its beginning, and who goes by keyboard or
+-- | listens goes on from its title; back in a list, from the line one had
+-- | opened. Given what was open and what is.
+foreign import toTop :: String -> String -> Effect Unit
 
 -- | Told when the address gets another link in a page that stays open.
 foreign import onAddress :: Effect Unit -> Effect Unit

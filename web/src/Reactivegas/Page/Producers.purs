@@ -119,7 +119,7 @@ proposeCard c = card w.supply.propose
   , row
       [ strongKeyed [ "producer" ] st
           ( if named == "" then Unwritten _.supply.problem.name
-            else ThenTell named
+            else ThenOpen [] $ ThenTell named
               ( SignWritten [ "producer", "producer-about" ] _.supply.proposed
                   (money (encodeJson { t: "proposeProducer", producer: named, about: String.trim (typed st "producer-about") }))
               )

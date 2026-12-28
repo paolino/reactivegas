@@ -101,7 +101,7 @@ arrive :: forall o m. MonadAff m => Opened -> Handler o m
 arrive { cut, link } = do
   case link of
     Just (Asking r) -> do
-      H.modify_ _ { part = Group, asked = Just r, adding = Nothing }
+      H.modify_ _ { part = Group, thing = [ "asker" ], asked = Just r, adding = Nothing }
       working (whoAsks r.who r.request)
     _ -> pure unit
   when cut (complain _.invite.notWhole)

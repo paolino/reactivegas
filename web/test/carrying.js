@@ -10,7 +10,7 @@ async (page, T) => {
     // the four parts of a group together, as in people.js
     await context.addInitScript(() => {
       const all = new CSSStyleSheet();
-      all.replaceSync("[data-part][hidden] { display: block !important }");
+      all.replaceSync("[data-part][hidden], [data-thing][hidden] { display: block !important }");
       document.adoptedStyleSheets = [all];
     });
     const p = await context.newPage();
@@ -32,6 +32,11 @@ async (page, T) => {
   // what is needed rarely is folded away
   const unfold = (p, title = mine) =>
     card(p, title).locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+  // what can be done with one's identity is a line each, of which one is open
+  const door = async (p, name) => {
+    const line = p.locator(".doors > button").filter({ has: p.locator("b", { hasText: name }) });
+    if ((await line.getAttribute("aria-expanded")) !== "true") await line.click();
+  };
   const said = (p, text) => p.getByRole("status").getByText(text).waitFor();
   const refused = (p, text) => p.getByRole("alert").getByText(text).waitFor();
   const check = (ok, what) => {
@@ -39,6 +44,7 @@ async (page, T) => {
   };
   const open = async (p, where, name, password) => {
     await unfold(p, where);
+    if (where === mine) await door(p, T.identity.replaced);
     await fill(p, where, "open-name", name);
     await fill(p, where, "open-password", password);
     await press(p, where, T.identity.openCopy);
@@ -90,6 +96,7 @@ async (page, T) => {
   const who = await computer.locator("code.mine").innerText();
 
   // a copy on the server, with the password the page suggests
+  await door(computer, T.first.copy);
   await press(computer, mine, T.identity.suggest);
   const words = await card(computer, mine).locator("code").innerText();
   check(words.split(" ").length === 6, "suggested: " + words);
@@ -97,6 +104,7 @@ async (page, T) => {
   await press(computer, mine, T.identity.leaveCopy);
   await said(computer, T.done.copyLeft);
   await quiet(computer, "with a copy on the server");
+  await door(computer, T.first.copy);
   check((await card(computer, mine).locator("input[name=identity-password]").inputValue()) === "", "the password stays in the page");
   // two of its words together: one alone, as "group", can be there by chance
   const kept = await computer.evaluate(() => JSON.stringify(localStorage));
@@ -118,6 +126,7 @@ async (page, T) => {
   await said(computer, T.done.donated(T.amount(100)));
 
   // a file, saved before the key is replaced
+  await door(computer, T.first.file);
   await fill(computer, mine, "identity-password", "parola della nonna");
   await fill(computer, mine, "identity-again", "parola del nonno");
   await press(computer, mine, T.identity.saveFile);
@@ -130,7 +139,7 @@ async (page, T) => {
   const old = await save();
 
   // replaced on the phone: only with the password of the copy
-  await unfold(phone);
+  await door(phone, T.identity.lost);
   await press(phone, mine, T.identity.replace);
   await refused(phone, T.problem.copyNeedsKey);
   await fill(phone, mine, "identity-name", "Anna");
@@ -140,7 +149,6 @@ async (page, T) => {
   await quiet(phone, "the key replaced in the copy too");
   await donate(computer);
   await refused(computer, T.refusals.notProven);
-  await unfold(computer);
   await open(computer, mine, "Anna", words);
   await said(computer, T.done.identityHere);
   await donate(computer);
@@ -163,6 +171,7 @@ async (page, T) => {
   };
   await file(old, "parola della nonna");
   await refused(tablet, T.refusals.oldKeys);
+  await door(computer, T.first.file);
   await fill(computer, mine, "identity-password", "parola della nonna");
   await fill(computer, mine, "identity-again", "parola della nonna");
   const now = await save();
@@ -176,6 +185,7 @@ async (page, T) => {
   // what the page says is chosen is what the browser holds
   const agrees = async (p, when) => {
     await unfold(p);
+    await door(p, T.identity.replaced);
     const input = p.locator("input[name=open-file]");
     const held = await input.evaluate((i) => i.files[0]?.name ?? "");
     const said = await input.locator("xpath=../../span").innerText();
@@ -196,6 +206,7 @@ async (page, T) => {
 
   // a copy that cannot be read is not written over
   const leave = async (p) => {
+    await door(p, T.first.copy);
     await fill(p, mine, "identity-name", "Anna");
     await fill(p, mine, "identity-password", words);
     await fill(p, mine, "identity-again", words);
@@ -221,6 +232,7 @@ async (page, T) => {
     }
     await r.continue();
   });
+  await door(computer, T.identity.lost);
   await fill(computer, mine, "identity-name", "Anna");
   await fill(computer, mine, "identity-password", words);
   await press(computer, mine, T.identity.replace);
@@ -229,7 +241,7 @@ async (page, T) => {
   const next = await visit(group);
   await open(next, first, "Anna", words);
   await said(next, T.done.identityHere);
-  await unfold(next);
+  await door(next, T.identity.lost);
   await fill(next, mine, "identity-name", "Anna");
   await fill(next, mine, "identity-password", words);
   await press(next, mine, T.identity.replace);
@@ -238,6 +250,7 @@ async (page, T) => {
   await said(computer, T.done.identityHere);
 
   // the copy is gone when it is deleted
+  await door(computer, T.first.copy);
   await press(computer, mine, T.identity.deleteCopy);
   await said(computer, T.done.copyDeleted);
   await warns(computer, "the copy deleted, and the key in no file");
@@ -250,6 +263,7 @@ async (page, T) => {
   await computer.route("**/kel", async (r) => {
     if (!left) {
       left = true;
+      await door(next, T.first.copy);
       await fill(next, mine, "identity-name", "Anna");
       await fill(next, mine, "identity-password", words);
       await fill(next, mine, "identity-again", words);
@@ -258,6 +272,7 @@ async (page, T) => {
     }
     await r.continue();
   });
+  await door(computer, T.identity.lost);
   await press(computer, mine, T.identity.replace);
   await refused(computer, T.problem.copyWithoutKey);
   await warns(computer, "the new key in no copy");
@@ -292,6 +307,7 @@ async (page, T) => {
   check(fox.asked === 0, "where asking opens a question the page asked " + fox.asked + " times");
   const saving = async () => {
     await unfold(solo.p);
+    await door(solo.p, T.first.file);
     await fill(solo.p, mine, "identity-password", "parola della nonna");
     await fill(solo.p, mine, "identity-again", "parola della nonna");
     await Promise.all([solo.p.waitForEvent("download"), press(solo.p, mine, T.identity.saveFile)]);
@@ -303,6 +319,7 @@ async (page, T) => {
   await solo.p.locator(".busy").waitFor({ state: "detached" });
   check((await warned(solo.p).count()) === 0, "the saved file is forgotten when the page is opened again");
   await unfold(solo.p);
+  await door(solo.p, T.identity.lost);
   await press(solo.p, mine, T.identity.replace);
   await said(solo.p, T.done.keyReplaced);
   await warns(solo.p, "the key replaced after the file");

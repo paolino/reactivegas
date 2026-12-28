@@ -294,7 +294,7 @@ changedSince c p = uneven c.view p <#> \x ->
 -- | All the orders: what to ask the producer for, which is what an accepted
 -- | pledge covers, and what each one takes.
 orders :: forall m. Card -> Purchase -> Buy -> Offering -> Html m
-orders c p b offer = folded w.supply.overview $
+orders c p b offer = HH.div_ $
   if Array.null b.orders then [ note w.supply.nobodyOrdered ] <> taking
   else
     [ HH.ul [ cls "past" ] $ sums <#> \(Tuple g n) ->

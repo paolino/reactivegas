@@ -7,7 +7,7 @@
 // group there, and the words of the page.
 async (page, there, allow, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, join, close, somebody, unshut } =
+  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, join, close, somebody, unshut, keep } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -38,7 +38,7 @@ async (page, there, allow, people, T) => {
   };
   const password = "six words for a file of mine";
   const saveIdentity = async (w) => {
-    await unshut(w);
+    await keep(w, T.first.file);
     await w.p.locator("input[name=identity-password]").fill(password);
     await w.p.locator("input[name=identity-again]").fill(password);
     return file(w, T.identity.title, T.identity.saveFile);
