@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.7](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.6...v2.0.0-alpha.7) (2026-12-28)
+
+
+### Features
+
+* an order and its pledge are one thing: who has not the money cannot order ([ec5ab03](https://github.com/paolino/reactivegas/commit/ec5ab0334aba00f265d4206e8bdd7e233733f0c5))
+* whoever ordered or pledged is told that it was refused ([db083eb](https://github.com/paolino/reactivegas/commit/db083ebbd8d9fe68182bb02eef03b250a4709c15))
+
+
+### Bug Fixes
+
+* who left and came back is told of no pledge from before ([71c6d93](https://github.com/paolino/reactivegas/commit/71c6d93eb847f6300d1910f69e9ea543c8a83a4e))
+
 ## [2.0.0-alpha.6](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.5...v2.0.0-alpha.6) (2026-12-27)
 
 
