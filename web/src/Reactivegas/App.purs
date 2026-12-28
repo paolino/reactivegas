@@ -222,7 +222,7 @@ act = case _ of
       liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
   CreateIdentity -> createIdentity
   OnlyHere -> clearPasswords *> settled
-  StartStep to -> Settings.startStep to
+  StartStep to -> forgetPasswords *> Settings.startStep to
   NextQuestion -> Settings.nextQuestion
   AskToJoin -> working askToJoin
   OpenLink -> do

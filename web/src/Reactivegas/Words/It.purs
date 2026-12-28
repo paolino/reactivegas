@@ -806,7 +806,7 @@ it =
       , cannotPay: "Ora questo acquisto non si può pagare."
       , ordersChanged: "Gli impegni o gli ordini sono cambiati da quando li hai letti. Rileggili, poi paga."
       , identifierNeeded: "Incolla la richiesta, o l'identificativo, di chi vuoi aggiungere."
-      , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sopra il pulsante e premi di nuovo. La chiave non è stata sostituita."
+      , copyNeedsKey: "Anche la copia sul server deve ricevere la chiave nuova. Scrivi il suo nome e la sua password sopra il pulsante e premi di nuovo. Se non li ricordi, prima cancella la copia, sotto Con un nome e una password. La chiave non è stata sostituita."
       , copyWithoutKey: "La chiave è sostituita, ma la copia sul server potrebbe non avere quella nuova: un altro dispositivo l'ha cambiata nel frattempo, o il server non ha risposto. Se ne tieni una lì, lasciala di nuovo."
       , other: \code -> "L'azione è stata rifiutata (" <> code <> "). Rileggi il gruppo, e se succede ancora avvisa chi gestisce il server."
       , groupNeeded: "Scrivi l'identificativo del gruppo."

@@ -221,7 +221,8 @@ purchaseCard c p =
       , slot (instead w [ pledging ])
       ]
       , part "stop" $
-          offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
+          [ HH.p_ [ HH.strong_ [ HH.text w.why.stop ] ] ]
+            <> offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
             <> offered cancelling [ row [ danger st (SignShown (Still.open who p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
             <> instead w [ cancelling ]
       ]
