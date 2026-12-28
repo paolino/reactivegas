@@ -180,6 +180,11 @@ async (page, strange, visitor, server, pin, T) => {
   await write(page, "owner-password", password);
   await press(page, W.show);
   await page.getByText(W.created).first().waitFor();
+  // the manager's own yes, given above and not used, can be taken back; used ones cannot
+  check((await page.getByRole("button", { name: W.disallow }).count()) === 1, "not only the yes that was not used can be taken back");
+  await write(page, "owner-password", password);
+  await page.getByRole("button", { name: W.disallow }).click();
+  await status(page, W.disallowed);
   check((await page.getByRole("button", { name: W.disallow }).count()) === 0, "a used yes can be taken back");
 
   // Started again with the same PIN it takes none; with a new one, whoever has
