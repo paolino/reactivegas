@@ -24,7 +24,7 @@ import KelGroups.Group (
     Action (signer),
     Group (lastTime, proposals),
     Move (..),
-    Payload (Leave),
+    Payload (Leave, Withdraw),
     Proposal (..),
     Stepped (..),
     advance,
@@ -61,6 +61,8 @@ data Step = Step
     -- ^ Who signed; nobody when a decision that was waiting took effect
     , signedAs :: Maybe Text
     -- ^ The digest of the action that did it, where an event of one counted
+    , withdrew :: Maybe Text
+    -- ^ The proposal that the action withdraws, if that is what was signed
     , group :: Group
     -- ^ The group once the action or instant it belongs to is over
     , counted :: GroupView
@@ -81,6 +83,7 @@ between at by group counted old new what =
         { at
         , by
         , signedAs = Nothing
+        , withdrew = Nothing
         , group
         , counted
         , before = money old
@@ -130,12 +133,18 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
                 | moved move == Leave, k == who = s{what = Quit h}
             own s = s
             took view = between now (Just who) (stepGroup stepped) view
+            withdrawn = case moved move of
+                Withdraw i -> Just i
+                _ -> Nothing
          in ( (stepGroup stepped, money4)
             , waitedFirst
                 <> passedBy
-                <> [took (stepView stepped) money2 money2 (Signed who)]
-                <> did
-                <> map own caused'
+                <> [ s{withdrew = withdrawn}
+                   | s <-
+                        [took (stepView stepped) money2 money2 (Signed who)]
+                            <> did
+                            <> map own caused'
+                   ]
             )
 
 {- | Let the decisions that waited take effect, each at its own instant, up

@@ -31,8 +31,12 @@ that did not take effect.
 - A proposal that will take effect with time says when. It waits for nobody.
 - A proposal about somebody who is not in the group any more says that approving
   it changes nothing.
-- A proposal that stops, for example because whoever made it is no admin any
-  more, or that changes nothing, is said to have done so until you next sign
+- Whoever made a proposal can withdraw it until it takes effect, also when others
+  have approved it: **Withdraw the proposal**, under **Proposals**, or
+  `group withdraw`. Nobody else can. It changes nothing, and the same proposal made
+  again starts with no approvals. One that nobody answers stays open until then.
+- A proposal that stops, for example because whoever made it withdrew it or is no
+  admin any more, or that changes nothing, is said to have done so until you next sign
   something.
 - A change of the rules is said in the same way, and so is who the members chose
   as an admin.

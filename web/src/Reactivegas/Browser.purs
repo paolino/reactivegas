@@ -18,6 +18,7 @@ module Reactivegas.Browser
   , remove
   , now
   , addressGroup
+  , addressView
   , Screen
   , Way(..)
   , showing
@@ -82,6 +83,9 @@ foreign import now :: Effect Number
 -- | The group named in the page's address, or nothing in it.
 foreign import addressGroup :: Effect String
 
+-- | The name of the screen the address says, or nothing.
+foreign import addressView :: Effect String
+
 -- | A screen of the page: of a group, which of its parts; of none, which
 -- | question about a new one, if any.
 type Screen = { group :: String, screen :: String }
@@ -112,7 +116,7 @@ foreign import reached :: Screen -> Boolean -> Effect Unit
 foreign import onTravel :: Effect Unit -> Effect Unit
 
 -- | The screen the page was left at, when the browser comes back to it from
--- | another page.
+-- | another page or reads it again.
 leftAt :: Effect (Maybe Screen)
 leftAt = leftAtImpl Nothing Just
 

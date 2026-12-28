@@ -39,20 +39,29 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Model (saysCalled)
 import Reactivegas.Page.Html (Html, explain, button, card, cls, field, folded, note, row, shownLink, slot, strong, strongKeyed)
 import Reactivegas.Page.Members (whoAsks)
-import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Part (Part(..), Thing)
+import Reactivegas.Page.Part as Part
 import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, forgetSent, inView, keep, passOn, reload, heard, stored, working)
 
 -- | What the address said when it was read: a link, or one that is not whole.
-type Opened = { cut :: Boolean, link :: Maybe Link }
+-- | And what is open in the group it is of.
+type Opened = { cut :: Boolean, link :: Maybe Link, view :: Maybe { part :: Part, thing :: Thing } }
 
--- | What the address says, read once: only the group stays in it.
+-- | What the address says, read once: only the group stays in it, and what is
+-- | open there.
 readLink :: Effect Opened
 readLink = do
   address <- Browser.pageAddress
   let written = maybe "" (\at -> String.drop at address) (String.indexOf (String.Pattern "#") address)
   help <- Browser.helpAsked
   link <- Invitation.take
-  pure { cut: String.length written > 1 && isNothing link && help == "", link }
+  said <- Part.called <$> Browser.addressView
+  let
+    -- the group's own address is that of its first screen
+    view = case link of
+      Just (Invited { name: Nothing, by: Nothing, from: Nothing }) -> said <|> Just { part: Purchases, thing: [] }
+      _ -> Nothing
+  pure { cut: String.length written > 1 && isNothing link && help == "", link, view }
 
 groupOf :: Link -> String
 groupOf = case _ of

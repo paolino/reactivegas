@@ -47,7 +47,8 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8)
 import KelGroups.App (AppRules (..))
-import KelGroups.Group (Action (locking), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (..), ThresholdRule (..), actionAnchor, chainActions)
+import KelGroups.Group (Action (locking), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (Add, App, Approve, Genesis, Leave, Present, Propose), ThresholdRule (..), actionAnchor, chainActions)
+import KelGroups.Group qualified as Payload (Payload (..))
 import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
 import KelGroups.Kel.Codec (encodeSignedEvent)
 import KelGroups.Reading (Fresh, Program (..), Reading (..), checkTag, write)
@@ -297,6 +298,35 @@ spec = describe "a group read by its members" $ do
         fmap chosen (changed bruno (signs bruno (OpenPurchase "rice") chose))
             `shouldBe` Right []
 
+    it "says that a proposal was withdrawn only where its proposer signed that" $ do
+        let why who = fmap (map goneWhy . stopped) . changed who
+            ada = idOf anna
+            ben = idOf bruno
+            removing = put anna (Propose (Remove (idOf dora))) fourAdmins
+            it' = end removing
+            withdrawn = put anna (Payload.Withdraw it')
+        why bruno (withdrawn (put bruno (Approve it') removing)) `shouldBe` Right [WithdrawnBy ada]
+        -- also where it could change nothing any more, or was done by another
+        why bruno (withdrawn (put dora Leave removing)) `shouldBe` Right [WithdrawnBy ada]
+        let again = put bruno (Propose (Remove (idOf dora))) removing
+            done = put carla (Approve (end again)) (put anna (Approve (end again)) again)
+        why carla (withdrawn done) `shouldBe` Right [WithdrawnBy ada]
+        -- the wait ends on a choice that cannot be made any more, and its
+        -- proposer is the first who signs after it
+        let five = foldl (\w p -> put anna (Add (idOf p)) w) (with [carla, dora, ezio] together) [carla, dora, ezio]
+            quiet = foldl (\w p -> put p Present w) (later 5000 (put carla Present (later 80000 five))) [bruno, dora, ezio]
+            choosing = put bruno (Propose (Elect (idOf carla))) (later 81000 quiet)
+            chosen' = foldl (\w p -> put p (Approve (end choosing)) w) choosing [dora, ezio]
+            over = later 5000 (put dora Present (later 1500 chosen'))
+        why dora over `shouldBe` Right [NotDone]
+        why dora (put bruno Present over) `shouldBe` Right [NotDone]
+        why ezio (put bruno (Payload.Withdraw (end choosing)) chosen') `shouldBe` Right [WithdrawnBy ben]
+        -- the last admin gives the role up: it ends with their own yes
+        let two = grant [anna] bruno (put anna (Add (idOf carla)) (with [carla] together))
+            leaving = put anna (Propose (Revoke ada)) two
+            last' = put anna (Approve (end leaving)) (put bruno Leave leaving)
+        why carla last' `shouldBe` Right [NotDone]
+
     it "tells who did not count when a vote passed" $ do
         let two = put anna (Approve (end proposed)) proposed
             proposed = put anna (Propose (Grant (idOf bruno))) pledged
@@ -388,11 +418,12 @@ spec = describe "a group read by its members" $ do
             . signs anna (OpenPurchase "oil")
             $ signs anna (Deposit (idOf bruno) 700) together
 
-anna, bruno, carla, dora :: Person
+anna, bruno, carla, dora, ezio :: Person
 anna = person 1 "aa" Found
 bruno = person 2 "bb" (Join (idOf anna))
 carla = person 3 "cc" (Join (idOf anna))
 dora = person 4 "dd" (Join (idOf anna))
+ezio = person 5 "ee" (Join (idOf anna))
 
 person :: Int -> Text -> Purpose -> Person
 person n t purpose =

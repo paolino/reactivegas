@@ -14,7 +14,7 @@ import Data.Maybe (Maybe(..), isJust, maybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (Change, departure, isAdmin)
-import Reactivegas.Page.Html (Card, Html, card, cls, note, row, strong, them, voters)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, note, row, strong, them, voters)
 import Reactivegas.Page.State (Action(..))
 import Reactivegas.Tell as Tell
 
@@ -43,8 +43,12 @@ decisionsCard c = card w.proposals.title $
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
                   -- what takes effect with time waits for nobody
                   , if may || me == "" || isJust p.due || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters c waiting))
-                  , if may then row [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ]
-                    else HH.text ""
+                  , if me == "" || not (may || p.proposer == me) then HH.text ""
+                    else row
+                      ( (if may then [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ] else [])
+                          -- a proposal nobody answers is ended by whoever made it
+                          <> if p.proposer == me then [ button st (Sign _.supply.withdrawn (encodeJson { t: "withdraw", proposal: p.proposal })) w.supply.withdraw ] else []
+                      )
                   ]
       )
       v.proposals

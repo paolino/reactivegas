@@ -238,6 +238,24 @@ async (page, past, cli, people, T, E) => {
   await must("the rules are still said to have changed after signing", () =>
     none(card(carla, T.rules.title).getByText(T.rules.changed), "the sentence"));
 
+  // a proposal made by mistake is withdrawn by whoever made it, and by nobody
+  // else, and the others read that it was
+  await propose(anna, carla, T.members.grant);
+  await follow(bruno, oil);
+  await must("somebody else can withdraw a proposal", async () => {
+    await proposal(bruno, T.proposals.grant(id(carla))).waitFor(short);
+    await none(proposal(bruno, T.proposals.grant(id(carla))).getByRole("button", { name: T.supply.withdraw, exact: true }), "the button");
+  });
+  await must("whoever made a proposal cannot withdraw it", async () => {
+    await proposal(anna, T.proposals.grant(id(carla))).getByRole("button", { name: T.supply.withdraw, exact: true }).click(short);
+    await shows(anna, T.proposals.title, T.proposals.stopped(T.proposals.grant(id(carla)))(T.you.them)(T.proposals.withdrawnYou));
+  });
+  await follow(bruno, oil);
+  await must("a proposal that was withdrawn just vanishes", async () => {
+    await shows(bruno, T.proposals.title, T.proposals.stopped(T.proposals.grant(id(carla)))(id(anna))(T.proposals.withdrawn(id(anna))));
+    await none(proposal(bruno, T.proposals.grant(id(carla))), "the proposal");
+  });
+
   // a proposal whose proposer leaves stops
   await cli(hugo.home, "group", "make-admin", carla.id);
   const goodbye = await cli(hugo.home, "group", "leave", "--yes");

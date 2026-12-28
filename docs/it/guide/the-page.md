@@ -17,7 +17,9 @@ resta accanto a quello che hai aperto.
 
 Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
-gruppo.
+gruppo. Se ricarichi la pagina, mostra quello che avevi aperto. Lo dice anche
+l'indirizzo: copialo dal browser e mandalo a un altro membro, e a lui si apre lo stesso
+acquisto.
 
 Quello che aspetta te viene per primo nell'elenco, sotto **Tocca a te**, e la sua
 riga dice perché: un impegno a cui rispondere, un voto cominciato, il tuo nome. Un
@@ -131,6 +133,7 @@ Per tornare indietro:
 | Per | Dove | Premi |
 | --- | --- | --- |
 | ritirare un produttore che hai proposto | il voto, in **Produttori** | **Ritira la proposta** |
+| ritirare una proposta che hai fatto ai responsabili | **Gruppo**, sotto **Proposte** | **Ritira la proposta** |
 | cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
 | uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |

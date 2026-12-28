@@ -113,6 +113,16 @@ check("a link that was cut anywhere gives nothing, or the group alone", () => {
     }
 });
 
+// The address of a page says what is open in the group: sent to somebody who is
+// not in it yet, it invites as the group's own address does, cut or not
+check("the address of what is open in a group is the group's", () => {
+  const whole = "#group=" + group + "&view=purchases/purchase/farina%20e%20uova/order";
+  for (let n = ("#group=" + group).length; n <= whole.length; n++) {
+    assert.deepEqual(read(whole.slice(0, n)), { invited: true, group, name: undefined, by: undefined }, "cut at " + n);
+  }
+  assert.equal(read("#group=" + group + "&view=money&by=Anna"), undefined);
+});
+
 check("a name is one short line of plain text", () => {
   const by = (given) => read("#group=" + group + "&by=" + encodeURIComponent(given) + "&end=1").by;
   assert.equal(by("  Anna  "), "Anna");

@@ -92,6 +92,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/group-approve.txt"
 ```
 
+## reactivegas group withdraw
+
+```text
+--8<-- "coordinator/test/help/group-withdraw.txt"
+```
+
 ## reactivegas group present
 
 ```text

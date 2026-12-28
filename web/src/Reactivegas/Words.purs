@@ -591,6 +591,8 @@ type Words =
       , adminCountsYou :: String
       , alreadyAdmin :: String -> String
       , alreadyAdminYou :: String
+      , withdrawn :: String -> String
+      , withdrawnYou :: String
       , notDone :: String
       , byDonation :: String
       , chosen :: String -> String
@@ -925,6 +927,7 @@ type Refusals =
   , noSuchProposal :: String
   , alreadyApproved :: String
   , ownProposal :: String
+  , notProposer :: String
   , adminPresent :: String
   , candidateSilent :: String
   , unexpectedEventKind :: String

@@ -114,8 +114,72 @@ async (page, people, T) => {
     await Promise.all([p.waitForEvent("load"), p.evaluate(() => location.reload())]);
     await bar.waitFor(short);
     await idle(anna);
+    await inPart(T.parts.money);
     await back();
     await inPart(T.parts.producers);
+  });
+  await step("the page read again shows what was open", async () => {
+    const again = () => Promise.all([p.waitForEvent("load"), p.evaluate(() => location.reload())]);
+    await go(T.parts.you);
+    await line(anna, T.identity.title);
+    await again();
+    await card(anna, T.identity.title).waitFor(short);
+    await idle(anna);
+    await outward(anna);
+    await inPart(T.parts.you);
+    // also the help, beside what it was opened from
+    await p.evaluate(() => (location.hash = "#help=guide/money"));
+    await p.locator(".manual article").waitFor(short);
+    await again();
+    await p.locator(".manual article").waitFor(short);
+    await back();
+    await p.locator(".manual").waitFor({ state: "hidden", ...short });
+    await go(T.parts.producers);
+  });
+  await step("the address says what is open, in another tab too", async () => {
+    const tab = async (address) => {
+      const other = await p.context().newPage();
+      await other.goto(address);
+      return {
+        other,
+        in: (part) => other.locator("nav [aria-current=page]").getByText(part, { exact: true }).waitFor(short),
+      };
+    };
+    const only = p.url().replace(/&view=.*/, "");
+    await go(T.parts.you);
+    await line(anna, T.identity.title);
+    if (p.url() !== only + "&view=you/identity") throw new Error("the address is " + p.url());
+    const same = await tab(p.url());
+    await same.other.getByRole("heading", { name: T.identity.title, exact: true }).first().waitFor(short);
+    await same.in(T.parts.you);
+    // a link followed in the page opens it as well
+    await same.other.evaluate(() => (location.hash = location.hash.replace(/&view=.*/, "&view=money/moves")));
+    await same.in(T.parts.money);
+    await same.other.getByRole("heading", { name: T.past.title, exact: true }).first().waitFor(short);
+    // the group's own address is that of its first screen
+    await same.other.evaluate(() => (location.hash = location.hash.replace(/&view=.*/, "")));
+    await same.in(T.parts.purchases);
+    await same.other.close();
+    // of what is no more, of another part, or cut anywhere, the nearest that
+    // there is: a list, never an empty page
+    const lists = { [T.parts.purchases]: T.purchase.openTitle, [T.parts.producers]: T.supply.propose, [T.parts.money]: T.past.title, [T.parts.group]: T.members.title, [T.parts.you]: T.identity.title };
+    for (const [view, part] of [
+      ["&view=purchases/purchase/none", T.parts.purchases], ["&view=purchases/purchase", T.parts.purchases], ["&view=purchases/", T.parts.purchases],
+      ["&view=producers/producer", T.parts.producers], ["&view=money/identity", T.parts.money], ["&view=group/nothing", T.parts.group],
+      ["&view=group/membe", T.parts.group], ["&view=you/identity%2525", T.parts.you], ["&view=you/identity/x", T.parts.you],
+      ["&view=nowhere", T.parts.purchases], ["&view=group/%25", T.parts.purchases], ["&vi", T.parts.purchases], ["&view", T.parts.purchases],
+    ]) {
+      const odd = await tab(only + view);
+      await odd.in(part);
+      await odd.other.locator(".lines > button:visible").filter({ has: odd.other.locator("b").getByText(lists[part], { exact: true }) }).waitFor(short)
+        .catch(() => { throw new Error("nothing is there for " + view); });
+      if (await odd.other.getByRole("alert").first().isVisible()) throw new Error("a complaint for " + view);
+      await odd.other.close();
+    }
+    // the first screen of the group is the group's own address
+    await go(T.parts.purchases);
+    if (p.url() !== only) throw new Error("the address is " + p.url());
+    await go(T.parts.producers);
   });
   await step("a part of the group, after another page", async () => {
     await go(T.parts.money);

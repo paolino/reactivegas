@@ -55,6 +55,8 @@ data Why
       ProposerNotAdmin Text
     | -- | A choice of a new admin ends when an admin counts again
       AdminCounts Text
+    | -- | Its proposer withdrew it
+      WithdrawnBy Text
     | -- | It could change nothing any more
       Pointless Moot
     | NotDone
@@ -88,13 +90,13 @@ data Changes = Changes
 group as it is now.
 -}
 changesOf :: Text -> Group -> [Step] -> Changes
-changesOf reader now steps = since end Nothing now noted
+changesOf reader now steps = since end Nothing Nothing now noted
   where
     none = Changes Map.empty Map.empty [] [] [] False
     -- beside what is found, the questions asked about purchases, and the
     -- group of the step before
     ((_, end), noted) = foldl' note ((Map.empty, emptyGroup), none) steps
-    note ((asked, earlier), sofar) Step{by, group, counted, before, after, what} =
+    note ((asked, earlier), sofar) Step{by, withdrew, group, counted, before, after, what} =
         let (asked', found') = case what of
                 Signed who
                     | who == reader ->
@@ -104,18 +106,18 @@ changesOf reader now steps = since end Nothing now noted
                 Did who event -> signed asked sofar who before event
                 _ -> (asked, sofar)
          in ( (asked', group)
-            , since earlier by group (noticed counted before after found')
+            , since earlier by withdrew group (noticed counted before after found')
             )
 
     -- what is different from one group to the next
-    since old by new sofar
+    since old by withdrew new sofar
         -- whoever has just come in is told of nothing older
         | reader `notElem` members' old
         , reader `elem` members' new =
             sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
         | otherwise =
             sofar
-                { stopped = stopped sofar <> ended old by new
+                { stopped = stopped sofar <> ended old by withdrew new
                 , chosen = chosen sofar <> elected old new
                 , rulesChanged =
                     rulesChanged sofar
@@ -125,11 +127,12 @@ changesOf reader now steps = since end Nothing now noted
     admins' = admins . groupRoster
     open = map proposalId . proposals
 
-    ended old by new =
+    ended old by withdrew new =
         [ Gone mutation proposer reason
         | p@Proposal{proposalId, proposer, mutation} <- proposals old
         , proposalId `notElem` open new
-        , Just reason <- [fate old by new p]
+        , Just reason <-
+            [if withdrew == Just proposalId then Just (WithdrawnBy proposer) else fate old by new p]
         ]
     elected old new =
         [ x

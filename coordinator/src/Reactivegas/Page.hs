@@ -558,6 +558,7 @@ parse = withObject "question" $ \o -> do
                     Changes.ProposerGone x -> reasonFor "notMember" (Just x)
                     Changes.ProposerNotAdmin x -> reasonFor "notAdmin" (Just x)
                     Changes.AdminCounts x -> reasonFor "adminCounts" (Just x)
+                    Changes.WithdrawnBy x -> reasonFor "withdrawn" (Just x)
                     Changes.Pointless m -> pointless m
                     Changes.NotDone -> reasonFor "notDone" Nothing
     pledgeChange c =
