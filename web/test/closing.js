@@ -45,6 +45,14 @@ async (page, people, T) => {
   await go(anna, T.parts.group);
   await line(anna, T.members.title);
   await join(anna, bruno);
+  // another admin, to record the cash of the one who buys
+  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: T.members.grant, exact: true }).click();
+  await idle(anna);
+  await go(anna, T.parts.group);
+  await line(anna, T.proposals.title);
+  await press(anna, T.proposals.title, T.proposals.approve);
   await go(anna, T.parts.producers);
   await line(anna, S.propose);
   await propose(anna, "Mulino");
@@ -123,6 +131,45 @@ async (page, people, T) => {
   await shows(anna, D.until(await written(3), true));
   await shows(anna, D.arrivalUnknown);
 
+  // Nor is the second question asked about a request once the page was read
+  // again: the offer and the name chosen for it are gone
+  await again(bruno);
+  await go(bruno, T.parts.purchases);
+  await line(bruno, S.askFor);
+  await bruno.p.locator("input[name=request]").fill("jam");
+  await bruno.p.locator("select[name=request-producer]").selectOption("Mulino");
+  await press(bruno, S.askFor, S.askIt);
+  await go(bruno, T.parts.money);
+  await line(bruno, T.cash.title);
+  await bruno.p.locator("select[name=cash-member]").selectOption(anna.id);
+  await bruno.p.locator("input[name=cash]").fill("50");
+  await press(bruno, T.cash.title, T.cash.deposit);
+  await again(anna);
+  await go(anna, T.parts.purchases);
+  await line(anna, "jam");
+  await anna.p.locator('select[name="open-offer jam"]').selectOption("Inverno");
+  await anna.p.locator('input[name="open jam"]').fill("winter jam");
+  await push(anna, S.openForIt);
+  await shows(anna, D.askLast);
+  await anna.p.reload();
+  await button(anna, S.openForIt).waitFor(short);
+  check((await seen(anna, D.askLast).count()) + (await seen(anna, D.askLastPledges).count()) === 0, "the day is asked of a request whose offer is forgotten");
+  // left as it is, it is called like the request
+  await push(anna, S.openForIt);
+  await shows(anna, D.askLastPledges);
+
+  // The buyer orders too, and it is accepted as it is signed
+  await go(anna, T.parts.purchases);
+  await line(anna, "flour");
+  await line(anna, S.yourOrder);
+  await anna.p.locator("input[name^='take flour']").or(anna.p.locator("main section input:visible")).first().fill("1");
+  await anna.p.locator("main button.strong:visible").first().click();
+  await said(anna, S.orderedPledged(T.amount(156)));
+  await back(anna);
+  await line(anna, S.overview);
+  await shows(anna, S.takeOut(T.amount(156)));
+  await back(anna);
+
   // Everybody reads the days; only who opened it says them again
   await again(bruno);
   await go(bruno, T.parts.purchases);
@@ -169,6 +216,11 @@ async (page, people, T) => {
   await anna.p.clock.setSystemTime(Date.now() + 9 * 86400000);
   await line(anna, "flour");
   await shows(anna, D.youMove);
+  // what the buyer ordered stands like everybody's
+  await line(anna, S.overview);
+  await shows(anna, T.amount(156));
+  check((await seen(anna, S.takeOut(T.amount(156))).count()) === 0, "the buyer can take their own order out after the last day");
+  await back(anna);
   check((await seen(anna, T.purchase.collecting).count()) === 0, "a purchase that is over still collects");
 
   if (problems.length) throw new Error(JSON.stringify(problems));
