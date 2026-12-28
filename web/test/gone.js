@@ -118,7 +118,9 @@ async (page, server, people, T) => {
   await bruno.p.context().route("**/challenges", takesNoOlder);
   const tooOld = card(bruno, T.aged.title), renewed = tooOld.getByRole("button", { name: T.aged.open, exact: true });
   const toldOld = async (what) => {
-    await again(bruno);
+    // the page that is kept opens only after those seconds
+    await bruno.p.reload({ timeout: 25000 });
+    await idle(bruno);
     await tooOld.getByText(T.aged.why).waitFor();
     check((await release(bruno)) === "fifth", what + ": the page is not the one that was kept");
     check((await own.count()) === 0, what + ": a server that refuses the page is said not to answer");
