@@ -82,6 +82,41 @@ async (page, people, T) => {
   check(JSON.stringify(hrefs) === JSON.stringify(["tel:+390000000000", "https://t.me/anna_gas"]), "how Anna is reached: " + hrefs);
   await write(bruno, "Is it stone ground?\n<b>And</b> how much is a sack?");
   check((await talked(bruno).count()) === 1 && (await talked(bruno).innerText()).includes("<b>And</b>"), "what Bruno wrote is not as he wrote it");
+  check((await bruno.p.locator("p.new:visible").count()) === 0, "what one wrote is new to oneself");
+  // Too long is said before anything is signed, and what was written stays
+  const long = "a".repeat(2001);
+  await bruno.p.locator("textarea:visible").fill(long);
+  await bruno.p.getByRole("button", { name: T.talk.send, exact: true }).locator("visible=true").click();
+  await bruno.p.getByText(T.talk.tooLong, { exact: true }).locator("visible=true").waitFor();
+  check((await bruno.p.locator("textarea:visible").inputValue()) === long, "what was too long is gone");
+  await bruno.p.locator("textarea:visible").fill("");
+
+  // A page left open while the server was replaced reads less than the server:
+  // it is told to reload, neither signs nor reads there, and nothing is
+  // recorded. One from before pages said how far they read says nothing of it
+  const readsLess = async (w, says, action, session) => {
+    const less = (route) => {
+      const { "reactivegas-reads": here, ...headers } = route.request().headers();
+      check(here === "1", "the page does not say how far it reads");
+      return route.continue({ headers: says === undefined ? headers : { ...headers, "reactivegas-reads": says } });
+    };
+    await w.p.route("**/actions", less);
+    await w.p.route("**/sessions", less);
+    await w.p.locator("textarea:visible").fill("Lost?");
+    await w.p.getByRole("button", { name: T.talk.send, exact: true }).locator("visible=true").click();
+    await w.p.getByRole("alert").getByText(action).waitFor();
+    await w.p.reload();
+    await w.p.getByText(session).locator("visible=true").first().waitFor();
+    await w.p.unroute("**/actions", less);
+    await w.p.unroute("**/sessions", less);
+    await again(w);
+    await go(w, purchases);
+    await line(w, "flour");
+    await line(w, T.talk.title);
+    check((await talked(w).count()) === 1, "who reads less than the server had something recorded");
+  };
+  await readsLess(bruno, undefined, T.refusals.notAGroupAction, T.refusals.badQuery);
+  await readsLess(bruno, "0", T.refusals.olderProgram, T.refusals.olderProgram);
   await again(carla);
   check((await bar(carla).getByRole("button", { name: purchases, exact: true }).count()) === 1, "a question waits for who has no part in the purchase");
   await entry(carla, "flour").click();

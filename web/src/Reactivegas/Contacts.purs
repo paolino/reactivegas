@@ -93,6 +93,8 @@ reachMe c = card w.reach.title $
     _ -> w.reach.name
   adding
     | kind == "" || value == "" = Unwritten _.refusals.contactEmpty
+    -- as the server takes them (SupplyJson.hs)
+    | String.length kind > 80 || String.length value > 200 = Unwritten _.reach.tooLong
     | otherwise = SignWritten [ "reach-kind", "reach-other", "reach-value" ] _.reach.told (payload (Array.filter (_ /= { kind, value }) mine <> [ { kind, value } ]))
   sign done = Sign done <<< payload
   choice k label = HH.button

@@ -24,6 +24,7 @@ type Words =
       { title :: String
       , none :: String
       , write :: String
+      , tooLong :: String
       , stays :: String
       , send :: String
       , done :: String
@@ -34,7 +35,8 @@ type Words =
       , reachBuyer :: String -> String
       }
   , reach ::
-      { title :: String
+      { tooLong :: String
+      , title :: String
       , what :: String
       , none :: String
       , choose :: String
@@ -1079,6 +1081,7 @@ type Refusals =
   , ordersStopped :: String
   , ordersOpen :: String
   , notAnOffer :: String
+  , olderProgram :: String
   }
 
 -- | What the page says of a refusal.

@@ -236,6 +236,13 @@ as that one did: what it adds is not in the fingerprint until somebody uses it, 
 rule that changes holds for what is signed from then on. The program's tests keep a
 group as each such version made it.
 
+The reverse does not hold. From the first action with something new in it, an earlier
+program shows other accounts, and what is signed there counts for nothing. So each page
+and program says with its requests how far it reads (`Reactivegas-Reads`), and the server
+takes no action from one that reads less than itself, and opens no reading for it. A page
+left open while the server was replaced says that it has to be reloaded, and nothing is
+signed on accounts that are not those of the others.
+
 ```mermaid
 flowchart TB
     recorded["Action recorded<br/>by the server"]

@@ -19,6 +19,7 @@ it =
       { title: "Domande e risposte"
       , none: "Nessuno ha ancora scritto niente."
       , write: "Una domanda, o una risposta"
+      , tooLong: "Supera le 2000 lettere. Scrivilo in due o più messaggi."
       , stays: "Lo leggono tutti nel gruppo, con il tuo nome, e non si può cancellare. Non cambia nessun ordine: per cambiare il tuo, vai al tuo ordine."
       , send: "Scrivilo"
       , done: "Scritto. Chi ha parte in questo acquisto lo vede la prossima volta che apre la pagina."
@@ -29,7 +30,8 @@ it =
       , reachBuyer: \who -> "Come trovare " <> who <> ":"
       }
   , reach:
-      { title: "Come trovarti"
+      { tooLong: "È troppo lungo: al massimo 80 lettere per dire che cos'è, e 200 per il contatto."
+      , title: "Come trovarti"
       , what: "Per quello che si dice prima in un altro modo. Decidi tu: nessuno deve scrivere niente."
       , none: "Non hai scritto niente: il gruppo può scriverti solo qui."
       , choose: "Che cosa vuoi aggiungere?"
@@ -1034,6 +1036,7 @@ it =
       , ordersStopped: "Il referente non accetta più cambiamenti agli ordini. Parlane con il referente."
       , ordersOpen: "Gli ordini sono già aperti."
       , notAnOffer: "Non si riesce a leggerla come un'offerta. Incolla tutta la risposta, da { a }. Un listino tiene al massimo 600 prodotti, meno se i nomi sono lunghi."
+      , olderProgram: "Questa pagina è più vecchia del server, quindi non è stato firmato niente. Ricaricala, poi rifai quello che stavi facendo."
       }
   }
   where

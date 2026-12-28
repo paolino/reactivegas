@@ -19,6 +19,7 @@ en =
       { title: "Questions and answers"
       , none: "Nobody has written anything yet."
       , write: "A question, or an answer"
+      , tooLong: "This is longer than 2000 letters. Write it in two or more messages."
       , stays: "Everybody in the group reads it, with your name, and it cannot be deleted. It changes no order: to change yours, go to your order."
       , send: "Write it"
       , done: "Written. Whoever has a part in this purchase sees it the next time they open the page."
@@ -29,7 +30,8 @@ en =
       , reachBuyer: \who -> "How to reach " <> who <> ":"
       }
   , reach:
-      { title: "How to reach you"
+      { tooLong: "This is too long: 80 letters at most for what it is, and 200 for the contact."
+      , title: "How to reach you"
       , what: "For what is quicker said another way. It is all up to you: nobody has to write anything."
       , none: "You have written nothing: the group can only write to you here."
       , choose: "What do you want to add?"
@@ -1029,6 +1031,7 @@ en =
       , ordersStopped: "The buyer takes no more changes to the orders. Ask them."
       , ordersOpen: "Orders are open already."
       , notAnOffer: "This cannot be read as an offer. Paste the whole answer, from { to }. A list holds 600 goods at most, fewer if their names are long."
+      , olderProgram: "This page is older than the server, so nothing was signed. Reload it, then do this again."
       }
   }
   where

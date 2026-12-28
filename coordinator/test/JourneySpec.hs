@@ -2319,12 +2319,14 @@ main = hspec $ do
             says w "anna" ["group", "show"] "silent after 1 day 1 hour 1 minute without signing"
             says w "anna" ["group", "show"] "waits 1 day 1 minute from the first signature"
 
-        it "refuses a request that is too large, and goes on" $ withServer $ \w -> do
+        it "refuses a request that is too large, or of a program that reads less, and goes on" $ withServer $ \w -> do
             manager <- Http.newManager Http.defaultManagerSettings
-            let answered path body = do
+            let answeredTo says' path body = do
                     req <- Http.parseRequest (address w <> path)
-                    res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body} manager
+                    let headers = [("Reactivegas-Reads", said) | said <- says']
+                    res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
+                answered = answeredTo ["1"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -2336,8 +2338,14 @@ main = hspec $ do
                 (large, said) <- answered path (send (of' (most + 1)))
                 (large, "tooLarge" `isInfixOf` LB.unpack said) `shouldBe` (413, True)
                 -- at the limit it is read, and is no signed action
-                (read', _) <- answered path (send (of' most))
-                read' `shouldBe` 400
+                (read', why) <- answered path (send (of' most))
+                (read', "notDecodable" `isInfixOf` LB.unpack why) `shouldBe` (400, True)
+            -- Who reads less than the server signs nothing there and opens
+            -- nothing: it is told with a refusal its own version has words for
+            for_ [("/actions", "notAGroupAction"), ("/sessions", "badQuery")] $ \(path, before) ->
+                for_ [([], before), (["0"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
+                    (code, why) <- answeredTo says' path (Http.RequestBodyLBS "{}")
+                    (code, ("\"" <> refusal <> "\"") `isInfixOf` LB.unpack why) `shouldBe` (400, True)
             _ <- start w "anna" []
             pure ()
 

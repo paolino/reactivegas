@@ -40,6 +40,8 @@ talk c about =
       , row
           [ strong st
               ( if text == "" then Unwritten _.supply.problem.something
+                -- as the server takes it (SupplyJson.hs)
+                else if String.length text > 2000 then Unwritten _.talk.tooLong
                 else SignWritten [ key ] _.talk.done (money (bare (encodeJson { t: "say", about: subject, text })))
               )
               w.talk.send
@@ -54,8 +56,10 @@ talk c about =
   subject = { t: "purchase", name: Just about.name, time: Just about.time }
   all = talkedOf c.view about.name about.time
   this = talkKey about.name about.time
-  -- how many had been read when this was opened
-  before = case st.talk.opened of
+  -- how many had been read when this was opened, and what one writes after is
+  -- not new to oneself
+  before = read + Array.length (Array.takeWhile (\s -> s.author == me) (Array.drop read all))
+  read = case st.talk.opened of
     Just o | o.key == this -> o.from
     _ -> fromMaybe 0 (Object.lookup this st.talk.read)
   said s = HH.div [ cls (if s.author == me then "turn own" else "turn") ]

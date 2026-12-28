@@ -207,6 +207,7 @@ executable reactivegas
     Reactivegas.Move
     Reactivegas.Options
     Reactivegas.Proof
+    Reactivegas.Reads
     Reactivegas.Report
     Reactivegas.Run
     Reactivegas.Serve
