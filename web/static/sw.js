@@ -99,6 +99,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("message", (e) => {
   const [answer] = e.ports;
   if (e.data !== "newest" || !answer) return;
+  answer.postMessage("coming");
   e.waitUntil(
     ask(PAGE, RENEWAL)
       .then(async (page) => {

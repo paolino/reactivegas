@@ -25,9 +25,10 @@ import KelGroups.Access (defaultLimits, newAccess)
 import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Server (kelApp)
-import Network.Wai (pathInfo, requestMethod)
+import Network.Wai (FilePart (FilePart), Middleware, pathInfo, requestMethod)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssMaxAge, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
+import Network.Wai.Internal (Response (ResponseFile))
 import Network.Wai.Middleware.Gzip (GzipFiles (GzipIgnore, GzipPreCompressed), defaultGzipSettings, gzip, gzipFiles)
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
@@ -35,7 +36,7 @@ import Reactivegas.Limits (largest, upTo)
 import Reactivegas.Proof (sayWhy)
 import Reactivegas.Reads (onlyWhoReads)
 import Reactivegas.Request (largestStep)
-import System.Directory (doesFileExist, makeAbsolute)
+import System.Directory (doesFileExist, getFileSize, makeAbsolute)
 import System.Environment (getExecutablePath)
 import System.Exit (die)
 import System.FilePath (takeDirectory, (</>))
@@ -109,7 +110,7 @@ serve port listen db web contact written given = do
             door <- openDoor allowed pin
             open <- isOpen door
             handle cannotListen . Warp.runSettings (settings open) . small . onlyWhoReads . copies . ownerSays milliseconds names contact door allowed . asked . sayWhy kels $
-                kelApp access kels (Just (packed (staticApp (pageFiles page))))
+                kelApp access kels (Just (whole (packed (staticApp (pageFiles page)))))
   where
     -- A setting left empty is no PIN
     pin = mfilter (not . T.null) (T.strip <$> written)
@@ -117,6 +118,15 @@ serve port listen db web contact written given = do
     -- are sent as that: they are what takes long on a phone. What the server
     -- says of a group is sent as it is
     packed = gzip defaultGzipSettings{gzipFiles = GzipPreCompressed GzipIgnore}
+    -- A browser left with half of a file asks for the rest of it. The plain and
+    -- the packed file go by one name, and a half of each is no file: it would
+    -- never have the page. Each file is sent from its beginning
+    whole :: Middleware
+    whole app req respond = app req $ \case
+        ResponseFile s hs file Nothing -> do
+            size <- toInteger <$> getFileSize file
+            respond (ResponseFile s hs file (Just (FilePart 0 size size)))
+        r -> respond r
     -- A browser asks each time whether its copy of the page still holds,
     -- and what says so is the content: every build dates its files alike
     pageFiles page =

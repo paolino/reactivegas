@@ -104,6 +104,7 @@ async (page, people, T) => {
     await w.p.locator("textarea:visible").fill("Lost?");
     await w.p.getByRole("button", { name: T.talk.send, exact: true }).locator("visible=true").click();
     await w.p.getByRole("alert").getByText(told).waitFor();
+    check((await w.p.locator("textarea:visible").inputValue()) === "Lost?", "what was refused is gone from where it was written");
     await w.p.unroute(at, less);
     await again(w);
     await go(w, purchases);

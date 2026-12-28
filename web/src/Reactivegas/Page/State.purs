@@ -645,7 +645,12 @@ speak words = do
 
 failed :: forall o m. Trouble -> Handler o m
 failed t
-  | t.error == "olderProgram" = H.modify_ _ { aged = true, unanswered = false, trouble = Nothing, said = Nothing }
+  -- the page says it by itself, whatever is on show. It is a trouble without
+  -- words all the same: whoever pressed something reads there that it was not
+  -- taken, and keeps what was written
+  | t.error == "olderProgram" = do
+      complain (const "")
+      H.modify_ _ { aged = true, unanswered = false }
   | otherwise = complain \w -> refused w t
 
 complain :: forall o m. (Words -> String) -> Handler o m

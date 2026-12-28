@@ -47,7 +47,8 @@ in the title itself.
 
 After its server was updated, a page left open, or kept by the browser on a slow
 line, can be older than the server. It says **This page is older than the server**:
-nothing you did is lost, and **Open the new page** gets all of it first, then opens it.
+what was recorded is there, and **Open the new page** gets all of it first, then opens
+it. What you were writing and had not signed is not carried over: copy it first.
 Do not clear the browser's data for this: your identity is there.
 
 The **?** in the title opens the help at the page about what you are looking at.

@@ -187,14 +187,18 @@ export const openAgain = () => location.reload();
 // what keeps the files gets all of them first, as long as that takes. Where
 // nothing keeps them, or has room for them, the page comes from the server
 // anyway. Said to have failed, if they do not arrive or the browser stops what
-// was getting them.
+// was getting them. What keeps the files may be from before it could be asked:
+// it does not answer, and the page is opened the way it was before.
 export const openNewestImpl = (failed) => () => {
   const keeper = navigator.serviceWorker?.controller;
   if (!keeper) return location.reload();
-  const { port1, port2 } = new MessageChannel(), stopped = setTimeout(failed, 150000);
+  const { port1, port2 } = new MessageChannel();
+  let stopped = setTimeout(() => location.reload(), 5000);
   port1.onmessage = ({ data }) => {
     clearTimeout(stopped);
-    data === "broken" ? failed() : location.reload();
+    if (data === "coming") stopped = setTimeout(failed, 150000);
+    else if (data === "broken") failed();
+    else location.reload();
   };
   keeper.postMessage("newest", [port2]);
 };

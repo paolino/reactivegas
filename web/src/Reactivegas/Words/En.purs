@@ -749,7 +749,7 @@ en =
       }
   , aged:
       { title: "This page is older than the server"
-      , why: "The server was updated, so nothing is signed or read here until the new page is open. If you were doing something, it was not signed: do it again there. The group is as it was."
+      , why: "The server was updated, so nothing is signed or read here until the new page is open. If you were doing something, see there whether it was recorded before you do it again: what is written here and not signed is not carried over."
       , open: "Open the new page"
       , slow: "On a slow line it can take a minute."
       }

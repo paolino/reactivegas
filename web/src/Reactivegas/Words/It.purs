@@ -754,7 +754,7 @@ it =
       }
   , aged:
       { title: "Questa pagina è più vecchia del server"
-      , why: "Il server è stato aggiornato, quindi qui non si firma e non si legge niente finché non apri la pagina nuova. Se stavi facendo qualcosa, non è stato firmato: rifallo là. Il gruppo è com'era."
+      , why: "Il server è stato aggiornato, quindi qui non si firma e non si legge niente finché non apri la pagina nuova. Se stavi facendo qualcosa, guarda là se è stato registrato prima di rifarlo: quello che hai scritto qui e non firmato non passa di là."
       , open: "Apri la pagina nuova"
       , slow: "Con una linea lenta può volerci un minuto."
       }
