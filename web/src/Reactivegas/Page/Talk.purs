@@ -58,7 +58,7 @@ talk c about =
   before = case st.talk.opened of
     Just o | o.key == this -> o.from
     _ -> fromMaybe 0 (Object.lookup this st.talk.read)
-  said s = HH.div [ cls (if s.author == me then "said own" else "said") ]
+  said s = HH.div [ cls (if s.author == me then "turn own" else "turn") ]
     [ HH.b_ [ HH.text (name s.author) ], HH.p_ [ HH.text s.text ] ]
   key = "say purchase " <> this
   text = String.trim (typed st key)

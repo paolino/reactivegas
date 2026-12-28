@@ -126,6 +126,15 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
+Un ordine non può dire tutto. In ogni acquisto, **Domande e risposte** è dove qualunque
+membro chiede e chiunque risponde, prima e dopo che è concluso: se la farina è macinata a
+pietra, se qualcuno può ritirare anche la tua. Lo leggono tutti nel gruppo, con il nome di
+chi l'ha scritto, e non si può cancellare niente. Quello che è scritto lì non cambia nessun
+ordine: per cambiare il tuo, cambia il tuo ordine. Chi ha aperto l'acquisto, e chi vi ha
+ordinato o impegnato, trova in **Acquisti** che qualcuno ha scritto; lo vede quando apre la
+pagina, perché al suo telefono non arriva niente. Per quello che si dice prima a voce, lo
+stesso posto dice come trovare chi ha aperto l'acquisto, se lo ha scritto.
+
 I membri possono impegnare denaro finché l'acquisto non è pagato o annullato. Il
 referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
 attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai

@@ -58,6 +58,7 @@ import Test.Hspec
 
 main :: IO ()
 main = hspec $ do
+    earlierGroups
     arrivals
     describe "a buying group" $ do
         it "elects, collects, pledges, votes, buys and refunds" $ withServer $ \w -> do
@@ -207,6 +208,16 @@ main = hspec $ do
             says w "anna" ["money", "deposit", "carla", "10"] "deposited"
             says w "anna" ["purchase", "open", "flour", "--from", "mill", "--by", "spring"] "open for orders"
             says w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "farina 1.5kg, eggs 6, 3.85 €."
+            -- the purchase is talked about, also once it is over, and who
+            -- reads it finds how to reach who opened it
+            says w "bruno" ["say", "Is it stone ground?", "--purchase", "flour"] "You said it."
+            says w "carla" ["purchase", "orders", "flour"] "bruno: Is it stone ground?"
+            refuses w "bruno" ["say", "And this?", "--purchase", "rice"] "rice"
+            says w "anna" ["contact", "set", "phone", "+39 000 0000000"] ""
+            says w "anna" ["contact", "set", "Telegram", "@anna"] ""
+            says w "carla" ["contact", "list"] "+39 000 0000000"
+            says w "anna" ["contact", "remove", "phone"] ""
+            output w "carla" ["contact", "list"] >>= (`shouldSatisfy` \t -> "@anna" `isInfixOf` t && not ("+39 000" `isInfixOf` t))
             refuses w "bruno" ["purchase", "order", "flour", "eggs=1kg"] "eggs is counted in pieces"
             refuses w "bruno" ["purchase", "order", "flour", "milk=1l"] "Next: reactivegas offer show spring"
             says w "bruno" ["money", "history"] "6.15 €"
@@ -3097,6 +3108,46 @@ arrivals = describe "a group its admins brought to another server" $ do
             out `shouldSatisfy` (("by its admins' own signatures, from " <> address w) `isInfixOf`)
             says w "dora" ["group", "follow", "--yes"] "You go on with this group"
             says w "dora" ["group", "present"] "taking part"
+
+{- | Groups that earlier versions made. What a member signs counts only where
+the state comes out as they saw it, so one name changed in what tells a state
+from another takes from a group everything it holds. Such a folder is written
+once, by the version it is of, and never written again: where its test fails,
+it is the program that is wrong.
+-}
+earlierGroups :: Spec
+earlierGroups = describe "a group made by an earlier version" $ do
+    versions <- runIO (sort <$> listDirectory "test/kept")
+    for_ versions $ \of' -> it ("is read as " <> of' <> " read it") $
+        withSystemTempDirectory "reactivegas" $ \folder -> do
+            let recorded = "test/kept" </> of'
+            Just (Object made) <- decodeFileStrict (recorded </> "made.json")
+            Just (String at) <- pure (KeyMap.lookup "at" made)
+            Just (String group) <- pure (KeyMap.lookup "group" made)
+            Just (Object homes) <- pure (KeyMap.lookup "homes" made)
+            copyFile (recorded </> "server.data") (folder </> "group.db")
+            port <- freePort
+            for_ (KeyMap.toList homes) $ \(who, home) -> do
+                Object parts <- pure home
+                let written name = T.writeFile name . T.replace at (T.pack ("http://127.0.0.1:" <> show port)) . T.decodeUtf8 . LB.toStrict . encode
+                    own = folder </> Key.toString who
+                createDirectoryIfMissing True (own </> "seen")
+                for_ (KeyMap.lookup "identity" parts) $ written (own </> "identity.json")
+                for_ (KeyMap.lookup "seen" parts) $ written (own </> "seen" </> T.unpack group <> ".json")
+            reads' <- lines <$> readFile (recorded </> "reads.txt")
+            -- soon after it was made: with time its admins would be silent
+            Just (String day) <- pure (KeyMap.lookup "day" made)
+            servingLater ("@" <> T.unpack day <> " 12:00:00") [] port folder $ \w ->
+                for_ (pieces reads') $ \(who, asked, said) ->
+                    (asked,) . lines <$> output w who (words asked) `shouldReturn` (asked, said)
+  where
+    -- == anna: group show, and then what it said
+    pieces = \case
+        [] -> []
+        l : more ->
+            let (said, others) = break ("== " `isPrefixOf`) more
+                (who, asked) = break (== ':') (drop 3 l)
+             in (who, drop 2 asked, said) : pieces others
 
 filled :: Spec
 filled = describe "with a limit that a stranger has filled" $ do

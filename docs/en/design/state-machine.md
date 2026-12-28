@@ -472,8 +472,10 @@ order (`lean:Reactivegas.Buying.BuyingEvent.order`).
 | offers | what a producer sells: goods with price, tax, measure and box, and the terms | any member adds one; nothing changes it afterwards |
 | requests | what a member needs, from whom, and who joined with how much | any member asks, joins, leaves; who asked takes it back |
 | purchases | the producer, the offer and the request an open purchase is about, and each member's order | the buyer stops and reopens the orders; each member writes their own |
-| statements | what a member said of the group, a producer, an offer or a request | any member; nothing else depends on them |
+| statements | what a member said of the group, a producer, an offer, a request or a purchase | any member; nothing else depends on them |
 | names | what each member says they are called, and what the group is called | each member says their own, an admin says the group's; nothing else depends on them |
+| contacts | how each member can be reached outside the group | each member writes their own; nothing else depends on them |
+| openings | which purchases were opened, and how many times each name was used | opening a purchase |
 
 **What is proved.**
 
@@ -533,6 +535,20 @@ order (`lean:Reactivegas.Buying.BuyingEvent.order`).
   but the name (`lean:Reactivegas.Supply.calling_only_calls`). It proves nothing about who
   somebody is: whoever shows names shows two alike with the first letters of their
   identifiers.
+- A purchase can be talked about from its opening on
+  (`lean:Reactivegas.Supply.opened_is_talked_about`), also when it is paid or cancelled
+  (`lean:Reactivegas.Supply.talked_about_when_over`), and not before
+  (`lean:Reactivegas.Supply.not_talked_about_before`). A name can be used again once its
+  purchase is over, so what is said is of one opening of that name, and stays with it
+  when the name is used again
+  (`lean:Reactivegas.Supply.talked_about_when_others_open`).
+- Every member can write how they are reached, or nothing
+  (`lean:Reactivegas.Supply.can_be_reached`, `lean:Reactivegas.Supply.contacts_taken_away`).
+  What they wrote last counts, and nobody else writes it for them
+  (`lean:Reactivegas.Supply.reached_as_they_say`); it changes nothing else
+  (`lean:Reactivegas.Supply.reaching_only_reaches`). Unlike the name, it goes when they
+  leave (`lean:Reactivegas.Supply.gone_are_not_reached`), though the history keeps it as
+  it keeps everything. Nothing says it is theirs: that is nowhere checked.
 - Nobody writes another member's order (`lean:Reactivegas.Buying.order_is_ones_own`).
 - A request is picked up once (`lean:Reactivegas.Supply.picked_up_once`), stays as it was while that purchase is open
   (`lean:Reactivegas.Supply.held_request_untouched`), also when others are opened

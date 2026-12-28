@@ -130,6 +130,16 @@ richiesta o di altro. Quello che si dice è firmato e resta:
 $ reactivegas --home carla say "La farina era buona" --producer mill
 ```
 
+Su un acquisto, aperto o concluso, si chiede e si risponde allo stesso modo, con
+`--purchase`. Lo leggono tutti, e non cambia nessun ordine. Ogni membro può anche
+scrivere come trovarlo fuori dal gruppo; `contact list` lo mostra a tutti i membri, e
+`contact remove` lo toglie, anche se la storia del gruppo lo conserva:
+
+```console
+$ reactivegas --home anna contact set phone "+39 000 0000000"
+$ reactivegas --home bruno contact list
+```
+
 ## Un acquisto
 
 Anna lo apre e ne è referente. I membri impegnano denaro dal loro conto, e Anna

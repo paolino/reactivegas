@@ -120,6 +120,15 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
+An order cannot say everything. In every purchase, **Questions and answers** is where any
+member asks and anybody answers, before and after it is over: whether the flour is
+stone ground, whether somebody can collect yours too. Everybody in the group reads it,
+with the name of who wrote it, and nothing can be deleted. Nothing written there
+changes an order: to change yours, change your order. Whoever opened the purchase, and
+whoever has ordered or pledged in it, finds in **Purchases** that somebody wrote; they see
+it when they open the page, because nothing is sent to their phone. For what is quicker
+said by voice, the same place says how to reach who opened the purchase, if they wrote it.
+
 Members can pledge until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor
 cancelling is possible. The exception is a purchase the admins have voted down: any

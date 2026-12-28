@@ -129,6 +129,16 @@ of anything else. What is said is signed and stays:
 $ reactivegas --home carla say "The flour was good" --producer mill
 ```
 
+About a purchase, open or over, they ask and answer the same way, with
+`--purchase`. Everybody reads it, and it changes no order. Each member can also
+write how they are reached outside the group; `contact list` shows it to every
+member, and `contact remove` takes it away, though the group's history keeps it:
+
+```console
+$ reactivegas --home anna contact set phone "+39 000 0000000"
+$ reactivegas --home bruno contact list
+```
+
 ## A purchase
 
 Anna opens it and is its buyer. Members pledge from their accounts, and Anna

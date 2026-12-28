@@ -76,13 +76,13 @@ says someone is not a member does not take their copy away.
 What the members write for the buying is locked with a key of the group that only
 the members have: amounts, purchases, pledges, the votes on purchases and on the
 common fund and who asked for them, and also the producers and the votes on them,
-their offers, what is asked for, what is ordered and what the members write to
-each other. The rest is open to whoever holds the server's file.
+their offers, what is asked for, what is ordered, what the members write to
+each other and how they say they can be reached. The rest is open to whoever holds the server's file.
 
 | | The members | The server, and whoever has its file |
 | --- | --- | --- |
 | Amounts, purchases, pledges, votes on them | yes | no |
-| Producers, offers, requests, orders, statements | yes | no |
+| Producers, offers, requests, orders, statements, contacts | yes | no |
 | Who the members and admins are | yes | yes |
 | Proposals about members and rules, and the rules | yes | yes |
 | Who signed, when, and in which order | yes | yes |
@@ -231,7 +231,10 @@ breaks the rules of the money. Every reader finds this by itself: the action
 stays in the history, counts for nothing for anybody, and is shown under
 "Recorded and not counted" with who signed it. Each action also carries, locked,
 a fingerprint of the accounts its signer saw: one signed on other accounts counts
-for nothing too.
+for nothing too. A new version therefore reads a group made by an earlier one exactly
+as that one did: what it adds is not in the fingerprint until somebody uses it, and a
+rule that changes holds for what is signed from then on. The program's tests keep a
+group as each such version made it.
 
 ```mermaid
 flowchart TB

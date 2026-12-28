@@ -15,7 +15,7 @@ async (page, people, T) => {
     bar(w).getByRole("button", { name: waiting ? part + ", " + T.parts.waiting(waiting) : part, exact: true }).click();
   const entry = (w, name) => w.p.locator(".lines > button:visible").filter({ has: w.p.locator("b").getByText(name, { exact: true }) });
   const { purchases, group, you } = T.parts;
-  const talked = (w) => w.p.locator(".said:visible");
+  const talked = (w) => w.p.locator(".turn:visible");
   const write = async (w, text) => {
     await w.p.locator("textarea:visible").fill(text);
     await w.p.getByRole("button", { name: T.talk.send, exact: true }).locator("visible=true").click();
