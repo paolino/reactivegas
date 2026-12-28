@@ -5961,7 +5961,9 @@
         "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
         "after": "  | .refusePledge _ c => tooLate time w.supply c"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.the_buyer_goes_on"
+      ],
       "note": "the buyer can refuse nobody's pledge after the last day"
     },
     {
