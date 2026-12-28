@@ -1198,8 +1198,8 @@ stands st l thing = thing == [] || case st.part of
     [ "purchase", name ] -> isJust (purchase name)
     [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
     [ "request", name ] -> request name
-    [ "request", name, "until" ] -> admin && request name
-    [ "request", name, "until", "arrives" ] -> admin && request name && arriving (typed st) ("open " <> name <> " ")
+    [ "request", name, "until" ] -> admin && request name && named name
+    [ "request", name, "until", "arrives" ] -> admin && request name && named name && arriving (typed st) ("open " <> name <> " ")
     [ "ask" ] -> me /= ""
     [ "open" ] -> admin
     [ "open", which ] -> admin && asksDays (typed st) [ which ]
@@ -1228,6 +1228,7 @@ stands st l thing = thing == [] || case st.part of
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
   request name = Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
+  named name = String.trim (typed st ("open " <> name)) /= ""
   me = maybe "" (\e -> actsAs e.identity l) (Home.entryOf st.server l.group st.home)
   admin = isAdmin v me
   v = l.view

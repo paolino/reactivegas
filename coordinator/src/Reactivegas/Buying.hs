@@ -122,11 +122,11 @@ applyEvent time threshold view signer event b = case event of
         pure (Buying m (Supply.opened signer c producer offer request pledging closes arrives (supply b)))
     lastDay c = buyCloses =<< Supply.buyOf c (supply b)
     tooLate = maybe False (<= time) . lastDay
-    -- a member's pledge, and a member's change to their own while it waits: what
-    -- was accepted is the buyer's to correct
+    -- a member's pledge, and a change to one's own, the buyer's too: what others
+    -- have there is the buyer's to correct
     late = \case
         Money.MakePledge _ c _ -> tooLate c
-        Money.CorrectPledge u c _ -> tooLate c && signer == u && not (accepts u c)
+        Money.CorrectPledge u c _ -> tooLate c && signer == u
         _ -> False
     -- the offer of a purchase where ordering pledges
     boundTo c = do

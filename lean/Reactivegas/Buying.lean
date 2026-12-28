@@ -125,11 +125,11 @@ def byHand (w : Buying) : AppEvent → Bool
 def tooLate (time : Nat) (s : Supply.State) (c : CollId) : Bool :=
   (s.buy? c).any fun b => !b.inTime time
 
-/-- The money events the last day ends: a member's pledge, and a member's change to
-their own while it waits. What was accepted is the buyer's to correct. -/
+/-- The money events the last day ends: a member's pledge, and a change to one's own,
+the buyer's too. What others have there is the buyer's to correct. -/
 def late (time : Nat) (signer : Key) (w : Buying) : AppEvent → Bool
   | .pledge _ c _ => tooLate time w.supply c
-  | .correctPledge u c _ => tooLate time w.supply c && signer == u && !hasAccepted w.money c u
+  | .correctPledge u c _ => tooLate time w.supply c && signer == u
   | _ => false
 
 /-- May the signer have this as the last day of a purchase? It is still to come, and

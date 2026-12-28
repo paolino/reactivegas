@@ -151,6 +151,7 @@ type Words =
   , waitsFor :: String -> String
   , waitsForYou :: String
   , acceptedBy :: String -> String
+  , acceptedAsItIs :: String -> String
   , acceptedByYou :: String
   , takenOutBy :: String -> String
   , refusedBy :: String -> String
@@ -384,6 +385,7 @@ en =
   , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
   , waitsForYou: "Your order waits for you to accept it, above."
   , acceptedBy: \buyer -> buyer <> " accepted your order. If you change it, it has to be accepted again."
+  , acceptedAsItIs: \buyer -> buyer <> " accepted your order."
   , acceptedByYou: "You opened this purchase, and your order is accepted."
   , takenOutBy: \buyer -> buyer <> " took your order out and gave your money back."
   , refusedBy: \buyer -> buyer <> " refused your order: your money is back on your account."
@@ -615,6 +617,7 @@ it =
   , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."
   , waitsForYou: "Il tuo ordine aspetta che tu lo accetti, qui sopra."
   , acceptedBy: \buyer -> buyer <> " ha accettato il tuo ordine. Se lo cambi, va accettato di nuovo."
+  , acceptedAsItIs: \buyer -> buyer <> " ha accettato il tuo ordine."
   , acceptedByYou: "L'acquisto l'hai aperto tu, e il tuo ordine è accettato."
   , takenOutBy: \buyer -> buyer <> " ha tolto il tuo ordine e ti ha restituito i soldi."
   , refusedBy: \buyer -> buyer <> " ha rifiutato il tuo ordine: i soldi sono di nuovo sul tuo conto."

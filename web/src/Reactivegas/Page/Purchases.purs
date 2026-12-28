@@ -31,7 +31,7 @@ import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, questionsOn, seenBy, settled, uneven)
 import Reactivegas.Days (lastDayShort, toCome)
-import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, daysLines, daysOf, moveArrival, moveLast)
+import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, field, folded, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
@@ -88,9 +88,10 @@ hasScreen v me p = case _ of
   -- to order from, the last day is that of the pledges
   pledging = if maybe false pledgedByOrder buy || pledgesOver v p then NotYours else May.pledge v me p
 
--- | Whether the last day to pledge is over, in a purchase without an offer.
+-- | Whether the last day of a purchase is over: then nobody pledges, and nobody
+-- | changes what they have there themselves.
 pledgesOver :: View -> Purchase -> Boolean
-pledgesOver v p = maybe false (\b -> isNothing b.offer && maybe false (not <<< toCome) b.closes) (buyOf v p.purchase)
+pledgesOver v p = maybe false dayPast (buyOf v p.purchase)
 
 -- | One open purchase: where it stands, what waits for the reader in it, and
 -- | the lines that open the rest, each alone on the screen: one's order, all of
@@ -197,7 +198,8 @@ purchaseCard c p =
       , slot (Array.fromFoldable (orders c p <$> buy <*> offer))
       , HK.div_ $ map
           ( \(Tuple u a) -> Tuple u
-              if isOwner && together then
+              if isOwner && u == me && pledgesOver v p then HH.p_ [ HH.text (name u <> ": " <> w.amount a) ]
+              else if isOwner && together then
                 if a == 0.0 then HH.text "" else folded (name u <> ": " <> w.amount a) [ takeOut c p u a ]
               else if isOwner then
                 folded (name u <> ": " <> w.amount a)
@@ -227,6 +229,10 @@ purchaseCard c p =
             byAmount = shownAmountButton st (Still.open who p.purchase) ("pledge-" <> p.purchase) w.purchase.pledge (\x w' -> w'.done.pledged (w'.amount x)) \a -> money (encodeJson { t: "pledge", member: me, purchase: p.purchase, amount: a })
           in
             if isJust offer then [ folded w.supply.otherAmount [ byAmount ] ] else [ byAmount ]
+      , slot $ if isNothing offer && pledgesOver v p then
+          maybe [] (\own -> [ HH.p_ [ HH.text (w.purchase.waiting (name me) (w.amount own)) ] ]) (Object.lookup me p.pending)
+            <> map note (Array.fromFoldable (buy >>= closedWhy c))
+        else []
       , slot $ if together || pledgesOver v p then [] else maybe []
           ( \own -> [ shownAmountButton st (Still.mine who p.purchase me own) ("change-" <> p.purchase) w.purchase.changeMine (\x w' -> w'.done.yoursChanged (w'.amount x)) (corrected me) ]
           )

@@ -44,26 +44,31 @@ theorem no_pledge_after_the_last_day {u : Key} {c : CollId} {v : Int} {b : Buy} 
     simpa using passed
   simp [fold, late, over]
 
-/-- Nor can a member change or take back their own pledge while it waits: it is the
-buyer's to accept or to give back. -/
+/-- Nor does anybody change or take back what they have there themselves, accepted or
+not, the buyer neither: whoever opened the purchase moves the day first. -/
 theorem no_change_after_the_last_day {c : CollId} {v : Int} {b : Buy} {closes : Nat}
-    (hb : w.supply.buy? c = some b) (last : b.closes = some closes) (passed : closes ≤ time)
-    (waits : hasAccepted w.money c signer = false) :
+    (hb : w.supply.buy? c = some b) (last : b.closes = some closes) (passed : closes ≤ time) :
     fold auth time threshold signer view w (.money (.correctPledge signer c v))
       = .error StepError.rejected := by
   have over : tooLate time w.supply c = true := by
     simp only [tooLate, hb, Option.any_some, Supply.Buy.inTime, last, Option.all_some]
     simpa using passed
-  simp [fold, late, over, waits]
+  simp [fold, late, over]
 
-/-- The buyer's own work does not stop: accepting, giving back what waits, paying and
-calling off are answered after the last day as before it. -/
+/-- The buyer's work for the others does not stop: accepting, giving back what waits,
+correcting what was accepted of somebody else, paying and calling off are answered after
+the last day as before it. -/
 theorem the_buyer_goes_on {u : Key} {c : CollId} (event : AppEvent)
     (buyers : event = .acceptPledge u c ∨ event = .refusePledge u c ∨ event = .closePurchase c
-      ∨ event = .failPurchase c) (sooner : Nat) :
+      ∨ event = .failPurchase c ∨ ∃ v, event = .correctPledge u c v ∧ signer ≠ u) (sooner : Nat) :
     fold auth time threshold signer view w (.money event)
       = fold auth sooner threshold signer view w (.money event) := by
-  rcases buyers with rfl | rfl | rfl | rfl <;> rfl
+  rcases buyers with rfl | rfl | rfl | rfl | ⟨v, rfl, others⟩
+  · rfl
+  · rfl
+  · rfl
+  · rfl
+  · simp [fold, late, others]
 
 /-- Moving the day: only the buyer, only to a day still to come and later than the one
 there was. It changes that day and nothing else. -/

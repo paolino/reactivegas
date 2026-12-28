@@ -6,6 +6,7 @@ module Reactivegas.Page.Days
   , askArrival
   , askLast
   , closedWhy
+  , dayPast
   , daysOf
   , daysLines
   , moveArrival
@@ -20,7 +21,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
-import Reactivegas.Days (dayAfter, dayNamed, dayShort, lastDay, lastDayShort, overAt, toCome)
+import Reactivegas.Days (dayAfter, dayNamed, dayShort, lastDay, lastDayShort, overAt, toCome, wholeDay)
 import Reactivegas.Model (Buy)
 import Reactivegas.Page.Html (Card, Entry, Html, cls, explain, line, note, row, slot, strong, strongKeyed, typed)
 import Reactivegas.Page.Part (Thing, purchaseThing)
@@ -114,7 +115,7 @@ askArrival
 askArrival c x opening =
   arrivalQuestion c key
     <>
-      [ slot (map (\t -> note ((if x.orders then w.days.until else w.days.untilPledges) (lastDay w.code t))) (Array.fromFoldable last.said))
+      [ slot (map (\t -> note ((if x.orders then w.days.until else w.days.untilPledges) (lastDay w.code t) (wholeDay t))) (Array.fromFoldable last.said))
       , row [ strongKeyed [ key ] c.st act x.open ]
       ]
   where
@@ -150,6 +151,10 @@ arrivalAnswer c key = case typed c.st key of
 arriving :: (String -> String) -> String -> Boolean
 arriving written stem = maybe false toCome (overAt (written (lastKey stem)))
 
+-- | Whether the last day of a purchase is over.
+dayPast :: Buy -> Boolean
+dayPast b = maybe false (not <<< toCome) b.closes
+
 -- | Why nobody orders any more in an open purchase, if so.
 closedWhy :: Card -> Buy -> Maybe String
 closedWhy c b =
@@ -166,7 +171,7 @@ daysOf c b = maybe [] last b.closes <> arrival
   where
   w = c.words
   last t
-    | toCome t = [ note ((if isJust b.offer then w.days.until else w.days.untilPledges) (lastDay w.code t)) ]
+    | toCome t = [ note ((if isJust b.offer then w.days.until else w.days.untilPledges) (lastDay w.code t) (wholeDay t)) ]
     | otherwise = Array.fromFoldable (note <$> closedWhy c (b { taking = true }))
   arrival = case b.arrives of
     Just day -> [ note (w.days.arrives (dayNamed w.code day)) ]

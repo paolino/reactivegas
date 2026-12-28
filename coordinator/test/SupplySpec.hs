@@ -268,7 +268,19 @@ spec = describe "what the group buys, and from whom" $ do
             change 1999 "dora" 200 `shouldSatisfy` isRight
             change 2000 "dora" 200 `shouldBe` Left OrdersClosed
 
-        it "lets the buyer go on with what is there" $ do
+        it "keeps the buyer from changing their own too, until the day is moved" $ do
+            let own t c v = at t "anna" (OfMoney (Money.CorrectPledge "anna" c v))
+                -- nobody records their own cash: another admin does
+                buyers = [applyEvent 1000 half (groupView people ["anna", "bruno"] people) "bruno" (OfMoney (Money.Deposit "anna" 5000))]
+                ordered = run (buyers <> bread <> [order 1999 "anna" 2])
+                pledged = run (buyers <> jars <> [pledge 1999 "anna"])
+            own 1999 "bread" 0 ordered `shouldSatisfy` isRight
+            own 2000 "bread" 0 ordered `shouldBe` Left OrdersClosed
+            own 1999 "jars" 400 pledged `shouldSatisfy` isRight
+            for_ [0, 200, 400] $ \v -> own 2000 "jars" v pledged `shouldBe` Left OrdersClosed
+            (at 2000 "anna" (CloseOn "jars" 3000) pledged >>= own 2000 "jars" 400) `shouldSatisfy` isRight
+
+        it "lets the buyer go on with what the others have there" $ do
             let ordered = run (bread <> [order 1999 "dora" 2])
             accept 5000 "dora" "bread" ordered `shouldSatisfy` isRight
             (accept 5000 "dora" "bread" ordered >>= at 5000 "anna" (OfMoney (Money.CorrectPledge "dora" "bread" 0))) `shouldSatisfy` isRight

@@ -98,7 +98,9 @@ requestCard c r = card r.request
   itsName = fromMaybe r.request (Object.lookup nameKey st.inputs)
   next
     | String.trim itsName == "" = Unwritten _.problem.purchaseName
-    | otherwise = Open (this <> [ "until" ])
+    -- the name is written down with the press: without it, the page was read
+    -- again, and what was chosen here is gone
+    | otherwise = ThenOpen (this <> [ "until" ]) (Type nameKey itsName)
   by = r.offer <|> map _.offer picked
   orders = isJust by
   opening x = ThenOpen (purchaseThing (String.trim itsName) "") $ SignWritten ([ nameKey, offerKey ] <> x.keys) _.done.opened

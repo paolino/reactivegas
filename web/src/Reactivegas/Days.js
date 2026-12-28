@@ -30,11 +30,18 @@ export const dayNamed = (code) => (day) => {
   return Number.isNaN(date.getTime()) ? day : named(code, date, { weekday: "long" });
 };
 
+// Whether a day is over at this instant, here. Where the clocks change at
+// midnight a day can start at one.
+export const wholeDay = (seconds) => {
+  const over = new Date(seconds * 1000);
+  return new Date(over.getFullYear(), over.getMonth(), over.getDate()).getTime() === over.getTime();
+};
+
 // The last day before an instant. Chosen where the clocks are others, it is over
 // in the middle of a day here: then the hour is said.
 export const lastDay = (code) => (seconds) => {
   const over = new Date(seconds * 1000);
-  if (over.getHours() === 0 && over.getMinutes() === 0) return named(code, new Date(over.getTime() - 1000), { weekday: "long" });
+  if (wholeDay(seconds)) return named(code, new Date(over.getTime() - 1000), { weekday: "long" });
   return named(code, over, { weekday: "long" }) + ", " + over.toLocaleTimeString(code, { hour: "2-digit", minute: "2-digit" });
 };
 export const lastDayShort = (code) => (seconds) =>

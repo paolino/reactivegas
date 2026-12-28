@@ -2504,8 +2504,10 @@ dayText = T.pack . showGregorian
 endOf :: Day -> IO Integer
 endOf day = do
     let after = LocalTime (addDays 1 day) midnight
-    -- the hour of the clock is that of the day itself, not of today
-    zone <- getTimeZone (localTimeToUTC utc after)
+    -- the hour of the clock is that of the day itself, not of today: asked at
+    -- midnight elsewhere it can be the hour of before a change, so asked again
+    nearly <- getTimeZone (localTimeToUTC utc after)
+    zone <- getTimeZone (localTimeToUTC nearly after)
     pure (floor (utcTimeToPOSIXSeconds (localTimeToUTC zone after)))
 
 -- | The last day to order of each open purchase.

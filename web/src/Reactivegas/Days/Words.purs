@@ -29,8 +29,9 @@ type Words =
   , chooseArrival :: String
   , sameArrival :: String
   -- in the purchase
-  , until :: String -> String
-  , untilPledges :: String -> String
+  -- the day, and whether it is over at its end where it is read
+  , until :: String -> Boolean -> String
+  , untilPledges :: String -> Boolean -> String
   , untilShort :: String -> String
   , over :: String -> String
   , overPledges :: String -> String
@@ -76,8 +77,8 @@ en =
   , otherArrival: "Or the day"
   , chooseArrival: "Choose the day, or say that it is not known yet."
   , sameArrival: "That is what the purchase says already."
-  , until: \day -> "Orders until " <> day <> ", that day included."
-  , untilPledges: \day -> "Pledges until " <> day <> ", that day included."
+  , until: \day whole -> "Orders until " <> day <> if whole then ", that day included." else "."
+  , untilPledges: \day whole -> "Pledges until " <> day <> if whole then ", that day included." else "."
   , untilShort: \day -> "until " <> day
   , over: \day -> "The last day to order was " <> day <> "."
   , overPledges: \day -> "The last day to pledge was " <> day <> "."
@@ -122,8 +123,8 @@ it =
   , otherArrival: "Oppure il giorno"
   , chooseArrival: "Scegli il giorno, o di' che non si sa ancora."
   , sameArrival: "L'acquisto lo dice già."
-  , until: \day -> "Si ordina fino a " <> day <> " compreso."
-  , untilPledges: \day -> "Ci si impegna fino a " <> day <> " compreso."
+  , until: \day whole -> "Si ordina fino a " <> day <> if whole then " compreso." else "."
+  , untilPledges: \day whole -> "Ci si impegna fino a " <> day <> if whole then " compreso." else "."
   , untilShort: \day -> "fino al " <> day
   , over: \day -> "L'ultimo giorno per ordinare era " <> day <> "."
   , overPledges: \day -> "L'ultimo giorno per impegnarsi era " <> day <> "."

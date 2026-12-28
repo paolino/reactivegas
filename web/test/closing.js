@@ -109,7 +109,7 @@ async (page, people, T) => {
   await push(anna, T.start.next);
   await shows(anna, D.askArrival);
   await outside(anna, D.lastTitle);
-  await shows(anna, D.until(await written(3)));
+  await shows(anna, D.until(await written(3), true));
   await push(anna, T.purchase.open);
   await alert(anna, D.chooseArrival);
   // the way back is the question before, with what was answered
@@ -120,14 +120,14 @@ async (page, people, T) => {
   await push(anna, D.notKnown);
   await push(anna, T.purchase.open);
   await said(anna, T.done.opened);
-  await shows(anna, D.until(await written(3)));
+  await shows(anna, D.until(await written(3), true));
   await shows(anna, D.arrivalUnknown);
 
   // Everybody reads the days; only who opened it says them again
   await again(bruno);
   await go(bruno, T.parts.purchases);
   await line(bruno, "flour");
-  await shows(bruno, D.until(await written(3)));
+  await shows(bruno, D.until(await written(3), true));
   check((await seen(bruno, D.lastTitle).count()) === 0, "a member can move the last day");
   await line(bruno, S.yourOrder);
   await bruno.p.locator("input[name^='take flour']").or(bruno.p.locator("main section input:visible")).first().fill("2");
@@ -151,7 +151,7 @@ async (page, people, T) => {
   await push(anna, D.within(7));
   await push(anna, D.say);
   await said(anna, D.lastSaid);
-  await shows(anna, D.until(await written(7)));
+  await shows(anna, D.until(await written(7), true));
 
   // After the last day there is no field to order with, for the buyer neither:
   // what was ordered is there to read, and who opened it is told what to do

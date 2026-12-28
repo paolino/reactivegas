@@ -5902,11 +5902,23 @@
       "guard": null,
       "patch": {
         "line": 132,
-        "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u && !hasAccepted w.money c u",
+        "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
         "after": "  | .correctPledge _ _ _ => false"
       },
       "claimedKills": [],
-      "note": "a member takes back a waiting pledge after the last day"
+      "note": "one changes or takes back their own pledge after the last day"
+    },
+    {
+      "id": "last-day-buyer-excepted",
+      "target": "Reactivegas.Buying.late",
+      "guard": null,
+      "patch": {
+        "line": 132,
+        "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
+        "after": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u && !hasAccepted w.money c u"
+      },
+      "claimedKills": [],
+      "note": "the buyer changes their own order or pledge after the last day"
     },
     {
       "id": "last-day-brought-sooner",
