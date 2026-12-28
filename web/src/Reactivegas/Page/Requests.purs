@@ -22,7 +22,7 @@ import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
 import Reactivegas.Model (Line, Offering, Request, offerOf)
-import Reactivegas.Page.Html (Card, Html, Entry, line, button, card, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.State (Action(..), money)
@@ -121,12 +121,12 @@ wishFields c stem offer lines = case offer of
 askCard :: forall m. Card -> Html m
 askCard c = card w.supply.askFor
   if Array.null v.supply.producers then
-    [ note w.supply.requestsExplain
+    [ explain w.supply.requestsExplain
     , note w.supply.noProducers
     , row [ button st (GoTo Producers) w.supply.goPropose ]
     ]
   else
-    [ note w.supply.requestsExplain
+    [ explain w.supply.requestsExplain
     , field st "request" w.supply.askWhat
     , pick st "request-producer" w.supply.fromWhom w.supply.choose
         ( map

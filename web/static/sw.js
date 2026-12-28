@@ -8,7 +8,7 @@
 // for. The last shelf is the one in use; the one before it stays for the pages
 // that are still open.
 const PAGE = self.registration.scope;
-const FILES = ["style.css", "start.js", "index.js", "rules.js", "rules.wasm", "words/en.txt", "words/it.txt", "offer-for-ai.txt"]
+const FILES = ["style.css", "start.js", "index.js", "rules.js", "rules.wasm", "words/en.txt", "words/it.txt", "offer-for-ai.txt", "help/en.json", "help/it.json"]
   .map((name) => new URL(name, PAGE).href);
 const SHELF = "release ";
 // for the page to begin to arrive, and for all of a new release to be there

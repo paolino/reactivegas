@@ -37,7 +37,7 @@ import Reactivegas.Home as Home
 import Reactivegas.Invitation (Link(..), Request, Shared(..))
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Model (saysCalled)
-import Reactivegas.Page.Html (Html, button, card, cls, field, folded, note, row, shownLink, slot, strong, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, field, folded, note, row, shownLink, slot, strong, strongKeyed)
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, forgetSent, inView, keep, passOn, reload, heard, stored, working)
@@ -50,8 +50,9 @@ readLink :: Effect Opened
 readLink = do
   address <- Browser.pageAddress
   let written = maybe "" (\at -> String.drop at address) (String.indexOf (String.Pattern "#") address)
+  help <- Browser.helpAsked
   link <- Invitation.take
-  pure { cut: String.length written > 1 && isNothing link, link }
+  pure { cut: String.length written > 1 && isNothing link && help == "", link }
 
 groupOf :: Link -> String
 groupOf = case _ of
@@ -148,7 +149,7 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
   maybe [] (\inviter -> [ HH.p_ [ HH.text (w.invite.invitedBy inviter) ] ]) by
     <>
       [ slot if isJust by || isJust (st.joining >>= _.name) then [ note w.invite.unproven ] else []
-      , note w.invite.explain
+      , explain w.invite.explain
       , field st "your-name" w.invite.yourName
       , slot if Array.null introduce then [] else [ folded w.invite.recognised introduce ]
       , slot if Array.null st.home.secrets then [ note w.join.secret ] else []

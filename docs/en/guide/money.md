@@ -1,0 +1,44 @@
+# Money
+
+The money of the group is cash, in the hands of its admins. The page says how much of
+it is whose.
+
+| It is called | What it is | Where you see it |
+| --- | --- | --- |
+| **your money** | what you can use now: what you gave, less what you spent and what you have pledged | at the top of the page, and in **Money** |
+| a **pledge** | money taken from your account and set aside for a purchase that is not paid yet. If the purchase is stopped, it comes back | in the purchase |
+| the **group's cash** | what an admin holds in their hands for the others | in **Money** |
+| the **common fund** | what belongs to the group as a whole, and to no one member | in **Money** |
+
+## Put money in, or have it back
+
+Give cash to an admin. They record it in **Money**, under **Record cash**, and it is on
+your account at once. To have it back, ask an admin: they give you the cash and record
+that. What is pledged to a purchase comes back first, when the purchase is cancelled or
+your order is taken away.
+
+What an admin holds may be needed by another, to pay a producer. They meet, one hands
+the cash over, and the one who receives it records it, choosing the other under
+**Record cash**.
+
+## Your own cash
+
+Nobody records their own cash: an admin's is recorded by another admin. If you are
+the only admin, make a member an admin first: in **Group**, open their line under
+**Members**, press **Propose as admin**, then **Approve** under **Proposals**. Then
+give them your cash.
+
+The message after a press about money says how much and whose, so that it is not
+taken for the answer to another press.
+
+## The common fund
+
+Money given to the group as a whole goes to the common fund: an admin writes it under
+**Common fund**, with **Record a donation**. So does what is left on the account of
+somebody who [leaves or is removed](decisions.md#leaving-or-being-removed).
+
+The admins can vote to give the same amount of it back to every member. The page says
+beforehand when that comes to more than the fund holds.
+
+While the common fund is below zero, no new pledge can be made or accepted, no purchase
+can be paid, and no money can be given back. A donation brings it up again.

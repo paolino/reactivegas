@@ -60,8 +60,12 @@
         inherit (inputs) kelgroups keri-hs ram;
         toolchain = ghc-wasm-meta.packages.${system}.all_9_12;
       };
+      help = import ./nix/help.nix {
+        inherit pkgs;
+        docs = ../docs;
+      };
       page = import ./nix/page.nix {
-        inherit pkgs rules;
+        inherit pkgs rules help;
         web = ../web;
         offerSkill = ../skills/reactivegas-offer/SKILL.md;
       };
@@ -88,6 +92,7 @@
             late = ../web/test/late.js;
             parts = ../web/test/parts.js;
             inviting = ../web/test/inviting.js;
+            helping = ../web/test/helping.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;
@@ -119,7 +124,7 @@
     in
     {
       packages.${system} = {
-        inherit rules page browser-journey browser-journey-engines;
+        inherit rules page help browser-journey browser-journey-engines;
         inherit (release) reactivegas bundle;
         default = release.reactivegas;
       };

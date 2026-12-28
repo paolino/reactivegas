@@ -108,12 +108,13 @@ async (page, people, T) => {
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
   await waitingFor(bruno, T.called.title, T.why.nameless);
-  const his = [T.called.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language];
+  const his = [T.called.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language, T.help.explained, T.help.title];
   await lists(bruno, ...his);
   // who goes by keyboard, or listens, goes on from the title of what opened,
   // and back in the list from the line it was
   const at = (w) => w.p.evaluate(() => document.activeElement?.querySelector("b")?.textContent ?? document.activeElement?.textContent);
-  for (const name of his) {
+  // the last of them, the help, is a page of its own
+  for (const name of his.slice(0, -1)) {
     await line(bruno, name);
     await cards(bruno, name);
     check((await at(bruno)) === name, `${name} opened, one goes on from ${await at(bruno)}`);

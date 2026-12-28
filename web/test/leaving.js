@@ -101,7 +101,7 @@ async (page, [old, fresh, forged], people, T) => {
 
   await again(dora);
   await again(carla);
-  check((await settled(bruno)) === 9 && (await settled(dora)) === 9, "the page is not kept whole");
+  check((await settled(bruno)) === 11 && (await settled(dora)) === 11, "the page is not kept whole");
   await again(anna);
   await card(anna, T.identity.title).getByText(T.identity.adminWhy).waitFor();
   check((await card(dora, T.identity.title).getByText(T.identity.adminWhy).count()) === 0, "a member who is no admin is told what admins do");

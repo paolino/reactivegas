@@ -20,6 +20,23 @@ type Words =
   { code :: String
   , own :: String
   , language :: String
+  , help ::
+      { title :: String
+      , about :: String
+      , open :: String
+      , close :: String
+      , pages :: String
+      , next :: String
+      , reading :: String
+      , unread :: String
+      , what :: String
+      , explained :: String
+      , explainedWhat :: String
+      , on :: String
+      , off :: String
+      , show :: String
+      , hide :: String
+      }
   , past :: Past.Words
   , supply :: Supply.Words
   , working :: String

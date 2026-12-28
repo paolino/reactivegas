@@ -44,7 +44,7 @@ async (page, server, people, T) => {
   await join(anna, bruno);
   await deposit("30");
   await again(bruno);
-  check((await settled(bruno)) === 9, "the page is not kept whole");
+  check((await settled(bruno)) === 11, "the page is not kept whole");
   await card(bruno, T.kept.cardTitle).getByText(T.kept.here).waitFor();
   const given = await saves(bruno, T.group.title, T.moved.download);
 
@@ -68,6 +68,10 @@ async (page, server, people, T) => {
   check((await card(bruno, T.supply.askFor).count()) === 0, "something can still be signed");
   check((await bruno.p.getByRole("button", { name: T.moved.download }).count()) === 0, "a server that does not answer is asked for the group");
   check((await card(bruno, T.server.title).count()) === 0, "the page speaks of a signature of a server that says nothing");
+  // the help was kept with the page
+  await bruno.p.getByRole("button", { name: T.help.open, exact: true }).click();
+  await bruno.p.locator(".manual article:visible h1").waitFor();
+  await bruno.p.locator("header .back").click();
   const saved = await saves(bruno, T.kept.title, T.kept.save);
   await said(bruno, T.kept.saved);
   check(inOrder(saved) === inOrder(given), "the file is not the group the server gave");
@@ -85,7 +89,7 @@ async (page, server, people, T) => {
     await again(bruno);
     await card(bruno, T.account.title).getByText(T.amount(3000)).first().waitFor();
     check((await release(bruno)) === wanted, what + ": the page is of release " + (await release(bruno)));
-    check((await settled(bruno)) === 9, what + ": the page is not kept whole");
+    check((await settled(bruno)) === 11, what + ": the page is not kept whole");
     await leave();
   };
   await opened("a release that lacks a file", await server.released("second", "rules.wasm"), first);

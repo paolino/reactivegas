@@ -18,7 +18,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Data.Tuple (Tuple(..))
 import Reactivegas.Model (Producer)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, field, longField, note, row, slot, strong, typed, listed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, explain, button, card, cls, field, longField, note, row, slot, strong, typed, listed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, writeOffer)
 import Reactivegas.Page.Parts (undecided)
 import Reactivegas.Page.State (Action(..), money)
@@ -76,7 +76,7 @@ voteCard c p = card p.producer $ maybe []
 -- | All the producers known, those on the list first, each opened by its name.
 listCard :: forall m. Card -> Html m
 listCard c = card w.supply.producers
-  [ note w.supply.producersExplain
+  [ explain w.supply.producersExplain
   , slot (if Array.null all then [ note w.supply.noProducers ] else [])
   , HK.div_ (map (\p -> Tuple p.producer (one p)) all)
   ]

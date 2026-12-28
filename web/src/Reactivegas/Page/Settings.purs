@@ -44,7 +44,7 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Settings, View)
-import Reactivegas.Page.Html (Html, button, card, cls, folded, note, row, slot, strong, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, folded, note, row, slot, strong, strongKeyed)
 import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup)
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
@@ -291,8 +291,8 @@ told :: forall m. State -> Told -> String -> String -> { above :: Array (Html m)
 told st how line help = case how of
   Briefly -> { above: [ folded line [ note help ] ], below: [] }
   Fully t ->
-    { above: [ note t.why, note t.example ]
-    , below: [ note t.unsure, folded st.words.settings.counted [ note line, note help ] ]
+    { above: [ explain t.why, explain t.example ]
+    , below: [ explain t.unsure, folded st.words.settings.counted [ note line, note help ] ]
     }
 
 majority :: forall m. State -> Form -> Told -> Html m
@@ -412,7 +412,7 @@ nextQuestion = do
 startOffer :: forall m. State -> Boolean -> Html m
 startOffer st asked = card w.entrance.startTitle
   ( (if asked then [ HH.p_ [ HH.text w.start.yes ] ] else [])
-      <> [ note w.start.left, note w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
+      <> [ explain w.start.left, explain w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
   )
   where
   w = st.words
@@ -432,8 +432,8 @@ screen st = case step st of
         [ HH.span_ [ HH.text w.start.nameAsk ]
         , HH.input [ HP.name "new-group", HP.value (groupName st), HE.onValueInput (Type "new-group") ]
         ]
-    , note w.start.nameWhy
-    , note w.start.nameExample
+    , explain w.start.nameWhy
+    , explain w.start.nameExample
     , ways "" [ strongKeyed [ "new-group" ] st NextQuestion w.start.next ]
     ]
   "needs" ->
@@ -459,7 +459,7 @@ screen st = case step st of
       <> maybe [] (map (\t -> HH.p_ [ HH.text t ]) <<< Tell.settingsText w) (answers st start)
       <>
         [ electionNever st start
-        , note w.start.later
+        , explain w.start.later
         , ways "wait" [ strong st CreateGroup w.entrance.create ]
         -- what happens if nobody signs any more is there for who asks
         , slot case timeToElect st start of
@@ -486,7 +486,7 @@ rulesCard st v may = card w.rules.title $
   proposed = answers st here
   -- others changed the rules while somebody chooses here
   moved = here.current /= Just v.rules.config
-  form = [ note w.rules.voted ] <> questions st here <>
+  form = [ explain w.rules.voted ] <> questions st here <>
     [ slot if moved then [ note w.changed.rules ] else []
     , slot case proposed of
         Just c | proposed /= here.current || moved ->

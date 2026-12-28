@@ -1,43 +1,57 @@
-# Reactivegas
+# Buy together, and always know where the money is
 
 Reactivegas is for a solidarity purchasing group (GAS, *gruppo di acquisto
-solidale*) that buys together with money paid in advance. It keeps the accounts:
-what each member has paid in, what is pledged to each purchase, which admin holds
-the cash, and what the group decided. Cash is still handed over in person:
-Reactivegas records who gave what to whom, and moves no money itself.
+solidale*): people who put money together, buy from producers they chose, and share
+out what arrives. It keeps the accounts, in a page that opens on your phone.
 
-## Somebody sent you a link: your first purchase
+```mermaid
+flowchart LR
+    cash["You give cash<br/>to an admin"] --> account["It is on<br/>your account"]
+    account --> order["You order:<br/>your part is set aside"]
+    order --> vote["The admins<br/>say yes"]
+    vote --> pay["The producer<br/>is paid"]
+    pay --> goods["You collect<br/>your things"]
+```
 
-You need your phone's browser and nothing else.
+1. **You put money in.** You give cash to one of the group's admins, who records it.
+   The page shows it on your account, to you and to everybody.
+2. **You order.** Somebody opens a purchase from a producer the group has chosen. You
+   say how much you want of each thing, and that part of your money is set aside.
+3. **The group decides.** The admins vote, and only after a yes does the one who
+   opened the purchase pay the producer.
+4. **You collect.** The goods are handed over in person. What you did not spend is
+   still yours, for the next time or to have back.
 
-1. Open the link in the browser you will use from now on: your identity is kept
-   there. If your messaging app opens it in a window of its own, copy the link and
-   open it in your browser.
-2. Write **Your name** and press the button under it: **Ask Anna to let you in**,
-   with the name of whoever invited you, or **Ask to join**.
-3. Your phone offers ways to send something: send it to whoever invited you. That
-   is your request to be added. Where the phone offers nothing, the link is copied,
-   or shown for you to copy: paste it into a message and send it.
-4. Wait to be added. The page then shows the group, by itself if you keep it open.
-   Whoever adds you may ask you for the first characters of your identifier, which
-   the page shows while you wait. Once you are in, press **Tell the group** under
-   **What you are called**, so that the others see your name.
-5. Give cash to an admin: the page says who. If you see only letters, ask whoever
-   invited you who that is. When the admin has recorded it, the top of the page
-   shows it as **your money**.
-6. When an admin has opened a purchase, it is in **Purchases**. Where it has a list
-   of things, write how much you want of each and press **Order and pledge**. Where
-   it has none, write an amount and press **Pledge**. (**Order without pledging**
-   means your money is not enough yet: give some more, then press **Order and
-   pledge**.)
-7. That is your part. The admin who opened the purchase accepts your pledge, the
-   admins vote, and that admin pays the supplier. You then find it under
-   **Purchases that are over**; the goods are handed over in person.
+Reactivegas moves no money itself: cash goes from hand to hand, and the page says at
+every moment who holds how much, and for whom.
 
-A number on **Producers** in the bar at the bottom is a vote waiting for you: open it
-and press **Yes** or **No**. Your identity is only in this browser, so do not clear
-what the browser stores; to keep it safe, open **You** and save it under **Your
-identity**. If you run the group, send this page to the people you invite.
+## What you can count on
+
+- **Nobody changes the books in secret.** Everything is signed by who does it and stays
+  written. Each phone works the accounts out again for itself, and refuses a history
+  that does not hold together.
+- **What you buy is the group's business.** Amounts and purchases are locked, and
+  only the members open them. Whoever runs the server sees who the members are, and
+  no money.
+- **No order without its money.** You cannot order more than your account holds, so
+  nobody is left to pay for somebody else.
+- **The group goes on.** If an admin disappears, after the time the group has
+  set the others go on without them; if they all do, the members choose a new one.
+- **You are not tied to a server.** The group can leave with all its history, even if
+  whoever runs the server does not help.
+
+## Where to begin
+
+- **Somebody sent you a link:** [your first purchase](guide/first-purchase.md), in
+  seven steps.
+- **You want a group of your own:** [start a group](guide/start-a-group.md).
+- **You are in a group already:** [the page, screen by screen](guide/the-page.md),
+  [buying together](guide/buying.md), [money](guide/money.md),
+  [how the group decides](guide/decisions.md).
+- **You changed phone, or lost it:** [your identity and your
+  keys](guide/identity.md).
+- **Something was refused, or a word is not clear:** [when the answer is
+  no](guide/when-refused.md), [the words](guide/words.md).
 
 ## What you can do, and what stops you
 
@@ -79,28 +93,13 @@ The web page and the command line read everybody's actions and work the group
 out for themselves, with the same rules. A history that does not hold together is
 refused, not shown.
 
-## The words
+## For whoever runs a server
 
-| Word | In Italian | Meaning |
-| --- | --- | --- |
-| member | membro | somebody with an account in the group |
-| admin | responsabile | a member who can also hold the group's cash, open purchases and vote |
-| buyer | referente | the admin who opened a purchase |
-| producer | produttore | whom the group buys from, on a list all the members vote |
-| offer | offerta | what a producer sells, and at what price |
-| request | richiesta | something a member asks the group to buy |
-| order | ordine | how much of each thing in an offer you want |
-| account | conto | what the group owes you |
-| pledge | impegno | part of your account set aside for a purchase |
-| collecting pledges | raccolta | the time when a purchase takes pledges |
-| common fund | cassa comune | money of the group as a whole |
-| proposal | proposta | a change that the admins must approve |
-
-## Where to go
-
-- [Usage](usage.md): from an empty group to a paid purchase, in the page or by commands.
+- [Your group and its server](guide/server.md): what a server can and cannot do, and
+  how a group moves.
 - [Installation](installation.md): download the program and run a server.
-- [Commands](help.md): the help of every command.
+- [The command line](usage.md) and the [help of every command](help.md): all that the
+  page does, for a terminal.
 - [How the program works](design/program.md): what is stored, who checks what,
   and what a server has to be trusted for.
 - [Releases](releases.md): what a release contains and how it is made.

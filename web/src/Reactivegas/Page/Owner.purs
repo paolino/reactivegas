@@ -26,7 +26,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Home as Home
-import Reactivegas.Page.Html (Html, card, cls, danger, field, folded, keyed, note, onShow, password, row, slot, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, card, cls, danger, field, folded, keyed, note, onShow, password, row, slot, strongKeyed)
 import Reactivegas.Page.State (Action(..), Handler, Owner, OwnerAct(..), OwnersServer, State, complain, failed, input, reload, say, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
@@ -190,8 +190,8 @@ page st o = slot
   fromTerminal who = [ note w.terminal, HH.p_ [ HH.code_ [ HH.text ("reactivegas founder allow " <> who <> " --data …") ] ] ]
 
 takeOver :: forall m. State -> String -> Array (Html m)
-takeOver st explain =
-  [ note explain
+takeOver st why =
+  [ note why
   , password st "owner-pin" w.owner.pin
   , note w.owner.choose
   , password st "owner-new" w.identity.password
@@ -219,7 +219,7 @@ asksCard st o who = card w.asksTitle
 
 allowedCard :: forall m. State -> Owner -> Html m
 allowedCard st o = card w.title
-  [ note w.explain
+  [ explain w.explain
   , slot (if o.here then [] else [ note w.elsewhere ])
   , password st "owner-password" w.password
   , row [ strongKeyed (if byHand then [] else [ "owner-password" ]) st (OwnerDoes ShowAllowed) w.show ]
