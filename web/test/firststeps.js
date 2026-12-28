@@ -205,13 +205,12 @@ async (page, people, T) => {
   // An offer as an AI gives it, pasted and signed
   const offered = async (name, offer) => {
     await go(anna, T.parts.producers);
-    await unfold(anna, S.producers, "Iris");
-    await unfold(anna, S.producers, S.addOffer);
-    await unfold(anna, S.producers, S.withAi);
+    await unfold(anna, "Iris", S.addOffer);
+    await unfold(anna, "Iris", S.withAi);
     await type(anna, "offer-paste Iris", JSON.stringify(offer));
-    await press(anna, S.producers, S.readPaste);
+    await press(anna, "Iris", S.readPaste);
     await type(anna, "offer-name Iris", name);
-    await press(anna, S.producers, S.signOffer);
+    await press(anna, "Iris", S.signOffer);
     await said(anna, S.offerAdded);
   };
   const goods = [
@@ -396,9 +395,7 @@ async (page, people, T) => {
     check(T.amount(3548).includes("€"), "a sum is " + T.amount(3548));
     await reload(anna);
     await go(anna, T.parts.producers);
-    await unfold(anna, S.producers, "Iris");
-    await unfold(anna, S.producers, "Inverno");
-    await shows(anna, S.producers, T.code === "it" ? "31 gennaio 2099" : "31 January 2099");
+    await shows(anna, "Inverno", T.code === "it" ? "31 gennaio 2099" : "31 January 2099");
     await go(anna, T.parts.group);
     await card(anna, S.saidGroup).locator("summary", { hasText: S.writeAll }).waitFor(short);
   });
@@ -416,7 +413,7 @@ async (page, people, T) => {
   await open(anna, T.parts.producers);
   await propose(anna, "Frantoio");
   await step("16: a producer being voted is said to be", async () => {
-    const line = card(anna, S.producers).locator("summary", { hasText: "Frantoio" });
+    const line = card(anna, S.producers).locator(".lines > button", { hasText: "Frantoio" });
     check((await line.innerText(short)).includes(S.beingVoted), "the list says " + (await line.innerText()));
     await go(anna, T.parts.purchases);
     const choice = await anna.p.locator('select[name=request-producer] option[value="Frantoio"]').innerText(short);
@@ -426,8 +423,7 @@ async (page, people, T) => {
     await open(bruno, T.parts.producers);
     await press(bruno, "Frantoio", S.yes);
     await said(bruno, S.ended.listed("Frantoio")("2")("0"));
-    await unfold(bruno, S.producers, "Frantoio");
-    await shows(bruno, S.producers, S.ended.listed("Frantoio")("2")("0"));
+    await shows(bruno, "Frantoio", S.ended.listed("Frantoio")("2")("0"));
   });
   await step("16: and of a producer turned down", async () => {
     await open(anna, T.parts.producers);
@@ -436,8 +432,7 @@ async (page, people, T) => {
     await press(bruno, "Discount", S.no);
     await said(bruno, S.ended.refused("Discount")("1")("1"));
     await open(anna, T.parts.producers);
-    await unfold(anna, S.producers, "Discount");
-    await shows(anna, S.producers, S.ended.refused("Discount")("1")("1"));
+    await shows(anna, "Discount", S.ended.refused("Discount")("1")("1"));
   });
   await step("a ballot is signed only for the vote its button showed", async () => {
     await open(bruno, T.parts.producers);
@@ -452,8 +447,7 @@ async (page, people, T) => {
     await propose(bruno, "Quarto");
     await open(anna, T.parts.producers);
     await press(bruno, "Quarto", S.withdraw);
-    await unfold(bruno, S.producers, "Quarto");
-    await press(bruno, S.producers, S.askToList);
+    await press(bruno, "Quarto", S.askToList);
     await press(anna, "Quarto", S.yes);
     await alert(anna, S.voteGone);
   });
@@ -490,8 +484,7 @@ async (page, people, T) => {
     await anna.p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await anna.p.mouse.down();
     await press(bruno, "Sesto", S.withdraw);
-    await unfold(bruno, S.producers, "Sesto");
-    await press(bruno, S.producers, S.askToList);
+    await press(bruno, "Sesto", S.askToList);
     await somethingElse("Ceci");
     await news(anna, "Ceci");
     await anna.p.mouse.up();
@@ -556,14 +549,13 @@ async (page, people, T) => {
   // ------------------------------------------------- an offer by hand
   const comma = (text) => (T.code === "it" ? text.replace(".", ",") : text);
   const choose = (w, name, value) => w.p.locator(`select[name="${name}"]`).selectOption(value, short);
-  const iris = () => card(anna, S.producers).locator("details", { has: anna.p.locator("summary", { hasText: "Iris" }) }).first();
+  const iris = () => card(anna, "Iris");
   const inIris = async (name) => {
     const fold = iris().locator("details", { has: anna.p.locator("summary", { hasText: name }) }).last();
     if (!(await fold.evaluate((d) => d.open, null, short))) await fold.locator("> summary").click(short);
   };
   const writing = async () => {
     await open(anna, T.parts.producers);
-    await unfold(anna, S.producers, "Iris");
     await inIris(S.addOffer);
   };
   const thing = async (title, price, per, tax) => {
@@ -572,20 +564,20 @@ async (page, people, T) => {
     await choose(anna, "good-per Iris", per);
     await type(anna, "good-tax Iris", tax);
     await choose(anna, "good-taxin Iris", "in");
-    await press(anna, S.producers, S.addGood);
+    await press(anna, "Iris", S.addGood);
   };
   await step("19: one says whether the price has the tax in it, and nothing is chosen", async () => {
     await writing();
     await inIris(S.byHand);
     check((await anna.p.locator('select[name="good-taxin Iris"]').inputValue(short)) === "", "an answer is chosen already");
     await thing("Olio", comma("14.50") + " €", "piece", "4%");
-    await shows(anna, S.producers, T.amount(1450));
+    await shows(anna, "Iris", T.amount(1450));
   });
   await step("20: 4% and 14,50 € are taken, and the form stays open", async () => {
-    await shows(anna, S.producers, S.understood);
+    await shows(anna, "Iris", S.understood);
     await anna.p.locator('[name="good-title Iris"]').waitFor(short);
     await thing("Sugo", comma("1.08"), "piece", "22");
-    await shows(anna, S.producers, T.amount(108));
+    await shows(anna, "Iris", T.amount(108));
   });
   await step("a price that cannot be written without its tax within what the group takes is refused, with why", async () => {
     await thing("Oro", "2000000", "piece", "4" + comma(".") + "01");
@@ -593,7 +585,7 @@ async (page, people, T) => {
   });
   await step("a price for a kilo with the tax in it is shown as it was written", async () => {
     await thing("Miele", comma("9.99"), "gram", "4%");
-    await shows(anna, S.producers, T.amount(999) + " / kg");
+    await shows(anna, "Iris", T.amount(999) + " / kg");
   });
   await step("20: days, delivery and least order can be written by hand", async () => {
     await inIris(S.byHandTerms);
@@ -604,14 +596,13 @@ async (page, people, T) => {
     await type(anna, "offer-least Iris", "30");
     await type(anna, "offer-boxes Iris", "1");
     await type(anna, "offer-name Iris", "Zagara");
-    await press(anna, S.producers, S.signOffer);
+    await press(anna, "Iris", S.signOffer);
     await said(anna, S.offerAdded);
-    await inIris("Zagara");
-    await shows(anna, S.producers, S.terms.transport(T.amount(700)));
-    await shows(anna, S.producers, S.terms.freeFrom(T.amount(9000)));
-    await shows(anna, S.producers, S.terms.minAmount(T.amount(3000)));
-    await shows(anna, S.producers, S.terms.minBoxes("1"));
-    await shows(anna, S.producers, T.code === "it" ? "31 dicembre 2099" : "31 December 2099");
+    await shows(anna, "Zagara", S.terms.transport(T.amount(700)));
+    await shows(anna, "Zagara", S.terms.freeFrom(T.amount(9000)));
+    await shows(anna, "Zagara", S.terms.minAmount(T.amount(3000)));
+    await shows(anna, "Zagara", S.terms.minBoxes("1"));
+    await shows(anna, "Zagara", T.code === "it" ? "31 dicembre 2099" : "31 December 2099");
   });
   await step("a new offer starts with nothing answered, after one was signed", async () => {
     await inIris(S.addOffer);
@@ -634,10 +625,10 @@ async (page, people, T) => {
     await writing();
     await inIris(S.withAi);
     await type(anna, "offer-paste Iris", '{"note": "", "terms": {}, "goods": [{"code": "a", "title": "Pa');
-    await press(anna, S.producers, S.readPaste);
+    await press(anna, "Iris", S.readPaste);
     await alert(anna, S.cut);
     await type(anna, "offer-paste Iris", '{"note": ""}');
-    await press(anna, S.producers, S.readPaste);
+    await press(anna, "Iris", S.readPaste);
     await alert(anna, S.notRead);
     const why = await anna.p.getByRole("alert").innerText(short);
     check(!/expected|Error in|unexpected/i.test(why), why);

@@ -43,9 +43,9 @@ import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
 import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCard, nameMember, notAdd)
 import Reactivegas.Page.Joining (anotherGroup, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
-import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, removeGood, signOffer)
+import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
-import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
+import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
 import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
@@ -1184,6 +1184,8 @@ stands st l = case _ of
   [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
   [ "request", name ] -> Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
   [ "vote", name ] -> Array.any (\p -> p.producer == name && isJust p.vote) v.supply.producers
+  [ "producer", name ] -> Array.any (\p -> p.producer == name) v.supply.producers
+  [ "producer", name, offer ] -> Array.any (\o -> o.producer == name && o.offer == offer) v.supply.offers
   [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
   [ "notCounted" ] -> not (Array.null v.notCounted)
   [ "absent" ] -> Parts.absent v me
@@ -1295,7 +1297,9 @@ groupPage kept reader l =
               <> [ lines st (map (vote w.why.producerVoted) voted.no) ]
         ]
           <> map (\p -> Tuple ("vote " <> opened p <> " " <> p.producer) (only st [ "vote", p.producer ] [ voteCard c p ])) (voted.yes <> voted.no)
-          <> [ Tuple "producers" (only st [] [ listCard c ]) ]
+          <> [ list "producers" [ listCard c ] ]
+          <> map (\p -> alone [ "producer", p.producer ] (producerCard c p)) v.supply.producers
+          <> map (\o -> alone (Part.offerThing o.producer o.offer) (offerCard c o)) v.supply.offers
           <> (if me == "" then [] else [ list "more" [ lines st [ line [ "propose" ] w.supply.propose "" "" ] ], alone [ "propose" ] (proposeCard c) ])
     Money ->
       let

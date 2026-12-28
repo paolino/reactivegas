@@ -54,6 +54,7 @@ h2.part { font-size: .92rem; font-weight: 600; color: var(--soft); margin: 1.2re
 .needs > .lines > button { border-color: var(--you); }
 .needs > .lines small { color: var(--you); }
 section .lines { margin: 1rem 0 0; }
+section div:has(> .lines) + div > details { margin-top: .8rem; border-top: 0; }
 .lines > button[aria-current] { background: var(--tint); }
 .pick { display: none; }
 /* what can be done with one's identity: a line each, and the one that is open
@@ -182,15 +183,19 @@ li.good { grid-template-columns: 1fr auto; }
 }
 @media (min-width: 68rem) {
   html { scroll-padding-bottom: 1rem; }
-  main.barred { max-width: 84rem; margin-left: 12rem; margin-right: auto; padding-bottom: 2rem; }
+  /* the parts, the list and what is open stand together in the middle, however
+     wide the window is */
+  :root { --whole: 86rem; }
+  main.barred { max-width: var(--whole); padding-left: 13.5rem; padding-bottom: 2rem; }
   .barred > header { padding-left: .5rem; }
-  .barred [data-part] > div { grid-template-columns: 24rem minmax(0, 46rem); column-gap: 1.75rem; }
-  nav { inset: 0 auto 0 0; width: 12rem; border-top: 0; border-right: 1px solid var(--line); padding: 1rem .6rem; }
+  .barred [data-part] > div { grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr); column-gap: 1.75rem; }
+  nav { inset: 0 auto 0 max(0px, calc(50% - var(--whole) / 2)); width: 12rem; border-top: 0; border-right: 1px solid var(--line); padding: 1rem .6rem; }
   nav div { grid-template-columns: 1fr; gap: .25rem; }
   nav button { grid-template-columns: 1.5rem 1fr; justify-items: start; align-items: center; gap: .75rem; min-height: 2.9rem; padding: .3rem .8rem; border-radius: .65rem; font-size: 1rem; text-align: left; }
   nav button[aria-current=page] { background: var(--tint); }
   nav .count { position: static; grid-column: 3; }
 }
+@media (min-width: 110rem) { :root { --whole: 104rem; } }
 /* without the sentences that only explain */
 .lean .explain { display: none; }
 .top .ask { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; font-weight: 700; }

@@ -5,6 +5,8 @@ module Reactivegas.Page.Offers
   , chosen
   , goodsList
   , noDraft
+  , offerCard
+  , offerLine
   , offerRow
   , picker
   , quantityTyped
@@ -32,7 +34,8 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Good, Line, Offered, Offering, Terms, readAmount)
-import Reactivegas.Page.Html (Card, Html, explain, button, cls, field, folded, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Entry, Html, explain, button, card, cls, field, folded, line, longField, note, pick, row, slot, them, typed, keyed, strongKeyed)
+import Reactivegas.Page.Part (offerThing)
 import Reactivegas.Page.State (Action(..), Handler, complain, input, signWritten)
 import Reactivegas.Past (dayOver, dayWritten)
 import Reactivegas.Page.Statements (statements)
@@ -44,11 +47,24 @@ import Reactivegas.Words (Words)
 
 -- | An offer to read: who wrote it down, how long it holds, what is in it.
 offerRow :: forall m. Card -> Offering -> Html m
-offerRow c o = folded o.offer $
+offerRow c o = folded o.offer (reading c o (pure <<< folded (c.words.supply.goods (Array.length o.goods))))
+
+-- | The same alone on the screen, with all that is in it in view.
+offerCard :: forall m. Card -> Offering -> Html m
+offerCard c o = card o.offer (reading c o (Array.cons (note (c.words.supply.goods (Array.length o.goods)))))
+
+-- | The line that opens it, under its producer.
+offerLine :: Card -> Offering -> Entry
+offerLine c o = line (offerThing o.producer o.offer) o.offer (w.supply.goods (Array.length o.goods)) ""
+  where
+  w = c.words
+
+reading :: forall m. Card -> Offering -> (Array (Html m) -> Array (Html m)) -> Array (Html m)
+reading c o goods =
   [ note (w.supply.offerBy (them c o.author) <> validity w o) ]
     <> (if o.note == "" then [] else [ HH.p_ [ HH.text o.note ] ])
     <> termsOf w o.terms
-    <> [ folded (w.supply.goods (Array.length o.goods)) [ goodsList w o.goods ] ]
+    <> goods [ goodsList w o.goods ]
     <> statements c { t: "offer", name: Just o.offer }
   where
   w = c.words
