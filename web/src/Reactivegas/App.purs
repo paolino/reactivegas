@@ -1381,7 +1381,8 @@ groupPage kept reader l =
 
   -- the list of a part, and the things in it, can have the same name
   list name = Tuple ("list " <> name) <<< only st []
-  alone thing one = Tuple (String.joinWith " " thing) (only st thing [ one ])
+  -- joined by what no name can hold: one producer is not the offer of another
+  alone thing one = Tuple (String.joinWith "\n" thing) (only st thing [ one ])
   titled title = case _ of
     [] -> []
     some -> [ HH.h2 [ cls "part" ] [ HH.text title ], lines st some ]

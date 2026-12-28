@@ -92,7 +92,7 @@ stands w p = if isJust p.vote then w.supply.beingVoted else if p.listed then w.s
 -- | its own, writing one down, and asking for a vote on them.
 producerCard :: forall m. Card -> Producer -> Html m
 producerCard c p = card p.producer
-  [ slot (if isJust p.vote then [ lines st [ line [ "vote", p.producer ] (stands w p) "" "" ] ] else [ note (stands w p) ])
+  [ slot (if isJust p.vote then [ lines st [ line [ "vote", p.producer ] w.supply.beingVoted w.why.producerVoted "" ] ] else [ note (stands w p) ])
   , slot (map (\e -> note (endingSaid e w)) (Array.filter (\e -> e.producer == p.producer) v.endings))
   , slot (if p.about == "" then [] else [ HH.p_ [ HH.text p.about ] ])
   , slot

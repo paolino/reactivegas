@@ -59,6 +59,10 @@ async (page, people, T, folder) => {
   await propose(anna, "Cascina Verde", "Verdure, a 5 km. Ci siamo stati.");
   await said(anna, S.ended.listed("Cascina Verde")("1")("0"));
   await shows(anna, S.producers, S.listed);
+  // one whose name is that of Iris and of an offer of theirs, one after the other
+  await line(anna, S.propose);
+  await propose(anna, "Iris Iris inverno", "Altri, dallo stesso nome.");
+  await said(anna, S.ended.listed("Iris Iris inverno")("1")("0"));
 
   // Bruno and Carla come in; Anna records Bruno's cash, and Carla has none
   await go(anna, T.parts.group);
@@ -178,6 +182,22 @@ async (page, people, T, folder) => {
   await seen(carla, "an offer to read");
   await back(carla);
   await shows(carla, "Iris", S.offers);
+  // and the one whose name is made of theirs stands apart from both
+  const apart = async (w, title) => {
+    const seen = await w.p.locator("section:visible > h2").allInnerTexts();
+    check(seen.length === 1 && seen[0] === title, `${title} is opened, and there are ${seen.join(", ")}`);
+  };
+  await apart(carla, "Iris");
+  await back(carla);
+  await line(carla, "Iris Iris inverno");
+  await apart(carla, "Iris Iris inverno");
+  await shows(carla, "Iris Iris inverno", "Altri, dallo stesso nome.");
+  check((await card(carla, "Iris Iris inverno").getByText("Spaghetti 500 g").count()) === 0, "a producer shows the offer of another");
+  await back(carla);
+  await line(carla, "Iris");
+  await line(carla, "Iris inverno");
+  await apart(carla, "Iris inverno");
+  await back(carla);
 
   // Bruno asks for it, saying how much he wants
   await again(bruno);
