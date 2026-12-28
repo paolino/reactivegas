@@ -414,7 +414,7 @@ function mintedFor(mod, gs, { target, verdict }) {
 function economicAppWitness(mod, tag) {
   let w = validWitness(tag);
   if (!w && tag === 'backdonate') {
-    const donated = mod.attempt(coverageView(), { conti: [], casse: [], collections: [],
+    const donated = mod.attempt(coverageView(), { conti: [['anna', 90]], casse: [], collections: [],
       votes: { openQuestions: [], closed: [] } }, { tag: 'donate', author: 'anna', v: 90 });
     if (!donated || !donated.ok) return null;
     w = [coverageView(), donated.state, { tag, author: 'anna', w: 10 }];
@@ -524,7 +524,7 @@ function validWitness(tag) {
     case 'deposit': return [coverageView(), base()[1], { tag, author: 'anna', user: 'carla', v: 10 }];
     case 'withdraw': return [coverageView(), base()[1], { tag, author: 'anna', user: 'carla', v: 10 }];
     case 'transferCassa': return [coverageView(), base()[1], { tag, author: 'anna', from_: 'bruno', v: 10 }];
-    case 'donate': return [coverageView(), base()[1], { tag, author: 'anna', v: 90 }];
+    case 'donate': return [coverageView(), { ...base()[1], conti: [['anna', 90]] }, { tag, author: 'anna', v: 90 }];
     case 'pledge': return [coverageView(), col(), { tag, author: 'carla', user: 'carla', c: 7, v: 10 }];
     case 'acceptPledge': return [coverageView(), col({ pending: [{ user: 'carla', amount: 10 }] }),
       { tag, author: 'bruno', user: 'carla', c: 7 }];
@@ -579,7 +579,7 @@ async function checkMachineCoverage(corePath, repo = REPO) {
   }
 
   let donated = null;
-  const base0 = { conti: [], casse: [], collections: [], votes: { openQuestions: [], closed: [] } };
+  const base0 = { conti: [['anna', 90]], casse: [], collections: [], votes: { openQuestions: [], closed: [] } };
   try { donated = mod.attempt(coverageView(), base0, { tag: 'donate', author: 'anna', v: 90 }); }
   catch (e) { reasons.push(`donate: live witness threw: ${e.message}`); }
   if (donated && donated.ok === true) {
@@ -587,12 +587,14 @@ async function checkMachineCoverage(corePath, repo = REPO) {
     const after = donated.state;
     const memberKeys0 = coverageView().members;
     const common = after.conti.filter(([k]) => !memberKeys0.includes(k));
-    if (balOf(after.casse, 'anna') - balOf(before.casse, 'anna') !== 90)
-      reasons.push('donate: author cassa delta is not +90');
-    if (totalOf(after.conti) - totalOf(before.conti) !== 90)
-      reasons.push('donate: total conti delta is not +90');
-    if (memberKeys0.some(u => u !== COMUNE && balOf(after.conti, u) !== balOf(before.conti, u)))
-      reasons.push('donate: changed a member conto');
+    if (totalOf(after.casse) !== totalOf(before.casse))
+      reasons.push('donate: changed a cassa');
+    if (totalOf(after.conti) !== totalOf(before.conti))
+      reasons.push('donate: changed the total of the conti');
+    if (balOf(after.conti, 'anna') - balOf(before.conti, 'anna') !== -90)
+      reasons.push('donate: author conto delta is not -90');
+    if (memberKeys0.some(u => u !== COMUNE && u !== 'anna' && balOf(after.conti, u) !== balOf(before.conti, u)))
+      reasons.push('donate: changed the conto of another member');
     if (common.length !== 1 || common[0][0] !== COMUNE || common[0][1] !== 90)
       reasons.push('donate: no unique reserved non-member comune conto at +90');
     // #76: a backdonate pays only by spending the positive closure bound to

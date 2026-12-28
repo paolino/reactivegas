@@ -72,6 +72,14 @@ function sumPledges(l) { return l.reduce((a, p) => a + p.amount, 0); }
 function escrowOf(c) { return sumPledges(c.accepted) + sumPledges(c.pending); }
 function escrowSum(cols) { return cols.reduce((a, c) => a + escrowOf(c), 0); }
 
+// placePledge: the buyer's own pledge is accepted at once, any other waits
+function placePledge(col, u, v) {
+  const row = { user: u, amount: v };
+  return col.referente === u
+    ? { ...col, accepted: [row, ...col.accepted] }
+    : { ...col, pending: [row, ...col.pending] };
+}
+
 // splitUser: first pledge of u, and the list without it; null when absent
 function splitUser(u, l) {
   const i = l.findIndex(p => p.user === u);
@@ -318,10 +326,9 @@ function attempt(view, s, e, auth = TOY_AUTH) {
       if (fails.length) return rej();
       const [col, rest] = pulled;
       return { ok: true,
-        flow: `impegno: conto ${nm(e.user)} −${e.v} → impegni di «${lbl(e.c)}» (pendente)`,
+        flow: `impegno: conto ${nm(e.user)} −${e.v} → impegni di «${lbl(e.c)}» (${col.referente === e.user ? 'accettato' : 'pendente'})`,
         state: { ...s, conti: bump(s.conti, e.user, -e.v),
-          collections: [{ ...col, pending: [{ user: e.user, amount: e.v }, ...col.pending] },
-                        ...rest] } };
+          collections: [placePledge(col, e.user, e.v), ...rest] } };
     }
 
     case 'acceptPledge': {
@@ -353,9 +360,14 @@ function attempt(view, s, e, auth = TOY_AUTH) {
     case 'refusePledge': {
       const pulled = pullCollection(e.c, s.collections);
       need(pulled !== null, PULL(e.c));
-      let split = null;
+      let split = null, from = 'pending';
       if (pulled) {
         split = splitUser(e.user, pulled[0].pending);
+        // the buyer takes their own pledge out, which waited for nobody
+        if (split === null && e.author === e.user) {
+          from = 'accepted';
+          split = splitUser(e.user, pulled[0].accepted);
+        }
         need(split !== null,
           g('splitUser u col.pending = none',
             `${nm(e.user)} non ha un impegno pendente in «${lbl(e.c)}»`));
@@ -366,11 +378,11 @@ function attempt(view, s, e, auth = TOY_AUTH) {
       need(isResponsabile(view, e.author), AUTH(e.author));
       if (fails.length) return rej();
       const [col, rest] = pulled;
-      const [v, pend2] = split;
+      const [v, left] = split;
       return { ok: true,
         flow: `rimborso: impegni di «${lbl(e.c)}» −${v} → conto ${nm(payee(view, e.user))} +${v}`,
         state: { ...s, conti: bump(s.conti, payee(view, e.user), v),
-          collections: [{ ...col, pending: pend2 }, ...rest] } };
+          collections: [{ ...col, [from]: left }, ...rest] } };
     }
 
     case 'correctPledge': {
@@ -476,13 +488,16 @@ function attempt(view, s, e, auth = TOY_AUTH) {
     }
 
     case 'donate': {
-      need(isResponsabile(view, e.author), AUTH(e.author));
+      need(isMemberView(e.author, view), MEMBER(e.author));
       need(0 < e.v, g('0 < v', `l'importo deve essere positivo (${e.v})`));
+      need(bal(s.conti, e.author) >= e.v,
+        g('bal s.conti a ≥ v',
+          `credito insufficiente: conto ${nm(e.author)} = ${bal(s.conti, e.author)} < ${e.v}`,
+          'COVERED (L7)'));
       if (fails.length) return rej();
       return { ok: true,
-        flow: `donazione: cassa ${nm(e.author)} +${e.v} · comune +${e.v}`,
-        state: { ...s, casse: bump(s.casse, e.author, e.v),
-          conti: bump(s.conti, COMUNE_KEY, e.v) } };
+        flow: `donazione: conto ${nm(e.author)} −${e.v} · comune +${e.v}`,
+        state: { ...s, conti: bump(bump(s.conti, e.author, -e.v), COMUNE_KEY, e.v) } };
     }
 
     case 'backdonate': {
@@ -707,7 +722,7 @@ const CLAIMS = {
   'giro':              { c: "Il giro sposta v dalla cassa del mittente a quella dell'autore", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
   'impegno-escrow':    { c: "All'impegno il denaro lascia subito il conto ed entra negli impegni dell'acquisto; il totale del gruppo non cambia (L3)", k: 'teorema', d: 'pledge_escrow_debit', f: 'lean/Reactivegas/Invariants.lean', l: 753 },
   'accept-effect':     { c: 'Un\'accettazione accolta sposta l\'impegno da pendente ad accettato', k: 'teorema', d: 'step_accept_inv', f: 'lean/Reactivegas/Invariants.lean', l: 249 },
-  'refuse-refund':     { c: "Il rifiuto restituisce l'impegno pendente: sul conto della persona finché è un membro, al fondo comune se nel frattempo è uscita o è stata tolta", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
+  'refuse-refund':     { c: "Il rifiuto restituisce l'impegno pendente, o quello del referente stesso nel proprio acquisto: sul conto della persona finché è un membro, al fondo comune se nel frattempo è uscita o è stata tolta", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
   'correct-conguaglio':{ c: 'La correzione di un impegno accettato conguaglia la differenza sul conto e non può mandarlo sotto zero', k: 'teorema', d: 'step_correct_inv', f: 'lean/Reactivegas/Invariants.lean', l: 338 },
   'close-payout':      { c: 'La chiusura addebita l\'intero raccolto sulla cassa del referente (L4)', k: 'teorema', d: 'close_spends_referente', f: 'lean/Reactivegas/Invariants.lean', l: 773 },
   'close-gone':        { c: "L'acquisto chiuso, negato o fallito sparisce dallo stato: la storia vive solo nel log", k: 'definizione', d: 'step', f: 'lean/Reactivegas/Step.lean', l: 70 },
@@ -749,7 +764,7 @@ const CLAIMS = {
   'kg-refused-event':  { c: 'Un evento che le regole dell’applicazione rifiutano, o non sanno leggere, sta nella catena del gruppo ma non conta: lo stato dell’applicazione è quello che danno i soli fatti del gruppo. Chi scrive con il programma non lo spedisce: il registro di sessione di questo toy conserva solo i passi applicati', k: 'teorema', d: 'KelGroups.refused_event_counts_nothing', f: 'lean/GroupContract/Invariants.lean', l: 135 },
   'kg-comune':         { c: 'Se nessuna identità è nominata come il fondo comune, il fondo non è mai un membro', k: 'teorema', d: 'Reactivegas.history_comune_not_a_member', f: 'lean/Reactivegas/Invariants.lean', l: 1934 },
   'kg-solvency':       { c: 'Se nessuna identità è nominata come il fondo comune, lungo ogni storia del gruppo, ingressi e uscite compresi, il conto di un membro non va mai sotto zero', k: 'teorema', d: 'Reactivegas.member_accounts_never_negative', f: 'lean/Reactivegas/Invariants.lean', l: 1943 },
-  'ev-donate':         { c: 'donate è direct: passa solo se l\'autore è responsabile e v è positivo, e alza insieme la sua cassa e il conto comune riservato di +v (inversione)', k: 'teorema', d: 'Reactivegas.step_donate_inv', f: 'lean/Reactivegas/Invariants.lean', l: 477 },
+  'ev-donate':         { c: 'donate è direct: passa solo se l\'autore è un membro, v è positivo e il suo conto lo copre, e sposta v dal suo conto al conto comune riservato (inversione)', k: 'teorema', d: 'Reactivegas.step_donate_inv', f: 'lean/Reactivegas/Invariants.lean', l: 477 },
   'ev-backdonate':     { c: 'backdonate passa solo se l\'autore è responsabile, w è positivo, il comune copre la quota di ogni membro elencato e il veto consente: ogni membro riceve w e il comune la paga (inversione). Alla radice spende una chiusura legata a w (riga auth-backdonate); il cammino di governo del toy rifiuta comunque un backdonate importato — limite del toy', k: 'teorema', d: 'Reactivegas.step_backdonate_inv', f: 'lean/Reactivegas/Invariants.lean', l: 490 },
   'kg-setinsert':      { c: 'L’inserimento di posizione è idempotente per costruzione (substrato condiviso)', k: 'definizione', d: 'KelGroups.setInsert', f: 'lean/GroupContract/Types.lean', l: 14 },
   'kg-majority':       { c: 'Soglia legacy (n+1)/2 dei responsabili: 0,1,1,2,2,3 per 0–5', k: 'teorema', d: 'Reactivegas.legacyThreshold_table', f: 'lean/Reactivegas/Invariants.lean', l: 2087 },

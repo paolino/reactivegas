@@ -746,7 +746,8 @@ main = hspec $ do
             [_, _, (_, carla)] <- start w "anna" ["bruno", "carla"]
             -- by the group rules and by the money rules
             refuses w "bruno" ["group", "add", carla, "--yes"] "Only an admin can do this. Ask one. (notAnAdmin)"
-            refuses w "bruno" ["money", "donate", "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
+            refuses w "bruno" ["money", "withdraw", carla, "1"] "Only an admin can do this. Ask one. (signerNotAdmin)"
+            refuses w "bruno" ["money", "donate", "1"] "(balanceTooLow)"
             says w "anna" ["money", "deposit", "bruno", "50"] "50.00 € deposited"
             says w "anna" ["purchase", "open", "oil", "--from", "mill"] "open for pledges"
             refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
@@ -1280,7 +1281,7 @@ main = hspec $ do
             says w "anna" ["purchase", "change", "flour", "3", "--member", "bruno"] "3.00"
             says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
             says w "anna" ["money", "withdraw", "bruno", "1"] "given back"
-            says w "anna" ["money", "donate", "7"] "common fund"
+            says w "carla" ["money", "donate", "7"] "common fund"
             says w "anna" ["group", "remove", "carla", "--yes"] "Proposed and approved."
 
             -- latest first, without the day, and they add up to the account
@@ -1299,10 +1300,10 @@ main = hspec $ do
             -- the same, with who asks spoken to
             rows other `shouldBe` map (unwords . map (\x -> if x == "anna" then "you" else x) . words) (rows own)
             fund <- output w "bruno" ["money", "history", "--fund"]
-            take 1 (lines fund) `shouldBe` ["The common fund: 17.00 €"]
+            take 1 (lines fund) `shouldBe` ["The common fund: 10.00 €"]
             rows fund
-                `shouldBe` [ "+10.00 € 17.00 € the account of carla, who was removed from the group"
-                           , "+7.00 € 7.00 € donation, recorded by anna"
+                `shouldBe` [ "+3.00 € 10.00 € the account of carla, who was removed from the group"
+                           , "+7.00 € 7.00 € given to the common fund by carla"
                            ]
             over <- output w "bruno" ["purchase", "history"]
             map (unwords . words . withoutDay) (lines over)
@@ -1315,7 +1316,8 @@ main = hspec $ do
             gone <- output w "anna" ["money", "history", "carla"]
             take 1 (lines gone) `shouldBe` ["The account of carla: 0.00 €"]
             rows gone
-                `shouldBe` [ "-10.00 € 0.00 € to the common fund, on being removed from the group"
+                `shouldBe` [ "-3.00 € 0.00 € to the common fund, on being removed from the group"
+                           , "-7.00 € 3.00 € given to the common fund"
                            , "+10.00 € 10.00 € deposit, recorded by you"
                            ]
 
@@ -1386,13 +1388,14 @@ main = hspec $ do
                 `shouldSatisfy` ("The purchases you opened are cancelled and their pledges returned: wine." `isInfixOf`)
 
         it "reports what its own leaving did, not what else happened meanwhile" $ withServer $ \w -> do
-            _ <- start w "anna" ["bruno", "carla"]
+            _ <- start w "anna" ["bruno", "carla", "dora"]
             says w "anna" ["money", "deposit", "bruno", "12.50"] "12.50 € deposited"
             says w "anna" ["money", "deposit", "carla", "3"] "3.00 € deposited"
+            says w "anna" ["money", "deposit", "dora", "14.50"] "14.50 € deposited"
             -- A donation is recorded just before the leaving is received, and
             -- just after
             for_ [(True, "bruno", "12.50"), (False, "carla", "3.00")] $ \(early, who, own) ->
-                beside w "/actions" early (says w "anna" ["money", "donate", "7.25"] "7.25 € added") $ \there ->
+                beside w "/actions" early (says w "dora" ["money", "donate", "7.25"] "7.25 € given") $ \there ->
                     movedTo w who there $
                         says w who ["group", "leave"] (own <> " € from your account went to the common fund.")
 
@@ -1409,7 +1412,7 @@ main = hspec $ do
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "anna" ["new-key"] "replaced"
-            says w "anna" ["money", "donate", "2"] "2.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
 
         it "follows its owner to another computer, and back after a new key" $ withServer $ \w -> do
             [anna, _] <- start w "anna" ["bruno"]
@@ -1426,9 +1429,9 @@ main = hspec $ do
             stopped (typed w "phone" "a b c" ["new-key"]) "your key was not replaced"
             says w "phone" ["money", "deposit", "bruno", "3"] "3.00 € deposited by bruno"
             done (commandWith "anna\na b c\n" w "phone" ["new-key"]) "replaced"
-            refuses w "anna" ["money", "donate", "2"] "replaced on another computer"
+            refuses w "anna" ["say", "Hello"] "replaced on another computer"
             done (typed w "anna" "a b c" (["identity", "download", "anna"] <> serverOf w)) here
-            says w "anna" ["money", "donate", "2"] "2.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
             -- Another password: the old one opens nothing, and is not put back
             done (typed w "anna" "d e f" ["identity", "upload", "anna"]) "on the server"
             stopped (typed w "tablet" "a b c" (["identity", "download", "anna"] <> serverOf w)) "no copy"
@@ -1726,7 +1729,7 @@ main = hspec $ do
             results <- mapM (const (takeMVar finished)) atOnce
             [err | (code, _, err) <- results, code /= ExitSuccess] `shouldBe` []
             says w "anna" ["new-key"] "replaced"
-            says w "anna" ["money", "donate", "1"] "1.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
 
         it "finishes a join that did not reach the server" $ withServer $ \w -> do
             _ <- start w "anna" []
@@ -3310,7 +3313,7 @@ filled = describe "with a limit that a stranger has filled" $ do
         (taken', refused) <- filling (leaveList at (Just bruno))
         refused `shouldBe` (409, "tooManyOwnLists")
         taken' `shouldSatisfy` (<= 50)
-        says w "anna" ["money", "donate", "1"] "1.00 € added"
+        says w "anna" ["say", "Hello"] "You said it."
 
     it "the history of who was removed takes a hundred changes more, until added again" $
         withServer $ \w -> do
@@ -3327,7 +3330,7 @@ filled = describe "with a limit that a stranger has filled" $ do
             says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
             later <- again bruno 100
             (fst <$> replaceKey at later) `shouldReturn` (409, "tooManyAfterRemoval")
-            says w "anna" ["money", "donate", "1"] "1.00 € added"
+            says w "anna" ["say", "Hello"] "You said it."
             says w "anna" ["group", "add", theirs, "--yes"] "is a member"
             _ <- again later 101
             pure ()

@@ -232,7 +232,6 @@ def traceA : List Seed :=
   [ ok "anna" (.app (.deposit "bruno" 100))
   , ok "bruno" (.app (.openPurchase 10))
   , ok "bruno" (.app (.pledge "bruno" 10 30))
-  , ok "bruno" (.app (.acceptPledge "bruno" 10))
   , ok "bruno" (.app (.openPurchase 11))
   , ok "bruno" (.app (.pledge "bruno" 11 20))
   , ok "anna" (.add "elena") ] ++
@@ -276,7 +275,6 @@ def traceB : List Seed :=
   ok "bruno" (.app (.deposit "anna" 25)),
   ok "bruno" (.app (.openPurchase 7)),
   ok "bruno" (.app (.pledge "bruno" 7 20)),
-  ok "bruno" (.app (.acceptPledge "bruno" 7)),
   ok "bruno" (.app (.correctPledge "bruno" 7 35)),
   ok "bruno" (.app (.correctPledge "bruno" 7 5)),
   ok "anna" (.app (.openBound "q:permesso:7" .collective (.permission 7))),
@@ -289,7 +287,6 @@ def traceB : List Seed :=
   ok "bruno" (.app (.closePurchase 7)),
   ok "bruno" (.app (.openPurchase 8)),
   ok "bruno" (.app (.pledge "bruno" 8 10)),
-  ok "bruno" (.app (.acceptPledge "bruno" 8)),
   ok "anna" (.app (.pledge "anna" 8 15)),
   ok "anna" (.app (.openBound "q:permesso:8" .collective (.permission 8))),
   ok "bruno" (.app (.cast "q:permesso:8" .dissent)),
@@ -414,7 +411,6 @@ def traceF : List Seed :=
   , ok "carlo" (.app (.pledge "carlo" 1 10))
   , ok "bruno" (.app (.openPurchase 2))
   , ok "bruno" (.app (.pledge "bruno" 2 5))
-  , ok "bruno" (.app (.acceptPledge "bruno" 2))
   , ok "bruno" (.app (.openBound "q:permesso:2" .collective (.permission 2)))
   , ok "bruno" (.app (.cast "q:permesso:2" .assent))
   , ok "anna" (.app (.cast "q:permesso:2" .assent))
