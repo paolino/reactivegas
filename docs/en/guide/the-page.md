@@ -45,7 +45,7 @@ in the title itself.
 
 The **?** in the title opens the help at the page about what you are looking at.
 **Close the help**, or the back button, goes back to where you were, with what you
-were writing still there. The help has these same pages, in the language of the page,
+were writing still there. On a wide screen the menu stays beside it. The help has these same pages, in the language of the page,
 and works also when the server does not answer.
 
 Short sentences beside the buttons say what they are for. Once you know the page, in
@@ -118,7 +118,7 @@ A row marked *admins* has buttons that only admins see.
 | say how you can be reached | **You** | **How to reach you**, what it is, the number or the name, then **Add** |
 | say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |
 | go to another of your groups | **You** | **Open** beside it, under **Your groups** |
-| join or start one more group | **You** | **Another group**, under **You in this group** |
+| join or start one more group | **You** | **Another group**, under **You in this group** or **Your groups** |
 | leave the group | **You** | **Leave the group**, then **Yes, leave**: the page first says what happens to the money (see [Leaving or being removed](decisions.md#leaving-or-being-removed)) |
 
 Amounts are written like `12.50` or `12,50`, with the € sign before or after if you

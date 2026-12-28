@@ -46,7 +46,7 @@ nel titolo stesso.
 
 Il **?** nel titolo apre l'aiuto alla pagina che parla di quello che stai guardando.
 **Chiudi l'aiuto**, o il tasto indietro, ti riporta dov'eri, con quello che stavi
-scrivendo ancora lì. L'aiuto ha queste stesse pagine, nella lingua della pagina, e
+scrivendo ancora lì. Su uno schermo largo il menù resta accanto. L'aiuto ha queste stesse pagine, nella lingua della pagina, e
 funziona anche quando il server non risponde.
 
 Brevi frasi accanto ai pulsanti dicono a che cosa servono. Quando conosci la pagina,
@@ -121,7 +121,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | dire come trovarti | **Tu** | **Come trovarti**, che cos'è, il numero o il nome, poi **Aggiungi** |
 | dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
 | passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
-| entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** |
+| entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** o **I tuoi gruppi** |
 | lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](decisions.md#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`, con il segno € prima o dopo, se vuoi.

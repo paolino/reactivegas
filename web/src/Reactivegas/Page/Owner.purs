@@ -6,6 +6,7 @@ module Reactivegas.Page.Owner
   ( arrive
   , does
   , page
+  , startOwn
   ) where
 
 import Prelude
@@ -27,7 +28,8 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Home as Home
 import Reactivegas.Page.Html (Html, explain, card, cls, danger, field, folded, keyed, note, onShow, password, row, slot, strongKeyed)
-import Reactivegas.Page.State (Action(..), Handler, Owner, OwnerAct(..), OwnersServer, State, complain, failed, input, reload, say, working)
+import Reactivegas.Page.Settings as Settings
+import Reactivegas.Page.State (Action(..), Handler, Owner, OwnerAct(..), State, canStart, complain, failed, input, keptAs, lookForFounding, ofOwner, reload, say, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Talk (decoded, parsed, request, (>>>=))
 
@@ -48,14 +50,7 @@ arrive asks = do
             }
         }
 
--- | What the server says of its owner.
-ofOwner :: Aff (Either Trouble OwnersServer)
-ofOwner = map (_ >>= parsed) (request (Browser.get "/owner"))
 
--- | Under what name this browser keeps the public half of the owner's key, once
--- | it spoke with it: that is how it knows to be the one.
-keptAs :: String
-keptAs = "owner-key"
 
 type Answer = { changed :: Boolean, founders :: Array { identifier :: String, group :: Maybe String } }
 
@@ -80,6 +75,10 @@ does = case _ of
   Allow who -> allow who
   AllowWritten -> String.trim <$> input "owner-allow" >>= \who ->
     if who == "" then complain _.owner.writeIdentifier else allow who
+  StartOwn who -> asked "allow" (Just who) \_ -> do
+    lookForFounding
+    can <- H.gets canStart
+    if can then Settings.startStep "name" else complain _.letter.notYet
   Disallow who -> asked "disallow" (Just who) \r ->
     say if r.changed then _.owner.disallowed else _.owner.usedAlready
   ShowAllowed -> asked "list" Nothing (const (pure unit))
@@ -160,6 +159,16 @@ tell act about secret done = do
       ) >>>= \sent -> pure ((\(k :: { key :: String }) -> { key: k.key, sent }) <$> decoded sent)
   send :: Json -> Aff (Either Trouble Answer)
   send sent = map (_ >>= parsed) (request (Browser.post "/owner" (stringify sent)))
+
+-- | A new group for who runs the server: nobody has to say yes to them.
+startOwn :: forall m. State -> String -> Html m
+startOwn st who = card w.entrance.startTitle
+  [ note w.owner.ownGroup
+  , password st "owner-password" w.owner.password
+  , row [ strongKeyed [ "owner-password" ] st (OwnerDoes (StartOwn who)) w.start.begin ]
+  ]
+  where
+  w = st.words
 
 page :: forall m. State -> Owner -> Html m
 page st o = slot

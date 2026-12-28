@@ -47,6 +47,10 @@ Where the server gives groups only on request, you find **Ask for a new group**:
    again**. The page says that the yes came, and what is left. If that browser
    already asked with another identity, it keeps both and uses the one with the yes.
 
+If you run the server yourself, there is nobody to ask. In the browser where you
+became its [manager](../installation.md#become-its-manager), the page asks for your manager password
+instead of the email, and goes on to the questions: once for each group.
+
 ## One question at a time
 
 Press **Begin**. Each screen asks one thing, says why, gives an example, and has

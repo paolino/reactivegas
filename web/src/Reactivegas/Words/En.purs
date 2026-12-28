@@ -331,6 +331,7 @@ en =
       , waiting: "can create a group"
       , disallow: "Take back"
       , toGroups: "Go to your groups"
+      , ownGroup: "You manage this server, so there is nobody to ask. Write your manager password, then answer a few questions about the group."
       , writePin: "Write the PIN you started the server with."
       , writePassword: "Write your manager password."
       , writeIdentifier: "Write the identifier of whom you want to allow."

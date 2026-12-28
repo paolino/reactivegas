@@ -351,6 +351,7 @@ type Words =
       , waiting :: String
       , disallow :: String
       , toGroups :: String
+      , ownGroup :: String
       , writePin :: String
       , writePassword :: String
       , writeIdentifier :: String
