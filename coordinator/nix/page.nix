@@ -75,4 +75,7 @@ pkgs.runCommand "reactivegas-page"
     # and the rules answer no page of another
     substituteInPlace $out/index.html $out/rules.js --replace-fail unreleased \
       "$(cd $out && find . -type f | sort | xargs sha256sum | sha256sum | cut -c1-20)"
+    # what the server sends in their place: a phone on a slow line gives up on more
+    chmod -R u+w $out
+    (cd $out && gzip -9 -n -k index.js rules.js rules.wasm style.css offer-for-ai.txt words/*.txt help/*.json)
   ''

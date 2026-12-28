@@ -752,6 +752,12 @@ it =
       , keyNotKnown: \address -> "Quel server da qui non risponde, quindi non si sa con quale chiave firma. Chi lo gestisce la legge su " <> address <> "/server: chiedila."
       , itsKey: "La chiave del nuovo server"
       }
+  , aged:
+      { title: "Questa pagina è più vecchia del server"
+      , why: "Il server è stato aggiornato, quindi qui non si firma e non si legge niente finché non apri la pagina nuova. Se stavi facendo qualcosa, guarda là se è stato registrato prima di rifarlo: quello che hai scritto qui e non firmato non passa di là."
+      , open: "Apri la pagina nuova"
+      , slow: "Con una linea lenta può volerci un minuto."
+      }
   , kept:
       { title: "Il server non risponde"
       , shown: \day -> "Questo è il gruppo come questo browser l'ha letto l'ultima volta, il " <> day <> "."

@@ -93,6 +93,25 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(file(name, at.searchParams.get("release")).catch(() => undefined).then((kept) => kept ?? fetch(e.request)));
 });
 
+// A page the server no longer takes asks for the server's release, and is told
+// when all of it is here: opened then, it is the new one. Nothing is given up
+// after a few seconds, as when a page is only opened.
+self.addEventListener("message", (e) => {
+  const [answer] = e.ports;
+  if (e.data !== "newest" || !answer) return;
+  answer.postMessage("coming");
+  e.waitUntil(
+    ask(PAGE, RENEWAL)
+      .then(async (page) => {
+        const shelf = await shelfOf(page);
+        if (!shelf) return "broken";
+        return (await whole()).includes(shelf) ? "kept" : renew(shelf, page);
+      })
+      .catch(() => "broken")
+      .then((became) => answer.postMessage(became)),
+  );
+});
+
 // A file of the release that is asked for; what is not kept is the server's
 const file = async (name, release) => {
   const shelf = release ? SHELF + release : last(await whole());

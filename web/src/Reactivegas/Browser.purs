@@ -30,6 +30,7 @@ module Reactivegas.Browser
   , ownerLink
   , setAddressPart
   , openAgain
+  , openNewest
   , opening
   , copy
   , mailto
@@ -130,6 +131,7 @@ foreign import opening :: Effect Unit
 foreign import ownerLink :: Effect { here :: Boolean, asks :: String }
 foreign import setAddressPart :: String -> Effect Unit
 foreign import openAgain :: Effect Unit
+foreign import openNewestImpl :: Effect Unit -> Effect Unit
 foreign import copyImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 
 -- | The browser's language, such as @it-IT@.
@@ -186,6 +188,11 @@ post url = request "POST" url ""
 -- | Send as a signed-in member; with no session, as anybody.
 postAs :: String -> String -> String -> Aff Answer
 postAs session url = request "POST" url session
+
+-- | Open the page the server has now. It comes back only if that did not
+-- | arrive.
+openNewest :: Aff Unit
+openNewest = makeAff \done -> openNewestImpl (done (Right unit)) $> nonCanceler
 
 -- | Put a text on the clipboard, and say whether it is there.
 copy :: String -> Aff Boolean

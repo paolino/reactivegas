@@ -104,6 +104,7 @@ async (page, people, T) => {
     await w.p.locator("textarea:visible").fill("Lost?");
     await w.p.getByRole("button", { name: T.talk.send, exact: true }).locator("visible=true").click();
     await w.p.getByRole("alert").getByText(told).waitFor();
+    check((await w.p.locator("textarea:visible").inputValue()) === "Lost?", "what was refused is gone from where it was written");
     await w.p.unroute(at, less);
     await again(w);
     await go(w, purchases);
@@ -113,7 +114,7 @@ async (page, people, T) => {
   };
   await readsLess(bruno, "**/sessions", undefined, T.refusals.badQuery);
   await readsLess(bruno, "**/actions", undefined, T.refusals.notAGroupAction);
-  await readsLess(bruno, "**/actions", "0", T.refusals.olderProgram);
+  await readsLess(bruno, "**/actions", "0", T.aged.why);
   // the browser notes each refusal by itself
   for (let i = problems.length; i--; ) if (/^bruno: .*status of 400/.test(problems[i])) problems.splice(i, 1);
   await again(carla);

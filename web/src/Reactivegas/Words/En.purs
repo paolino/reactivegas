@@ -747,6 +747,12 @@ en =
       , keyNotKnown: \address -> "That server does not answer from here, so the key it signs with is not known. Whoever runs it reads it at " <> address <> "/server: ask them for it."
       , itsKey: "The key of the new server"
       }
+  , aged:
+      { title: "This page is older than the server"
+      , why: "The server was updated, so nothing is signed or read here until the new page is open. If you were doing something, see there whether it was recorded before you do it again: what is written here and not signed is not carried over."
+      , open: "Open the new page"
+      , slow: "On a slow line it can take a minute."
+      }
   , kept:
       { title: "The server does not answer"
       , shown: \day -> "This is the group as this browser last read it, on " <> day <> "."

@@ -1010,6 +1010,44 @@ main = hspec $ do
                 later <- ask holding
                 (status later, Http.responseBody later) `shouldBe` (200, "the new page")
 
+        it "sends the files of the page as they were packed, to whoever can unpack them" $
+            withServer $ \w -> do
+                manager <- Http.newManager Http.defaultManagerSettings
+                writeFile (folderOf w </> "rules.js") "the rules"
+                writeFile (folderOf w </> "rules.js.gz") "the rules, packed"
+                let ask takes = do
+                        to <- Http.parseRequest (address w <> "/rules.js")
+                        r <- Http.httpLbs to{Http.requestHeaders = [("Accept-Encoding", takes)], Http.decompress = const False} manager
+                        let said name = lookup name (Http.responseHeaders r)
+                        pure (Http.responseBody r, said "Content-Encoding", said "Content-Type", said "Cache-Control")
+                packed <- ask "gzip, br"
+                packed `shouldBe` ("the rules, packed", Just "gzip", Just "text/javascript", Just "no-cache")
+                plain <- ask "identity"
+                plain `shouldBe` ("the rules", Nothing, Just "text/javascript", Just "no-cache")
+
+        it "sends a file of the page whole to a browser that has half of it" $
+            withServer $ \w -> do
+                manager <- Http.newManager Http.defaultManagerSettings
+                writeFile (folderOf w </> "rules.js") "the rules"
+                writeFile (folderOf w </> "rules.js.gz") "the rules, packed"
+                let ask headers = do
+                        to <- Http.parseRequest (address w <> "/rules.js")
+                        Http.httpLbs to{Http.requestHeaders = headers, Http.decompress = const False} manager
+                    status = statusCode . Http.responseStatus
+                for_ [("identity", "the rules"), ("gzip", "the rules, packed")] $ \(takes, body) -> do
+                    first <- ask [("Accept-Encoding", takes)]
+                    let tag = fromMaybe "" (lookup "ETag" (Http.responseHeaders first))
+                    tag `shouldNotBe` ""
+                    rest <- ask [("Accept-Encoding", takes), ("Range", "bytes=4-"), ("If-Range", tag)]
+                    (status rest, Http.responseBody rest) `shouldBe` (200, body)
+                    lookup "Content-Range" (Http.responseHeaders rest) `shouldBe` Nothing
+                    -- a half that is longer than the whole packed file
+                    beyond <- ask [("Accept-Encoding", takes), ("Range", "bytes=400-"), ("If-Range", tag)]
+                    (status beyond, Http.responseBody beyond) `shouldBe` (200, body)
+                    -- what it has whole is not sent again
+                    again <- ask [("Accept-Encoding", takes), ("If-None-Match", tag)]
+                    status again `shouldBe` 304
+
         it "listens only where it is told to" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort

@@ -788,6 +788,7 @@ type Words =
       , keyNotKnown :: String -> String
       , itsKey :: String
       }
+  , aged :: { title :: String, why :: String, open :: String, slow :: String }
   , kept ::
       { title :: String
       , shown :: String -> String
