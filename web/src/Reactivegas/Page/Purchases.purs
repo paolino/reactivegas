@@ -164,7 +164,7 @@ purchaseCard c p =
                 <> beforeAccepting c p u a
                 <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursAccepted w'.done.pledgeAccepted u a w') (regarding "acceptPledge" u)) w.purchase.accept ]
                 <>
-                  if isOwner then [ button st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
+                  if isOwner && not (u == me && pledgesOver v p) then [ button st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
                   else []
           )
           (pairs p.pending)

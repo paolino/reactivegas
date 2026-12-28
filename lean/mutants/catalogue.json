@@ -4970,7 +4970,7 @@
       "patch": {
         "after": "        if byHand w e || late time signer w e then .error StepError.rejected",
         "before": "        if opensPurchase e || byHand w e || late time signer w e then .error StepError.rejected",
-        "line": 157
+        "line": 158
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -4986,7 +4986,7 @@
       "patch": {
         "after": "        if true && decide (time < closes)",
         "before": "        if Supply.canOpen w.supply producer offer request && decide (time < closes)",
-        "line": 171
+        "line": 172
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5001,7 +5001,7 @@
       "patch": {
         "after": "        | some supply => .ok { money := State.empty, supply }",
         "before": "        | some supply => .ok { w with supply }",
-        "line": 164
+        "line": 165
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5017,7 +5017,7 @@
       "patch": {
         "after": "    { money := w.money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }",
         "before": "    { money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }",
-        "line": 196
+        "line": 197
       },
       "target": "Reactivegas.Buying.hook"
     },
@@ -5447,7 +5447,7 @@
       "target": "Reactivegas.Buying.givenBack",
       "guard": null,
       "patch": {
-        "line": 144,
+        "line": 145,
         "before": "  | .refusePledge u c => some (u, c)",
         "after": "  | .refusePledge _ _ => none"
       },
@@ -5865,7 +5865,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 171,
+        "line": 172,
         "before": "        if Supply.canOpen w.supply producer offer request && decide (time < closes)",
         "after": "        if Supply.canOpen w.supply producer offer request"
       },
@@ -5921,11 +5921,23 @@
       "note": "the buyer changes their own order or pledge after the last day"
     },
     {
+      "id": "last-day-buyer-refuses-own",
+      "target": "Reactivegas.Buying.late",
+      "guard": null,
+      "patch": {
+        "line": 133,
+        "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
+        "after": "  | .refusePledge _ _ => false"
+      },
+      "claimedKills": [],
+      "note": "the buyer takes their own back after the last day, refusing it"
+    },
+    {
       "id": "last-day-brought-sooner",
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 140,
+        "line": 141,
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.buyer == signer"
       },
@@ -5937,7 +5949,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 140,
+        "line": 141,
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.closes.all fun was => decide (was < closes)"
       },
@@ -5949,7 +5961,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 139,
+        "line": 140,
         "before": "  GroupView.isMember signer view && decide (time < closes)",
         "after": "  GroupView.isMember signer view"
       },
@@ -5961,7 +5973,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 181,
+        "line": 182,
         "before": "          { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } }",
         "after": "          { w with supply := w.supply.onBuy c fun b => { b with closes := none } }"
       },
@@ -5973,7 +5985,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 176,
+        "line": 177,
         "before": "                  Supply.opened w.supply signer c producer offer request (some closes) arrives }",
         "after": "                  Supply.opened w.supply signer c producer offer request none arrives }"
       },

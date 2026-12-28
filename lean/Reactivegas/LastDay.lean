@@ -55,19 +55,30 @@ theorem no_change_after_the_last_day {c : CollId} {v : Int} {b : Buy} {closes : 
     simpa using passed
   simp [fold, late, over]
 
+/-- Refusing one's own is the same as taking it back. -/
+theorem no_refusing_ones_own_after_the_last_day {c : CollId} {b : Buy} {closes : Nat}
+    (hb : w.supply.buy? c = some b) (last : b.closes = some closes) (passed : closes ≤ time) :
+    fold auth time threshold signer view w (.money (.refusePledge signer c))
+      = .error StepError.rejected := by
+  have over : tooLate time w.supply c = true := by
+    simp only [tooLate, hb, Option.any_some, Supply.Buy.inTime, last, Option.all_some]
+    simpa using passed
+  simp [fold, late, over]
+
 /-- The buyer's work for the others does not stop: accepting, giving back what waits,
 correcting what was accepted of somebody else, paying and calling off are answered after
 the last day as before it. -/
 theorem the_buyer_goes_on {u : Key} {c : CollId} (event : AppEvent)
-    (buyers : event = .acceptPledge u c ∨ event = .refusePledge u c ∨ event = .closePurchase c
-      ∨ event = .failPurchase c ∨ ∃ v, event = .correctPledge u c v ∧ signer ≠ u) (sooner : Nat) :
+    (buyers : event = .acceptPledge u c ∨ event = .closePurchase c ∨ event = .failPurchase c
+      ∨ signer ≠ u ∧ (event = .refusePledge u c ∨ ∃ v, event = .correctPledge u c v))
+    (sooner : Nat) :
     fold auth time threshold signer view w (.money event)
       = fold auth sooner threshold signer view w (.money event) := by
-  rcases buyers with rfl | rfl | rfl | rfl | ⟨v, rfl, others⟩
+  rcases buyers with rfl | rfl | rfl | ⟨others, rfl | ⟨v, rfl⟩⟩
   · rfl
   · rfl
   · rfl
-  · rfl
+  · simp [fold, late, others]
   · simp [fold, late, others]
 
 /-- Moving the day: only the buyer, only to a day still to come and later than the one

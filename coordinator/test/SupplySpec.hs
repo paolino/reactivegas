@@ -278,6 +278,11 @@ spec = describe "what the group buys, and from whom" $ do
             own 2000 "bread" 0 ordered `shouldBe` Left OrdersClosed
             own 1999 "jars" 400 pledged `shouldSatisfy` isRight
             for_ [0, 200, 400] $ \v -> own 2000 "jars" v pledged `shouldBe` Left OrdersClosed
+            -- nor by refusing it to themselves
+            let refuse t c = at t "anna" (OfMoney (Money.RefusePledge "anna" c))
+            refuse 1999 "bread" ordered `shouldSatisfy` isRight
+            refuse 2000 "bread" ordered `shouldBe` Left OrdersClosed
+            refuse 2000 "jars" pledged `shouldBe` Left OrdersClosed
             (at 2000 "anna" (CloseOn "jars" 3000) pledged >>= own 2000 "jars" 400) `shouldSatisfy` isRight
 
         it "lets the buyer go on with what the others have there" $ do

@@ -130,6 +130,7 @@ the buyer's too. What others have there is the buyer's to correct. -/
 def late (time : Nat) (signer : Key) (w : Buying) : AppEvent → Bool
   | .pledge _ c _ => tooLate time w.supply c
   | .correctPledge u c _ => tooLate time w.supply c && signer == u
+  | .refusePledge u c => tooLate time w.supply c && signer == u
   | _ => false
 
 /-- May the signer have this as the last day of a purchase? It is still to come, and
