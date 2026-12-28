@@ -528,7 +528,7 @@ async (page, people, T) => {
     // Enter in a field presses that field's button: not now either
     await anna.p.locator("input[name=share]").press("Enter", short);
     await anna.p.waitForTimeout(1500);
-    check((await anna.p.getByText(T.done.asked).count()) === 0, "a share of another field is asked");
+    check((await anna.p.getByText(T.done.canVote).count()) === 0, "a share of another field is asked");
     await button(T.cash.withdraw).focus(short);
     await anna.p.keyboard.down(" ");
     await anna.p.mouse.up();
