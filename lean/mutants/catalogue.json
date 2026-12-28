@@ -5588,13 +5588,13 @@
       "note": "who pledges becomes the buyer"
     },
     {
-      "id": "placePledge-renames-purchase",
+      "id": "placePledge-next-name",
       "target": "placePledge",
       "guard": null,
       "patch": {
         "line": 74,
         "before": "  else { col with pending := ⟨u, v⟩ :: col.pending }",
-        "after": "  else { col with id := u, pending := ⟨u, v⟩ :: col.pending }"
+        "after": "  else { col with id := col.id + 1, pending := ⟨u, v⟩ :: col.pending }"
       },
       "claimedKills": [],
       "note": "a pledge changes the name of the purchase"
