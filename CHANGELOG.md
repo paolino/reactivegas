@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.0-alpha.8](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.7...v2.0.0-alpha.8) (2026-12-28)
+
+
+### Features
+
+* **web:** You says whether one is an admin or a member ([d9b038a](https://github.com/paolino/reactivegas/commit/d9b038a6293cf6d5af83326b86ce72f882f749f4))
+
 ## [2.0.0-alpha.7](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.6...v2.0.0-alpha.7) (2026-12-28)
 
 
