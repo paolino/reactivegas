@@ -56,8 +56,10 @@
     await asks(w, "open").getByRole("button", { name: T.start.next, exact: true }).click();
     await sayDays(w, "open", days);
   };
-  // Load the page again, as anybody can, to see what others did
+  // Open the group anew, as anybody can, to see what others did: read again
+  // where it is, the page would show what was open
   const again = async (w) => {
+    await w.p.evaluate(() => history.replaceState(null, "", location.href.replace(/&view=[^&]*/, "")));
     await w.p.reload();
     await idle(w);
   };

@@ -17,7 +17,9 @@ stays beside what you opened.
 
 The back button of your phone, or of the browser, goes to the screen before: the
 part you were in, the group you came from, or the question before when you start a
-group.
+group. If you load the page again, it shows what you had open. The address says it too:
+copy it from the browser and send it to another member, and the same purchase opens for
+them.
 
 What waits for you comes first in the list, under **Waiting for you**, and its line
 says why: a pledge to answer, a vote that has started, your name. A purchase says it
