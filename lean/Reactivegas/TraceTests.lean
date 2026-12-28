@@ -175,14 +175,14 @@ def additiveUmbrellaExports : List String :=
 
 /-- The umbrella's additive export is `Reactivegas.Trace` plus the #54
 `Reactivegas.Composition` module, the #81 `Reactivegas.Lifecycle` witnesses and
-the four modules of what a group buys and from whom,
+the five modules of what a group buys, from whom and until when,
 it still carries every base module, and nothing production-facing imports the
 test module. -/
 def checkImportGraph : Bool :=
   additiveUmbrellaExports ==
       ["Reactivegas.Trace", "Reactivegas.Composition", "Reactivegas.Lifecycle",
         "Reactivegas.Supply", "Reactivegas.Buying", "Reactivegas.SupplyLaws",
-        "Reactivegas.OrderLaws"] &&
+        "Reactivegas.OrderLaws", "Reactivegas.LastDay"] &&
     baseUmbrellaImports.all (fun m => umbrellaImports.contains m) &&
     !umbrellaImports.contains "Reactivegas.TraceTests" &&
     traceTestsImporters.isEmpty

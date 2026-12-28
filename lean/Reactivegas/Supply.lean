@@ -14,7 +14,8 @@ is `Reactivegas.Buying.BuyingEvent.order`.
 * An **offer** is what one producer sells: goods, each with its price. Any member
   adds one. It never changes and its name is never used again.
 * A **request** asks for a purchase. Other members join it; an admin picks it up.
-* An **order** is how much of each good a member wants from one purchase.
+* An **order** is how much of each good a member wants from one purchase. It can be
+  given, changed or taken away until the purchase's last day.
 * A **statement** is a member's words about any of these, or about a purchase, open
   or over. It has no effect.
 * A member's **contacts** are the ways to reach them outside the group.
@@ -145,6 +146,11 @@ structure Buy where
   orders : List (Key × List Line)
   /-- The buyer takes orders. -/
   taking : Bool
+  /-- The instant from which nobody orders any more, in the seconds that actions are
+  dated in. Purchases opened before there was one have none. -/
+  closes : Option Nat
+  /-- The day the goods arrive, as written; none while it is not known. -/
+  arrives : Option String
 deriving DecidableEq, BEq, Repr
 
 inductive About where
@@ -210,6 +216,8 @@ inductive Event where
   /-- The buyer stops taking orders, or takes them again. -/
   | stopOrders (purchase : CollId)
   | takeOrders (purchase : CollId)
+  /-- The buyer says what day the goods arrive, or that it is not known. -/
+  | arriveOn (purchase : CollId) (day : Option String)
   /-- What the signer wants to be called; it proves nothing about who they are. -/
   | callMe (name : Name)
   /-- What the group is called, said by an admin. -/
@@ -308,6 +316,9 @@ def Buy.withOrder (b : Buy) (key : Key) (lines : List Line) : Buy :=
   { b with orders := b.orders.filter (·.1 != key)
       ++ if lines.isEmpty then [] else [(key, lines)] }
 
+/-- Is it not yet too late to order? Always so where no last day was said. -/
+def Buy.inTime (b : Buy) (time : Nat) : Bool := b.closes.all fun closes => decide (time < closes)
+
 def openPoll (signer : Key) : Poll := { proposer := signer, yes := [signer], no := [] }
 
 /-! ## The step -/
@@ -401,6 +412,13 @@ def step (view : GroupView) (s : State) (signer : Key) (event : Event) : Option 
             some (s.onBuy purchase fun b => { b with taking := true })
           else none
       | none => none
+  | .arriveOn purchase day =>
+      match s.buy? purchase with
+      | some b =>
+          if b.buyer == signer && day != some "" && day != b.arrives then
+            some (s.onBuy purchase fun b => { b with arrives := day })
+          else none
+      | none => none
   | .callMe name =>
       if name == "" then none
       else some { s with called := s.called.filter (·.1 != signer) ++ [(signer, name)] }
@@ -425,13 +443,13 @@ def canOpen (s : State) (producer : Name) (offer request : Option Name) : Bool :
 
 /-- Record what a purchase just opened is of. -/
 def opened (s : State) (buyer : Key) (purchase : CollId) (producer : Name)
-    (offer request : Option Name) : State :=
+    (offer request : Option Name) (closes : Option Nat) (arrives : Option String) : State :=
   let taken : State := match request with
     | some r => s.onRequest r fun q => { q with taken := some purchase }
     | none => s
   { taken with
     buys := s.buys ++
-      [{ purchase, buyer, producer, offer, request, orders := [], taking := true }]
+      [{ purchase, buyer, producer, offer, request, orders := [], taking := true, closes, arrives }]
     openings := purchase :: s.openings }
 
 /-- Follow the purchases that are still open. One that ended by being paid takes

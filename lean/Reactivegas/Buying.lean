@@ -13,6 +13,10 @@ are one thing. The order is signed once and moves what it comes to from their
 account to the purchase, and money given back takes the order with it. A purchase
 without an offer takes no orders, and its pledges are the money rules' alone.
 
+Whoever opens a purchase says its last day: from then on nobody orders or pledges,
+nor changes or takes away what they had. They can move that day later, never sooner.
+What the buyer does with what was ordered goes on: accepting, giving back, paying.
+
 The reading of an event is a parameter: the wire form belongs to the program.
 -/
 
@@ -35,9 +39,13 @@ inductive BuyingEvent where
   with its money; no lines takes it away. -/
   | order (purchase : CollId) (lines : List Supply.Line)
   /-- Open a purchase from a producer, by an offer or not, in answer to a request
-  or not. -/
+  or not, saying until when one can order and, when it is known, the day the goods
+  arrive. -/
   | openFrom (purchase : CollId) (producer : Supply.Name)
-      (offer request : Option Supply.Name)
+      (offer request : Option Supply.Name) (closes : Nat) (arrives : Option String)
+  /-- The buyer moves the last day of a purchase later, also once it has passed; or
+  says one where there was none. -/
+  | closeOn (purchase : CollId) (closes : Nat)
 deriving DecidableEq, Repr
 
 def opensPurchase : AppEvent → Bool
@@ -75,9 +83,9 @@ def repledged (col : Collection) (u : Key) (v : Int) : Collection :=
 
 /-- May `u` have these lines as their order from what is known of a purchase, when
 they have `had` pledged on it and the lines come to `v`? -/
-def mayOrder (view : GroupView) (w : Buying) (u : Key) (b : Supply.Buy)
+def mayOrder (time : Nat) (view : GroupView) (w : Buying) (u : Key) (b : Supply.Buy)
     (lines : List Supply.Line) (had v : Int) : Bool :=
-  GroupView.isMember u view && b.taking && Supply.linesFit w.supply b.offer lines
+  GroupView.isMember u view && b.inTime time && b.taking && Supply.linesFit w.supply b.offer lines
     && !(lines.isEmpty && !b.orders.any (·.1 == u))
     && decide (b.orders.lookup u ≠ some lines)
     && !(decide (stalled w.money) && decide (had < v))
@@ -87,13 +95,13 @@ def mayOrder (view : GroupView) (w : Buying) (u : Key) (b : Supply.Buy)
 difference between what it comes to and what was pledged moves between the
 signer's account and the purchase. What is pledged waits for the buyer, unless it
 is the buyer who orders. -/
-def order (view : GroupView) (w : Buying) (u : Key) (c : CollId)
+def order (time : Nat) (view : GroupView) (w : Buying) (u : Key) (c : CollId)
     (lines : List Supply.Line) : Option Buying := do
   let b ← w.supply.buy? c
   let offer ← b.offer.bind w.supply.offer?
   let (col, rest) ← pullCollection c w.money.collections
   let v : Int := Supply.orderCost offer lines
-  demand (mayOrder view w u b lines (pledgedBy u col) v)
+  demand (mayOrder time view w u b lines (pledgedBy u col) v)
   pure
     { money := { w.money with
         conti := bump w.money.conti u (pledgedBy u col - v)
@@ -111,6 +119,26 @@ def byHand (w : Buying) : AppEvent → Bool
   | .correctPledge u c v => isBound w.supply c && !(v == 0 && hasAccepted w.money c u)
   | _ => false
 
+/-! ## The last day -/
+
+/-- Has the last day of this purchase passed? -/
+def tooLate (time : Nat) (s : Supply.State) (c : CollId) : Bool :=
+  (s.buy? c).any fun b => !b.inTime time
+
+/-- The money events the last day ends: a member's pledge, and a member's change to
+their own while it waits. What was accepted is the buyer's to correct. -/
+def late (time : Nat) (signer : Key) (w : Buying) : AppEvent → Bool
+  | .pledge _ c _ => tooLate time w.supply c
+  | .correctPledge u c _ => tooLate time w.supply c && signer == u && !hasAccepted w.money c u
+  | _ => false
+
+/-- May the signer have this as the last day of a purchase? It is still to come, and
+later than the one there was. -/
+def canCloseOn (time : Nat) (view : GroupView) (s : Supply.State) (signer : Key)
+    (c : CollId) (closes : Nat) : Bool :=
+  GroupView.isMember signer view && decide (time < closes)
+    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)
+
 /-- Whose order goes with the money an event gives back. -/
 def givenBack : AppEvent → Option (Key × CollId)
   | .refusePledge u c => some (u, c)
@@ -123,10 +151,10 @@ def dropOrder (s : Supply.State) : Option (Key × CollId) → Supply.State
 
 def fold (auth : BackdonateAuth) :
     KelGroups.IntegratedAppFold Buying BuyingEvent StepError :=
-  fun threshold signer view w event =>
+  fun time threshold signer view w event =>
     match event with
     | .money e =>
-        if opensPurchase e || byHand w e then .error StepError.rejected
+        if opensPurchase e || byHand w e || late time signer w e then .error StepError.rejected
         else match appFold auth threshold signer view w.money e with
           | .ok money => .ok
               (install { w with supply := dropOrder w.supply (givenBack e) } money (pays e))
@@ -136,15 +164,21 @@ def fold (auth : BackdonateAuth) :
         | some supply => .ok { w with supply }
         | none => .error StepError.rejected
     | .order c lines =>
-        match order view w signer c lines with
+        match order time view w signer c lines with
         | some w' => .ok w'
         | none => .error StepError.rejected
-    | .openFrom c producer offer request =>
-        if Supply.canOpen w.supply producer offer request then
+    | .openFrom c producer offer request closes arrives =>
+        if Supply.canOpen w.supply producer offer request && decide (time < closes)
+            && arrives != some "" then
           match appFold auth threshold signer view w.money (.openPurchase c) with
           | .ok money => .ok
-              { money, supply := Supply.opened w.supply signer c producer offer request }
+              { money, supply :=
+                  Supply.opened w.supply signer c producer offer request (some closes) arrives }
           | .error err => .error err
+        else .error StepError.rejected
+    | .closeOn c closes =>
+        if canCloseOn time view w.supply signer c closes then .ok
+          { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } }
         else .error StepError.rejected
 
 def departed : KelGroups.BaseChange → Option Key
@@ -176,17 +210,18 @@ def integration (name : KelGroups.Sovereign.Ident → Key) (auth : BackdonateAut
 /-! ## What moves the money -/
 
 /-- An accepted event moves the money exactly as the money rules say; one about
-producers, offers, requests or whether orders are taken does not touch it; and an
+producers, offers, requests, days or whether orders are taken does not touch it; and an
 order moves only what the signer has pledged on that purchase, against their own
 account. -/
-theorem fold_money {auth : BackdonateAuth} {threshold : KelGroups.Sovereign.ThresholdRule}
+theorem fold_money {auth : BackdonateAuth} {time : Nat}
+    {threshold : KelGroups.Sovereign.ThresholdRule}
     {signer : Key} {view : GroupView} {w w' : Buying} {event : BuyingEvent}
-    (h : fold auth threshold signer view w event = .ok w') :
+    (h : fold auth time threshold signer view w event = .ok w') :
     match event with
     | .money e => appFold auth threshold signer view w.money e = .ok w'.money
-    | .openFrom c _ _ _ =>
+    | .openFrom c _ _ _ _ _ =>
         appFold auth threshold signer view w.money (.openPurchase c) = .ok w'.money
-    | .supply _ => w'.money = w.money
+    | .supply _ | .closeOn _ _ => w'.money = w.money
     | .order c lines => ∃ b offer col rest,
         w.supply.buy? c = some b ∧ b.offer.bind w.supply.offer? = some offer
           ∧ pullCollection c w.money.collections = some (col, rest)
@@ -217,12 +252,17 @@ theorem fold_money {auth : BackdonateAuth} {threshold : KelGroups.Sovereign.Thre
       cases hx
       exact ⟨b, offer, col, rest, hb, Option.bind_eq_some_iff.mpr ho, hc, rfl⟩
     · cases h
-  | openFrom c producer offer request =>
+  | openFrom c producer offer request closes arrives =>
     simp only [fold] at h
     split at h
     · split at h
       · next hm => cases h; exact hm
       · cases h
+    · cases h
+  | closeOn c closes =>
+    simp only [fold] at h
+    split at h
+    · cases h; rfl
     · cases h
 
 theorem hook_money (change : KelGroups.BaseChange) (pre post : GroupView)
@@ -233,34 +273,35 @@ theorem hook_money (change : KelGroups.BaseChange) (pre post : GroupView)
 /-! ## A purchase is from a producer on the list -/
 
 /-- A purchase opens only from a producer the members have on their list at that
-moment. -/
-theorem opened_from_the_list {auth : BackdonateAuth}
+moment, and with a last day that is still to come. -/
+theorem opened_from_the_list {auth : BackdonateAuth} {time : Nat}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w w' : Buying} {c : CollId} {producer : Supply.Name}
-    {offer request : Option Supply.Name}
-    (h : fold auth threshold signer view w (.openFrom c producer offer request) = .ok w') :
-    w.supply.isListed producer = true
+    {offer request : Option Supply.Name} {closes : Nat} {arrives : Option String}
+    (h : fold auth time threshold signer view w
+      (.openFrom c producer offer request closes arrives) = .ok w') :
+    w.supply.isListed producer = true ∧ time < closes
       ∧ ∃ b ∈ w'.supply.buys, b.purchase = c ∧ b.producer = producer ∧ b.buyer = signer
-          ∧ b.offer = offer ∧ b.request = request := by
+          ∧ b.offer = offer ∧ b.request = request ∧ b.closes = some closes
+          ∧ b.arrives = arrives := by
   simp only [fold] at h
   split at h
   · next hc =>
     split at h
     · cases h
-      refine ⟨?_, ?_⟩
-      · simp only [Supply.canOpen, Bool.and_eq_true] at hc
-        exact hc.1.1
-      · refine ⟨{ purchase := c, buyer := signer, producer, offer, request, orders := [], taking := true }, ?_, rfl, rfl, rfl, rfl, rfl⟩
+      simp only [Supply.canOpen, Bool.and_eq_true, decide_eq_true_eq] at hc
+      refine ⟨hc.1.1.1.1, hc.1.2, ?_⟩
+      · refine ⟨{ purchase := c, buyer := signer, producer, offer, request, orders := [], taking := true, closes := some closes, arrives }, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
         simp only [Supply.opened]
         exact List.mem_append_right _ (List.mem_singleton.mpr rfl)
     · cases h
   · cases h
 
 /-- There is no other way to open one. -/
-theorem no_purchase_without_producer (auth : BackdonateAuth)
+theorem no_purchase_without_producer (auth : BackdonateAuth) (time : Nat)
     (threshold : KelGroups.Sovereign.ThresholdRule) (signer : Key) (view : GroupView)
     (w : Buying) (c : CollId) :
-    fold auth threshold signer view w (.money (.openPurchase c))
+    fold auth time threshold signer view w (.money (.openPurchase c))
       = .error StepError.rejected := rfl
 
 /-- What is known of a purchase goes when the purchase ends, however it ends. -/

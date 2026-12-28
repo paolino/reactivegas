@@ -47,12 +47,17 @@ def keyedChange (name : Ident → Key) : Change → BaseChange
   | .cameBack x => .cameBack (name x)
   | .configured => .configured
 
-/-- The application's own rules: the group's vote threshold, the signer, the
-view the signer acts in, the state and the event give a new state or a refusal,
+/-- Rules that do not ask what time it is: the group's vote threshold, the signer,
+the view the signer acts in, the state and the event give a new state or a refusal,
 never a roster. -/
-abbrev IntegratedAppFold (AppState AppEvent AppError : Type) :=
+abbrev TimelessAppFold (AppState AppEvent AppError : Type) :=
   (threshold : ThresholdRule) → (signer : Key) → (view : GroupView) →
   (state : AppState) → (event : AppEvent) → Except AppError AppState
+
+/-- The application's own rules. They are told the time of the action first: the
+one its signer wrote, which admission keeps in order and near the server's clock. -/
+abbrev IntegratedAppFold (AppState AppEvent AppError : Type) :=
+  (time : Nat) → TimelessAppFold AppState AppEvent AppError
 
 /-- The consequences of one happening. Its result is a state: there is no
 refusal to return. -/
@@ -124,7 +129,7 @@ def offer (integration : Integration AppState AppEvent AppError)
     (gs : GroupState AppState) (action : Action) (event : AppEvent) :
     Except AppError AppState :=
   let s := stepped integration gs.chain action
-  integration.appFold s.threshold (integration.name action.signer)
+  integration.appFold action.time s.threshold (integration.name action.signer)
     (keyedView integration.name s.view) (told integration s.passed gs.appFold)
     event
 

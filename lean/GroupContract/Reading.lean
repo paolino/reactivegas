@@ -22,6 +22,7 @@ open KelGroups.Sovereign.Reading (Act Agree Body Program Rules next read)
 
 /-- What the rules are asked about an action's data. -/
 structure Asked where
+  time : Nat
   threshold : ThresholdRule
   signer : Key
   view : GroupView
@@ -40,7 +41,7 @@ def rulesOf (integration : Integration AppState AppEvent AppError) :
   «public» := fun state happenings => told integration happenings state
   judge := fun state asked =>
     (integration.decode asked.data).bind fun event =>
-      (integration.appFold asked.threshold asked.signer asked.view state
+      (integration.appFold asked.time asked.threshold asked.signer asked.view state
         event).toOption
 
 /-- What is asked about the action in place `i` of a chain. -/
@@ -50,7 +51,7 @@ def askedAt (integration : Integration AppState AppEvent AppError)
     match action.payload with
     | .app data =>
         let s := stepped integration (chain.take i) action
-        some ⟨s.threshold, integration.name action.signer,
+        some ⟨action.time, s.threshold, integration.name action.signer,
           keyedView integration.name s.view, data⟩
     | _ => none
 
@@ -136,7 +137,7 @@ theorem read_one_action
     have hasked : askedAt integration (before ++ action :: rest) before.length
         = match action.payload with
           | .app data =>
-              some ⟨(stepped integration before action).threshold,
+              some ⟨action.time, (stepped integration before action).threshold,
                 integration.name action.signer,
                 keyedView integration.name
                   (stepped integration before action).view, data⟩
@@ -258,7 +259,7 @@ theorem shown_counted_iff_accepted (before rest : List Action) (action : Action)
       ↔ (interpret integration (interpretChain integration before)
           action).2 = .applied := by
   have hasked : askedAt integration (before ++ action :: rest) before.length
-      = some ⟨(stepped integration before action).threshold,
+      = some ⟨action.time, (stepped integration before action).threshold,
           integration.name action.signer,
           keyedView integration.name (stepped integration before action).view,
           data⟩ := by

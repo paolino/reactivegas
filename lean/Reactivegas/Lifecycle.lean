@@ -648,7 +648,7 @@ def rootWith (vote : VoteStep) (after : VotesAfter) : Root :=
   fun gs signer payload =>
     let integ : KelGroups.Integration State AppEvent StepError :=
       { integrationOf name with
-        appFold := fun threshold signer view s e =>
+        appFold := fun _ threshold signer view s e =>
           let viaVote : VoteEvent → Except StepError State := fun ev =>
             match vote threshold.count view s.votes signer ev with
             | .error _ => .error StepError.rejected
