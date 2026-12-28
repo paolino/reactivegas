@@ -77,8 +77,10 @@ does = case _ of
     if who == "" then complain _.owner.writeIdentifier else allow who
   StartOwn who -> asked "allow" (Just who) \_ -> do
     lookForFounding
-    can <- H.gets canStart
-    if can then Settings.startStep "name" else complain _.letter.notYet
+    st <- H.get
+    if canStart st then Settings.startStep "name"
+    -- the yes is recorded: why it could not be seen is said already
+    else when (isNothing st.trouble) (complain _.letter.notYet)
   Disallow who -> asked "disallow" (Just who) \r ->
     say if r.changed then _.owner.disallowed else _.owner.usedAlready
   ShowAllowed -> asked "list" Nothing (const (pure unit))
