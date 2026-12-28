@@ -784,7 +784,7 @@ en =
       , cannotPay: "This purchase cannot be paid now."
       , ordersChanged: "The pledges or the orders have changed since you read them. Read them again, then pay."
       , identifierNeeded: "Paste the request, or the identifier, of who you are adding."
-      , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password above the button and press again. Your key was not replaced."
+      , copyNeedsKey: "Your copy on the server must get the new key too. Write its name and its password above the button and press again. If you do not remember them, first delete the copy, under With a name and a password. Your key was not replaced."
       , copyWithoutKey: "Your key was replaced, but a copy on the server may not have the new key: another device changed it meanwhile, or the server did not answer. If you keep one there, leave it again."
       , other: \code -> "This was refused (" <> code <> "). Read the group again, and if it happens again tell whoever runs the server."
       , groupNeeded: "Write the identifier of the group."

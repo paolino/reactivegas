@@ -335,6 +335,9 @@ bring st =
 -- | puts in use the one it has, only the second a new one.
 newKey :: forall o m. MonadAff m => Handler o m
 newKey = do
+  -- who goes elsewhere meanwhile leaves no password behind
+  name <- input "identity-name"
+  secret <- input "identity-password"
   synced
   home <- reload
   server <- H.gets _.server
@@ -358,8 +361,6 @@ newKey = do
     Left t -> failed t
     Right Nothing -> replaceKeys spare Nothing
     Right (Just entry) -> do
-      name <- input "identity-name"
-      secret <- input "identity-password"
       there <- liftAff $ Carry.opener name secret >>>= \by -> map (by <$ _) (Carry.thereIs by)
       case there of
         Right by -> replaceKeys spare (Just { entry, by })
