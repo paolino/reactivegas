@@ -20,6 +20,38 @@ type Words =
   { code :: String
   , own :: String
   , language :: String
+  , talk ::
+      { title :: String
+      , none :: String
+      , write :: String
+      , stays :: String
+      , send :: String
+      , done :: String
+      , fromHere :: String
+      , new :: Int -> String
+      , waiting :: Int -> String
+      , over :: String -> String
+      , reachBuyer :: String -> String
+      }
+  , reach ::
+      { title :: String
+      , what :: String
+      , none :: String
+      , choose :: String
+      , phone :: String
+      , email :: String
+      , other :: String
+      , which :: String
+      , number :: String
+      , address :: String
+      , name :: String
+      , write :: String
+      , add :: String
+      , remove :: String -> String
+      , stays :: String
+      , told :: String
+      , taken :: String
+      }
   , help ::
       { title :: String
       , about :: String
@@ -1026,6 +1058,7 @@ type Refusals =
   , notYourProposal :: String
   , nothingSaid :: String
   , nothingToTalkAbout :: String
+  , contactEmpty :: String
   , noGoods :: String
   , badGood :: String
   , codeTwice :: String

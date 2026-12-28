@@ -6,7 +6,7 @@ import Prelude
 
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Maybe (fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (About)
@@ -14,8 +14,8 @@ import Reactivegas.Page.Html (Card, Html, explain, button, folded, longField, no
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Supply (bare)
 
-statements :: forall m. Card -> About -> Array (Html m)
-statements c about =
+statements :: forall m. Card -> { t :: String, name :: Maybe String } -> Array (Html m)
+statements c of' =
   (if Array.null there then [] else [ note w.supply.said ])
     <> map (\s -> HH.p_ [ HH.strong_ [ HH.text (name s.author) ], HH.text (": " <> s.text) ]) there
     <>
@@ -34,6 +34,7 @@ statements c about =
             ]
         ]
   where
+  about = { t: of'.t, name: of'.name, time: Nothing } :: About
   { st, me, name } = c
   w = c.words
   there = Array.filter (\s -> s.about == about) c.view.supply.statements

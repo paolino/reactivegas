@@ -14,6 +14,7 @@ import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either)
 import Data.Foldable (for_, traverse_)
+import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
@@ -48,6 +49,7 @@ import Reactivegas.Page.Producers (endingSaid, listCard, proposeCard, voteCard)
 import Reactivegas.Page.Purchases (askVote, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
 import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
+import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.Help (explained, helpPage)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
@@ -58,8 +60,9 @@ import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
 import Reactivegas.Page.State (Action(..), Handler, State, canStart, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
+import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
-import Reactivegas.Model (View, at, called, departure, groupCalled, groupKey, isAdmin, namesakes, saysCalled, seenBy)
+import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, namesakes, overTime, saysCalled, seenBy, talkKey, talkedOf)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
@@ -118,6 +121,7 @@ blank =
   , drafts: Object.empty
   , costs: Object.empty
   , forAi: Nothing
+  , talk: { group: Nothing, read: Object.empty, opened: Nothing }
   , help: Nothing
   , manual: Object.empty
   , lean: false
@@ -142,6 +146,7 @@ handleAction action = do
   act action *> matchCaption *> meetInviter
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
+  attend
   showing case action of
     CloseGroup -> Browser.Backward
     CloseHelp -> Browser.Backward
@@ -1142,6 +1147,28 @@ letter st me address = card w.letter.title $
            ]
     )
 
+-- | What was written about a purchase counts as read once it is on the screen.
+-- | The browser remembers it, for each group.
+attend :: forall o m. MonadAff m => Handler o m
+attend = do
+  st <- H.get
+  for_ st.group \group -> do
+    let kept = "talk:" <> group
+    read <- if st.talk.group == Just group then pure st.talk.read else fromMaybe Object.empty <$> stored kept
+    let
+      open = if isJust st.help then Nothing else st.loaded >>= \l -> case st.thing of
+        [ "purchase", name, "talk" ] -> Just { name, time: boughtTime l.view name, view: l.view }
+        [ "talk", name, time ] -> { name, time: _, view: l.view } <$> Int.fromString time
+        _ -> Nothing
+      now = open <#> \o -> { key: talkKey o.name o.time, there: Array.length (talkedOf o.view o.name o.time) }
+      had key = fromMaybe 0 (Object.lookup key read)
+      opened = now <#> \n -> case st.talk.opened of
+        Just o | o.key == n.key && st.talk.group == Just group -> o
+        _ -> { key: n.key, from: had n.key }
+      after = maybe read (\n -> Object.insert n.key (max n.there (had n.key)) read) now
+    H.modify_ _ { talk = { group: Just group, read: after, opened } }
+    when (after /= read) (keep kept (encodeJson after))
+
 -- | What is open can be gone: then one is back where it was opened from.
 standing :: State -> State
 standing st = case st.loaded of
@@ -1164,6 +1191,8 @@ stands st l = case _ of
   [ "ask" ] -> me /= ""
   [ "propose" ] -> me /= ""
   [ "called" ] -> me /= "" && not (nameAsked st v me)
+  [ "reach" ] -> me /= ""
+  [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime v o) == time) v.over
   _ -> true
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
@@ -1183,7 +1212,7 @@ actsAs reader l =
 -- | They gave a name when they asked to join, and the group has not heard it: it
 -- | is asked on top of every part.
 nameAsked :: State -> View -> String -> Boolean
-nameAsked st v me = Parts.waiting v me You > 0 && isJust (st.joining >>= _.who)
+nameAsked st v me = Parts.waiting v st.talk.read me You > 0 && isJust (st.joining >>= _.who)
 
 groupPage :: forall m. State -> String -> Loaded -> Array (Html m)
 groupPage kept reader l =
@@ -1210,7 +1239,7 @@ groupPage kept reader l =
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
   , HK.div_ $ map (\p -> Tuple (Part.key p) (HH.div [ HP.attr (HH.AttrName "data-part") (Part.key p), hidden (p /= st.part) ] [ HK.div_ (inPart p <> [ pick ]) ]))
           [ Purchases, Producers, Money, Group, You ]
-  , Parts.bar w st.part (\p -> Parts.waiting v me p + if p == Group && asks then 1 else 0) GoTo
+  , Parts.bar w st.part (\p -> Parts.waiting v st.talk.read me p + if p == Group && asks then 1 else 0) GoTo
   ]
   where
   hidden = HP.prop (HH.PropName "hidden") :: forall r i. Boolean -> HP.IProp r i
@@ -1223,27 +1252,35 @@ groupPage kept reader l =
   inPart = case _ of
     Purchases ->
       let
-        shared = Array.partition (Parts.needsMe v me) v.money.purchases
+        shared = Array.partition (Parts.needsMe v st.talk.read me) v.money.purchases
+        talked = Parts.overTalked v st.talk.read me
         waited = Array.filter (isNothing <<< _.purchase) v.supply.requests
       in
         [ list "purchases" $
             -- alone, there is nobody to buy with yet
             (if admin && v.members == [ me ] then [ card w.invite.alone ([ note w.invite.aloneWhy ] <> inviting c) ] else [])
-              <> needing (map (purchaseLine c) shared.yes)
+              <> needing
+                ( map (purchaseLine c) shared.yes
+                    <> (if Array.null talked then [] else [ line [ "over" ] w.past.overTitle (w.talk.over (String.joinWith ", " (Array.nub (map _.purchase talked)))) "" ])
+                )
               <> titled w.parts.openNow (map (purchaseLine c) shared.no)
               <> (if Array.null v.money.purchases then [ note w.parts.nothingOpen ] else [])
               <> titled w.supply.requests (map (requestLine c) waited)
               <> titled w.parts.more
                 ( (if me == "" then [] else [ line [ "ask" ] w.supply.askFor "" "" ])
                     <> (if admin then [ line [ "open" ] w.purchase.openTitle "" "" ] else [])
-                    <> [ line [ "over" ] w.past.overTitle "" (show (Array.length v.over)) ]
+                    <> (if Array.null talked then [ line [ "over" ] w.past.overTitle "" (show (Array.length v.over)) ] else [])
                 )
         ]
           <> map (\p -> Tuple ("purchase " <> p.purchase) (outermost st [ "purchase", p.purchase ] (purchaseCard c p))) v.money.purchases
           <> map (\r -> alone [ "request", r.request ] (requestCard c r)) waited
           <> (if me == "" then [] else [ alone [ "ask" ] (askCard c) ])
           <> (if admin then [ alone [ "open" ] (newPurchase c) ] else [])
-          <> [ alone [ "over" ] (Past.purchasesOver (reading c) (tookIt c) v.over) ]
+          <> [ alone [ "over" ] (Past.purchasesOver (reading c) (\o -> tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime v o)) o.purchase (overTime v o) ] ]) v.over) ]
+          <>
+            ( v.over <#> \o -> let time = overTime v o in
+                alone (Part.talkOver o.purchase time) (card o.purchase (talk c { name: o.purchase, time, buyer: o.buyer }))
+            )
     Producers ->
       let
         voted = Array.partition (Parts.undecided me) (Array.filter (isJust <<< _.vote) v.supply.producers)
@@ -1312,6 +1349,8 @@ groupPage kept reader l =
                 [ lines st
                     ( (if waits You || me == "" then [] else [ called' "" ])
                         <>
+                          (if me == "" then [] else [ line [ "reach" ] w.reach.title "" (if Array.null (contactsOf v me) then "" else show (Array.length (contactsOf v me))) ])
+                        <>
                           [ line [ "identity" ] w.identity.title (if keptElsewhere st then "" else w.identity.onlyHereShort) ""
                           , line [ "leave" ] w.group.leaveTitle "" ""
                           , line [ "groups" ] w.groups.title "" ""
@@ -1324,6 +1363,7 @@ groupPage kept reader l =
                 ]
         ]
           <> (if me == "" || askedByName then [] else [ alone [ "called" ] calledCard ])
+          <> (if me == "" then [] else [ alone [ "reach" ] (reachMe c) ])
           <>
             [ alone [ "leave" ] leaveCard
             , alone [ "identity" ] (yourIdentity false st)
@@ -1345,7 +1385,7 @@ groupPage kept reader l =
 
   -- somebody who can be added now, from the link they sent
   asks = admin && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
-  waits p = Parts.waiting v me p > 0
+  waits p = Parts.waiting v st.talk.read me p > 0
   askedByName = nameAsked st v me
   deciding = Parts.deciding v me > 0
 

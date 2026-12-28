@@ -273,7 +273,7 @@ encodeContact Contact{contactKind, contactValue} =
 
 parseContact :: Value -> Parser Contact
 parseContact = withObject "contact" $ \o ->
-    exactly o ["kind", "value"] *> (Contact <$> name o "kind" <*> line largestContact o "value")
+    plain o ["kind", "value"] [] *> (Contact <$> name o "kind" <*> line largestContact o "value")
 
 encodeLine :: Line -> Value
 encodeLine Line{lineCode, lineQuantity} =

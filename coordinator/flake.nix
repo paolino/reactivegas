@@ -93,6 +93,7 @@
             parts = ../web/test/parts.js;
             inviting = ../web/test/inviting.js;
             helping = ../web/test/helping.js;
+            talking = ../web/test/talking.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;

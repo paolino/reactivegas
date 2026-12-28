@@ -29,6 +29,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
+import Reactivegas.Contacts (reached)
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong, keyed, strongKeyed)
@@ -112,6 +113,7 @@ memberRow c i = HH.details_
               )
           ]
       ]
+  , slot (reached c i)
   , HH.code_ [ HH.text i ]
   , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
   , if admin && i /= me then HH.div_
