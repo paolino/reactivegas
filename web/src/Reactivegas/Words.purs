@@ -48,6 +48,7 @@ type Words =
       , write :: String
       , add :: String
       , remove :: String -> String
+      , takeAway :: String
       , stays :: String
       , told :: String
       , taken :: String

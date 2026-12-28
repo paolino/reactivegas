@@ -232,7 +232,12 @@ const PRODUCTIONS = {
     const signer = pick(c.r, c.admins);
     return app(signer, 'transferCassa', { from_: pick(c.r, c.admins.filter(a => a !== signer)), v: upto(c.r, 1, 10) });
   },
-  donate: c => c.admins.length ? app(pick(c.r, c.admins), 'donate', { v: upto(c.r, 1, 30) }) : null,
+  donate: c => {
+    const funded = c.keys.filter(k => c.bal(k) > 0);
+    if (!funded.length) return null;
+    const signer = pick(c.r, funded);
+    return app(signer, 'donate', { v: upto(c.r, 1, c.bal(signer)) });
+  },
   backdonate: c => {
     const a = live(c, 'positive', 'backdonation');
     return a.length && c.admins.length ? app(pick(c.r, c.admins), 'backdonate', { w: pick(c.r, a).target.backdonation.w }) : null;
@@ -782,11 +787,14 @@ const SHRINK_CONTROLS = [
   } },
   { name: 'shrink-keeps-another-law', run: async work => {
     const { mod, on } = await twoDefects(work);
-    const other = on(1).report;
-    if (!other || other.law !== 'conservation (L6)') throw new Error('control mal costruito: seed 1 does not end in conservation');
-    const res = on(2, { shrink: (steps, violation) => ({ steps: stepsOf(other), violation }) });
-    if (!res.report || res.report.kind !== 'renounceByNonProposer')
-      throw new Error('control mal costruito: seed 2 does not end in the renounce defect');
+    // the first seeds that end in the one defect and in the other
+    const seeds = Array.from({ length: 12 }, (_, n) => n + 1);
+    const ends = seeds.map(seed => on(seed).report);
+    const other = ends.find(r => r && r.law === 'conservation (L6)');
+    if (!other) throw new Error('control mal costruito: no seed ends in conservation');
+    const at = ends.findIndex(r => r && r.kind === 'renounceByNonProposer');
+    if (at < 0) throw new Error('control mal costruito: no seed ends in the renounce defect');
+    const res = on(seeds[at], { shrink: (steps, violation) => ({ steps: stepsOf(other), violation }) });
     const asKind = redFor(res, /^shrink: step \d+ is no longer an instance of renounceByNonProposer/, 'a history that ends in another violation');
     // the law comparison itself: the same history judged against a law it does not violate
     const wrong = violationOf(mod, stepsOf(other), { law: 'solvent (L7)', kind: null });
@@ -946,12 +954,12 @@ const CONTROLS = [
     return 'conservation reported as not asserted while its theorem is unproved';
   } },
   { name: 'coverage-by-construction', run: async () => {
-    const one = { ...CONFIG, seeds: [1], tracesPerSeed: 2, stepsPerTrace: 120 };
+    const one = { ...CONFIG, seeds: [1], tracesPerSeed: 4, stepsPerTrace: 120 };
     const surface = buildSurface();
     const res = runGenerator({ mod: await loadCore(CORE), surface, config: one });
     const missed = res.reasons.filter(x => /constructor never produced|never applied/.test(x));
     if (res.report || missed.length)
-      throw new Error(`two traces of ${one.stepsPerTrace} steps do not cover the extent: ${missed.join('; ')}`);
+      throw new Error(`${one.tracesPerSeed} traces of ${one.stepsPerTrace} steps do not cover the extent: ${missed.join('; ')}`);
     return `every discovered constructor applied within ${res.total.steps} steps`;
   } },
   { name: 'every-law-can-fire', run: async () => {

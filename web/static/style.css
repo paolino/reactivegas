@@ -258,5 +258,7 @@ li.good { grid-template-columns: 1fr auto; }
 p.new { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 .4rem; color: var(--you); font-size: .88rem; font-weight: 600; }
 p.new::before, p.new::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .4; }
 ul.ways { list-style: none; margin: .4rem 0; padding: 0; overflow-wrap: anywhere; }
-ul.ways li { padding: .3rem 0; }
+ul.ways li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .3rem 0; }
+ul.ways li span { min-width: 0; }
+ul.ways li button { flex: none; }
 ul.ways a { color: var(--act); }

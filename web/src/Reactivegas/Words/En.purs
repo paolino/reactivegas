@@ -43,6 +43,7 @@ en =
       , write: "Write it"
       , add: "Add"
       , remove: \kind -> "Remove " <> kind
+      , takeAway: "Remove"
       , stays: "Only the members of the group read it, those who come later too. You can change or remove it when you like, but the old one stays in the group's history, where a member can still find it."
       , told: "The members of the group can read it now."
       , taken: "Taken away."

@@ -325,7 +325,10 @@ genEvent :: Gen Reactivegas.Buying.Event
 genEvent =
     oneof
         [ OpenFrom <$> word <*> word <*> perhaps word <*> perhaps word
-        , OpenBefore <$> word <*> word <*> perhaps word <*> perhaps word <*> elements [True, False]
+        , do
+            offer <- perhaps word
+            -- orders pledge only where there is an offer
+            OpenBefore <$> word <*> word <*> pure offer <*> perhaps word <*> elements (False : [True | isJust offer])
         , pure (OfMoney (Money.Donate 5))
         , pure (OfMoney (Money.DonateCash 5))
         , OfSupply

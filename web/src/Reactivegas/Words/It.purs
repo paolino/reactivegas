@@ -43,6 +43,7 @@ it =
       , write: "Scrivilo"
       , add: "Aggiungi"
       , remove: \kind -> "Togli " <> kind
+      , takeAway: "Togli"
       , stays: "Lo leggono solo i membri del gruppo, anche chi arriva dopo. Puoi cambiarlo o toglierlo quando vuoi, ma quello vecchio resta nella storia del gruppo, dove un membro può ancora trovarlo."
       , told: "Ora i membri del gruppo possono leggerlo."
       , taken: "Tolto."

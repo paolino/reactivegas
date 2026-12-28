@@ -13,7 +13,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Contact, View)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, explain, field, note, row, strongKeyed, typed)
+import Reactivegas.Page.Html (Card, Html, card, cls, explain, field, note, row, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Words (Words)
 
@@ -47,16 +47,23 @@ way w c =
 reached :: forall m. Card -> String -> Array (Html m)
 reached c who = case contactsOf c.view who of
   [] -> []
-  some -> [ HH.ul [ cls "ways" ] (map (HH.li_ <<< way c.words) some) ]
+  some -> [ HH.ul [ cls "ways" ] (map (\one -> HH.li_ [ HH.span_ (way c.words one) ]) some) ]
 
 -- | The reader's own contacts: what is there, and one more. They are signed all
 -- | together each time.
 reachMe :: forall m. Card -> Html m
 reachMe c = card w.reach.title $
   [ explain w.reach.what
-  , HH.div_ $ if Array.null mine then [ note w.reach.none ] else mine <#> \one -> row
+  , if Array.null mine then note w.reach.none
+    else HH.ul [ cls "ways" ] $ mine <#> \one -> HH.li_
       [ HH.span_ (way w one)
-      , button st (sign _.reach.taken (Array.filter (_ /= one) mine)) (w.reach.remove (kindSaid w one.kind))
+      , HH.button
+          [ HP.type_ HP.ButtonButton
+          , HP.attr (HH.AttrName "aria-label") (w.reach.remove (kindSaid w one.kind))
+          , HP.disabled st.busy
+          , HE.onClick (const (sign _.reach.taken (Array.filter (_ /= one) mine)))
+          ]
+          [ HH.text w.reach.takeAway ]
       ]
   , HH.p_ [ HH.text w.reach.choose ]
   , HH.div [ cls "choices", HP.attr (HH.AttrName "role") "group", HP.attr (HH.AttrName "aria-label") w.reach.choose ]

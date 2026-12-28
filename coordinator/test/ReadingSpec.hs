@@ -378,7 +378,7 @@ spec = describe "a group read by its members" $ do
     busy =
         signs bruno (MakePledge (idOf bruno) "oil" 300)
             . signs anna (OpenPurchase "oil")
-            . signs bruno (DonateCash 100)
+            . signs anna (DonateCash 100)
             $ signs anna (Deposit (idOf bruno) 700) together
     moneyOf who = fmap money . sees who
     changed who = fmap (\seen -> changesOf (idOf who) (latest seen) (walk seen)) . sees who
