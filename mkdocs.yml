@@ -47,9 +47,20 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Getting Started:
+  - Guide:
+    - guide/first-purchase.md
+    - guide/start-a-group.md
+    - guide/the-page.md
+    - guide/buying.md
+    - guide/money.md
+    - guide/identity.md
+    - guide/decisions.md
+    - guide/when-refused.md
+    - guide/words.md
+  - Run a server:
+    - guide/server.md
     - Installation: installation.md
-    - Usage: usage.md
+    - The command line: usage.md
   - Design:
     - How the program works: design/program.md
     - The money model in Lean: design/state-machine.md

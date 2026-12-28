@@ -13,7 +13,7 @@ resta accanto a quello che hai aperto.
 | **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **Come ti chiami**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, e la lingua |
+| **Tu** | **Come ti chiami**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, la lingua, le **Spiegazioni** e l'**Aiuto** |
 
 Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
@@ -43,6 +43,15 @@ subito sotto il titolo: verde se è fatto, rosso se non lo è, con il perché. S
 giù la pagina, non copre niente, e resta finché non lo chiudi, apri altro o premi un
 altro pulsante. **un momento…**, e la riga che dice che il server non risponde, sono
 nel titolo stesso.
+
+Il **?** nel titolo apre l'aiuto alla pagina che parla di quello che stai guardando.
+**Chiudi l'aiuto**, o il tasto indietro, ti riporta dov'eri, con quello che stavi
+scrivendo ancora lì. L'aiuto ha queste stesse pagine, nella lingua della pagina, e
+funziona anche quando il server non risponde.
+
+Brevi frasi accanto ai pulsanti dicono a che cosa servono. Quando conosci la pagina,
+in **Tu**, sotto **Spiegazioni**, premi **Nascondile**: questo browser se lo ricorda.
+Gli avvisi sui tuoi soldi o sulla tua identità restano in ogni caso.
 
 Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
 e premi **Dillo al gruppo**. Se hai dato un nome quando hai chiesto di entrare, è già

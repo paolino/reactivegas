@@ -28,7 +28,7 @@ $ ./reactivegas/bin/reactivegas serve --port 8080 --data group.db
 ```
 
 Then open `http://localhost:8080` in a browser and follow
-[Usage](https://paolino.github.io/reactivegas/usage/). The same program is also a
+[Start a group](https://paolino.github.io/reactivegas/guide/start-a-group/). The same program is also a
 command line: `./reactivegas/bin/reactivegas --help`.
 
 ## Documentation / Documentazione

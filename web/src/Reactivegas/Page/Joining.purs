@@ -50,8 +50,9 @@ readLink :: Effect Opened
 readLink = do
   address <- Browser.pageAddress
   let written = maybe "" (\at -> String.drop at address) (String.indexOf (String.Pattern "#") address)
+  help <- Browser.helpAsked
   link <- Invitation.take
-  pure { cut: String.length written > 1 && isNothing link, link }
+  pure { cut: String.length written > 1 && isNothing link && help == "", link }
 
 groupOf :: Link -> String
 groupOf = case _ of

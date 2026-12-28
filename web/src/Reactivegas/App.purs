@@ -175,6 +175,9 @@ act = case _ of
   Start -> liftEffect Browser.ownerLink >>= \link ->
     if link.here then prepare *> Owner.arrive link.asks
     else do
+      -- reading a link takes it out of the address
+      asked <- liftEffect Browser.helpAsked
+      H.modify_ _ { help = if asked == "" then Nothing else Just asked }
       opened <- liftEffect readLink
       remember opened
       start
@@ -379,8 +382,8 @@ linked = do
   else if link.here || isJust st.owner then liftEffect Browser.openAgain
   else do
     liftEffect Browser.opening
-    opened <- liftEffect readLink
     asked <- liftEffect Browser.helpAsked
+    opened <- liftEffect readLink
     if asked /= "" then openHelp asked
     else do
       H.modify_ _ { help = Nothing }

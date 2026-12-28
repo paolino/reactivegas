@@ -415,8 +415,7 @@ start = do
     at = Part.called <<< _.screen =<< screen
   H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin }
   lean <- liftEffect (Browser.load "lean")
-  helped <- liftEffect Browser.helpAsked
-  H.modify_ _ { lean = lean == Just "1", help = if helped /= "" then Just helped else _.help =<< screen }
+  H.modify_ \s -> s { lean = lean == Just "1", help = s.help <|> (_.help =<< screen) }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
   -- what was written in a request for a group, and not yet answered
   letter <- stored "letter"

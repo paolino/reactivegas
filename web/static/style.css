@@ -218,6 +218,9 @@ li.good { grid-template-columns: 1fr auto; }
 /* the drawings take the colours of the page, light or dark */
 .manual figure { margin: 1rem 0; overflow-x: auto; text-align: center; }
 .manual figure svg { height: auto; }
+.manual figure foreignObject { overflow: visible; }
+/* a strip that only repeats the steps under it fits where it is */
+.manual figure:has(+ ol) svg { min-width: 0 !important; }
 .manual figure :is(.node, .statediagram-state) :is(rect, path, polygon, circle, .basic) { fill: var(--tint) !important; stroke: var(--act) !important; }
 .manual figure :is(.nodeLabel, .edgeLabel, .label, span, p, text) { color: var(--ink) !important; fill: var(--ink) !important; }
 .manual figure :is(.edgeLabel, .edgeLabel p, .labelBkg) { background: var(--card) !important; }
@@ -227,6 +230,18 @@ li.good { grid-template-columns: 1fr auto; }
 .manual .next small { color: var(--soft); font-weight: 450; }
 .manual aside { margin-top: 1.5rem; }
 .manual aside > section { margin-top: 1rem; }
+/* on a phone a row of a table is a list, and nothing runs off the side */
+@media (max-width: 45.99rem) {
+  .manual pre, .manual pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .manual table { min-width: 0; display: block; }
+  .manual thead { display: none; }
+  .manual tbody, .manual td { display: block; }
+  .manual tr { display: block; padding: .6rem 0; border-top: 1px solid var(--line); }
+  .manual td { padding: .15rem 0; border: 0; }
+  .manual td:empty { display: none; }
+  .manual td:not([data-head=""])::before { content: attr(data-head); display: block; color: var(--soft); font-size: .8rem; }
+  .manual h1 ~ figure:has(+ ol) { display: none; }
+}
 @media (min-width: 46rem) { main.helping { max-width: 52rem; } .manual article { padding: 1.6rem 2rem 2rem; } }
 @media (min-width: 60rem) {
   main.helping { max-width: 76rem; }

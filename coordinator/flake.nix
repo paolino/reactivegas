@@ -92,6 +92,7 @@
             late = ../web/test/late.js;
             parts = ../web/test/parts.js;
             inviting = ../web/test/inviting.js;
+            helping = ../web/test/helping.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;

@@ -13,7 +13,7 @@ stays beside what you opened.
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
-| **You** | **What you are called**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **Your identity**, **Your groups**, **The copy of the group**, and the language |
+| **You** | **What you are called**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **Your identity**, **Your groups**, **The copy of the group**, the language, **Explanations** and **Help** |
 
 The back button of your phone, or of the browser, goes to the screen before: the
 part you were in, the group you came from, or the question before when you start a
@@ -42,6 +42,15 @@ under the title: green when it was done, red when it was not, with why. It pushe
 page down, covers nothing, and stays until you close it, open something else or press
 another button. **working…**, and the line that says the server gives no answer, are
 in the title itself.
+
+The **?** in the title opens the help at the page about what you are looking at.
+**Close the help**, or the back button, goes back to where you were, with what you
+were writing still there. The help has these same pages, in the language of the page,
+and works also when the server does not answer.
+
+Short sentences beside the buttons say what they are for. Once you know the page, in
+**You**, under **Explanations**, press **Hide them**: this browser remembers it.
+Warnings about your money or your identity stay in any case.
 
 Say once what you are called: in **You**, under **What you are called**, write your
 name and press **Tell the group**. If you gave a name when you asked to join, it is

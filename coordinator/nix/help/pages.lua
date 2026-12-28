@@ -39,9 +39,23 @@ return {
       local file = assert(io.open(os.getenv("DRAWN") .. "/" .. name:gsub("/", "-") .. "-" .. drawn .. ".svg"))
       local picture = file:read("a")
       file:close()
+      -- never drawn so small that it cannot be read: on a phone it is moved
+      -- with a finger instead
+      local width = tonumber(picture:match("^<svg[^>]*max%-width: ([%d.]+)px"))
+      picture = picture:gsub("max%-width: [%d.]+px", string.format("%%0; min-width: %dpx", math.floor(width * 0.7)), 1)
       return pandoc.RawBlock("html", "<figure>" .. picture .. "</figure>")
     end,
+    -- each cell knows its heading, for where a row is shown as a list
     Table = function(t)
+      local heads = {}
+      for _, row in ipairs(t.head.rows) do
+        for i, cell in ipairs(row.cells) do heads[i] = pandoc.utils.stringify(cell.contents) end
+      end
+      for _, body in ipairs(t.bodies) do
+        for _, row in ipairs(body.body) do
+          for i, cell in ipairs(row.cells) do cell.attr = pandoc.Attr("", {}, { ["data-head"] = heads[i] or "" }) end
+        end
+      end
       return pandoc.Div({ t }, pandoc.Attr("", { "table" }))
     end,
     Link = function(l)
