@@ -1,4 +1,4 @@
-Usage: reactivegas say TEXT [--producer NAME | --offer NAME | --request NAME]
+Usage: reactivegas say TEXT [--producer NAME | --offer NAME | --request NAME | --purchase NAME]
 
 Tell the group what you think
 
@@ -18,5 +18,9 @@ Available settings:
   About this request
   option: --request NAME
 
+  About this purchase, open or over; it changes no order
+  option: --purchase NAME
+
 Examples:
   reactivegas say "The bread was good" --producer mill
+  reactivegas say "Can mine be cut in two?" --purchase oil
