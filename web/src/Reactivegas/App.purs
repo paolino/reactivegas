@@ -791,8 +791,9 @@ render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else
       , answers st
       ]
   -- whatever is on show, this page can do nothing more with it
-  , slot $ if not st.aged then []
-      else [ card w.aged.title [ note w.aged.why, row [ strong st OpenNewest w.aged.open ], note w.aged.slow ] ]
+  , if not st.aged then HH.text ""
+    else HH.div [ HP.attr (HH.AttrName "role") "alert" ]
+      [ card w.aged.title [ note w.aged.why, row [ strong st OpenNewest w.aged.open ], note w.aged.slow ] ]
   , HH.div [ HP.prop (HH.PropName "hidden") (isNothing st.help) ]
       [ maybe (HH.text "") (helpPage st) st.help
       -- where there is room the parts stay beside the help, and lead out of it

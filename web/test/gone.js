@@ -124,7 +124,7 @@ async (page, server, people, T) => {
     await tooOld.getByText(T.aged.why).waitFor();
     check((await release(bruno)) === "fifth", what + ": the page is not the one that was kept");
     check((await own.count()) === 0, what + ": a server that refuses the page is said not to answer");
-    check((await bruno.p.getByRole("alert").count()) === 0, what + ": it is said twice that the page is old");
+    check((await bruno.p.getByRole("alert").count()) === 1, what + ": it is said twice that the page is old");
   };
   const partly = await server.released("sixth", { without: "rules.wasm" });
   await toldOld("a release that lacks a file");
