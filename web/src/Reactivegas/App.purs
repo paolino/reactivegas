@@ -1185,27 +1185,37 @@ standing st = case st.loaded of
   Just l | not (stands st l st.thing) -> standing st { thing = Part.outer st.thing }
   _ -> st
 
--- | Whether what is open is still drawn for who reads the page: nothing is left
--- | open on an empty screen.
+-- | Whether what is open is drawn in this part for who reads the page: nothing is
+-- | left open on an empty screen. An address can name anything.
 stands :: State -> Loaded -> Part.Thing -> Boolean
-stands st l = case _ of
-  [ "purchase", name ] -> isJust (purchase name)
-  [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
-  [ "request", name ] -> Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
-  [ "vote", name ] -> Array.any (\p -> p.producer == name && isJust p.vote) v.supply.producers
-  [ "producer", name ] -> Array.any (\p -> p.producer == name) v.supply.producers
-  [ "producer", name, offer ] -> Array.any (\o -> o.producer == name && o.offer == offer) v.supply.offers
-  [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
-  [ "notCounted" ] -> not (Array.null v.notCounted)
-  [ "absent" ] -> Parts.absent v me
-  [ "open" ] -> admin
-  [ "cash" ] -> admin
-  [ "ask" ] -> me /= ""
-  [ "propose" ] -> me /= ""
-  [ "called" ] -> me /= "" && not (nameAsked st v me)
-  [ "reach" ] -> me /= ""
-  [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime v o) == time) v.over
-  _ -> true
+stands st l thing = thing == [] || case st.part of
+  Purchases -> case thing of
+    [ "purchase", name ] -> isJust (purchase name)
+    [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
+    [ "request", name ] -> Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
+    [ "ask" ] -> me /= ""
+    [ "open" ] -> admin
+    [ "over" ] -> true
+    [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime v o) == time) v.over
+    _ -> false
+  Producers -> case thing of
+    [ "vote", name ] -> Array.any (\p -> p.producer == name && isJust p.vote) v.supply.producers
+    [ "producer", name ] -> Array.any (\p -> p.producer == name) v.supply.producers
+    [ "producer", name, offer ] -> Array.any (\o -> o.producer == name && o.offer == offer) v.supply.offers
+    [ "propose" ] -> me /= ""
+    _ -> false
+  Money -> case thing of
+    [ "cash" ] -> admin
+    _ -> Array.elem thing [ [ "fund" ], [ "moves" ] ]
+  Group -> case thing of
+    [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
+    [ "absent" ] -> Parts.absent v me
+    [ "notCounted" ] -> not (Array.null v.notCounted)
+    _ -> Array.elem thing [ [ "members" ], [ "proposals" ], [ "said" ], [ "rules" ], [ "group" ] ]
+  You -> case thing of
+    [ "called" ] -> me /= "" && not (nameAsked st v me)
+    [ "reach" ] -> me /= ""
+    _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "groups" ], [ "copy" ], [ "language" ], [ "explained" ] ]
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
   me = maybe "" (\e -> actsAs e.identity l) (Home.entryOf st.server l.group st.home)

@@ -118,9 +118,7 @@ check("a link that was cut anywhere gives nothing, or the group alone", () => {
 check("the address of what is open in a group is the group's", () => {
   const whole = "#group=" + group + "&view=purchases/purchase/farina%20e%20uova/order";
   for (let n = ("#group=" + group).length; n <= whole.length; n++) {
-    const got = read(whole.slice(0, n));
-    if (n > ("#group=" + group + "&").length && n < ("#group=" + group + "&view").length) assert.equal(got, undefined, "cut at " + n);
-    else assert.deepEqual(got, { invited: true, group, name: undefined, by: undefined }, "cut at " + n);
+    assert.deepEqual(read(whole.slice(0, n)), { invited: true, group, name: undefined, by: undefined }, "cut at " + n);
   }
   assert.equal(read("#group=" + group + "&view=money&by=Anna"), undefined);
 });

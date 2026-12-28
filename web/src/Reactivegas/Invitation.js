@@ -27,7 +27,11 @@ export const askingImpl = (page) => (group) => (request) => (who) =>
   page + "#" + written([["group", group], ["request", request], ["who", tidy(who)]]);
 
 // The group comes first: a link cut short loses what follows it
-const known = ["group", "view", "name", "by", "from", "request", "who", "end"];
+const known = ["group", "name", "by", "from", "request", "who", "end"];
+
+// What is open in the group is no more than that: cut, also in the middle of
+// its key, less of it is opened
+const ofView = (key) => key !== "" && "view".startsWith(key);
 
 // A group, and a member of one, is named by a digest, 44 letters
 const identifier = /^[A-Za-z0-9_-]{44}$/;
@@ -51,9 +55,9 @@ const whole = (request, group) => {
 export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
   const parts = new URLSearchParams(fragment.replace(/^#/, ""));
   const group = parts.get("group") ?? "";
-  if (!identifier.test(group) || [...parts.keys()].some((key) => !known.includes(key))) return nothing;
-  // what is open in the group is no more than that: cut, less of it is opened
-  if ([...parts.keys()].some((key) => key !== "group" && key !== "view") && parts.get("end") !== "1") return nothing;
+  const others = [...parts.keys()].filter((key) => key !== "group" && !ofView(key));
+  if (!identifier.test(group) || others.some((key) => !known.includes(key))) return nothing;
+  if (others.length > 0 && parts.get("end") !== "1") return nothing;
   const name = (key) => {
     const value = parts.get(key) ?? "";
     return value.includes("\uFFFD") ? "" : tidy(value);

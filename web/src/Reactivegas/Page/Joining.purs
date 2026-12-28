@@ -55,7 +55,12 @@ readLink = do
   let written = maybe "" (\at -> String.drop at address) (String.indexOf (String.Pattern "#") address)
   help <- Browser.helpAsked
   link <- Invitation.take
-  view <- Part.called <$> Browser.addressView
+  said <- Part.called <$> Browser.addressView
+  let
+    -- the group's own address is that of its first screen
+    view = case link of
+      Just (Invited { name: Nothing, by: Nothing, from: Nothing }) -> said <|> Just { part: Purchases, thing: [] }
+      _ -> Nothing
   pure { cut: String.length written > 1 && isNothing link && help == "", link, view }
 
 groupOf :: Link -> String
