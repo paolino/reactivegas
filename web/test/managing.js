@@ -148,7 +148,24 @@ async (page, strange, visitor, server, pin, T) => {
   await page.locator(".lines > button:visible").filter({ hasText: T.groups.title }).click();
   await press(page, T.group.another);
   await page.getByText(W.ownGroup, { exact: true }).waitFor();
-  await page.locator("[name=owner-password]").waitFor();
+  // a password that could not be used is not left there for whoever comes next
+  await write(page, "owner-password", password);
+  await page.route("**/owner", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await press(page, T.start.begin);
+  await page.getByRole("alert").waitFor();
+  await page.unroute("**/owner");
+  await page.getByRole("button", { name: T.entrance.open, exact: true }).first().click();
+  await you.click();
+  await page.locator(".lines > button:visible").filter({ hasText: T.groups.title }).click();
+  await press(page, T.group.another);
+  check((await page.locator("[name=owner-password]").inputValue()) === "", "the manager's password stays in the page");
+  // the yes is recorded and what follows it is lost: it is not said to be missing
+  await write(page, "owner-password", password);
+  await page.route("**/new-groups**", (route) => route.abort());
+  await press(page, T.start.begin);
+  await page.getByRole("alert").waitFor();
+  check((await page.getByText(T.letter.notYet).count()) === 0, "the manager is told to ask the manager");
+  await page.unroute("**/new-groups**");
   await page.goto(server.url + "/#owner");
   // The names a person gave are theirs: the link of another's email, opened by
   // mistake, leaves them as they are

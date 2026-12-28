@@ -487,7 +487,7 @@ goTo part thing = do
 -- | Passwords do not stay in the page.
 clearPasswords :: forall o m. Handler o m
 clearPasswords = H.modify_ \s -> s
-  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password", "shown identity-password", "shown identity-again", "shown open-password" ] }
+  { inputs = Array.foldr Object.delete s.inputs [ "suggested", "identity-password", "identity-again", "open-password", "owner-password", "shown identity-password", "shown identity-again", "shown open-password", "shown owner-password" ] }
 
 -- | Nor when one goes elsewhere, and what could be done with them is shut.
 forgetPasswords :: forall o m. Handler o m
