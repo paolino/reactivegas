@@ -247,14 +247,26 @@ li.good { grid-template-columns: 1fr auto; }
   .manual td:not([data-head=""])::before { content: attr(data-head); display: block; color: var(--soft); font-size: .8rem; }
   .manual h1 ~ figure:has(+ ol) { display: none; }
 }
-@media (min-width: 46rem) { main.helping { max-width: 52rem; } .manual article { padding: 1.6rem 2rem 2rem; } }
+/* on a phone the help is alone on the screen, as anything that is opened */
+@media (max-width: 45.99rem) { .helping nav { display: none; } main.barred.helping { padding-bottom: 1rem; } }
+@media (min-width: 46rem) {
+  main.helping:not(.barred) { max-width: 52rem; }
+  .manual article { padding: 1.6rem 2rem 2rem; }
+  .manual article > * { max-width: 46rem; }
+  /* in a group it has the places of the other parts: the list, and what is read */
+  .barred .manual { display: grid; grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); gap: 1.25rem; align-items: start; }
+  .barred .manual > aside { grid-column: 1; grid-row: 1; margin-top: 0; }
+  .barred .manual > aside h2 { margin-top: 0; }
+  .barred .manual > div { grid-column: 2; }
+}
 @media (min-width: 60rem) {
-  main.helping { max-width: 70.75rem; }
+  main.helping:not(.barred) { max-width: 70.75rem; }
   .manual { display: grid; grid-template-columns: 19rem minmax(0, 48rem); gap: 1.75rem; align-items: start; }
   .manual > aside { grid-column: 1; grid-row: 1; margin-top: 0; position: sticky; top: 5.25rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
   .manual > aside h2 { margin-top: 0; }
   .manual > div { grid-column: 2; }
 }
+@media (min-width: 68rem) { .barred .manual { grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr); gap: 1.75rem; } }
 /* questions and answers about a purchase, and how somebody is reached */
 .turn { margin: .5rem 0; padding: .55rem .8rem .65rem; border: 1px solid var(--line); border-radius: .9rem .9rem .9rem .25rem; max-width: 34rem; overflow-wrap: anywhere; }
 .turn.own { margin-left: 2rem; background: var(--tint); border-color: transparent; border-radius: .9rem .9rem .25rem .9rem; }
