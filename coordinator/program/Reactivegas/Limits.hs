@@ -9,6 +9,7 @@ module Reactivegas.Limits (
     largest,
     largestCopy,
     fitsACopy,
+    passOver,
     replay,
     refusal,
     refused,
@@ -69,6 +70,17 @@ upTo most app req respond = case requestBodyLength req of
     tooLarge =
         respond $
             refusal status413 TooLarge ("A request can be of " <> T.pack (show most) <> " bytes at most.")
+
+{- | Let a body of up to this many bytes go by and keep nothing of it. Who is
+answered while they are still sending may see the connection close, not the answer.
+-}
+passOver :: Int -> Request -> IO ()
+passOver most req = go 0
+  where
+    go size = do
+        chunk <- getRequestBodyChunk req
+        let size' = size + B.length chunk
+        if B.null chunk || size' > most then pure () else go size'
 
 -- | The same request, with a body that was already read.
 replay :: [LB.ByteString] -> Request -> IO Request

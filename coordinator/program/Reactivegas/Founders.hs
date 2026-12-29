@@ -55,7 +55,7 @@ import KelGroups.Kel.Codec (decodeSignedEvent)
 import KelGroups.Kel.Store (MemberKels, StoreRefusal (CopyRefused), hostedNow, lookupGroup, startFrom)
 import Network.HTTP.Types
 import Network.Wai
-import Reactivegas.Limits (fitsACopy, largestCopy, refusal, refused, replay, skew, upTo)
+import Reactivegas.Limits (fitsACopy, largestCopy, passOver, refusal, refused, replay, skew, upTo)
 import Reactivegas.Locked (stretch)
 import Reactivegas.Move (whyNot)
 import Reactivegas.Owner (Act (..), Said (..), said)
@@ -248,7 +248,7 @@ groups are made here: by anyone, or by asking at this email address.
 
 @POST /groups?group=<identifier>@ takes in a group from its copy. What the
 admins voted is judged by kelgroups; here, only whether it is let in. A large
-body is read only from a group that was named and allowed, and none is read for
+body is read only from a group that was named and allowed, and none is kept for
 a group that is served here: who knows its identifier could fill the memory.
 -}
 onlyFounders :: Maybe Text -> Founders -> MemberKels s -> IO Middleware
@@ -280,7 +280,7 @@ onlyFounders contact fs@(Founders c) kels = do
             here <- maybe (pure False) served named
             may <- maybe (pure False) mayStart named
             if
-                | here -> respond (refused status409 "stillServed" (whyNot (CopyRefused StillServed)))
+                | here -> passOver largestCopy req >> respond (refused status409 "stillServed" (whyNot (CopyRefused StillServed)))
                 | may || isNothing contact -> upTo largestCopy (takeIn lock named app) req respond
                 | otherwise -> respond notTakenIn
         _ -> app req respond
