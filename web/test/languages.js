@@ -85,7 +85,7 @@ async (page, words, sweeping, loader) => {
   // every sentence differs from the English one, unless it is the same word
   const alike = ["identity.password", "reach.email", "supply.no", "supply.whoOrdered"];
   // a sentence that takes a list is given one
-  const lists = { "group.twice": ["a", "b", "c"] };
+  const lists = { "group.twice": ["a", "b", "c"], "unproven.confirming": ["a", "b"] };
   const given = (v, some) => (typeof v === "function" ? given(v(some), some) : v);
   // what a sentence is about is a number in some, and a text in others
   const say = (v, at) => {

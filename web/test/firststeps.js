@@ -162,12 +162,10 @@ async (page, people, T) => {
     await shows(bruno, T.welcome.title, T.welcome.youAreIn(group));
     await shows(bruno, T.welcome.title, T.welcome.giveCash("Anna"));
   });
-  await step("11: who signed what is seen is under Money, folded", async () => {
-    const warning = bruno.p.getByText(T.unproven.comesFrom("Anna"));
-    check(!(await warning.isVisible()), "the warning is the first thing read");
+  await step("11: with one admin nobody has to confirm what is seen", async () => {
     await go(bruno, T.parts.money);
-    await click(bruno, bruno.p.locator("summary", { hasText: T.unproven.fromOne("Anna") }));
-    await warning.waitFor(short);
+    const text = await bruno.p.locator("main").evaluate((main) => main.textContent);
+    check(!text.includes(T.unproven.confirmed(1)(1)), "one admin is not enough where there is one");
   });
 
   await step("26: the keyboard's key presses the button of its field", async () => {

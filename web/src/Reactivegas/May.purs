@@ -129,12 +129,12 @@ askVote v me p =
   target = closing p.purchase
 
 -- | Who is told first where they are: who has nothing recorded for them yet.
--- | An admin is, only while it can still be said who let them in.
+-- | An admin is too, unless they founded the group: nobody let them in.
 greeted :: View -> String -> Boolean
 greeted v me =
   Array.elem me v.members
     && not (Array.any (Array.any (eq me <<< _.account) <<< _.lines) v.movements)
-    && (not (isAdmin v me) || isJust v.comesFrom)
+    && (not (isAdmin v me) || isJust v.countersigned)
 
 -- | The members an admin can record cash with: all but themselves.
 others :: View -> String -> Array String

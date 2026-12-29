@@ -1533,8 +1533,9 @@ inGroup folder h = \case
                 for_ (waits seen) $ \there -> do
                     said <- waitingLines (called with) seen there "reactivegas group come"
                     T.putStrLn (T.unlines said)
-                for_ (Reading.comesFrom (within seen)) $ \who ->
-                    T.putStrLn ("What you see here comes from " <> called with who <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs.\n")
+                for_ (Reading.countersigned (within seen)) $ \c ->
+                    unless (Reading.enoughSigned c) $
+                        T.putStrLn (confirmedBy (called with) c <> "\n")
                 for_ (wordOfServer seen) (T.putStrLn . (<> "\n"))
                 let self = identity (held (me a))
                     mine = changesOf self (latest seen) (walk (within seen))
@@ -1788,12 +1789,29 @@ inGroup folder h = \case
             , "money" .= encodeMoney (Money.onlyAnswers (money seen))
             , "supply" .= encodeSupply (Reading.supply (within seen))
             , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.reasonName (Reading.why n)] | n <- Reading.notCounted (within seen)]
-            , "comesFrom" .= Reading.comesFrom (within seen)
+            , "countersigned" .= fmap Reading.signers (Reading.countersigned (within seen))
             ]
 
 -- --------------------------------------------------------
 -- Another server
 -- --------------------------------------------------------
+
+-- | How many admins have signed for what a newcomer sees, until it is enough.
+confirmedBy :: (Text -> Text) -> Reading.Countersigned -> Text
+confirmedBy name c =
+    T.unwords $
+        [ case length (Reading.signedBy c) of
+            0 -> "No admin has confirmed what you see yet."
+            1 -> "1 of " <> asked <> " admins has confirmed what you see."
+            n -> T.pack (show n) <> " of " <> asked <> " admins have confirmed what you see."
+        , name (Reading.letInBy c) <> " let you in and gave you the key to read this group."
+        , "The other admins confirm it with the next thing they sign, whatever it is. You can rely on it when more than half of the admins have."
+        ]
+            <> ["Still missing: " <> T.intercalate ", " (map name missing) <> "." | not (null missing)]
+            <> ["Nothing is held back meanwhile. If a figure looks wrong, ask another admin."]
+  where
+    missing = Reading.notSignedBy c
+    asked = T.pack (show (length (Reading.signedBy c) + length missing))
 
 hasMoved :: Text -> Text
 hasMoved there = "This group has moved to " <> there <> ". Go on there with: reactivegas group follow"

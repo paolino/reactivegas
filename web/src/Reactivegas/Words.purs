@@ -644,9 +644,10 @@ type Words =
       , newerProposed :: String
       }
   , unproven ::
-      -- who let this person in
-      { comesFrom :: String -> String
-      , fromOne :: String -> String
+      -- how many admins have signed for what a newcomer sees, of how many
+      { confirmed :: Int -> Int -> String
+      -- who let this person in, and the admins who have not signed since
+      , confirming :: String -> Array String -> String
       , title :: String
       , explain :: String
       -- who signed it, how long ago, and why it does not count

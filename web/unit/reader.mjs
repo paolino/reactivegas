@@ -92,7 +92,7 @@ const view = {
     "oil-1": { missing: nothing, toVote: [], uncounted: [], silentCounted: [bruno], noHolds: [bruno], silentCanReturn: [] },
   },
   departures: {},
-  comesFrom: just(bruno),
+  countersigned: just({ by: bruno, signed: [bruno], missing: [carla], enough: false }),
   server: { worth: "otherKey", key: just("DIqI4910CfGV_VLbLTy6XXLKZwm_HZQSG_N0iAG0D29c"), said: nothing },
   movedTo: nothing,
   waiting: nothing,

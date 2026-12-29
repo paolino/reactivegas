@@ -195,10 +195,12 @@ non è protetta allo stesso modo (vedi, in inglese,
 [chi legge che cosa](../design/program.md#who-reads-what)).
 
 Un nuovo membro legge per prima cosa **Sei dentro**: il gruppo, e che cosa fare.
-Legge tutto dall'inizio. Finché non firma qualcosa un membro diverso da voi due, in
-**Soldi** c'è, chiuso, **Finora quello che vedi lo ha firmato solo Anna**, e
-`group show` lo dice in inglese. Tutta la storia te l'ha data chi ti ha fatto
-entrare, e nessun altro l'ha ancora confermata. In un gruppo di due resta.
+Legge tutto dall'inizio. La chiave per leggere te l'ha data il responsabile che ti ha
+fatto entrare, e gli altri responsabili la confermano con la prossima cosa che firmano,
+qualunque sia. Finché non lo ha fatto più della metà dei responsabili, in **Soldi** c'è,
+chiuso, **1 responsabile su 3 ha confermato quello che vedi**, con chi manca ancora, e
+`group show` lo dice in inglese. Intanto puoi fare tutto. In un gruppo con un solo
+responsabile non si dice niente: basta quello.
 
 A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora
 sei responsabile**, finché non preme **Ho capito**.

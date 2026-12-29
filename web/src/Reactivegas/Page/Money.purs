@@ -41,8 +41,13 @@ myAccount c = card w.account.title $
   , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
     else HH.text ""
   ] <> howMoneyGetsThere c
-    -- who let one in, and nobody else has confirmed any of this yet
-    <> maybe [] (\giver -> [ folded (w.unproven.fromOne (c.name giver)) [ note (w.unproven.comesFrom (c.name giver)) ] ]) v.comesFrom
+    -- one admin let them in, and too few have confirmed what they see
+    <> case v.countersigned of
+      Just s | not s.enough ->
+        [ folded (w.unproven.confirmed (Array.length s.signed) (Array.length s.signed + Array.length s.missing))
+            [ note (w.unproven.confirming (c.name s.by) (map c.name s.missing)) ]
+        ]
+      _ -> []
   where
   { me, reader } = c
   v = c.view

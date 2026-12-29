@@ -40,6 +40,7 @@ module Reactivegas.Model
   , Reason
   , Stopped
   , Lacking
+  , Countersigned
   , Good
   , Terms
   , Offering
@@ -252,6 +253,9 @@ type Statement = { author :: String, about :: About, text :: String }
 -- | An action that is recorded and counts for nothing, and the name of why.
 type NotCounted = { by :: String, time :: Number, why :: String }
 
+-- | Who let the reader in, and the admins who have signed for the keys since
+type Countersigned = { by :: String, signed :: Array String, missing :: Array String, enough :: Boolean }
+
 type Waiting =
   { url :: String
   , address :: String
@@ -297,8 +301,9 @@ type View =
   , lacking :: Object Lacking
   -- | By member, what leaving or removal does to their money
   , departures :: Object Departure
-  -- who let this person in, until somebody else signs what they saw too
-  , comesFrom :: Maybe String
+  -- | Who let this person in, and which admins have signed for the keys they
+  -- | were given; nothing for who founded the group
+  , countersigned :: Maybe Countersigned
   -- | Where the group is opened now, if it has moved from this server
   , movedTo :: Maybe String
   -- | Where the group waits for its admins to say that it goes on there
