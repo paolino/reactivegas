@@ -243,6 +243,15 @@
     }
   };
 
+  // The only admin makes a member another one
+  const promote = async (admin, w) => {
+    const row = card(admin, T.members.title).locator("details").filter({ has: admin.p.locator("code", { hasText: w.id }) });
+    await row.locator("summary").click();
+    await row.getByRole("button", { name: T.members.grant, exact: true }).click();
+    await idle(admin);
+    await press(admin, T.proposals.title, T.proposals.approve);
+  };
+
   const close = async () => {
     for (const context of contexts) await context.close();
   };
@@ -259,5 +268,5 @@
   // and what is answered: what was paid, and what went back
   const settled = (paid, back = 0) => T.done.closed(T.amount(paid))(T.amount(back));
 
-  return { settle, settled, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
+  return { settle, settled, promote, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
 }

@@ -610,8 +610,13 @@ en =
       , newerProposed: "They are proposed: the admins answer under Proposals."
       }
   , unproven:
-      { fromOne: \name -> "So far only " <> name <> " has signed what you see"
-      , comesFrom: \name -> "What you see here comes from " <> name <> " alone, until somebody else signs something. They let you in, and nobody else has confirmed it yet: if a figure looks wrong, ask another member. This goes away when a member other than the two of you signs."
+      { confirmed: \n of_ -> case n of
+          0 -> "No admin has confirmed what you see yet"
+          1 -> "1 of " <> show of_ <> " admins has confirmed what you see"
+          _ -> show n <> " of " <> show of_ <> " admins have confirmed what you see"
+      , confirming: \giver missing -> giver <> " let you in and gave you the key to read this group. The other admins confirm it with the next thing they sign, whatever it is. You can rely on it when more than half of the admins have."
+          <> (if Array.null missing then "" else " Still missing: " <> String.joinWith ", " missing <> ".")
+          <> " Nothing is held back meanwhile. If a figure looks wrong, ask another admin."
       , title: "Recorded and not counted"
       , explain: "These were signed, and change nothing for anybody. Ask who signed them: their program is not as it should be."
       , signed: \name time why -> name <> ", " <> time <> " ago: " <> why

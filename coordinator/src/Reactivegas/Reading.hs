@@ -17,6 +17,8 @@ module Reactivegas.Reading (
     -- * Reading
     readerOf,
     Seen (..),
+    Countersigned (..),
+    signers,
     NotCounted (..),
     Why (..),
     reason,
@@ -94,6 +96,7 @@ import KelGroups.Group (
 import KelGroups.Kel (MemberKel)
 import KelGroups.Locked (groupKey)
 import KelGroups.Reading (
+    Countersigned (..),
     Fresh (..),
     Program (..),
     Reader (..),
@@ -185,8 +188,10 @@ data Seen = Seen
     , time :: Integer
     , notCounted :: [NotCounted]
     -- ^ Oldest first
-    , comesFrom :: Maybe Text
-    -- ^ Who let the reader in, until somebody else has signed what they saw
+    , countersigned :: Maybe Countersigned
+    {- ^ Which admins have signed for the keys the reader was let in with;
+    nothing for who founded the group
+    -}
     }
 
 -- | An action that is in the history and counts for nothing.
@@ -431,27 +436,8 @@ seeGroupBy program me now kels checked group digest = do
                 [ NotCounted (signer a) (moveTime (moveOf a)) w
                 | (a, _, NotValid w) <- readShown reading
                 ]
-            , comesFrom = alone (readerId me) [(a, s) | (a, _, s) <- readShown reading]
+            , countersigned = readCountersigned reading
             }
-
--- | Who let somebody in, if nobody else has signed since.
-alone :: Text -> [(Action, Shown)] -> Maybe Text
-alone who actions = do
-    (since, giver) <-
-        listToMaybe
-            [ (later, signer a)
-            | (n, (a, _)) <- reverse (zip [1 ..] actions)
-            , Add x <- [payload a]
-            , x == who
-            , let later = drop n actions
-            ]
-    guard (not (any (\(a, s) -> signer a `notElem` [who, giver] && agrees a s) since))
-    pure giver
-  where
-    -- They signed what they saw, and it is what is read here
-    agrees a = \case
-        NotValid _ -> False
-        _ -> isJust (content (locking a))
 
 reason :: Why -> Text
 reason = \case
@@ -510,3 +496,8 @@ signedAnchor me kels here fresh now payload = case (here, payload) of
     _ -> Left OutOfPlace
   where
     missing = Left (Unwritten (NoCopyFor [readerId me]))
+
+-- | The admins who signed for a newcomer's keys, as JSON.
+signers :: Countersigned -> Value
+signers Countersigned{letInBy, signedBy, notSignedBy, enoughSigned} =
+    object ["by" .= letInBy, "signed" .= signedBy, "missing" .= notSignedBy, "enough" .= enoughSigned]

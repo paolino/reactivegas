@@ -34,7 +34,8 @@ asked here, by one JSON question with one JSON answer. The answer is
 
 @see@ checks every history from its first event, replays the group and opens
 what its members wrote for the identity that asks. What counts for nothing is
-@notCounted@, and @comesFrom@ is who let them in, until somebody else signs.
+@notCounted@, and @countersigned@ is who let them in, with the admins who have
+signed for the keys that gave them and those who have not.
 With @"signed": <digest>@ it also says, as @recorded@, whether
 that event is part of what it replayed. Its @movedTo@ is where the group is
 opened now, if the server says that it moved and its admins voted that
@@ -765,7 +766,7 @@ wished time reader supply kept steps =
 
 -- | A group and its money at a time, as one identity reads them.
 encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
-encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFrom} steps more =
+encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, countersigned} steps more =
     object $
         more
             <> [ "time" .= time
@@ -782,7 +783,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
-               , "comesFrom" .= comesFrom
+               , "countersigned" .= fmap signers countersigned
                , "movements" .= map movement (movements past)
                , "endings"
                     .= [ object

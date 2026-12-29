@@ -367,18 +367,25 @@ main = hspec $ do
             two <- output w "carla" ["group", "show", "--json"]
             money one `shouldBe` money two
 
-        it "tells a newcomer who the accounts come from, until somebody else signs" $ withServer $ \w -> do
-            _ <- start w "anna" ["bruno"]
+        it "tells a newcomer how many admins have signed for the keys, until more than half have" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "dora"]
+            -- with one admin, that admin is the majority
+            alone <- output w "bruno" ["group", "show"]
+            alone `shouldNotSatisfy` ("confirmed what you see" `isInfixOf`)
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             _ <- member w "carla"
             group <- groupOf w "anna"
             asked <- request w "carla" group []
             says w "anna" ["group", "add", asked, "--yes"] "is a member"
-            says w "carla" ["group", "show"] "alone, until somebody else signs something"
+            says w "carla" ["group", "show"] "1 of 2 admins has confirmed what you see. anna let you in"
+            says w "carla" ["group", "show"] "Still missing: bruno."
+            -- neither the same admin again nor a member who is none
             says w "anna" ["group", "present"] "taking part"
-            says w "carla" ["group", "show"] "alone, until somebody else signs something"
+            says w "dora" ["group", "present"] "taking part"
+            says w "carla" ["group", "show"] "1 of 2 admins has confirmed what you see."
             says w "bruno" ["group", "present"] "taking part"
             now' <- output w "carla" ["group", "show"]
-            now' `shouldNotSatisfy` ("alone" `isInfixOf`)
+            now' `shouldNotSatisfy` ("confirmed what you see" `isInfixOf`)
 
         it "lets in who replaced their key after asking" $ withServer $ \w -> do
             _ <- start w "anna" []

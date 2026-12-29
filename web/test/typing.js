@@ -5,7 +5,7 @@
 async (page, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { fromProducer, openIt, card, again, idle, press, said, visitor, person, create, join, close, onlyHere, keep } =
+  const { fromProducer, openIt, card, again, idle, press, said, visitor, person, create, join, promote, close, onlyHere, keep } =
     people(page.context().browser(), url, T, problems);
 
   // Type, put the cursor between the two, let the page change, type on: the
@@ -55,7 +55,9 @@ async (page, people, T) => {
   // In a group, while what another member did arrives
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
   await create(anna);
-  await join(anna, bruno, carla);
+  await join(anna, carla);
+  await promote(anna, carla);
+  await join(anna, bruno);
   for (const w of [bruno, carla]) {
     await anna.p.locator("select[name=cash-member]").selectOption(w.id);
     await anna.p.locator("input[name=cash]").fill("50");
@@ -84,10 +86,9 @@ async (page, people, T) => {
     });
   };
 
-  // a note above the field goes: a third member signs, and what bruno sees no
-  // longer comes from anna alone
-  const note = bruno.p.getByText(T.unproven.comesFrom("\u0000").split("\u0000")[0]);
-  if ((await note.count()) !== 1) failed.push("bruno is not told that all comes from anna");
+  // a note above the field goes: carla, the other admin, signs
+  const note = bruno.p.getByText(T.unproven.confirmed(1)(2));
+  if ((await note.count()) !== 1) failed.push("bruno is not told that one admin of two has confirmed what they see");
   await meanwhile("a pledge while a note above it goes", "oil", "wine", () => pledge(carla, "oil"));
   if ((await note.count()) !== 0) failed.push("the note did not go: nothing was tried");
 

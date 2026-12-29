@@ -189,11 +189,12 @@ break one of the two locks on the group's key and not the other. Signing is not
 protected in that way (see [who reads what](../design/program.md#who-reads-what)).
 
 A new member reads first **You are in**: the group, and what to do next. They read
-everything from the start. Until a member other than the two of you signs something,
-**Money** has, folded, **So far only Anna has signed what you see**, and `group show`
-says it to begin with: "What you see here comes from Anna alone, until somebody else
-signs something." The whole history was handed to you by the one who let you in, and
-nobody else has confirmed it yet. In a group of two it stays.
+everything from the start. The key to read it was handed to you by the one admin who let
+you in, and the other admins confirm it with the next thing they sign, whatever it is.
+Until more than half of the admins have, **Money** has, folded, **1 of 3 admins has
+confirmed what you see**, with who is still missing, and `group show` says it to begin
+with. Nothing is held back meanwhile. In a group with one admin nothing is said: that
+admin is the majority.
 
 Who becomes an admin is told on top of the page what they can do now: **You are an
 admin now**, until they press **Understood**.

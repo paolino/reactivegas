@@ -615,8 +615,13 @@ it =
       , newerProposed: "Sono proposte: i responsabili rispondono sotto Proposte."
       }
   , unproven:
-      { fromOne: \name -> "Finora quello che vedi lo ha firmato solo " <> name
-      , comesFrom: \name -> "Quello che vedi qui viene solo da " <> name <> ", finché qualcun altro non firma qualcosa. Te l'ha consegnato chi ti ha fatto entrare e nessun altro l'ha ancora confermato: se un conto non ti torna, chiedi a un altro membro. La frase sparisce quando firma un membro diverso da voi due."
+      { confirmed: \n of_ -> case n of
+          0 -> "Nessun responsabile ha ancora confermato quello che vedi"
+          1 -> "1 responsabile su " <> show of_ <> " ha confermato quello che vedi"
+          _ -> show n <> " responsabili su " <> show of_ <> " hanno confermato quello che vedi"
+      , confirming: \giver missing -> "Ti ha fatto entrare " <> giver <> ", che ti ha dato la chiave per leggere questo gruppo. Gli altri responsabili la confermano con la prossima cosa che firmano, qualunque sia. Puoi fidarti quando lo ha fatto più della metà dei responsabili."
+          <> (if Array.null missing then "" else " Mancano ancora: " <> String.joinWith ", " missing <> ".")
+          <> " Intanto puoi fare tutto. Se un conto non ti torna, chiedi a un altro responsabile."
       , title: "Registrato, ma non conta"
       , explain: "Sono state firmate, e non cambiano niente per nessuno. Chiedi a chi le ha firmate: il suo programma non è come dovrebbe."
       , signed: \name time why -> name <> ", " <> time <> " fa: " <> why

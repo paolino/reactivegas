@@ -6,21 +6,23 @@
 async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const problems = [];
-  const { card, again, idle, press, said: answered, person, create, ask, add, join, close, somebody } = people(page.context().browser(), url, T, problems);
+  const { card, again, idle, press, said: answered, person, create, ask, add, join, promote, close, somebody } = people(page.context().browser(), url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
-    // who it is, is written as the page writes it
-  const [before, after] = T.unproven.comesFrom("|").split("|");
   // it is folded under Money: there for who looks, not the first thing read
-  const alone = async (w) => {
+  const oneOfTwo = async (w) => {
     const text = await w.p.locator("main").evaluate((main) => main.textContent);
-    return text.includes(before) && text.includes(after);
+    return text.includes(T.unproven.confirmed(1)(2)) && text.includes(bruno.name);
   };
+  const told = async (w) => (await w.p.locator("main").evaluate((main) => main.textContent)).includes(T.unproven.confirming("|")([]).split("|")[1]);
 
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
   await create(anna);
-  await join(anna, bruno, carla);
+  await join(anna, bruno);
+  check(!(await told(bruno)), "in a group with one admin something is still missing");
+  await promote(anna, bruno);
+  await join(anna, carla);
 
   // everything the server says while a purchase is opened and read back
   const heard = [];
@@ -35,9 +37,9 @@ async (page, people, T) => {
   check(heard.some((text) => text.includes(anna.id)), "nothing was heard from the server");
   check(!heard.some((text) => text.includes("strawberries")), "the server knows what is bought");
 
-  // carla was let in by anna, and nobody else has signed since
-  check(await alone(carla), "a newcomer is not told who the accounts come from");
-  check(!(await alone(anna)), "the founder is told the accounts come from somebody");
+  // carla was let in by anna, and bruno, the other admin, has not signed since
+  check(await oneOfTwo(carla), "a newcomer is not told how many admins have confirmed what they see");
+  check(!(await told(anna)), "the founder is told that somebody has to confirm");
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("5");
   await press(anna, T.cash.title, T.cash.deposit);
@@ -47,7 +49,7 @@ async (page, people, T) => {
   await press(bruno, "strawberries", T.purchase.pledge);
   await answered(bruno, T.done.pledged(T.amount(100)));
   await again(carla);
-  check(!(await alone(carla)), "a newcomer is still told the accounts come from one person");
+  check(!(await told(carla)), "a newcomer is still told that admins are missing");
 
   // an action that does not count is shown with who signed it and why
   const shows = card(carla, T.unproven.title);

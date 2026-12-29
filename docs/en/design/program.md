@@ -158,13 +158,18 @@ program judges the whole history again with the keys it has found, and shows wha
 everybody sees; what they signed meanwhile may count for nothing. The server
 cannot make these checks, because it has no key.
 
-A newcomer has only the word of whoever let them in for the history they open:
-the page and the command that shows the group say "What you see here comes from Anna alone, until
-somebody else signs something" until a member other than the two has signed. In a
-group of two it stays.
+A newcomer first has only the word of whoever let them in for the keys they
+open the history with. More than half of the admins sign for them, and nobody
+signs anything apart: what an admin does next is locked with the key that admin
+has, and says what accounts they saw, so if it opens and agrees for the newcomer
+that admin signed for both. The page and the command that shows the group say how
+many have and who is missing, until it is enough. The newcomer is held back in
+nothing. This is
+[proved of the model](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/lean/KelGroups/Sovereign/Countersigned.lean),
+as long as at most half of the admins would sign for what is false.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/c0b75ddb5afd691ca43c95ca92d8444591041ea4/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -403,7 +408,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/c0b75ddb5afd691ca43c95ca92d8444591041ea4/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the
