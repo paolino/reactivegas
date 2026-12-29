@@ -2699,7 +2699,7 @@
       "target": "Reactivegas.Composition.bindingsAt",
       "guard": null,
       "patch": {
-        "line": 49,
+        "line": 52,
         "before": "  | some (.openBound q _ target) => (q, target) :: s.bindings",
         "after": "  | some (.openBound q _ target) => [(q, target)]"
       },
@@ -2711,7 +2711,7 @@
       "target": "Reactivegas.Composition.closesNegativeBound",
       "guard": null,
       "patch": {
-        "line": 120,
+        "line": 123,
         "before": "    && targetPresent post (.permission c)",
         "after": "    && true"
       },
@@ -2723,7 +2723,7 @@
       "target": "Reactivegas.Composition.runHolding",
       "guard": null,
       "patch": {
-        "line": 138,
+        "line": 141,
         "before": "          if out = .applied ∧ eventOf action = some (.denyPermission c) then none",
         "after": "          if false = true then none"
       },
@@ -2735,7 +2735,7 @@
       "target": "Reactivegas.Composition.holdsNegativeAuth",
       "guard": null,
       "patch": {
-        "line": 975,
+        "line": 978,
         "before": "  s.live.any (fun a => decide (a.questionId = qid ∧ a.target = .permission c",
         "after": "  s.live.all (fun a => decide (a.questionId = qid ∧ a.target = .permission c"
       },
