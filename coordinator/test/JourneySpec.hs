@@ -3433,7 +3433,17 @@ filled = describe "with a limit that a stranger has filled" $ do
         _ <- start w "anna" ["bruno"]
         group <- groupOf w "anna"
         at <- reach (address w)
-        sendWhole at ("/groups?group=" <> group) 67_108_865 `shouldReturn` (413, "tooLarge")
+        sendWhole at "/groups" 67_108_865 `shouldReturn` (413, "tooLarge")
+        -- a group that is served here is not read again, whatever its size
+        sendWhole at ("/groups?group=" <> group) 67_108_865 `shouldReturn` (409, "stillServed")
+        sendWhole at ("/groups?group=" <> group) 10 `shouldReturn` (409, "stillServed")
+        -- small, and of so many parts that reading it would fill the memory
+        manager <- Http.newManager Http.defaultManagerSettings
+        req <- Http.parseRequest (address w <> "/groups")
+        let parts n = "[" <> LB.concat (replicate n "0,") <> "0]"
+            answerTo body = statusCode . Http.responseStatus <$> Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("Reactivegas-Reads", "4")]} manager
+        answerTo (parts 1_500_000) `shouldReturn` 413
+        answerTo (parts 1000) `shouldReturn` 400
         goesOn w "dora"
   where
     -- Ask until refused: how many were taken, and the refusal

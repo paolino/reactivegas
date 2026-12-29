@@ -8,8 +8,10 @@ module Reactivegas.Limits (
     upTo,
     largest,
     largestCopy,
+    fitsACopy,
     replay,
     refusal,
+    refused,
     skew,
 ) where
 
@@ -33,6 +35,13 @@ largest = 262144
 -- | A whole group: tens of thousands of actions.
 largestCopy :: Int
 largestCopy = 67108864
+
+{- | Whether a body has no more parts than a copy of this size can have. In a
+copy there is one for each hundred bytes; read into a tree, each takes about two
+hundred, so a body of nothing but parts would take a hundred times its size.
+-}
+fitsACopy :: LB.ByteString -> Bool
+fitsACopy body = sum (map (`LB.count` body) [44, 91, 123]) <= 1500000 -- , [ {
 
 -- | How far a clock may be from the server's, in milliseconds.
 skew :: Integer
@@ -71,6 +80,10 @@ replay body req = do
 
 -- | A stable name and a sentence, as every refusal of the server.
 refusal :: Status -> Own -> Text -> Response
-refusal status own detail =
+refusal status own = refused status (ownName own)
+
+-- | A refusal by the stable name it has in kelgroups.
+refused :: Status -> Text -> Text -> Response
+refused status name detail =
     responseLBS status [(hContentType, "application/json")] . encode $
-        object ["error" .= ownName own, "detail" .= detail]
+        object ["error" .= name, "detail" .= detail]
