@@ -946,7 +946,8 @@
         "versions-ignore-time",
         "versions-time-runs-on-the-way"
       ],
-      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "`Extends` says as its fields that the two programs share the name, the identity and the clock; the proof rewrites with those fields, so an edit of `at_` moves both sides together. That a step by an older version is the same step in the newer program is stated by `KelGroups.Versions.older_step_is_the_same`, which is killed."
     },
     {
       "theorem": "KelGroups.Versions.Extends.under",
@@ -954,7 +955,8 @@
       "attempted": [
         "versions-under-another-start"
       ],
-      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "`Extends` says as its fields that the two programs share the name, the identity, the clock and the start; the proof rewrites with those fields, so an edit of `under` moves both sides together. That a step by an older version is the same step in the newer program is stated by `KelGroups.Versions.older_step_is_the_same`, which is killed."
     },
     {
       "theorem": "KelGroups.Versions.Reached.appended",
@@ -1147,7 +1149,8 @@
         "groupOf-replays-backwards",
         "versions-under-another-start"
       ],
-      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "The times of a history are read without its rules: both sides are the same function of the same list, whatever two versions are named, so an edit of `stepsFrom` moves both sides together. Which version judges each step is stated by `KelGroups.Versions.step_is_of_one_version`, which is killed."
     },
     {
       "theorem": "KelGroups.Versions.who_has_the_rules_is_shown",
@@ -1181,7 +1184,8 @@
         "interpret-accepted-not-counted",
         "versions-under-another-start"
       ],
-      "reason": "unconstrained: under none of its 5 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 5 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Compares the application state after a word with that after a sign of presence. That a word is no event of the application is a field of `Words`, given by whoever says what the words are, so an edit of `interpret` moves both sides together. Who a word is counted for is stated by `KelGroups.Versions.word_is_about_its_writer`, which is killed."
     },
     {
       "theorem": "KelGroups.Vote.all_silent_stays_open",
@@ -2190,7 +2194,8 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 264 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 264 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "An example: a family with two versions extends the family with the first alone. Each field holds by the definition of the two families, whatever the rules inside a version do. It is the premise of the example that what is past does not move."
     },
     {
       "theorem": "Reactivegas.Adoption.Tests.newer_keeps",
@@ -4129,7 +4134,8 @@
         "votedNo-never",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "unconstrained: under none of its 221 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 221 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Unfolds the ordering arm of `fold`: when it accepts, `order` gave that state. The proof reads the arm and nothing below it, so an edit of what `order` does moves both sides together. What an accepted order does is stated by `Reactivegas.Buying.order_spec`, which is killed."
     },
     {
       "theorem": "Reactivegas.Buying.order_spec",
@@ -4473,7 +4479,8 @@
         "supply-last-offer-found",
         "versions-under-another-start"
       ],
-      "reason": "unconstrained: under none of its 11 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses"
+      "reason": "unconstrained: under none of its 11 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Carries, along a list of happenings, the promise that `Keeps` gives for one: it holds for whatever rules keep it, by induction on the list alone. That an action keeps the promise is stated by `Reactivegas.Buying.promised_interpret`, which is killed."
     },
     {
       "theorem": "Reactivegas.Buying.reached_matched",
