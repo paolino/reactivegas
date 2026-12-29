@@ -156,6 +156,54 @@ force (`lean:KelGroups.reading_never_stops`); all laws. Two things are left out:
 the encryption itself, and that an action counts only if its signer saw the same
 state as the reader.
 
+**When the rules of the application change.** An application is a family of rules,
+one set for each version (`lean:KelGroups.Versions`). A newer version is added
+beside the older ones and changes none of them. The admins put it in force by the
+same vote that changes any other setting of the group, and it can never go back
+(`lean:KelGroups.NeverBack.replay_onward`, law).
+
+```mermaid
+flowchart LR
+    added["A program with the<br/>newer rules comes out"]
+    old["The group goes on<br/>with its own rules"]
+    ready["Members say up to which<br/>version they are ready"]
+    vote["The admins approve<br/>the newer version"]
+    force["In force from<br/>the next action"]
+    update["Who has not the newer rules<br/>updates before signing"]
+    added --> old --> ready --> vote --> force --> update
+```
+
+- Each action is judged by the version in force at its place in the chain: after
+  what the time that passed has brought, and before what the action itself changes
+  (`lean:KelGroups.Versions.at_`,
+  `lean:KelGroups.Versions.step_is_of_one_version`, law). The approval that puts
+  the newer rules in force is itself judged by the older ones.
+- What was counted before stays counted, with the same result, in a program that
+  has the newer rules too (`lean:KelGroups.Versions.past_does_not_move`, law). The
+  same actions give the same state to everybody
+  (`lean:KelGroups.Versions.same_actions_same_state`, law).
+- A program that has every version the group went through shows its accounts
+  (`lean:KelGroups.Versions.who_has_the_rules_is_shown`, law). One that has not
+  shows nothing and signs nothing until it is updated: it never shows other
+  accounts (`lean:KelGroups.Versions.nobody_is_shown_otherwise`,
+  `lean:KelGroups.Versions.without_the_rules_nothing_is_signed`; laws).
+- A member's program can say up to which version it is ready. The admins read who
+  has not said so before they vote (`lean:KelGroups.Versions.notReady`). It is
+  only information: it moves nothing
+  (`lean:KelGroups.Versions.word_moves_nothing`, law) and holds up no vote.
+
+For the money, every version owes the same promises
+(`lean:Reactivegas.Buying.Keeps`): the books add up, no account but the common
+fund's goes below zero, and on an open purchase each member has set aside exactly
+what they ordered (`lean:Reactivegas.Buying.Promised`). When each version keeps them, a
+group keeps them through any number of changes
+(`lean:Reactivegas.Buying.promise_holds_through_versions`,
+`lean:Reactivegas.Buying.books_add_up_through_versions`; laws), and the change
+itself moves no money (`lean:Reactivegas.Buying.baseHook_configured`, law).
+
+The program has one version of the money rules today; the choice between versions
+is in the model and not in the program yet.
+
 **What happens to a group.** One action can bring several things, in order
 (`lean:KelGroups.BaseChange`): admins or members going silent and waits ending
 since the last action, the signer coming back, and then the action's own effect
