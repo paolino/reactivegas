@@ -802,7 +802,7 @@ const CLAIMS = {
    extraction and runs fresh in the repository lake environment. The gate
    exits nonzero on any dangling citation, hash drift, or binding mismatch. */
 const CHECK_RECEIPT = {
-  sha: '46a89731f01d4d44c1d1cc307e684f8422638db6bbe29c4e16d4f05394c3da25',
+  sha: 'f28583132e0fa371c4a84b4edc83ca892a3ee8c0bc3b4a72e963d3d2b38be206',
   decls: [
     'KelGroups.Vote.QuestionKind', 'KelGroups.Vote.VoteEvent',
     'KelGroups.Vote.applyVoteEvent', 'KelGroups.Vote.ballots_nodup_disjoint',

@@ -965,7 +965,7 @@ const CONTROLS = [
     return 'conservation reported as not asserted while its theorem is unproved';
   } },
   { name: 'coverage-by-construction', run: async () => {
-    const one = { ...CONFIG, seeds: [1], tracesPerSeed: 4, stepsPerTrace: 120 };
+    const one = { ...CONFIG, seeds: [1], tracesPerSeed: 8, stepsPerTrace: 120 };
     const surface = buildSurface();
     const res = runGenerator({ mod: await loadCore(CORE), surface, config: one });
     const missed = res.reasons.filter(x => /constructor never produced|never applied/.test(x));
