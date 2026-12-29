@@ -6124,6 +6124,162 @@
         "Reactivegas.Buying.supply_keeps"
       ],
       "note": "saying when the goods arrive takes the last day away"
+    },
+    {
+      "id": "versions-ignore-time",
+      "target": "KelGroups.Versions.at_",
+      "guard": null,
+      "patch": {
+        "line": 66,
+        "before": "  | _ => (Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules",
+        "after": "  | _ => (replay V.idOf V.skew before).config.rules"
+      },
+      "claimedKills": [],
+      "note": "an adoption that comes into force with the waiting time is missed by the action that finds it"
+    },
+    {
+      "id": "versions-admit-changes-nothing",
+      "target": "KelGroups.Versions.admit",
+      "guard": null,
+      "patch": {
+        "line": 79,
+        "before": "    admitAction (V.under r) hosted now gs action",
+        "after": "    (admitAction (V.under r) hosted now gs action).map fun x => (gs, x.2)"
+      },
+      "claimedKills": [],
+      "note": "an admitted action leaves the history as it was"
+    },
+    {
+      "id": "versions-under-another-start",
+      "target": "KelGroups.Versions.under",
+      "guard": null,
+      "patch": {
+        "line": 55,
+        "before": "  skew := V.skew",
+        "after": "  skew := V.skew + 1"
+      },
+      "claimedKills": [],
+      "note": "a version is judged with another tolerance of the clock"
+    },
+    {
+      "id": "versions-program-one-late",
+      "target": "KelGroups.Versions.program",
+      "guard": null,
+      "patch": {
+        "line": 217,
+        "before": "  fun v => (V.rules v).map fun r => rulesOf (V.under r)",
+        "after": "  fun v => (V.rules (v + 1)).map fun r => rulesOf (V.under r)"
+      },
+      "claimedKills": [],
+      "note": "a program reads with the rules of the version after"
+    },
+    {
+      "id": "versions-shows-a-part",
+      "target": "KelGroups.Versions.shows",
+      "guard": null,
+      "patch": {
+        "line": 225,
+        "before": "  reading (V.under r) V.program chain",
+        "after": "  reading (V.under r) V.program (chain.drop 1)"
+      },
+      "claimedKills": [],
+      "note": "a program shows a history without its first action"
+    },
+    {
+      "id": "signs-without-the-rules",
+      "target": "KelGroups.Versions.signs",
+      "guard": null,
+      "patch": {
+        "line": 37,
+        "before": "  (V.shows r gs.chain).isSome &&",
+        "after": "  (V.shows r gs.chain).isSome ||"
+      },
+      "claimedKills": [],
+      "note": "a program signs what it cannot judge"
+    },
+    {
+      "id": "word-of-anybody",
+      "target": "KelGroups.Versions.upTo",
+      "guard": null,
+      "patch": {
+        "line": 74,
+        "before": "    | .app data => if action.signer = who then (words.read data).or last else last",
+        "after": "    | .app data => if action.signer = action.signer then (words.read data).or last else last"
+      },
+      "claimedKills": [],
+      "note": "a word is taken as everybody's"
+    },
+    {
+      "id": "first-word-stands",
+      "target": "KelGroups.Versions.upTo",
+      "guard": null,
+      "patch": {
+        "line": 74,
+        "before": "    | .app data => if action.signer = who then (words.read data).or last else last",
+        "after": "    | .app data => if action.signer = who then last.or (words.read data) else last"
+      },
+      "claimedKills": [],
+      "note": "the first word stands, not the last"
+    },
+    {
+      "id": "ready-when-older",
+      "target": "KelGroups.Versions.notReady",
+      "guard": null,
+      "patch": {
+        "line": 80,
+        "before": "    !(upTo words who gs.chain).any (v ≤ ·)",
+        "after": "    !(upTo words who gs.chain).any (· ≤ v)"
+      },
+      "claimedKills": [],
+      "note": "who has only older rules is taken for ready"
+    },
+    {
+      "id": "onward-strictly",
+      "target": "KelGroups.NeverBack.Onward",
+      "guard": null,
+      "patch": {
+        "line": 18,
+        "before": "abbrev Onward (g g' : Group) : Prop := g.config.rules ≤ g'.config.rules",
+        "after": "abbrev Onward (g g' : Group) : Prop := g.config.rules < g'.config.rules"
+      },
+      "claimedKills": [],
+      "note": "the version would have to grow with everything"
+    },
+    {
+      "id": "today-another-hook",
+      "target": "Reactivegas.Buying.rulesToday",
+      "guard": null,
+      "patch": {
+        "line": 54,
+        "before": "  baseHook := hook",
+        "after": "  baseHook := fun _ _ _ _ _ => Buying.empty"
+      },
+      "claimedKills": [],
+      "note": "whatever happens to the members empties the accounts"
+    },
+    {
+      "id": "family-every-version-alike",
+      "target": "Reactivegas.Buying.family",
+      "guard": null,
+      "patch": {
+        "line": 63,
+        "before": "  rules := rules",
+        "after": "  rules := fun _ => rules 2"
+      },
+      "claimedKills": [],
+      "note": "every version is met by the second one's rules"
+    },
+    {
+      "id": "adoption-empties-accounts",
+      "target": "Reactivegas.economicCleanup",
+      "guard": null,
+      "patch": {
+        "line": 429,
+        "before": "  | .configured => s",
+        "after": "  | .configured => { s with conti := [] }"
+      },
+      "claimedKills": [],
+      "note": "new settings empty the accounts"
     }
   ]
 }

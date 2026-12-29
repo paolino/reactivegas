@@ -79,6 +79,17 @@ def notReady (words : V.Words) (v : Nat) (gs : GroupState AppState) : List Ident
   (Sovereign.replay V.idOf V.skew gs.chain).members.filter fun who =>
     !(upTo words who gs.chain).any (v ≤ ·)
 
+/-- Who said it has the version, in its last word, is not among those who are not
+ready, and a member who never said anything is. -/
+theorem not_ready_is_who_did_not_say (words : V.Words) (v : Nat) (gs : GroupState AppState)
+    (who : Ident) :
+    who ∈ notReady words v gs ↔
+      who ∈ (Sovereign.replay V.idOf V.skew gs.chain).members
+        ∧ ∀ n, upTo words who gs.chain = some n → n < v := by
+  simp only [notReady, List.mem_filter, Bool.not_eq_true']
+  refine and_congr_right fun _ => ?_
+  cases upTo words who gs.chain <;> simp
+
 /-- **A word moves nothing**: the state after it is the one after a mere sign of
 presence at the same moment, by the rules of any version. -/
 theorem word_moves_nothing (words : V.Words) {v : Nat}
