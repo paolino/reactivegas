@@ -136,6 +136,7 @@ const ACCEPTED_CORE = {
 const DRIVER_IMPORTS = Object.freeze([
   'Reactivegas.Invariants',
   'Reactivegas.CompositionRoot',
+  'Reactivegas.CompositionRefund',
   'GroupContract.Invariants',
   'GroupContract.Vote.Invariants',
   'GroupContract.Vote.Validate',
