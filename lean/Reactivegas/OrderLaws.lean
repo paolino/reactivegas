@@ -87,7 +87,7 @@ private theorem filter_gone {l : List Pledge} {u : Key} :
 
 /-- An order leaves the rows of the others as they are, and one of its own if it
 costs anything. -/
-private theorem repledged_rows (col : Collection) (u : Key) (v : Int) :
+theorem repledged_rows (col : Collection) (u : Key) (v : Int) :
     ((repledged col u v).accepted ++ (repledged col u v).pending).Perm
       ((if 0 < v then [⟨u, v⟩] else []) ++
         (col.accepted.filter (·.user != u) ++ col.pending.filter (·.user != u))) := by
@@ -137,7 +137,7 @@ private theorem sumPledges_without (l : List Pledge) (u : Key) :
       simp only [bne] at ih
       omega
 
-private theorem escrow_repledged (col : Collection) (u : Key) {v : Int} (hv : 0 ≤ v) :
+theorem escrow_repledged (col : Collection) (u : Key) {v : Int} (hv : 0 ≤ v) :
     escrowOf (repledged col u v) = escrowOf col - pledgedBy u col + v := by
   have row : sumPledges (if 0 < v then [(⟨u, v⟩ : Pledge)] else []) = v := by
     split
@@ -148,7 +148,7 @@ private theorem escrow_repledged (col : Collection) (u : Key) {v : Int} (hv : 0 
   simp only [escrowOf, pledgedBy, sumPledges_append, List.filter_append]
   omega
 
-private theorem rows_repledged {col : Collection} (u : Key) (v : Int) (h : (rowsOf col).Nodup) :
+theorem rows_repledged {col : Collection} (u : Key) (v : Int) (h : (rowsOf col).Nodup) :
     (rowsOf (repledged col u v)).Nodup := by
   have kept : ((col.accepted.filter (·.user != u) ++ col.pending.filter (·.user != u)).map
       (·.user)).Nodup := by
@@ -227,7 +227,7 @@ private theorem keys_withOrder {b : Buy} (u : Key) (lines : List Line)
 
 /-! ## The collections, by their number -/
 
-private theorem pulled {c : CollId} {cols : List Collection} {x : Collection}
+theorem pulled {c : CollId} {cols : List Collection} {x : Collection}
     {rest : List Collection} (h : pullCollection c cols = some (x, rest)) :
     cols.Perm (x :: rest) := by
   induction cols generalizing x rest with
@@ -253,7 +253,7 @@ private theorem rest_ids {c : CollId} {cols rest : List Collection} {x : Collect
   have n := ((pulled h).map (·.id)).nodup_iff.mp ids
   exact (List.nodup_cons.mp (by simpa using n)).2
 
-private theorem same_collection {cols : List Collection} (ids : (cols.map (·.id)).Nodup)
+theorem same_collection {cols : List Collection} (ids : (cols.map (·.id)).Nodup)
     {a b : Collection} (ha : a ∈ cols) (hb : b ∈ cols) (h : a.id = b.id) : a = b :=
   same_by _ ids ha hb h
 
@@ -360,7 +360,7 @@ private theorem row_changed {x y : Collection} {u : Key} {v v' : Int} {l : List 
     rw [List.filter_cons_of_neg (by simpa using Ne.symm e),
       List.filter_cons_of_neg (by simpa using Ne.symm e)]
 
-private theorem carried_money {auth : BackdonateAuth}
+theorem carried_money {auth : BackdonateAuth}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {s s' : State} {e : AppEvent} {bound : CollId → Bool}
     (ids : (s.collections.map (·.id)).Nodup)
@@ -609,7 +609,7 @@ theorem buy_of {s : Supply.State} {c : CollId} {b : Buy} (h : s.buy? c = some b)
     b ∈ s.buys ∧ b.purchase = c :=
   ⟨List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
 
-private theorem bound_of {s : Supply.State} (once : (s.buys.map (·.purchase)).Nodup)
+theorem bound_of {s : Supply.State} (once : (s.buys.map (·.purchase)).Nodup)
     {b : Buy} (hb : b ∈ s.buys) (offer : b.offer.isSome = true) :
     isBound s b.purchase = true := by
   unfold isBound Supply.State.buy?
@@ -967,6 +967,7 @@ theorem matched_fold {auth : BackdonateAuth} {time : Nat} {threshold : KelGroups
     {signer : Key} {view : GroupView} {w w' : Buying} {event : BuyingEvent}
     (m : Matched w) (h : fold auth time threshold signer view w event = .ok w') : Matched w' := by
   cases event with
+  | settle _ _ => cases h
   | money e =>
     simp only [fold] at h
     split at h
@@ -1204,6 +1205,7 @@ theorem reached_moneySound {auth : BackdonateAuth} {w : Buying} (h : Reached aut
     rename_i event _
     have moved := fold_money ok
     cases event with
+    | settle _ _ => exact moved.elim
     | money e => exact moneySound_appFold ih moved
     | supply e => exact moved ▸ ih
     | order c lines => exact moneySound_order ih (order_of_fold ok)
