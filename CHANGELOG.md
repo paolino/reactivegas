@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.0-alpha.12](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.11...v2.0.0-alpha.12) (2026-12-29)
+
+
+### Features
+
+* a pledge is the most a member pays, and closing gives the rest back ([fa496f3](https://github.com/paolino/reactivegas/commit/fa496f3a1cbcb61f88eac9f2670b74a7c4708f3a))
+
 ## [2.0.0-alpha.11](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.10...v2.0.0-alpha.11) (2026-12-29)
 
 
