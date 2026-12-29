@@ -368,7 +368,8 @@ main = hspec $ do
             money one `shouldBe` money two
 
         it "tells a newcomer how many admins have signed for the keys, until more than half have" $ withServer $ \w -> do
-            _ <- start w "anna" ["bruno", "dora"]
+            people <- start w "anna" ["bruno", "dora"]
+            let shownAs who = maybe "" (take 10) (lookup who people)
             -- with one admin, that admin is the majority
             alone <- output w "bruno" ["group", "show"]
             alone `shouldNotSatisfy` ("confirmed what you see" `isInfixOf`)
@@ -377,8 +378,8 @@ main = hspec $ do
             group <- groupOf w "anna"
             asked <- request w "carla" group []
             says w "anna" ["group", "add", asked, "--yes"] "is a member"
-            says w "carla" ["group", "show"] "1 of 2 admins has confirmed what you see. anna let you in"
-            says w "carla" ["group", "show"] "Still missing: bruno."
+            says w "carla" ["group", "show"] ("1 of 2 admins has confirmed what you see. " <> shownAs "anna" <> " let you in")
+            says w "carla" ["group", "show"] ("Still missing: " <> shownAs "bruno" <> ".")
             -- neither the same admin again nor a member who is none
             says w "anna" ["group", "present"] "taking part"
             says w "dora" ["group", "present"] "taking part"
