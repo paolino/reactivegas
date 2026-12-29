@@ -49,10 +49,10 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Database.SQLite.Simple
-import KelGroups.Copy (Copy (..), How (Recover), decodeCopy)
+import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (StillServed), decodeCopy)
 import KelGroups.Group (Action (..), Hosted (..), Payload (Genesis), decodeAction, movedAway)
 import KelGroups.Kel.Codec (decodeSignedEvent)
-import KelGroups.Kel.Store (MemberKels, hostedNow, lookupGroup, startFrom)
+import KelGroups.Kel.Store (MemberKels, StoreRefusal (CopyRefused), hostedNow, lookupGroup, startFrom)
 import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (fitsACopy, largestCopy, refusal, refused, replay, skew, upTo)
@@ -280,7 +280,7 @@ onlyFounders contact fs@(Founders c) kels = do
             here <- maybe (pure False) served named
             may <- maybe (pure False) mayStart named
             if
-                | here -> respond (refused status409 "stillServed" "the group is served here")
+                | here -> respond (refused status409 "stillServed" (whyNot (CopyRefused StillServed)))
                 | may || isNothing contact -> upTo largestCopy (takeIn lock named app) req respond
                 | otherwise -> respond notTakenIn
         _ -> app req respond
