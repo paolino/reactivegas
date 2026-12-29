@@ -212,10 +212,18 @@ the same way. `Reactivegas.Buying.Reached` is the history of the buying fold and
 hook in the same sense, and `Reactivegas.Buying.Matched` the invariant proved of
 it, which quantifies every key. `Reactivegas.ComuneNotAnIdentity` quantifies every identity and is
 a premise of theorems, never decided by the step. `KelGroups.Admits` carries its
-own `Decidable` instance (evaluation above). -/
+own `Decidable` instance (evaluation above), and `KelGroups.NeverBack.Onward` is
+the comparison of two numbers, which has one.
+`KelGroups.Versions.Reached` is the history of a family of versions in the sense
+of the others. `KelGroups.Versions.Extends` speaks of every version there can be,
+and `Reactivegas.Buying.Keeps` of every state and event: each is what who writes
+new rules has to prove. `Reactivegas.Buying.Promised` is `Reactivegas.MoneySound`,
+which has a counterpart, with `Matched`. -/
 def s4bExceptions : Array String :=
   #["KelGroups.Vote.PreservesQuestionSemantics", "authorizedStep", "stalled",
     "Reactivegas.Buying.Reached", "Reactivegas.Buying.Matched",
+    "KelGroups.Versions.Reached", "KelGroups.Versions.Extends", "KelGroups.NeverBack.Onward",
+    "Reactivegas.Buying.Promised", "Reactivegas.Buying.Keeps",
     "KelGroups.History", "Reactivegas.ComuneNotAnIdentity", "KelGroups.Admits", "Reach",
     "Reactivegas.ProductionHistory"]
 
