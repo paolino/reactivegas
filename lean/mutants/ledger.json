@@ -830,6 +830,107 @@
       ]
     },
     {
+      "theorem": "KelGroups.AlwaysRead.Asked.later",
+      "class": "OPEN",
+      "attempted": [
+        "always-read-asked-one-late"
+      ],
+      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Carries `Asked` from a group to a later one along the relation `Later`, which it takes as given: every proposal of the later group is one of the earlier with the same change. No shipped definition is unfolded in it. That the group's own steps are `Later` is what the step theorems state, and the mutants of the versions are killed there."
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.InForce.later",
+      "class": "KILLED",
+      "killedBy": [
+        "always-read-asked-one-late",
+        "always-read-in-force-one-late"
+      ]
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.always_has_its_rules",
+      "class": "OPEN",
+      "attempted": [
+        "applyEvent-app-clears-members",
+        "groupOf-replays-backwards",
+        "guard-app-fold-refusal",
+        "guard-production-integrated",
+        "interpret-accepted-not-counted",
+        "versions-admit-changes-nothing",
+        "versions-has-everything",
+        "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
+        "versions-time-runs-on-the-way",
+        "versions-under-another-start"
+      ],
+      "reason": "masked: its proof uses `KelGroups.AlwaysRead.direct_asked` (killed by `versions-has-everything`), `KelGroups.AlwaysRead.step_reads` (killed by `versions-ignore-time`), `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`) and 2 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.direct_asked",
+      "class": "KILLED",
+      "killedBy": [
+        "always-read-asked-one-late",
+        "versions-has-everything",
+        "versions-proposed-unknown"
+      ]
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.landed_asked",
+      "class": "OPEN",
+      "attempted": [
+        "always-read-asked-one-late"
+      ],
+      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "When a group comes to another server, `landed` clears the deadline of each proposal and drops the moves, and touches no other change, so whatever holds of every proposal's change still holds. No mutant here edits `landed`: it is a definition of kelgroups, whose own record has its mutants."
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.later_of_judge",
+      "class": "OPEN",
+      "attempted": [
+        "always-read-asked-one-late",
+        "always-read-in-force-one-late"
+      ],
+      "reason": "masked: its proof uses `KelGroups.AlwaysRead.InForce.later` (killed by `always-read-asked-one-late`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.next_action_has_its_rules",
+      "class": "KILLED",
+      "killedBy": [
+        "versions-ignore-time",
+        "versions-time-runs-on-the-way"
+      ]
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.reads",
+      "class": "OPEN",
+      "attempted": [
+        "always-read-asked-one-late",
+        "always-read-in-force-one-late",
+        "applyEvent-app-clears-members",
+        "groupOf-replays-backwards",
+        "guard-app-fold-refusal",
+        "guard-production-integrated",
+        "interpret-accepted-not-counted",
+        "versions-admit-changes-nothing",
+        "versions-has-everything",
+        "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
+        "versions-time-runs-on-the-way",
+        "versions-under-another-start"
+      ],
+      "reason": "masked: its proof uses `KelGroups.AlwaysRead.InForce.later` (killed by `always-read-asked-one-late`), `KelGroups.AlwaysRead.direct_asked` (killed by `always-read-asked-one-late`), `KelGroups.AlwaysRead.step_reads` (killed by `always-read-in-force-one-late`), `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "KelGroups.AlwaysRead.step_reads",
+      "class": "KILLED",
+      "killedBy": [
+        "always-read-in-force-one-late",
+        "versions-ignore-time",
+        "versions-time-runs-on-the-way"
+      ]
+    },
+    {
       "theorem": "KelGroups.NeverBack.advanceFrom_onward",
       "class": "KILLED",
       "killedBy": [
@@ -950,6 +1051,20 @@
       "intended": "`Extends` says as its fields that the two programs share the name, the identity and the clock; the proof rewrites with those fields, so an edit of `at_` moves both sides together. That a step by an older version is the same step in the newer program is stated by `KelGroups.Versions.older_step_is_the_same`, which is killed."
     },
     {
+      "theorem": "KelGroups.Versions.Extends.has",
+      "class": "KILLED",
+      "killedBy": [
+        "versions-has-everything"
+      ]
+    },
+    {
+      "theorem": "KelGroups.Versions.Extends.offers",
+      "class": "KILLED",
+      "killedBy": [
+        "versions-proposed-unknown"
+      ]
+    },
+    {
       "theorem": "KelGroups.Versions.Extends.under",
       "class": "OPEN",
       "attempted": [
@@ -968,11 +1083,14 @@
         "guard-production-integrated",
         "interpret-accepted-not-counted",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "KelGroups.Versions.Reached.before",
@@ -984,11 +1102,14 @@
         "guard-production-integrated",
         "interpret-accepted-not-counted",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "KelGroups.Versions.Reached.stepped",
@@ -1000,11 +1121,21 @@
         "guard-production-integrated",
         "interpret-accepted-not-counted",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "KelGroups.Versions.admitted_is_offered",
+      "class": "KILLED",
+      "killedBy": [
+        "versions-offers-not-asked"
+      ]
     },
     {
       "theorem": "KelGroups.Versions.at_eq",
@@ -1026,11 +1157,14 @@
         "guard-production-integrated",
         "interpret-accepted-not-counted",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "KelGroups.Versions.last_word_stands",
@@ -1064,7 +1198,8 @@
       "theorem": "KelGroups.Versions.older_step_is_the_same",
       "class": "KILLED",
       "killedBy": [
-        "versions-admit-changes-nothing"
+        "versions-admit-changes-nothing",
+        "versions-offers-not-asked"
       ]
     },
     {
@@ -1077,11 +1212,14 @@
         "guard-production-integrated",
         "interpret-accepted-not-counted",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "KelGroups.Versions.past_does_not_move",
@@ -1093,11 +1231,14 @@
         "guard-production-integrated",
         "interpret-accepted-not-counted",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.older_step_is_the_same` (killed by `versions-admit-changes-nothing`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.Extends.has` (killed by `versions-has-everything`), `KelGroups.Versions.Extends.offers` (killed by `versions-proposed-unknown`), `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.older_step_is_the_same` (killed by `versions-admit-changes-nothing`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "KelGroups.Versions.same_actions_same_state",
@@ -1109,11 +1250,14 @@
         "guard-production-integrated",
         "interpret-accepted-not-counted",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "KelGroups.Versions.shown_is_the_history",
@@ -1139,7 +1283,8 @@
       "theorem": "KelGroups.Versions.step_is_of_one_version",
       "class": "KILLED",
       "killedBy": [
-        "versions-admit-changes-nothing"
+        "versions-admit-changes-nothing",
+        "versions-offers-not-asked"
       ]
     },
     {
@@ -2470,7 +2615,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.baseHook_configured` (killed by `adoption-empties-accounts`), `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`) and 73 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.baseHook_configured` (killed by `adoption-empties-accounts`), `Reactivegas.Buying.bound_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money` (killed by `appFold-skips-prune`) and 73 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Adoption.Tests.rules₃_keeps",
@@ -2740,7 +2885,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.baseHook_configured` (killed by `adoption-empties-accounts`), `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`) and 73 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.baseHook_configured` (killed by `adoption-empties-accounts`), `Reactivegas.Buying.bound_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money` (killed by `appFold-skips-prune`) and 73 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Adoption.Tests.today_stands",
@@ -3008,7 +3153,10 @@
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start",
         "view-lookupMember-misses",
@@ -3020,7 +3168,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.older_step_is_the_same` (killed by `versions-admit-changes-nothing`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.Extends.has` (killed by `versions-has-everything`), `KelGroups.Versions.Extends.offers` (killed by `versions-proposed-unknown`), `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.older_step_is_the_same` (killed by `versions-admit-changes-nothing`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Adoption.Tests.trial_books_add_up",
@@ -3291,7 +3439,10 @@
         "verdict-collective-strict",
         "verdict-permission-ignores-dissent",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start",
         "view-lookupMember-misses",
@@ -3303,7 +3454,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Buying.baseHook_configured` (killed by `adoption-empties-accounts`), `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`) and 74 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Buying.baseHook_configured` (killed by `adoption-empties-accounts`) and 75 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.adding_a_version_changes_no_account",
@@ -3354,17 +3505,115 @@
         "supply-starts-with-a-request",
         "supply-starts-with-two-ballots",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Buying.promised_interpret` (killed by `interpret-accepted-not-counted`), `Reactivegas.moneySound_empty` (killed by `bal-absent-negative`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Buying.promised_interpret` (killed by `interpret-accepted-not-counted`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Buying.bound_of",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-buy-finds-another",
+        "buying-isBound-without-an-offer"
+      ]
     },
     {
       "theorem": "Reactivegas.Buying.buy_of",
       "class": "KILLED",
       "killedBy": [
         "buying-buy-finds-another"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.carried_money",
+      "class": "KILLED",
+      "killedBy": [
+        "appFold-skips-prune",
+        "appFoldCore-deny-bypasses-closure",
+        "buying-refused-keeps-order",
+        "buying-rows-forget-the-waiting",
+        "correctPledge-pending-zero-keeps-row",
+        "correctPledge-without-row-succeeds",
+        "demand-always",
+        "denyByClosure-keeps-collection",
+        "guard-ofoption-refusal",
+        "guard-spend-no-authorization",
+        "guard-vote-apply-refusal",
+        "guard-vote-responsabile",
+        "ofOption-ok-refuses",
+        "pruneAuth-drops-collections",
+        "refusePledge-own-keeps-row",
+        "spendThen-effect-failure-passes",
+        "view-lookupMember-misses",
+        "vote-isResponsabile-true"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.changed_spec",
+      "class": "OPEN",
+      "attempted": [
+        "bal-absent-negative",
+        "bal-reads-plus-one",
+        "bump-adds-a-second-row",
+        "bump-subtracts",
+        "buying-buy-finds-another",
+        "buying-isBound-without-an-offer",
+        "buying-order-keeps-accepted",
+        "comuneBal-offset",
+        "comuneId-renamed",
+        "demand-always",
+        "isMember-negated",
+        "placePledge-accepts-everybody",
+        "placePledge-changes-buyer",
+        "placePledge-drops-others",
+        "placePledge-next-name",
+        "placePledge-own-waits",
+        "pullCollection-ignores-id",
+        "pullCollection-keeps-collection",
+        "pullCollection-returns-modified",
+        "settling-change-overdraws",
+        "sumPledges-drops-head",
+        "view-lookupMember-misses"
+      ],
+      "reason": "masked: its proof uses `demand_eq_true_of_some` (killed by `demand-always`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Buying.closing_spec",
+      "class": "KILLED",
+      "killedBy": [
+        "appFold-skips-prune",
+        "guard-closePurchase-permitted",
+        "guard-ofoption-refusal",
+        "ofOption-ok-refuses",
+        "pruneAuth-drops-collections"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.closing_spends_what_was_said",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-rest-stays-out-of-cash"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.escrow_repledged",
+      "class": "KILLED",
+      "killedBy": [
+        "escrowOf-accepted-only",
+        "sumPledges-drops-head"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.foldMost_cases",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-anybody-changes",
+        "settling-without-figures"
       ]
     },
     {
@@ -3390,11 +3639,77 @@
       ]
     },
     {
+      "theorem": "Reactivegas.Buying.kept_opened",
+      "class": "KILLED",
+      "killedBy": [
+        "appFold-skips-prune",
+        "guard-ofoption-refusal",
+        "ofOption-ok-refuses",
+        "pruneAuth-drops-collections"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.kept_pledged",
+      "class": "KILLED",
+      "killedBy": [
+        "appFold-skips-prune",
+        "guard-ofoption-refusal",
+        "guard-pledge-owner",
+        "ofOption-ok-refuses",
+        "placePledge-drops-others",
+        "pruneAuth-drops-collections"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.kept_repledged",
+      "class": "OPEN",
+      "attempted": [
+        "buying-order-keeps-accepted",
+        "placePledge-accepts-everybody",
+        "placePledge-changes-buyer",
+        "placePledge-drops-others",
+        "placePledge-next-name",
+        "placePledge-own-waits",
+        "pullCollection-ignores-id",
+        "pullCollection-keeps-collection",
+        "pullCollection-returns-modified",
+        "sumPledges-drops-head"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Buying.pledged_repledged` (killed by `sumPledges-drops-head`), `Reactivegas.Buying.repledged_rows` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws` (killed by `sumPledges-drops-head`), `placePledge_id` (killed by `placePledge-next-name`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
       "theorem": "Reactivegas.Buying.known_only_while_open",
       "class": "KILLED",
       "killedBy": [
         "buying-install-forgets-the-ended",
         "supply-settle-keeps-ended"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.leftOver_absent",
+      "class": "OPEN",
+      "attempted": [
+        "settling-whole-goes-back"
+      ],
+      "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Who has no accepted pledge has no rest: `leftOver` maps over the accepted pledges and keeps the user of each, and no mutant of it renames one. The amount it leaves is what the mutants change, and `the_rest_comes_back` states it, whose mutants are killed."
+    },
+    {
+      "theorem": "Reactivegas.Buying.leftOver_nonneg",
+      "class": "OPEN",
+      "attempted": [
+        "settling-below-zero",
+        "settling-more-than-pledged",
+        "settling-whole-goes-back"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Buying.nobody_pays_more` (killed by `settling-below-zero`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Buying.leftOver_own",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-whole-goes-back",
+        "sumPledges-drops-head"
       ]
     },
     {
@@ -3479,7 +3794,15 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`) and 12 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows` (killed by `buying-order-keeps-accepted`) and 12 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Buying.moneySound_returned",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-rest-not-given-back",
+        "settling-rest-stays-out-of-cash"
+      ]
     },
     {
       "theorem": "Reactivegas.Buying.no_change_after_the_last_day",
@@ -3488,6 +3811,13 @@
         "last-day-buyer-excepted",
         "last-day-change-after",
         "last-day-itself-counts"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.no_closing_without_figures",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-without-figures"
       ]
     },
     {
@@ -3519,6 +3849,28 @@
       "killedBy": [
         "last-day-buyer-refuses-own",
         "last-day-itself-counts"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.nobody_else_touches_a_pledge",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-opens-without-producer"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.nobody_pays_more",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-below-zero",
+        "settling-more-than-pledged"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.only_the_member_changes",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-anybody-changes"
       ]
     },
     {
@@ -3568,7 +3920,7 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws` (killed by `sumPledges-drops-head`) and 6 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.escrow_repledged` (killed by `escrowOf-accepted-only`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws` (killed by `sumPledges-drops-head`) and 6 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.order_is_its_pledge",
@@ -3828,7 +4180,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.order_is_ones_own",
@@ -3871,7 +4223,7 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`), `Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows` (killed by `buying-order-keeps-accepted`), `Reactivegas.Buying.rows_repledged` (killed by `buying-rows-forget-the-waiting`), `Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws` (killed by `buying-rows-forget-the-waiting`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.order_keeps_solvent",
@@ -3906,7 +4258,7 @@
         "supply-last-offer-found",
         "view-lookupMember-misses"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws` (killed by `buying-order-keeps-accepted`), `bal_bump` (killed by `bal-absent-negative`) and 5 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.order_accounts@Reactivegas.OrderLaws` (killed by `buying-order-short-account`), `Reactivegas.Buying.order_spec` (killed by `buying-order-moves-no-money`), `Reactivegas.Buying.repledged_rows` (killed by `buying-order-keeps-accepted`), `bal_bump` (killed by `bal-absent-negative`) and 5 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.order_of_fold",
@@ -4153,6 +4505,14 @@
       ]
     },
     {
+      "theorem": "Reactivegas.Buying.others_are_not_touched",
+      "class": "KILLED",
+      "killedBy": [
+        "payee-keeps-strangers",
+        "settling-rest-not-given-back"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Buying.own_order_accepted",
       "class": "KILLED",
       "killedBy": [
@@ -4167,6 +4527,275 @@
         "guard-ofoption-refusal",
         "ofOption-ok-refuses"
       ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.pledgeIsTheMost_keeps",
+      "class": "OPEN",
+      "attempted": [
+        "absorbConto-keeps",
+        "admins-non-admins",
+        "adoption-empties-accounts",
+        "appFold-skips-prune",
+        "appFoldCore-backdonate-other-share",
+        "appFoldCore-backdonate-spends-negative",
+        "appFoldCore-deny-bypasses-closure",
+        "appFoldCore-grant-spends-negative",
+        "appFoldCore-open-bound-unbound",
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "arrival-said-by-anybody",
+        "assocErase-erases-others",
+        "assocErase-keeps",
+        "assocInsert-appends",
+        "assocLookup-misses",
+        "bal-absent-negative",
+        "bal-reads-plus-one",
+        "baseHook-departure-drops-silently",
+        "baseHook-no-departure-closure",
+        "baseHook-no-minting",
+        "baseHook-no-prune",
+        "baseHook-no-sweep",
+        "bindable-any-collection",
+        "bindable-nonpositive-share",
+        "bindable-reuses-closed-id",
+        "bindable-reuses-open-id",
+        "bump-adds-a-second-row",
+        "bump-subtracts",
+        "buying-buy-finds-another",
+        "buying-hook-forgets-money",
+        "buying-install-forgets-the-ended",
+        "buying-isBound-without-an-offer",
+        "buying-isOpen-finds-another",
+        "buying-opens-unasked",
+        "buying-opens-without-producer",
+        "buying-order-drops-others",
+        "buying-order-keeps-accepted",
+        "buying-order-moves-no-money",
+        "buying-order-short-account",
+        "buying-orders-move-money",
+        "buying-pledge-by-hand",
+        "buying-refused-keeps-order",
+        "buying-rows-forget-the-waiting",
+        "cleanup-departure-no-windup",
+        "closeProposer-cause-tally",
+        "closeProposer-closes-positive",
+        "closeProposer-forgets-closed",
+        "closeProposer-keeps-open",
+        "closeProposer-records-all",
+        "closureCause-always-tally",
+        "comuneBal-offset",
+        "comuneId-renamed",
+        "correctPledge-pending-zero-keeps-row",
+        "correctPledge-without-row-succeeds",
+        "counted-only-present",
+        "demand-always",
+        "denyByClosure-keeps-authorization",
+        "denyByClosure-keeps-collection",
+        "denyByClosure-positive-verdict",
+        "denyByClosure-skips-refund",
+        "donate-from-nobody",
+        "effectedState-cast-drops-others",
+        "effectedState-open-drops-others",
+        "effectedState-reopens",
+        "escrowOf-accepted-only",
+        "escrowSum-drops-head",
+        "franchise-empty",
+        "given-back-amount-lost",
+        "guard-acceptPledge-referente",
+        "guard-acceptPledge-stalled",
+        "guard-backdonate-affordable",
+        "guard-cast-designee",
+        "guard-closePurchase-permitted",
+        "guard-closePurchase-stalled",
+        "guard-correctPledge-pending-nonnegative",
+        "guard-correctPledge-pending-owner",
+        "guard-correctPledge-pending-solvent",
+        "guard-correctPledge-referente",
+        "guard-correctPledge-solvent",
+        "guard-deny-responsabile",
+        "guard-denyPermission-auth",
+        "guard-deposit-nonnegative",
+        "guard-donate-affordable",
+        "guard-donate-member",
+        "guard-donate-positive",
+        "guard-failPurchase-no-pending",
+        "guard-grantPermission-auth",
+        "guard-ofoption-refusal",
+        "guard-open-bound-bindable",
+        "guard-openPurchase-fresh-id",
+        "guard-pledge-funded",
+        "guard-pledge-owner",
+        "guard-pledge-stalled",
+        "guard-refusePledge-own",
+        "guard-refusePledge-referente",
+        "guard-renounce-proposer",
+        "guard-renounce-question-exists",
+        "guard-spend-no-authorization",
+        "guard-transferCassa-positive",
+        "guard-vote-apply-refusal",
+        "guard-vote-question-exists",
+        "guard-vote-responsabile",
+        "guard-withdraw-funded",
+        "hasAdmin-all",
+        "isAdmin-absent-true",
+        "isMember-negated",
+        "last-day-already-gone",
+        "last-day-brought-sooner",
+        "last-day-buyer-excepted",
+        "last-day-buyer-refuses-own",
+        "last-day-change-after",
+        "last-day-itself-counts",
+        "last-day-moved-by-anybody",
+        "last-day-moved-to-the-past",
+        "last-day-not-kept",
+        "last-day-opened-without",
+        "last-day-order-after",
+        "last-day-pledge-after",
+        "last-day-stops-refusing",
+        "lookupQuestion-misses",
+        "memberKeys-empty",
+        "ofOption-ok-refuses",
+        "payee-keeps-strangers",
+        "placeBallot-keeps-dissent",
+        "placePledge-accepts-everybody",
+        "placePledge-changes-buyer",
+        "placePledge-drops-others",
+        "placePledge-next-name",
+        "placePledge-own-waits",
+        "pruneAuth-drops-collections",
+        "pruneAuth-keeps-authorizations",
+        "pruneAuth-keeps-bindings",
+        "pullCollection-ignores-id",
+        "pullCollection-keeps-collection",
+        "pullCollection-returns-modified",
+        "pullLive-drops-skipped",
+        "pullLive-ignores-target",
+        "pullLive-ignores-verdict",
+        "refundAll-refunds-nothing",
+        "refusePledge-own-keeps-row",
+        "renounce-cause-tally",
+        "renounce-closes-positive",
+        "renounce-discards-record",
+        "renounce-forgets-closed",
+        "renounce-keeps-open",
+        "setInsert-duplicates",
+        "setting-change-clears-accounts",
+        "settling-anybody-changes",
+        "settling-below-zero",
+        "settling-change-overdraws",
+        "settling-more-than-pledged",
+        "settling-rest-not-given-back",
+        "settling-rest-stays-out-of-cash",
+        "settling-whole-goes-back",
+        "settling-without-figures",
+        "silent-group-decides",
+        "spendThen-effect-failure-passes",
+        "spendThen-keeps-authorization",
+        "splitUser-keeps-pledge",
+        "splitUser-matches-other-users",
+        "step-grant-writes-authorization",
+        "stripCollections-drops-pending",
+        "stripCollections-keeps-modified",
+        "stripCollections-keeps-referente",
+        "sumBal-drops-first",
+        "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
+        "supply-any-member-calls-the-group",
+        "supply-anybody-signs",
+        "supply-anybody-withdraws",
+        "supply-called-drops-others",
+        "supply-called-forgets-openings",
+        "supply-called-silences",
+        "supply-cast-drops-others",
+        "supply-cast-keeps-no",
+        "supply-cast-keeps-yes",
+        "supply-cast-loses-no",
+        "supply-contacts-drop-others",
+        "supply-contacts-silence",
+        "supply-contacts-taken-away-stay",
+        "supply-cost-rounds-down",
+        "supply-decided-by-nobody",
+        "supply-every-buy-changed",
+        "supply-every-producer-changed",
+        "supply-every-request-changed",
+        "supply-gone-are-reached",
+        "supply-gone-is-nameless",
+        "supply-gone-still-ask",
+        "supply-gone-still-vote",
+        "supply-gone-takes-contacts",
+        "supply-gone-takes-offers",
+        "supply-half-is-enough",
+        "supply-half-no-goes-on",
+        "supply-held-request-joined",
+        "supply-held-request-left",
+        "supply-held-request-taken-back",
+        "supply-judge-drops-no",
+        "supply-judge-renames",
+        "supply-last-offer-found",
+        "supply-last-producer-found",
+        "supply-last-request-found",
+        "supply-offer-of-nobody",
+        "supply-offers-replaced",
+        "supply-only-admins-are-reached",
+        "supply-only-admins-ask",
+        "supply-only-admins-join",
+        "supply-only-admins-offer",
+        "supply-only-admins-propose",
+        "supply-only-admins-speak",
+        "supply-only-admins-vote",
+        "supply-opened-drops-offers",
+        "supply-opened-forgets-names",
+        "supply-opened-forgets-offer",
+        "supply-opened-leaves-request-free",
+        "supply-opening-forgets-earlier",
+        "supply-opening-not-counted",
+        "supply-opens-from-anybody",
+        "supply-opens-held-request",
+        "supply-producer-made-twice",
+        "supply-proposer-says-both",
+        "supply-proposer-says-nothing",
+        "supply-request-changed-turns",
+        "supply-request-name-forgotten",
+        "supply-request-name-reused",
+        "supply-settle-drops-offers",
+        "supply-settle-forgets-openings",
+        "supply-settle-frees-held",
+        "supply-settle-keeps-ended",
+        "supply-settle-keeps-paid-request",
+        "supply-settle-never-frees",
+        "supply-silent-voter-dropped",
+        "supply-statements-replaced",
+        "supply-sweep-doubles-ballots",
+        "supply-sweep-drops-offers",
+        "supply-sweep-drops-purchases",
+        "supply-take-back-keeps",
+        "supply-take-off-drops-purchases",
+        "supply-taken-back-frees-name",
+        "supply-talked-about-before",
+        "supply-yes-moves-nothing",
+        "sweepClosures-discards-records",
+        "sweepClosures-keeps-open",
+        "sweepStep-cause-tally",
+        "sweepStep-open-arm-closes",
+        "syncAuth-keeps-closed-bindings",
+        "syncAuth-mints-assent",
+        "syncAuth-mints-nothing",
+        "syncAuth-reminting",
+        "targetPresent-permission-always",
+        "targetPresent-share-never",
+        "unvoted-answer-replaces",
+        "verdict-collective-strict",
+        "verdict-permission-ignores-dissent",
+        "view-lookupMember-misses",
+        "vote-isResponsabile-true",
+        "voteApply-skips-minting",
+        "votedNo-any-closure",
+        "votedNo-never",
+        "windUpAdmin-keeps-cassa",
+        "windUpAdmin-keeps-collections",
+        "withdrawal-counts-as-a-vote"
+      ],
+      "reason": "masked: its proof uses `Reactivegas.Buying.baseHook_configured` (killed by `adoption-empties-accounts`), `Reactivegas.Buying.bound_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money` (killed by `appFold-skips-prune`) and 78 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.pledged_repledged",
@@ -4198,11 +4827,21 @@
         "supply-starts-with-a-request",
         "supply-starts-with-two-ballots",
         "versions-admit-changes-nothing",
+        "versions-has-everything",
         "versions-ignore-time",
+        "versions-offers-not-asked",
+        "versions-proposed-unknown",
         "versions-time-runs-on-the-way",
         "versions-under-another-start"
       ],
-      "reason": "masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Buying.promised_interpret` (killed by `interpret-accepted-not-counted`), `Reactivegas.moneySound_empty` (killed by `bal-absent-negative`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `Reactivegas.Buying.promised_interpret` (killed by `interpret-accepted-not-counted`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+    },
+    {
+      "theorem": "Reactivegas.Buying.promised_changed",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-change-overdraws"
+      ]
     },
     {
       "theorem": "Reactivegas.Buying.promised_empty",
@@ -4454,13 +5093,21 @@
         "votedNo-never",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws` (killed by `escrowOf-accepted-only`) and 61 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money` (killed by `appFold-skips-prune`), `Reactivegas.Buying.escrow_repledged` (killed by `escrowOf-accepted-only`) and 61 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.promised_interpret",
       "class": "KILLED",
       "killedBy": [
         "interpret-accepted-not-counted"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.promised_settled",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-rest-not-given-back",
+        "settling-rest-stays-out-of-cash"
       ]
     },
     {
@@ -4481,6 +5128,14 @@
       ],
       "reason": "unconstrained: under none of its 11 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Carries, along a list of happenings, the promise that `Keeps` gives for one: it holds for whatever rules keep it, by induction on the list alone. That an action keeps the promise is stated by `Reactivegas.Buying.promised_interpret`, which is killed."
+    },
+    {
+      "theorem": "Reactivegas.Buying.pulled",
+      "class": "KILLED",
+      "killedBy": [
+        "pullCollection-keeps-collection",
+        "pullCollection-returns-modified"
+      ]
     },
     {
       "theorem": "Reactivegas.Buying.reached_matched",
@@ -4741,7 +5396,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 27 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 27 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.reached_moneySound",
@@ -5008,7 +5663,7 @@
         "windUpAdmin-keeps-collections",
         "withdrawal-counts-as-a-vote"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of@Reactivegas.OrderLaws` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money@Reactivegas.OrderLaws` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.bound_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.buy_of` (killed by `buying-buy-finds-another`), `Reactivegas.Buying.carried_money` (killed by `appFold-skips-prune`), `Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws` (killed by `cleanup-departure-no-windup`) and 24 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.repledged_id",
@@ -5037,6 +5692,20 @@
       "reason": "masked: its proof uses `placePledge_referente` (killed by `placePledge-changes-buyer`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
+      "theorem": "Reactivegas.Buying.repledged_rows",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-order-keeps-accepted"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.rows_repledged",
+      "class": "KILLED",
+      "killedBy": [
+        "buying-rows-forget-the-waiting"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Buying.rulesToday_keeps",
       "class": "KILLED",
       "killedBy": [
@@ -5050,10 +5719,266 @@
       "reason": "statement closure holds no production definition"
     },
     {
+      "theorem": "Reactivegas.Buying.same_collection",
+      "class": "OPEN",
+      "attempted": [],
+      "reason": ""
+    },
+    {
+      "theorem": "Reactivegas.Buying.settled_spec",
+      "class": "OPEN",
+      "attempted": [
+        "admins-non-admins",
+        "appFold-skips-prune",
+        "appFoldCore-backdonate-other-share",
+        "appFoldCore-backdonate-spends-negative",
+        "appFoldCore-deny-bypasses-closure",
+        "appFoldCore-grant-spends-negative",
+        "appFoldCore-open-bound-unbound",
+        "arrival-drops-orders",
+        "arrival-moves-last-day",
+        "arrival-said-by-anybody",
+        "assocErase-erases-others",
+        "assocErase-keeps",
+        "assocInsert-appends",
+        "assocLookup-misses",
+        "bal-absent-negative",
+        "bal-reads-plus-one",
+        "bindable-any-collection",
+        "bindable-nonpositive-share",
+        "bindable-reuses-closed-id",
+        "bindable-reuses-open-id",
+        "bump-adds-a-second-row",
+        "bump-subtracts",
+        "buying-buy-finds-another",
+        "buying-install-forgets-the-ended",
+        "buying-isBound-without-an-offer",
+        "buying-isOpen-finds-another",
+        "buying-opens-unasked",
+        "buying-opens-without-producer",
+        "buying-order-drops-others",
+        "buying-order-keeps-accepted",
+        "buying-order-moves-no-money",
+        "buying-order-short-account",
+        "buying-orders-move-money",
+        "buying-pledge-by-hand",
+        "buying-refused-keeps-order",
+        "closureCause-always-tally",
+        "comuneBal-offset",
+        "comuneId-renamed",
+        "correctPledge-pending-zero-keeps-row",
+        "correctPledge-without-row-succeeds",
+        "counted-only-present",
+        "demand-always",
+        "denyByClosure-keeps-authorization",
+        "denyByClosure-keeps-collection",
+        "denyByClosure-positive-verdict",
+        "denyByClosure-skips-refund",
+        "donate-from-nobody",
+        "effectedState-cast-drops-others",
+        "effectedState-open-drops-others",
+        "effectedState-reopens",
+        "franchise-empty",
+        "given-back-amount-lost",
+        "guard-acceptPledge-referente",
+        "guard-acceptPledge-stalled",
+        "guard-backdonate-affordable",
+        "guard-cast-designee",
+        "guard-closePurchase-permitted",
+        "guard-closePurchase-stalled",
+        "guard-correctPledge-pending-nonnegative",
+        "guard-correctPledge-pending-owner",
+        "guard-correctPledge-pending-solvent",
+        "guard-correctPledge-referente",
+        "guard-correctPledge-solvent",
+        "guard-deny-responsabile",
+        "guard-denyPermission-auth",
+        "guard-deposit-nonnegative",
+        "guard-donate-affordable",
+        "guard-donate-member",
+        "guard-donate-positive",
+        "guard-failPurchase-no-pending",
+        "guard-grantPermission-auth",
+        "guard-ofoption-refusal",
+        "guard-open-bound-bindable",
+        "guard-openPurchase-fresh-id",
+        "guard-pledge-funded",
+        "guard-pledge-owner",
+        "guard-pledge-stalled",
+        "guard-refusePledge-own",
+        "guard-refusePledge-referente",
+        "guard-renounce-proposer",
+        "guard-renounce-question-exists",
+        "guard-spend-no-authorization",
+        "guard-transferCassa-positive",
+        "guard-vote-apply-refusal",
+        "guard-vote-question-exists",
+        "guard-vote-responsabile",
+        "guard-withdraw-funded",
+        "hasAdmin-all",
+        "isAdmin-absent-true",
+        "isMember-negated",
+        "last-day-already-gone",
+        "last-day-brought-sooner",
+        "last-day-buyer-excepted",
+        "last-day-buyer-refuses-own",
+        "last-day-change-after",
+        "last-day-itself-counts",
+        "last-day-moved-by-anybody",
+        "last-day-moved-to-the-past",
+        "last-day-not-kept",
+        "last-day-opened-without",
+        "last-day-order-after",
+        "last-day-pledge-after",
+        "last-day-stops-refusing",
+        "lookupQuestion-misses",
+        "memberKeys-empty",
+        "ofOption-ok-refuses",
+        "payee-keeps-strangers",
+        "placeBallot-keeps-dissent",
+        "placePledge-accepts-everybody",
+        "placePledge-changes-buyer",
+        "placePledge-drops-others",
+        "placePledge-next-name",
+        "placePledge-own-waits",
+        "pruneAuth-drops-collections",
+        "pruneAuth-keeps-authorizations",
+        "pruneAuth-keeps-bindings",
+        "pullCollection-ignores-id",
+        "pullCollection-keeps-collection",
+        "pullCollection-returns-modified",
+        "pullLive-drops-skipped",
+        "pullLive-ignores-target",
+        "pullLive-ignores-verdict",
+        "refundAll-refunds-nothing",
+        "refusePledge-own-keeps-row",
+        "renounce-cause-tally",
+        "renounce-closes-positive",
+        "renounce-discards-record",
+        "renounce-forgets-closed",
+        "renounce-keeps-open",
+        "setInsert-duplicates",
+        "settling-below-zero",
+        "settling-more-than-pledged",
+        "settling-rest-not-given-back",
+        "settling-rest-stays-out-of-cash",
+        "settling-whole-goes-back",
+        "silent-group-decides",
+        "spendThen-effect-failure-passes",
+        "spendThen-keeps-authorization",
+        "splitUser-keeps-pledge",
+        "splitUser-matches-other-users",
+        "step-grant-writes-authorization",
+        "sumPledges-drops-head",
+        "supersede-keeps-earlier-answer",
+        "supply-any-member-calls-the-group",
+        "supply-anybody-signs",
+        "supply-anybody-withdraws",
+        "supply-called-drops-others",
+        "supply-called-forgets-openings",
+        "supply-called-silences",
+        "supply-cast-drops-others",
+        "supply-cast-keeps-no",
+        "supply-cast-keeps-yes",
+        "supply-cast-loses-no",
+        "supply-contacts-drop-others",
+        "supply-contacts-silence",
+        "supply-contacts-taken-away-stay",
+        "supply-cost-rounds-down",
+        "supply-decided-by-nobody",
+        "supply-every-buy-changed",
+        "supply-every-producer-changed",
+        "supply-every-request-changed",
+        "supply-half-is-enough",
+        "supply-half-no-goes-on",
+        "supply-held-request-joined",
+        "supply-held-request-left",
+        "supply-held-request-taken-back",
+        "supply-judge-drops-no",
+        "supply-judge-renames",
+        "supply-last-offer-found",
+        "supply-last-producer-found",
+        "supply-last-request-found",
+        "supply-offer-of-nobody",
+        "supply-offers-replaced",
+        "supply-only-admins-are-reached",
+        "supply-only-admins-ask",
+        "supply-only-admins-join",
+        "supply-only-admins-offer",
+        "supply-only-admins-propose",
+        "supply-only-admins-speak",
+        "supply-only-admins-vote",
+        "supply-opened-drops-offers",
+        "supply-opened-forgets-names",
+        "supply-opened-forgets-offer",
+        "supply-opened-leaves-request-free",
+        "supply-opening-forgets-earlier",
+        "supply-opening-not-counted",
+        "supply-opens-from-anybody",
+        "supply-opens-held-request",
+        "supply-producer-made-twice",
+        "supply-proposer-says-both",
+        "supply-proposer-says-nothing",
+        "supply-request-changed-turns",
+        "supply-request-name-forgotten",
+        "supply-request-name-reused",
+        "supply-settle-drops-offers",
+        "supply-settle-forgets-openings",
+        "supply-settle-frees-held",
+        "supply-settle-keeps-ended",
+        "supply-settle-keeps-paid-request",
+        "supply-settle-never-frees",
+        "supply-silent-voter-dropped",
+        "supply-statements-replaced",
+        "supply-take-back-keeps",
+        "supply-take-off-drops-purchases",
+        "supply-taken-back-frees-name",
+        "supply-talked-about-before",
+        "supply-yes-moves-nothing",
+        "sweepClosures-discards-records",
+        "sweepClosures-keeps-open",
+        "sweepStep-cause-tally",
+        "sweepStep-open-arm-closes",
+        "syncAuth-keeps-closed-bindings",
+        "syncAuth-mints-assent",
+        "syncAuth-mints-nothing",
+        "syncAuth-reminting",
+        "targetPresent-permission-always",
+        "targetPresent-share-never",
+        "unvoted-answer-replaces",
+        "verdict-collective-strict",
+        "verdict-permission-ignores-dissent",
+        "view-lookupMember-misses",
+        "vote-isResponsabile-true",
+        "voteApply-skips-minting",
+        "votedNo-any-closure",
+        "votedNo-never",
+        "withdrawal-counts-as-a-vote"
+      ],
+      "reason": "unconstrained: under none of its 226 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
+      "intended": "Takes an accepted closing apart into the steps it was made of: the figures fit, the purchase closed as version 2 closes it, and the rest was given back. It names `fits`, `fold` and `returned` without unfolding them, so an edit of one moves both sides together. What they do is stated by `nobody_pays_more`, `the_rest_comes_back` and `closing_spends_what_was_said`, whose mutants are killed."
+    },
+    {
+      "theorem": "Reactivegas.Buying.share_of_member",
+      "class": "KILLED",
+      "killedBy": [
+        "given-back-amount-lost",
+        "payee-keeps-strangers"
+      ]
+    },
+    {
       "theorem": "Reactivegas.Buying.short_account_cannot_order",
       "class": "KILLED",
       "killedBy": [
         "buying-order-short-account"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.sum_leftOver",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-whole-goes-back",
+        "sumPledges-drops-head"
       ]
     },
     {
@@ -5099,6 +6024,13 @@
         "last-day-moved-by-anybody",
         "last-day-moved-to-the-past",
         "last-day-not-kept"
+      ]
+    },
+    {
+      "theorem": "Reactivegas.Buying.the_rest_comes_back",
+      "class": "KILLED",
+      "killedBy": [
+        "settling-rest-not-given-back"
       ]
     },
     {
@@ -17689,15 +18621,7 @@
         "pullCollection-keeps-collection",
         "pullCollection-returns-modified"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`), `pullCollection_id_lemma@Reactivegas.State` (killed by `pullCollection-ignores-id`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
-    },
-    {
-      "theorem": "Reactivegas.Buying.bound_of@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "buying-buy-finds-another",
-        "buying-isBound-without-an-offer"
-      ]
+      "reason": "masked: its proof uses `Reactivegas.Buying.pulled` (killed by `pullCollection-keeps-collection`), `pullCollection_id_lemma@Reactivegas.State` (killed by `pullCollection-ignores-id`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.carried_less@Reactivegas.OrderLaws",
@@ -17709,31 +18633,7 @@
         "pullCollection-returns-modified",
         "sumPledges-drops-head"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`), `pullCollection_sublist_lemma@Reactivegas.State` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
-    },
-    {
-      "theorem": "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "appFold-skips-prune",
-        "appFoldCore-deny-bypasses-closure",
-        "buying-refused-keeps-order",
-        "buying-rows-forget-the-waiting",
-        "correctPledge-pending-zero-keeps-row",
-        "correctPledge-without-row-succeeds",
-        "demand-always",
-        "denyByClosure-keeps-collection",
-        "guard-ofoption-refusal",
-        "guard-spend-no-authorization",
-        "guard-vote-apply-refusal",
-        "guard-vote-responsabile",
-        "ofOption-ok-refuses",
-        "pruneAuth-drops-collections",
-        "refusePledge-own-keeps-row",
-        "spendThen-effect-failure-passes",
-        "view-lookupMember-misses",
-        "vote-isResponsabile-true"
-      ]
+      "reason": "masked: its proof uses `Reactivegas.Buying.pulled` (killed by `pullCollection-keeps-collection`), `pullCollection_sublist_lemma@Reactivegas.State` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.carried_one@Reactivegas.OrderLaws",
@@ -17745,7 +18645,7 @@
         "pullCollection-returns-modified",
         "sumPledges-drops-head"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`), `pullCollection_id_lemma@Reactivegas.State` (killed by `pullCollection-ignores-id`), `pullCollection_mem_lemma@Reactivegas.Invariants` (killed by `pullCollection-returns-modified`), `pullCollection_sublist_lemma@Reactivegas.State` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.pulled` (killed by `pullCollection-keeps-collection`), `pullCollection_id_lemma@Reactivegas.State` (killed by `pullCollection-ignores-id`), `pullCollection_mem_lemma@Reactivegas.Invariants` (killed by `pullCollection-returns-modified`), `pullCollection_sublist_lemma@Reactivegas.State` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.carried_same@Reactivegas.OrderLaws",
@@ -17756,14 +18656,6 @@
       ],
       "reason": "unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
       "intended": "Reflexivity: a list of purchases is carried over into itself. Each purchase is compared with the same purchase, so an edit of `rowsOf` or `sumPledges` moves both sides together. What an event does change is stated by `carried_money`, whose mutants are killed."
-    },
-    {
-      "theorem": "Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "escrowOf-accepted-only",
-        "sumPledges-drops-head"
-      ]
     },
     {
       "theorem": "Reactivegas.Buying.filter_gone@Reactivegas.OrderLaws",
@@ -17896,21 +18788,6 @@
       ]
     },
     {
-      "theorem": "Reactivegas.Buying.pulled@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "pullCollection-keeps-collection",
-        "pullCollection-returns-modified"
-      ]
-    },
-    {
-      "theorem": "Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "buying-order-keeps-accepted"
-      ]
-    },
-    {
       "theorem": "Reactivegas.Buying.rest_ids@Reactivegas.OrderLaws",
       "class": "OPEN",
       "attempted": [
@@ -17918,7 +18795,7 @@
         "pullCollection-keeps-collection",
         "pullCollection-returns-modified"
       ],
-      "reason": "masked: its proof uses `Reactivegas.Buying.pulled@Reactivegas.OrderLaws` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
+      "reason": "masked: its proof uses `Reactivegas.Buying.pulled` (killed by `pullCollection-keeps-collection`); Lean admits a killed theorem, so the error stays in that theorem's own declaration"
     },
     {
       "theorem": "Reactivegas.Buying.row_changed@Reactivegas.OrderLaws",
@@ -17934,19 +18811,6 @@
       "killedBy": [
         "buying-rows-forget-the-waiting"
       ]
-    },
-    {
-      "theorem": "Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws",
-      "class": "KILLED",
-      "killedBy": [
-        "buying-rows-forget-the-waiting"
-      ]
-    },
-    {
-      "theorem": "Reactivegas.Buying.same_collection@Reactivegas.OrderLaws",
-      "class": "OPEN",
-      "attempted": [],
-      "reason": "inexpressible: a fact about lists of collections; its computed statement closure holds only type declarations (`CollId`, `Collection`, `KelGroups.Key`, `Pledge`) and no production definition with a computational body"
     },
     {
       "theorem": "Reactivegas.Buying.splitUser_perm@Reactivegas.OrderLaws",

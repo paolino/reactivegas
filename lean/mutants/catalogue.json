@@ -225,6 +225,7 @@
         "after": "      && true && col.pending.isEmpty && !(decide (stalled s)))"
       },
       "claimedKills": [
+        "Reactivegas.Buying.closing_spec",
         "TraceTests.all_checks_pass",
         "step_close_inv"
       ],
@@ -269,7 +270,7 @@
       },
       "claimedKills": [
         "KelGroups.Vote.nonresponsabile_event_noop",
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.appFoldCore_bindings_subset",
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_appFoldCore",
@@ -463,7 +464,7 @@
         "after": "  | .error _ => .ok s"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_voteApply",
         "Reactivegas.Composition.oneAnswer_appFoldCore",
@@ -538,11 +539,13 @@
       "claimedKills": [
         "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
-        "Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.escrow_repledged",
+        "Reactivegas.Buying.leftOver_own",
         "Reactivegas.Buying.pledged_repledged",
         "Reactivegas.Buying.pledges_by_user@Reactivegas.OrderLaws",
         "Reactivegas.Buying.row_changed@Reactivegas.OrderLaws",
         "Reactivegas.Buying.sumPledges_perm@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.sum_leftOver",
         "Reactivegas.Composition.bal_refundAll",
         "TraceTests.all_checks_pass",
         "conservation_preserved",
@@ -609,7 +612,7 @@
         "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
-        "Reactivegas.Buying.pulled@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.pulled",
         "Reactivegas.Composition.pullCollection_of_present",
         "Reactivegas.integrated_theorem_witness_holds",
         "TraceTests.all_checks_pass",
@@ -663,7 +666,7 @@
       "claimedKills": [
         "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
-        "Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.escrow_repledged",
         "Reactivegas.Composition.denyByClosure_refunds",
         "Reactivegas.moneySound_denyByClosure",
         "conservation_preserved",
@@ -998,7 +1001,7 @@
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
         "Reactivegas.Composition.retention_arms_reachable",
         "Reactivegas.Lifecycle.deferred_mutant_closes_later",
@@ -1094,7 +1097,7 @@
       },
       "claimedKills": [
         "KelGroups.Vote.no_silent_ballot_no_change",
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.appFoldCore_bindings_subset",
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_appFoldCore",
@@ -1333,7 +1336,7 @@
         "after": "def demand (b : Bool) : Option Unit := if b then some () else some ()"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Buying.order_spec",
         "Reactivegas.Buying.paying_spends_the_orders",
         "TraceTests.all_checks_pass",
@@ -1978,7 +1981,7 @@
         "after": "      | none => .ok s"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.spendThen_ok",
         "Reactivegas.appFold_books",
         "Reactivegas.backdonation_pays_each_member_one_share",
@@ -1996,7 +1999,7 @@
         "after": "  | none => .ok s"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.spendThen_ok",
         "Reactivegas.appFold_books",
         "Reactivegas.backdonation_pays_each_member_one_share",
@@ -2069,7 +2072,7 @@
         "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.denyByClosure_spec",
         "Reactivegas.Composition.spend_refunds",
         "Reactivegas.moneySound_denyByClosure"
@@ -2360,7 +2363,10 @@
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
+        "Reactivegas.Buying.closing_spec",
+        "Reactivegas.Buying.kept_opened",
+        "Reactivegas.Buying.kept_pledged",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
         "Reactivegas.Buying.paying_spends_the_orders",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
@@ -2383,7 +2389,10 @@
         "after": "  | none => .ok State.empty"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
+        "Reactivegas.Buying.closing_spec",
+        "Reactivegas.Buying.kept_opened",
+        "Reactivegas.Buying.kept_pledged",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
         "Reactivegas.Buying.paying_spends_the_orders",
         "Reactivegas.Composition.ofOption_ok",
@@ -2526,7 +2535,10 @@
       },
       "claimedKills": [
         "CompositionTests.l7_production_strands_nothing",
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
+        "Reactivegas.Buying.closing_spec",
+        "Reactivegas.Buying.kept_opened",
+        "Reactivegas.Buying.kept_pledged",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
         "Reactivegas.Composition.appFold_pruned",
         "Reactivegas.Composition.apply_app_ok",
@@ -2666,7 +2678,7 @@
         "after": "        if isResponsabile view signer && votedNo s c then ofOption (step view s signer (.denyPermission c) auth)"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.appFoldCore_bindings_subset",
         "Reactivegas.Composition.appFoldCore_keeps_negative",
         "Reactivegas.Composition.appFoldCore_nonvote_votes",
@@ -3240,7 +3252,7 @@
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
-        "Reactivegas.Buying.pulled@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.pulled",
         "Reactivegas.Composition.pullCollection_of_present",
         "TraceTests.all_checks_pass",
         "pullCollection_mem_lemma@Reactivegas.Invariants",
@@ -3323,8 +3335,11 @@
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
         "Reactivegas.Buying.baseHook_configured",
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
+        "Reactivegas.Buying.closing_spec",
         "Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.kept_opened",
+        "Reactivegas.Buying.kept_pledged",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
         "Reactivegas.Composition.apply_deny_refunds",
         "Reactivegas.Composition.baseHook_present",
@@ -3383,6 +3398,7 @@
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
+        "Reactivegas.Buying.kept_pledged",
         "Reactivegas.integrated_theorem_witness_holds",
         "TraceTests.all_checks_pass",
         "pledge_signed_by_owner",
@@ -3458,7 +3474,7 @@
         "after": "          { col with pending := ⟨u, v'⟩ :: pend' } :: rest }"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "pending_correction_by_owner",
         "pending_withdrawal_removes_row",
         "step_correct_cases"
@@ -3475,7 +3491,7 @@
         "after": "      let (v, pend') := (splitUser u col.pending).getD (0, [])"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Composition.step_auth_frame",
         "Reactivegas.step_books",
         "correction_without_row_refused",
@@ -4308,6 +4324,8 @@
         "after": "  u"
       },
       "claimedKills": [
+        "Reactivegas.Buying.others_are_not_touched",
+        "Reactivegas.Buying.share_of_member",
         "Reactivegas.Composition.givenBack_member",
         "Reactivegas.payee_member_or_fund",
         "bal_bump_payee_ge@Reactivegas.Invariants"
@@ -4396,6 +4414,7 @@
         "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Books.refunded@Reactivegas.Departed",
+        "Reactivegas.Buying.share_of_member",
         "Reactivegas.Composition.givenBack_member",
         "Reactivegas.integrated_theorem_witness_holds",
         "TraceTests.all_checks_pass",
@@ -5059,7 +5078,8 @@
     {
       "claimedKills": [
         "Reactivegas.Buying.matched_fold",
-        "Reactivegas.Buying.no_purchase_without_producer"
+        "Reactivegas.Buying.no_purchase_without_producer",
+        "Reactivegas.Buying.nobody_else_touches_a_pledge"
       ],
       "guard": null,
       "id": "buying-opens-without-producer",
@@ -5494,7 +5514,7 @@
         "after": "    accepted := col.accepted"
       },
       "claimedKills": [
-        "Reactivegas.Buying.repledged_rows@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.repledged_rows"
       ],
       "note": "an order leaves the accepted pledge where it was"
     },
@@ -5552,7 +5572,7 @@
         "after": "  | .refusePledge _ _ => none"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.carried_money"
       ],
       "note": "a refused pledge leaves its order standing"
     },
@@ -5580,7 +5600,7 @@
         "after": "def isBound (s : Supply.State) (c : CollId) : Bool := (s.buy? c).any (·.offer.isNone)"
       },
       "claimedKills": [
-        "Reactivegas.Buying.bound_of@Reactivegas.OrderLaws"
+        "Reactivegas.Buying.bound_of"
       ],
       "note": "orders are pledges where there is no offer, and not where there is one"
     },
@@ -5594,7 +5614,7 @@
         "after": "  s.buys.find? (·.purchase != purchase)"
       },
       "claimedKills": [
-        "Reactivegas.Buying.bound_of@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.bound_of",
         "Reactivegas.Buying.buy_of"
       ],
       "note": "what is known of a purchase is read from another one"
@@ -5609,11 +5629,11 @@
         "after": "abbrev rowsOf (col : Collection) : List Key := col.accepted.map (·.user)"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "Reactivegas.Buying.kept_rows@Reactivegas.OrderLaws",
         "Reactivegas.Buying.row_changed@Reactivegas.OrderLaws",
         "Reactivegas.Buying.row_off@Reactivegas.OrderLaws",
-        "Reactivegas.Buying.rows_repledged@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.rows_repledged",
         "Reactivegas.Buying.unique_of_rows@Reactivegas.OrderLaws"
       ],
       "note": "one row per member is asked of the accepted pledges alone"
@@ -5761,6 +5781,7 @@
         "after": "  else { col with pending := [⟨u, v⟩] }"
       },
       "claimedKills": [
+        "Reactivegas.Buying.kept_pledged",
         "placePledge_escrow",
         "placePledge_other",
         "placePledge_rows",
@@ -5792,7 +5813,7 @@
         "after": "        collections := col :: rest }"
       },
       "claimedKills": [
-        "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.carried_money",
         "step_refuse_cases"
       ],
       "note": "the buyer gets their own pledge back and it stays"
@@ -6207,6 +6228,8 @@
         "after": "  | _ => (replay V.idOf V.skew before).config.rules"
       },
       "claimedKills": [
+        "KelGroups.AlwaysRead.next_action_has_its_rules",
+        "KelGroups.AlwaysRead.step_reads",
         "KelGroups.NeverBack.judged_onward",
         "KelGroups.Versions.at_eq",
         "KelGroups.Versions.shown_is_the_history"
@@ -6223,6 +6246,8 @@
         "after": "  | _ => (Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules"
       },
       "claimedKills": [
+        "KelGroups.AlwaysRead.next_action_has_its_rules",
+        "KelGroups.AlwaysRead.step_reads",
         "KelGroups.NeverBack.judged_onward",
         "KelGroups.Versions.at_eq",
         "KelGroups.Versions.shown_is_the_history"
@@ -6429,6 +6454,7 @@
         "after": "  | .propose _ => true"
       },
       "claimedKills": [
+        "KelGroups.AlwaysRead.direct_asked",
         "KelGroups.Versions.Extends.offers"
       ],
       "note": "a version nobody has can be proposed"
@@ -6443,6 +6469,7 @@
         "after": "  | .configure _ => true"
       },
       "claimedKills": [
+        "KelGroups.AlwaysRead.direct_asked",
         "KelGroups.Versions.Extends.has"
       ],
       "note": "every version counts as one the application has"
@@ -6565,8 +6592,7 @@
       },
       "claimedKills": [
         "Reactivegas.Buying.foldMost_cases",
-        "Reactivegas.Buying.no_closing_without_figures",
-        "Reactivegas.Buying.only_the_member_changes"
+        "Reactivegas.Buying.no_closing_without_figures"
       ],
       "note": "a purchase closes without saying what was spent"
     },
@@ -6595,8 +6621,6 @@
       },
       "claimedKills": [
         "KelGroups.AlwaysRead.InForce.later",
-        "KelGroups.AlwaysRead.always_has_its_rules",
-        "KelGroups.AlwaysRead.next_action_has_its_rules",
         "KelGroups.AlwaysRead.step_reads"
       ],
       "note": "the version after the one in force is the one looked for"
