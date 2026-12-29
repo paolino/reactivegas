@@ -108,6 +108,48 @@ theorem step_onward (idOf : Action → KERI.Crypto.Digest) (skew : Nat) (g : Gro
     show _ ≤ (cleanup _).config.rules
     rw [cleanup_config]; exact Nat.le_refl _
 
+/-- What an action is judged on is no older than the group before it. -/
+theorem judgedOn_onward (g : Group) (a : Action) : Onward g (g.judgedOn a) := by
+  unfold Group.judgedOn
+  split
+  · exact Nat.le_refl _
+  · exact advance_onward g a.time
+
+/-- After an action the group is no older than what the action was judged on. -/
+theorem judged_step_onward (idOf : Action → KERI.Crypto.Digest) (skew : Nat) (g : Group)
+    (a : Action) (h : ∀ c k, a.payload ≠ .genesis c k) :
+    Onward (g.judgedOn a) (g.step idOf skew a).group := by
+  by_cases hc : a.payload.isCome = true
+  · rcases step_onward idOf skew g a h with up | up
+    · exact Nat.le_trans (by simp [Group.judgedOn, hc]; exact advance_onward g a.time) up
+    · simpa [Group.judgedOn, hc] using up.1
+  · rcases step_onward idOf skew g a h with up | up
+    · simpa [Group.judgedOn, hc] using up
+    · exact absurd up.2 hc
+
+/-- **The version an action is judged by is never older than that of the action
+before it**, also while a group comes to another server. -/
+theorem judged_onward {S E R : Type} (V : KelGroups.Versions S E R) (before : List Action)
+    (a b : Action) (ha : ∀ c k, a.payload ≠ .genesis c k)
+    (hb : ∀ c k, b.payload ≠ .genesis c k) :
+    V.at_ before a ≤ V.at_ (before ++ [a]) b := by
+  have one : V.at_ before a = ((replay V.idOf V.skew before).judgedOn a).config.rules := by
+    unfold KelGroups.Versions.at_; split
+    · next c k hp => exact absurd hp (ha c k)
+    · rfl
+  have two : V.at_ (before ++ [a]) b
+      = ((replay V.idOf V.skew (before ++ [a])).judgedOn b).config.rules := by
+    unfold KelGroups.Versions.at_; split
+    · next c k hp => exact absurd hp (hb c k)
+    · rfl
+  rw [one, two]
+  refine Nat.le_trans (judged_step_onward V.idOf V.skew _ a ha) ?_
+  have e : replay V.idOf V.skew (before ++ [a])
+      = ((replay V.idOf V.skew before).step V.idOf V.skew a).group := by
+    rw [replay, replay, List.foldl_append]; rfl
+  rw [e]
+  exact judgedOn_onward _ b
+
 theorem step_from_onward (idOf : Action → KERI.Crypto.Digest) (skew : Nat) (g : Group)
     (a : Action) (h : ∀ c k, a.payload ≠ .genesis c k) :
     Onward g (g.step idOf skew a).group := by

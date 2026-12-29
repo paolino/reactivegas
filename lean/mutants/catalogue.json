@@ -6130,19 +6130,31 @@
       "target": "KelGroups.Versions.at_",
       "guard": null,
       "patch": {
-        "line": 66,
-        "before": "  | _ => (Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules",
+        "line": 68,
+        "before": "  | _ => ((replay V.idOf V.skew before).judgedOn action).config.rules",
         "after": "  | _ => (replay V.idOf V.skew before).config.rules"
       },
       "claimedKills": [],
       "note": "an adoption that comes into force with the waiting time is missed by the action that finds it"
     },
     {
+      "id": "versions-time-runs-on-the-way",
+      "target": "KelGroups.Versions.at_",
+      "guard": null,
+      "patch": {
+        "line": 68,
+        "before": "  | _ => ((replay V.idOf V.skew before).judgedOn action).config.rules",
+        "after": "  | _ => (Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules"
+      },
+      "claimedKills": [],
+      "note": "a wait that ends while the group moves to another server brings rules it never adopted"
+    },
+    {
       "id": "versions-admit-changes-nothing",
       "target": "KelGroups.Versions.admit",
       "guard": null,
       "patch": {
-        "line": 79,
+        "line": 81,
         "before": "    admitAction (V.under r) hosted now gs action",
         "after": "    (admitAction (V.under r) hosted now gs action).map fun x => (gs, x.2)"
       },
@@ -6166,7 +6178,7 @@
       "target": "KelGroups.Versions.program",
       "guard": null,
       "patch": {
-        "line": 217,
+        "line": 219,
         "before": "  fun v => (V.rules v).map fun r => rulesOf (V.under r)",
         "after": "  fun v => (V.rules (v + 1)).map fun r => rulesOf (V.under r)"
       },
@@ -6178,7 +6190,7 @@
       "target": "KelGroups.Versions.shows",
       "guard": null,
       "patch": {
-        "line": 225,
+        "line": 227,
         "before": "  reading (V.under r) V.program chain",
         "after": "  reading (V.under r) V.program (chain.drop 1)"
       },

@@ -58,12 +58,14 @@ def under (V : Versions AppState AppEvent AppError)
   appFold := r.appFold
   baseHook := r.baseHook
 
-/-- The version of the rules an action is met with, after the actions `before`. -/
+/-- The version of the rules an action is met with, after the actions `before`. The
+word that brings a group to a server moves no time, so neither does it here: a wait
+that would have ended meanwhile is dropped when the group arrives. -/
 def at_ (V : Versions AppState AppEvent AppError) (before : List Action)
     (action : Action) : Nat :=
   match action.payload with
   | .genesis settings _ => settings.rules
-  | _ => (Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules
+  | _ => ((replay V.idOf V.skew before).judgedOn action).config.rules
 
 theorem at_eq (V : Versions AppState AppEvent AppError)
     (r : RulesOfVersion AppState AppEvent AppError) (before : List Action)

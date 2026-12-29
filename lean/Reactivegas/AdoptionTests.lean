@@ -145,6 +145,33 @@ def due : Option (List (Option Nat)) :=
 #guard (through older older.nothing (waiting ++ [(1, .present, 185)])).isSome
 #guard (through older older.nothing (waiting ++ [(1, .present, 186)])).isNone
 
+/-! ## A wait that ends while the group moves
+
+Anna and Bruno are the admins, and Bruno has been silent. Anna proposes the trial and
+it waits. Before the wait ends their server is lost, and both say that the group
+comes to another. Arriving drops what waited, so the trial never comes into force,
+and nobody is judged by it on the way. -/
+
+def moving : List (Ident × Payload × Nat) :=
+  [ (1, .genesis (slow today) Fixtures.server, 0), (1, .add 2, 1), (1, .add 3, 2),
+    (1, .propose (.grant 2), 3), (1, .approve 0, 4), (1, pay (.deposit "carla" 10), 5),
+    (1, .present, 50), (1, .present, 90), (1, .propose (.configure (slow trial)), 100),
+    (1, .approve 0, 101) ]
+
+def arrived : List (Ident × Payload × Nat) :=
+  moving ++ [(1, .come 9 7, 300), (2, .come 9 7, 301), (3, pay (.donate 1), 302)]
+
+#guard ((through newer newer.nothing moving).map fun x =>
+  (groupOf x.1).proposals.map (·.due)) == some [some 206]
+-- Without the move, whoever signs next finds the trial in force.
+#guard versionOf (through newer newer.nothing (moving ++ [(1, .present, 300)])) == some trial
+#guard versionOf (through newer newer.nothing arrived) == some today
+#guard outcomes (through newer newer.nothing arrived) 1 == some [true]
+-- The older program follows the group to its new server.
+#guard accounts (through older older.nothing arrived)
+  == accounts (through newer newer.nothing arrived)
+#guard (through older older.nothing arrived).isSome
+
 /-! ## Adopted because somebody left -/
 
 /-- Three admins that all count. Anna proposes and Bruno agrees, one where two are

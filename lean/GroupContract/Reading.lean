@@ -61,13 +61,13 @@ def opened (integration : Integration AppState AppEvent AppError)
     Sovereign.Locked.Key → Nat → Option (Body Asked) :=
   fun _ i => (askedAt integration chain i).map fun asked => ⟨asked, 0⟩
 
-/-- The version of the rules an action is met with. -/
+/-- The version of the rules an action is met with: the group's after the time that
+passed, or as it was for the word that brings it to a server, which moves no time. -/
 def versionAt (integration : Integration AppState AppEvent AppError)
     (before : List Action) (action : Action) : Nat :=
   match action.payload with
   | .genesis settings _ => settings.rules
-  | _ => (Sovereign.advance (groupOf integration before)
-      action.time).1.config.rules
+  | _ => ((groupOf integration before).judgedOn action).config.rules
 
 /-- The two steps an action is for a program, after the actions `before`. -/
 def stepsOf (integration : Integration AppState AppEvent AppError)
