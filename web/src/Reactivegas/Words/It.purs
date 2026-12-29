@@ -472,6 +472,15 @@ it =
       , collect: "Mi ha consegnato i contanti del gruppo"
       , over: \admin held amount -> admin <> " tiene " <> held <> " di contanti del gruppo, e stai registrando " <> amount <> ". Non si registra nulla finché non confermi."
       , anyway: "Registra comunque"
+      , theirOwn: \admin where_ -> admin <> " è responsabile. Questi sono soldi suoi, per il suo conto. Per i contanti del gruppo, apri " <> where_ <> "."
+      }
+  , between:
+      { title: "Contanti tra responsabili"
+      , what: "I contanti del gruppo che tiene ogni responsabile. Quando uno ne dà a un altro cambiano solo queste cifre: il conto di nessuno cambia."
+      , from: "Chi ti ha dato i contanti"
+      , gave: "Hai dato tu contanti a un altro responsabile? Li registra chi li ha ricevuti, qui, dalla sua pagina: registra sempre chi riceve."
+      , onlyYou: "Sei l'unico responsabile: non c'è nessuno a cui passare i contanti del gruppo."
+      , pocket: \amount -> "ha messo " <> amount <> " di tasca sua"
       }
   , fund:
       { title: "Cassa comune"

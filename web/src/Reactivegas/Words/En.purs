@@ -467,6 +467,15 @@ en =
       , collect: "They handed me the group's cash"
       , over: \admin held amount -> admin <> " holds " <> held <> " of the group's cash, and you are recording " <> amount <> ". Nothing is recorded until you confirm."
       , anyway: "Record it anyway"
+      , theirOwn: \admin where_ -> admin <> " is an admin. This is " <> admin <> "'s own money, for their account. For the group's cash, open " <> where_ <> "."
+      }
+  , between:
+      { title: "Cash between admins"
+      , what: "The group's cash each admin holds. When one hands some to another, only these figures change: nobody's account does."
+      , from: "Who gave you cash"
+      , gave: "Did you give cash to another admin? They record it here, on their own page: whoever receives it records it."
+      , onlyYou: "You are the only admin: there is nobody to pass the group's cash to."
+      , pocket: \amount -> "paid " <> amount <> " from their own pocket"
       }
   , fund:
       { title: "Common fund"

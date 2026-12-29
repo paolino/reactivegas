@@ -11,7 +11,7 @@ resta accanto a quello che hai aperto.
 | --- | --- |
 | **Acquisti** | gli acquisti aperti, **Cosa chiedono i membri**, **Chiedi qualcosa**, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
 | **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
-| **Soldi** | **Il tuo conto**, **Registra contanti** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
+| **Soldi** | **Il tuo conto**, **Registra contanti** e **Contanti tra responsabili** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
 | **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, la lingua, le **Spiegazioni** e l'**Aiuto** |
 
@@ -103,7 +103,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | nominare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
 | registrare i contanti che un membro ti dà (*responsabili*) | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
 | restituire denaro a un membro (*responsabili*) | **Soldi** | lo stesso, poi **Ho restituito contanti** |
-| prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Registra contanti**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
+| prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Contanti tra responsabili**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
 | proporre un produttore | **Produttori** | il suo nome sotto **Proponi un produttore**, poi **Proponi** |
 | votare su un produttore | **Produttori** | **Sì** o **No** |
 | scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |

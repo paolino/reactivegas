@@ -276,7 +276,7 @@ for (const code of ["en", "it"]) {
         loaded: just(loaded),
         part: Purchases.value,
         words,
-        inputs: { "cash-member": bruno, share: "1" },
+        inputs: { "cash-member": bruno, "between-from": bruno, share: "1" },
         overdrawn: just({ from: bruno, amount: 200, held: 100 }),
       };
       const texts = [], stills = [], answers = [];

@@ -225,27 +225,44 @@ async (page, past, people, T, E) => {
   await must("closing a purchase already closed answers something else", () =>
     told(bruno, T.changed.closedBy("flour")(id(anna))));
 
+  // the group's cash has its own place, which says what each admin holds, and
+  // that whoever receives it records it
+  const handed = async (from, amount) => {
+    await bruno.p.locator("select[name=between-from]").selectOption(from.id);
+    await bruno.p.locator("input[name=between-cash]").fill(amount);
+  };
+  await read(bruno);
+  await must("what each admin holds is not said", () => shows(bruno, T.between.title, id(anna) + ": " + T.amount(6000)));
+  await must("who records cash given is not said", () => shows(bruno, T.between.title, T.between.gave));
+  await must("the group's cash is taken where members' own is recorded", async () => {
+    await choose(bruno, anna, "10");
+    await shows(bruno, T.cash.title, T.cash.theirOwn(id(anna))(T.between.title));
+    check(await card(bruno, T.cash.title).getByRole("button", { name: T.cash.collect, exact: true }).count() === 0, "the button is there");
+  });
+  await must("nobody is chosen, and cash is taken over all the same", async () =>
+    check(await card(bruno, T.between.title).getByRole("button", { name: T.cash.collect, exact: true }).isDisabled(), "the button can be pressed"));
+
   // cash taken over: what the admin holds changes under the one who takes it
   await read(bruno);
-  await choose(bruno, anna, "10");
+  await handed(anna, "10");
   await deposit(anna, carla, "1");
-  await press(bruno, T.cash.title, T.cash.collect);
+  await press(bruno, T.between.title, T.cash.collect);
   await must("cash that changed meanwhile is taken over", () =>
     told(bruno, T.changed.holds(id(anna))(T.amount(6000))(T.amount(6100))));
 
   // and more than the admin holds is said, and asked again
   await read(bruno);
-  await choose(bruno, anna, "999");
-  await press(bruno, T.cash.title, T.cash.collect);
+  await handed(anna, "999");
+  await press(bruno, T.between.title, T.cash.collect);
   const over = T.cash.over(id(anna))(T.amount(6100))(T.amount(99900));
-  await must("cash past what an admin holds is taken without a word", () => shows(bruno, T.cash.title, over));
+  await must("cash past what an admin holds is taken without a word", () => shows(bruno, T.between.title, over));
   await must("cash past what an admin holds is recorded before it is confirmed", () =>
-    shows(bruno, T.cash.title, T.cash.collect).then(() => read(bruno)).then(() =>
+    shows(bruno, T.between.title, T.cash.collect).then(() => read(bruno)).then(() =>
       shows(bruno, T.members.title, T.members.holds(T.amount(6100)))));
   await must("it cannot be confirmed", async () => {
-    await choose(bruno, anna, "999");
-    await press(bruno, T.cash.title, T.cash.collect);
-    await press(bruno, T.cash.title, T.cash.anyway);
+    await handed(anna, "999");
+    await press(bruno, T.between.title, T.cash.collect);
+    await press(bruno, T.between.title, T.cash.anyway);
     await said(bruno, somebody((who) => T.done.collected(T.amount(99900))(who)));
   });
 
@@ -253,6 +270,11 @@ async (page, past, people, T, E) => {
   await read(anna);
   await must("cash below nothing is called money in one's hands", () =>
     shows(anna, T.account.title, T.account.youOwed(T.amount(93800))));
+  await must("below nothing an admin is said to hold cash", () =>
+    shows(anna, T.between.title, T.account.youOwed(T.amount(93800))));
+  await read(bruno);
+  await must("another admin's own money is called the group's", () =>
+    shows(bruno, T.between.title, id(anna) + ": " + T.between.pocket(T.amount(93800))));
 
   // a share past what the common fund holds is said before it is asked
   await read(bruno);
