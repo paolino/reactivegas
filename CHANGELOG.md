@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0-alpha.13](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.12...v2.0.0-alpha.13) (2026-12-29)
+
+
+### Features
+
+* more than half of the admins sign for the keys a newcomer receives ([28246ed](https://github.com/paolino/reactivegas/commit/28246ed7cb702509faa671c68ce82a725db5c493))
+* more than half of the admins sign for the keys a newcomer receives ([8aa5932](https://github.com/paolino/reactivegas/commit/8aa5932492f9c2cc4209e629a8f7eadaa248e0e8))
+
 ## [2.0.0-alpha.12](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.11...v2.0.0-alpha.12) (2026-12-29)
 
 
